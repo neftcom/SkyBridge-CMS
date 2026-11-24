@@ -5,6 +5,8 @@ if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https:/
 
 extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_news','name_rss','description_rss','amt_rss']));
 require_once __DIR__.'/storage.php';
+require_once __DIR__.'/attachments.php';
+require_once __DIR__.'/media-form.php';
 if (in_array($act,['up_link','down_link','addblock','edblock','dell'],true)) {
     $newsLock=fopen(DR.'/data/storage/module.newstape/write.lock','c');
     if (!$newsLock || !flock($newsLock,LOCK_EX)) { http_response_code(503); exit('Новость занята.'); }
@@ -13,12 +15,6 @@ if (in_array($act,['up_link','down_link','addblock','edblock','dell'],true)) {
 
 ?>
 <script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-
 function dellblock(str){
 return '<div class="a">Подтвердите удаление новости</div>' +
 	'<div class="b">' +
@@ -149,7 +145,7 @@ if($act=='add_block'){
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -161,22 +157,7 @@ if($act=='add_block'){
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value=""></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="/modules/'.$MODULE.'/default.jpg" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="/modules/'.$MODULE.'/default.jpg" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
-	<tr>
-    <td>Ссылка на файл:</td>
-    <td><input type="text" name="link_file" value=""></td>
-    </tr>
+    '.sps_news_media_form().'
 	<tr>
     <td>Ссылка на источник:</td>
     <td><input type="text" name="link_source" value=""></td>
@@ -225,19 +206,13 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 
-if(str_starts_with($link_prev,'/files/') && !str_contains($link_prev,'..') && is_file(DR.$link_prev)){
-$imagetype = mime_content_type(DR.''.$link_prev);	
-$length = filesize(DR.''.$link_prev);
-}else{
-$imagetype = '';
-$length = '';	
-}
+[$imagetype,$length]=sps_news_cover_info($link_prev);
 
 	
 	if (str_contains(implode('',[$name_news,$data_news,$link_file,$link_video,$link_prev,$link_source,$data_for_rss,$time_for_rss]),'^')) {
         echo '<p>Поля новости содержат недопустимый разделитель.</p>'; return;
     }
-    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
+    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST).'^';
 	
 	try {
         sps_news_save(null,$id,$inset,$content);
@@ -289,7 +264,7 @@ echo'<div class="header"><h1>Управление модулем "Новости
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -301,22 +276,7 @@ echo'<div class="header"><h1>Управление модулем "Новости
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value="'.$cfg_file[4].'"></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="'.$cfg_file[5].'" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="'.$cfg_file[5].'" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
-	<tr>
-    <td>Ссылка на файл:</td>
-    <td><input type="text" name="link_file" value="'.$cfg_file[3].'"></td>
-    </tr>
+    '.sps_news_media_form($cfg_file).'
 	<tr>
     <td>Ссылка на источник:</td>
     <td><input type="text" name="link_source" value="'.$cfg_file[6].'"></td>
@@ -353,18 +313,12 @@ if($act=='edblock'){
 	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
 	$last_edit_date = time();
 	
-if(str_starts_with($link_prev,'/files/') && !str_contains($link_prev,'..') && is_file(DR.$link_prev)){
-$imagetype = mime_content_type(DR.''.$link_prev);	
-$length = filesize(DR.''.$link_prev);
-}else{
-$imagetype = '';
-$length = '';	
-}	
+[$imagetype,$length]=sps_news_cover_info($link_prev);	
 	
 	if (str_contains(implode('',[$name_news,$data_news,$link_file,$link_video,$link_prev,$link_source,$data_for_rss,$time_for_rss]),'^')) {
         echo '<p>Поля новости содержат недопустимый разделитель.</p>'; return;
     }
-    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
+    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST,$id_old).'^';
 		
 	try {
         sps_news_save($id_old,$id,$inset,$content);
@@ -505,13 +459,3 @@ if($nom == 0){
 
 }
 ?>
-<script>
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
-</script>

@@ -164,42 +164,34 @@
       } catch {}
       return null;
     }
-    function chooseMedia(kind) {
+    async function chooseMedia(kind) {
       const doc = frame.contentDocument;
       if (!doc.body.isContentEditable) return;
       const range = savedRange?.cloneRange() || doc.createRange();
       if (!savedRange) { range.selectNodeContents(doc.body); range.collapse(false); }
-      const dialog = document.createElement('dialog');
-      const panel = document.createElement('iframe');
-      dialog.setAttribute('aria-label','Выбор файла сайта');
-      panel.title = kind === 'img' ? 'Выбрать фотографию' : 'Выбрать файл';
-      panel.style.cssText = 'display:block;width:min(780px,80vw);height:55vh;border:0';
-      panel.src = '/vid/iframefiles.php?pick=' + (kind === 'img' ? 'image' : 'file');
-      const close = document.createElement('button');
-      close.type = 'button'; close.textContent = 'Закрыть';
-      close.onclick = () => dialog.close();
-      dialog.append(panel,close); document.body.append(dialog);
-      const receive = event => {
-        if (event.origin !== location.origin || event.source !== panel.contentWindow || event.data?.type !== 'sps-media') return;
-        const path = event.data.path;
-        if (typeof path !== 'string' || !path.startsWith('/files/') || !address(path,true)) return;
+      try {
+        let selected;
+        if (kind === 'img' && source.hasAttribute('data-news-content')) {
+          const {editPhoto} = await import('/modules/newstape/media.js');
+          selected = await editPhoto({token: document.getElementById('news-media').dataset.token});
+        } else {
+          const {pickFile} = await import('/modules/file_manager/choose.js');
+          selected = await pickFile(kind === 'img' ? 'image' : 'file');
+        }
+        if (!selected) return;
         const node = doc.createElement(kind);
         if (kind === 'img') {
           const alt = window.prompt('Описание изображения',range.toString());
           if (alt === null) return;
-          node.src = path; node.alt = alt;
+          node.src = selected.path; node.alt = alt;
         } else {
-          const label = window.prompt('Текст ссылки',range.toString() || event.data.name);
+          const label = window.prompt('Текст ссылки',range.toString() || selected.name);
           if (!label) return;
-          node.setAttribute('href',path); node.textContent = label;
+          node.setAttribute('href',selected.path); node.textContent = label;
         }
-        dialog.close();
         range.deleteContents(); range.insertNode(node);
         range.setStartAfter(node); range.collapse(true); finish(doc,range);
-      };
-      window.addEventListener('message',receive);
-      dialog.addEventListener('close',() => { window.removeEventListener('message',receive); dialog.remove(); },{once:true});
-      dialog.showModal();
+      } catch(error) { window.alert(error.message || 'Не удалось открыть файлы сайта.'); }
     }
     function insert(kind) {
       if (kind === 'img' || kind === 'file') { chooseMedia(kind === 'img' ? 'img' : 'a'); return; }

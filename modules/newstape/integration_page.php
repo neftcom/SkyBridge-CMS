@@ -1,6 +1,7 @@
 <?php
 if (!class_exists('System')) exit; // запрет прямого доступа
 
+require_once __DIR__.'/attachments.php';
 extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_news','name_rss','description_rss','amt_rss']));
 
 $ERROR = 1;
@@ -91,6 +92,7 @@ $return = '
 		';}
 		if(trim($cfg_file[3])){$return .= '<p class="link-file"><a href="'.$cfg_file[3].'" target="_blank">Открыть файл</a> <span>»</span></p>
 		';}
+		$return .= sps_news_attachment_links($cfg_file);
 		if(trim($cfg_file[6])){$return .= '<p class="link-source"><a href="'.$cfg_file[6].'" target="_blank">Ссылка</a> <span>»</span></p>
 		';}
 	$return .= '</div>
@@ -112,6 +114,7 @@ $return = '
 		';}
 		if(trim($cfg_file[3])){$return .= '<p class="link-file"><a href="'.$cfg_file[3].'" target="_blank">Открыть файл</a> <span>»</span></p>
 		';}
+		$return .= sps_news_attachment_links($cfg_file);
 		if(trim($cfg_file[6])){$return .= '<p class="link-source"><a href="'.$cfg_file[6].'" target="_blank">Ссылка</a> <span>»</span></p>
 		';}
 	$return .= '</div>

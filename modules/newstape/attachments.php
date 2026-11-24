@@ -1,0 +1,41 @@
+<?php
+function sps_news_attachment_paths($value) {
+    if (!is_array($value)) return [];
+    $paths=[];
+    foreach ($value as $path) {
+        if (!is_string($path) || !str_starts_with($path,'/files/')) continue;
+        $decoded=rawurldecode($path);
+        if (preg_match('~[\x00-\x1f\\\\]|/(?:\.|/)|[?#]~',$decoded)) continue;
+        $paths[]=implode('/',array_map('rawurlencode',explode('/',$decoded)));
+    }
+    return array_values(array_unique($paths));
+}
+function sps_news_attachments_from_row($row) {
+    return sps_news_attachment_paths(json_decode(rawurldecode(trim($row[12] ?? '')),true));
+}
+function sps_news_attachment_column($post,$oldId=null) {
+    $paths=sps_news_attachment_paths($post['news_attachments'] ?? []);
+    if ($oldId!==null && !array_key_exists('news_media_form',$post) && !array_key_exists('news_attachments',$post)) {
+        // A pre-upgrade form did not display attachments and cannot remove them.
+        foreach (file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            $row=explode('^',$line);
+            if ($row[0]===$oldId) { $paths=sps_news_attachments_from_row($row); break; }
+        }
+    }
+    return $paths ? rawurlencode(json_encode($paths,JSON_THROW_ON_ERROR)) : '';
+}
+function sps_news_attachment_links($row) {
+    $html='';
+    foreach (sps_news_attachments_from_row($row) as $path) {
+        $label=htmlspecialchars(rawurldecode(basename($path)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $html.='<p class="link-file"><a href="'.htmlspecialchars($path,ENT_QUOTES,'UTF-8').'" target="_blank" rel="noopener">'.$label.'</a> <span>»</span></p>';
+    }
+    return $html;
+}
+function sps_news_cover_info($url) {
+    $paths=sps_news_attachment_paths([$url]);
+    if (!$paths) return ['',0];
+    $root=realpath(DR.'/files'); $path=realpath(DR.rawurldecode($paths[0]));
+    if (!$root || !$path || !str_starts_with($path,$root.'/') || !is_file($path)) return ['',0];
+    return [mime_content_type($path),filesize($path)];
+}

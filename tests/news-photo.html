@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Проверка фотографий новостей</title>
+<h1>Фотографии новостей</h1><p id="status">Проверка…</p><ul id="cases"></ul>
+<script type="module">
+import {editPhoto} from '../modules/newstape/media.js';
+const status=document.getElementById('status'), cases=document.getElementById('cases');
+const fixture=document.createElement('canvas'); fixture.width=400; fixture.height=200;
+const ctx=fixture.getContext('2d'); ctx.fillStyle='red'; ctx.fillRect(0,0,200,200); ctx.fillStyle='blue'; ctx.fillRect(200,0,200,200);
+const input=new File([await new Promise(r=>fixture.toBlob(r,'image/png'))],'Объект.png',{type:'image/png'});
+const originalFetch=window.fetch;
+let captured;
+window.fetch=async(url,options)=>{
+  if (url!=='/modules/newstape/upload-media.php') return originalFetch(url,options);
+  captured=options.body.get('file');
+  return Response.json({path:'/files/news/photo.png',name:captured.name});
+};
+function check(condition,label) {if(!condition) throw Error(label);}
+async function until(check) {
+  for (let i=0;i<150;i++) {if(check()) return; await new Promise(r=>setTimeout(r,20));}
+  throw Error('Форма не готова.');
+}
+async function run(label,mode,w,h,ow,oh,focus,type,edge) {
+  const result=editPhoto({cover:true,token:'test'}), dialog=document.querySelector('dialog');
+  const get=key=>dialog.querySelector('[data-'+key+']');
+  const files=new DataTransfer(); files.items.add(input); get('local').files=files.files; get('local').dispatchEvent(new Event('change'));
+  await until(()=>!get('apply').disabled);
+  check(get('width').value==='600'&&get('height').value==='336','Стандартный размер обложки');
+  get('mode').value=mode; get('width').value=w; get('height').value=h; get('x').value=focus; get('format').value=type;
+  get('mode').dispatchEvent(new Event('input',{bubbles:true}));
+  get('apply').click(); await until(()=>!dialog.open); check((await result).path==='/files/news/photo.png','Возврат обложки');
+  const img=await createImageBitmap(captured); check(img.width===ow&&img.height===oh,label+' — размеры');
+  if(mode==='original') check(await input.text()===await captured.text()&&input.size===captured.size,'Исходные байты');
+  else check(captured.type===type,'Тип изображения');
+  if(edge) {
+    const canvas=document.createElement('canvas'); canvas.width=ow;canvas.height=oh;
+    const c=canvas.getContext('2d');c.drawImage(img,0,0);
+    const rgb=c.getImageData(Math.floor(ow/2),Math.floor(oh/2),1,1).data;
+    check(rgb[edge==='red'?0:2]>230 && rgb[edge==='red'?2:0]<25,'Область обрезки');
+  }
+  img.close();
+  const li=document.createElement('li');li.textContent=label+' — '+ow+' × '+oh;cases.append(li);
+}
+try {
+  await run('Исходник','original',100,100,400,200,50,'image/png');
+  await run('Обрезка слева','crop',100,100,100,100,0,'image/png','red');
+  await run('Обрезка справа','crop',100,100,100,100,100,'image/webp','blue');
+  await run('Пропорциональное уменьшение','fit',170,170,170,85,50,'image/jpeg');
+  await run('Пропорциональное увеличение','fit',600,600,600,300,50,'image/png');
+  await run('Растягивание','stretch',71,147,71,147,50,'image/jpeg');
+  const result=editPhoto({token:'test'}); document.querySelector('[data-cancel]').click(); check(await result===null,'Отмена');
+  status.textContent='Все семь проверок пройдены';
+} catch(error) {status.textContent='Ошибка — '+error.message;} finally {window.fetch=originalFetch;}
+</script></html>

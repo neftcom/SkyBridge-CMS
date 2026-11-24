@@ -1,0 +1,28 @@
+<?php
+function sps_news_media_form($row=[]) {
+    $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $cover=html_entity_decode($row[5] ?? '/modules/newstape/default.jpg',ENT_QUOTES,'UTF-8');
+    $file=html_entity_decode($row[3] ?? '',ENT_QUOTES,'UTF-8');
+    $extras=sps_news_attachments_from_row($row);
+    ob_start();
+    ?>
+    <tr><td>Обложка новости</td><td>
+      <section id="news-media" data-token="<?=$h($_SESSION['csrf'])?>">
+        <label>Адрес фото <input name="link_prev" id="inputimg" value="<?=$h($cover)?>"></label>
+        <button type="button" id="news-photo">Выбрать и обработать фото</button>
+        <button type="button" id="news-default">Стандартное фото</button>
+        <div><img id="news-preview" src="<?=$h($cover)?>" alt="Обложка новости" style="max-width:min(100%,600px);max-height:240px;width:auto;height:auto" <?=!$cover?'hidden':''?>></div>
+      </section>
+    </td></tr>
+    <tr><td>Файлы к новости</td><td>
+      <label>Основная ссылка <input type="text" name="link_file" value="<?=$h($file)?>"></label>
+      <div><label>Загрузить с устройства <input type="file" id="news-files" multiple accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.gif,.webp"></label>
+      <button type="button" id="news-library">Из файлов сайта</button></div>
+      <input type="hidden" name="news_media_form" value="1">
+      <ul id="news-attachments">
+      <?php foreach($extras as $path): ?><li><input type="hidden" name="news_attachments[]" value="<?=$h($path)?>"><a target="_blank" rel="noopener" href="<?=$h($path)?>"><?=$h(rawurldecode(basename($path)))?></a> <button type="button">Убрать из новости</button></li><?php endforeach; ?>
+      </ul><div id="news-media-status" role="status"></div>
+    </td></tr>
+    <script type="module" src="/modules/newstape/media-form.js"></script>
+    <?php return ob_get_clean();
+}
