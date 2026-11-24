@@ -1,17 +1,13 @@
 <?php
 require('../system/global.dat');
 require('./include/start.dat');
-?>
-<script type="text/javascript">
-function dell(page, n, u){
-return '<div class="a">Подтвердите удаление страницы: <i>' + n + ' (<a href="//' + u + '" target="_blank">' + u + '</a>)</i></div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'pages.php?act=dell&amp;page='+page+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
+function sps_page_delete_link($id) {
+    $page=htmlspecialchars((string)$id, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
+    $token=htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
+    return '<form method="post" action="pages.php" style="display:inline" onsubmit="return confirm(this.dataset.confirm)" data-confirm="Удалить страницу '.$page.'?">'
+        .'<input type="hidden" name="act" value="dell"><input type="hidden" name="page" value="'.$page.'">'
+        .'<input type="hidden" name="csrf" value="'.$token.'"><button type="submit">Удалить</button></form>';
 }
-</script>
-<?php
 if($status=='admin'){
 	if($act=='index'){
 
@@ -85,7 +81,7 @@ if($status=='admin'){
 					<div class="right_menu">
 					<a href="editor.php?page='.$pages[$i].'&amp;dub=1">Создать дубликат</a>
 					<a href="editor.php?page='.$pages[$i].'">Редактировать</a>
-					<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dell(\''.$pages[$i].'\', \''.$Page->name.'\', \''.SERVER.'/'.$tmp_url.'\'));">Удалить</a>
+                    '.sps_page_delete_link($pages[$i]).'
 					</div>
 					<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
 					<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
@@ -96,7 +92,7 @@ if($status=='admin'){
 					<div style="color: red;">Error: индекс не связан ни с одной страницей</div>
 					<div>Index: '.$pages[$i].'</div>
 					<div class="right_menu">
-					<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dell(\''.$pages[$i].'\', \''.$Page->name.'\', \''.SERVER.'/'.$tmp_url.'\'));">Удалить</a>
+                    '.sps_page_delete_link($pages[$i]).'
 					</div>
 					</div>';
 				}
@@ -208,9 +204,9 @@ if($status=='admin'){
 						<div class="right_menu">
 						<a href="editor.php?page='.$value['id'].'&amp;dub=1">Создать дубликат</a>
 						<a href="editor.php?page='.$value['id'].'">Редактировать</a>
-						<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dell(\''.$value['id'].'\', \''.$value['name'].'\', \''.SERVER.'/'.$tmp_url.'\'));">Удалить</a>
+                    '.sps_page_delete_link($value['id']).'
 						</div>
-						<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace('#'.$q.'#ius', '<span class="r">'.$q.'</span>', $value['name']).'</a></div>
+						<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace('#'.preg_quote($q, '#').'#iu', '<span class="r">'.$q.'</span>', $value['name']).'</a></div>
 						<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 						<div>Дата редактирования: '.date("d.m.Y H:i:s", $value['time']).'</div>
 						</div>';
@@ -233,76 +229,9 @@ if($status=='admin'){
     
 
 	if($act=='dell'){
-		$page = htmlspecialchars(specfilter($_GET['page']));
-		if(Page::exists($page) && $page != $Config->indexPage){
-			Page::delete($page);
-			
-if (($file = fopen(DR.'/sitemap.xml', 'w+')) != false){
-	
-require(DR.'/modules/mod.sitemap/cfg.dat');		
-	
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");
-fwrite($file, '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n");
-
-$listPages = System::listPages();
-
-$filtr_page = explode(',', str_replace(' ', '', $filtr_page));
-
-$listPages = array_diff($listPages, $filtr_page);
-// Переиндексировали числовые индексы 
-$listPages = array_values($listPages);
-
-foreach($listPages as $value){
-			
-$Page = new Page($value, $Config);	
-			
-fwrite($file, '<url><loc>'.$protocol.''.SERVER.'/'.str_replace($Config->indexPage, '', $value).'</loc>'."\n");
-fwrite($file, '<lastmod>'.date('с', $Page->time).'</lastmod>'."\n");	
-fwrite($file, '<priority>'.($Config->indexPage == $value?'1.0':'0.9').'</priority>'."\n");
-fwrite($file, '</url>'."\n");
-
-if($Page->module == 'newstape'){			
-require(DR.'/modules/newstape/cfg.dat');			
-$arr_file = file(DR.'/data/storage/module.newstape/list.dat');
-$nom = count($arr_file);
-for($i=0;$i<$nom ;$i++){
-$cfg_file = explode('^',$arr_file[$i]);	
-fwrite($file, '<url><loc>'.$protocol.''.SERVER.'/'.$idPage.'?id-news='.$cfg_file[0].'</loc>'."\n");
-fwrite($file, '<lastmod>'.date('с', $cfg_file[9]).'</lastmod>'."\n");
-fwrite($file, '<priority>0.8</priority></url>'."\n");
-}
-}
-
-if($Page->module == 'jobs'){			
-require(DR.'/modules/jobs/cfg.dat');
-$arr_file = file(DR.'/data/storage/module.jobs/list.dat');
-$nom = count($arr_file);
-for($i=0;$i<$nom ;$i++){
-$cfg_file = explode('^',$arr_file[$i]);	
-fwrite($file, '<url><loc>'.$protocol.''.SERVER.'/'.$idPage.'?id-jobs='.$cfg_file[0].'</loc>'."\n");
-fwrite($file, '<lastmod>'.date('с', $cfg_file[6]).'</lastmod>'."\n");
-fwrite($file, '<priority>0.8</priority></url>'."\n");
-}
-}
-
-if($Page->module == 'scientific'){			
-require(DR.'/modules/scientific/cfg.dat');
-$arr_file = file(DR.'/data/storage/module.scientific/list.dat');
-$nom = count($arr_file);
-for($i=0;$i<$nom ;$i++){
-$cfg_file = explode('^',$arr_file[$i]);	
-fwrite($file, '<url><loc>'.$protocol.''.SERVER.'/'.$idPage.'?id-scientific='.$cfg_file[0].'</loc>'."\n");
-fwrite($file, '<lastmod>'.date('с', $cfg_file[8]).'</lastmod>'."\n");
-fwrite($file, '<priority>0.8</priority></url>'."\n");			
-}
-}
-	
-}	
-
-fwrite($file, '</urlset>');
-fclose($file);
-}			
-			
+        sps_admin_post();
+        $page = $_POST['page'] ?? '';
+        if(is_string($page) && System::validPath($page) && $page !== $Config->indexPage && Page::delete($page)){
 			System::notification('Удалена страница с идентификатором '.$page.'', 'g');
 			echo'<div class="msg">Страница успешно удалена</div>';
 		}else{

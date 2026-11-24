@@ -24,6 +24,7 @@ echo'<div class="header"><h1>Генератор карты сайта</h1></div>
 <h2>Настройки</h2>
 
 <form action="module.php?module='.$MODULE.'" method="post">
+<input type="hidden" name="csrf" value="'.htmlspecialchars($_SESSION['csrf']).'">
 <INPUT TYPE="hidden" NAME="act" VALUE="addcfg">
 <table class="tblform">
 <tr>
@@ -49,6 +50,7 @@ echo'<div class="header"><h1>Генератор карты сайта</h1></div>
 
 
 if($act=='addcfg'){
+    sps_admin_post();
 	
 	$filtr_page = implode(',', array_filter(array_map('trim', explode(',', $_POST['filtr_page'] ?? '')), [System::class, 'validPath']));
 	$show_style = isset($_POST['show_style']) && $_POST['show_style'] == 'x'?'1':'0';
@@ -88,6 +90,7 @@ echo'<div class="header"><h1>Генератор карты сайта</h1></div>
 
 <form style="margin-bottom:30px;" action="module.php?module='.$MODULE.'" method="post">
 <p>Сортировка ссылок (<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', info);">Инфо</a>)</p>
+<input type="hidden" name="csrf" value="'.htmlspecialchars($_SESSION['csrf']).'">
 <INPUT TYPE="hidden" NAME="act" VALUE="addsorting">
 <input style="width: 70px;" type="text" name="str1" value="" placeholder="Стр. 1">
 <input style="width: 70px;" type="text" name="str2" value="" placeholder="Стр. 2">
@@ -122,43 +125,19 @@ echo'
 
 if($act=='addsorting'){
 		
-$str1 = htmlspecialchars(specfilter($_POST['str1']));
-$str2 = htmlspecialchars(specfilter($_POST['str2']));
-
-if($str1 == '' && $str2 == ''){
-echo'<div class="msg">Ошибка! Поля не заполнены</div>';	
-}elseif($str1 == ''){
-echo'<div class="msg">Ошибка! Поле первой строки не заполнено</div>';	
-}elseif($str2 == ''){
-echo'<div class="msg">Ошибка! Поле второй строки не заполнено</div>';		
-}elseif($str1 == $str2){
-echo'<div class="msg">Ошибка! Значения полей не могут быть равны.</div>';	
-}else{
-	
+sps_admin_post();
 $listPages = System::listPages();
-$nom = count($listPages);
-$n1 = $str1-1;
-$n2 = $str2-1;
-
-if($str1 > $str2){
-$n3 = $n1+1;
-}elseif($str1 < $str2){
-$n2 = $n2+1;
-$n3 = $n1;	
+$from = filter_var($_POST['str1'] ?? null, FILTER_VALIDATE_INT);
+$to = filter_var($_POST['str2'] ?? null, FILTER_VALIDATE_INT);
+if (!$from || !$to || $from < 2 || $to < 2 || $from > count($listPages) || $to > count($listPages) || $from === $to) {
+    echo '<div class="msg">Укажите две разные строки со второй до последней.</div>';
+} else {
+    $moved = array_splice($listPages, $from - 1, 1);
+    array_splice($listPages, $to - 1, 0, $moved);
+    $saved = filefputs(DR.'/data/pages/list.dat', json_encode(array_values($listPages), JSON_FLAGS), 'w+');
+    echo '<div class="msg">'.($saved ? 'Строка успешно перенесена' : 'Ошибка сохранения порядка').'</div>';
 }
 
-array_splice($listPages, $n2, 0, $listPages[$n1]);
-unset($listPages[$n3]);
-$listPages = array_values($listPages);
-
-if($n1 > 0 && $n2 > 0){
-  filefputs(DR.'/data/pages/list.dat', json_encode($listPages),'w+');
-  echo'<div class="msg">Строка успешно перенесена</div>';
-}else{
-  echo'<div class="msg">Строку с индексной страницей переносить нельзя</div>';
-}
-
-}
 ?>
 <script type="text/javascript">
 setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=sorting\';', 3000);

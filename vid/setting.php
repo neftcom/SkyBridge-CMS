@@ -191,7 +191,7 @@ function random(n)
 				<SELECT NAME="protocol">
 					<OPTION VALUE="http" '.($Config->protocol == 'http'?'selected':'').'>http
 					<OPTION VALUE="https" '.($Config->protocol == 'https'?'selected':'').'>https
-				</SELECT><br><span class="comment">Используется для статических данных, например sitemap.xml или переадресаций.</span>
+				</SELECT><br><span class="comment">Используется для статических данных, например переадресаций.</span>
 			</td>
 		</tr>
 
