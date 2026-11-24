@@ -1,7 +1,7 @@
 <?php
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
-require('config.dat');
+extract(sps_fields(__DIR__.'/config.dat',['id_page','position_prev','amt_experts']));
 
 ?>
 <script>
@@ -321,7 +321,6 @@ $cfg_file[10] = \''.$show_content.'\';
    filefputs(DR.'/data/storage/module.experts/cfg-'.$id.'.dat', $inset2, 'w+');
    filefputs(DR.'/data/storage/module.experts/prev-'.$id.'.dat', $prev_content, 'w+');
 
-   require(DR.'/modules/mod.sitemap/uploadsitemap.php');   
 
     echo'<div class="msg">Специалист успешно добавлен</div>';	
 
@@ -336,7 +335,7 @@ if($act=='editor'){
 	
 if(isset($_GET['id'])){$id = $_GET['id'];}
 
-require(DR.'/data/storage/module.experts/cfg-'.$id.'.dat');
+$cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
 
 $check1 = ($cfg_file[10] == 1)?' checked':'';
 $check2 = ($cfg_file[8] == 1)?' checked':'';
@@ -352,7 +351,7 @@ echo'<div class="header"><h1>Управление модулем "Специал
 
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
-	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.file_get_contents(DR.'/data/storage/module.experts/prev-'.$id.'.dat').'</TEXTAREA>
+	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.experts/prev-'.$id.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>';    	
 if($Config->wysiwyg){
 	if(Module::isWysiwyg($Config->wysiwyg)){
@@ -464,7 +463,6 @@ $cfg_file[10] = \''.$show_content.'\';
    filefputs(DR.'/data/storage/module.experts/cfg-'.$id.'.dat', $inset2, 'w+');
    filefputs(DR.'/data/storage/module.experts/prev-'.$id.'.dat', $prev_content, 'w+');
 
-   require(DR.'/modules/mod.sitemap/uploadsitemap.php');   
 
     echo'<div class="msg">Изменения сохранены</div>';	
 
@@ -507,7 +505,6 @@ if(isset($_GET['id'])){$id = $_GET['id'];}
 			unlink(DR.'/data/storage/module.experts/cfg-'.$id.'.dat');
 			unlink(DR.'/data/storage/module.experts/prev-'.$id.'.dat');
 			
-	require(DR.'/modules/mod.sitemap/uploadsitemap.php');		
 	
 
 	echo'<div class="msg">Специалист удален</div>';

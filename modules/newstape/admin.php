@@ -3,7 +3,13 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_news','name_rss','description_rss','amt_rss']));
+require_once __DIR__.'/storage.php';
+if (in_array($act,['up_link','down_link','addblock','edblock','dell'],true)) {
+    $newsLock=fopen(DR.'/data/storage/module.newstape/write.lock','c');
+    if (!$newsLock || !flock($newsLock,LOCK_EX)) { http_response_code(503); exit('Новость занята.'); }
+}
+
 
 ?>
 <script>
@@ -77,11 +83,7 @@ $tmp_str = $links_list[$up_str_file];//Верхнюю строку сохран�
 $links_list[$up_str_file] = $links_list[$str_file];//Верхнюю строку заменяем на нижнюю
 $links_list[$str_file] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
 //перезаписываем файл
-$f = fopen(DR.'/data/storage/module.newstape/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
+sps_news_atomic(DR.'/data/storage/module.newstape/list.dat',implode('',$links_list));
 echo'<div class="msg">Новость успешно перенесена</div>';
 }else{
 echo'<div class="msg">Ошибка</div>';
@@ -107,11 +109,7 @@ $tmp_str = $links_list[$down_str_file];//Нижнюю строку сохран�
 $links_list[$down_str_file] = $links_list[$str_file];//Нижнюю строку заменяем на верхнюю
 $links_list[$str_file] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
 //перезаписываем файл
-$f = fopen(DR.'/data/storage/module.newstape/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
+sps_news_atomic(DR.'/data/storage/module.newstape/list.dat',implode('',$links_list));
 echo'<div class="msg">Новость успешно перенесена</div>';
 }else{
 echo'<div class="msg">Ошибка</div>';
@@ -207,7 +205,7 @@ if($act=='addblock'){
 	$data_news = htmlspecialchars(specfilter($_POST['data_news']));
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
-	$link_video = $_POST['link_video'];
+	$link_video = htmlspecialchars(specfilter($_POST['link_video']));
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
@@ -227,7 +225,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 
-if(trim($link_prev) && $link_prev !== '/modules/newstape/default.jpg'){
+if(str_starts_with($link_prev,'/files/') && !str_contains($link_prev,'..') && is_file(DR.$link_prev)){
 $imagetype = mime_content_type(DR.''.$link_prev);	
 $length = filesize(DR.''.$link_prev);
 }else{
@@ -236,53 +234,19 @@ $length = '';
 }
 
 	
-	$inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
+	if (str_contains(implode('',[$name_news,$data_news,$link_file,$link_video,$link_prev,$link_source,$data_for_rss,$time_for_rss]),'^')) {
+        echo '<p>Поля новости содержат недопустимый разделитель.</p>'; return;
+    }
+    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
 	
-	filefputs(DR.'/data/storage/module.newstape/list.dat', $inset."\n", 'a+');
-	filefputs(DR.'/data/storage/module.newstape/txt-'.$id.'.dat', $content, 'w+');
-	
-if (($file = fopen(DR.'/news-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/news-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
-
-    $arr_file = file(DR.'/data/storage/module.newstape/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-news='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($cfg_file[5]) && $cfg_file[5] != '/modules/newstape/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$cfg_file[5].'" length="'.$cfg_file[10].'" type="'.$cfg_file[11].'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$cfg_file[7].' '.$cfg_file[8].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
-
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
-
-
+	try {
+        sps_news_save(null,$id,$inset,$content);
+    } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
+    flock($newsLock,LOCK_UN);
+    require_once DR.'/modules/telegram/client.php';
+    try {
+        if (sps_tg_settings()['auto']) echo '<p>'.htmlspecialchars(sps_tg_publish($id)).'</p>';
+    } catch (Throwable $error) { echo '<p>Новость сохранена. Telegram: '.htmlspecialchars($error->getMessage()).'</p>'; }
     echo'<div class="msg">Новость успешно добавлена</div>';	
 
 ?>
@@ -325,7 +289,7 @@ echo'<div class="header"><h1>Управление модулем "Новости
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat').'</TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -382,16 +346,14 @@ if($act=='edblock'){
 	$data_news = htmlspecialchars(specfilter($_POST['data_news']));
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
-	$link_video = $_POST['link_video'];
+	$link_video = htmlspecialchars(specfilter($_POST['link_video']));
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$old_link_prev = htmlspecialchars(specfilter($_POST['old_link_prev']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
-	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
-	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
 	$last_edit_date = time();
 	
-if(trim($link_prev) && $link_prev !== '/modules/newstape/default.jpg'){
+if(str_starts_with($link_prev,'/files/') && !str_contains($link_prev,'..') && is_file(DR.$link_prev)){
 $imagetype = mime_content_type(DR.''.$link_prev);	
 $length = filesize(DR.''.$link_prev);
 }else{
@@ -399,67 +361,15 @@ $imagetype = '';
 $length = '';	
 }	
 	
-	$inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
+	if (str_contains(implode('',[$name_news,$data_news,$link_file,$link_video,$link_prev,$link_source,$data_for_rss,$time_for_rss]),'^')) {
+        echo '<p>Поля новости содержат недопустимый разделитель.</p>'; return;
+    }
+    $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^';
 		
-	$fopen=file(DR.'/data/storage/module.newstape/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(substr_count($value,$id_old)){// если нашли
-    array_splice($fopen, $key, 1, $inset."\n"); // заменили
-    }
-    $f=fopen(DR.'/data/storage/module.newstape/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
-	
-	filefputs(DR.'/data/storage/module.newstape/txt-'.$id.'.dat', $content, 'w+');
-	
-	if($link_prev != $old_link_prev && $old_link_prev != '/modules/newstape/default.jpg'){unlink(DR.''.$old_link_prev);}
-	
-if (($file = fopen(DR.'/news-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/news-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
-
-    $arr_file = file(DR.'/data/storage/module.newstape/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-news='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($cfg_file[5]) && $cfg_file[5] != '/modules/newstape/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$cfg_file[5].'" length="'.$cfg_file[10].'" type="'.$cfg_file[11].'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$cfg_file[7].' '.$cfg_file[8].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
-
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
-
-if($id != $id_old){
-    if(file_exists(DR.'/data/storage/module.newstape/txt-'.$id_old.'.dat')){unlink(DR.'/data/storage/module.newstape/txt-'.$id_old.'.dat');}
+	try {
+        sps_news_save($id_old,$id,$inset,$content);
+    } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
+    if($id != $id_old){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм: '.$id.'</div>';
 }else{
     echo'<div class="msg">Изменения сохранены</div>';
@@ -480,59 +390,16 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 
    $file_cfg = explode('^',$file_list[$str]);
 
-	if(file_exists(DR.'/data/storage/module.newstape/txt-'.$file_cfg[0].'.dat')){unlink(DR.'/data/storage/module.newstape/txt-'.$file_cfg[0].'.dat');}
-	if(file_exists(DR.''.$file_cfg[5]) && $file_cfg[5] != '/modules/newstape/default.jpg'){unlink(DR.''.$file_cfg[5]);}
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(DR.'/data/storage/module.newstape/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
+	if (!isset($file_list[$str]) || !System::validPath($file_cfg[0])) { http_response_code(404); return; }
+    unset($file_list[$str]);
+    sps_news_atomic(DR.'/data/storage/module.newstape/list.dat',implode('',$file_list));
+    $bodyFile=DR.'/data/storage/module.newstape/txt-'.$file_cfg[0].'.dat';
+    if (is_file($bodyFile)) unlink($bodyFile);
+    
 	
-if (($file = fopen(DR.'/news-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/news-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.newstape/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-news='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($cfg_file[5]) && $cfg_file[5] != '/modules/newstape/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$cfg_file[5].'" length="'.$cfg_file[10].'" type="'.$cfg_file[11].'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$cfg_file[7].' '.$cfg_file[8].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
 
 	echo'<div class="msg">Новость удалена</div>';
 
@@ -602,44 +469,7 @@ $amt_rss="'.$amt_rss.'";
 
 filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset, 'w+');
 
-if (($file = fopen(DR.'/news-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/news-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.newstape/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-news='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($cfg_file[5]) && $cfg_file[5] != '/modules/newstape/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$cfg_file[5].'" length="'.$cfg_file[10].'" type="'.$cfg_file[11].'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$cfg_file[7].' '.$cfg_file[8].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 	
 echo'<div class="msg">Настройки успешно сохранены</div>';
 
@@ -661,7 +491,7 @@ if($nom == 0){
 	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
-		<p>Сейчас не создано ни одной новости, поэтому RSS-лента еще не сформирована.</p>
+		<p>Сейчас не создано ни одной новости, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>

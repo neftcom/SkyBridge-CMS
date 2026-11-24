@@ -1,4 +1,1 @@
-# Если возникает ошибка, заменить "deny from all" на "Require all denied"
-# В версии Apache2.4+ "deny from all" болше не поддерживается
-# Также можно включить php модуль "access_compat_module", для возвозобновления поддержки "deny from all"
-deny from all
+Require all denied

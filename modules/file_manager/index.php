@@ -90,7 +90,7 @@ border-radius:2px;
 <link rel="shortcut icon" href="../../<?php echo $alias;?>/include/favicon.ico" type="image/x-icon">
 <script type="text/javascript" src="../../<?php echo $alias;?>/include/windows/windows.js"></script>
 <link rel="StyleSheet" type="text/css" href="../../<?php echo $alias;?>/include/windows/windows.css">
-<script type="text/javascript" src="../../modules/file_manager/jquery-1.7.2.min.js"></script>
+<script type="text/javascript" src="/modules/sps-expert/jquery-3.6.0.min.js"></script>
 <script type="text/javascript" src="../../modules/file_manager/clipboard.min.js"></script>
 </head>
 <body>
@@ -108,6 +108,8 @@ $dir = '';
 	$link = explode('/',$dir);
     	
 	if(empty($dir)){ $dir='../../files'; }
+    require_once DR.'/system/media-scope.php';
+    sps_media_path($dir);
 ?>
 <script type="text/javascript">
 function infofile(file){
@@ -277,6 +279,7 @@ var data = new FormData();
 $('.messages').html('<img src="../../modules/file_manager/loader_light.gif" alt="">');
 
 jQuery.each($('#userfile')[0].files, function(i, file) {  data.append('userfile-'+i, file); });
+data.append('csrf', <?php echo json_encode($_SESSION['csrf']); ?>);
 data.append('act', $('input#act').val());
 $.ajax({
 url: '../../modules/file_manager/upload.php',
@@ -285,6 +288,7 @@ cache: false,
 contentType: false,
 processData: false,
 type: 'POST',
+error: function(xhr){ $('.messages').text(xhr.responseText || 'Не удалось загрузить файл'); },
 success: function(data){
 $('.messages').html(data);
 }

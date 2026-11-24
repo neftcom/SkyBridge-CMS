@@ -62,7 +62,7 @@ function specfilter($txt){
 
 // функция записи строки в файл
 function filefputs($file, $str, $q){
-	if(file_put_contents($file, $str, $q=='a+'?FILE_APPEND|LOCK_EX:LOCK_EX)){
+	if(file_put_contents($file, $str, $q=='a+'?FILE_APPEND|LOCK_EX:LOCK_EX) !== false){
 		$rezult = true;
 	}else{
 		$rezult = false;
@@ -77,7 +77,9 @@ function delldir($fldr){
 		foreach($dh as $key => $f){
 			if($f != '.' && $f != '..'){
 				$path = $fldr.'/'.$f;
-				if(is_dir($path)){
+				if(is_link($path)){
+					unlink($path);
+				}elseif(is_dir($path)){
 					delldir($path);
 				}elseif(is_file($path)){
 					chmod($path, 0777);

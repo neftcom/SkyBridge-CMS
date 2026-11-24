@@ -1,0 +1,92 @@
+<?php
+// Offline checks in an isolated copy of the site's fixture data.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/sps-test-'.bin2hex(random_bytes(8)));
+define('JSON_FLAGS', JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
+function treeCopy($from,$to) {
+    if (is_dir($from)) {
+        mkdir($to,0700,true);
+        foreach (array_diff(scandir($from),['.','..']) as $f) treeCopy($from.'/'.$f,$to.'/'.$f);
+    } else copy($from,$to);
+}
+function cleanTree($dir) {
+    foreach (array_diff(scandir($dir),['.','..']) as $f) {
+        $p=$dir.'/'.$f; is_dir($p)?cleanTree($p):unlink($p);
+    }
+    rmdir($dir);
+}
+function check($truth,$msg) { if (!$truth) throw new RuntimeException($msg); }
+mkdir(DR,0700);
+register_shutdown_function(static function () { cleanTree(DR); });
+treeCopy($source.'/data/pages', DR.'/data/pages');
+mkdir(DR.'/data/storage');
+foreach (['newstape','jobs','scientific','events','experts'] as $mod)
+    treeCopy($source.'/data/storage/module.'.$mod,DR.'/data/storage/module.'.$mod);
+foreach (['newstape','jobs','scientific','events','mod.sitemap'] as $mod) {
+    mkdir(DR.'/modules/'.$mod,0700,true);
+    copy($source.'/modules/'.$mod.'/cfg.dat',DR.'/modules/'.$mod.'/cfg.dat');
+}
+require $source.'/system/function.dat';
+require $source.'/system/record-fields.php';
+require $source.'/system/classes/System.dat';
+require $source.'/system/classes/Page.dat';
+require $source.'/modules/telegram/client.php';
+require $source.'/modules/newstape/storage.php';
+$Config=(object)['indexPage'=>'index','header'=>'Test','slogan'=>''];
+putenv('SPS_SITE_URL=https://example.test');
+function urls() {
+    $xml=simplexml_load_string(sps_sitemap_xml());
+    $xml->registerXPathNamespace('s','http://www.sitemaps.org/schemas/sitemap/0.9');
+    return array_map('strval',$xml->xpath('//s:loc'));
+}
+$initial=urls();
+check(count($initial)===count(array_unique($initial)) && in_array('https://example.test/company',$initial,true),'sitemap baseline');
+foreach (sps_feed_modules() as $key=>$module) {
+    $rss=simplexml_load_string(sps_feed($key,'rss'));
+    $json=json_decode(sps_feed($key,'json'),true,512,JSON_THROW_ON_ERROR);
+    check($json['version']==='https://jsonfeed.org/version/1.1' && count($rss->channel->item)===count($json['items']) && count($json['items'])>0,$key.' shape');
+    foreach ($json['items'] as $i=>$item) check($item['url']===(string)$rss->channel->item[$i]->link && in_array($item['url'],$initial,true) && $item['title']!=='' && $item['content_text']!=='',$key.' entries');
+}
+Page::add('fixture','Body','Title','','','1','no/module','def/template','<p>Body</p>',true);
+check(in_array('https://example.test/fixture',urls(),true),'create');
+check(Page::rename('fixture','renamed'),'rename action');
+check(!in_array('https://example.test/fixture',urls(),true)&&in_array('https://example.test/renamed',urls(),true),'rename sitemap');
+Page::add('renamed','Body','Title','','','1','no/module','def/template','body',false);
+check(!in_array('https://example.test/renamed',urls(),true),'editor exclusion');
+check(Page::delete('renamed'),'deletion');
+$news=new Page('news',$Config);
+Page::add('news','Новости','Новости','','','2','newstape','def/template','',true);
+check(sps_feed('news','rss')===null && !in_array('https://example.test/news',urls(),true),'private page or feed leaked');
+Page::add('news','Новости','Новости','','','1','newstape','def/template','',true);
+$id='test-record'; $fields=[$id,'Тест &amp; пример','24.11.2026','','','/modules/newstape/default.jpg','','Tue, 24 Nov 2026','13:00:00 +0000','1795525200','','',''];
+sps_news_save(null,$id,implode('^',$fields),'<p>Первый текст</p>');
+check(json_decode(sps_feed('news','json'),true)['items'][0]['title']==='Тест & пример','news create and XML escaping');
+sps_news_save($id,$id,implode('^',$fields),'<p>Второй текст</p>');
+check(json_decode(sps_feed('news','json'),true)['items'][0]['content_text']==='Второй текст','news edit');
+putenv('SPS_TELEGRAM_BOT_TOKEN=1:fixture');
+sps_tg_write(sps_tg_dir().'/settings.dat',['channel'=>'-1001234','auto'=>true]);
+$calls=0;
+$fake=static function ($method,$data) use (&$calls) {
+    ++$calls; check($method==='sendMessage' && $data['chat_id']==='-1001234' && str_contains($data['text'],'https://example.test/news?id-news=test-record'),'post payload');
+    return ['ok'=>true,'result'=>['message_id'=>17]];
+};
+sps_tg_publish($id,$fake); sps_tg_publish($id,$fake);
+check($calls===1,'duplicate Telegram send');
+sps_tg_write(sps_tg_dir().'/settings.dat',['channel'=>'-1005678','auto'=>true]);
+try { sps_tg_publish($id,static function(){throw new RuntimeException('transport timeout');}); } catch (RuntimeException $e) {check($e->getMessage()==='transport timeout','timeout');}
+try { sps_tg_publish($id,$fake); throw new LogicException('unexpected retry'); } catch (RuntimeException $e) {check(str_contains($e->getMessage(),'не подтверждена'),'ambiguous state');}
+check($calls===1,'ambiguous delivery retry');
+sps_tg_resolve($id,false);
+$count=0;
+sps_tg_publish($id,static function() use (&$count) { ++$count; return ['ok'=>true,'result'=>['message_id'=>19]]; });
+check($count===1,'operator reconciliation');
+$probe=static function($method,$params) {
+    return match($method) {
+        'getMe'=>['ok'=>true,'result'=>['id'=>123]],
+        'getChat'=>['ok'=>true,'result'=>['id'=>-1001234,'type'=>'channel']],
+        'getChatMember'=>['ok'=>true,'result'=>['status'=>'administrator','can_post_messages'=>true]]
+    };
+};
+check(sps_tg_connected('@example',$probe)==='-1001234','bot permissions');
+echo "OK: four RSS/JSON pairs, sitemap lifecycle, news edit, Telegram receipts.\n";

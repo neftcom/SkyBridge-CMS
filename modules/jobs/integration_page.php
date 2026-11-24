@@ -1,7 +1,7 @@
 <?php
 if (!class_exists('System')) exit; // запрет прямого доступа
 
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_jobs','name_rss','description_rss','amt_rss']));
 
 $ERROR = 1;
  
@@ -19,7 +19,7 @@ for (var i = 0; i < more.length; i++) {
 more[i].addEventListener(\'click\', function() {
 var showPerClick = '.$amt_jobs.';   
 var hidden = document.querySelectorAll(\'div.hidden\');
-for (var i = 0; i < showPerClick; i++) {
+for (var i = 0; i < Math.min(showPerClick, hidden.length); i++) {
 hidden[i].classList.add(\'job_item\');
 hidden[i].classList.remove(\'hidden\');
 n=i+1;
@@ -125,6 +125,7 @@ $return .= '
 	</div>
 	';	
 	}else{
+if (!isset($_GET['id-jobs'])) $ERROR = 0;
 $return .= '<p>Записей нет.</p>';		
 	}
 	if($ERROR == 1){

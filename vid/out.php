@@ -1,7 +1,8 @@
 <?php
 require('../system/global.dat');
-setcookie('password','','0','/');
-System::notification('Выполнен выход из панели управления IP '.IP.' UA '.UA.'', 'g');
-header('Location: index.php');
-ob_end_flush();
-?>
+if (session_status() === PHP_SESSION_ACTIVE) {
+    $_SESSION = [];
+    session_destroy();
+    setcookie('sps_admin', '', ['expires'=>1,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict']);
+}
+header('Location: index.php', true, 303);

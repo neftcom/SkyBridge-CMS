@@ -1,5 +1,6 @@
 <?php
 require('../system/global.dat');
+require_once DR.'/system/media-upload.php';
 ob_start($Config->gzip?'ob_gzhandler':null); 
 header('Content-type: text/html; charset=utf-8');
 header("Cache-Control: no-store, no-cache, must-revalidate");
@@ -31,6 +32,9 @@ if($status=='admin'){
 	if(isset($_POST['id'])){$id = htmlspecialchars($_POST['id']);}
 
 	if(empty($dir)){ $dir='../files'; }
+    require_once DR.'/system/media-scope.php';
+    sps_media_path($dir);
+    if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/D',$id ?? '')) sps_media_denied();
 
 ?><!DOCTYPE html>
 <html>
@@ -92,7 +96,7 @@ body{
 	if($act == 'upload'){
 		if(isset($_FILES['userfile'])){
 			if($_FILES['userfile']['error'] == '0'){
-				if(move_uploaded_file($_FILES['userfile']['tmp_name'], $dir.'/'.$_FILES['userfile']['name'])){
+				if(sps_store_upload($dir, $_FILES['userfile']['name'], $_FILES['userfile']['tmp_name'])){
 					System::notification('Загружен Файл '.str_replace('..','',$dir).'/'.$_FILES['userfile']['name'].'', 'g');
 					echo'<div class="msg">Файл успешно загружен</div>';
 				}else{
@@ -131,7 +135,7 @@ setTimeout('window.location.href = \'iframefiles.php?id=<?php echo $id;?>&dir=<?
 			</form>
 		</div>
 		<div class="directory">
-		<span>Директория:</span> <a href="iframefiles.php?id='.$id.'&amp;dir=..">'.SERVER.'</a> / ';
+		<span>Директория:</span> <a href="iframefiles.php?id='.$id.'&amp;dir=../files">Файлы</a> / ';
 		$new_dir_url='..';
 		$new_dir_url_arr = explode('/', $dir);
 		foreach($new_dir_url_arr as $value){

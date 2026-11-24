@@ -2,21 +2,6 @@
 require('../system/global.dat');
 require('./include/start.dat');
 
-if (file_exists('newpassword.dat')){
-?>
-<script type="text/javascript">
-var newpassword = '<div class="a">' +
-	'Нажмите "Продолжить" для сохранения нового пароля из файла<br>'+
-	'</div>'+
-	'<div class="b">'+
-	'<button type="button" onclick="window.location.href = \'newpassword.php\';">Продолжить</button>'+
-	'</div>';
-openwindow('window', 650, 'auto', newpassword);
-</script>
-<?php
-
-}else{
-
 if($status == 'admin'){
 ?>
 <script type="text/javascript">
@@ -121,6 +106,6 @@ setTimeout(function(){
 </script>
 <?php
 }
-}
+
 require('./include/end.dat');
 ?>

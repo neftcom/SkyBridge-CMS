@@ -3,7 +3,7 @@ if (!class_exists('System')) exit; // запрет прямого доступа
 
 $MODULE = basename(__DIR__);
 
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_events','name_rss','description_rss','amt_rss']));
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
@@ -22,7 +22,7 @@ for (var i = 0; i < more.length; i++) {
 more[i].addEventListener(\'click\', function() {
 var showPerClick = '.$amt_events.';   
 var hidden = document.querySelectorAll(\'div.hidden\');
-for (var i = 0; i < showPerClick; i++) {
+for (var i = 0; i < Math.min(showPerClick, hidden.length); i++) {
 hidden[i].classList.add(\'news_item\');
 hidden[i].classList.remove(\'hidden\');
 n=i+1;
@@ -45,7 +45,7 @@ $return = '
 	
 	for($i=0;$i<$nom ;$i++){
     $nom_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
+    extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 	
 	if($i > $amt_events-1){
 		$class = ' hidden';
@@ -80,10 +80,10 @@ $return .= '<p>Записей нет.</p>';
 
 $return .= '</div>';	
 	
-}elseif($MODULE_URI == '/'.$URI[2]){
+}elseif(isset($URI[2]) && System::validPath($URI[2]) && $MODULE_URI == '/'.$URI[2]){
 	
 if(file_exists(DR.'/data/storage/module.events/cfg_'.$URI[2].'.dat')){	
-require(DR.'/data/storage/module.events/cfg_'.$URI[2].'.dat');	
+extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$URI[2].'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));	
 }else{
 header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();	
 }
@@ -94,10 +94,10 @@ $page->headhtml.= '
 
 if(isset($URI[2])){$page->clear();}
 
-$page->title = $title_event;
+$page->title = trim($title_event) !== '' ? $title_event : $name_event;
 $page->name = $name_event;
-$page->description = $keywords_event;
-$page->keywords = $description_event;
+$page->description = $description_event;
+$page->keywords = $keywords_event;
 
 
 $return .= '<div class="events_page">
@@ -112,7 +112,7 @@ $return .= '<div class="events_page">
 $return .= '</div>';
 }
 
-if(isset($URI[3])){
+if(isset($URI[3]) || (isset($URI[2]) && !System::validPath($URI[2]))){
 header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();
 }	
 

@@ -3,53 +3,15 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['filtr_page','show_style']));
 
 if($act=='index'){
 echo'<div class="header"><h1>Генератор карты сайта</h1></div>
 <div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a> <a class="link" href="module.php?module='.$MODULE.'&amp;act=cfg">Настройки</a> <a class="link" href="module.php?module='.$MODULE.'&amp;act=sorting">Сортировка ссылок</a></div>
 <div class="content">';
 	
-if(file_exists('../sitemap.xml')){
-echo'<p>Карта сайта доступна по адресу <a href="'.$protocol.''.SERVER.'/sitemap.xml" target="_blank">'.$protocol.''.SERVER.'/sitemap.xml</a></p>
-<form name="settingform" action="module.php?module='.$MODULE.'" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="addin">
-<INPUT TYPE="hidden" NAME="num" VALUE="1">
-<input type="submit" name="" value="Обновить файл sitemap.xml">
-</form>';
-}else{
-echo'<p>Файл sitemap.xml карты сайта еще не создан.</p>
-<form name="settingform" action="module.php?module='.$MODULE.'" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="addin">
-<INPUT TYPE="hidden" NAME="num" VALUE="0">
-<input type="submit" name="" value="Создать файл sitemap.xml">
-</form>';
+echo '<p><a href="/sitemap.xml">Открыть карту сайта</a></p><p>Карта формируется из общедоступных страниц и карточек при каждом запросе. В редакторе страницы можно исключить весь раздел.</p></div>';
 }
-
-echo'</div>';
-}
-
-if($act=='addin'){
-	
-$num = $_POST['num'];	
-	
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
-	
-if($num == 0){	
-System::notification('Сгенерирована карта сайта '.$protocol.''.SERVER.'/sitemap.xml', 'g');
-echo'<div class="msg">Файл sitemap.xml карты сайта успешно создан</div>';
-}elseif($num == 1){
-System::notification('Карта сайта '.$protocol.''.SERVER.'/sitemap.xml обновлена', 'g');
-echo'<div class="msg">Файл sitemap.xml карты сайта обновлен</div>';	
-}		
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-	
-}	
 
 if($act=='cfg'){
 	
@@ -88,7 +50,7 @@ echo'<div class="header"><h1>Генератор карты сайта</h1></div>
 
 if($act=='addcfg'){
 	
-	$filtr_page = htmlspecialchars(specfilter($_POST['filtr_page']));
+	$filtr_page = implode(',', array_filter(array_map('trim', explode(',', $_POST['filtr_page'] ?? '')), [System::class, 'validPath']));
 	$show_style = isset($_POST['show_style']) && $_POST['show_style'] == 'x'?'1':'0';
 
 $inset = '<?php

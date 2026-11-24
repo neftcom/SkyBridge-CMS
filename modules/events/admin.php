@@ -3,7 +3,7 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_events','name_rss','description_rss','amt_rss']));
 
 ?>
 <script>
@@ -49,7 +49,7 @@ if($act=='index'){
     $num = $nom-$i-1;	
 		
     $nom_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
+    extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 	
 	echo'<tr>
     <td><b>'.$name_event.'</b><br><span style="font-size:12px;">URL: <a href="//'.SERVER.'/'.$idPage.'/'.$nom_file.'" target="_blank">'.SERVER.'/'.$idPage.'/'.$nom_file.'</a></td>
@@ -267,47 +267,9 @@ filefputs(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat', $inset, 'w+');
 filefputs(DR.'/data/storage/module.events/content_'.$id_event.'.dat', $content, 'w+');
 
 
-if (($file = fopen(DR.'/events-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/events-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.events/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $nom_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
-		
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$name_event.'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($link_img) && $link_img != '/modules/events/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$link_img.'" length="'.$length.'" type="'.$imagetype.'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$data_for_rss.' '.$time_for_rss.'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
 
     echo'<div class="msg">Событие успешно добавлено</div>';	
 
@@ -324,7 +286,7 @@ if($act=='dell'){
 $str = $_GET['str'];
 $nom_file = $_GET['nom_file'];
 
-    if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
+    if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));}
 	if(file_exists(DR.''.$link_img) && $link_img !== '/modules/events/default.jpg'){unlink(DR.''.$link_img);}
 
     if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
@@ -345,48 +307,9 @@ $nom_file = $_GET['nom_file'];
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
 	
-if($nom > 0){	
-	
-if (($file = fopen(DR.'/events-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/events-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $nom_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$name_event.'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($link_img) && $link_img != '/modules/events/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$link_img.'" length="'.$length.'" type="'.$imagetype.'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$data_for_rss.' '.$time_for_rss.'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}	
-}else{
-if(file_exists(DR.'/events-rss.xml')){unlink(DR.'/events-rss.xml');}	
-}
 
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
+
 
 echo'<div class="msg">Событие успешно удалено</div>';
 
@@ -457,45 +380,7 @@ $amt_rss="'.$amt_rss.'";
 
 filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset, 'w+');
 
-if (($file = fopen(DR.'/events-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/events-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.events/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $nom_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
-		
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$name_event.'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($link_img) && $link_img != '/modules/events/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$link_img.'" length="'.$length.'" type="'.$imagetype.'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$data_for_rss.' '.$time_for_rss.'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'/'.$nom_file.'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 
 	
 echo'<div class="msg">Настройки успешно сохранены</div>';
@@ -511,7 +396,7 @@ if($act=='editor'){
 	
 if(isset($_GET['nom_file'])){$nom_file = $_GET['nom_file'];}
 
-require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
+extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 
 
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
@@ -536,7 +421,7 @@ require(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');
     <td>Содержание события:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat').'</TEXTAREA>';
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>';
 	if($Config->wysiwyg){
 	    if(Module::isWysiwyg($Config->wysiwyg)){
 		    require Module::pathRun($Config->wysiwyg, 'wysiwyg');
@@ -660,45 +545,7 @@ if($nom_file != $id_event){
     }
 }
 
-if (($file = fopen(DR.'/events-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/events-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.events/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $num_file = trim($arr_file[$i]);
-    require(DR.'/data/storage/module.events/cfg_'.$num_file.'.dat');
-		
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$name_event.'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'/'.$num_file.'</link>'."\n");
-fwrite($file, '<description><![CDATA['."\n");
-fwrite($file, ''.trim(strip_tags(file_get_contents(DR.'/data/storage/module.events/content_'.$num_file.'.dat'))).''."\n");
-fwrite($file, ']]></description>'."\n");
-if(trim($link_img) && $link_img != '/modules/events/default.jpg'){
-fwrite($file, '<enclosure url="'.$protocol.''.SERVER.''.$link_img.'" length="'.$length.'" type="'.$imagetype.'" />'."\n");
-}
-fwrite($file, '<pubDate>'.$data_for_rss.' '.$time_for_rss.'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'/'.$num_file.'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 
 if($nom_file != $id_event){	
 	if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
@@ -727,7 +574,7 @@ if($nom == 0){
 	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
-		<p>Сейчас не создано ни одного события, поэтому RSS-лента еще не сформирована.</p>
+		<p>Сейчас не создано ни одного события, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>

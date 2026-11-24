@@ -215,7 +215,7 @@ echo'<div class="header"><h1>Управление модулем "Докумен
     <td>Описание документа:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.file_get_contents(DR.'/data/storage/module.documents/txt-'.$cfg_file[0].'.dat').'</TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.documents/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>
 	</td>
     </tr>

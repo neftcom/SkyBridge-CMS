@@ -2,6 +2,4 @@ User-agent: *
 
 Allow: /
 
-Host: sps-expert.com
-
 Sitemap: https://sps-expert.com/sitemap.xml

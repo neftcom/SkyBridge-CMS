@@ -18,6 +18,7 @@ if($status=='admin'){
 				$cfg_page['description'] = '';
 				$cfg_page['module'] = 'no/module';
 				$cfg_page['show'] = 1;
+				$inSitemap = true;
 				$cfg_page['template'] = 'def/template';
 				$editor = '<p></p>';
 				$id_page = uniqid();
@@ -30,6 +31,7 @@ if($status=='admin'){
 				$cfg_page['description'] = $obj->description;
 				$cfg_page['module'] = $obj->module;
 				$cfg_page['show'] = $obj->show;
+				$inSitemap = $obj->inSitemap;
 				$cfg_page['template'] = $obj->template;
 				$editor = $obj->content();
 				$editor = htmlspecialchars($editor);
@@ -113,7 +115,10 @@ if($status=='admin'){
 				</td>
 			</tr>
 			<tr>
-				<td class="tdleft">Шаблон для вывода:</td>
+				<td class="tdleft">Карта сайта:</td>
+                <td><label><input type="checkbox" name="in_sitemap" value="1" '.($inSitemap?'checked':'').'> Включить страницу и ее карточки</label></td>
+            </tr><tr>
+                <td class="tdleft">Шаблон для вывода:</td>
 				<td>
 					<SELECT NAME="new_cfg_template">
 					<OPTION VALUE="def/template"'.($cfg_page['template'] == 'def/template'?' selected':'').'>Шаблон по умолчанию';
@@ -201,11 +206,10 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
 				$_POST['new_cfg_show'], 
 				$_POST['new_cfg_module'], 
 				$_POST['new_cfg_template'], 
-				$_POST['editor']);
+				$_POST['editor'], isset($_POST['in_sitemap']));
 		
 		setcookie('lastEditPage',htmlspecialchars($_POST['new_cfg_id_page']),time()+32000000,'/');
 		
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');		
 		
 ?>
 <script type="text/javascript">

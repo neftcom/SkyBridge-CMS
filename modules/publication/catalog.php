@@ -1,0 +1,134 @@
+<?php
+// Read the same page IDs and lists as the public templates. The origin is deployment configuration.
+function sps_origin() {
+    $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
+    if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $url)) throw new RuntimeException('SPS_SITE_URL');
+    return $url;
+}
+function sps_text($html) {
+    return trim(html_entity_decode(strip_tags((string)$html), ENT_QUOTES|ENT_HTML5, 'UTF-8'));
+}
+function sps_xml($value) {
+    return htmlspecialchars((string)$value, ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
+}
+function sps_sections() {
+    global $Config;
+    $sections=[];
+    foreach (System::listPages() as $id) {
+        if (!Page::exists($id)) continue;
+        $page = new Page($id,$Config);
+        if ($page->show === '1') $sections[$id] = $page;
+    }
+    return $sections;
+}
+function sps_feed_modules() {
+    return ['news'=>'newstape', 'jobs'=>'jobs', 'scientific'=>'scientific', 'events'=>'events'];
+}
+function sps_feed_section($module) {
+    $sections=sps_sections();
+    // Prefer the configured primary page when the same module is attached twice.
+    $cfg=sps_module_feed_config($module);
+    if (isset($sections[$cfg['page']]) && $sections[$cfg['page']]->module === $module) return $sections[$cfg['page']];
+    foreach ($sections as $page) if ($page->module === $module) return $page;
+    return null;
+}
+function sps_module_feed_config($module) {
+    if (!in_array($module,sps_feed_modules(),true)) throw new InvalidArgumentException('module');
+    extract(sps_fields(DR.'/modules/'.$module.'/cfg.dat',['idPage','name_rss','description_rss','amt_rss']));
+    return ['page'=>$idPage, 'title'=>sps_text($name_rss), 'description'=>sps_text($description_rss), 'limit'=>max(0,(int)$amt_rss)];
+}
+function sps_records($page, $withBody=false, $latest=null) {
+    $module=$page->module;
+    $queries=['newstape'=>'id-news','jobs'=>'id-jobs','scientific'=>'id-scientific'];
+    if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
+    $dir=DR.'/data/storage/module.'.$module;
+    $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
+    if ($latest !== null) $rows=array_slice(array_reverse($rows),0,$latest);
+    foreach ($rows as $row) {
+        $f=explode('^',$row);
+        $id=trim($f[0]);
+        if (!System::validPath($id)) continue;
+        $base='/'.rawurlencode($page->id);
+        $path=isset($queries[$module]) ? $base.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
+        $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
+        if ($module==='events') {
+            $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
+            $title=$event['name_event'] ?? ''; $date=strtotime(($event['data_for_rss'] ?? '').' '.($event['time_for_rss'] ?? '')) ?: 0;
+            $modified=(int)($event['last_edit_date'] ?? 0);
+            $file=$dir.'/content_'.$id.'.dat'; $image=$event['link_img'] ?? '';
+            $type=$event['imagetype'] ?? ''; $size=(int)($event['length'] ?? 0);
+        } elseif ($module==='experts') {
+            $modified=(int)($f[4] ?? 0); $file=$dir.'/prev-'.$id.'.dat';
+        } else {
+            $offset=['newstape'=>7,'jobs'=>4,'scientific'=>6][$module];
+            $date=strtotime(($f[$offset] ?? '').' '.($f[$offset+1] ?? '')) ?: 0;
+            $modified=(int)($f[$offset+2] ?? 0);
+            $image=$f[$module==='jobs'?3:5] ?? '';
+            $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
+            $file=$dir.'/txt-'.$id.'.dat';
+        }
+        if ($withBody && is_file($file)) $body=sps_text(file_get_contents($file));
+        $url=sps_origin().$path;
+        $guid=isset($queries[$module]) ? sps_origin().$base.'?id='.rawurlencode($id) : $url;
+        $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,
+            'date'=>$date,'modified'=>$modified];
+        if (str_starts_with($image,'/files/') && $size>0 && str_starts_with($type,'image/')) {
+            $record['attachment']=['url'=>sps_origin().str_replace(' ','%20',$image),'mime_type'=>$type,'size_in_bytes'=>$size];
+        }
+        yield $record;
+    }
+}
+function sps_event_fields($file) {
+    return sps_fields($file,['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']);
+}
+function sps_feed($key,$format) {
+    $module=sps_feed_modules()[$key] ?? null;
+    if (!$module || !($page=sps_feed_section($module))) return null;
+    $cfg=sps_module_feed_config($module);
+    $rows=sps_records($page,true,$cfg['limit']);
+    $home=sps_origin().'/'.rawurlencode($page->id);
+    if ($format==='json') {
+        $items=[];
+        foreach ($rows as $r) {
+            $item=['id'=>$r['guid'],'url'=>$r['url'],'title'=>$r['title'],'content_text'=>$r['text']];
+            if ($r['date']) $item['date_published']=gmdate('c',$r['date']);
+            if ($r['modified']) $item['date_modified']=gmdate('c',$r['modified']);
+            if (isset($r['attachment'])) $item['attachments']=[$r['attachment']];
+            $items[]=$item;
+        }
+        return json_encode(['version'=>'https://jsonfeed.org/version/1.1','title'=>$cfg['title'],
+            'home_page_url'=>$home,'feed_url'=>sps_origin().'/'.$key.'-feed.json','description'=>$cfg['description'],
+            'language'=>'ru','items'=>$items], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
+    }
+    $xml='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>';
+    $xml.='<title>'.sps_xml($cfg['title']).'</title><link>'.sps_xml($home).'</link><description>'.sps_xml($cfg['description']).'</description><language>ru</language>';
+    $xml.='<atom:link href="'.sps_xml(sps_origin().'/'.$key.'-rss.xml').'" rel="self" type="application/rss+xml"/>';
+    foreach ($rows as $r) {
+        $xml.='<item><title>'.sps_xml($r['title']).'</title><link>'.sps_xml($r['url']).'</link><guid isPermaLink="false">'.sps_xml($r['guid']).'</guid><description>'.sps_xml($r['text']).'</description>';
+        if ($r['date']) $xml.='<pubDate>'.gmdate(DATE_RSS,$r['date']).'</pubDate>';
+        if (isset($r['attachment'])) {
+            $a=$r['attachment']; $xml.='<enclosure url="'.sps_xml($a['url']).'" length="'.$a['size_in_bytes'].'" type="'.sps_xml($a['mime_type']).'"/>';
+        }
+        $xml.='</item>';
+    }
+    return $xml.'</channel></rss>';
+}
+function sps_sitemap_rows() {
+    global $Config;
+    $filtr_page=sps_fields(DR.'/modules/mod.sitemap/cfg.dat',['filtr_page'])['filtr_page'] ?? '';
+    $excluded=array_map('trim',explode(',',$filtr_page));
+    foreach (sps_sections() as $id=>$page) {
+        if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
+        yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
+        foreach (sps_records($page) as $r) yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
+    }
+}
+function sps_sitemap_xml() {
+    $xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    foreach (sps_sitemap_rows() as $r) {
+        $xml.='<url><loc>'.sps_xml($r['url']).'</loc>';
+        if ($r['modified']>0) $xml.='<lastmod>'.gmdate('c',$r['modified']).'</lastmod>';
+        $xml.='</url>';
+    }
+    return $xml.'</urlset>';
+}

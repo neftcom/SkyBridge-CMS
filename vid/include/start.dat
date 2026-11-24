@@ -3,14 +3,11 @@ header('Content-type: text/html; charset=utf-8');
 header("Cache-Control: no-store, no-cache, must-revalidate");
 header('X-XSS-Protection: 0');
 $activ = basename(SELF, '.php');
-if($status == 'admin'){
-	$parse_url = parse_url(REFERER);
-	$parsed_url = isset($parse_url['host'])?$parse_url['host']:'';
-	$parsed_url.= isset($parse_url['path'])?$parse_url['path']:'';
-	if(strpos($parsed_url, dirname(SERVER.SELF)) !== 0){
-		require('../pages/refer.html'); ob_end_flush(); exit();
-	}
-}
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'GET'
+    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search'],true)
+    && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
 <!DOCTYPE html>
 <html>

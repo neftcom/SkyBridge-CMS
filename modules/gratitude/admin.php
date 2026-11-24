@@ -247,7 +247,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='cfg'){
 	
-require('cfg.dat');
+extract(sps_fields(__DIR__.'/cfg.dat',['name_section','amt_reviews','show_section']));
 
 $check = ($show_section == 1)?' checked':'';	
 	

@@ -49,7 +49,6 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
-			<a class="link" href="files.php?act=editor&amp;dir=../modules/'.$Config->template.'&file=../modules/'.$Config->template.'/template.php">Правка текущего шаблона</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
 		</div>
 		
@@ -266,7 +265,6 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
-			<a class="link" href="files.php?act=editor&amp;dir=../modules/'.$Config->template.'&file=../modules/'.$Config->template.'/template.php">Правка текущего шаблона</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
 			<a class="link" href="users.php?act=cfg">Настройки пользователей</a>
 		</div>
@@ -343,15 +341,11 @@ setTimeout('window.location.href = \'setting.php?\';', 3000);
 		if($_POST['new_cfg_password'] == ''){
 			echo'<div class="msg">Не все поля заполнены</div>';
 		}else{
-			$Config->salt = random(100); // Меняем соль для шифрования
-			
-			$new_cfg_password = cipherPass($_POST['new_cfg_password'], $Config->salt);
-			setcookie('password',$new_cfg_password,time()+32000000,'/');
-			
-			$Config->adminPassword = cipherPass($new_cfg_password, $Config->salt); // Еще раз шифруем для записи в настройки
+			$Config->adminPassword = password_hash($_POST['new_cfg_password'], PASSWORD_DEFAULT);
 			System::notification('Изменен пароль от панели управления IP '.IP.' UA '.UA.'', 'g');
 			
 			if(System::saveConfig($Config)){
+				sps_admin_login($Config);
 				echo '<div class="msg">Пароль успешно изменен</div>';
 			}else{
 				echo'<div class="msg">Ошибка при сохранении настроек</div>';

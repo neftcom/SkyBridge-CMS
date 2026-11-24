@@ -68,8 +68,12 @@ $.ajax({
   type: 'post',
   dataType: 'json',
   data: {'your_name': your_name, 'your_email': your_email, 'your_number': your_number, 'your_comment': your_comment},
+  error: function(){alert('Не удалось подтвердить прием обращения.');},
   success: function(data) {
-	if(data.ok == 'A'){alert('Ваше сообщение отправлено.');}
+	if(data.ok == 'S'){alert('Обращение сохранено и передано на обработку.');}
+    if(data.ok == 'R'){alert('Слишком много обращений. Попробуйте позже.');}
+    if(data.ok == 'M'){alert('Не удалось сохранить обращение. Попробуйте позже.');}
+    if(data.ok == 'A'){alert('Ваше сообщение отправлено.');}
     if(data.ok == 'B'){alert('Введите Ваше имя');}
     if(data.ok == 'C'){alert('Имя введено некорректно');}
     if(data.ok == 'D'){alert('Введите номер телефона');}

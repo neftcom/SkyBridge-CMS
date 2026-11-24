@@ -1,8 +1,11 @@
 <?php
 if (!class_exists('System')) exit; // запрет прямого доступа
  
-require('config.dat'); 
+extract(sps_fields(__DIR__.'/config.dat',['id_page','position_prev','amt_experts'])); 
 
+if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
+    header('Location: /'.rawurlencode($URI[1]), true, 301); exit;
+}
 $page->headhtml.= '
 <link href="/modules/experts/style.css" rel="stylesheet">
 ';
@@ -16,7 +19,7 @@ for (var i = 0; i < more.length; i++) {
 more[i].addEventListener(\'click\', function() {
 var showPerClick = '.$amt_experts.';   
 var hidden = document.querySelectorAll(\'div.hidden\');
-for (var i = 0; i < showPerClick; i++) {
+for (var i = 0; i < Math.min(showPerClick, hidden.length); i++) {
 hidden[i].classList.add(\'item-'.$position_prev.'\');
 hidden[i].classList.remove(\'hidden\');
 n=i+1;
@@ -73,14 +76,14 @@ $return .= '
 </div>
 ';
 
-$return .= '<div id="btn" class="button-more"'.($nom < $amt_news+1?' style="display:none;"':'').'>
+$return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="display:none;"':'').'>
     <button class="more">Показать еще</button>
 </div>';
 
-}elseif($MODULE_URI == '/'.$URI[2]){
+}elseif(isset($URI[2]) && System::validPath($URI[2]) && $MODULE_URI == '/'.$URI[2]){
 	
 if(file_exists(DR.'/data/storage/module.experts/cfg-'.$URI[2].'.dat')){	
-require(DR.'/data/storage/module.experts/cfg-'.$URI[2].'.dat');
+$cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$URI[2].'.dat',['cfg_file'])['cfg_file'] ?? [];
 }else{
 header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();	
 }		
@@ -160,7 +163,7 @@ if(trim($txt)){$return .= '<div class="txt-page">'.$txt.'</div>';}
 $return .= '<p><a href="/'.$URI[1].'">Вернуться назад</a></p>';	
 }
 
-if(isset($URI[3])){
+if(isset($URI[3]) || (isset($URI[2]) && !System::validPath($URI[2]))){
 header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();
 }
 return $return;

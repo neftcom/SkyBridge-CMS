@@ -135,7 +135,7 @@ echo $Config->blockUp;
         </div>
 		
 	<?php 
-	require(DR.'/modules/gratitude/cfg.dat');
+	extract(sps_fields(DR.'/modules/gratitude/cfg.dat',['name_section','amt_reviews','show_section']));
 	
 	if($amt_reviews >= 2){$num = 2;}else{$num = 1;}
 	

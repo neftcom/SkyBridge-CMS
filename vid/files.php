@@ -1,5 +1,6 @@
 <?php
 require('../system/global.dat');
+require_once DR.'/system/media-upload.php';
 require('./include/start.dat');
 
 function is_img($fname){
@@ -21,7 +22,21 @@ if($status=='admin'){
 	if(isset($_POST['file'])){$file = htmlspecialchars($_POST['file']);}
 	
 	
-	if($act=='index'){
+	require_once DR.'/system/media-scope.php';
+    $dir=$dir ?? '../files';
+    sps_media_path($dir,$act!=='renamedir');
+    if (isset($file)) sps_media_path($file,false);
+    if (isset($_POST['obj'])) {
+        if (!is_array($_POST['obj'])) sps_media_denied();
+        foreach ($_POST['obj'] as $obj) sps_media_path($obj,false);
+    }
+    foreach (['new_file_name','new_name_file','new_dir_name','new_name_dir'] as $field)
+        if (isset($_POST[$field])) sps_media_name($_POST[$field],in_array($field,['new_dir_name','new_name_dir'],true));
+    if (in_array($act,['save_file','editor'],true) && strtolower(pathinfo($file ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
+    if ($act==='new_file' && strtolower(pathinfo($_POST['new_file_name'] ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
+    if ($act==='renamefile' && strtolower(pathinfo($file,PATHINFO_EXTENSION))!==strtolower(pathinfo($_POST['new_name_file'],PATHINFO_EXTENSION))) sps_media_denied();
+    if (!in_array($act,['index','editor'],true) && $_SERVER['REQUEST_METHOD']!=='POST') sps_media_denied();
+    if($act=='index'){
 		if(empty($dir)){ $dir='../files'; }
 ?>
 <script type="text/javascript">
@@ -124,7 +139,7 @@ return r;
 		</div>
 		
 		<div class="menu_page">
-		<span>Директория:</span> <a href="files.php?dir=..">'.SERVER.'</a> / ';
+		<span>Директория:</span> <a href="files.php">Файлы</a> / ';
 		$new_dir_url='..';
 		$new_dir_url_arr = explode('/', $dir);
 		foreach($new_dir_url_arr as $value){
@@ -311,7 +326,7 @@ return r;
 					<h1>Редактирование файла</h1>
 				</div>
 				<div class="menu_page">
-				<span>Директория:</span> <a href="files.php?dir=..">'.SERVER.'</a> / ';
+				<span>Директория:</span> <a href="files.php">Файлы</a> / ';
 				$new_dir_url='..';
 				$new_dir_url_arr = explode('/', $dir);
 				foreach($new_dir_url_arr as $value){
@@ -449,7 +464,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 			echo'<div class="msg">';
 			foreach($_FILES['userfile']['name'] as $key => $value){
 				if($_FILES['userfile']['error'][$key] == '0'){
-					if(move_uploaded_file($_FILES['userfile']['tmp_name'][$key], $dir.'/'.$_FILES['userfile']['name'][$key])){
+					if(sps_store_upload($dir, $_FILES['userfile']['name'][$key], $_FILES['userfile']['tmp_name'][$key])){
 						System::notification('Загружен Файл '.str_replace('..','',$dir).'/'.$_FILES['userfile']['name'][$key].'', 'g');
 						echo'<p>Файл '.$_FILES['userfile']['name'][$key].' успешно загружен</p>';
 					}else{

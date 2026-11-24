@@ -3,7 +3,7 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-require('cfg.dat');	
+extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_development','name_rss','description_rss','amt_rss']));	
 
 ?>
 <script>
@@ -226,41 +226,9 @@ exit();
 	filefputs(DR.'/data/storage/module.scientific/list.dat', $inset."\n", 'a+');
 	filefputs(DR.'/data/storage/module.scientific/txt-'.$id.'.dat', $content, 'w+');
 	
-if (($file = fopen(DR.'/scientific-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/scientific-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.scientific/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-scientific='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA[ '.trim(strip_tags(file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat'))).' ]]></description>'."\n");
-fwrite($file, '<pubDate>'.$cfg_file[6].' '.$cfg_file[7].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');
 
     echo'<div class="msg">Разработка успешно добавлена</div>';	
 
@@ -303,7 +271,7 @@ echo'<div class="header"><h1>Управление модулем "Наши ра�
     <td>Содержание разработки:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat').'</TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -378,41 +346,9 @@ if($act=='edblock'){
 	
 	filefputs(DR.'/data/storage/module.scientific/txt-'.$id.'.dat', $content, 'w+');
 	
-if (($file = fopen(DR.'/scientific-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/scientific-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.scientific/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-scientific='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA[ '.trim(strip_tags(file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat'))).' ]]></description>'."\n");
-fwrite($file, '<pubDate>'.$cfg_file[6].' '.$cfg_file[7].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
-
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');	
+	
 
 if($id != $id_old){
     if(file_exists(DR.'/data/storage/module.scientific/txt-'.$id_old.'.dat')){unlink(DR.'/data/storage/module.scientific/txt-'.$id_old.'.dat');}
@@ -450,41 +386,9 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 			}
 			fclose($f);
 
-if (($file = fopen(DR.'/scientific-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/scientific-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.scientific/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-scientific='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA[ '.trim(strip_tags(file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat'))).' ]]></description>'."\n");
-fwrite($file, '<pubDate>'.$cfg_file[6].' '.$cfg_file[7].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
 
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
-
-require(DR.'/modules/mod.sitemap/uploadsitemap.php');	
+	
 
 	echo'<div class="msg">Разработка удалена</div>';
 
@@ -554,39 +458,7 @@ $amt_rss="'.$amt_rss.'";
 
 filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset, 'w+');
 
-if (($file = fopen(DR.'/scientific-rss.xml', 'w+')) != false){
-fwrite($file, '<?xml version="1.0" encoding="UTF-8"?>'."\n");	
-fwrite($file, '<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">'."\n");
-fwrite($file, '<channel>'."\n");
-fwrite($file, '<title>'.$name_rss.'</title>'."\n");
-fwrite($file, '<atom:link href="'.$protocol.''.SERVER.'/scientific-rss.xml" rel="self" type="application/rss+xml"/>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'</link>'."\n");
-fwrite($file, '<description>'.$description_rss.'</description>'."\n");
-fwrite($file, '<language>ru</language>'."\n");
 
-    $arr_file = file(DR.'/data/storage/module.scientific/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-    if($nom > $amt_rss){$nom = $amt_rss;}
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-fwrite($file, '<item>'."\n");
-fwrite($file, '<title>'.$cfg_file[1].'</title>'."\n");
-fwrite($file, '<link>'.$protocol.''.SERVER.'/'.$idPage.'?id-scientific='.$cfg_file[0].'</link>'."\n");
-fwrite($file, '<description><![CDATA[ '.trim(strip_tags(file_get_contents(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat'))).' ]]></description>'."\n");
-fwrite($file, '<pubDate>'.$cfg_file[6].' '.$cfg_file[7].'</pubDate>'."\n");
-fwrite($file, '<guid>'.$protocol.''.SERVER.'/'.$idPage.'?id='.$cfg_file[0].'</guid>'."\n");
-fwrite($file, '</item>'."\n");	
-	
-	}
-
-fwrite($file, '</channel>'."\n");
-fwrite($file, '</rss>');
-fclose($file);
-}
 	
 echo'<div class="msg">Настройки успешно сохранены</div>';
 
@@ -608,7 +480,7 @@ if($nom == 0){
 	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
-		<p>Сейчас не загружено ни одной разработки, поэтому RSS-лента еще не сформирована.</p>
+		<p>Сейчас не загружено ни одной разработки, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div id="header" class="header"><h1>Управление модулем "Наши разработки"</h1></div>

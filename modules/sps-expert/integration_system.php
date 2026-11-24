@@ -11,26 +11,7 @@ if(!isset($Config->imgBanner2)) $Config->imgBanner2 = '/modules/sps-expert/image
 if(!isset($Config->address)) $Config->address = '109028, г. Москва, вн.тер. г. Таганский, пер. Певческий, 4, стр.1, ком. 16 ';
 if(!isset($Config->numberPhone)) $Config->numberPhone = '+7 (919) 871-32-96';
 if(!isset($Config->emailAddress)) $Config->emailAddress = 'info@sps-expert.com';
-if(!isset($Config->mapsAPI)) $Config->mapsAPI = '
-<div id="map" class="map"></div>
-<script>
-function initMap() {
-	var pos = { lat: 55.7530974828368, lng: 37.64229229231555 };
-	Mymap = new google.maps.Map(document.getElementById("map"), {
-		center: pos,
-		zoom: 14,
-	});
-
-	marker = new google.maps.Marker({
-	    position: pos,
-		map: Mymap,
-		icon: \'/modules/sps-expert/images/adress.svg\',
-	});
-
-}
-</script>
-<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyD8zGj_dVQmRJ8BusOL1F0XRPlPSOyT2To&amp;callback=initMap&amp;v=weekly&amp;ver=6.4.3" id="googleapis-js"></script>
-';
+if(!isset($Config->mapsAPI)) $Config->mapsAPI = '';
 if(!isset($Config->txtBtn2)) $Config->txtBtn2 = 'Написать';
 if(!isset($Config->blockUp)) $Config->blockUp = '';
 if(!isset($Config->blockDown)) $Config->blockDown = '';

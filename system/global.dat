@@ -15,6 +15,7 @@ error_reporting(0);
 
 // Загрузка PHP функций 
 require 'function.dat';
+require_once __DIR__.'/record-fields.php';
 
 
 
@@ -129,20 +130,15 @@ $ADMIN_END_HTML = "\n".'<!-- Подключаемые расширения -->'.
 
 
 // Авторизация администратора
-if(isset($_COOKIE['password'])){
-	$password = $_COOKIE['password'];
-	
-	if(cipherPass($password, $Config->salt) == $Config->adminPassword){
-		$status = 'admin';
-		setcookie('password', $password, time() + $Config->timeAuth, '/');
-	}else{
-		$status = 'gost';
-	}
-}else{
-	$status = 'gost';
+require_once DR.'/system/admin-session.php';
+$status = sps_is_admin($Config) ? 'admin' : 'gost';
+if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'POST' && !sps_same_origin()) {
+    http_response_code(403); exit;
 }
-
-
+if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
+    && in_array($_SERVER['HTTP_SEC_FETCH_SITE'], ['cross-site', 'same-site'], true)) {
+    $status = 'gost';
+}
 
 //  Если забанен IP пользователя
 if($Config->ipBanRule && $status != 'admin'){

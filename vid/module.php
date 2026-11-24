@@ -7,7 +7,7 @@ if($status=='admin'){
 	if(isset($_GET['module'])){$MODULE = $_GET['module'];}
 	elseif(isset($_POST['module'])){$MODULE = $_POST['module'];}
 	
-	if(Module::isAdminPage($MODULE)){
+	if(is_string($MODULE ?? null) && System::validPath($MODULE) && Module::isAdminPage($MODULE)){
 		require Module::pathRun($MODULE, 'admin');	
 	}else{
 		?>

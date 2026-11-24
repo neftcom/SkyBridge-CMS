@@ -30,16 +30,16 @@ class System
 		if(!isset($Config->header)) $Config->header = 'Заголовок';
 		if(!isset($Config->template)) $Config->template = 'deftpl';
 		if(!isset($Config->slogan)) $Config->slogan = 'Добро пожаловать на наш сайт';
-		if(!isset($Config->wysiwyg)) $Config->wysiwyg = 'ckeditor_4.5.8_standard';
+		if(!isset($Config->wysiwyg) || $Config->wysiwyg === 'ckeditor_4.7.3_full') $Config->wysiwyg = 'site-editor';
 		if(!isset($Config->slashRule)) $Config->slashRule = 1;
 		if(!isset($Config->gzip)) $Config->gzip = 0;
 		if(!isset($Config->adminEmail)) $Config->adminEmail = 'example@example.com';
 		if(!isset($Config->adminStyleFile)) $Config->adminStyleFile = 'style_blue.css';
 		if(!isset($Config->timeAuth)) $Config->timeAuth = 1800;
 		if(!isset($Config->timeZone)) $Config->timeZone = 'default';
-		if(!isset($Config->adminPassword)) $Config->adminPassword = 'd36d27e3aca875fe3e0d929e3ec6e91b';
-		if(!isset($Config->salt)) $Config->salt = 'vozwnjqyaPMipntrx9fGgQIRRJyHgBzyWJdU4gNEwjwEX3W2v4KDSIiU77iHWzjzfR35dpiyuq2UTdQHINaAXWZBNuEzwDSL7wJREYAeFi5ZTIAjzi3VoA4uRMvRkogI1UarOVrtwgrjh0b7Fjctx8hcwqo2Cc37nhensPcerRByhf17oqR2cKDtBsgbeb5mUGxMqnmTqwF8vXOnIx0tT0RamuMk8VkyKz2XfGhNolsbzoaJdwqBfEH32BmMJoh';
-		if(!isset($Config->ticketSalt)) $Config->ticketSalt = '123';
+		if(!isset($Config->adminPassword)) $Config->adminPassword = '';
+		if(!isset($Config->salt)) $Config->salt = '';
+		if(!isset($Config->ticketSalt)) $Config->ticketSalt = '';
 		// 5.1.3
 		if(!isset($Config->uriRule)) $Config->uriRule = 1;
 		// 5.1.4

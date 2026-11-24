@@ -1,23 +1,23 @@
 <?php
 require('../system/global.dat');
-if(in_array(IP, $Config->ipBan)){
-	System::notification('Попытка авторизации в панели управления пользователем, ip которого было заблокировано. IP '.IP.' UA '.UA.'', 'r');
-	header('Content-type: text/html; charset=utf-8'); 
-	require DR.'/pages/ipban.html'; ob_end_flush(); exit();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, $Config->ipBan)) {
+    http_response_code(403); exit;
 }
-require('./include/start.dat');
-if(cipherPass(cipherPass($_POST['password_form'], $Config->salt), $Config->salt) != $Config->adminPassword){
-	System::notification('При входе в панель администратора введен ошибочный пароль. IP '.IP.' UA '.UA.'', 'r');
-	echo'<div class="msg">Введенный пароль неверен</div>';
-}else{
-	setcookie('password',cipherPass($_POST['password_form'], $Config->salt),time() + $Config->timeAuth,'/');
-	System::notification('Выполнен вход в панель управления. IP '.IP.' UA '.UA.'', 'g');
-	echo'<div class="msg">Пожалуйста подождите</div>';
+$password = $_POST['password_form'] ?? '';
+$hash = (string)$Config->adminPassword;
+$valid = is_string($password) && $password !== '' && password_verify($password, $hash);
+if (!$valid && is_string($password) && $password !== '' && preg_match('/^[a-f0-9]{32}$/D', $hash)) {
+    // Upgrade an existing installation after a successful login.
+    $valid = hash_equals($hash, cipherPass(cipherPass($password, $Config->salt), $Config->salt));
+    if ($valid) {
+        $Config->adminPassword = password_hash($password, PASSWORD_DEFAULT);
+        $valid = System::saveConfig($Config);
+    }
 }
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'index.php?\';', 3000);
-</script>
-<?php
-require('include/end.dat');
-?>
+if (!$valid) {
+    http_response_code(403);
+    System::notification('Отклонен вход в панель управления.', 'r');
+    exit('Введенный пароль неверен');
+}
+sps_admin_login($Config);
+header('Location: index.php', true, 303);

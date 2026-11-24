@@ -23,7 +23,7 @@ if($act=='index'){
 	<p>IndexNow - это протокол позволяющий автоматически сообщать поисковым системам об изменениях на сайте, включая появление новых страниц, обновление или удаление текущих. 
 	С помощью IndexNow вы можете напрямую уведомить Яндекс об изменениях на сайте, не дожидаясь очередного обхода индексирующим роботом.</p>
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-	<INPUT TYPE="hidden" NAME="act" VALUE="add">
+	<INPUT TYPE="hidden" NAME="act" VALUE="add"><input type="hidden" name="csrf" value="'.$_SESSION['csrf'].'">
 	<table class="tblform">
 	<tr>
 		<td>Ключ для проверки подлинности запроса:</td>
@@ -102,31 +102,22 @@ if($act=='add'){
 	if(isset($_GET['indexNowKey'])){ $indexNowKey = htmlspecialchars(specfilter($_GET['indexNowKey'])); }
 	if(isset($_GET['indexNowUrl'])){ $indexNowUrl = htmlspecialchars($_GET['indexNowUrl']); }
 
-	$responseStatus = 'error';
-	if(!isset($indexNowKey, $indexNowUrl)){
-		echo'<div class="msg">Данные некорректны</div>';
-		System::notification('IndexNow: Данные некорректны.', 'r');
-	}else{
-		$IndexNowStorage->set('key', $indexNowKey);
-		$response = file_get_contents('https://yandex.com/indexnow?url='.$indexNowUrl.'&key='.$indexNowKey);
-		
-		if($response !== false){
-			$IdexNowResponse = json_decode($response);
-			if(isset($IdexNowResponse->success) && $IdexNowResponse->success == true){
-				echo'<div class="msg">Яндекс успешно принял запрос на индексирование</div>';
-				$responseStatus = 'ok';
-				System::notification('IndexNow: Яндекс успешно принял запрос на индексирование. Ответ: '.$response, 'g');
-			}else{
-				echo'<div class="msg">Яндекс не принял запрос</div>';
-				System::notification('IndexNow: Яндекс не принял запрос. Ответ: '.$response, 'r');
-			}
-		}else{
-			echo'<div class="msg">Запрос не отправлен</div>';
-			System::notification('IndexNow: Не удалось отправить запрос "https://yandex.com/indexnow?url='.$indexNowUrl.'&key='.$indexNowKey.'"', 'r');
-		}
-	}
-
-	if($IndexNowStorage->iss('listHistory')){
+	sps_admin_post();
+    require_once DR.'/modules/publication/catalog.php';
+    $indexNowKey=$_POST['indexNowKey'] ?? '';
+    $indexNowUrl=$_POST['indexNowUrl'] ?? '';
+    if (!is_string($indexNowKey) || !preg_match('/^[A-Za-z0-9-]{8,128}$/D',$indexNowKey)
+        || !is_string($indexNowUrl) || !str_starts_with($indexNowUrl,sps_origin().'/')
+        || !filter_var($indexNowUrl,FILTER_VALIDATE_URL)) { echo '<p>Проверьте ключ и URL сайта.</p>'; return; }
+    $IndexNowStorage->set('key',$indexNowKey);
+    $context=stream_context_create(['http'=>['ignore_errors'=>true,'timeout'=>5,'follow_location'=>0]]);
+    $response=@file_get_contents('https://yandex.com/indexnow?'.http_build_query(['url'=>$indexNowUrl,'key'=>$indexNowKey]),false,$context);
+    $headers=function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? []);
+    $ok=$response!==false && preg_match('~^HTTP/\S+ (200|202)\b~',$headers[0] ?? '');
+    $responseStatus=$ok?'ok':'error';
+    echo $ok?'<p>Адрес принят.</p>':'<p>Адрес не принят. Проверьте ключ и адрес сайта.</p>';
+    $indexNowUrl=htmlspecialchars($indexNowUrl,ENT_QUOTES);
+    if($IndexNowStorage->iss('listHistory')){
 		$listHistory = json_decode($IndexNowStorage->get('listHistory'), true); // Получили список ввиде массива
 	}
 	if(!isset($listHistory) || !is_array($listHistory)){ 

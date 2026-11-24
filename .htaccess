@@ -1,12 +1,9 @@
 # Кодировка сервера
 AddDefaultCharset UTF-8
 
-# Запрет прямого доступа к системным файлам (Не поддерживается в Apache2.4+)
-# Если возникает ошибка, заменить "deny from all" на "Require all denied"
-# Также можно включить php модуль "access_compat_module", для возвозобновления поддержки "deny from all"
-<Files "*.dat"> 
-deny from all
-</Files>
+<FilesMatch "(?i)\.(dat|ini|lock)$">
+    Require all denied
+</FilesMatch>
 
 # Начальный файл
 DirectoryIndex index.php
@@ -27,6 +24,8 @@ ErrorDocument 500 /pages/500.html
 # Ссылки 
 RewriteEngine on
 RewriteBase /
+RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
+RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)/?$ /index.php [L]
