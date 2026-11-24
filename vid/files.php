@@ -11,37 +11,39 @@ function is_img($fname){
 	$f == 'jpg'||
 	$f == 'jpeg'||
 	$f == 'png'||
-	$f == 'ico'?true:false;
+	$f == 'webp'||$f == 'ico'?true:false;
 }
 
 if($status=='admin'){
+    sps_media_check_request_size();
 	
-	if(isset($_GET['dir'])){$dir = htmlspecialchars($_GET['dir']);}
-	if(isset($_POST['dir'])){$dir = htmlspecialchars($_POST['dir']);}
-	if(isset($_GET['file'])){$file = htmlspecialchars($_GET['file']);}
-	if(isset($_POST['file'])){$file = htmlspecialchars($_POST['file']);}
+	if(isset($_GET['dir'])){$dir = $_GET['dir'];}
+	if(isset($_POST['dir'])){$dir = $_POST['dir'];}
+	if(isset($_GET['file'])){$file = $_GET['file'];}
+	if(isset($_POST['file'])){$file = $_POST['file'];}
 	
 	
 	require_once DR.'/system/media-scope.php';
     $dir=$dir ?? '../files';
-    sps_media_path($dir,$act!=='renamedir');
-    if (isset($file)) sps_media_path($file,false);
+    $dir=sps_media_path($dir,$act!=='renamedir');
+    if (!is_dir($dir)) sps_media_denied();
+    if (isset($file)) $file=sps_media_path($file,false);
     if (isset($_POST['obj'])) {
         if (!is_array($_POST['obj'])) sps_media_denied();
-        foreach ($_POST['obj'] as $obj) sps_media_path($obj,false);
+        foreach ($_POST['obj'] as $i=>$obj) $_POST['obj'][$i]=sps_media_path($obj,false);
     }
     foreach (['new_file_name','new_name_file','new_dir_name','new_name_dir'] as $field)
         if (isset($_POST[$field])) sps_media_name($_POST[$field],in_array($field,['new_dir_name','new_name_dir'],true));
     if (in_array($act,['save_file','editor'],true) && strtolower(pathinfo($file ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
     if ($act==='new_file' && strtolower(pathinfo($_POST['new_file_name'] ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
     if ($act==='renamefile' && strtolower(pathinfo($file,PATHINFO_EXTENSION))!==strtolower(pathinfo($_POST['new_name_file'],PATHINFO_EXTENSION))) sps_media_denied();
-    if (!in_array($act,['index','editor'],true) && $_SERVER['REQUEST_METHOD']!=='POST') sps_media_denied();
+    if (!in_array($act,['index','editor'],true)) sps_admin_post();
     if($act=='index'){
 		if(empty($dir)){ $dir='../files'; }
 ?>
 <script type="text/javascript">
 var newfileform = '<form name="renamedirform" action="files.php?" method="post"><div class="a">'+
-	'<INPUT TYPE="hidden" NAME="act" VALUE="new_file">'+
+	'<INPUT TYPE="hidden" NAME="act" VALUE="new_file"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'Имя для нового файла &nbsp; <input style="max-width: 100%;" type="text" name="new_file_name" value="" autofocus>'+
 	'</div>' +
@@ -50,7 +52,7 @@ var newfileform = '<form name="renamedirform" action="files.php?" method="post">
 	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';	
 var newdirform = '<form name="renamedirform" action="files.php?" method="post"><div class="a">'+
-	'<INPUT TYPE="hidden" NAME="act" VALUE="new_dir">'+
+	'<INPUT TYPE="hidden" NAME="act" VALUE="new_dir"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'Имя для новой папки &nbsp; <input style="max-width: 100%;" type="text" name="new_dir_name" value="" autofocus><br>'+
 	'</div>' +
@@ -60,16 +62,16 @@ var newdirform = '<form name="renamedirform" action="files.php?" method="post"><
 	'</div></form>';	
 	
 var renamedirform = '<form name="renamedirform" action="files.php?" method="post"><div class="a">'+
-	'<INPUT TYPE="hidden" NAME="act" VALUE="renamedir">'+
+	'<INPUT TYPE="hidden" NAME="act" VALUE="renamedir"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
-	'Новое имя для текущей папки &nbsp; <input style="max-width: 100%;" type="text" name="new_name_dir" value="<?php echo basename($dir);?>" autofocus>'+
+	'При переименовании изменятся адреса файлов в папке.<br>Новое имя для текущей папки &nbsp; <input style="max-width: 100%;" type="text" name="new_name_dir" value="<?php echo basename($dir);?>" autofocus>'+
 	'</div>' +
 	'<div class="b">'+
 	'<input type="submit" name="" value="Переименовать"> '+
 	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';	
 var uploadform = '<form name="uploadform" enctype="multipart/form-data" action="files.php?" method="post"><div class="a">'+
-	'<INPUT TYPE="hidden" NAME="act" VALUE="upload">'+
+	'<INPUT TYPE="hidden" NAME="act" VALUE="upload"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'<INPUT TYPE="file" NAME="userfile[]" multiple></div>'+
 	'<div class="b"><input type="submit" name="" value="Загрузить"> <button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
@@ -92,8 +94,8 @@ return '<div class="a"'+ style +'>'+ imge +
 	'</div>' +
 	'<div class="b">'+
 	
-	'<button type="button" onClick="window.open(\'/files/'+file+'\', \'Скачивание\');">Скачать</button> '+
-	'<button type="button" onClick="window.location.href = \'files.php?act=editor&amp;dir=<?php echo $dir;?>&amp;file='+file+'\';">Править</button> '+
+	'<button type="button" onClick="window.open(\''+encodeURI(file)+'\', \'_blank\', \'noopener\');">Скачать</button> '+
+	(/\.txt$/i.test(file) ? '<button type="button" onClick="window.location.href = \'files.php?act=editor&amp;dir=<?php echo rawurlencode($dir);?>&amp;file='+encodeURIComponent(file)+'\';">Править</button> ' : '') +
 	
 	'<button type="button" onClick=" openwindow(\'window1\', 650, \'auto\', renamefileform(\''+file+'\'));">Переим.</button> '+
 	'<button type="button" onclick="closewindow(\'window\');">Закрыть</button>'+
@@ -104,10 +106,10 @@ function basename( path ){parts = path.split( '/' ); return parts[parts.length-1
 function renamefileform(file){
 closewindow('window');
 return '<form name="renamedirform" action="files.php?" method="post"><div class="a">'+
-	'<INPUT TYPE="hidden" NAME="act" VALUE="renamefile">'+
+	'<INPUT TYPE="hidden" NAME="act" VALUE="renamefile"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'<INPUT TYPE="hidden" NAME="file" VALUE="'+file+'">'+
-	'Новое имя для файла &nbsp; <input type="text" name="new_name_file" value="'+basename(file)+'" autofocus>'+
+	'При переименовании изменится адрес файла в опубликованных материалах.<br>Новое имя для файла &nbsp; <input type="text" name="new_name_file" value="'+basename(file)+'" autofocus>'+
 	'</div>' +
 	'<div class="b">'+
 	'<input type="submit" name="" value="Переименовать"> '+
@@ -124,7 +126,7 @@ var r = (ext == 'gif' ||
 	ext == 'JPG' ||
 	ext == 'jpeg'||
 	ext == 'JPEG'||
-	ext == 'ico'||
+	ext == 'ico'||ext.toLowerCase() == 'webp'||
 	ext == 'png' ||
 	ext == 'PNG')? true: false;
 return r;
@@ -180,7 +182,7 @@ return r;
 				$dir_array = scandir($dir);
 				$param = array();
 				foreach($dir_array as $file_name){
-					if(( $file_name != '.')&&($file_name != '..')&& ($file_name != 'Thumbs.db')){
+					if(sps_media_listable('/'.$file_name) && !is_link($dir.'/'.$file_name) && $file_name !== 'Thumbs.db'){
 						$param[$file_name] = filectime($dir.'/'.$file_name);
 					}
 				}
@@ -191,7 +193,7 @@ return r;
 				$nom = count($param);
 				if($nom <= 1000 || isset($_GET['showdir'])){
 					echo'<form name="form_checkbox" action="files.php?" method="post">
-					<INPUT TYPE="hidden" NAME="act" VALUE="index">
+					<INPUT TYPE="hidden" NAME="act" VALUE="index"><input type="hidden" name="csrf" value="' . htmlspecialchars($_SESSION['csrf']) . '">
 					<INPUT TYPE="hidden" NAME="new_obj_chmod" VALUE="">
 					<INPUT TYPE="hidden" NAME="dir" VALUE="'.$dir.'">
 					
@@ -353,7 +355,7 @@ return r;
 				}else{
 					echo'
 					<form name="forma" action="files.php?" method="post" style="margin:0px; padding:0px;">
-					<INPUT TYPE="hidden" NAME="act" VALUE="save_file">
+					<INPUT TYPE="hidden" NAME="act" VALUE="save_file"><input type="hidden" name="csrf" value="' . htmlspecialchars($_SESSION['csrf']) . '">
 					<INPUT TYPE="hidden" NAME="dir" VALUE="'.$dir.'">
 					<INPUT TYPE="hidden" NAME="file" VALUE="'.$file.'">
 					<div>
@@ -411,9 +413,9 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 5000)
 	if($act=='new_file')
 	{
 		$new_file_name = $_POST['new_file_name'];
-		if(!file_exists($dir.'/'.$new_file_name))
+		if(($newFile = fopen($dir.'/'.$new_file_name,'x')) !== false)
 		{
-			filefputs($dir.'/'.$new_file_name, '', 'w+');
+			fclose($newFile);
 			System::notification('Создан новый файл '.str_replace('..','',$dir.'/'.$new_file_name).'', 'g');
 			echo'<div class="msg">Файл успешно создан</div>';
 ?>
@@ -460,6 +462,10 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 	
 	
 	if($act=='upload'){
+        [, $batchLimit]=sps_media_limits();
+        if ($batchLimit && array_sum((array)($_FILES['userfile']['size'] ?? [])) > $batchLimit) {
+            http_response_code(413); exit('Превышен суммарный размер загрузки.');
+        }
 		if(isset($_FILES['userfile'])){
 			echo'<div class="msg">';
 			foreach($_FILES['userfile']['name'] as $key => $value){
@@ -469,7 +475,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 						echo'<p>Файл '.$_FILES['userfile']['name'][$key].' успешно загружен</p>';
 					}else{
 						System::notification('Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].', не удалось переместить файл из временной папки', 'r');
-						echo'<p>Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].'</p>';
+						echo'<p>Ошибка при загрузке файла '.htmlspecialchars($_FILES['userfile']['name'][$key]).'</p>';
 					}
 				}else{
 					if($_FILES['userfile']['error'][$key] == '1') System::notification('Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].', размер принятого файла превысил максимально допустимый размер, который задан настройками сервера', 'r');
@@ -479,7 +485,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 					elseif($_FILES['userfile']['error'][$key] == '7') System::notification('Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].', не удалось записать файл на диск', 'r');
 					else System::notification('Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].', неизвестная ошибка', 'r');
 					
-					echo'<p>Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].'</p>';
+					echo'<p>Ошибка при загрузке файла '.htmlspecialchars($_FILES['userfile']['name'][$key]).'</p>';
 				}
 			}
 			echo'</div>';
@@ -500,7 +506,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 		
 		if(file_exists($file) && file_exists($dir.'/'.$new_name_file) == false)
 		{
-			if(rename($file, $dir.'/'.$new_name_file))
+			if(is_file($file) && link($file, $dir.'/'.$new_name_file) && unlink($file))
 			{
 				System::notification('Переименован файл '.str_replace('..','',$file).' в файл '.str_replace('..','',$dir.'/'.$new_name_file).'', 'g');
 				echo'<div class="msg">Файл успешно переименован</div>';
@@ -535,7 +541,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 		$new_dir_url = $new_dir_url.'/'.$new_name_dir;
 		
 		
-		if(rename($dir, $new_dir_url)){
+		if(!file_exists($new_dir_url) && !is_link($new_dir_url) && rename($dir, $new_dir_url)){
 			System::notification('Переименована папка '.str_replace('..','',$dir).' в папку '.str_replace('..','',$new_dir_url).'', 'g');
 			echo'<div class="msg">Папка успешно переименована</div>';
 ?>

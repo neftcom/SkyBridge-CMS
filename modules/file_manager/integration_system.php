@@ -22,9 +22,7 @@ opacity:1.0;
 </style>
 ');
 
-System::addAdminEndHtml('<a id="fm" href="javascript:void(0);"  onClick="openwindow(\'window\', 900, \'auto\', iframefilesmg);" title="Файловый менеджер">Файловый менеджер</a>
-<script>
-var iframefilesmg = "<div class=\'a\'><div class=\'close\' data-title=\'Закрыть файловый менеджер\' onclick=\'closewindow(\"window\");\'></div><iframe src=\'../modules/file_manager/index.php\' width=\'100%\' height=\'500\' style=\'border:0;\'>Ваш браузер не поддерживает плавающие фреймы!</iframe></div>";
-</script>
-');
-?>
+if ($status === 'admin') {
+    System::addAdminEndHtml('<a id="fm" href="/modules/file_manager/index.php" target="_blank">Файловый менеджер</a>
+    <script src="/modules/file_manager/open.js"></script>');
+}

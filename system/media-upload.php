@@ -1,4 +1,23 @@
 <?php
+function sps_media_ini_bytes($name) {
+    $raw = trim((string)ini_get($name));
+    if (!preg_match('/^(\d+)\s*([KMG]?)$/iD', $raw, $m)) return 0;
+    $power = [''=>0, 'K'=>1, 'M'=>2, 'G'=>3][strtoupper($m[2])];
+    return (int)$m[1] * (1024 ** $power);
+}
+function sps_media_limits() {
+    $site = (int)(Module::info('file_manager')['file_size'] ?? 0) * 1000000;
+    $limits = array_filter([$site,sps_media_ini_bytes('post_max_size')], static fn($n)=>$n>0);
+    $batch = $limits ? min($limits) : 0;
+    $limits = array_filter([$batch,sps_media_ini_bytes('upload_max_filesize')], static fn($n)=>$n>0);
+    return [$limits ? min($limits) : 0, $batch];
+}
+function sps_media_check_request_size() {
+    $limit=sps_media_ini_bytes('post_max_size');
+    if ($limit && (int)($_SERVER['CONTENT_LENGTH'] ?? 0)>$limit) {
+        http_response_code(413); exit('Размер запроса превышает предел сервера.');
+    }
+}
 function sps_store_upload($directory, $name, $tmp) {
     $root = realpath(DR.'/files');
     $dest = realpath($directory);

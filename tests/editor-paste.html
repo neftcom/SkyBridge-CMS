@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Проверка визуальной вставки</title>
+<textarea class="editor"><p>ДоПосле</p></textarea><output id="result">Проверка выполняется…</output>
+<script src="../modules/site-editor/editor.js"></script>
+<script>
+(async () => {
+  const result = document.getElementById('result');
+  try {
+    const source = document.querySelector('textarea');
+    const frame = document.querySelector('iframe');
+    for(let i=0; i<100 && !frame.contentDocument?.body?.isContentEditable; i++) await new Promise(resolve => setTimeout(resolve, 30));
+    const doc=frame.contentDocument;
+    function paste(html,text,offset=2) {
+      doc.body.innerHTML='<p>ДоПосле</p>';
+      const range=doc.createRange(); range.setStart(doc.body.firstChild.firstChild, offset); range.collapse(true);
+      const selection=doc.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      const data=new DataTransfer(); if(html) data.setData('text/html',html); if(text) data.setData('text/plain',text);
+      doc.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+      return source.value;
+    }
+    function check(v,label) { if(!v) throw Error(label+' — '+source.value); }
+    const html='<style>.MsoNormal{color:red}</style><p class="MsoNormal" style="font-family:Calibri;color:red"><span style="font-weight:700;font-size:20pt">А</span> <i>Б</i> <a style="color:green" href="https://example.org/">В</a></p>';
+    check(paste(html)==='<p>До<strong>А</strong> <em>Б</em> <a href="https://example.org/">В</a>После</p>','Оформление и ссылка');
+    const office='<p style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">1. </span>Раз</p><p style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">2. </span>Два</p>';
+    check(paste(office)==='<p>До</p><ol><li>Раз</li><li>Два</li></ol><p>После</p>','Список Word в середине абзаца');
+    check(paste('<ul class="x"><li>Пункт<ul><li>Подпункт</li></ul></li></ul>').includes('<ul><li>Пункт<ul><li>Подпункт</li></ul></li></ul>'),'Вложенный список');
+    check(paste('', 'А\nБ')==='<p>ДоА<br>БПосле</p>','Простой текст');
+    check(paste('<b style="font-weight:normal"><span style="font-family:Arial;color:red">Текст</span></b>')==='<p>ДоТекстПосле</p>','Google Docs');
+    check(paste('<p style="color:red">Первый</p><p style="color:blue">Второй</p>')==='<p>До</p><p>Первый</p><p>Второй</p><p>После</p>','Несколько абзацев');
+    result.textContent='Пройдены 6 проверок вставки';
+  } catch (error) { result.textContent='Ошибка: '+error.message; }
+})();
+</script></html>
