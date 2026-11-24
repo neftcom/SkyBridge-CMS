@@ -11,13 +11,6 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 
-function dellblock(str,id){
-return '<div class="a">Подтвердите удаление специалиста</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=dell&str='+str+'&id='+id+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
 </script>
 <?php
 
@@ -46,10 +39,10 @@ if($act=='index'){
 	echo'<tr>
     <td><b>'.$cfg_file[1].'</b><br>'.$cfg_file[2].'</td>
 	<td>
-	<a href="module.php?module='.$MODULE.'&act=up_link&amp;str_file='.$i.'" title="Переместить вверх">Вверх</a> &nbsp; 
-	<a href="module.php?module='.$MODULE.'&act=down_link&amp;str_file='.$i.'" title="Переместить вниз">Вниз</a> &nbsp;
+	'.sps_admin_row_button($MODULE,'up_link',$i,$arr_file[$i],'Вверх').' &nbsp; 
+	'.sps_admin_row_button($MODULE,'down_link',$i,$arr_file[$i],'Вниз').' &nbsp;
     <a href="module.php?module='.$MODULE.'&act=editor&id='.$cfg_file[0].'">Редактировать</a> &nbsp;
-    <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblock(\''.$i.'\', \''.$cfg_file[0].'\'));">Удалить</a>
+    '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'
     </td>
     </tr>';
 	}
@@ -59,65 +52,7 @@ if($act=='index'){
 	
 }
 
-if($act=='up_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.experts/list.dat');
-$nom = count($links_list);
-if($str_file > 0){
-$up_str_file = $str_file - 1;
-$tmp_str = $links_list[$up_str_file];//Верхнюю строку сохраняем в временную переменную
-$links_list[$up_str_file] = $links_list[$str_file];//Верхнюю строку заменяем на нижнюю
-$links_list[$str_file] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.experts/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Специалист успешно перенесен</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
-if($act=='down_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.experts/list.dat');
-$nom = count($links_list);
-if($str_file < ($nom - 1)){
-$down_str_file = $str_file + 1;
-$tmp_str = $links_list[$down_str_file];//Нижнюю строку сохраняем во временную переменную
-$links_list[$down_str_file] = $links_list[$str_file];//Нижнюю строку заменяем на верхнюю
-$links_list[$str_file] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.experts/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Специалист успешно перенесен</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
 if($act=='settings'){
 	
@@ -128,7 +63,7 @@ if($act=='settings'){
 	<h2>Настройки модуля</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addsettings">
+    <input type="hidden" name="act" value="addsettings">'.sps_admin_csrf_input().'
 	
 	<table class="tblform">
     <tr>
@@ -194,7 +129,7 @@ if($act=='add_block'){
 	<h2>Добавление специалиста</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
@@ -334,6 +269,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 if($act=='editor'){
 	
 if(isset($_GET['id'])){$id = $_GET['id'];}
+    if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 
 $cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
 
@@ -346,7 +282,7 @@ echo'<div class="header"><h1>Управление модулем "Специал
 	<h2>Редактирование информации о специалисте <br>"'.$cfg_file[1].'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="id" value="'.$id.'">
 
     <div style="margin-bottom:5px;">Краткое описание:</div>
@@ -420,6 +356,7 @@ if($Config->wysiwyg){
 if($act=='edblock'){
 	
 	$id = htmlspecialchars(specfilter($_POST['id']));
+    if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$prev_content = $_POST['prev_content'];
 	$link_img = htmlspecialchars(specfilter($_POST['link_img']));
 	$name_experts = htmlspecialchars(specfilter($_POST['name_experts']));
@@ -437,7 +374,7 @@ if($act=='edblock'){
 		
 	$fopen=file(DR.'/data/storage/module.experts/list.dat');//открываем файл
     foreach($fopen as $key=>$value){
-    if(substr_count($value,$id)){// если нашли
+    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
     array_splice($fopen, $key, 1, $inset1."\n"); // заменили
     }
     $f=fopen(DR.'/data/storage/module.experts/list.dat', 'w'); // переписали файл
@@ -474,23 +411,13 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 }
 
 if($act=='dell'){
+    $str=$selectedRow['row'];
+    $id=$selectedRow['id'];
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
-if(isset($_GET['id'])){$id = $_GET['id'];}
+
+
 
    $file_list = file(DR.'/data/storage/module.experts/list.dat');
-
-   $file_cfg = explode('^',$file_list[$str]);
-
-	if(file_exists('..'.$file_cfg[3])){
-		
-		$arr= explode("/",$file_cfg[3]);
-        count($arr);
-        $img = $arr[count($arr)-1];
-		if($img !== 'avatar.png'){
-		unlink('..'.$file_cfg[3]);
-		}
-	}
 		
 			//Удаляем из списка
 			$nom = count($file_list);

@@ -8,7 +8,9 @@ if($status=='admin'){
 	elseif(isset($_POST['module'])){$MODULE = $_POST['module'];}
 	
 	if(is_string($MODULE ?? null) && System::validPath($MODULE) && Module::isAdminPage($MODULE)){
-		require Module::pathRun($MODULE, 'admin');	
+		require_once DR.'/system/admin-content.php';
+        $selectedRow=sps_admin_content_write($MODULE,$act);
+        require Module::pathRun($MODULE, 'admin');	
 	}else{
 		?>
 <div class="msg">Произошла ошибка в запросе</div>

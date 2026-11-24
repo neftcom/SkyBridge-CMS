@@ -3,29 +3,40 @@ $ACTIVMENU = 'bloks';
 require('../system/global.dat');
 require('./include/start.dat');
 
+function sps_menu_row_button($act,$position,$group,$row,$label) {
+    $link=str_contains($act,'link');
+    $fields=['act'=>$act,($link?'str_link':'str_blok')=>$position,($link?'link_file':'l_o_r')=>$group,
+        'revision'=>hash('sha256',rtrim($row,"\r\n"))];
+    return sps_admin_button('bloks.php',$fields,$label,str_starts_with($act,'dell'));
+}
 if($status=='admin'){
+    $writeMenu=in_array($act,['dell_link','dell_blok','up_link','down_link','go_to_blok','up_blok','down_blok','new_blok2','editor_blok2','new_link2','editor_link2'],true);
+    if ($writeMenu) sps_admin_post();
+    $params=$writeMenu ? $_POST : $_GET;
+    if ((isset($params['link_file']) && !System::validPath($params['link_file']))
+        || (isset($params['l_o_r']) && !in_array($params['l_o_r'],['left','right'],true))) {
+        http_response_code(400);exit('Некорректное меню.');
+    }
+    if ($writeMenu) {
+        $menuLock=fopen(DR.'/data/bloks/write.lock','c');
+        if (!$menuLock || !flock($menuLock,LOCK_EX)) {http_response_code(503);exit('Меню занято.');}
+        if (in_array($act,['dell_link','dell_blok','up_link','down_link','go_to_blok','up_blok','down_blok','editor_blok2','editor_link2'],true)) {
+            $link=str_contains($act,'link');
+            $side=$params['l_o_r'] ?? '';
+            if ($act==='go_to_blok') $side=$side==='left'?'right':'left';
+            $name=$link ? 'links_'.($params['link_file'] ?? '') : $side.'_bloks';
+            $position=filter_var($params[$link?'str_link':'str_blok'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+            $rows=@file(DR.'/data/bloks/'.$name.'.dat',FILE_IGNORE_NEW_LINES);
+            if ($position===false || !isset($rows[$position]) || !is_string($params['revision'] ?? null)
+                || !hash_equals(hash('sha256',$rows[$position]),$params['revision'])) {http_response_code(409);exit('Меню изменилось. Обновите страницу.');}
+        }
+    }
 	if($act=='index'){
 		$info = Module::info($Config->template);
 		
 		
 ?>
-<script type="text/javascript">
-function dellblok(str_blok, l_o_r){
-return '<div class="a">Подтвердите удаление блока</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'bloks.php?act=dell_blok&amp;str_blok='+str_blok+'&amp;l_o_r='+l_o_r+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
 
-function delllink(link_file, str_link){
-return '<div class="a">Подтвердите удаление ссылки</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'bloks.php?act=dell_link&amp;link_file='+link_file+'&amp;str_link='+str_link+'&amp;rkt=left\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
-</script>
 <?php
 		echo'<div class="header">
 			<h1>Управление меню</h1>
@@ -53,10 +64,10 @@ return '<div class="a">Подтвердите удаление ссылки</div
 				for($q = 0; $q < $nom; ++$q){
 					$link_cfg = explode('<||>',$link_data[$q]);
 					if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-						echo'<tr><td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file=gorizont&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file=gorizont&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\'gorizont\', \''.$q.'\'));" title="Удалить ссылку">Удалить</a></td></tr>';
+						echo'<tr><td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
 					}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
 						echo'<tr>
-						<td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file=gorizont&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file=gorizont&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\'gorizont\', \''.$q.'\'));" title="Удалить ссылку">Удалить</a></td></tr>';
+						<td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
@@ -81,11 +92,11 @@ return '<div class="a">Подтвердите удаление ссылки</div
 				}
 				for($i = 0; $i < $nom; ++$i){
 					$blok_cfg = explode('<||>',$blok_data[$i]);
-					$lin = '<a href="bloks.php?act=up_blok&amp;str_blok='.$i.'&amp;l_o_r=left" title="Переместить блок вверх">Вверх</a> &nbsp; 
-							<a href="bloks.php?act=down_blok&amp;str_blok='.$i.'&amp;l_o_r=left" title="Переместить блок вниз">Вниз</a> &nbsp; 
-							'.($info['right_menu']?'<a href="bloks.php?act=go_to_blok&amp;str_blok='.$i.'&amp;l_o_r=right" title="Переместить блок в правую колонку">Вправо</a> &nbsp; ':'').'
+					$lin = sps_menu_row_button('up_blok',$i,'left',$blok_data[$i],'Вверх').' &nbsp; 
+							'.sps_menu_row_button('down_blok',$i,'left',$blok_data[$i],'Вниз').' &nbsp; 
+							'.($info['right_menu']?''.sps_menu_row_button('go_to_blok',$i,'right',$blok_data[$i],'Вправо').' &nbsp; ':'').'
 							<a href="bloks.php?act=editor_blok&amp;str_blok='.$i.'&amp;l_o_r=left" title="Редактировать блок">Редактировать</a> &nbsp; 
-							<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblok(\''.$i.'\',\'left\'));" title="Удалить блок">Удалить</a>';
+							'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=left" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
 						if(file_exists('../data/bloks/links_'.$blok_cfg[0].'.dat')){
@@ -97,9 +108,9 @@ return '<div class="a">Подтвердите удаление ссылки</div
 							for($q = 0; $q < $nom_0067; ++$q){
 								$link_cfg = explode('<||>',$link_data[$q]);
 								if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\''.$blok_cfg[0].'\', \''.$q.'\'));"  title="Удалить ссылку">Удалить</a></td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\''.$blok_cfg[0].'\', \''.$q.'\'));"  title="Удалить ссылку">Удалить</a></td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}
 							}
 						}else{
@@ -110,7 +121,7 @@ return '<div class="a">Подтвердите удаление ссылки</div
 					}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}else{
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;"><a href="bloks.php?act=dell_blok&amp;str_blok='.$i.'&amp;l_o_r=left" >Удалить</a></td></tr>';
+						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
@@ -133,11 +144,11 @@ return '<div class="a">Подтвердите удаление ссылки</div
 				}
 				for($i = 0; $i < $nom; ++$i){
 					$blok_cfg = explode('<||>',$blok_data[$i]);
-					$lin = '<a href="bloks.php?act=up_blok&amp;str_blok='.$i.'&amp;l_o_r=right" title="Переместить блок вверх">Вверх</a> &nbsp; 
-							<a href="bloks.php?act=down_blok&amp;str_blok='.$i.'&amp;l_o_r=right" title="Переместить блок вниз">Вниз</a> &nbsp; 
-							'.($info['left_menu']?'<a href="bloks.php?act=go_to_blok&amp;str_blok='.$i.'&amp;l_o_r=left" title="Переместить блок в левую колонку">Влево</a> &nbsp; ':'').'
+					$lin = sps_menu_row_button('up_blok',$i,'right',$blok_data[$i],'Вверх').' &nbsp; 
+							'.sps_menu_row_button('down_blok',$i,'right',$blok_data[$i],'Вниз').' &nbsp; 
+							'.($info['left_menu']?''.sps_menu_row_button('go_to_blok',$i,'left',$blok_data[$i],'Влево').' &nbsp; ':'').'
 							<a href="bloks.php?act=editor_blok&amp;str_blok='.$i.'&amp;l_o_r=right" title="Редактировать блок">Редактировать</a> &nbsp; 
-							<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblok(\''.$i.'\',\'right\'));" title="Удалить блок">Удалить</a>';
+							'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=right" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
 						if(file_exists('../data/bloks/links_'.$blok_cfg[0].'.dat')){
@@ -149,9 +160,9 @@ return '<div class="a">Подтвердите удаление ссылки</div
 							for($q = 0; $q < $nom_0067; ++$q){
 								$link_cfg = explode('<||>',$link_data[$q]);
 								if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\''.$blok_cfg[0].'\', \''.$q.'\'));"  title="Удалить ссылку">Удалить</a></td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;"><a href="bloks.php?act=up_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вверх">Вверх</a> &nbsp; <a href="bloks.php?act=down_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Переместить ссылку вниз">Вниз</a> &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', delllink(\''.$blok_cfg[0].'\', \''.$q.'\'));"  title="Удалить ссылку">Удалить</a></td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}
 							}
 						}else{
@@ -162,7 +173,7 @@ return '<div class="a">Подтвердите удаление ссылки</div
 					}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}else{
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;"><a href="bloks.php?act=dell_blok&amp;str_blok='.$i.'&amp;l_o_r=right">Удалить</a></td></tr>';
+						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
@@ -214,7 +225,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
 		<div class="content">
 		<form name="forma" action="bloks.php?" method="post">
-		<INPUT TYPE="hidden" NAME="act" VALUE="new_blok2">
+		<INPUT TYPE="hidden" NAME="act" VALUE="new_blok2">'.sps_admin_csrf_input().'
 		<INPUT TYPE="hidden" NAME="l_o_r" VALUE="'.htmlspecialchars($_GET['l_o_r']).'">
 		
 		<table class="tblform">
@@ -255,8 +266,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	}
 	
 	if($act=='dell_blok'){
-		$str_blok = htmlspecialchars(specfilter($_GET['str_blok']));
-		$l_o_r = htmlspecialchars(specfilter($_GET['l_o_r']));
+		$str_blok = htmlspecialchars(specfilter($_POST['str_blok']));
+		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
@@ -296,7 +307,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 			<div class="content">
 			
 			<form name="forma" action="bloks.php?" method="post">
-			<INPUT TYPE="hidden" NAME="act" VALUE="editor_blok2">
+			<INPUT TYPE="hidden" NAME="act" VALUE="editor_blok2">'.sps_admin_csrf_input().'<input type="hidden" name="revision" value="'.hash('sha256',rtrim($bloks_list[$str_blok],"\r\n")).'">
 			<INPUT TYPE="hidden" NAME="str_blok" VALUE="'.$str_blok.'">
 			<INPUT TYPE="hidden" NAME="l_o_r" VALUE="'.$l_o_r.'">
 			
@@ -424,8 +435,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	}
       
 	if($act=='go_to_blok'){
-		$str_blok = htmlspecialchars(specfilter($_GET['str_blok']));
-		$l_o_r = htmlspecialchars(specfilter($_GET['l_o_r']));
+		$str_blok = htmlspecialchars(specfilter($_POST['str_blok']));
+		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			$from_l_o_r = ($l_o_r == 'right')?'left':'right';
@@ -453,8 +464,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	}
 	
 	if($act=='up_blok'){
-		$str_blok = htmlspecialchars(specfilter($_GET['str_blok']));
-		$l_o_r = htmlspecialchars(specfilter($_GET['l_o_r']));
+		$str_blok = htmlspecialchars(specfilter($_POST['str_blok']));
+		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			
@@ -490,8 +501,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 	
 	
 	if($act=='down_blok'){
-		$str_blok = htmlspecialchars(specfilter($_GET['str_blok']));
-		$l_o_r = htmlspecialchars(specfilter($_GET['l_o_r']));
+		$str_blok = htmlspecialchars(specfilter($_POST['str_blok']));
+		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			
@@ -550,7 +561,7 @@ document.getElementById('type_link').value = 'page';
 			<div class="content">
 			
 			<form name="forma" action="bloks.php?" method="post">
-			<INPUT TYPE="hidden" NAME="act" VALUE="new_link2">
+			<INPUT TYPE="hidden" NAME="act" VALUE="new_link2">'.sps_admin_csrf_input().'
 			<INPUT TYPE="hidden" NAME="link_file" VALUE="'.$link_file.'">
 			<INPUT TYPE="hidden" NAME="type_link" id="type_link" VALUE="page">
 			<table class="tblform">
@@ -631,8 +642,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	
 	
 	if($act=='dell_link'){
-		$link_file = htmlspecialchars(specfilter($_GET['link_file']));
-		$str_link = htmlspecialchars(specfilter($_GET['str_link']));
+		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
+		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
 		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
 			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
 			$nom = count($links_list);
@@ -679,7 +690,7 @@ document.getElementById('type_link').value = 'page';
 			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
 			<div class="content">
 			<form name="forma" action="bloks.php?" method="post">
-			<INPUT TYPE="hidden" NAME="act" VALUE="editor_link2">
+			<INPUT TYPE="hidden" NAME="act" VALUE="editor_link2">'.sps_admin_csrf_input().'<input type="hidden" name="revision" value="'.hash('sha256',rtrim($links_list[$str_link],"\r\n")).'">
 			<INPUT TYPE="hidden" NAME="link_file" VALUE="'.$link_file.'">
 			<INPUT TYPE="hidden" NAME="str_link" VALUE="'.$str_link.'">
 			<INPUT TYPE="hidden" NAME="type_link" id="type_link" VALUE="'.$cfg_link[0].'">
@@ -777,8 +788,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 
 
 	if($act=='up_link'){
-		$link_file = htmlspecialchars(specfilter($_GET['link_file']));
-		$str_link = htmlspecialchars(specfilter($_GET['str_link']));
+		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
+		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
 		if(is_numeric($str_link)){
 			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
 			$nom = count($links_list);
@@ -808,8 +819,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 	}
 	
 	if($act=='down_link'){
-		$link_file = htmlspecialchars(specfilter($_GET['link_file']));
-		$str_link = htmlspecialchars(specfilter($_GET['str_link']));
+		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
+		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
 		if(is_numeric($str_link)){
 			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
 			$nom = count($links_list);

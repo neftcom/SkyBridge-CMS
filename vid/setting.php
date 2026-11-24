@@ -3,6 +3,8 @@ require('../system/global.dat');
 require('./include/start.dat');
 
 if($status=='admin'){
+    if ($act==='ai') require DR.'/modules/site-editor/settings.php';
+    if (in_array($act,['addsetting','addpass'],true)) sps_admin_post();
 	if($act=='index'){
 ?>
 <script type="text/javascript">
@@ -49,12 +51,13 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
 		</div>
 		
 		<div class="content">
 		
-		<form name="settingform" action="setting.php?" method="post">
+		<form name="settingform" action="setting.php?" method="post">'.sps_admin_csrf_input().'
 		<INPUT TYPE="hidden" NAME="act" VALUE="addsetting">
 		<INPUT TYPE="hidden" name="template" id="template" VALUE="'.$Config->template.'">
 		
@@ -265,17 +268,21 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
-			<a class="link" href="users.php?act=cfg">Настройки пользователей</a>
+			
 		</div>
 		<div class="content">
 		
-		<form name="settingform" action="setting.php?" method="post">
+		<form name="settingform" action="setting.php?" method="post">'.sps_admin_csrf_input().'
 		<INPUT TYPE="hidden" NAME="act" VALUE="addpass">
 		<table class="tblform">
 		<tr>
-			<td>Новый пароль администратора:</td>
-			<td><input type="password" name="new_cfg_password" value="" size="50"></td>
+			<td>Текущий пароль администратора</td>
+            <td><input type="password" name="current_password" autocomplete="current-password" required></td>
+        </tr>
+        <tr><td>Новый пароль администратора</td>
+			<td><input type="password" name="new_cfg_password" autocomplete="new-password" required value="" size="50"></td>
 		</tr>
 		<tr>
 			<td>&nbsp;</td>
@@ -338,11 +345,13 @@ setTimeout('window.location.href = \'setting.php?\';', 3000);
 	}
 	
 	if($act=='addpass'){
-		if($_POST['new_cfg_password'] == ''){
+		if (!is_string($_POST['current_password'] ?? null) || !password_verify($_POST['current_password'],(string)$Config->adminPassword)) {
+            echo '<div class="msg">Текущий пароль не подтвержден.</div>';
+        } elseif (!is_string($_POST['new_cfg_password'] ?? null) || $_POST['new_cfg_password']===''){
 			echo'<div class="msg">Не все поля заполнены</div>';
 		}else{
 			$Config->adminPassword = password_hash($_POST['new_cfg_password'], PASSWORD_DEFAULT);
-			System::notification('Изменен пароль от панели управления IP '.IP.' UA '.UA.'', 'g');
+			System::notification('Изменен пароль от панели управления IP '.IP.'', 'g');
 			
 			if(System::saveConfig($Config)){
 				sps_admin_login($Config);

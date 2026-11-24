@@ -9,13 +9,6 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 
-function dellblock(str){
-return '<div class="a">Подтвердите удаление компетенции</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=dell&str='+str+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
 </script>
 <?php
 
@@ -47,7 +40,7 @@ if($act=='index'){
     <td>'.strip_tags($cfg_file[1]).'</td>
 	<td>
     <a href="module.php?module='.$MODULE.'&act=editor&str='.$i.'">Редактировать</a> &nbsp;
-    <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblock(\''.$i.'\'));">Удалить</a>
+    '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'
     </td>
     </tr>';
 	}
@@ -65,7 +58,7 @@ if($act=='add_block'){
 	<h2>Добавление компетенции</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
     <table class="tblform">
     <tr>
@@ -138,7 +131,7 @@ echo'<div class="header"><h1>Управление модулем "Наши ко�
 	<h2>Редактирование компетенции "'.strip_tags($cfg_file[1]).'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 
@@ -175,6 +168,7 @@ if($act=='edblock'){
 	
     $str = $_POST['str'];
 	$id = $_POST['id'];
+    if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$txt_content = $_POST['txt_content'];
 	$link_img = $_POST['link_img'];
 	
@@ -182,7 +176,7 @@ if($act=='edblock'){
 		
 	$fopen=file(DR.'/data/storage/module.advantages/list.dat');//открываем файл
     foreach($fopen as $key=>$value){
-    if(substr_count($value,$id)){// если нашли
+    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
     array_splice($fopen, $key, 1, $inset."\n"); // заменили
     }
     $f=fopen(DR.'/data/storage/module.advantages/list.dat', 'w'); // переписали файл
@@ -202,22 +196,11 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 }
 
 if($act=='dell'){
+    $str=$selectedRow['row'];
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
+
 
    $file_list = file(DR.'/data/storage/module.advantages/list.dat');
-
-   $file_cfg = explode('^',$file_list[$str]);
-
-	if(file_exists('..'.$file_cfg[2])){
-		
-		$arr= explode("/",$file_cfg[2]);
-        count($arr);
-        $img = $arr[count($arr)-1];
-		if($img !== 'avatar.png'){
-		unlink('..'.$file_cfg[2]);
-		}
-	}
 		
 			//Удаляем из списка
 			$nom = count($file_list);

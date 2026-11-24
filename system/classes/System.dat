@@ -5,12 +5,7 @@ class System
 	
 	public static function validPath($path)
 	{
-		if(preg_match('/^[a-zA-Z0-9]+([\._-][a-zA-Z0-9]+)*$/', $path)){
-			$rezult = true;
-		}else{
-			$rezult = false;
-		}
-		return $rezult;
+		return is_string($path) && preg_match('/^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$/D',$path) === 1;
 	}
 	
 	

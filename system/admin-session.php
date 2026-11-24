@@ -37,3 +37,20 @@ function sps_admin_post() {
         http_response_code(403); exit('Запрос отклонен.');
     }
 }
+
+function sps_admin_csrf_input() {
+    return '<input type="hidden" name="csrf" value="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8').'">';
+}
+
+function sps_admin_button($url,$params,$label,$confirm=false) {
+    $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $form='<form style="display:inline" method="post" action="'.$h($url).'"'
+        .($confirm?' onsubmit="return confirm(\'Подтвердите действие\')"':'').'>'.sps_admin_csrf_input();
+    foreach ($params as $key=>$value) $form.='<input type="hidden" name="'.$h($key).'" value="'.$h($value).'">';
+    return $form.'<button type="submit">'.$h($label).'</button></form>';
+}
+
+function sps_admin_row_button($module,$act,$position,$row,$label) {
+    return sps_admin_button('module.php?module='.$module, ['act'=>$act,'row'=>(string)$position,
+        'revision'=>hash('sha256',rtrim($row,"\r\n"))],$label,$act==='dell');
+}

@@ -5,8 +5,9 @@ header('X-XSS-Protection: 0');
 $activ = basename(SELF, '.php');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
 if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'GET'
-    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search'],true)
+    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai'],true)
     && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
 <!DOCTYPE html>
@@ -115,14 +116,14 @@ if($status == 'admin') echo $ADMIN_HEAD_HTML;
 if($status == 'admin'){
 ?>
 <script type="text/javascript">
-var exitwindow = '<div class="a">Подтвердите выход из панели управления</div>'+
-'<div class="b"><button type="button" onClick="window.location.href = \'out.php?\';">Выход</button> <button type="button" onClick="closewindow(\'window\');">Отмена</button></div></div>';
+var exitwindow = '<div class="a">Подтвердите выход из панели управления</div><div class="b"><button type="submit" form="admin-logout">Выход</button> <button type="button" onclick="closewindow(\'window\');">Отмена</button></div>';
 var endtime = '<div class="a">Время авторизации истекло</div>'+
 '<div class="b"><button type="button" onClick="window.location.href = \'index.php?\';">Авторизироваться</button> <button type="button" onClick="closewindow(\'window\');">Остаться на странице</button></div></div>';
 setTimeout(function(){
 	openwindow('window', 650, 'auto', endtime);
 }, <?php echo $Config->timeAuth * 1000;?>);
 </script>
+<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?></form>
 <a class="exit" href="javascript:void(0);" onclick="openwindow('window', 650, 'auto', exitwindow);" title="Выход"></a>
 
 <div class="topbar"></div>

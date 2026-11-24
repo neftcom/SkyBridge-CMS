@@ -33,7 +33,7 @@ foreach(file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) 
 <?php ++$n;endforeach; ?></tbody></table><button name="action" value="settings">Сохранить настройки</button></form></details>
 <p><button type="button" id="digest-fetch">Обновить RSS</button> <button type="button" id="digest-ai">Оценить новые материалы</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
 <div role="status" id="digest-progress"></div>
-<?php if(!getenv('SPS_NEWS_AI_MODEL') || !getenv('SPS_NEWS_AI_URL')): ?><p>Для ИИ-оценки подключите модель через SPS_NEWS_AI_URL и SPS_NEWS_AI_MODEL.</p><?php endif; ?>
+<p><a href="setting.php?act=ai">Настройки подключения ИИ</a></p>
 <nav><?php foreach(['pending'=>'На рассмотрении','published'=>'В каталогах','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>"><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>

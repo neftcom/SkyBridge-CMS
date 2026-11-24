@@ -8,13 +8,7 @@ if($status == 'admin'){
 var info = '<div class="a" style="font: 12px Courier New, monospace;">' +
 	'Версия my-engine: <?php echo $version;?><br>'+
 	'Версия php: <?php echo phpversion();?><br>'+
-	'Https: <?php echo HTTPS?'true':'false'; echo isset($_SERVER['HTTPS'])?' "'.$_SERVER['HTTPS'].'"':'';?><br>'+
-	'Host name: <?php echo HOST;?><br>'+
-	'Server name: <?php echo SERVER;?><br>'+
-	'Server protocol: <?php echo PROTOCOL;?><br>'+
-	'Document root: <?php echo quotemeta(DR);?><br>'+
-	'Server Document root: <?php echo $_SERVER['DOCUMENT_ROOT'];?><br>'+
-	'User agent: <?php echo UA;?><br>'+
+	'Https: <?php echo HTTPS?'true':'false';?><br>'+
 	'</div>'+
 	'<div class="b">'+
 	'<a class="button" href="notifications.php">Посмотреть уведомления системы</a> <button type="button" onclick="closewindow(\'window\');">Закрыть</button>'+

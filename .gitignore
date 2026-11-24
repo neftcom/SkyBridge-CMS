@@ -6,3 +6,7 @@
 /data/storage/module.news-digest/
 /data/storage/module.jobs/*.lock
 /data/storage/module.scientific/*.lock
+
+/data/storage/admin-login/
+/data/storage/module.*/write.lock
+/data/bloks/write.lock

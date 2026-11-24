@@ -9,6 +9,7 @@ function sps_article_form($kind,$record=null) {
     <div class="article-tools" data-kind="<?=$h($kind)?>" data-token="<?=$h($_SESSION['csrf'])?>">
     <button type="button" data-suggest>Оформить с ИИ</button>
     <button type="button" data-view>Предпросмотр статьи</button>
+    <a href="setting.php?act=ai" target="_blank" rel="noopener">Подключение ИИ</a>
     <span role="status"></span>
     <input type="hidden" name="article_revision" value="<?=$h($revision)?>">
     <input type="hidden" name="article_layout" value="<?=$h($layout)?>">

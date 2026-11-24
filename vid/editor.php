@@ -50,7 +50,7 @@ if($status=='admin'){
 			<div class="menu_page"><a  href="pages.php">&#8592; Вернуться назад</a></div>
 			<div class="content">
 			<form name="form_name" action="editor.php?" method="post">
-			<INPUT TYPE="hidden" NAME="act" VALUE="add">
+			<INPUT TYPE="hidden" NAME="act" VALUE="add">'.sps_admin_csrf_input().'
 			<INPUT TYPE="hidden" NAME="page" VALUE="'.$page.'">';
 			if($new_page=='on') echo'<INPUT TYPE="hidden" NAME="new_page" VALUE="on">';
 			if($dub == 1) echo'<INPUT TYPE="hidden" NAME="dub" VALUE="1">';
@@ -164,6 +164,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
 	}
 
 	if($act=='add'){
+        sps_admin_post();
 		try {
             $previous=Page::exists($page)?sps_article_read(DR.'/data/pages/page_'.$page.'.dat'):null;
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);

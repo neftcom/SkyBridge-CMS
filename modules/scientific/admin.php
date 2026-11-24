@@ -1,10 +1,6 @@
 <?php
 if (!class_exists('System')) exit; // Запрет прямого доступа
 require_once dirname(__DIR__).'/site-editor/article-form.php';
-if (in_array($act,['up_link','down_link','addblock','edblock','dell'],true)) {
-    $articleLock=fopen(DR.'/data/storage/module.scientific/write.lock','c');
-    if (!$articleLock || !flock($articleLock,LOCK_EX)) {http_response_code(503);return;}
-}
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
@@ -18,13 +14,6 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 
-function dellblock(str){
-return '<div class="a">Подтвердите удаление разработки</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=dell&str='+str+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
 </script>
 <?php
 
@@ -57,10 +46,10 @@ if($act=='index'){
 	echo'<tr>
     <td style="width:70%;"><b>'.$cfg_file[1].'</b><br><span style="font-size:12px;">Дата публикации: '.$cfg_file[2].'<br>Дата редактирования: '.date('d.m.Y H:i:s', $cfg_file[8]).'</span></td>
 	<td>
-	<a href="module.php?module='.$MODULE.'&act=up_link&amp;str_file='.$num.'" title="Переместить вверх">Вверх</a> &nbsp; 
-	<a href="module.php?module='.$MODULE.'&act=down_link&amp;str_file='.$num.'" title="Переместить вниз">Вниз</a> &nbsp;
+	'.sps_admin_row_button($MODULE,'up_link',$num,$arr_file[$i],'Вверх').' &nbsp; 
+	'.sps_admin_row_button($MODULE,'down_link',$num,$arr_file[$i],'Вниз').' &nbsp;
     <a href="module.php?module='.$MODULE.'&act=editor&str='.$num.'">Редактировать</a> &nbsp;
-    <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblock(\''.$num.'\'));">Удалить</a>
+    '.sps_admin_row_button($MODULE,'dell',$num,$arr_file[$i],'Удалить').'
     </td>
     </tr>';
 	}
@@ -70,65 +59,7 @@ if($act=='index'){
 	
 }
 
-if($act=='down_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.scientific/list.dat');
-$nom = count($links_list);
-if($str_file > 0){
-$up_str_file = $str_file - 1;
-$tmp_str = $links_list[$up_str_file];//Верхнюю строку сохраняем в временную переменную
-$links_list[$up_str_file] = $links_list[$str_file];//Верхнюю строку заменяем на нижнюю
-$links_list[$str_file] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.scientific/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Разработка успешно перенесена</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
-if($act=='up_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.scientific/list.dat');
-$nom = count($links_list);
-if($str_file < ($nom - 1)){
-$down_str_file = $str_file + 1;
-$tmp_str = $links_list[$down_str_file];//Нижнюю строку сохраняем во временную переменную
-$links_list[$down_str_file] = $links_list[$str_file];//Нижнюю строку заменяем на верхнюю
-$links_list[$str_file] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.scientific/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Разработка успешно перенесена</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
 if($act=='add_block'){
 	
@@ -138,7 +69,7 @@ if($act=='add_block'){
 	<h2>Добавление разработки</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="data_for_rss" value="'.date("D, d M Y").'">
 	<input type="hidden" name="time_for_rss" value="'.date("H:i:s O").'">
 
@@ -263,7 +194,7 @@ echo'<div class="header"><h1>Управление модулем "Наши ра�
 	<h2>Редактирование разработки "'.$cfg_file[1].'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id_old" value="'.$cfg_file[0].'">
 	<input type="hidden" name="data_for_rss" value="'.$cfg_file[6].'">
@@ -370,8 +301,9 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 }
 
 if($act=='dell'){
+    $str=$selectedRow['row'];
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
+
 
    $file_list = file(DR.'/data/storage/module.scientific/list.dat');
 
@@ -412,7 +344,7 @@ echo'<div class="header"><h1>Управление модулем "Наши ра�
 	<h2>Настройки</h2>
 
     <form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addcfg">
+    <input type="hidden" name="act" value="addcfg">'.sps_admin_csrf_input().'
 	
     <table class="tblform">
 	<tr>

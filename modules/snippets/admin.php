@@ -1,17 +1,10 @@
 <?php
-if (!class_exists('System')) exit; // Запрет прямого доступа
+if (!class_exists('System')) exit;
+if (in_array($act,['edit2','add2'],true)) sps_admin_post(); // Запрет прямого доступа
 
 
 ?>
-<script type="text/javascript">
-function dell(url){
-return '<div class="a">Подтвердите удаление сниппета</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \''+url+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
-</script>
+
 <?php
 
 if($act=='index'){
@@ -61,7 +54,7 @@ if($act=='index'){
 					<td>'.$value['id'].'</td>
 					<td>'.htmlspecialchars($snippvalue).'</td>
 					<td>'.$type.'</td>
-					<td><a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dell(\'module.php?module='.$MODULE.'&amp;act=dell&amp;key='.$key.'\'));">Удалить</a></td>
+					<td>'.sps_admin_button('module.php?module='.$MODULE,['act'=>'dell','key'=>$key],'Удалить',true).'</td>
 				</tr>';
 			}
 			echo'</table>';
@@ -87,7 +80,7 @@ if ($act == 'edit'){
 		<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 		<div class="content">
 		<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-			<input type="hidden" name="act" value="edit2">
+			<input type="hidden" name="act" value="edit2">'.sps_admin_csrf_input().'
 			<input type="hidden" name="key" value="'.$key.'">
 			
 			<table class="tblform">
@@ -199,7 +192,8 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 }
 
 if($act=='dell'){
-	$key = isset($_GET['key'])?htmlspecialchars(specfilter($_GET['key'])):'false';
+    sps_admin_post();
+	$key = isset($_POST['key'])?htmlspecialchars(specfilter($_POST['key'])):'false';
 	
 	// if($SnippetsStorage->iss('snippets')){
 	// 	$snippets = json_decode($SnippetsStorage->get('snippets'), true); // Получили список ввиде массива
@@ -231,7 +225,7 @@ if ($act == 'add'){
 	<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-		<input type="hidden" name="act" value="add2">
+		<input type="hidden" name="act" value="add2">'.sps_admin_csrf_input().'
 		
 		<table class="tblform">
 		<tr>

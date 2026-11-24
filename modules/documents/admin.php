@@ -2,15 +2,6 @@
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 ?>
-<script>
-function dellblock(str){
-return '<div class="a">Подтвердите удаление документа</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=dell&str='+str+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
-</script>
 <?php
 
 if($act=='index'){
@@ -38,10 +29,10 @@ if($act=='index'){
 	echo'<tr>
     <td>'.$cfg_file[1].'</td>
 	<td>
-	<a href="module.php?module='.$MODULE.'&act=up_link&amp;str_file='.$i.'" title="Переместить вверх">Вверх</a> &nbsp; 
-	<a href="module.php?module='.$MODULE.'&act=down_link&amp;str_file='.$i.'" title="Переместить вниз">Вниз</a> &nbsp;
+	'.sps_admin_row_button($MODULE,'up_link',$i,$arr_file[$i],'Вверх').' &nbsp; 
+	'.sps_admin_row_button($MODULE,'down_link',$i,$arr_file[$i],'Вниз').' &nbsp;
     <a href="module.php?module='.$MODULE.'&act=editor&str='.$i.'">Редактировать</a> &nbsp;
-    <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblock(\''.$i.'\'));">Удалить</a>
+    '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'
     </td>
     </tr>';
 	}
@@ -51,65 +42,7 @@ if($act=='index'){
 	
 }
 
-if($act=='up_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.documents/list.dat');
-$nom = count($links_list);
-if($str_file > 0){
-$up_str_file = $str_file - 1;
-$tmp_str = $links_list[$up_str_file];//Верхнюю строку сохраняем в временную переменную
-$links_list[$up_str_file] = $links_list[$str_file];//Верхнюю строку заменяем на нижнюю
-$links_list[$str_file] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.documents/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Документ успешно перенесен</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
-if($act=='down_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.documents/list.dat');
-$nom = count($links_list);
-if($str_file < ($nom - 1)){
-$down_str_file = $str_file + 1;
-$tmp_str = $links_list[$down_str_file];//Нижнюю строку сохраняем во временную переменную
-$links_list[$down_str_file] = $links_list[$str_file];//Нижнюю строку заменяем на верхнюю
-$links_list[$str_file] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.documents/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Документ успешно перенесен</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
 if($act=='add_block'){
 	
@@ -119,7 +52,7 @@ if($act=='add_block'){
 	<h2>Добавление документа</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
     <table class="tblform">
     <tr>
@@ -202,7 +135,7 @@ echo'<div class="header"><h1>Управление модулем "Докумен
 	<h2>Редактирование документа "'.$cfg_file[1].'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 
@@ -242,6 +175,7 @@ if($act=='edblock'){
 	
     $str = $_POST['str'];
 	$id = $_POST['id'];
+    if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$name_doc = htmlspecialchars(specfilter($_POST['name_doc']));
 	$content = $_POST['content'];
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
@@ -250,7 +184,7 @@ if($act=='edblock'){
 		
 	$fopen=file(DR.'/data/storage/module.documents/list.dat');//открываем файл
     foreach($fopen as $key=>$value){
-    if(substr_count($value,$id)){// если нашли
+    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
     array_splice($fopen, $key, 1, $inset."\n"); // заменили
     }
     $f=fopen(DR.'/data/storage/module.documents/list.dat', 'w'); // переписали файл
@@ -272,8 +206,9 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 }
 
 if($act=='dell'){
+    $str=$selectedRow['row'];
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
+
 
    $file_list = file(DR.'/data/storage/module.documents/list.dat');
 

@@ -1,5 +1,7 @@
 <?php
 require('../system/global.dat');
+if ($status !== 'admin') {http_response_code(403);exit;}
+sps_admin_post();
 if (session_status() === PHP_SESSION_ACTIVE) {
     $_SESSION = [];
     session_destroy();

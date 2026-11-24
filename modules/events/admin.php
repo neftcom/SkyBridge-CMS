@@ -13,13 +13,6 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 
-function dellblock(str,nom_file){
-return '<div class="a">Подтвердите удаление события</div>' +
-	'<div class="b">' +
-	'<button type="button" onClick="window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=dell&str='+str+'&nom_file='+nom_file+'\';">Удалить</button> '+
-	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div>';
-}
 </script>
 <?php
 
@@ -54,10 +47,10 @@ if($act=='index'){
 	echo'<tr>
     <td><b>'.$name_event.'</b><br><span style="font-size:12px;">URL: <a href="//'.SERVER.'/'.$idPage.'/'.$nom_file.'" target="_blank">'.SERVER.'/'.$idPage.'/'.$nom_file.'</a></td>
 	<td>
-	<a href="module.php?module='.$MODULE.'&act=up_link&amp;str_file='.$num.'" title="Переместить вверх">Вверх</a> &nbsp; 
-	<a href="module.php?module='.$MODULE.'&act=down_link&amp;str_file='.$num.'" title="Переместить вниз">Вниз</a> &nbsp;
+	'.sps_admin_row_button($MODULE,'up_link',$num,$arr_file[$i],'Вверх').' &nbsp; 
+	'.sps_admin_row_button($MODULE,'down_link',$num,$arr_file[$i],'Вниз').' &nbsp;
     <a href="module.php?module='.$MODULE.'&act=editor&nom_file='.$nom_file.'">Редактировать</a> &nbsp;
-    <a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', dellblock(\''.$num.'\',\''.$nom_file.'\'));">Удалить</a>
+    '.sps_admin_row_button($MODULE,'dell',$num,$arr_file[$i],'Удалить').'
     </td>
     </tr>';
 	}
@@ -67,65 +60,7 @@ if($act=='index'){
 	
 }
 
-if($act=='down_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.events/list.dat');
-$nom = count($links_list);
-if($str_file > 0){
-$up_str_file = $str_file - 1;
-$tmp_str = $links_list[$up_str_file];//Верхнюю строку сохраняем в временную переменную
-$links_list[$up_str_file] = $links_list[$str_file];//Верхнюю строку заменяем на нижнюю
-$links_list[$str_file] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.events/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Событие успешно перенесено</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
-if($act=='up_link'){
-$str_file = htmlspecialchars(specfilter($_GET['str_file']));
-if(is_numeric($str_file)){
-$links_list = file(DR.'/data/storage/module.events/list.dat');
-$nom = count($links_list);
-if($str_file < ($nom - 1)){
-$down_str_file = $str_file + 1;
-$tmp_str = $links_list[$down_str_file];//Нижнюю строку сохраняем во временную переменную
-$links_list[$down_str_file] = $links_list[$str_file];//Нижнюю строку заменяем на верхнюю
-$links_list[$str_file] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
-//перезаписываем файл
-$f = fopen(DR.'/data/storage/module.events/list.dat', 'w+');
-for($i = 0; $i < $nom; ++$i){
-fputs($f,$links_list[$i]);
-}
-fclose($f);
-echo'<div class="msg">Событие успешно перенесено</div>';
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-}else{
-echo'<div class="msg">Ошибка</div>';
-}
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 2000);
-</script>
-<?php
-}
 
 if($act=='add_block'){
 	
@@ -135,7 +70,7 @@ if($act=='add_block'){
 	<h2>Добавление события</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="data_for_rss" value="'.date("D, d M Y").'">
 	<input type="hidden" name="time_for_rss" value="'.date("H:i:s O").'">
 	<input type="hidden" name="last_edit_date" value="'.time().'">
@@ -236,15 +171,12 @@ $last_edit_date = htmlspecialchars(specfilter($_POST['last_edit_date']));
 $title_event = htmlspecialchars(specfilter($_POST['title_event']));
 $keywords_event = htmlspecialchars(specfilter($_POST['keywords_event']));
 $description_event = htmlspecialchars(specfilter($_POST['description_event']));	
-$id_event = htmlspecialchars(specfilter($_POST['id_event']));
+$id_event = $_POST['id_event'] ?? null;
+if (!System::validPath($id_event)) {http_response_code(400); return;}
+if (($nom_file ?? null)!==$id_event && is_file(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
 
-if(trim($link_img) && $link_img !== '/modules/events/default.jpg'){
-$imagetype = mime_content_type(DR.''.$link_img);	
-$length = filesize(DR.''.$link_img);
-}else{
-$imagetype = '';
-$length = '';	
-}
+require_once dirname(__DIR__).'/newstape/attachments.php';
+[$imagetype,$length]=sps_news_cover_info(html_entity_decode($link_img,ENT_QUOTES,'UTF-8'));
 
 $inset = '<?php
 $name_event="'.$name_event.'";
@@ -282,12 +214,12 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 }
 
 if($act=='dell'){
+    $str=$selectedRow['row'];
 	
-$str = $_GET['str'];
-$nom_file = $_GET['nom_file'];
+$nom_file=$selectedRow['id'];
+if (!System::validPath($nom_file)) {http_response_code(400);return;}
 
     if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));}
-	if(file_exists(DR.''.$link_img) && $link_img !== '/modules/events/default.jpg'){unlink(DR.''.$link_img);}
 
     if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
     if(file_exists(DR.'/data/storage/module.events/content_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/content_'.$nom_file.'.dat');}
@@ -329,7 +261,7 @@ echo'<div class="header"><h1>Управление модулем "События
 	<h2>Настройки</h2>
 
     <form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addcfg">
+    <input type="hidden" name="act" value="addcfg">'.sps_admin_csrf_input().'
 	
     <table class="tblform">
     <tr>
@@ -394,7 +326,8 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='editor'){
 	
-if(isset($_GET['nom_file'])){$nom_file = $_GET['nom_file'];}
+$nom_file=$_GET['nom_file'] ?? null;
+if (!System::validPath($nom_file)) {http_response_code(400); return;}
 
 extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 
@@ -405,7 +338,7 @@ extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name
 	<h2>Редактирование события "'.$name_event.'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="nom_file" value="'.$nom_file.'">
 	<input type="hidden" name="old_link_img" value="'.$link_img.'">
 	<input type="hidden" name="data_for_rss" value="'.$data_for_rss.'">
@@ -483,11 +416,13 @@ extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name
 
 if($act=='edblock'){
 	
-$nom_file = htmlspecialchars(specfilter($_POST['nom_file']));
-$id_event = htmlspecialchars(specfilter($_POST['id_event']));
+$nom_file=$_POST['nom_file'] ?? null;
+if (!System::validPath($nom_file) || !is_file(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')) {http_response_code(400); return;}
+$id_event = $_POST['id_event'] ?? null;
+if (!System::validPath($id_event)) {http_response_code(400); return;}
+if (($nom_file ?? null)!==$id_event && is_file(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
 $name_event = htmlspecialchars(specfilter($_POST['name_event']));
 $content = $_POST['content'];
-$old_link_img = htmlspecialchars(specfilter($_POST['old_link_img']));
 $link_img = htmlspecialchars(specfilter($_POST['link_img']));
 $link_file = htmlspecialchars(specfilter($_POST['link_file']));
 $link_source = htmlspecialchars(specfilter($_POST['link_source']));
@@ -499,15 +434,8 @@ $last_edit_date = htmlspecialchars(specfilter($_POST['last_edit_date']));
 $title_event = htmlspecialchars(specfilter($_POST['title_event']));
 $keywords_event = htmlspecialchars(specfilter($_POST['keywords_event']));
 $description_event = htmlspecialchars(specfilter($_POST['description_event']));	
-$id_event = htmlspecialchars(specfilter($_POST['id_event']));
-
-if(trim($link_img) && $link_img !== '/modules/events/default.jpg'){
-$imagetype = mime_content_type(DR.''.$link_img);	
-$length = filesize(DR.''.$link_img);
-}else{
-$imagetype = '';
-$length = '';	
-}
+require_once dirname(__DIR__).'/newstape/attachments.php';
+[$imagetype,$length]=sps_news_cover_info(html_entity_decode($link_img,ENT_QUOTES,'UTF-8'));
 
 $inset = '<?php
 $name_event="'.$name_event.'";
@@ -528,13 +456,12 @@ $description_event="'.$description_event.'";
 filefputs(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat', $inset, 'w+');
 filefputs(DR.'/data/storage/module.events/content_'.$id_event.'.dat', $content, 'w+');
 
-if($link_img != $old_link_img && $old_link_img != '/modules/events/default.jpg'){unlink(DR.''.$old_link_img);}
 
 if($nom_file != $id_event){
 	
 	$fopen=file(DR.'/data/storage/module.events/list.dat');//открываем файл
     foreach($fopen as $key=>$value){
-    if(substr_count($value,$nom_file)){// если нашли
+    if(trim($value)===$nom_file){// если нашли
     array_splice($fopen, $key, 1, $id_event."\n"); // заменили
     }
     $f=fopen(DR.'/data/storage/module.events/list.dat', 'w'); // переписали файл
