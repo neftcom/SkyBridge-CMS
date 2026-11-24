@@ -1,0 +1,12 @@
+<?php
+$cfg_file[1] = 'Попонин Артем Романович';
+$cfg_file[2] = '';
+$cfg_file[3] = '/modules/experts/avatar.png';
+$cfg_file[4] = '';
+$cfg_file[5] = 'Специалист по неразрушающему контролю';
+$cfg_file[6] = '';
+$cfg_file[7] = '';
+$cfg_file[8] = '1';
+$cfg_file[9] = '';
+$cfg_file[10] = '0';
+?>

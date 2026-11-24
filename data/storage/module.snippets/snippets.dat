@@ -1,0 +1,14 @@
+[
+    {
+        "id": "presentation",
+        "name": "Кнопка Презентация",
+        "type": "text",
+        "snippet": "\/files\/documents\/presentation.pdf"
+    },
+    {
+        "id": "referencing",
+        "name": "Кнопка Референс-лист",
+        "type": "text",
+        "snippet": "\/files\/documents\/ref.pdf"
+    }
+]
