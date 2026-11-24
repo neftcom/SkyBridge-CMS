@@ -52,6 +52,7 @@ $return = '
 	
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);
+    $cfg_file[2]=sps_article_video_field($cfg_file[2] ?? '') ?? '';
 	
 	if($i > $amt_jobs-1){
 		$class = ' hidden';

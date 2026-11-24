@@ -8,6 +8,9 @@ function sps_article_empty($source='') {
 function sps_article_read($file) {
     $raw=file_get_contents($file);
     if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
+    return sps_article_decode($raw);
+}
+function sps_article_decode($raw) {
     if (!str_starts_with(ltrim($raw),'{')) return sps_article_empty($raw);
     $record=json_decode($raw,true);
     if (($record['schema'] ?? null)!=='sps.article') {
@@ -177,23 +180,34 @@ function sps_article_atomic($path,$body) {
 }
 
 // Caller holds the section write lock for both the index row and its body.
-function sps_article_save_row($dir,$id,$old,$row,$bytes) {
-    $file=$dir.'/list.dat';$lines=file($file,FILE_IGNORE_NEW_LINES);
+function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {
+    require_once __DIR__.'/history.php';
+    $file=$dir.'/list.dat';$lines ??= file($file,FILE_IGNORE_NEW_LINES);
     $ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
     if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Этот ID уже занят.');
+    $before=null;$snapshot=null;
     if ($old!==null) {
         $pos=array_search($old,$ids,true);
         if ($pos===false) throw new RuntimeException('Запись уже удалена.');
+        $before=file_get_contents($dir.'/txt-'.$old.'.dat');
+        if ($before===false) throw new RuntimeException('Не удалось прочитать материал.');
+        $kind=substr(basename($dir),strlen('module.'));
+        $bytes=sps_history_prepare($kind,$lines[$pos],$row,sps_article_decode($before),$bytes,$snapshot);
         $lines[$pos]=$row;
     } else $lines[]=$row;
-    $body=$dir.'/txt-'.$id.'.dat';
-    $before=$old===$id?file_get_contents($body):null;
-    sps_article_atomic($body,$bytes);
-    try { sps_article_atomic($file,implode("\n",$lines)."\n"); }
-    catch (Throwable $error) {
-        if ($before!==null) sps_article_atomic($body,$before);
-        else unlink($body);
-        throw $error;
-    }
+    sps_history_write_pair($dir.'/txt-'.$id.'.dat',$bytes,$file,implode("\n",$lines)."\n",$old===$id?$before:null,$snapshot);
     if ($old!==null && $old!==$id) unlink($dir.'/txt-'.$old.'.dat');
+}
+
+// Legacy lists store HTML attribute values. Canonicalize web and relative video links at both boundaries.
+function sps_article_video_field($value) {
+    if (!is_string($value)) return null;
+    $url=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if ($url==='') return '';
+    if (preg_match('~[\x00-\x1f\x7f\\\\<>"\x27^]~',$url)) return null;
+    $parts=parse_url($url);
+    if ($parts===false || isset($parts['user']) || isset($parts['pass'])) return null;
+    if (isset($parts['scheme']) && (!in_array(strtolower($parts['scheme']),['http','https'],true) || empty($parts['host']))) return null;
+    if (str_starts_with($url,'//') && empty($parts['host'])) return null;
+    return htmlspecialchars($url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }

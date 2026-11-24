@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/admin-factor.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
 function sps_session_start() {
     if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -8,17 +9,19 @@ function sps_session_start() {
         session_start();
     }
 }
-function sps_admin_login($config) {
+function sps_admin_login($config,$factor=null) {
+    $factor ??= $_SESSION['factor'] ?? '';
     sps_session_start();
     session_regenerate_id(true);
     $_SESSION = ['credential'=>hash('sha256', $config->adminPassword), 'last'=>time(),
-        'csrf'=>bin2hex(random_bytes(32))];
+        'factor'=>$factor,'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
     if (!isset($_COOKIE['sps_admin'])) return false;
     sps_session_start();
     if (empty($_SESSION['credential']) || empty($config->adminPassword)
         || !hash_equals($_SESSION['credential'], hash('sha256', $config->adminPassword))
+        || ($_SESSION['factor'] ?? '')!==sps_factor_marker()
         || time() - $_SESSION['last'] > (int)$config->timeAuth) return false;
     $_SESSION['last'] = time();
     return true;

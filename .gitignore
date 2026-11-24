@@ -10,3 +10,10 @@
 /data/storage/admin-login/
 /data/storage/module.*/write.lock
 /data/bloks/write.lock
+
+/data/storage/content-backup.lock
+/data/storage/backup-retry.dat
+/data/storage/article-history/
+/data/pages/write.lock
+/data/cfg/admin-factor.dat
+/data/cfg/admin-factor.lock

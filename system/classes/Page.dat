@@ -203,14 +203,17 @@ class Page
 					time().'<||>'.
 					htmlspecialchars(specfilter($template)).'<||>'.($inSitemap?'1':'0');
 			
-			if(self::exists($id) == false) {
+			$new=!self::exists($id);
+			require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
+			sps_history_page_write($id,$inset,$html);
+			if($new) {
 				$listPages = System::listPages(); // Получили список страниц ввиде массива
 				array_push($listPages, $id); // Добавили новый элемент массива в конец
-				filefputs(DR.'/data/pages/list.dat', json_encode($listPages, JSON_FLAGS), 'w+'); // Записали
+				try {sps_article_atomic(DR.'/data/pages/list.dat',json_encode($listPages, JSON_FLAGS|JSON_THROW_ON_ERROR));}
+				catch (Throwable $e) {
+					unlink(DR.'/data/pages/cfg_'.$id.'.dat');unlink(DR.'/data/pages/page_'.$id.'.dat');throw $e;
+				}
 			}
-			
-			filefputs(DR.'/data/pages/cfg_'.$id.'.dat', $inset, 'w+');
-			filefputs(DR.'/data/pages/page_'.$id.'.dat', $html, 'w+');
 		}else{
 			$return = true;
 		}
@@ -220,28 +223,18 @@ class Page
 	
 	public static function rename($id, $nid)
 	{
-		$return = false;
-		if($id !== $nid){
-			if(self::exists($id)&& self::exists($nid) == false && System::validPath($nid)){
-				$return = true;
-				rename(DR.'/data/pages/cfg_'.$id.'.dat',
-							DR.'/data/pages/cfg_'.$nid.'.dat');
-				rename(DR.'/data/pages/page_'.$id.'.dat',
-							DR.'/data/pages/page_'.$nid.'.dat');
-				
-				// Замена страницы в списке
-				$listPages = System::listPages(); // Получили список страниц ввиде массива
-				if(($key = array_search($id, $listPages, true)) !== false){
-					$listPages[$key] = $nid;
-				}
-				//$listPages = array_values($listPages); // Переиндексировали числовые индексы 
-				filefputs(DR.'/data/pages/list.dat', json_encode($listPages, JSON_FLAGS), 'w+'); // Записали
-				
-				
-				
-			}
+		if (!self::exists($id) || !System::validPath($nid) || $id===$nid || self::exists($nid)) return false;
+		$dir=DR.'/data/pages';$list=System::listPages();$key=array_search($id,$list,true);
+		if ($key===false) return false;
+		$cfg=$dir.'/cfg_';$body=$dir.'/page_';$old=$id.'.dat';$new=$nid.'.dat';
+		if (file_exists($cfg.$new) || file_exists($body.$new) || !rename($cfg.$old,$cfg.$new)) return false;
+		if (!rename($body.$old,$body.$new)) {rename($cfg.$new,$cfg.$old);return false;}
+		$list[$key]=$nid;
+		try {sps_article_atomic($dir.'/list.dat',json_encode($list,JSON_FLAGS|JSON_THROW_ON_ERROR));}
+		catch (Throwable $error) {
+			rename($body.$new,$body.$old);rename($cfg.$new,$cfg.$old);throw $error;
 		}
-		return $return;
+		return true;
 	}
 	
 	

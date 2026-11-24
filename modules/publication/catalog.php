@@ -25,12 +25,14 @@ function sps_sections() {
 function sps_feed_modules() {
     return ['news'=>'newstape', 'jobs'=>'jobs', 'scientific'=>'scientific', 'events'=>'events'];
 }
-function sps_feed_section($module) {
-    $sections=sps_sections();
-    // Prefer the configured primary page when the same module is attached twice.
-    $cfg=sps_module_feed_config($module);
-    if (isset($sections[$cfg['page']]) && $sections[$cfg['page']]->module === $module) return $sections[$cfg['page']];
-    foreach ($sections as $page) if ($page->module === $module) return $page;
+function sps_feed_section($module,$cfg=null) {
+    global $Config;
+    $cfg ??= sps_module_feed_config($module);
+    if (Page::exists($cfg['page'])) {
+        $primary=new Page($cfg['page'],$Config);
+        if ($primary->show==='1' && $primary->module===$module) return $primary;
+    }
+    foreach (sps_sections() as $page) if ($page->module === $module) return $page;
     return null;
 }
 function sps_module_feed_config($module) {
@@ -90,8 +92,9 @@ function sps_event_fields($file) {
 }
 function sps_feed($key,$format) {
     $module=sps_feed_modules()[$key] ?? null;
-    if (!$module || !($page=sps_feed_section($module))) return null;
+    if (!$module) return null;
     $cfg=sps_module_feed_config($module);
+    if (!($page=sps_feed_section($module,$cfg))) return null;
     $rows=sps_records($page,true,$cfg['limit']);
     $home=sps_origin().'/'.rawurlencode($page->id);
     if ($format==='json') {

@@ -230,6 +230,8 @@ if($status=='admin'){
 
 	if($act=='dell'){
         sps_admin_post();
+        require_once DR.'/modules/site-editor/history.php';
+        $pageLock=sps_history_lock(DR.'/data/pages');
         $page = $_POST['page'] ?? '';
         if(is_string($page) && System::validPath($page) && $page !== $Config->indexPage && Page::delete($page)){
 			System::notification('Удалена страница с идентификатором '.$page.'', 'g');

@@ -19,11 +19,16 @@ if (!$valid && is_string($password) && $password !== '' && preg_match('/^[a-f0-9
         $valid = System::saveConfig($Config);
     }
 }
+if ($valid) {
+    try { $factor=sps_factor_auth($_POST['factor_code'] ?? ''); }
+    catch (Throwable $e) {http_response_code(503);exit('Не удалось проверить защиту входа.');}
+    $valid=$factor!==false;
+}
 if (!$valid) {
     http_response_code(403);
     System::notification('Отклонен вход в панель управления.', 'r');
-    exit('Введенный пароль неверен');
+    exit('Проверьте данные для входа.');
 }
 sps_login_window($rateDir,IP,time(),true);
-sps_admin_login($Config);
+sps_admin_login($Config,$factor);
 header('Location: index.php', true, 303);

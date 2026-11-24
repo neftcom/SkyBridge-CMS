@@ -140,6 +140,16 @@ if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
     $status = 'gost';
 }
 
+// Keep a complete multi-file edit together while a content backup takes its snapshot.
+if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
+    && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
+        ['/vid/module.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
+         '/vid/history.php','/modules/news-digest/run.php','/modules/file_manager/index.php','/modules/file_manager/upload.php',
+         '/modules/newstape/upload-media.php'],true)) {
+    require_once DR.'/system/content-backup.php';
+    $contentBackupGate=sps_backup_lock(false);
+}
+
 //  Если забанен IP пользователя
 if($Config->ipBanRule && $status != 'admin'){
 	if(in_array(IP, $Config->ipBan)){

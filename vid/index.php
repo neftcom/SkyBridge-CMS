@@ -3,6 +3,12 @@ require('../system/global.dat');
 require('./include/start.dat');
 
 if($status == 'admin'){
+    if ($_SERVER['REQUEST_METHOD']==='GET') {
+        require_once DR.'/system/content-backup.php';
+        register_shutdown_function('sps_backup_dashboard');
+    }
+    if (is_file(DR.'/data/storage/backup-retry.dat'))
+        echo '<p class="error">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить резервные копии</a></p>';
 ?>
 <script type="text/javascript">
 var info = '<div class="a" style="font: 12px Courier New, monospace;">' +
@@ -92,7 +98,10 @@ var enterform = '<form action="in.php?" method="post">'+
 	'<div class="a">' +
 	'Введите пароль<br><input type="password" name="password_form" value="" autofocus>' +
 	'</div><div class="b">' +
-	'<a style="float: left;" href="/">На главную страницу сайта</a> <input type="submit" name="" value="Вход">' +
+	<?php if (str_starts_with(sps_factor_marker(),'on-')): ?>
+'<label>Код приложения или резервный код <input name="factor_code" autocomplete="one-time-code" required></label><br>' +
+<?php endif; ?>
+'<a style="float: left;" href="/">На главную страницу сайта</a> <input type="submit" name="" value="Вход">' +
 	'</div></form>';
 setTimeout(function(){
 	openwindow('window', 400, 'auto', enterform);

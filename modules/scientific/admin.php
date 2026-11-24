@@ -142,7 +142,8 @@ if($act=='addblock'){
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
-	$link_video = $_POST['link_video'];
+	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
+    if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$last_edit_date = time();
 	
@@ -186,6 +187,7 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 
 $arr_file = file(DR.'/data/storage/module.scientific/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
+    $cfg_file[4]=sps_article_video_field($cfg_file[4] ?? '') ?? '';
     $article=sps_article_read(DR.'/data/storage/module.scientific/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Наши разработки"</h1></div>
@@ -213,7 +215,7 @@ echo'<div class="header"><h1>Управление модулем "Наши ра�
     <td>Содержание разработки:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars($article['source_html'], ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>'.sps_article_form('scientific',$article).'
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars($article['source_html'], ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>'.sps_article_form('scientific',$article,$cfg_file[0]).'
 	</div>
 	</td>
     </tr>
@@ -269,7 +271,8 @@ if($act=='edblock'){
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
-	$link_video = $_POST['link_video'];
+	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
+    if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$last_edit_date = time();
 	

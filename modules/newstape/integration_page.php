@@ -67,6 +67,7 @@ $return = '
 			
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);
+    $cfg_file[4]=sps_article_video_field($cfg_file[4] ?? '') ?? '';
 	
 	if($i > $amt_news-1){
 		$class = ' hidden';

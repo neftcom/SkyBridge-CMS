@@ -7,7 +7,7 @@ header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'GET'
-    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai'],true)
+    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history'],true)
     && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
 <!DOCTYPE html>

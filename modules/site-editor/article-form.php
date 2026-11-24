@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/article.php';
-function sps_article_form($kind,$record=null) {
+function sps_article_form($kind,$record=null,$id=null) {
     $revision=$record===null?'':hash('sha256',sps_article_bytes($record));
     $record ??= sps_article_empty();
     $h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -10,6 +10,7 @@ function sps_article_form($kind,$record=null) {
     <button type="button" data-suggest>Оформить с ИИ</button>
     <button type="button" data-view>Предпросмотр статьи</button>
     <a href="setting.php?act=ai" target="_blank" rel="noopener">Подключение ИИ</a>
+    <?php if ($id!==null): ?><a target="_blank" rel="noopener" title="Открыть историю в новой вкладке" href="history.php?kind=<?=rawurlencode($kind)?>&amp;id=<?=rawurlencode($id)?>">История правок</a><?php endif;?>
     <span role="status"></span>
     <input type="hidden" name="article_revision" value="<?=$h($revision)?>">
     <input type="hidden" name="article_layout" value="<?=$h($layout)?>">

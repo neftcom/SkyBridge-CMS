@@ -46,6 +46,10 @@ if($status=='admin'){
 				
 			}
 			
+			if (($saved=$_SESSION['page_saved'] ?? null) && $saved['id']===$page) {
+				unset($_SESSION['page_saved']);
+				echo '<p role="status">'.htmlspecialchars($saved['message'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+			}
 			echo'
 			<div class="menu_page"><a  href="pages.php">&#8592; Вернуться назад</a></div>
 			<div class="content">
@@ -62,7 +66,7 @@ if($status=='admin'){
 				<div>
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
 				</div>';
-			echo sps_article_form('page',$article ?? null);
+			echo sps_article_form('page',$article ?? null,$new_page==='on' || $dub==1?null:$page);
             if($Config->wysiwyg){
 				if(Module::isWysiwyg($Config->wysiwyg)){
 					require Module::pathRun($Config->wysiwyg, 'wysiwyg');
@@ -165,72 +169,42 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
 
 	if($act=='add'){
         sps_admin_post();
-		try {
-            $previous=Page::exists($page)?sps_article_read(DR.'/data/pages/page_'.$page.'.dat'):null;
+        $copy=isset($_POST['dub']) && $_POST['dub']==1;
+        $create=$new_page==='on' || $copy;
+        $target=$_POST['new_cfg_id_page'] ?? '';
+        $note=$create?'Страница создана.':'Страница сохранена.';
+        $renamed=false;
+        try {
+            require_once DR.'/modules/site-editor/history.php';
+            $pageLock=sps_history_lock(DR.'/data/pages');
+            if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
+            $previous=$new_page==='on'?null:sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
-            $pageBody=$article['layout']?sps_article_bytes($article):$article['source_html'];
-        } catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
-		if($new_page=='on' || isset($_POST['dub']) && $_POST['dub'] == 1){
-			$page = $_POST['new_cfg_id_page'];
-			
-			if(System::validPath($page)){
-				if(Page::exists($page)){
-					$page = $page.'_'.uniqid();
-					echo'<div class="msg">Страница успешно создана, но с другим идентификатором, т.к введенный уже занят</div>';
-				}else{
-					echo'<div class="msg">Страница успешно создана</div>';
-				}
-			}else{
-				$page = uniqid();
-				echo'<div class="msg">Страница успешно создана, но с другим идентификатором, т.к введенный был некорректен</div>';
-			}
-						
-			System::notification('Создана новая страница с идентификатором '.$page.', ссылка на страницу http://'.$_SERVER['SERVER_NAME'].'/'.$page, 'g');
-		}else{
-			if($page != $_POST['new_cfg_id_page'] && $page != $Config->indexPage){
-				if (Page::rename($page, $_POST['new_cfg_id_page'])){
-					System::notification('Отредактирована страница со сменой идентификатора '.$page.' на идентификатор '.$_POST['new_cfg_id_page'].', ссылка на страницу http://'.$_SERVER['SERVER_NAME'].'/'.$_POST['new_cfg_id_page'].'', 'g');
-					
-					$page = $_POST['new_cfg_id_page'];
-					echo'<div class="msg">Страница успешно сохранена</div>';
-				}else{
-					System::notification('Отредактирована страница с неудачной сменой идентификатора '.$page.' на идентификатор '.$_POST['new_cfg_id_page'].', ссылка на страницу http://'.$_SERVER['SERVER_NAME'].'/'.$page, 'g');
-					echo'<div class="msg">Страница успешно сохранена, но без смены идентификатора</div>';
-				}
-			}else{
-				System::notification('Отредактирована страница с идентификатором '.$page.', ссылка на страницу http://'.$_SERVER['SERVER_NAME'].'/'.($page == $Config->indexPage?'':$page), 'g');
-				
-				echo'<div class="msg">Страница успешно сохранена</div>';
-			}
-		}
-		
-		
-		Page::add(
-				$page, 
-				$_POST['new_cfg_name'], 
-				$_POST['new_cfg_title'], 
-				$_POST['new_cfg_keywords'], 
-				$_POST['new_cfg_description'], 
-				$_POST['new_cfg_show'], 
-				$_POST['new_cfg_module'], 
-				$_POST['new_cfg_template'], 
-				$pageBody, isset($_POST['in_sitemap']));
-		
-		setcookie('lastEditPage',htmlspecialchars($_POST['new_cfg_id_page']),time()+32000000,'/');
-		
-		
-?>
-<script type="text/javascript">
-var nfa = '<div class="a" style="text-align: center;">'+
-	'<a href="editor.php?page=<?php echo htmlspecialchars($_POST['new_cfg_id_page']);?>">Вернуться к редактированию страницы</a><br><br>или<br><br><a href="pages.php?">Вернуться к списку страниц</a>'+
-	'</div>' +
-	'</form>';
-setTimeout(function(){
-	openwindow('window', 370, 'auto', nfa);
-}, 1000);
-setTimeout('window.location.href = \'pages.php?\';', 5000);
-</script>
-<?php	
+            unset($article['history_id'],$article['history_version']);
+            $body=$article['layout']?sps_article_bytes($article):$article['source_html'];
+
+            if ($create) {
+                if (!System::validPath($target) || Page::exists($target)) {
+                    $target=System::validPath($target)?$target.'_'.uniqid():uniqid();
+                    $note='Страница создана с идентификатором '.$target.'.';
+                }
+            } elseif ($target!==$page) {
+                $renamed=$page!==$Config->indexPage && Page::rename($page,$target);
+                if (!$renamed) {$target=$page;$note='Страница сохранена по прежнему адресу.';}
+            }
+            if (Page::add($target,$_POST['new_cfg_name'],$_POST['new_cfg_title'],$_POST['new_cfg_keywords'],
+                $_POST['new_cfg_description'],$_POST['new_cfg_show'],$_POST['new_cfg_module'],$_POST['new_cfg_template'],
+                $body,isset($_POST['in_sitemap']))) throw new RuntimeException('Не удалось сохранить страницу.');
+        } catch (Throwable $error) {
+            if ($renamed) Page::rename($target,$page);
+            http_response_code(409);
+            echo '<p role="alert">'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+            require 'include/end.dat';return;
+        }
+        System::notification($note.' /'.$target,'g');
+        setcookie('lastEditPage',$target,time()+32000000,'/');
+        $_SESSION['page_saved']=['id'=>$target,'message'=>$note];
+        header('Location: editor.php?page='.rawurlencode($target),true,303);exit;
 	}
 }else{
 echo'<div class="msg">Необходимо выполнить авторизацию</div>';

@@ -3,21 +3,8 @@ const SPS_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const SPS_DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 
 function sps_ai_settings_dir($forWrite = true) {
-    $configured = getenv('SPS_AI_PRIVATE_DIR');
-    $dir = $configured ?: dirname(DR).'/.sps-ai-'.substr(hash('sha256', DR), 0, 12);
-    $parent = realpath(dirname($dir));
-    if ($parent === false || !str_starts_with($dir, '/') || in_array(basename($dir), ['.', '..'], true) || is_link($dir)) {
-        throw new RuntimeException('Укажите существующий родительский каталог для SPS_AI_PRIVATE_DIR.');
-    }
-    $dir = $parent.'/'.basename($dir);
-    foreach ([DR, $_SERVER['DOCUMENT_ROOT'] ?? ''] as $root) {
-        if ($root === '' || ($root = realpath($root)) === false) continue;
-        if ($dir === $root || str_starts_with($dir.'/', rtrim($root,'/').'/')) {
-            if (!$forWrite && !$configured) return null;
-            throw new RuntimeException('Для ключа нужен закрытый каталог за пределами сайта. Укажите SPS_AI_PRIVATE_DIR в настройках PHP.');
-        }
-    }
-    return $dir;
+    require_once dirname(__DIR__,2).'/system/private-storage.php';
+    return sps_site_private_path(getenv('SPS_AI_PRIVATE_DIR') ?: getenv('SPS_SITE_PRIVATE_DIR'),$forWrite);
 }
 function sps_ai_saved() {
     $dir = sps_ai_settings_dir(false);

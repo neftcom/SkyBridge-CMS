@@ -3,6 +3,8 @@ require('../system/global.dat');
 require('./include/start.dat');
 
 if($status=='admin'){
+    if ($act==='backups') require DR.'/vid/include/backups.php';
+    if ($act==='factor') require DR.'/vid/include/factor.php';
     if ($act==='ai') require DR.'/modules/site-editor/settings.php';
     if (in_array($act,['addsetting','addpass'],true)) sps_admin_post();
 	if($act=='index'){
@@ -51,6 +53,8 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=backups">Резервные копии</a>
+			<a class="link" href="setting.php?act=factor">Защита входа</a>
 			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
 		</div>
@@ -268,6 +272,8 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=backups">Резервные копии</a>
+			<a class="link" href="setting.php?act=factor">Защита входа</a>
 			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
 			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
 			
