@@ -9,7 +9,7 @@ $data_for_rss="Wed, 12 Jun 2024";
 $time_for_rss="16:23:31 +0300";
 $data_event="11.07.2024";
 $last_edit_date="1718198611";
-$title_event="";
-$keywords_event="";
-$description_event="";
+$title_event="Проектирование перекрытия по профлисту в Model Studio CS";
+$keywords_event="Проектирование перекрытия по профлисту в Model Studio CS";
+$description_event="Серия практических вебинаров июня 2024 года о проектировании перекрытия с несъемной опалубкой в Model Studio CS Строительные решения.";
 ?>

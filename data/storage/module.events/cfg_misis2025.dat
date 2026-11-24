@@ -9,7 +9,7 @@ $data_for_rss="Mon, 03 Feb 2025";
 $time_for_rss="22:34:23 +0300";
 $data_event="07.02.2025";
 $last_edit_date="1738611263";
-$title_event="";
-$keywords_event="";
-$description_event="";
+$title_event="Неделя горняка 2025 в МИСИС";
+$keywords_event="Неделя горняка 2025 в МИСИС";
+$description_event="Анонс международного научного симпозиума «Неделя горняка» в МИСИС с 3 по 7 февраля 2025 года.";
 ?>

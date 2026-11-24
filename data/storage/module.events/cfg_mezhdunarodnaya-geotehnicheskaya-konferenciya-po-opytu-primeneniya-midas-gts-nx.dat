@@ -9,7 +9,7 @@ $data_for_rss="Tue, 15 Oct 2024";
 $time_for_rss="20:54:28 +0300";
 $data_event="17.10.2024";
 $last_edit_date="1729014868";
-$title_event="";
-$keywords_event="";
-$description_event="";
+$title_event="Геотехническая конференция по применению midas GTS NX";
+$keywords_event="Геотехническая конференция по применению midas GTS NX";
+$description_event="Анонс международной геотехнической конференции 17–18 октября 2024 года об опыте применения midas GTS NX.";
 ?>

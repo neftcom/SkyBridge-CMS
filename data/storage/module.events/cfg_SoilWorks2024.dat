@@ -8,7 +8,7 @@ $data_for_rss="Mon, 10 Jun 2024";
 $time_for_rss="04:30:09 +0300";
 $data_event="05.07.2024";
 $last_edit_date="1717982629";
-$title_event="";
-$keywords_event="";
-$description_event="";
+$title_event="Обучающие вебинары MIDAS по SoilWorks";
+$keywords_event="Обучающие вебинары MIDAS по SoilWorks";
+$description_event="Программа серии вебинаров MIDAS по работе с расчетным комплексом SoilWorks.";
 ?>

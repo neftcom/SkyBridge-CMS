@@ -9,7 +9,7 @@ $data_for_rss="Thu, 13 Feb 2025";
 $time_for_rss="10:18:42 +0300";
 $data_event="06.03.2025";
 $last_edit_date="1739431122";
-$title_event="";
-$keywords_event="";
-$description_event="";
+$title_event="Моделирование грунтоцементных элементов в midas GTS NX";
+$keywords_event="Моделирование грунтоцементных элементов в midas GTS NX";
+$description_event="В программе вебинара представлены моделирование и расчет оснований, усиленных грунтоцементными элементами.";
 ?>
