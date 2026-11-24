@@ -1,11 +1,13 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 require_once dirname(__DIR__).'/site-editor/article.php';
 if (!class_exists('System')) exit; // запрет прямого доступа
 
 require_once __DIR__.'/attachments.php';
 require_once __DIR__.'/related.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
-extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_news','name_rss','description_rss','amt_rss']));
+extract(sps_module_settings('newstape'));
 
 $ERROR = 1;
  

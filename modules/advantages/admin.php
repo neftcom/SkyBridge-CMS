@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 ?>

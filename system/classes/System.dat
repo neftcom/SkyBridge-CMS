@@ -93,25 +93,11 @@ class System
 	
 	
 	
-	public static function listModules()
-	{
-		$return = array();
-		$dir = scandir(DR.'/modules/');
-		foreach($dir as $value){
-			if($value != '.' && $value != '..' && is_dir(DR.'/modules/'.$value)){
-				$return[] = $value;
-			}
-		}
-		return $return;
+	public static function listModules() {
+		return array_values(array_filter(array_keys(Module::registry()),[Module::class,'enabled']));
 	}
-	
-	
-	public static function listRunModules()
-	{
-		return json_decode(file_get_contents(DR.'/data/cfg/modules.dat')); // Object
-	}
-	
-	
+	public static function listRunModules() {return Module::runList();}
+
 	public static function listEmailsUsers()
 	{
 		$array = json_decode(file_get_contents(DR.'/data/cfg/emails.dat'), true);
@@ -191,33 +177,6 @@ class System
 	}
 	
 	
-	public static function initModules()
-	{
-		$dir = scandir(DR.'/modules/');
-		
-		$list['system'] = array();
-		$list['pages'] = array();
-		$list['end'] = array();
-		
-		foreach($dir as $key => $module){
-			if($module != '.' && $module != '..'){
-				if(Module::isIntegrationSystem($module)){
-					$list['system'][] = $module;
-				}
-				
-				if(Module::isIntegrationPages($module)){
-					$list['pages'][] = $module;
-				}
-				
-				if(Module::isIntegrationEnd($module)){
-					$list['end'][] = $module;
-				}
-			}
-		}
-		
-		filefputs(DR.'/data/cfg/modules.dat', json_encode($list, JSON_FLAGS), 'w+'); // Записали
-		
-	}
 
 }
 

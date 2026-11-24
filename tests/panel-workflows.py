@@ -1,0 +1,188 @@
+"""Run read and edit workflows on a temporary PHP site. Usage: python3 tests/panel-workflows.py /path/to/php"""
+from contextlib import contextmanager
+from html.parser import HTMLParser
+from http.client import HTTPConnection
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+SOURCE = Path(__file__).resolve().parents[1]
+PHP = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else 'php'
+
+
+class Page(HTMLParser):
+    def __init__(self, body):
+        super().__init__()
+        self.nav = self.main = self.active = 0
+        self.csrf = ''
+        self.forms = []
+        self.links = []
+        self.feed(body)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'nav' and a.get('aria-label') == 'Панель управления':
+            self.nav += 1
+        if tag == 'main' and a.get('id') == 'main':
+            self.main += 1
+        if tag == 'a' and a.get('aria-current') == 'page':
+            self.active += 1
+        if tag == 'a' and a.get('href'):
+            self.links.append(a['href'])
+        if tag == 'form':
+            self.forms.append([a.get('method', 'get').lower(), []])
+        if tag == 'input' and a.get('name') == 'csrf':
+            self.csrf = a.get('value', '')
+            if self.forms:
+                self.forms[-1][1].append(self.csrf)
+
+
+@contextmanager
+def server(site, temp, router=None):
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith('SPS_')}
+    env['SPS_SITE_PRIVATE_DIR'] = str(temp / 'private')
+    with (temp / 'http.log').open('w') as log:
+        p = subprocess.Popen([PHP, '-d', 'sendmail_path=/bin/false', '-d', 'session.save_path='+str(temp),
+                              '-S', f'127.0.0.1:{port}', '-t', str(site)] + ([str(router)] if router else []), stdout=log, stderr=log, env=env)
+        try:
+            for _ in range(100):
+                try:
+                    socket.create_connection(('127.0.0.1', port), .2).close()
+                    break
+                except OSError:
+                    if p.poll() is not None:
+                        raise RuntimeError('PHP server failed to start')
+                    time.sleep(.04)
+            yield port
+        finally:
+            p.terminate()
+            p.wait()
+
+
+def test(site, port, password):
+    origin = f'http://127.0.0.1:{port}'
+    cookie = ''
+
+    def req(path, fields=None, origin_header=origin):
+        conn = HTTPConnection('127.0.0.1', port, timeout=20)
+        headers = {'Origin': origin_header, 'Cookie': cookie, 'Content-Type': 'application/x-www-form-urlencoded'}
+        conn.request('GET' if fields is None else 'POST', path, None if fields is None else urlencode(fields), headers)
+        response = conn.getresponse()
+        result = response.status, dict(response.getheaders()), response.read().decode('utf-8')
+        conn.close()
+        return result
+
+    def panel(path):
+        status, _, body = req(path)
+        assert status == 200, (path, status)
+        p = Page(body)
+        assert (p.nav, p.main, p.active) == (1, 1, 1), path
+        assert all(tokens for method, tokens in p.forms if method == 'post'), ('Unprotected form', path)
+        return p
+
+    login_status, _, login_html = req('/vid/index.php')
+    assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
+    assert req('/vid/modules.php')[0] == 403
+    assert req('/modules/newstape/search.php')[0] == 403
+    status, headers, body = req('/modules/sps-expert.contacts/send.php')
+    assert (status, headers.get('Allow'), json.loads(body)) == (405, 'POST', {'ok':'M'})
+    status, headers, body = req('/modules/newstape/upload-media.php', {})
+    assert status == 403 and json.loads(body)['error']
+    status, headers, _ = req('/vid/in.php', {'password_form': password})
+    assert status == 303
+    cookie = headers['Set-Cookie'].split(';')[0]
+    csrf = panel('/vid/index.php').csrf
+    registry = json.loads(subprocess.check_output([PHP, '-r', 'echo json_encode(require $argv[1]);',
+                                                    str(site / 'system/module-registry.php')]))
+    count = 0
+    for name, module in registry.items():
+        panel('/vid/modules.php?act=info&module='+name)
+        if 'admin' not in module['hooks']:
+            continue
+        for view in ['index'] + module.get('views', []):
+            url = f'/vid/module.php?module={name}&act={view}'
+            if view in ('editor','edit'):
+                links = [href for href in listing.links if parse_qs(urlsplit(href).query).get('act') == [view]]
+                if not links:
+                    continue
+                url = urljoin('/vid/',links[0])
+            page = panel(url)
+            if view == 'index':
+                listing = page
+            count += 1
+
+    for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
+                 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php', 'license.php']:
+        panel('/vid/'+path)
+
+    find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
+    assert find_pages[0] == 200 and 'editor.php?page=contacts' in find_pages[2]
+
+    media = site/'files'/'panel-permissions.txt'
+    media.write_text('Тест')
+    media.chmod(0o600)
+    assert req('/vid/files.php',{'act':'chmod','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
+    assert media.stat().st_mode & 0o777 == 0o644
+    assert req('/vid/files.php',{'act':'dell','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
+    assert not media.exists()
+
+    settings_url = '/vid/module.php?module=newstape'
+    defaults = site/'modules/newstape/cfg.dat'
+    old_hash = hashlib.sha256(defaults.read_bytes()).hexdigest()
+    fields = dict(act='addcfg', idPage='news', amt_news='3', name_rss='Тест ленты',
+                  description_rss='Проверка', amt_rss='2', csrf=csrf)
+    assert req(settings_url, fields)[0] == 200
+    cfg = site/'data/storage/module-settings/newstape.dat'
+    assert json.loads(cfg.read_bytes())['amt_rss'] == '2' and hashlib.sha256(defaults.read_bytes()).hexdigest() == old_hash
+    for fields_bad, expected in [({**fields,'amt_rss':'wrong'},422),({**fields,'csrf':''},403)]:
+        assert req(settings_url, fields_bad)[0] == expected
+    assert json.loads(cfg.read_bytes())['amt_rss'] == '2'
+
+    toggle = {'act':'switch','module':'indexnow','enable':'0','csrf':csrf}
+    assert req('/vid/modules.php',toggle,origin_header='https://example.invalid')[0] == 403
+    assert req('/vid/modules.php',{**toggle,'csrf':''})[0] == 403
+    assert req('/vid/modules.php',toggle)[0] == 303
+    assert req('/vid/module.php?module=indexnow')[0] == 404 and req('/vid/modules.php',toggle)[0] == 409
+    assert req('/vid/modules.php',{**toggle,'enable':'1'})[0] == 303
+    assert req('/vid/modules.php',{**toggle,'module':'newstape'})[0] == 409
+    assert req('/vid/module.php?module=indexnow&act=clear')[0] == 403
+    assert req('/vid/module.php?module=indexnow',{'act':'clear','csrf':csrf})[0] == 303
+    for old_action in ['init','up','dell']:
+        assert req('/vid/modules.php?act='+old_action)[0] == 405
+    assert req('/vid/module.php?module=sps-expert&act=settings')[0] == 403
+    assert req('/vid/module.php?module=sps-expert',{'act':'adddop'})[0] == 403
+    assert req('/vid/module.php?module=sps-expert',{'act':'adddop','csrf':csrf,'blockUp':'','blockDown':''})[0] == 200
+    assert req('/modules/sps-expert.home/send.php')[0] == 405
+    for name, module in registry.items():
+        for hook in module['hooks']:
+            assert req(f'/modules/{name}/{hook}.php')[0] in (403, 404), (name,hook)
+    assert req('/vid/out.php', {'csrf':csrf})[0] == 303
+    assert req('/vid/modules.php')[0] == 403
+    print(f'OK: {len(registry)} module descriptions, {count} module screens, 11 administrative views, settings, switches and access checks.')
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory(prefix='sps-panel-') as dirname:
+        temp = Path(dirname)
+        site = temp/'site'
+        shutil.copytree(SOURCE, site, ignore=shutil.ignore_patterns('.git'))
+        password = secrets.token_urlsafe(32)
+        subprocess.run([PHP, str(site/'bin/admin-password.php')], input=password.encode(), check=True)
+        cfgfile = site/'data/cfg/config.dat'
+        cfg = json.loads(cfgfile.read_bytes())
+        cfg.update(httpsRule=0, wwwRule=0)
+        cfgfile.write_text(json.dumps(cfg))
+        with server(site, temp) as port:
+            test(site, port, password)

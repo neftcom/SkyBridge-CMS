@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 $uri_pg = $Config->protocol.'://'.SERVER.'/'.$URI[1].'';
 ?>
 <!DOCTYPE html>

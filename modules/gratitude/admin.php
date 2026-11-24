@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 ?>
@@ -230,7 +232,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='cfg'){
 	
-extract(sps_fields(__DIR__.'/cfg.dat',['name_section','amt_reviews','show_section']));
+extract(sps_module_settings('gratitude'));
 
 $check = ($show_section == 1)?' checked':'';	
 	
@@ -271,13 +273,8 @@ if($act=='addcfg'){
 	$amt_reviews = htmlspecialchars(specfilter($_POST['amt_reviews']));
 	$show_section = isset($_POST['show_section']) && $_POST['show_section'] == 'x'?'1':'0';
 	
-$inset = '<?php
-$name_section="'.$name_section.'";
-$amt_reviews="'.$amt_reviews.'";
-$show_section="'.$show_section.'";
-?>';	
-
-filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset, 'w+');
+try {sps_module_settings_save($MODULE,compact('name_section','amt_reviews','show_section'));}
+catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
 	
 echo'<div class="msg">Настройки успешно сохранены</div>';
 

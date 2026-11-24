@@ -1,116 +1,129 @@
 <?php
-// Класс для модулей
-class Module
-{
-	
-	public static function pathRun($module, $ex)
-	{
-		return DR.'/modules/'.$module.'/'.$ex.'.php';
-	}
-	
-	public static function exists($module)
-	{
-		return $module?file_exists(DR.'/modules/'.str_replace('..','',$module)):false;
-	}
-	
-	public static function delete($module)
-	{
-		return $module?delldir(DR.'/modules/'.str_replace('..','',$module).''):false;
-	}
-	
-	
-	
-	public static function info($module)
-	{
-		if(self::exists($module)){
-			if(file_exists(DR.'/modules/'.$module.'/config.ini')){
-				$info = parse_ini_file(DR.'/modules/'.$module.'/config.ini');
-			}elseif(file_exists(DR.'/modules/'.$module.'/info.ini')){
-				$info = parse_ini_file(DR.'/modules/'.$module.'/info.ini');
-			}
-			if(!isset($info['name'])){$info['name'] = $module;}
-			if(!isset($info['indexname'])){$info['indexname'] = $info['name'];}
-			if(!isset($info['version'])){$info['version'] = '';}
-			if(!isset($info['developer'])){$info['developer'] = '';}
-			if(!isset($info['site'])){$info['site'] = '';}
-			
-			if(!isset($info['gorizont_menu'])){$info['gorizont_menu'] = 1;}
-			if(!isset($info['left_menu'])){$info['left_menu'] = 1;}
-			if(!isset($info['right_menu'])){$info['right_menu'] = 1;}
+class Module {
+    private static $definitions;
+    private static $state;
+    private static $info=[];
+    private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template','wysiwyg'];
 
-			// 5.1.11
-			if(!isset($info['description'])){$info['description'] = '';}
-			if(!isset($info['delete'])){$info['delete'] = 1;}
-			if(!isset($info['version_history'])){$info['version_history'] = 0;}
-
-			// 5.1.29
-			if(!isset($info['storage'])){$info['storage'] = '';}
-
-		}else{
-			$info = false;
-		}
-		return $info;
-	}
-	
-	public static function config($module)
-	{
-		return Module::info($module); // Для более логичного нейминга // 5.1.11
-	}
-
-	public static function isWysiwyg($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/wysiwyg.php');
-	}
-	
-	public static function isTemlate($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/template.php');
-	}
-	
-	public static function skrTemlate($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/skr.png')?'/modules/'.$module.'/skr.png':false;
-	}
-	
-	public static function isAdminPage($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/admin.php');
-	}
-	
-	public static function icon($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/icon.png')?'/modules/'.$module.'/icon.png':false;
-	}
-	
-	public static function isIntegrationPage($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_page.php');
-	}
-	
-	public static function isIntegrationBlok($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_blok.php');
-	}
-	
-	public static function isIntegrationPages($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_pages.php');
-	}
-	
-	public static function isIntegrationAdminIndex($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_admin.php');
-	}
-	
-	public static function isIntegrationSystem($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_system.php');
-	}
-	
-	public static function isIntegrationEnd($module)
-	{
-		return file_exists(DR.'/modules/'.$module.'/integration_end.php');
-	}
+    public static function registry() {
+        return self::$definitions ??= require dirname(__DIR__).'/module-registry.php';
+    }
+    private static function dir($id) {
+        if (!System::validPath($id) || !isset(self::registry()[$id])) return false;
+        $path=DR.'/modules/'.$id;
+        return realpath($path)===$path && is_dir($path)?$path:false;
+    }
+    public static function asset($id,$name) {
+        $dir=self::dir($id);
+        if (!$dir || !is_string($name) || !preg_match('/^[a-z0-9_-]+\.[a-z0-9]+$/iD',$name)) return false;
+        $path=$dir.'/'.$name;
+        return realpath($path)===$path && is_file($path)?$path:false;
+    }
+    public static function exists($id) {
+        return (bool)(self::asset($id,'info.ini') ?: self::asset($id,'config.ini'));
+    }
+    private static function configPath($name) {
+        $dir=DR.'/data/cfg';$path=$dir.'/'.$name;
+        if (realpath($dir)!==$dir || is_link($path)) throw new RuntimeException('Недоступен каталог настроек модулей.');
+        return $path;
+    }
+    private static function state() {
+        if (self::$state!==null) return self::$state;
+        $file=self::configPath('module-state.dat');
+        if (!is_file($file)) {
+            $legacy=self::configPath('modules.dat');
+            $old=is_file($legacy)?json_decode(file_get_contents($legacy),true):null;
+            return self::$state=['indexnow'=>is_array($old['system'] ?? null) && in_array('indexnow',$old['system'],true)];
+        }
+        $state=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+        if (!is_array($state)) throw new RuntimeException('Не удалось прочитать настройки модулей.');
+        return self::$state=$state;
+    }
+    public static function enabled($id) {
+        if (!self::exists($id)) return false;
+        if (empty(self::registry()[$id]['optional'])) return true;
+        try {return (self::state()[$id] ?? false)===true;}
+        catch (Throwable $e) {return false;}
+    }
+    public static function setEnabled($id,$enable,$expected) {
+        if (!self::exists($id) || empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
+        if ($enable && self::missingHandlers($id)) throw new RuntimeException('В комплекте модуля отсутствуют обработчики.');
+        $lock=fopen(self::configPath('module-state.lock'),'c');
+        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Список модулей сейчас недоступен.');
+        try {
+            self::$state=null;$state=self::state();
+            if ((($state[$id] ?? false)===true)!==$expected) throw new RuntimeException('Состояние уже изменилось. Обновите список.');
+            $state[$id]=$enable;
+            require_once dirname(__DIR__).'/storage-atomic.php';
+            sps_storage_atomic(self::configPath('module-state.dat'),json_encode($state,JSON_THROW_ON_ERROR));
+            self::$state=$state;
+        } finally {fclose($lock);}
+    }
+    public static function has($id,$hook) {
+        return in_array($hook,self::HOOKS,true) && self::enabled($id)
+            && in_array($hook,self::registry()[$id]['hooks'],true) && self::asset($id,$hook.'.php')!==false;
+    }
+    public static function pathRun($id,$hook) {
+        if (!self::has($id,$hook)) throw new RuntimeException('Обработчик модуля недоступен.');
+        return self::asset($id,$hook.'.php');
+    }
+    public static function runList() {
+        $list=(object)['system'=>[],'pages'=>[],'end'=>[]];
+        foreach (self::registry() as $id=>$definition) {
+            foreach (['system','pages','end'] as $event) {
+                $hook='integration_'.$event;
+                if (in_array($hook,$definition['hooks'],true) && self::has($id,$hook)) $list->{$event}[]=$id;
+            }
+        }
+        return $list;
+    }
+    public static function missingHandlers($id) {
+        $def=self::registry()[$id];
+        $handlers=array_merge(array_map(static fn($hook)=>$hook.'.php',$def['hooks']),array_keys($def['http'] ?? []));
+        return array_values(array_filter($handlers,static fn($file)=>!self::asset($id,$file)));
+    }
+    public static function guardHttp($file,$status,?callable $onDenied=null) {
+        $id=basename(dirname($file));$name=basename($file);$rule=self::registry()[$id]['http'][$name] ?? null;
+        if (!$rule || !self::enabled($id) || self::asset($id,$name)!==$file) {http_response_code(404);exit;}
+        $methods=$rule;$scope=array_shift($methods);
+        if ($scope!=='public' && $status!=='admin') $code=403;
+        elseif (!in_array($_SERVER['REQUEST_METHOD'],$methods,true)) {
+            header('Allow: '.implode(', ',$methods));$code=405;
+        } else return;
+        http_response_code($code);
+        if ($onDenied) $onDenied($code);
+        exit;
+    }
+    public static function adminRequest($id,$act,$method) {
+        if (!self::has($id,'admin') || !is_string($act)) return 404;
+        $def=self::registry()[$id];
+        $read=$act==='index' || in_array($act,$def['views'] ?? [],true);
+        $write=in_array($act,$def['writes'] ?? [],true);
+        if (!$read && !$write) return 404;
+        if ($method==='POST') return $write?200:405;
+        if (in_array($method,['GET','HEAD'],true)) return $read?200:403;
+        return 405;
+    }
+    public static function info($id) {
+        if (!self::exists($id)) return false;
+        if (!isset(self::$info[$id])) {
+            $file=self::asset($id,'config.ini') ?: self::asset($id,'info.ini');
+            $info=parse_ini_file($file,false,INI_SCANNER_RAW) ?: [];
+            self::$info[$id]=$info+['name'=>$id,'indexname'=>$info['name'] ?? $id,'version'=>'','developer'=>'',
+                'site'=>'','gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'description'=>'','delete'=>0,'version_history'=>0,'storage'=>''];
+        }
+        return self::$info[$id];
+    }
+    public static function config($id) {return self::info($id);}
+    public static function isWysiwyg($id) {return self::has($id,'wysiwyg');}
+    public static function isTemlate($id) {return self::has($id,'template');}
+    public static function isAdminPage($id) {return self::has($id,'admin');}
+    public static function isIntegrationPage($id) {return self::has($id,'integration_page');}
+    public static function isIntegrationBlok($id) {return self::has($id,'integration_blok');}
+    public static function isIntegrationPages($id) {return self::has($id,'integration_pages');}
+    public static function isIntegrationAdminIndex($id) {return self::has($id,'integration_admin');}
+    public static function isIntegrationSystem($id) {return self::has($id,'integration_system');}
+    public static function isIntegrationEnd($id) {return self::has($id,'integration_end');}
+    public static function skrTemlate($id) {return self::asset($id,'skr.png')?'/modules/'.$id.'/skr.png':false;}
+    public static function icon($id) {return self::asset($id,'icon.png')?'/modules/'.$id.'/icon.png':false;}
 }
-
-?>

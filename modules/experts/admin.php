@@ -1,7 +1,9 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
-extract(sps_fields(__DIR__.'/config.dat',['id_page','position_prev','amt_experts']));
+extract(sps_module_settings('experts'));
 
 ?>
 <script>
@@ -104,13 +106,8 @@ if($act=='addsettings'){
 	$position_prev = htmlspecialchars(specfilter($_POST['position_prev']));
 	$amt_experts = htmlspecialchars(specfilter($_POST['amt_experts']));
 	
-$inset = '<?php
-$id_page="'.$id_page.'";
-$position_prev="'.$position_prev.'";
-$amt_experts="'.$amt_experts.'";
-?>';	
-
-filefputs(DR.'/modules/'.$MODULE.'/config.dat', $inset, 'w+');
+try {sps_module_settings_save($MODULE,compact('id_page','position_prev','amt_experts'));}
+catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
 	
 echo'<div class="msg">Настройки успешно сохранены</div>';
 

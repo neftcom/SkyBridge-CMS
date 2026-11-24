@@ -177,6 +177,10 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
         try {
             require_once DR.'/modules/site-editor/history.php';
             $pageLock=sps_history_lock(DR.'/data/pages');
+            if (($_POST['new_cfg_module'] ?? '')!=='no/module' && !Module::isIntegrationPage($_POST['new_cfg_module'] ?? null))
+                throw new RuntimeException('Выберите подключенный модуль страницы.');
+            if (($_POST['new_cfg_template'] ?? '')!=='def/template' && !Module::isTemlate($_POST['new_cfg_template'] ?? null))
+                throw new RuntimeException('Выберите доступный шаблон.');
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
             $previous=$new_page==='on'?null:sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);

@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__,2).'/system/global.dat';
+Module::guardHttp(__FILE__,$status);
 require_once __DIR__.'/catalog.php';
 if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'],true)) { header('Allow: GET, HEAD'); http_response_code(405); exit; }
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);

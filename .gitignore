@@ -17,3 +17,6 @@
 /data/pages/write.lock
 /data/cfg/admin-factor.dat
 /data/cfg/admin-factor.lock
+/data/cfg/module-state.dat
+/data/cfg/module-state.lock
+/data/storage/module-settings/

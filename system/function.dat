@@ -73,24 +73,16 @@ function filefputs($file, $str, $q){
 
 // функция удаления папки
 function delldir($fldr){
-	if(($dh = scandir($fldr)) !== false){
-		foreach($dh as $key => $f){
-			if($f != '.' && $f != '..'){
-				$path = $fldr.'/'.$f;
-				if(is_link($path)){
-					unlink($path);
-				}elseif(is_dir($path)){
-					delldir($path);
-				}elseif(is_file($path)){
-					chmod($path, 0777);
-					unlink($path);
-				}
-			}
-		}
-		chmod($fldr, 0777);
-		if(rmdir($fldr)){$rezult = true;}else{$rezult = false;}
-	}else{$rezult = false;}
-	return $rezult;
+    if (is_link($fldr) || !is_dir($fldr)) return false;
+    $entries=scandir($fldr);
+    if ($entries===false) return false;
+    foreach ($entries as $name) {
+        if ($name==='.' || $name==='..') continue;
+        $path=$fldr.'/'.$name;
+        $ok=(!is_link($path) && is_dir($path)) ? delldir($path) : unlink($path);
+        if (!$ok) return false;
+    }
+    return rmdir($fldr);
 }
 
 

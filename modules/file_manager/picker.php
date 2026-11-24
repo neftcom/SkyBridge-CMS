@@ -61,10 +61,8 @@ foreach (scandir($dir) ?: [] as $name) {
 ?>
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Файлы сайта</title>
-<style>
-body{font:14px system-ui,sans-serif;color:#26303c;margin:12px}nav,form,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}input,button{font:inherit}button,a{cursor:pointer}a{color:#176394}ul{padding:0;list-style:none}li{display:flex;gap:.6rem;align-items:center;padding:.45rem;border-bottom:1px solid #ddd}li[hidden]{display:none}li img{width:45px;height:32px;object-fit:contain}li span{flex:1;overflow-wrap:anywhere}small{color:#556}#manual{width:min(90%,35em)}
-</style>
-<body data-target="<?=picker_h($target)?>" data-field="<?=picker_h($field ?? '')?>">
+<link rel="stylesheet" href="/vid/include/panel.css?v=1">
+<body class="sps-picker" data-target="<?=picker_h($target)?>" data-field="<?=picker_h($field ?? '')?>">
 <nav aria-label="Текущая папка"><a href="<?=picker_h(picker_url(''))?>">Файлы</a>
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>
  / <a href="<?=picker_h(picker_url(implode('/',$parts)))?>"><?=picker_h($segment)?></a>

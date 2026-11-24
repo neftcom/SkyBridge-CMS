@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // запрет прямого доступа
  
 

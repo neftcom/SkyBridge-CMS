@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/module-settings.php';
 // Legacy .dat files contain literal assignments. Only the named fields are read.
 function sps_fields($path,array $allowed) {
     $out=[];

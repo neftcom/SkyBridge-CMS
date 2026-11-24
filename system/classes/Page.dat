@@ -108,8 +108,8 @@ class Page
 					$content = $this->error;
 				}
 			}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
-				if(file_exists(DR.'/modules/'.$blok_cfg[0].'/integration_blok.php')){
-					$content = include(DR.'/modules/'.$blok_cfg[0].'/integration_blok.php');
+				if(Module::isIntegrationBlok($blok_cfg[0])){
+					$content = include(Module::pathRun($blok_cfg[0],'integration_blok'));
 				}else{$content = $this->error;}
 			}else{$content = $this->error;}
 			//Выводим по шаблону

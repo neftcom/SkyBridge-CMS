@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__,2).'/system/global.dat';
+Module::guardHttp(__FILE__,$status);
 require_once __DIR__.'/actions.php';
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 if($status!=='admin'){http_response_code(403);exit;}

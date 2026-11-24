@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/site-editor/article.php';
 require dirname(__DIR__,2).'/system/global.dat';
+Module::guardHttp(__FILE__,$status);
 require_once __DIR__.'/related.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

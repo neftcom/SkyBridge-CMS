@@ -1,34 +1,12 @@
 <?php
-require('../system/global.dat');
-require('./include/start.dat');
-
-if($status=='admin'){
-	
-	if(isset($_GET['module'])){$MODULE = $_GET['module'];}
-	elseif(isset($_POST['module'])){$MODULE = $_POST['module'];}
-	
-	if(is_string($MODULE ?? null) && System::validPath($MODULE) && Module::isAdminPage($MODULE)){
-		require_once DR.'/system/admin-content.php';
-        $selectedRow=sps_admin_content_write($MODULE,$act);
-        require Module::pathRun($MODULE, 'admin');	
-	}else{
-		?>
-<div class="msg">Произошла ошибка в запросе</div>
-<script type="text/javascript">
-setTimeout('window.location.href = \'index.php?\';', 3000);
-</script>
-<?php
-	}
-		
-	
-}else{
-	echo'<div class="msg">Необходимо выполнить авторизацию</div>';
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'index.php?\';', 3000);
-</script>
-<?php
-}
-
-require('include/end.dat');
-?>
+require '../system/global.dat';
+if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
+$MODULE=$_GET['module'] ?? $_POST['module'] ?? null;
+$permission=Module::adminRequest($MODULE,$act,$_SERVER['REQUEST_METHOD']);
+if ($permission!==200) {http_response_code($permission);exit('Раздел или действие недоступны.');}
+if ($_SERVER['REQUEST_METHOD']==='POST') sps_admin_post();
+require './include/start.dat';
+require_once DR.'/system/admin-content.php';
+$selectedRow=sps_admin_content_write($MODULE,$act);
+require Module::pathRun($MODULE,'admin');
+require './include/end.dat';

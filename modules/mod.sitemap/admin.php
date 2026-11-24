@@ -1,9 +1,11 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-extract(sps_fields(__DIR__.'/cfg.dat',['filtr_page','show_style']));
+extract(sps_module_settings('mod.sitemap'));
 
 if($act=='index'){
 echo'<div class="header"><h1>Генератор карты сайта</h1></div>
@@ -55,12 +57,8 @@ if($act=='addcfg'){
 	$filtr_page = implode(',', array_filter(array_map('trim', explode(',', $_POST['filtr_page'] ?? '')), [System::class, 'validPath']));
 	$show_style = isset($_POST['show_style']) && $_POST['show_style'] == 'x'?'1':'0';
 
-$inset = '<?php
-$filtr_page = \''.$filtr_page.'\';
-$show_style = \''.$show_style.'\';
-?>';
-	
-	filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset,'w+');
+try {sps_module_settings_save($MODULE,compact('filtr_page','show_style'));}
+catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
 
 	echo'<div class="msg">Настройки сохранены</div>';
 

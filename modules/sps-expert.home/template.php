@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 $uri_pg = $Config->protocol.'://'.SERVER.'/';
 ?>
 <!DOCTYPE html>
@@ -135,7 +137,7 @@ echo $Config->blockUp;
         </div>
 		
 	<?php 
-	extract(sps_fields(DR.'/modules/gratitude/cfg.dat',['name_section','amt_reviews','show_section']));
+	extract(sps_module_settings('gratitude'));
 	
 	if($amt_reviews >= 2){$num = 2;}else{$num = 1;}
 	

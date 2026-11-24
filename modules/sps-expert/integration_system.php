@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if(!isset($Config->metaY)) $Config->metaY = '<meta name="yandex-verification" content="54633c2abb85851b">';
 if(!isset($Config->linkFavicon1)) $Config->linkFavicon1 = '/sps-favicon-1.png';
 if(!isset($Config->linkFavicon2)) $Config->linkFavicon2 = '/favicon.svg';
@@ -16,12 +18,3 @@ if(!isset($Config->txtBtn2)) $Config->txtBtn2 = 'Написать';
 if(!isset($Config->blockUp)) $Config->blockUp = '';
 if(!isset($Config->blockDown)) $Config->blockDown = '';
 
-if($status == 'admin'){	
-if(basename(SELF) == 'module.php' && isset($_GET['module']) && $_GET['module'] == 'sps-expert'){	
-System::addAdminHeadHtml('<style>
-h2{font-size:24px;color: #01579B;font-weight:normal;margin-bottom:15px;}
-</style>
-');	
-}
-}
-?>

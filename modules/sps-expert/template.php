@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if($URI[1] == 'index'){
 $uri_pg = $Config->protocol.'://'.SERVER.'/';
 }else{

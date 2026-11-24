@@ -1,5 +1,6 @@
 <?php
 require('../../system/global.dat');
+Module::guardHttp(__FILE__,$status);
 if ($status !== 'admin') { http_response_code(403); exit; }
 require_once DR.'/system/media-upload.php';
 sps_media_check_request_size();

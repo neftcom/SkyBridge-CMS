@@ -1,9 +1,11 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // запрет прямого доступа
 
 $MODULE = basename(__DIR__);
 
-extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_events','name_rss','description_rss','amt_rss']));
+extract(sps_module_settings('events'));
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 

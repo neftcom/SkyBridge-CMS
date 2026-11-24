@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 $SnippetsStorage = new EngineStorage('module.snippets');
@@ -13,8 +15,8 @@ if(!isset($snippets) || !is_array($snippets)){
 	// $snippets[] = array('id' => 'email', 'name' => 'Email адрес', 'type' => 'text', 'snippet' => 'example@example.com');
 	// $snippets[] = array('id' => 'openingHours', 'name' => 'Часы работы', 'type' => 'text', 'snippet' => 'Пн-Пт, 9:00 – 18:00');
 }
-if(file_exists(DR.'/modules/'.$Config->template.'/snippets.json')){
-	$snippets_tpl = json_decode(file_get_contents(DR.'/modules/'.$Config->template.'/snippets.json'), true);
+if(Module::isTemlate($Config->template) && ($snippetFile=Module::asset($Config->template,'snippets.json'))){
+	$snippets_tpl = json_decode(file_get_contents($snippetFile), true);
 	function snipets_diff($a1, $a2){
 		return strcmp($a1['id'], $a2['id']);
 	}

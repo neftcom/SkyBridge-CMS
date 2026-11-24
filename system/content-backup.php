@@ -7,7 +7,7 @@ function sps_backup_lock($exclusive) {
     return $file;
 }
 function sps_backup_folders() {
-    $folders=['files','data/pages','data/bloks','data/storage/article-history'];
+    $folders=['files','data/pages','data/bloks','data/storage/article-history','data/storage/module-settings'];
     foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets'] as $module)
         $folders[]='data/storage/module.'.$module;
     return $folders;

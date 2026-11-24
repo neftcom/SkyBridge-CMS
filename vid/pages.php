@@ -26,7 +26,7 @@ if($status=='admin'){
 		
 		<div class="content">
 		<div class="row">
-		<form action="pages.php?act=search" method="post">
+		<form action="pages.php" method="get"><input type="hidden" name="act" value="search">
 		<input style="width: 250px;" type="text" name="q" value="" placeholder="Поиск по страницам">
 		<input type="submit" name="" value="Поиск"> 
 		</form>
@@ -121,21 +121,10 @@ if($status=='admin'){
 	
 
 	if($act=='search'){
-		if(!function_exists('mb_stripos')){
-			echo'<div class="header">
-				<h1>Поиск по страницам</h1>
-			</div>
-			<div class="menu_page"><a href="pages.php">&#8592; Вернуться назад</a></div>
-			<div class="content">
-				<p>На сервере не установлено php расширение "mbstring". Это расширение позволяет производить поиск по русскоязычным символам. Обратитесь к администратору вашего сервера для установки данного расширения. 
-				Администраторы могут воспользоваться <a href="https://www.php.net/manual/ru/book.mbstring.php" target="_blank">документацией</a>.</p>
-			</div>';
-		}else{
-			function mb_ucfirst($text) {
-				return mb_strtoupper(mb_substr($text, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($text, 1, mb_strlen($text, 'UTF-8'), 'UTF-8');
-			}
-			$q = isset($_POST['q'])?htmlspecialchars(mb_ucfirst(trim($_POST['q']))):'';
-			
+        $query=$_GET['q'] ?? $_POST['q'] ?? '';
+        $q=is_string($query)?htmlspecialchars(trim($query),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'):'';
+        $pattern='#'.preg_quote($q,'#').'#iu';
+
 			echo'<div class="header">
 				<h1>Поиск по страницам</h1>
 			</div>
@@ -143,7 +132,7 @@ if($status=='admin'){
 			
 			<div class="content">
 				<div class="row">
-				<form name="form_name" action="pages.php?act=search" method="post">
+				<form name="form_name" action="pages.php" method="get"><input type="hidden" name="act" value="search">
 				<input type="text"style="width: 250px;" name="q" value="'.$q.'" placeholder="Введите запрос" autofocus>
 				<input type="submit" name="" value="Поиск">
 				</form>
@@ -165,15 +154,15 @@ if($status=='admin'){
 					foreach($pages as $value){
 						if(Page::exists($value)){
 							$Page = new Page($value);
-							if(mb_stripos($Page->name, $q, 0, 'UTF-8') !== false){
+							if(preg_match($pattern,$Page->name)){
 								$pSearchName[] = array('name' => $Page->name, 'time' => $Page->time, 'show' => $Page->show, 'id' => $value);
-							}elseif(mb_stripos($Page->title, $q, 0, 'UTF-8') !== false){
+							}elseif(preg_match($pattern,$Page->title)){
 								$pSearchTitle[] = array('name' => $Page->name, 'time' => $Page->time, 'show' => $Page->show, 'id' => $value);
-							}elseif(mb_stripos($Page->keywords, $q, 0, 'UTF-8') !== false){
+							}elseif(preg_match($pattern,$Page->keywords)){
 								$pSearchKeywords[] = array('name' => $Page->name, 'time' => $Page->time, 'show' => $Page->show, 'id' => $value);
-							}elseif(mb_stripos($Page->description, $q, 0, 'UTF-8') !== false){
+							}elseif(preg_match($pattern,$Page->description)){
 								$pSearchDescription[] = array('name' => $Page->name, 'time' => $Page->time, 'show' => $Page->show, 'id' => $value);
-							}elseif(mb_stripos($value, $q, 0, 'UTF-8') !== false){
+							}elseif(preg_match($pattern,$value)){
 								$pSearchID[] = array('name' => $Page->name, 'time' => $Page->time, 'show' => $Page->show, 'id' => $value);
 							}
 
@@ -206,7 +195,7 @@ if($status=='admin'){
 						<a href="editor.php?page='.$value['id'].'">Редактировать</a>
                     '.sps_page_delete_link($value['id']).'
 						</div>
-						<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace('#'.preg_quote($q, '#').'#iu', '<span class="r">'.$q.'</span>', $value['name']).'</a></div>
+						<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace($pattern,'<mark>$0</mark>',$value['name']).'</a></div>
 						<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 						<div>Дата редактирования: '.date("d.m.Y H:i:s", $value['time']).'</div>
 						</div>';
@@ -223,10 +212,7 @@ if($status=='admin'){
 				}else{echo'<div class="msg">Ошибка в запросе</div>';}
 			
 			echo'</div>';
-		}
 	}
-
-    
 
 	if($act=='dell'){
         sps_admin_post();

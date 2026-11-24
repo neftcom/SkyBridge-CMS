@@ -25,6 +25,9 @@ ErrorDocument 500 /pages/500.html
 RewriteEngine on
 RewriteBase /
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
+RewriteRule ^(?:system/|vid/include/).*\.(?:php|dat)$ - [F,END,NC]
+RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/run|newstape/(?:search|upload-media)|site-editor/format|file_manager/(?:index|upload)|publication/serve)\.php$
+RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

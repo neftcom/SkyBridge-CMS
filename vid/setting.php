@@ -304,6 +304,9 @@ function random(n)
 	}
 	
 	if($act=='addsetting'){
+        if (!Module::isTemlate($_POST['template'] ?? null) || (($_POST['wysiwyg'] ?? '')!=='0' && !Module::isWysiwyg($_POST['wysiwyg'] ?? null))) {
+            http_response_code(422);echo '<p role="alert">Выберите установленный шаблон и редактор.</p>';require 'include/end.dat';return;
+        }
 		if( ($_POST['header'] == '') ||
 			($_POST['slogan'] == '')||
 			($_POST['adminEmail'] == '')||

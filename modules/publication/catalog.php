@@ -37,7 +37,7 @@ function sps_feed_section($module,$cfg=null) {
 }
 function sps_module_feed_config($module) {
     if (!in_array($module,sps_feed_modules(),true)) throw new InvalidArgumentException('module');
-    extract(sps_fields(DR.'/modules/'.$module.'/cfg.dat',['idPage','name_rss','description_rss','amt_rss']));
+    extract(sps_module_settings($module));
     return ['page'=>$idPage, 'title'=>sps_text($name_rss), 'description'=>sps_text($description_rss), 'limit'=>max(0,(int)$amt_rss)];
 }
 function sps_records($page, $withBody=false, $latest=null) {
@@ -126,7 +126,7 @@ function sps_feed($key,$format) {
 }
 function sps_sitemap_rows() {
     global $Config;
-    $filtr_page=sps_fields(DR.'/modules/mod.sitemap/cfg.dat',['filtr_page'])['filtr_page'] ?? '';
+    $filtr_page=sps_module_settings('mod.sitemap')['filtr_page'] ?? '';
     $excluded=array_map('trim',explode(',',$filtr_page));
     foreach (sps_sections() as $id=>$page) {
         if (!$page->inSitemap || in_array($id,$excluded,true)) continue;

@@ -1,7 +1,9 @@
-<?php 
+<?php
+if (!defined('DR')) {http_response_code(403);exit;}
+ 
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
-extract(sps_fields(DR.'/modules/mod.sitemap/cfg.dat',['filtr_page','show_style']));
+extract(sps_module_settings('mod.sitemap'));
 
 if($show_style == 0){
 $page->headhtml.= '<style>'.file_get_contents(DR.'/modules/mod.sitemap/style.css').'</style>';

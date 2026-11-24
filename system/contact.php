@@ -2,7 +2,7 @@
 // Called by both public forms after the CMS is initialized.
 header('Content-Type: application/json; charset=UTF-8');
 function contact_reply($code) { echo json_encode(['ok'=>$code]); exit; }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); header('Allow: POST'); contact_reply('M'); }
+Module::guardHttp($contactEndpoint,$status,static fn()=>contact_reply('M'));
 $field = static function ($name) { $v = $_POST[$name] ?? ''; return is_string($v) ? trim($v) : ''; };
 $name=$field('your_name'); $email=$field('your_email'); $phone=$field('your_number'); $comment=$field('your_comment');
 if ($name==='') contact_reply('B');

@@ -170,14 +170,8 @@ function sps_article_teaser($record) {
     return rtrim($cut ?: $m[1]).'…';
 }
 
-function sps_article_atomic($path,$body) {
-    $tmp=tempnam(dirname($path),'.news-');
-    if (!$tmp) throw new RuntimeException('Не удалось создать временный файл.');
-    try {
-        if (file_put_contents($tmp,$body)!==strlen($body) || !rename($tmp,$path))
-            throw new RuntimeException('Не удалось сохранить материал.');
-    } finally { if (file_exists($tmp)) unlink($tmp); }
-}
+require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
 
 // Caller holds the section write lock for both the index row and its body.
 function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {

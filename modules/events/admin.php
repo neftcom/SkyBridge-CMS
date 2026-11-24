@@ -1,9 +1,11 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
-extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_events','name_rss','description_rss','amt_rss']));
+extract(sps_module_settings('events'));
 
 ?>
 <script>
@@ -302,15 +304,8 @@ if($act=='addcfg'){
 	$description_rss = htmlspecialchars(specfilter($_POST['description_rss']));
 	$amt_rss = htmlspecialchars(specfilter($_POST['amt_rss']));
 	
-$inset = '<?php
-$idPage="'.$idPage.'";
-$amt_events="'.$amt_events.'";
-$name_rss="'.$name_rss.'";
-$description_rss="'.$description_rss.'";
-$amt_rss="'.$amt_rss.'";
-?>';	
-
-filefputs(DR.'/modules/'.$MODULE.'/cfg.dat', $inset, 'w+');
+try {sps_module_settings_save($MODULE,compact('idPage','amt_events','name_rss','description_rss','amt_rss'));}
+catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
 
 
 

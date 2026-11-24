@@ -8,7 +8,7 @@ function news_upload_reply($code,$body) {
     echo json_encode($body,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
-if ($status!=='admin') news_upload_reply(403,['error'=>'Требуется вход в панель управления.']);
+Module::guardHttp(__FILE__,$status,static fn($code)=>news_upload_reply($code,['error'=>$code===403?'Требуется вход в панель управления.':'Отправьте файл методом POST.']));
 sps_media_check_request_size();
 sps_admin_post();
 $kind=$_POST['kind'] ?? '';

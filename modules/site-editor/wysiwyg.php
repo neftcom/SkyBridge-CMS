@@ -1,2 +1,4 @@
-<?php if (($status ?? '') !== 'admin') exit; ?>
+<?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+ if (($status ?? '') !== 'admin') exit; ?>
 <script src="/modules/site-editor/editor.js?v=4" defer></script>

@@ -76,15 +76,6 @@ var uploadform = '<form name="uploadform" enctype="multipart/form-data" action="
 	'<INPUT TYPE="file" NAME="userfile[]" multiple></div>'+
 	'<div class="b"><input type="submit" name="" value="Загрузить"> <button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';
-var chmodform = '<form name="form_chmod" action="" method="post"><div class="a">'+
-	'Права доступа для выделенных папок или файлов &nbsp; <input type="text" name="chmod" value="0777" size="4" style="width: 100px; text-align: center;" autofocus> '+
-	'</div>'+
-	'<div class="b"><button type="button" onClick="SubmitFormChmod();">Изменить</button> <button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-	'</div></form>';
-	
-	
-
-	
 function infofile(file){
 var imge = is_img(file)?'<div style="height: 150px; background-color:#000; padding: 20px; text-align: center;"><img style="max-width: 100%; max-height: 150px;"  src="'+file+'" alt=""></div>': ''; 
 var style = is_img(file)?' style=" background-color:#000; color:#aaa; text-align: center;"': ''; 
@@ -140,7 +131,7 @@ return r;
 			
 		</div>
 		
-		<div class="menu_page">
+		<div class="menu_page"><a href="/modules/file_manager/index.php?dir='.rawurlencode($dir).'" target="_blank" rel="noopener">Выбрать файл или скопировать ссылку</a>
 		<span>Директория:</span> <a href="files.php">Файлы</a> / ';
 		$new_dir_url='..';
 		$new_dir_url_arr = explode('/', $dir);
@@ -166,7 +157,7 @@ return r;
 				
 			</td>
 			<td style="text-align: right;">
-				<a href="javascript:void(0);" onClick="openwindow(\'window\', 650, \'auto\', chmodform);">Права доступа</a> &nbsp; 
+				<button type="button" onClick="SubmitFormChmod();" title="Разрешить чтение файлов сайта и проход по папкам">Восстановить права чтения</button>
 				<a href="javascript:void(0);" onClick="SubmitFormDell();">Удалить выделенное</a>
 			</td>
 		</tr>
@@ -194,7 +185,6 @@ return r;
 				if($nom <= 1000 || isset($_GET['showdir'])){
 					echo'<form name="form_checkbox" action="files.php?" method="post">
 					<INPUT TYPE="hidden" NAME="act" VALUE="index"><input type="hidden" name="csrf" value="' . htmlspecialchars($_SESSION['csrf']) . '">
-					<INPUT TYPE="hidden" NAME="new_obj_chmod" VALUE="">
 					<INPUT TYPE="hidden" NAME="dir" VALUE="'.$dir.'">
 					
 					<table class="tables">
@@ -270,7 +260,6 @@ return r;
 
 	function SubmitFormChmod() {
 		document.form_checkbox.act.value = "chmod";
-		document.form_checkbox.new_obj_chmod.value = document.form_chmod.chmod.value;
 		form_checkbox.submit();
 	}
 
@@ -561,26 +550,16 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 	}
 	
 	
-	if($act=='dell'){
-		$dlog = '';
-		//удаление
-		$nom = count($_POST['obj']);
-		for($i = 0; $i < $nom; ++$i){
-			if(is_dir($_POST['obj'][$i])){
-				delldir($_POST['obj'][$i]);
-				$dlog.= 'Удалена папка: '.$_POST['obj'][$i].'; ';
-      	    }
-			if(is_file($_POST['obj'][$i])){
-				unlink($_POST['obj'][$i]);
-				$dlog.= 'Удален файл: '.$_POST['obj'][$i].'; ';
-			}
-		}
-		if($nom == 0){
-			echo'<div class="msg">Нет выбранных элементов</div>';
-		}else{
-			System::notification(str_replace('..','',$dlog), 'g');
-			echo'<div class="msg">Удаление успешно завершено</div>';
-		}
+    if ($act==='dell') {
+        $objects=$_POST['obj'] ?? [];
+        $failed=0;
+        foreach ($objects as $object) {
+            $ok=is_dir($object) ? delldir($object) : unlink($object);
+            if ($ok) System::notification('Удалено: '.str_replace('..','',$object),'g');
+            else ++$failed;
+        }
+        if ($failed) http_response_code(409);
+        echo '<div class="msg">'.(!$objects?'Нет выбранных элементов':($failed?'Не удалось удалить элементов: '.$failed:'Удаление завершено')).'</div>';
 ?>
 <script type="text/javascript">
 setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000);
@@ -588,23 +567,16 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 <?php
 	}
 	
-	if($act=='chmod')
-	{
-		$new_obj_chmod = $_POST['new_obj_chmod'];
-		$clog = '';
-		$nom = count($_POST['obj']);
-		
-		for($i = 0; $i < $nom; ++$i){
-			chmod($_POST['obj'][$i], octdec(intval($new_obj_chmod)));
-			$clog.= $_POST['obj'][$i].'; ';
-		}
-		
-		if($nom == 0){
-			echo'<div class="msg">Нет выбранных элементов</div>';
-		}else{
-			echo'<div class="msg">Права доступа выставлены</div>';
-			System::notification('Попытка выставить права доступа '.$new_obj_chmod.' следующим элементам: '.str_replace('..','',$clog), 'g');
-		}
+    if ($act==='chmod') {
+        $objects=$_POST['obj'] ?? [];
+        $failed=0;
+        foreach ($objects as $object) {
+            if (!chmod($object,is_dir($object)?0755:0644)) ++$failed;
+        }
+        if ($failed) http_response_code(409);
+        $notice=!$objects?'Нет выбранных элементов':($failed?'Не удалось обновить права элементов: '.$failed:'Права чтения восстановлены');
+        if ($objects) System::notification($notice,$failed?'r':'g');
+        echo '<div class="msg">'.$notice.'</div>';
 ?>
 <script type="text/javascript">
 setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000);

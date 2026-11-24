@@ -1,7 +1,9 @@
 <?php
+if (!defined('DR')) {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // запрет прямого доступа
  
-extract(sps_fields(__DIR__.'/config.dat',['id_page','position_prev','amt_experts'])); 
+extract(sps_module_settings('experts')); 
 
 if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
     header('Location: /'.rawurlencode($URI[1]), true, 301); exit;

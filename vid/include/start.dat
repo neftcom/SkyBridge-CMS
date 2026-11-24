@@ -3,51 +3,20 @@ header('Content-type: text/html; charset=utf-8');
 header("Cache-Control: no-store, no-cache, must-revalidate");
 header('X-XSS-Protection: 0');
 $activ = basename(SELF, '.php');
+require_once __DIR__.'/chrome.php';
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'GET'
+if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === 'GET'
     && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history'],true)
     && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
-<!DOCTYPE html>
-<html>
-<head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="viewport" content="width=1300">
-<title>Панель управления</title>
-<link rel="StyleSheet" type="text/css" href="include/style.min.css?<?php echo $version;?>">
-<?php
-if($status != 'admin') {
-echo'<style>
-body{background-color: #323232;}
-.logo{
-	position: absolute;
-	bottom: 0px;
-	display: block;
-	width: 100%;
-	border-top: 1px solid #444;
-	text-align: center; 
-	padding: 20px 0; 
-}.logo a{
-	font: bold 18px Arial, sans-serif; 
-	color: #666;
-	text-decoration: none;
-}.logo a:hover{
-	color: #fff;
-	text-decoration: none;
-}
-#bgwindow_window{display: none;}
-.msg{color: #fff;}
-</style>';
-}
-?>
-<link rel="icon" href="include/favicon.ico" type="image/x-icon">
-<link rel="shortcut icon" href="include/favicon.ico" type="image/x-icon">
-<script type="text/javascript" src="include/windows/windows.js?<?php echo $version;?>"></script>
-<link rel="StyleSheet" type="text/css" href="include/windows/windows.css?<?php echo $version;?>">
-<script type="text/javascript">
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?=sps_panel_h(($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title'].' · СПС-Экспертиза':'Панель управления · СПС-Экспертиза')?></title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/vid/include/style.min.css">
+<link rel="stylesheet" href="/vid/include/windows/windows.css"><script src="/vid/include/windows/windows.js"></script>
+<script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {
     <?php if($Config->idToLowerCase) echo'str = str.toLowerCase();';?>
@@ -86,7 +55,7 @@ function urlRusLat(str) {
 		['Q', 'Q'],['R', 'R'],['S', 'S'],['T', 'T'],['U', 'U'],['V', 'V'],
 		['W', 'W'], ['X', 'X'], ['Y', 'Y'], ['Z', 'Z'],
 			
-		[' ', '<?php echo $Config->spaceCharacter;?>'],['0', '0'],['1', '1'],['2', '2'],['3', '3'],
+		[' ', '<?php echo $Config->spaceCharacter==='-'?'-':'_';?>'],['0', '0'],['1', '1'],['2', '2'],['3', '3'],
 		['4', '4'],['5', '5'],['6', '6'],['7', '7'],['8', '8'],['9', '9'],
 		['-', '-']
     );
@@ -108,48 +77,24 @@ function urlRusLat(str) {
 }
 </script>
 <?php
-if($status == 'admin') echo $ADMIN_HEAD_HTML;
+if ($status==='admin') echo $ADMIN_HEAD_HTML;
 ?>
-</head>
-<body id="body">
+<link rel="stylesheet" href="/vid/include/panel.css?v=1">
+</head><body class="sps-panel" id="body">
 <?php
-if($status == 'admin'){
-?>
-<script type="text/javascript">
-var exitwindow = '<div class="a">Подтвердите выход из панели управления</div><div class="b"><button type="submit" form="admin-logout">Выход</button> <button type="button" onclick="closewindow(\'window\');">Отмена</button></div>';
-var endtime = '<div class="a">Время авторизации истекло</div>'+
-'<div class="b"><button type="button" onClick="window.location.href = \'index.php?\';">Авторизироваться</button> <button type="button" onClick="closewindow(\'window\');">Остаться на странице</button></div></div>';
-setTimeout(function(){
-	openwindow('window', 650, 'auto', endtime);
-}, <?php echo $Config->timeAuth * 1000;?>);
-</script>
-<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?></form>
-<a class="exit" href="javascript:void(0);" onclick="openwindow('window', 650, 'auto', exitwindow);" title="Выход"></a>
-
-<div class="topbar"></div>
-
-<div class="bar" id="bar">
-	<div class="logo" id="logo"><a href="index.php?">MYENGINE</a></div>
-	<div class="version" id="version"><?php echo 'Версия '.$version;?></div>
-	<div class="menu" id="menu">
-		<a href="index.php?" class="home <?php echo $activ=='index' || $activ=='notifications' || $activ=='license' || $activ=='module'?'activ':'';?>">Главная</a>
-		<a href="pages.php?" class="pages <?php echo $activ=='pages' || $activ=='editor'?'activ':'';?>">Страницы</a>
-		<a href="files.php?" class="files <?php echo $activ=='files'?'activ':'';?>">Файлы</a>
-		<a href="bloks.php?" class="bloks <?php echo $activ=='bloks'?'activ':'';?>">Меню</a>
-		<a href="modules.php?" class="mdls <?php echo $activ=='modules'?'activ':'';?>">Расширения</a>
-		<a href="setting.php?" class="setting <?php echo $activ=='setting'?'activ':'';?>">Настройки</a>
-		<a href="/" class="site" target="_blank">Перейти на сайт</a>
-	</div>
-</div>
-
-
-
-
-<div class="main" id="main">
-	
-	
-<?php
-}else{
-echo'<div class="logo"><a href="//my-engine.ru" target="_blank">MYENGINE</a></div>';
+if ($status!=='admin') {
+    if ($activ!=='index' && http_response_code()<400) http_response_code(403);
+    sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
+$panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null);
 ?>
+<a class="skip-nav" href="#main">К содержимому</a>
+<header class="panel-top">
+<a class="panel-brand" href="index.php"><img src="/favicon.svg" width="30" height="30" alt="">СПС-Экспертиза</a>
+<div class="panel-actions"><a href="/" target="_blank" rel="noopener">Открыть сайт</a>
+<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
+</header>
+<div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
+<?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
+<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><img src="include/menu/<?=sps_panel_h($icon)?>.svg" width="18" height="18" alt=""><?=sps_panel_h($title)?></a>
+<?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">

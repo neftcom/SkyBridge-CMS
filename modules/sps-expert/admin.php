@@ -1,4 +1,6 @@
 <?php
+if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if($status=='admin'){
@@ -47,12 +49,12 @@ echo'<div class="header"><h1>Настройки шаблона</h1></div>
 <h2>Общие настройки</h2>
 
 <form name="settingform" action="module.php?module=sps-expert" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="settings">
+<INPUT TYPE="hidden" NAME="act" VALUE="settings">'.sps_admin_csrf_input().'
 
 <table class="tblform">
 <tr>
 <td>Яндекс верификация:</td>
-<td><textarea name="metaY" rows="20" cols="100" style="width: 380px;height:70px;">'.$Config->metaY.'</textarea></td>
+<td><textarea name="metaY" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->metaY,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
 </tr>
 <tr>
 <td>Ссылка на Favicon (svg):</td>
@@ -96,7 +98,7 @@ echo'<div class="header"><h1>Настройки шаблона</h1></div>
 </tr>
 <tr>
 <td>Титр заголовка:</td>
-<td><textarea name="titrBanner" rows="20" cols="100" style="width: 380px;height:70px;">'.$Config->titrBanner.'</textarea></td>
+<td><textarea name="titrBanner" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->titrBanner,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
 </tr>
 <tr>
 <td>Текст в кнопке:</td>
@@ -128,7 +130,7 @@ echo'<div class="header"><h1>Настройки шаблона</h1></div>
 </tr>
 <tr>
 <td>Адрес:</td>
-<td><textarea name="address" rows="20" cols="100" style="width: 380px;height:70px;">'.$Config->address.'</textarea></td>
+<td><textarea name="address" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->address,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
 </tr>
 <tr>
 <td>Номер телефона:</td>
@@ -140,7 +142,7 @@ echo'<div class="header"><h1>Настройки шаблона</h1></div>
 </tr>
 <tr>
 <td>Карта API:</td>
-<td><textarea name="mapsAPI" rows="20" cols="100" style="width: 600px;height:400px;">'.$Config->mapsAPI.'</textarea></td>
+<td><textarea name="mapsAPI" rows="20" cols="100" style="width: 600px;height:400px;">'.htmlspecialchars($Config->mapsAPI,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
 </tr>
 <tr>
 <td>Текст в кнопке:</td>
@@ -199,18 +201,18 @@ echo'<div class="header"><h1>Настройки шаблона</h1></div>
 <h2>Дополнительные настройки</h2>
 
 <form name="settingform" action="module.php?module=sps-expert" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="adddop">
+<INPUT TYPE="hidden" NAME="act" VALUE="adddop">'.sps_admin_csrf_input().'
 
 <table class="tblform">
 <tr>
 <td>Блок HTML в верху страницы:</td>
-<td><textarea name="blockUp" rows="20" cols="100" style="width: 380px;height:190px;">'.$Config->blockUp.'</textarea>
+<td><textarea name="blockUp" rows="20" cols="100" style="width: 380px;height:190px;">'.htmlspecialchars($Config->blockUp,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea>
 <br><span class="comment">Блок выводится между тегами head</span>
 </td>
 </tr>
 <tr>
 <td>Блок HTML внизу страницы:</td>
-<td><textarea name="blockDown" rows="20" cols="100" style="width: 380px;height:190px;">'.$Config->blockDown.'</textarea>
+<td><textarea name="blockDown" rows="20" cols="100" style="width: 380px;height:190px;">'.htmlspecialchars($Config->blockDown,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea>
 <br><span class="comment">Блок выводится перед закрывающим тегом body</span>
 </td>
 </tr>
