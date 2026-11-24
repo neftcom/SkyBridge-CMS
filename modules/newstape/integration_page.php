@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article.php';
 if (!class_exists('System')) exit; // запрет прямого доступа
 
 require_once __DIR__.'/attachments.php';
@@ -79,18 +80,11 @@ $return = '
 
     $page->title = $cfg_file[1];
 	
-	$content = file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat');
-	$description = strip_tags($content);
-    $description = trim(preg_replace('/[\r\n]+/m',' ', $description));
-    $description = str_replace('&nbsp;', ' ', $description);
-
-    $array = explode(" ", $description);
-    $array = array_slice($array, 0, 20);
-    $description = implode(' ', $array);	
-	
-	
-    $page->description = $description;
-	$page->keywords = '';
+	$article=sps_article_read(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat');
+    $content=sps_article_html($article);
+    $page->description = htmlspecialchars($article['seo']['description'] ?: sps_article_teaser($article),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    if ($article['seo']['title']!=='') $page->title=htmlspecialchars($article['seo']['title'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+	$page->keywords = htmlspecialchars($article['seo']['phrase'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $page->name = $cfg_file[1];
 
 		
@@ -98,7 +92,7 @@ $return = '
 	<div class="news_item">
 		<h2>'.$cfg_file[1].'</h2>
 		<p class="data">'.$cfg_file[2].'</p>
-		<p>'.file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat').'</p>
+		<p>'.$content.'</p>
 		';
 		if(trim($cfg_file[4]) && trim($cfg_file[5]) && $cfg_file[5] !== '/modules/newstape/default.jpg'){$return .= '<p class="link-video"><a data-fancybox href="'.$cfg_file[4].'"><img src="'.$cfg_file[5].'" alt=""><span></span></a></p>
 		';}
@@ -117,11 +111,12 @@ $return = '
 		
 	}else{
 	
-	$return .= '
+	$article=sps_article_read(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat');
+    $return .= '
 	<div class="news_item'.$class.'">
-		<h2>'.$cfg_file[1].'</h2>
+		<h2><a style="color:inherit;text-decoration:inherit" href="/'.rawurlencode($page->id).'?id-news='.rawurlencode($cfg_file[0]).'">'.$cfg_file[1].'</a></h2>
 		<p class="data">'.$cfg_file[2].'</p>
-		<p>'.file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat').'</p>
+		<p>'.htmlspecialchars(sps_article_teaser($article),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>
 		';
 		if(trim($cfg_file[4]) && trim($cfg_file[5]) && $cfg_file[5] !== '/modules/newstape/default.jpg'){$return .= '<p class="link-video"><a data-fancybox href="'.$cfg_file[4].'"><img src="'.$cfg_file[5].'" alt=""><span></span></a></p>
 		';}

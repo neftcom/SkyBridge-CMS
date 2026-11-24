@@ -8,20 +8,37 @@
       if (input.nodeType === 3) { target.append(doc.createTextNode(input.data)); return; }
       if (input.nodeType !== 1) return;
       let tag = input.localName.toLowerCase();
-      if (/^(style|script|meta|link|img|svg|object|iframe|template|noscript|head|xml)$/.test(tag)
+      if (/^(style|script|meta|link|svg|object|iframe|template|noscript|head|xml)$/.test(tag)
           || (input.getAttribute('style') || '').match(/mso-list:\s*ignore/i)) return;
+      if (tag==='img') {
+        const src=input.getAttribute('src');
+        try {
+          const url=new URL(src,location.origin);
+          if (src && url.origin===location.origin && url.pathname.startsWith('/files/')) {
+            const img=doc.createElement('img');img.src=url.pathname;img.alt=input.getAttribute('alt') || '';target.append(img);
+          }
+        } catch {}
+        return;
+      }
+      if (input.namespaceURI==='http://www.w3.org/1998/Math/MathML') {
+        if (!/^(math|mrow|mi|mn|mo|mtext|mspace|ms|msub|msup|msubsup|mfrac|msqrt|mroot|mtable|mtr|mtd|mover|munder|munderover|mfenced|menclose|semantics)$/.test(tag)) return;
+        const math=doc.createElementNS(input.namespaceURI,tag);target.append(math);children(input,math);return;
+      }
       if (tag === 'b') tag = 'strong';
       if (tag === 'i') tag = 'em';
       if (tag === 'div' && !input.querySelector(blocks)) tag = 'p';
-      if (tag === 'tr') tag = 'p';
-      if (tag === 'td' || tag === 'th') {
-        if (input.previousElementSibling) target.append(doc.createTextNode(' '));
-      }
+
       const weight = input.style?.fontWeight || '';
       if (tag === 'strong' && /^(normal|[1-5]00)$/.test(weight)) tag = 'span';
       let parent = target;
-      if (/^(p|h[1-6]|ul|ol|li|blockquote|br|em|strong|sub|sup|a)$/.test(tag)) {
+      if (/^(p|h[1-6]|ul|ol|li|blockquote|br|em|strong|sub|sup|a|table|thead|tbody|tfoot|tr|td|th|caption|figure|figcaption)$/.test(tag)) {
         const el = doc.createElement(tag);
+        if (tag === 'td' || tag === 'th') {
+          for (const key of ['rowspan','colspan']) {
+            const value=input.getAttribute(key);
+            if (/^[1-9]\d*$/.test(value || '')) el.setAttribute(key,value);
+          }
+        }
         if (tag === 'a') {
           const href = input.getAttribute('href');
           let url;
@@ -61,7 +78,7 @@
       }
     }
     children(template.content, out);
-    if (!out.textContent.trim() && !out.querySelector('br')) {
+    if (!out.textContent.trim() && !out.querySelector('br,img,math,table')) {
       out.replaceChildren();
       data.getData('text/plain').replace(/\r\n?/g,'\n').split('\n').forEach((line, i) => {
         if (i) out.append(doc.createElement('br'));
@@ -77,7 +94,7 @@
     const range = selection.getRangeAt(0);
     if (!doc.body.contains(range.commonAncestorContainer)) return;
     const content = clipboardFragment(doc, event.clipboardData);
-    if (!content.textContent && !content.querySelector('br')) return;
+    if (!content.textContent && !content.querySelector('br,img,math,table')) return;
     range.deleteContents();
     const container = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
     const block = container.closest('p,h1,h2,h3,h4,h5,h6,li');
@@ -85,7 +102,7 @@
     if (block && meaningful.length === 1 && meaningful[0].nodeName === 'P') {
       content.replaceChildren(...meaningful[0].childNodes);
     }
-    if (block && content.querySelector('p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote')) {
+    if (block && content.querySelector('p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,table,figure')) {
       const rest = doc.createRange(); rest.selectNodeContents(block);
       rest.setStart(range.startContainer,range.startOffset);
       const tail = block.cloneNode(false); tail.removeAttribute('id'); tail.append(rest.extractContents());
@@ -125,8 +142,10 @@
     let changed = false;
     let savedRange = null;
     function sync() {
-      if (!frame.hidden && changed && frame.contentDocument.body)
-        source.value = frame.contentDocument.body.innerHTML;
+      if (!frame.hidden && changed && frame.contentDocument.body && source.value!==frame.contentDocument.body.innerHTML) {
+        source.value=frame.contentDocument.body.innerHTML;
+        source.dispatchEvent(new Event('article-input'));
+      }
     }
     function toggle() {
       if (!frame.hidden) {

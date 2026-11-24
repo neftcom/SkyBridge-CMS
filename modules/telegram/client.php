@@ -81,7 +81,7 @@ function sps_tg_publish($id,$api='sps_tg_api',$service='telegram') {
         if (($receipt['status'] ?? '')==='pending') throw new RuntimeException('Отправка не подтверждена. Сверьте с каналом перед повтором.');
         $receipt=['news'=>$id,'channel'=>$cfg['channel'],'status'=>'pending','time'=>time()];
         sps_tg_write($file,$receipt);
-        $excerpt=preg_replace('/\s+/u',' ', $news['text']);
+        $excerpt=preg_replace('/\s+/u',' ', ($news['summary'] ?: $news['text']));
         preg_match('/^.{0,600}/us',$excerpt,$match);
         preg_match('/^.{0,240}/us',$news['title'],$title);
         $result=$api('sendMessage',['chat_id'=>$cfg['channel'],'text'=>$title[0]."\n\n".$match[0]."\n\n".$news['url']]);

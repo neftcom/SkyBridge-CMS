@@ -26,7 +26,11 @@
     check(paste('', 'А\nБ')==='<p>ДоА<br>БПосле</p>','Простой текст');
     check(paste('<b style="font-weight:normal"><span style="font-family:Arial;color:red">Текст</span></b>')==='<p>ДоТекстПосле</p>','Google Docs');
     check(paste('<p style="color:red">Первый</p><p style="color:blue">Второй</p>')==='<p>До</p><p>Первый</p><p>Второй</p><p>После</p>','Несколько абзацев');
-    result.textContent='Пройдены 6 проверок вставки';
+    const table=paste('<table style="color:red"><caption>Расчет</caption><tbody><tr><th colspan="2">МПа</th></tr><tr><td>2,75</td><td>x<sup>2</sup></td></tr></tbody></table>');
+    check(table.includes('<table><caption>Расчет</caption>') && table.includes('<th colspan="2">МПа</th>') && table.includes('<td>x<sup>2</sup></td>'),'Таблица и единицы');
+    const figure=paste('<figure><img src="/files/example.png" alt="Схема"><figcaption style="color:red">Рис. 1</figcaption></figure>');
+    check(figure.includes('<figcaption>Рис. 1</figcaption>') && figure.includes('alt="Схема"') && !figure.includes('style='),'Рисунок и подпись');
+    result.textContent='Пройдены 8 проверок вставки';
   } catch (error) { result.textContent='Ошибка: '+error.message; }
 })();
 </script></html>

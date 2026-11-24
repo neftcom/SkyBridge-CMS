@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article.php';
 if (!class_exists('System')) exit; // запрет прямого доступа
 
 extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_jobs','name_rss','description_rss','amt_rss']));
@@ -64,25 +65,18 @@ $return = '
 		
 	$page->title = $cfg_file[1];
 	
-	$content = file_get_contents(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat');
-	$description = strip_tags($content);
-    $description = trim(preg_replace('/[\r\n]+/m',' ', $description));
-    $description = str_replace('&nbsp;', ' ', $description);
-
-    $array = explode(" ", $description);
-    $array = array_slice($array, 0, 20);
-    $description = implode(' ', $array);	
-	
-	
-    $page->description = $description;
-	$page->keywords = '';
+	$article=sps_article_read(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat');
+    $content=sps_article_html($article);
+    $page->description = htmlspecialchars($article['seo']['description'] ?: sps_article_teaser($article),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    if ($article['seo']['title']!=='') $page->title=htmlspecialchars($article['seo']['title'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+	$page->keywords = htmlspecialchars($article['seo']['phrase'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $page->name = $cfg_file[1];	
 		
 		
 	$return .= '
 	<div class="job_item">
 		<h2>'.$cfg_file[1].'</h2>
-        <p class="jobs_descript_full">'.file_get_contents(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat').'</p>
+        <p class="jobs_descript_full">'.$content.'</p>
 		';
 		if(trim($cfg_file[2]) && trim($cfg_file[3]) && $cfg_file[3] !== '/modules/jobs/default.jpg'){$return .= '<p class="link-video"><a data-fancybox href="'.$cfg_file[2].'"><img src="'.$cfg_file[3].'" alt=""><span></span></a></p>
 		';}
@@ -95,10 +89,11 @@ $return = '
 		
 	}else{	
 
+    $article=sps_article_read(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat');
     $return .= '
 	<div class="job_item'.$class.'">
-		<h2>'.$cfg_file[1].'</h2>
-        <p class="jobs_descript_full">'.file_get_contents(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat').'</p>
+		<h2><a style="color:inherit;text-decoration:inherit" href="/'.rawurlencode($page->id).'?id-jobs='.rawurlencode($cfg_file[0]).'">'.$cfg_file[1].'</a></h2>
+        <p class="jobs_descript_full">'.htmlspecialchars(sps_article_teaser($article),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>
 		';
 		if(trim($cfg_file[2]) && trim($cfg_file[3]) && $cfg_file[3] !== '/modules/jobs/default.jpg'){$return .= '<p class="link-video"><a data-fancybox href="'.$cfg_file[2].'"><img src="'.$cfg_file[3].'" alt=""><span></span></a></p>
 		';}

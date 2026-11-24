@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
@@ -67,10 +68,16 @@ function sps_records($page, $withBody=false, $latest=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
-        if ($withBody && is_file($file)) $body=sps_text(file_get_contents($file));
+        $summary='';
+        if ($withBody && is_file($file)) {
+            if (isset($queries[$module])) {
+                $article=sps_article_read($file);
+                $body=sps_text(sps_article_html($article));$summary=$article['summary'];
+            } else $body=sps_text(file_get_contents($file));
+        }
         $url=sps_origin().$path;
         $guid=isset($queries[$module]) ? sps_origin().$base.'?id='.rawurlencode($id) : $url;
-        $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,
+        $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,'summary'=>$summary,
             'date'=>$date,'modified'=>$modified];
         if (str_starts_with($image,'/files/') && $size>0 && str_starts_with($type,'image/')) {
             $record['attachment']=['url'=>sps_origin().str_replace(' ','%20',$image),'mime_type'=>$type,'size_in_bytes'=>$size];
@@ -91,6 +98,7 @@ function sps_feed($key,$format) {
         $items=[];
         foreach ($rows as $r) {
             $item=['id'=>$r['guid'],'url'=>$r['url'],'title'=>$r['title'],'content_text'=>$r['text']];
+            if ($r['summary']!=='') $item['summary']=$r['summary'];
             if ($r['date']) $item['date_published']=gmdate('c',$r['date']);
             if ($r['modified']) $item['date_modified']=gmdate('c',$r['modified']);
             if (isset($r['attachment'])) $item['attachments']=[$r['attachment']];
@@ -104,7 +112,7 @@ function sps_feed($key,$format) {
     $xml.='<title>'.sps_xml($cfg['title']).'</title><link>'.sps_xml($home).'</link><description>'.sps_xml($cfg['description']).'</description><language>ru</language>';
     $xml.='<atom:link href="'.sps_xml(sps_origin().'/'.$key.'-rss.xml').'" rel="self" type="application/rss+xml"/>';
     foreach ($rows as $r) {
-        $xml.='<item><title>'.sps_xml($r['title']).'</title><link>'.sps_xml($r['url']).'</link><guid isPermaLink="false">'.sps_xml($r['guid']).'</guid><description>'.sps_xml($r['text']).'</description>';
+        $xml.='<item><title>'.sps_xml($r['title']).'</title><link>'.sps_xml($r['url']).'</link><guid isPermaLink="false">'.sps_xml($r['guid']).'</guid><description>'.sps_xml($r['summary'] ?: $r['text']).'</description>';
         if ($r['date']) $xml.='<pubDate>'.gmdate(DATE_RSS,$r['date']).'</pubDate>';
         if (isset($r['attachment'])) {
             $a=$r['attachment']; $xml.='<enclosure url="'.sps_xml($a['url']).'" length="'.$a['size_in_bytes'].'" type="'.sps_xml($a['mime_type']).'"/>';

@@ -4,3 +4,5 @@
 /data/storage/module.indexnow/key.dat
 /data/storage/module.max/
 /data/storage/module.news-digest/
+/data/storage/module.jobs/*.lock
+/data/storage/module.scientific/*.lock

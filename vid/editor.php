@@ -1,5 +1,6 @@
 <?php
 require('../system/global.dat');
+require_once DR.'/modules/site-editor/article-form.php';
 require('./include/start.dat');
 
 if($status=='admin'){
@@ -33,7 +34,8 @@ if($status=='admin'){
 				$cfg_page['show'] = $obj->show;
 				$inSitemap = $obj->inSitemap;
 				$cfg_page['template'] = $obj->template;
-				$editor = $obj->content();
+				$article=sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
+                $editor=$article['source_html'];
 				$editor = htmlspecialchars($editor);
 				$id_page = $dub==1?uniqid():$page;
 				if($dub == 1){
@@ -60,7 +62,8 @@ if($status=='admin'){
 				<div>
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
 				</div>';
-			if($Config->wysiwyg){
+			echo sps_article_form('page',$article ?? null);
+            if($Config->wysiwyg){
 				if(Module::isWysiwyg($Config->wysiwyg)){
 					require Module::pathRun($Config->wysiwyg, 'wysiwyg');
 				}
@@ -161,7 +164,11 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
 	}
 
 	if($act=='add'){
-		//var_dump($_POST);
+		try {
+            $previous=Page::exists($page)?sps_article_read(DR.'/data/pages/page_'.$page.'.dat'):null;
+            $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
+            $pageBody=$article['layout']?sps_article_bytes($article):$article['source_html'];
+        } catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 		if($new_page=='on' || isset($_POST['dub']) && $_POST['dub'] == 1){
 			$page = $_POST['new_cfg_id_page'];
 			
@@ -206,7 +213,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
 				$_POST['new_cfg_show'], 
 				$_POST['new_cfg_module'], 
 				$_POST['new_cfg_template'], 
-				$_POST['editor'], isset($_POST['in_sitemap']));
+				$pageBody, isset($_POST['in_sitemap']));
 		
 		setcookie('lastEditPage',htmlspecialchars($_POST['new_cfg_id_page']),time()+32000000,'/');
 		

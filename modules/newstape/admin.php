@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article-form.php';
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
@@ -153,7 +154,7 @@ if($act=='add_block'){
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateText.'</TEXTAREA>
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateText.'</TEXTAREA>'.sps_article_form('newstape').'
 	</div>
 	</td>
     </tr>
@@ -223,7 +224,7 @@ exit();
     $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST).'^';
 	
 	try {
-        sps_news_save(null,$id,$inset,$content,$_POST['related_json'] ?? null,$_POST['rss_candidate'] ?? null);
+        sps_news_save(null,$id,$inset,$content,$_POST['related_json'] ?? null,$_POST['rss_candidate'] ?? null,$_POST);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
     flock($newsLock,LOCK_UN);
     require_once DR.'/modules/telegram/client.php';
@@ -249,6 +250,7 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 
 $arr_file = file(DR.'/data/storage/module.newstape/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
+    $article=sps_article_read(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -276,7 +278,7 @@ echo'<div class="header"><h1>Управление модулем "Новости
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars($article['source_html'], ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>'.sps_article_form('newstape',$article).'
 	</div>
 	</td>
     </tr>
@@ -333,7 +335,7 @@ if($act=='edblock'){
     $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST,$id_old).'^';
 		
 	try {
-        sps_news_save($id_old,$id,$inset,$content,$_POST['related_json'] ?? null);
+        sps_news_save($id_old,$id,$inset,$content,$_POST['related_json'] ?? null,null,$_POST);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
     if($id != $id_old){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм: '.$id.'</div>';

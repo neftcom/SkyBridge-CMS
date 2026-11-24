@@ -1,0 +1,23 @@
+<?php
+require_once __DIR__.'/article.php';
+function sps_article_form($kind,$record=null) {
+    $revision=$record===null?'':hash('sha256',sps_article_bytes($record));
+    $record ??= sps_article_empty();
+    $h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $layout=$record['layout']?json_encode(['ops'=>$record['layout'],'hash'=>sps_article_hash($record['source_html'])],JSON_THROW_ON_ERROR):'';
+    ob_start(); ?>
+    <div class="article-tools" data-kind="<?=$h($kind)?>" data-token="<?=$h($_SESSION['csrf'])?>">
+    <button type="button" data-suggest>Оформить с ИИ</button>
+    <button type="button" data-view>Предпросмотр статьи</button>
+    <span role="status"></span>
+    <input type="hidden" name="article_revision" value="<?=$h($revision)?>">
+    <input type="hidden" name="article_layout" value="<?=$h($layout)?>">
+    <?php if ($kind!=='page'): ?><details><summary>Анонс и поиск</summary>
+    <p><label>Анонс для каталога<br><textarea name="article_summary" rows="2" cols="65"><?=$h($record['summary'])?></textarea></label></p>
+    <p><label>Поисковая фраза <input name="article_phrase" value="<?=$h($record['seo']['phrase'])?>"></label></p>
+    <p><label>Заголовок для поиска <input name="article_title" value="<?=$h($record['seo']['title'])?>"></label></p>
+    <p><label>Описание для поиска<br><textarea name="article_description" rows="2" cols="65"><?=$h($record['seo']['description'])?></textarea></label></p>
+    </details><?php endif; ?>
+    </div><script type="module" src="/modules/site-editor/article-form.js"></script>
+    <?php return ob_get_clean();
+}

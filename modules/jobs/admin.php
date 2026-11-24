@@ -1,5 +1,10 @@
 <?php
 if (!class_exists('System')) exit; // Запрет прямого доступа
+require_once dirname(__DIR__).'/site-editor/article-form.php';
+if (in_array($act,['up_link','down_link','addblock','edblock','dell'],true)) {
+    $articleLock=fopen(DR.'/data/storage/module.jobs/write.lock','c');
+    if (!$articleLock || !flock($articleLock,LOCK_EX)) {http_response_code(503);return;}
+}
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
@@ -150,7 +155,7 @@ if($act=='add_block'){
     <td>Описание работы:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>'.sps_article_form('jobs').'
 	</div>
 	</td>
     </tr>
@@ -192,7 +197,9 @@ if($act=='addblock'){
 	$name_jobs = htmlspecialchars(specfilter($_POST['name_jobs']));
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
-	$content = $_POST['content'];
+	if (!System::validPath($id)) { echo '<p>Некорректный ID.</p>'; return; }
+    try { $content=sps_article_bytes(sps_article_from_form($_POST['content'],$_POST,null)); }
+    catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 	$link_video = $_POST['link_video'];
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$last_edit_date = time();
@@ -209,10 +216,13 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
+	if (preg_match('/[\r\n^]/',implode('',[$name_jobs,$link_video,$link_prev,$data_for_rss,$time_for_rss]))) {
+        echo '<p>В полях карточки недопустимы переносы строк и знак ^.</p>'; return;
+    }
 	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
 	
-	filefputs(DR.'/data/storage/module.jobs/list.dat', $inset."\n", 'a+');
-	filefputs(DR.'/data/storage/module.jobs/txt-'.$id.'.dat', $content, 'w+');
+	try { sps_article_save_row(DR.'/data/storage/module.jobs',$id,null,$inset,$content); }
+    catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 
 
 
@@ -233,6 +243,7 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 
 $arr_file = file(DR.'/data/storage/module.jobs/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
+    $article=sps_article_read(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Работа"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -259,7 +270,7 @@ echo'<div class="header"><h1>Управление модулем "Работа"<
     <td>Описание работы:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars($article['source_html'], ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>'.sps_article_form('jobs',$article).'
 	</div>
 	</td>
     </tr>
@@ -300,35 +311,29 @@ if($act=='edblock'){
 	$id_old = htmlspecialchars(specfilter($_POST['id_old']));
 	$id = htmlspecialchars(specfilter($_POST['id_jobs']));
 	$name_jobs = htmlspecialchars(specfilter($_POST['name_jobs']));
-	$content = $_POST['content'];
+	if (!System::validPath($id) || !System::validPath($id_old)) { echo '<p>Некорректный ID.</p>'; return; }
+    try { $content=sps_article_bytes(sps_article_from_form($_POST['content'],$_POST,sps_article_read(DR.'/data/storage/module.jobs/txt-'.$id_old.'.dat'))); }
+    catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_video = $_POST['link_video'];
 	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
 	$last_edit_date = time();
 	
+	if (preg_match('/[\r\n^]/',implode('',[$name_jobs,$link_video,$link_prev,$data_for_rss,$time_for_rss]))) {
+        echo '<p>В полях карточки недопустимы переносы строк и знак ^.</p>'; return;
+    }
 	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
 		
-	$fopen=file(DR.'/data/storage/module.jobs/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(substr_count($value,$id_old)){// если нашли
-    array_splice($fopen, $key, 1, $inset."\n"); // заменили
-    }
-    $f=fopen(DR.'/data/storage/module.jobs/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
-	
-	filefputs(DR.'/data/storage/module.jobs/txt-'.$id.'.dat', $content, 'w+');
+	try { sps_article_save_row(DR.'/data/storage/module.jobs',$id,$id_old,$inset,$content); }
+    catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 
 
 
 
 
 if($id != $id_old){
-    if(file_exists(DR.'/data/storage/module.jobs/txt-'.$id_old.'.dat')){unlink(DR.'/data/storage/module.jobs/txt-'.$id_old.'.dat');}
+
     echo'<div class="msg">Изменения сохранены с новым идентификаторм: '.$id.'</div>';
 }else{
     echo'<div class="msg">Изменения сохранены</div>';

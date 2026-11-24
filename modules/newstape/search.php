@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article.php';
 require dirname(__DIR__,2).'/system/global.dat';
 require_once __DIR__.'/related.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -30,7 +31,10 @@ if ($external) {
         $text=$row['title'].' '.$row['date'];
         if ($terms) {
             $path=DR.'/data/storage/module.newstape/txt-'.$row['id'].'.dat';
-            if (is_file($path)) $text.=' '.html_entity_decode(preg_replace('/<[^>]+>/',' ',file_get_contents($path)),ENT_QUOTES|ENT_HTML5,'UTF-8');
+            if (is_file($path)) {
+                $article=sps_article_read($path);
+                $text.=' '.sps_article_plain($article['source_html']).' '.$article['summary'].' '.$article['seo']['phrase'];
+            }
             if (!$matchesText($text)) continue;
         }
         if ($offset>0) {--$offset;continue;}

@@ -1,14 +1,8 @@
 <?php
+require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/related.php';
-function sps_news_atomic($path,$body) {
-    $tmp=tempnam(dirname($path),'.news-');
-    if (!$tmp) throw new RuntimeException('Не удалось создать временный файл.');
-    try {
-        if (file_put_contents($tmp,$body)!==strlen($body) || !rename($tmp,$path))
-            throw new RuntimeException('Не удалось сохранить новость.');
-    } finally { if (file_exists($tmp)) unlink($tmp); }
-}
-function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null) {
+function sps_news_atomic($path,$body) { sps_article_atomic($path,$body); }
+function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,$post=[]) {
     if (!System::validPath($id) || ($old!==null && !System::validPath($old))) throw new RuntimeException('Некорректный идентификатор.');
     $dir=DR.'/data/storage/module.newstape';
     $lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
@@ -35,8 +29,7 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null)
         $fields[13]=$items?rawurlencode(json_encode($items,JSON_THROW_ON_ERROR)):'';
     }
     $line=implode('^',$fields);
-    if ($pos===false) $lines[]=$line; else $lines[$pos]=$line;
-    sps_news_atomic($dir.'/txt-'.$id.'.dat',$content);
-    sps_news_atomic($dir.'/list.dat',implode("\n",$lines)."\n");
-    if ($old!==null && $old!==$id && is_file($dir.'/txt-'.$old.'.dat')) unlink($dir.'/txt-'.$old.'.dat');
+    $last=$old===null?null:sps_article_read($dir.'/txt-'.$old.'.dat');
+    $document=sps_article_from_form($content,$post,$last);
+    sps_article_save_row($dir,$id,$old,$line,sps_article_bytes($document));
 }
