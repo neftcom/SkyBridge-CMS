@@ -29,7 +29,7 @@ if($act=='index'){
 	
 
     echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Информация о RSS-ленте</a></div>
+	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module=news-digest">Подбор из RSS</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Информация о RSS-ленте</a></div>
     <div class="content">
 
 	<table class="tables">
@@ -121,6 +121,14 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 }
 
 if($act=='add_block'){
+    $candidate=null;$candidateId=$_GET['candidate'] ?? '';
+    if ($candidateId!=='') {
+        require_once dirname(__DIR__).'/news-digest/model.php';
+        $candidate=is_string($candidateId)?(sps_digest_read()['items'][$candidateId] ?? null):null;
+        if (!$candidate) {http_response_code(404);echo '<p>Материал отсутствует.</p>';return;}
+    }
+    $candidateText=$candidate?sps_news_h('<p>'.sps_news_h($candidate['review']['summary'] ?? '').'</p>'):'';
+
 	
 	echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -128,7 +136,7 @@ if($act=='add_block'){
 	<h2>Добавление новости</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addblock">
+    <input type="hidden" name="act" value="addblock"><input type="hidden" name="rss_candidate" value="'.sps_news_h($candidateId).'">
 	<input type="hidden" name="data_for_rss" value="'.date("D, d M Y").'">
 	<input type="hidden" name="time_for_rss" value="'.date("H:i:s O").'">
 
@@ -139,13 +147,13 @@ if($act=='add_block'){
     </tr>
 	<tr>
     <td>Заголовок новости:</td>
-    <td><input type="text" name="name_news" value=""></td>
+    <td><input type="text" name="name_news" value="'.sps_news_h($candidate['title'] ?? '').'"></td>
     </tr>
 	<tr>
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateText.'</TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -157,10 +165,10 @@ if($act=='add_block'){
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value=""></td>
     </tr>
-    '.sps_news_media_form().'
+    '.sps_news_media_form().sps_news_related_form().'
 	<tr>
     <td>Ссылка на источник:</td>
-    <td><input type="text" name="link_source" value=""></td>
+    <td><input type="text" name="link_source" value="'.sps_news_h($candidate['url'] ?? '').'"></td>
     </tr>
 	<tr>
     <td>&nbsp;</td>
@@ -215,13 +223,17 @@ exit();
     $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST).'^';
 	
 	try {
-        sps_news_save(null,$id,$inset,$content);
+        sps_news_save(null,$id,$inset,$content,$_POST['related_json'] ?? null,$_POST['rss_candidate'] ?? null);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
     flock($newsLock,LOCK_UN);
     require_once DR.'/modules/telegram/client.php';
     try {
         if (sps_tg_settings()['auto']) echo '<p>'.htmlspecialchars(sps_tg_publish($id)).'</p>';
     } catch (Throwable $error) { echo '<p>Новость сохранена. Telegram: '.htmlspecialchars($error->getMessage()).'</p>'; }
+    require_once DR.'/modules/max/client.php';
+    try {
+        if (sps_tg_settings('max')['auto']) echo '<p>'.sps_news_h(sps_tg_publish($id,'sps_max_news_send','max')).'</p>';
+    } catch(Throwable $e){echo '<p>Новость сохранена. MAX: '.sps_news_h($e->getMessage()).'</p>';}
     echo'<div class="msg">Новость успешно добавлена</div>';	
 
 ?>
@@ -276,7 +288,7 @@ echo'<div class="header"><h1>Управление модулем "Новости
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value="'.$cfg_file[4].'"></td>
     </tr>
-    '.sps_news_media_form($cfg_file).'
+    '.sps_news_media_form($cfg_file).sps_news_related_form($cfg_file).'
 	<tr>
     <td>Ссылка на источник:</td>
     <td><input type="text" name="link_source" value="'.$cfg_file[6].'"></td>
@@ -321,7 +333,7 @@ if($act=='edblock'){
     $inset = $id.'^'.$name_news.'^'.$data_news.'^'.$link_file.'^'.$link_video.'^'.$link_prev.'^'.$link_source.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$length.'^'.$imagetype.'^'.sps_news_attachment_column($_POST,$id_old).'^';
 		
 	try {
-        sps_news_save($id_old,$id,$inset,$content);
+        sps_news_save($id_old,$id,$inset,$content,$_POST['related_json'] ?? null);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
     if($id != $id_old){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм: '.$id.'</div>';

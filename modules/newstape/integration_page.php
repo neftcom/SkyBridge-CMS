@@ -2,6 +2,8 @@
 if (!class_exists('System')) exit; // запрет прямого доступа
 
 require_once __DIR__.'/attachments.php';
+require_once __DIR__.'/related.php';
+require_once dirname(__DIR__).'/publication/catalog.php';
 extract(sps_fields(__DIR__.'/cfg.dat',['idPage','amt_news','name_rss','description_rss','amt_rss']));
 
 $ERROR = 1;
@@ -30,6 +32,17 @@ if (!hidden[n]){btn.style.display = \'none\'; }
 }
 </script>';
 
+require_once dirname(__DIR__).'/news-digest/model.php';
+$digest=isset($_GET['id-news']) && !isset($URI[2]) ? [] : sps_digest_read();
+if (($URI[2] ?? '')==='topics' && !isset($URI[4])) {
+    $topic=$URI[3] ?? null;
+    $html=sps_digest_catalog_html($page->id,$topic,$digest);
+    if ($html!==null) {
+        $page->title=$page->name=$topic===null?'Каталоги по темам':sps_news_h($digest['topics'][$topic]['name']);
+        $page->headhtml.='<link rel="canonical" href="'.sps_news_h(sps_origin().'/'.rawurlencode($page->id).'/topics'.($topic!==null?'/'.rawurlencode($topic):'')).'">';
+        $page->clear();return '<div class="news_list news_item news-topics">'.$html.'</div>';
+    }
+}
 if(isset($URI[2])){header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();	}
 
 if(isset($_GET['id-news'])){
@@ -44,6 +57,7 @@ $return = '
 <div class="news_list">
 ';
 	
+    if(!isset($_GET['id-news']) && sps_digest_catalogs($digest)) $return.='<p><a href="/'.rawurlencode($page->id).'/topics">Каталоги по темам</a></p>';
     $arr_file = file(DR.'/data/storage/module.newstape/list.dat');
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
@@ -93,6 +107,7 @@ $return = '
 		if(trim($cfg_file[3])){$return .= '<p class="link-file"><a href="'.$cfg_file[3].'" target="_blank">Открыть файл</a> <span>»</span></p>
 		';}
 		$return .= sps_news_attachment_links($cfg_file);
+        $return .= sps_news_related_html($cfg_file,sps_news_index($arr_file),$page->id);
 		if(trim($cfg_file[6])){$return .= '<p class="link-source"><a href="'.$cfg_file[6].'" target="_blank">Ссылка</a> <span>»</span></p>
 		';}
 	$return .= '</div>

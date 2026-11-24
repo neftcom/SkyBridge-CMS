@@ -118,3 +118,7 @@ background:#0A7BE4;
 }
 .news_item img[src^="/files/news/"] {max-width:100%;height:auto;}
 .news_item p.link-video img[src^="/files/news/"] {display:block;width:auto;margin:0 auto;}
+.news-related, .news-topics article {margin:1em 0;}
+.news-related li, .news-topics li {margin:.4em 0;}
+.news-related a, .news-topics a {color:#3a7cd8;text-decoration:underline;}
+.news-related small, .news-topics small {color:#555;}

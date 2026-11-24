@@ -120,6 +120,13 @@ function sps_sitemap_rows() {
     foreach (sps_sections() as $id=>$page) {
         if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
         yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
+        if ($page->module==='newstape') {
+            require_once dirname(__DIR__).'/news-digest/model.php';
+            $state=sps_digest_read();$groups=sps_digest_catalogs($state);
+            $base=sps_origin().'/'.rawurlencode($id).'/topics';
+            if($groups) yield ['url'=>$base,'modified'=>0,'title'=>'Каталоги по темам','child'=>true];
+            foreach($groups as $slug=>$items) yield ['url'=>$base.'/'.$slug,'modified'=>max(array_column($items,'edited')),'title'=>$state['topics'][$slug]['name'],'child'=>true];
+        }
         foreach (sps_records($page) as $r) yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
     }
 }

@@ -190,6 +190,7 @@ echo $Config->blockUp;
 					<p class="modal_title">Заявка на консультацию</p>					
 					
                     
+                        <?php require_once DR.'/modules/contact-inbox/public.php'; echo sps_contact_public_links(); ?>
                         <div class="request">
 	                        <div class="request_input">
 		                        <p><input size="40" id="your_name" placeholder="Ваше имя" value="" type="text" name="your_name"></p>
@@ -201,7 +202,7 @@ echo $Config->blockUp;
 		                        <p><input size="40" id="your_email" placeholder="e-mail" value="" type="email" name="your_email"></p>
 	                        </div>
 	                        <div class="request_input">
-		                        <p><textarea cols="40" rows="10" id="your_comment" placeholder="Коментарий..." name="your_comment"></textarea></p>
+		                        <p><textarea cols="40" rows="10" id="your_comment" placeholder="Комментарий..." name="your_comment"></textarea></p>
 	                        </div>
                         </div>
                         <div class="request__flex">

@@ -1,17 +1,52 @@
 <?php
-if (($status ?? '') !== 'admin') { http_response_code(403); exit; }
-$dir=DR.'/data/storage/contact-pending';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($status ?? '')!=='admin') {http_response_code(403);exit;}
+require_once __DIR__.'/delivery.php';
+$h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$labels=['mail'=>'Почта','max'=>'MAX','telegram'=>'Telegram'];
+$states=['ready'=>'Ожидает','sent'=>'Передано','failed'=>'Отклонено','sending'=>'Нужна сверка'];
+$message='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
-    $id=$_POST['handled'] ?? '';
-    if (is_string($id) && preg_match('/^[a-f0-9]{32}$/D',$id) && is_file("$dir/$id.dat")) unlink("$dir/$id.dat");
+    try {
+        if (isset($_POST['settings'])) {
+            sps_contact_configure($_POST,$Config->emailAddress);
+            $message='Настройки доставки сохранены.';
+        } else {
+            $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
+            $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',$Config->emailAddress,$action,$_POST['channel'] ?? '');
+            $message=$action==='handled'?'Обращение обработано.':($done?'Обращение передано по всем выбранным каналам.':'Состояние доставки обновлено.');
+        }
+    } catch (Throwable $e) {$message=$e->getMessage();}
 }
-echo '<div class="header"><h1>Неотправленные обращения</h1></div><div class="content">';
-$files=glob($dir.'/*.dat') ?: [];
-if (!$files) echo '<p>Неотправленных обращений нет.</p>';
+$cfg=sps_contact_settings();
+$csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
+$hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
+?>
+<div class="header"><h1>Обращения с сайта</h1></div><div class="content">
+<?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
+<details><summary>Куда отправлять обращения</summary>
+<form method="post"><?=$csrf?>
+<?php foreach ($labels as $key=>$name): ?><p>
+<label><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> <?=$name?></label>
+<label>Получатель <input name="to[<?=$key?>]" value="<?=$h($cfg[$key]['to'])?>" placeholder="<?=$h($hints[$key])?>"></label>
+<?php if ($key!=='mail'): ?><label>Ссылка для посетителей <input type="url" name="public_url[<?=$key?>]" value="<?=$h($cfg[$key]['public_url'] ?? '')?>" placeholder="https://<?=$key==='max'?'max.ru':'t.me'?>/…"></label><?php endif; ?></p>
+<?php endforeach; ?>
+<p>Для личного диалога получатель должен сначала написать боту. В поле почты по умолчанию используется адрес из настроек сайта.</p>
+<button name="settings">Проверить и сохранить</button></form></details>
+<?php
+$files=array_filter(glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
+if (!$files) echo '<p>Обращений в очереди нет.</p>';
 foreach ($files as $file) {
-    echo '<form method="post"><pre>'.htmlspecialchars(file_get_contents($file), ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</pre>
-        <input type="hidden" name="csrf" value="'.$_SESSION['csrf'].'">
-        <button name="handled" value="'.basename($file,'.dat').'">Обработано, удалить</button></form>';
+    if (!is_file($file)) continue;
+    $r=sps_contact_read($file,$Config->emailAddress);
+    $id=$h(basename($file,'.dat'));$hidden=$csrf.'<input type="hidden" name="id" value="'.$id.'">';
+    echo '<section><pre>'.$h($r['body']).'</pre>';
+    foreach ($r['targets'] as $key=>$target) {
+        echo '<p>'.$h($labels[$key]).' · '.$h($target['to']).' · '.$h($states[$target['state']]).'</p>';
+        if ($target['state']==='sending') echo '<form method="post">'.$hidden.'<input type="hidden" name="channel" value="'.$h($key).'">
+            <p>Сверьте с получателем отправку части '.(1+$target['next']).'.</p>
+            <button name="action" value="found">Получена</button> <button name="action" value="missing">Отсутствует, отправить повторно</button></form>';
+    }
+    echo '<form method="post">'.$hidden.'<button name="action" value="retry">Повторить недоставленное</button> <button name="handled" value="'.$id.'">Обработано, удалить</button></form></section>';
 }
 echo '</div>';

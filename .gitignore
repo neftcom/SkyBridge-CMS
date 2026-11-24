@@ -2,3 +2,5 @@
 /data/storage/module.telegram/
 /data/storage/module.newstape/*.lock
 /data/storage/module.indexnow/key.dat
+/data/storage/module.max/
+/data/storage/module.news-digest/

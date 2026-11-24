@@ -58,6 +58,7 @@ $('.modal-overlay2').removeClass('modal-overlay_visible2');
 });
 
 $('#btn-form').click(function(){
+var button=$(this); if(button.prop('disabled')) return; button.prop('disabled',true);
 var your_name = $('#your_name').val();
 var your_email = $('#your_email').val();
 var your_number = $('#your_number').val();
@@ -66,6 +67,7 @@ var your_comment = $('#your_comment').val();
 $.ajax({
   url: '/modules/sps-expert.home/send.php',
   type: 'post',
+  complete: function(){button.prop('disabled',false);},
   dataType: 'json',
   data: {'your_name': your_name, 'your_email': your_email, 'your_number': your_number, 'your_comment': your_comment},
   error: function(){alert('Не удалось подтвердить прием обращения.');},
@@ -78,7 +80,7 @@ $.ajax({
     if(data.ok == 'C'){alert('Имя введено некорректно');}
     if(data.ok == 'D'){alert('Введите номер телефона');}
     if(data.ok == 'F'){alert('Номер телефона введен некорректно');}	
-	if(data.ok == 'G'){alert('Ведите текст комментария');}
+	if(data.ok == 'G'){alert('Введите текст комментария');}
 	if(data.ok == 'H'){alert('Введите email');}
     if(data.ok == 'K'){alert('Email введен некорректно');}
   }

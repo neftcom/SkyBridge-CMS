@@ -1,0 +1,22 @@
+<?php
+function sps_contact_public_url($service,$url) {
+    if (!is_string($url) || $url==='') return '';
+    $host=$service==='max'?'max.ru':'t.me';
+    if (!filter_var($url,FILTER_VALIDATE_URL) || preg_match('~[\s\\\\<>"\x27]~',$url)) return '';
+    $p=parse_url($url);
+    if (($p['scheme'] ?? '')!=='https' || strtolower($p['host'] ?? '')!==$host || empty(trim($p['path'] ?? '','/'))
+        || isset($p['user']) || isset($p['pass']) || isset($p['port'])) return '';
+    return $url;
+}
+
+function sps_contact_public_links() {
+    $file=DR.'/data/storage/contact-pending/settings.dat';
+    if (!is_file($file)) return '';
+    $settings=json_decode(file_get_contents($file),true);
+    $links=[];
+    foreach (['max'=>'MAX','telegram'=>'Telegram'] as $key=>$label) {
+        $url=sps_contact_public_url($key,$settings[$key]['public_url'] ?? '');
+        if ($url) $links[]='<a href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">Написать в '.$label.'</a>';
+    }
+    return $links ? '<p class="contact-messengers">'.implode(' · ',$links).'</p>' : '';
+}

@@ -82,7 +82,8 @@ echo $Config->blockUp;
 					</p>
 
                     <p class="contact number">тел: <?php echo $Config->numberPhone;?></p>
-                    <p class="contact email"><?php echo $Config->emailAddress;?></p>
+                    <p class="contact email"><?php $mail=htmlspecialchars($Config->emailAddress,ENT_QUOTES,'UTF-8'); if (filter_var($Config->emailAddress,FILTER_VALIDATE_EMAIL)) echo '<a style="color:inherit" href="mailto:'.$mail.'">'.$mail.'</a>'; else echo $mail;?></p>
+                    <?php require_once DR.'/modules/contact-inbox/public.php'; echo sps_contact_public_links(); ?>
 
                     <a class="btn-send modal-link" href="javascript: void(0);" data-modal-id="1"><?php echo $Config->txtBtn2;?></a>
 
@@ -129,7 +130,7 @@ echo $Config->blockUp;
 		                        <p><input size="40" id="your_email" placeholder="e-mail" value="" type="email" name="your_email"></p>
 	                        </div>
 	                        <div class="request_input">
-		                        <p><textarea cols="40" rows="10" id="your_comment" placeholder="Коментарий..." name="your_comment"></textarea></p>
+		                        <p><textarea cols="40" rows="10" id="your_comment" placeholder="Комментарий..." name="your_comment"></textarea></p>
 	                        </div>
                         </div>
                         <div class="request__flex">
