@@ -1,0 +1,15 @@
+<?php
+$name_event="Международный научный симпозиум Неделя горняка 2025";
+$link_img="/files/events/events_ misis2025.png";
+$imagetype="image/png";
+$length="103320";
+$link_file="https://misis.ru/files/-/7068314f0b7a93a985d82f83da490c74/ssesi_u0449_u0442_310125.pdf";
+$link_source="https://misis.ru/events/5033/?ysclid=m6pfr7ge6i333959681";
+$data_for_rss="Mon, 03 Feb 2025";
+$time_for_rss="22:34:23 +0300";
+$data_event="07.02.2025";
+$last_edit_date="1738611263";
+$title_event="";
+$keywords_event="";
+$description_event="";
+?>

@@ -1,0 +1,5 @@
+<?php
+$name_section="Отзывы наших партнеров";
+$amt_reviews="1";
+$show_section="1";
+?>

@@ -1,0 +1,5 @@
+<?php
+$id_page="experts";
+$position_prev="3";
+$amt_experts="3";
+?>
