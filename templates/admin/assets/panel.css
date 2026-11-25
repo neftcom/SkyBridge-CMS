@@ -67,8 +67,8 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 }
 
 /* Secondary storage navigation shares the main tab layout, with a quieter active state. */
-.sps-panel .panel-context .panel-storage-tabs{margin:.45rem 0 0;gap:0 .3rem}
-.sps-panel .panel-storage-tabs a{font-size:.88rem;min-height:2.35rem;padding:.48rem .7rem .4rem}
-.sps-panel .panel-storage-tabs a[aria-current=page]{background:#edf1f8;border-bottom-color:var(--brand)}
+.sps-panel .panel-context .panel-context-subtabs{margin:.45rem 0 0;gap:0 .3rem}
+.sps-panel .panel-context-subtabs a{font-size:.88rem;min-height:2.35rem;padding:.48rem .7rem .4rem}
+.sps-panel .panel-context-subtabs a[aria-current=page]{background:#edf1f8;border-bottom-color:var(--brand)}
 .sps-panel .storage-file-select{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.6rem;margin:0 0 1rem}
 .sps-panel .storage-file-select label{display:grid;gap:.3rem;max-width:100%}

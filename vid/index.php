@@ -13,13 +13,19 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php if (!is_writable(sps_data_root().'/config/config.dat') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
-<?php foreach (['Материалы','Каналы и сервисы','Устройство сайта'] as $group): ?>
-<section><h2><?=sps_panel_h($group)?></h2><ul class="panel-list">
-<?php foreach (Module::registry() as $id=>$definition): if ($definition['group']!==$group || !Module::isAdminPage($id)) continue; ?>
-<li><a href="module.php?module=<?=rawurlencode($id)?>"><?=sps_panel_h($definition['title'])?></a></li>
-<?php endforeach;?></ul></section><?php endforeach;?>
-</div>
-
-</div>
+<section><h2>Публикации</h2><ul class="panel-list">
+<?php foreach (['news-digest','jobs','scientific','events'] as $id): if (!Module::isAdminPage($id)) continue; ?>
+<li><a href="<?=sps_panel_h(sps_admin_module_url($id))?>"><?=sps_panel_h(Module::registry()[$id]['title'])?></a></li>
+<?php endforeach;?></ul></section>
+<section><h2>Работа с сайтом</h2><ul class="panel-list">
+<li><a href="module.php?module=documents">Материалы сайта</a></li>
+<li><a href="module.php?module=contact-inbox">Обращения</a></li>
+<li><a href="module.php?module=publication">Выбор материалов для витрины</a></li>
+</ul></section>
+<section><h2>Обслуживание</h2><ul class="panel-list">
+<li><a href="modules.php">Состояние модулей</a></li>
+<li><a href="setting.php?act=storage">Хранилище</a></li>
+</ul></section>
+</div></div>
 <?php foreach (System::listModules() as $id) if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');
 require DR.'/templates/admin/end.php';

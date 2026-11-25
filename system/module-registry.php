@@ -15,10 +15,10 @@ $registry=[
     'experts'=>$cards('Специалисты',['integration_page'],['settings'],['addsettings']),
     'advantages'=>$cards('Компетенции',[]),
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
-    'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
-    'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
-    'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
-    'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
+    'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','requisites'],'writes'=>['index','addcfg','save_requisites']],
+    'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['showcase']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
@@ -30,6 +30,40 @@ $registry=[
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[]],
 ];
 
+// Administrative ownership is independent of the module's physical directory.
+$workspaces=[
+    'newstape'=>['publications','news','Новости'],
+    'news-digest'=>['publications','news','Подбор новостей'],
+    'jobs'=>['publications','jobs','Наши работы'],
+    'scientific'=>['publications','scientific','Научная деятельность'],
+    'events'=>['publications','events','Анонсы'],
+    'publication'=>['publications','showcase','Витрина'],
+    'telegram'=>['publications','channels','Telegram'],
+    'max'=>['publications','channels','MAX'],
+    'documents'=>['materials','documents','Документы'],
+    'experts'=>['materials','experts','Специалисты'],
+    'advantages'=>['materials','advantages','Компетенции'],
+    'gratitude'=>['materials','gratitude','Отзывы'],
+    'snippets'=>['materials','snippets','Текстовые фрагменты'],
+    'contact-inbox'=>['contacts','inbox','Обращения'],
+];
+foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
+$technical=[
+    'newstape'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
+    'jobs'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
+    'scientific'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
+    'events'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
+    'experts'=>['settings'=>'Настройки'],
+    'gratitude'=>['cfg'=>'Настройки'],
+    'news-digest'=>['cfg'=>'Темы и источники'],
+    'contact-inbox'=>['cfg'=>'Каналы доставки'],
+    'telegram'=>['cfg'=>'Подключение канала'],
+    'max'=>['cfg'=>'Подключение канала'],
+    'mod.sitemap'=>['index'=>'Состояние','cfg'=>'Настройки'],
+    'sps-expert'=>['index'=>'Общие настройки','dop'=>'Дополнительные'],
+    'indexnow'=>['index'=>'Управление'],
+];
+foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['file_manager']['http']=['index.php'=>['admin','GET','POST'],'upload.php'=>['admin','POST']];
 $registry['newstape']['http']=['search.php'=>['admin','GET'],'upload-media.php'=>['admin','POST']];

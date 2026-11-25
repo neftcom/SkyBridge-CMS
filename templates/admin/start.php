@@ -80,14 +80,14 @@ function urlRusLat(str) {
 <?php
 if ($status==='admin') echo $ADMIN_HEAD_HTML;
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=5">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=6">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {
     if ($activ!=='index' && http_response_code()<400) http_response_code(403);
     sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
-$panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null);
+$panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
 ?>
 <a class="skip-nav" href="#main">К содержимому</a>
 <header class="panel-top">

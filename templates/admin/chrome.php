@@ -1,10 +1,13 @@
 <?php
 if (!defined('DR')) {http_response_code(404);exit;}
+require_once DR.'/system/admin-navigation.php';
 function sps_panel_h($value) {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function sps_panel_links() {
     return [
         'index'=>['Обзор','index.php','home'],
-        'newstape'=>['Новости','module.php?module=newstape','pages'],
+        'publications'=>['Публикации','module.php?module=newstape','public'],
+        'materials'=>['Материалы сайта','module.php?module=documents','pages'],
+        'contacts'=>['Обращения','module.php?module=contact-inbox','users'],
         'pages'=>['Страницы','pages.php','pages'],
         'files'=>['Файлы','files.php','files'],
         'bloks'=>['Меню сайта','bloks.php','bloks'],
@@ -12,9 +15,9 @@ function sps_panel_links() {
         'setting'=>['Настройки','setting.php','setting'],
     ];
 }
-function sps_panel_active($page,$module,$kind) {
-    if ($page==='history') return $kind==='page'?'pages':($kind==='newstape'?'newstape':'modules');
-    if ($page==='module') return in_array($module,['newstape','news-digest'],true)?'newstape':'modules';
+function sps_panel_active($page,$module,$kind,$act='index') {
+    if ($page==='history') return $kind==='page'?'pages':sps_admin_module_area($kind,'editor');
+    if ($page==='module') return sps_admin_module_area($module,$act);
     return ['editor'=>'pages','notifications'=>'index'][$page] ?? $page;
 }
 // Storage is a subsection of Settings. Legacy routes retain their meaning.
@@ -67,30 +70,16 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         $title='Панель управления';
         $tabs=['index'=>['Обзор','index.php'],'notifications'=>['Журнал событий','notifications.php']];
         $active=$page==='notifications'?'notifications':'index';
+    } elseif ($page==='modules') {
+        $id=$act==='info' && is_string($_GET['module'] ?? null)?$_GET['module']:null;
+        return sps_admin_module_tabs($id,'index',$id!==null);
     } elseif ($page==='module' || ($page==='history' && is_string($kind) && $kind!=='page')) {
         if ($page==='history') {$module=$kind;$act='editor';}
         if (!is_string($module) || !isset(Module::registry()[$module])) return [];
-        $original=$module;
-        $module=$module==='news-digest'?'newstape':$module;
-        $definition=Module::registry()[$module];
-        $views=$definition['views'] ?? [];
-        $title=$definition['title'];
-        if ($module==='sps-expert') {
-            $tabs=['index'=>['Общие настройки',$moduleUrl($module)],'dop'=>['Дополнительные',$moduleUrl($module,'dop')]];
-            $active=in_array($act,['dop','adddop'],true)?'dop':'index';
-        } else {
-            $tabs['index']=[in_array('add_block',$views,true)||$module==='snippets'?'Список':'Обзор',$moduleUrl($module)];
-            if (in_array('add_block',$views,true)) $tabs['add_block']=['Добавить',$moduleUrl($module,'add_block')];
-            elseif (in_array('add',$views,true)) $tabs['add']=['Добавить',$moduleUrl($module,'add')];
-            if ($module==='newstape' && Module::isAdminPage('news-digest')) $tabs['digest']=['Подбор и согласование',$moduleUrl('news-digest')];
-            foreach (['cfg'=>'Настройки','settings'=>'Настройки','info'=>'RSS и JSON','sorting'=>'Порядок ссылок'] as $view=>$label)
-                if (in_array($view,$views,true)) $tabs[$view]=[$label,$moduleUrl($module,$view)];
-            $active=$original==='news-digest'?'digest':match($act) {'addblock'=>'add_block','add2'=>'add','addcfg'=>'cfg','addsettings'=>'settings','addsorting'=>'sorting',default=>$act};
-        }
-        if (count($tabs)<2) return [];
+        return sps_admin_workspace_context($module,$act);
     }
     if (!$tabs) return [];
-    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive];
+    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Вкладки хранилища'];
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
@@ -100,7 +89,7 @@ function sps_panel_context_html(array $context): string {
         $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
     $html.='</nav>';
     if (!empty($context['subtabs'])) {
-        $html.='<nav class="panel-subtabs panel-storage-tabs" aria-label="Вкладки хранилища">';
+        $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.sps_panel_h($context['subLabel'] ?? 'Действия рабочего раздела').'">';
         foreach ($context['subtabs'] as $id=>[$label,$url])
             $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['subactive']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
         $html.='</nav>';

@@ -2,6 +2,8 @@
 require '../system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
 $MODULE=$_GET['module'] ?? $_POST['module'] ?? null;
+require_once DR.'/system/admin-navigation.php';
+if ($_SERVER['REQUEST_METHOD']==='POST') $act=sps_admin_legacy_module_action($MODULE,$act,$_POST);
 $permission=Module::adminRequest($MODULE,$act,$_SERVER['REQUEST_METHOD']);
 if ($permission!==200) {http_response_code($permission);exit('Раздел или действие недоступны.');}
 if ($_SERVER['REQUEST_METHOD']==='POST') sps_admin_post();
