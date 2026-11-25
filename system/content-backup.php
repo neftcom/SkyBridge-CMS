@@ -1,10 +1,20 @@
 <?php
 require_once __DIR__.'/private-storage.php';
+require_once __DIR__.'/backup-validation.php';
 
-function sps_backup_lock($exclusive) {
-    $file=fopen(DR.'/data/temp/content-backup.lock','c');
-    if (!$file || !flock($file,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+function sps_backup_regular_lock(string $path,bool $exclusive) {
+    if (is_link($path) || realpath(dirname($path))!==dirname($path) || (file_exists($path) && !is_file($path)))
+        throw new RuntimeException('Недопустимый файл блокировки.');
+    $file=@fopen($path,'c');
+    if (!$file) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+    $stat=fstat($file);
+    if (!$stat || ($stat['mode']&0170000)!==0100000 || !flock($file,$exclusive?LOCK_EX:LOCK_SH)) {
+        fclose($file);throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+    }
     return $file;
+}
+function sps_backup_lock($exclusive) {
+    return sps_backup_regular_lock(sps_data_path('temp/content-backup.lock'),(bool)$exclusive);
 }
 function sps_backup_folders() {
     $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
@@ -13,10 +23,13 @@ function sps_backup_folders() {
     return $folders;
 }
 function sps_backup_walk($relative) {
-    $abs=DR.'/'.$relative;
-    if (is_link($abs)) throw new RuntimeException('В каталоге материалов обнаружена символическая ссылка.');
+    if (!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
+    $abs=sps_data_path(substr($relative,5));
     if (is_file($abs)) {yield $relative;return;}
-    if (!is_dir($abs)) return;
+    if (!is_dir($abs)) {
+        if (file_exists($abs)) throw new RuntimeException('Недопустимый объект в каталоге материалов.');
+        return;
+    }
     yield $relative.'/';
     foreach (new FilesystemIterator($abs,FilesystemIterator::SKIP_DOTS) as $entry) {
         $name=$entry->getFilename();
@@ -28,62 +41,89 @@ function sps_backup_files() {
     foreach (sps_backup_folders() as $folder) yield from sps_backup_walk($folder);
 }
 function sps_backup_day($day) {
-    if (!is_string($day) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)) throw new RuntimeException('Выберите дату копии.');
+    if (!is_string($day) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$day,$m)
+        || !checkdate((int)$m[2],(int)$m[3],(int)$m[1])) throw new RuntimeException('Выберите дату копии.');
     return $day;
 }
 function sps_backup_list($dir) {
     $dates=[];
-    foreach (glob($dir.'/????-??-??.zip') ?: [] as $path) $dates[]=basename($path,'.zip');
+    foreach (glob($dir.'/????-??-??.zip') ?: [] as $path) {
+        if (is_link($path) || !is_file($path)) continue;
+        try {$dates[]=sps_backup_day(basename($path,'.zip'));}
+        catch (RuntimeException $error) {continue;}
+    }
     rsort($dates,SORT_STRING);return $dates;
 }
 function sps_backup_remove_tree($dir) {
-    if (!is_dir($dir)) return;
+    if (!is_dir($dir) || is_link($dir)) return;
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($it as $f) {if ($f->isDir() && !$f->isLink()) rmdir($f->getPathname());else unlink($f->getPathname());}
     rmdir($dir);
 }
-// Restore only into a newly created private staging directory. Every member is checked against the manifest.
+// Restore only into a newly created private staging directory. Validate the
+// full directory, member types, lengths and free space before writing anything.
 function sps_backup_unpack($archive,$dest) {
     if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
-    if (!mkdir($dest,0700)) throw new RuntimeException('Каталог проверки уже существует или недоступен.');
-    $zip=new ZipArchive();$opened=false;
+    if (!is_string($archive) || is_link($archive) || !is_file($archive))
+        throw new RuntimeException('Архив недоступен.');
+    if (!is_string($dest) || realpath(dirname($dest))!==dirname($dest) || file_exists($dest) || is_link($dest))
+        throw new RuntimeException('Выберите новый каталог проверки.');
+    $zip=new ZipArchive();$opened=false;$created=false;
     try {
         if ($zip->open($archive,ZipArchive::RDONLY)!==true) throw new RuntimeException('Не удалось открыть копию.');
         $opened=true;
-        $manifest=json_decode((string)$zip->getFromName('manifest.json'),true,512,JSON_THROW_ON_ERROR);
-        if (($manifest['version'] ?? null)!==1 || !is_array($manifest['files'] ?? null) || !$manifest['files']
-            || $zip->numFiles!==count($manifest['files'])+1) throw new RuntimeException('Состав копии не совпадает с описью.');
-        $roots=sps_backup_folders();
-        // Version 1 archives from earlier installations remain restorable into staging.
-        $roots=array_merge($roots,['files','data/bloks','data/storage/article-history','data/storage/module-settings','data/storage/site-files']);
+        $info=$zip->statName('manifest.json');
+        if (!$info || $info['size']>8*1024*1024 || $zip->numFiles>200000)
+            throw new RuntimeException('Недоступна опись копии или превышен размер описи.');
+        $raw=$zip->getFromName('manifest.json',8*1024*1024);
+        if (!is_string($raw)) throw new RuntimeException('Не удалось прочитать опись.');
+        $manifest=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($manifest)) throw new RuntimeException('Повреждена опись копии.');
+        $roots=array_merge(sps_backup_folders(),['files','data/bloks','data/storage/article-history','data/storage/module-settings','data/storage/site-files']);
         foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets'] as $id) $roots[]='data/storage/module.'.$id;
+        $entries=[];
+        for ($i=0;$i<$zip->numFiles;$i++) {
+            $entry=$zip->statIndex($i);
+            if (!$entry || !$zip->getExternalAttributesIndex($i,$opsys,$attrs))
+                throw new RuntimeException('Не удалось проверить тип элемента архива.');
+            $mode=$opsys===3?(($attrs>>16)&0170000):0;
+            $entry['special']=!in_array($mode,[0,str_ends_with($entry['name'],'/')?0040000:0100000],true);
+            $entry['encrypted']=($entry['encryption_method'] ?? 0)!==0;
+            $entries[]=$entry;
+        }
+        $space=disk_free_space(dirname($dest));
+        if ($space===false) throw new RuntimeException('Не удалось определить свободное место.');
+        $plan=sps_backup_preflight($manifest,$entries,$roots,(int)min($space,PHP_INT_MAX));
+        if (!mkdir($dest,0700)) throw new RuntimeException('Не удалось создать каталог проверки.');
+        $created=true;
         foreach ($manifest['files'] as $name=>$digest) {
-            if (!is_string($name)) throw new RuntimeException('Недопустимое имя в копии.');
-            $path=rtrim($name,'/');
-            if (str_contains($path,'\\') || preg_match('~(^|/)(?:\.|$)|//|[\x00-\x1f:]~',$path)
-                || !array_filter($roots,static fn($r)=>$r===$path || str_starts_with($path,$r.'/'))
-                || $zip->locateName($name)===false) throw new RuntimeException('Недопустимый путь в копии.');
-            $target=$dest.'/'.$path;
-            $isDir=str_ends_with($name,'/');$parent=$isDir?$target:dirname($target);
+            $target=$dest.'/'.rtrim($name,'/');$isDir=str_ends_with($name,'/');
+            $parent=$isDir?$target:dirname($target);
             if (!is_dir($parent) && !mkdir($parent,0700,true)) throw new RuntimeException('Не удалось создать каталог восстановления.');
-            if ($isDir) {if ($digest!==null) throw new RuntimeException('Повреждена опись каталога.');continue;}
-            $in=$zip->getStream($name);$out=fopen($target,'xb');
-            if (!$in || !$out) throw new RuntimeException('Не удалось восстановить файл.');
-            try {if (stream_copy_to_stream($in,$out)===false) throw new RuntimeException('Ошибка распаковки.');}
-            finally {fclose($in);fclose($out);}
-            if (!is_string($digest) || !hash_equals($digest,(string)hash_file('sha256',$target))) throw new RuntimeException('Файл не прошел проверку SHA-256.');
+            if ($isDir) continue;
+            $in=$zip->getStream($name);
+            if (!$in) throw new RuntimeException('Не удалось прочитать файл архива.');
+            try {
+                $out=fopen($target,'xb');
+                if (!$out) throw new RuntimeException('Не удалось восстановить файл.');
+                try {sps_backup_copy_checked($in,$out,$plan['members'][$name],$digest);}
+                finally {fclose($out);}
+            } finally {fclose($in);}
         }
         return $manifest;
-    } catch (Throwable $e) {sps_backup_remove_tree($dest);throw $e;}
-    finally {if ($opened) $zip->close();}
+    } catch (Throwable $e) {
+        if ($created) sps_backup_remove_tree($dest);
+        throw $e;
+    } finally {if ($opened) $zip->close();}
 }
 function sps_backup_create($force=false) {
     $dir=sps_private_area('backups');$day=date('Y-m-d');$final=$dir.'/'.$day.'.zip';
+    if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
     if (!$force && is_file($final)) return $day;
-    $mutex=fopen($dir.'/backup.lock','c');
-    if (!$mutex || !flock($mutex,LOCK_EX)) throw new RuntimeException('Копирование временно недоступно.');
+    $mutex=sps_backup_regular_lock($dir.'/backup.lock',true);
     $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$stage=sps_private_mkdir(sps_data_path('temp/restore')).'/.check-'.bin2hex(random_bytes(12));
     try {
+        if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
         if (!$force && is_file($final)) return $day;
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
         $gate=sps_backup_lock(true);$zip=new ZipArchive();

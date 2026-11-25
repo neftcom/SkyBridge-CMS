@@ -52,6 +52,7 @@ for p in (root/'tests').glob('*.py'):
     compile(p.read_text(encoding='utf-8'), str(p), 'exec')
 print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=True)
 run([sys.executable,'tests/release-package.py'])
+run([php,'tests/backup-validation.php'])
 run([php,'tests/media-access.php'])
 run([php,'tests/media-usage-trash.php'])
 run([php,'tests/image-variants.php'])
