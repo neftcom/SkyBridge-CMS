@@ -233,6 +233,8 @@ def test(site, port, password):
                 changed=original.replace(prefix,prefix+b'Revision test ',1)
             metadata.write_bytes(changed)
             assert req(url,{**fields,'publication_revision':token.group(1)})[0]==409,kind
+            context=json.dumps(dict(kind=kind,mode='edit',id=identifier.group(1),base=token.group(1)))
+            assert req(preview_url,dict(csrf=csrf,action='preview-record',context=context,data='{}',selected='0'))[0]==409,kind
             assert metadata.read_bytes()==changed,kind
         finally:
             metadata.write_bytes(original)
