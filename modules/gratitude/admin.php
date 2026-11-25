@@ -16,9 +16,6 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 
 require_once DR.'/modules/sps-expert/sections.php';
 if($act=='index'){
-    $picks=sps_site_picks();$reviewIds=array_keys(sps_site_rows('gratitude'));
-    $featured=(string)($picks['gratitude'] ?? '');
-    if ($featured==='' || !in_array($featured,array_map('strval',$reviewIds),true)) $featured=(string)end($reviewIds);
 
  
 	echo'
@@ -27,7 +24,7 @@ if($act=='index'){
 	
 	<table class="tables">
     <tr>
-    <td class="tables_head">Список отзывов · <a href="module.php?module=publication">Выбор для главной</a></td>
+    <td class="tables_head">Список отзывов</td>
     <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
@@ -42,7 +39,7 @@ if($act=='index'){
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
-    <td>'.$cfg_file[1].' '.($featured===$cfg_file[0]?' · На главной':'').'</td>
+    <td>'.sps_panel_h(sps_text($cfg_file[1])).'</td>
 	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
@@ -207,15 +204,7 @@ echo'
 	
     <table class="tblform">
 	<tr>
-    <td>Название раздела:</td>
-    <td><input type="text" name="name_section" value="'.$name_section.'"></td>
-    </tr>
-    <tr>
-    <td>Количество превью:</td>
-    <td><input type="text" name="amt_reviews" value="'.$amt_reviews.'" size="50" style="width:45px;"></td>
-    </tr>
-	<tr>
-    <td>Включить вывод раздела:</td>
+    <td>Показывать случайный отзыв на главной:</td>
     <td class="middle"><input type="checkbox" value="x" name="show_section"'.$check.'></td>
     </tr>
     <tr>
@@ -230,8 +219,10 @@ echo'
 
 if($act=='addcfg'){
 
-    $name_section = htmlspecialchars(specfilter($_POST['name_section']));
-	$amt_reviews = htmlspecialchars(specfilter($_POST['amt_reviews']));
+    // Retain old values for compatibility; the retired controls are no longer editable.
+    $settings=sps_module_settings('gratitude');
+    $name_section=$settings['name_section'];
+    $amt_reviews=$settings['amt_reviews'];
 	$show_section = isset($_POST['show_section']) && $_POST['show_section'] == 'x'?'1':'0';
 	
 try {sps_module_settings_save($MODULE,compact('name_section','amt_reviews','show_section'));}

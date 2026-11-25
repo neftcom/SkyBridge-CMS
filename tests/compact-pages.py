@@ -74,8 +74,16 @@ def workflows(site, port, password):
 
     home,home_html,_ = request('/')
     assert 'sps-home-reviews' in home_html and 'sps-review-scan' in home_html
-    assert '/files/gratitude/gratitude_004.pdf' in home.links
-    assert '/files/gratitude/gratitude_004.png' in home_html
+    review_paths={f'/files/gratitude/gratitude_{i:03d}.pdf' for i in range(1,5)}
+    def home_review():
+        page,html,_=request('/')
+        choices=set(page.links)&review_paths
+        assert len(choices)==1 and html.count('<article class="sps-review">')==1
+        choice=next(iter(choices))
+        assert choice[:-4]+'.png' in html
+        return choice
+    assert len(set(home.links)&review_paths)==1
+    home_review()
     assert 'href="/publications"' in home_html and '>Публикации</a>' in home_html
     for dest in ('company','laboratory','expertise','publications','documents','contacts'):
         assert '/'+dest in home.links
@@ -400,18 +408,19 @@ def workflows(site, port, password):
     show='/vid/module.php?module=publication'
     info=request(show)[0].inputs
     jobs=(site/'data/modules/jobs/list.dat').read_text().splitlines()[0].split('^')[0]
-    reviews=(site/'data/modules/gratitude/list.dat').read_text().splitlines()[0].split('^')
-    picks=dict(act='showcase',jobs=jobs,scientific='',gratitude=reviews[0],inn='9729305247',kpp='',ogrn='1217700072402',
+    picks=dict(act='showcase',jobs=jobs,scientific='',inn='9729305247',kpp='',ogrn='1217700072402',
                csrf=info['csrf'],revision=info['revision'])
     request(show,picks,303)
     request(show,picks,409)
     assert '/jobs?id-jobs='+jobs in request('/publications?tab=jobs')[0].links
-    assert reviews[3] in request('/')[0].links
+    home_review()
+    assert 'gratitude' not in json.loads((site/'data/modules/sps-expert/showcase.dat').read_text())
     assert '/news?id-news=' in request('/publications')[1]
     inbox='/vid/module.php?module=contact-inbox&act=requisites'
     form=request(inbox)[0].inputs
     request(inbox,dict(csrf=form['csrf'],revision=form['revision'],requisites='1',inn='9729305247',kpp='123456789',ogrn='1217700072402'))
-    assert '123456789' in request('/contacts')[1] and reviews[3] in request('/')[0].links
+    assert '123456789' in request('/contacts')[1]
+    home_review()
 
     experts='/vid/module.php?module=experts'
     people=site/'data/modules/experts'

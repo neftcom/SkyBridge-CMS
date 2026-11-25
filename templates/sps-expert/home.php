@@ -24,6 +24,9 @@ $advantages=file(sps_data_root().'/modules/advantages/list.dat',FILE_IGNORE_NEW_
 // These six service anchors belong to the original competencies, independently of their display order.
 $serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
 $reviewCard=sps_site_reviews(true);
+// Revalidate a rotating homepage rather than serving a stale card.
+if ($reviewCard!=='' && ($status ?? '')!=='admin' && !isset($_COOKIE['sps_admin']) && !isset($_COOKIE['sps_user']))
+    header('Cache-Control: no-cache');
 $companyVisible=sps_site_page_public('company');
 $reviewLink=sps_site_page_public('reviews')?sps_site_page_path('reviews'):'';
 ob_start();

@@ -3,6 +3,7 @@ require_once __DIR__.'/page-tabs.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__).'/jobs/topics.php';
+require_once dirname(__DIR__).'/gratitude/review-selection.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_site_rows($module) {
@@ -45,10 +46,12 @@ function sps_site_write_picks($values,$revision=null) {
                     throw new RuntimeException('Проверьте реквизиты организации.');
                 $state[$key]=$value;continue;
             }
-            if (!in_array($key,['jobs','scientific','gratitude'],true) || !is_string($value)
+            if (!in_array($key,['jobs','scientific'],true) || !is_string($value)
                 || ($value!=='' && !isset(sps_site_rows($key)[$value]))) throw new RuntimeException('Материал больше недоступен.');
             $state[$key]=$value;
         }
+        // The old review pin is obsolete; retain other showcase and contact values.
+        unset($state['gratitude']);
         sps_storage_atomic($dir.'/showcase.dat',json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     } finally {fclose($lock);}
 }
@@ -107,14 +110,12 @@ function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
 function sps_site_reviews($featured=false) {
     $rows=sps_site_rows('gratitude');
     if (!$rows || ($featured && sps_module_settings('gratitude')['show_section']!=='1')) return '';
-    if ($featured) {
-        $id=sps_site_picks()['gratitude'] ?? '';
-        $rows=[($rows[$id] ?? end($rows))];
-    }
+    $cards=sps_review_cards($rows,'sps_site_file_url','sps_text');
+    if ($featured) $cards=sps_review_home_card($cards);
     $html='';
-    foreach ($rows as $row) {
-        $url=sps_site_file_url($row[3] ?? '');$image=sps_site_file_url($row[2] ?? '');
-        $name=sps_site_h(sps_text($row[1]));
+    foreach ($cards as $card) {
+        $url=$card['document'];$image=$card['image'];
+        $name=sps_site_h($card['name']);
         $scan=$image?'<img src="'.sps_site_h($image).'" alt="" loading="lazy" decoding="async">':'';
         if ($scan!=='' && $url!=='') $scan='<a class="sps-review-scan" aria-label="Открыть письмо — '.$name.'" href="'.sps_site_h($url).'">'.$scan.'</a>';
         $html.='<article class="sps-review">'.$scan
