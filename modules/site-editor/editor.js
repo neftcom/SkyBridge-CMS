@@ -400,6 +400,7 @@
       if (!frame.hidden) { changed = false; frame.hidden = true; toggle(); }
     });
     source.form?.addEventListener('submit', sync);
+    source.form?.addEventListener('sps-preview-sync', sync);
     // Keep embedded templates in source mode. Ordinary editorial text opens for typing.
     if (!/<(?:script|style|html)\b|<\?/i.test(source.value)) toggle();
   }

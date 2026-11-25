@@ -130,6 +130,7 @@ def test(site, port, password):
     assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
     assert req('/vid/modules.php')[0] == 403
     assert req('/modules/site-editor/draft.php',{'action':'read'})[0] == 403
+    assert req('/modules/site-editor/format.php',{'action':'preview-record'})[0] == 403
     assert req('/modules/newstape/search.php')[0] == 403
     status, headers, body = req('/modules/sps-expert.contacts/send.php')
     assert (status, headers.get('Allow'), json.loads(body)) == (405, 'POST', {'ok':'M'})
@@ -159,6 +160,28 @@ def test(site, port, password):
     assert (site/'data/modules/jobs/list.dat').read_bytes()==before
     assert req(draft_url,{**base,'action':'discard','revision':token})[0]==200
     assert json.loads(req(draft_url,{**base,'action':'read'})[2])['draft'] is None
+    preview_url='/modules/site-editor/format.php'
+    preview=dict(csrf=csrf,action='preview-record',context=ctx,selected='0',
+                 data=json.dumps({'name_jobs':['Preview only'],'content':['<p>Unsaved body</p>']}))
+    assert req(preview_url,{**preview,'csrf':''})[0]==403
+    status,_,body=req(preview_url,preview)
+    assert status==200,(status,body)
+    model=json.loads(body)
+    assert model['title']=='Preview only' and model['html']=='<p>Unsaved body</p>'
+    assert (site/'data/modules/jobs/list.dat').read_bytes()==before
+    assert json.loads(req(draft_url,{**base,'action':'read'})[2])['draft'] is None
+    assert req(preview_url,{**preview,'data':json.dumps({'content':['<script>alert(1)</script>']})})[0]==422
+    assert req(preview_url,{**preview,'selected':'1'})[0]==422
+    page_context=json.dumps(dict(kind='page',mode='new',id='',base=''))
+    page_data={'new_cfg_name':['Preview tabs'],'new_cfg_id_page':['preview-only'],'page_view':['tabs'],'editor':[''],
+               'tab_title[]':['First','Second'],'tab_id[]':['first','second'],
+               'tab_html[]':['<p>First content</p>','<p>Second content</p>'],
+               'tab_blocks[]':['[]','[]'],'tab_appearance[]':['standard','standard'],'tab_uid[]':['','']}
+    status,_,body=req(preview_url,{**preview,'context':page_context,'data':json.dumps(page_data),'selected':'1'})
+    assert status==200,(status,body)
+    model=json.loads(body)
+    assert model['tabs']==['First','Second'] and model['selected']==1 and 'Second content' in model['html'] and 'First content' not in model['html']
+    assert not (site/'data/pages/page_preview-only.dat').exists()
     assert 'license.php' not in dashboard.links and '/vid/license.php' not in dashboard.links
     assert req('/vid/license.php')[0] == 404
     registry = json.loads(subprocess.check_output([PHP, '-r', 'echo json_encode(require $argv[1]);',

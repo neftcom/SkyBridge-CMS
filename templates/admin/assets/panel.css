@@ -92,3 +92,5 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 [data-cover-preview]{display:block;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
 
 .sps-editor-drafts{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:0 0 .8rem;padding:.55rem;border:1px solid #a6b2bc;border-radius:.25rem}.sps-editor-drafts [role=status]{flex:1 1 15rem}.sps-editor-drafts [hidden]{display:none!important}
+
+.sps-record-preview{box-sizing:border-box;width:min(1180px,96vw);max-height:92vh;overflow:auto;padding:1rem;border:1px solid #a6b2bc;border-radius:.35rem}.sps-record-preview h2{margin:0 0 .65rem}.sps-preview-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.sps-preview-controls select[hidden]{display:none}.sps-preview-stage{max-width:100%;overflow:auto;background:#edf1f4;padding:.5rem}.sps-preview-frame{display:block;box-sizing:border-box;width:100%;max-width:100%;height:62vh;min-height:220px;margin:auto;background:white;border:1px solid #a6b2bc}.sps-record-preview [role=status]{margin:.5rem 0;overflow-wrap:anywhere}

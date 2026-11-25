@@ -41,6 +41,14 @@
     button('Скачать текущие правки',()=>exportDraft({context,data:capture()}));
     const retry=button('Повторить',load);
     const manual=button('Сохранить черновик',()=>persist(true));
+    const preview=button('Предпросмотр',async()=>{
+      if(submitting||form.hasAttribute('data-uploading')){render('Дождитесь завершения загрузки.');return;}
+      try {
+        form.dispatchEvent(new Event('sps-preview-sync'));
+        const snapshot=capture(), client=await import('/modules/site-editor/preview-dialog.js');
+        client.openRecordPreview({context,data:snapshot,csrf:get('csrf'),trigger:preview});
+      }catch(error){render(error.message||'Предпросмотр недоступен.');}
+    });
     const token=create('input');token.type='hidden';token.name='draft_revision';form.append(token);form.prepend(bar);
     let revision='',pending=null,ready=false,busy=false,blocked=false,submitting=false;
     let persisted=fingerprint(),lastObserved=persisted,changedAt=Date.now();
