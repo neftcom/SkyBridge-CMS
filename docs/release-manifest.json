@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "4424ef78e0aee546fbb0085950bc99e16e2edf90",
+  "base_code_commit": "d803828079ba46c6b4c37629aa0d5e75334e308d",
   "files": [
     {
       "path": ".gitignore",
@@ -11,8 +11,8 @@
     },
     {
       "path": ".htaccess",
-      "bytes": 3247,
-      "git_blob_sha1": "8fa147abf57dfdc8c2da651537f83ff33fb5cfba"
+      "bytes": 3417,
+      "git_blob_sha1": "83138d8fd219f710201bd1140c13e2228b556304"
     },
     {
       "path": "data/.htaccess",
@@ -1730,6 +1730,11 @@
       "git_blob_sha1": "fa3405e92d4a77db3266baa114fc98e90be8d01e"
     },
     {
+      "path": "docs/illustration-deployment.md",
+      "bytes": 1501,
+      "git_blob_sha1": "23b4f1209818a4b9689f3dc8b4809ebb6f945a58"
+    },
+    {
       "path": "docs/jobs-topics.md",
       "bytes": 5483,
       "git_blob_sha1": "a8897a66f13eae90dd65cf4d012a491c028879b4"
@@ -2416,8 +2421,8 @@
     },
     {
       "path": "modules/scientific/cover-types.php",
-      "bytes": 1589,
-      "git_blob_sha1": "2e567198a87cf097d915852a8442ca779f0aa8b7"
+      "bytes": 2721,
+      "git_blob_sha1": "131ff7f771b9cbd5d0ce6547c0e35f5d8ea2f39b"
     },
     {
       "path": "modules/scientific/default.jpg",
@@ -2631,8 +2636,8 @@
     },
     {
       "path": "modules/sps-expert/hero-images.php",
-      "bytes": 1664,
-      "git_blob_sha1": "4df5d0b9598d8cee35d9bd74329f507e009e7d84"
+      "bytes": 2377,
+      "git_blob_sha1": "4d2fc041bc1aaacdc83d67a70fedf61dd4cee851"
     },
     {
       "path": "modules/sps-expert/icon.png",
@@ -2666,8 +2671,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15541,
-      "git_blob_sha1": "05d2795ec0ed8ea90b5aaf2be979a0735d178466"
+      "bytes": 15620,
+      "git_blob_sha1": "6d7fd04188c67b49c760d4496d02b4a53b341311"
     },
     {
       "path": "modules/sps-expert/template.php",
@@ -2731,8 +2736,8 @@
     },
     {
       "path": "system/ai/illustrations.php",
-      "bytes": 2409,
-      "git_blob_sha1": "005c8747928a846da24c41e8b66112a7b6e2c9d3"
+      "bytes": 2625,
+      "git_blob_sha1": "4835e0566e9bdedf4971216b05ea337e4ae7d3fc"
     },
     {
       "path": "system/ai/prompts.php",
@@ -2741,8 +2746,8 @@
     },
     {
       "path": "system/ai/publication-illustrations.json",
-      "bytes": 24001,
-      "git_blob_sha1": "bc7b71d8862bf2afce460519ba42ea39898b1959"
+      "bytes": 29596,
+      "git_blob_sha1": "de9f0cdf70fe3b5628427ace774b5cc4fe688ede"
     },
     {
       "path": "system/backup-validation.php",
@@ -3571,8 +3576,8 @@
     },
     {
       "path": "templates/sps-expert/home.php",
-      "bytes": 5715,
-      "git_blob_sha1": "b8af418b8b7dd91c4317017cf15884470029d9bc"
+      "bytes": 5665,
+      "git_blob_sha1": "a4aebc93ad34c0e8037cd2844f23309e28ac477d"
     },
     {
       "path": "templates/sps-expert/legacy-contacts/main.js",
@@ -3696,8 +3701,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 41429,
-      "git_blob_sha1": "e28695852d6b30df6e3f08d0d17c6a2e0990c939"
+      "bytes": 41506,
+      "git_blob_sha1": "4c334e5b94d402a483c9e44156f07fdb459b0aa1"
     },
     {
       "path": "tests/competencies.php",
@@ -3776,8 +3781,8 @@
     },
     {
       "path": "tests/home-hero.php",
-      "bytes": 1175,
-      "git_blob_sha1": "a5e0827ee03649e5928b0177ca325804752ef654"
+      "bytes": 1450,
+      "git_blob_sha1": "0eb2d2565cbc05d683be226e131814731a02e895"
     },
     {
       "path": "tests/image-variants.php",
@@ -3886,8 +3891,8 @@
     },
     {
       "path": "tests/publication-illustrations.php",
-      "bytes": 2193,
-      "git_blob_sha1": "2864b65695f9b5ff496e556c1c52767aceb1b74c"
+      "bytes": 2278,
+      "git_blob_sha1": "a5fbc38ff815b342ea51eef3ac0be5534e8255e8"
     },
     {
       "path": "tests/publication-links.php",
@@ -3916,8 +3921,8 @@
     },
     {
       "path": "tests/scientific-covers.php",
-      "bytes": 2057,
-      "git_blob_sha1": "336f00740e79284c0b8db457d8c0be75ae21dd58"
+      "bytes": 2505,
+      "git_blob_sha1": "7f2848ea8bdff4d69735510da2eea0642beb2b82"
     },
     {
       "path": "tests/storage-migration.py",
