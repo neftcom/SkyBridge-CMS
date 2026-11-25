@@ -93,7 +93,7 @@ function sps_media_access(string $site,string $relative): array {
         };
         if ($visible) $public=true;else $hidden=true;
     }
-    foreach (['newstape'=>[3,5], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
+    foreach (['newstape'=>[3,5,6], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
         $visible=match($module) {
             'advantages'=>sps_media_page_public($site,'index'),
             'gratitude'=>sps_media_page_public($site,'index') || sps_media_page_public($site,'company'),

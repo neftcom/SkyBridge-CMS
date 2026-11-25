@@ -93,8 +93,9 @@ check(count(sps_backup_list($backupDir))===7,'seven daily archives');
 $restored=$priv.'/verified';$manifest=sps_backup_unpack($zip,$restored);
 foreach (sps_backup_files() as $name) if (!str_ends_with($name,'/'))
     check(hash_file('sha256',DR.'/'.$name)===hash_file('sha256',$restored.'/'.$name),'staged roundtrip '.$name);
-foreach (['data/config','data/modules/contact-inbox','data/modules/telegram','login'] as $excluded)
-    check(!file_exists($restored.'/'.$excluded),'excluded protected state');
+foreach (['data/config/config.dat','data/config/emails.dat','data/config/admin-factor.dat',
+    'data/modules/contact-inbox','data/modules/telegram','data/private','login'] as $excluded)
+    check(!file_exists($restored.'/'.$excluded),'excluded protected state: '.$excluded);
 $hash=hash_file('sha256',$zip);file_put_contents(DR.'/data/media/отчет.pdf','updated');
 check(sps_backup_create()===$day && hash_file('sha256',$zip)===$hash,'daily run is idempotent');
 sps_backup_create(true);

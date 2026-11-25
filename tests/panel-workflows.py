@@ -26,15 +26,17 @@ class Page(HTMLParser):
         self.csrf = ''
         self.forms = []
         self.links = []
+        self.in_panel_nav = False
         self.feed(body)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == 'nav' and a.get('aria-label') == 'Панель управления':
             self.nav += 1
+            self.in_panel_nav = True
         if tag == 'main' and a.get('id') == 'main':
             self.main += 1
-        if tag == 'a' and a.get('aria-current') == 'page':
+        if tag == 'a' and self.in_panel_nav and a.get('aria-current') == 'page':
             self.active += 1
         if tag == 'a' and a.get('href'):
             self.links.append(a['href'])
@@ -44,6 +46,10 @@ class Page(HTMLParser):
             self.csrf = a.get('value', '')
             if self.forms:
                 self.forms[-1][1].append(self.csrf)
+
+    def handle_endtag(self, tag):
+        if tag == 'nav':
+            self.in_panel_nav = False
 
 
 @contextmanager
