@@ -16,7 +16,7 @@ function sps_job_topic_valid($value): bool {
     return is_string($value) && isset(sps_job_topics()[$value]);
 }
 function sps_job_topic(array $row): string {
-    $saved=trim($row[9] ?? '');
+    $saved=is_string($row[9] ?? null)?trim($row[9]):'';
     if (sps_job_topic_valid($saved)) return $saved;
     // Legacy hosting data can be displayed without replacing its list.dat.
     // Specific objects take precedence over a general mention of a mine or plant.
@@ -37,7 +37,7 @@ function sps_job_topic_input($value,array $fallback=[]): string {
     return $value;
 }
 function sps_job_photo_blank($value): bool {
-    return trim((string)$value)==='' || trim((string)$value)==='/modules/jobs/default.jpg';
+    return is_string($value) && in_array(trim($value),['','/modules/jobs/default.jpg'],true);
 }
 function sps_job_picture(array $row): array {
     $raw=trim($row[3] ?? '');
@@ -79,14 +79,23 @@ function sps_job_editor_fields(array $row=[]): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $topics=sps_job_topics();$topic=sps_job_topic($row);$photo=trim($row[3] ?? '');
     $photo=sps_job_photo_blank($photo)?'':html_entity_decode($photo,ENT_QUOTES|ENT_HTML5,'UTF-8');
+    $picture=$topics[$topic]['image'];
+    $previewNote='Тематическая иллюстрация';
+    if ($photo!=='' && str_starts_with($photo,'/files/')) {
+        $picture='/vid/media-preview.php?path='.rawurlencode($photo);
+        $previewNote='Фотография объекта';
+    } elseif ($photo!=='' && filter_var($photo,FILTER_VALIDATE_URL) && in_array(parse_url($photo,PHP_URL_SCHEME),['https','http'],true)
+        && parse_url($photo,PHP_URL_USER)===null && parse_url($photo,PHP_URL_PASS)===null) {
+        $picture=$photo;$previewNote='Фотография объекта';
+    }
     $options='';
     foreach ($topics as $id=>$entry) $options.='<option value="'.$h($id).'" data-image="'.$h($entry['image']).'"'
         .($id===$topic?' selected':'').'>'.$h($entry['label']).'</option>';
     return '<tr><td>Тематика работы:</td><td><select name="job_topic" id="job-topic" required>'.$options.'</select></td></tr>'
         .'<tr><td>Фотография объекта:</td><td><input type="text" name="link_prev" id="inputimg" value="'.$h($photo).'" placeholder="Тематическая иллюстрация автоматически">'
         .'<button type="button" id="job-photo-pick">Выбрать файл</button> <button type="button" id="job-photo-default">Использовать иллюстрацию</button></td></tr>'
-        .'<tr><td>Предпросмотр:</td><td><img id="job-photo-preview" src="'.$h($topics[$topic]['image']).'" alt="" style="width:360px;max-width:100%;aspect-ratio:16/9;object-fit:contain">'
-        .'<p id="job-photo-note" role="status">Тематическая иллюстрация</p><script type="module" src="/modules/jobs/topics-form.js"></script></td></tr>';
+        .'<tr><td>Предпросмотр:</td><td><img id="job-photo-preview" src="'.$h($picture).'" alt="" style="width:360px;max-width:100%;aspect-ratio:16/9;object-fit:contain">'
+        .'<p id="job-photo-note" role="status">'.$h($previewNote).'</p><script type="module" src="/modules/jobs/topics-form.js"></script></td></tr>';
 }
 function sps_job_archive_url(string $base,string $topic='',int $number=1): string {
     $query=[];

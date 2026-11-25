@@ -29,9 +29,15 @@ if (topic && field && preview && note) {
     topic.addEventListener('change',update);
     field.addEventListener('input',update);
     document.getElementById('job-photo-default').addEventListener('click',()=>{field.value='';update();});
-    document.getElementById('job-photo-pick').addEventListener('click',async()=>{
-        const file=await pickFile('image');
-        if(file){field.value=file.path;update();}
+    const choose=document.getElementById('job-photo-pick');
+    choose.addEventListener('click',async()=>{
+        choose.disabled=true;
+        try {
+            const file=await pickFile('image');
+            if(file){field.value=file.path;update();}
+        } catch (_) {
+            note.textContent='Не удалось открыть выбор файла. Повторите попытку.';
+        } finally {choose.disabled=false;}
     });
     update();
 }

@@ -297,9 +297,37 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-job-summary{font-size:.96rem;line-height:1.42;overflow-wrap:anywhere}
 .sps-job-more{font-size:.9rem;color:var(--sps-navy);font-weight:600}
 .sps-story-job .sps-story-photo{width:min(42%,29rem)}
-.sps-story-job .sps-story-photo img{max-height:none;aspect-ratio:16/9;object-fit:cover}
+.sps-story-job .sps-story-photo img{max-height:none;object-fit:contain}
+.sps-story-job .sps-thematic-photo img{aspect-ratio:16/9;object-fit:cover}
 @media(max-width:600px){
     .sps-job-cards li>a.sps-job-card{grid-template-columns:minmax(0,1fr);gap:.5rem}
     .sps-job-thumb{max-width:24rem}
     .sps-story-job .sps-story-photo{float:none;width:100%;max-width:100%;margin:0 0 .9rem}
 }
+
+/* Final home-page composition: real review scan, matched competency cards and compact lower row. */
+.sps-home .sps-hero{margin:.5rem auto 0;width:calc(100% - 2rem);max-width:calc(var(--sps-width) + 4rem);border-radius:.5rem;overflow:hidden;background:#edf3f9}
+.sps-home .sps-hero-copy{padding-inline-start:clamp(1rem,3.5vw,3.2rem);background-image:linear-gradient(115deg,#e9f1fa66,#cddff188),linear-gradient(#18226309 1px,transparent 1px),linear-gradient(90deg,#18226309 1px,transparent 1px);background-size:auto,1.4rem 1.4rem,1.4rem 1.4rem}
+.sps-home .sps-button,.sps-home .sps-skills :is(a,.sps-skill-label),.sps-home-reviews .sps-review{border-radius:.38rem}
+.sps-review-scan{display:block;flex:none;line-height:0}
+.sps-review-copy{min-width:0;overflow-wrap:anywhere}
+.sps-home-reviews .sps-review{background:#fff}
+.sps-home-reviews .sps-review img{display:block;width:clamp(4.5rem,10vw,9.5rem);height:auto;max-width:none;max-height:11.5rem;object-fit:contain;box-shadow:0 2px 7px #17203626}
+.sps-home-reviews .sps-review h3{color:var(--sps-navy);font-size:clamp(1.05rem,1.6vw,1.45rem);line-height:1.25}
+.sps-home-more summary{box-sizing:border-box;width:100%;padding:.55rem .8rem;border:1px solid var(--sps-rule);border-radius:.38rem;font-weight:700}
+.sps-home-more summary:hover{background:var(--sps-paper)}
+.sps-job-cards li{border-bottom:1px solid var(--sps-rule)}
+.sps-job-thumb img{border-radius:.25rem}
+@media(min-width:68.01rem){
+    .sps-home .sps-hero{grid-template-columns:minmax(0,45fr) minmax(0,55fr)}
+    .sps-home .sps-hero picture{clip-path:polygon(7% 0,100% 0,100% 100%,0 100%)}
+    .sps-home .sps-hero-copy{padding-inline-end:1rem}
+    .sps-home-panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .sps-home-panels>section{display:flex;flex-direction:column;min-width:0}
+    .sps-home-panels .sps-skills,.sps-home-reviews .sps-review{flex:1}
+}
+@media(max-width:68rem){
+    .sps-home-reviews .sps-review img{width:3.6rem;max-height:4.6rem}
+    .sps-home .sps-hero{width:100%;margin:0;border-radius:0}
+}
+@media print{.sps-story-photo{max-width:45%}.sps-job-filters{display:none}}

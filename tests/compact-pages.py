@@ -72,7 +72,10 @@ def workflows(site, port, password):
         finally:
             conn.close()
 
-    home,_,_ = request('/')
+    home,home_html,_ = request('/')
+    assert 'sps-home-reviews' in home_html and 'sps-review-scan' in home_html
+    assert '/files/gratitude/gratitude_004.pdf' in home.links
+    assert '/files/gratitude/gratitude_004.png' in home_html
     for dest in ('company','laboratory','expertise','publications','documents','contacts'):
         assert '/'+dest in home.links
     for section, tabs in {
@@ -109,6 +112,8 @@ def workflows(site, port, password):
     _,job_story,_=request('/jobs?id-jobs=1709837078')
     assert '/images/jobs/tailings.webp' in job_story and 'Тематическая иллюстрация' in job_story
     assert '/modules/jobs/default.jpg' not in job_story
+    assert 'sps-thematic-photo' in job_story
+    assert '/modules/jobs/default.jpg' not in (site/'data/modules/jobs/list.dat').read_text()
     _,shaft_story,_=request('/jobs?id-jobs=1708747282')
     assert '/images/jobs/shafts.webp' in shaft_story and 'Стволы и подземные сооружения' in shaft_story
     topic,topic_html,_=request('/jobs?topic=tailings')

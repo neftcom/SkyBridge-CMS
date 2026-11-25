@@ -104,8 +104,11 @@ function sps_site_reviews($featured=false) {
     $html='';
     foreach ($rows as $row) {
         $url=sps_site_file_url($row[3] ?? '');$image=sps_site_file_url($row[2] ?? '');
-        $html.='<article class="sps-review">'.($image?'<img src="'.sps_site_h($image).'" alt="" loading="lazy">':'')
-            .'<div><h3>'.sps_site_h(sps_text($row[1])).'</h3>'
+        $name=sps_site_h(sps_text($row[1]));
+        $scan=$image?'<img src="'.sps_site_h($image).'" alt="" loading="lazy" decoding="async">':'';
+        if ($scan!=='' && $url!=='') $scan='<a class="sps-review-scan" aria-label="Открыть письмо — '.$name.'" href="'.sps_site_h($url).'">'.$scan.'</a>';
+        $html.='<article class="sps-review">'.$scan
+            .'<div class="sps-review-copy"><h3>'.$name.'</h3>'
             .($url?'<a href="'.sps_site_h($url).'">Открыть письмо (PDF)</a>':'').'</div></article>';
     }
     return $html;
