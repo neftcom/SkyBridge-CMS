@@ -54,7 +54,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
             <p><?=sps_chrome_text(strip_tags($subtitle))?></p>
             <?php if (sps_site_page_public('contacts')): ?><a class="sps-button" href="/contacts?topic=consultation"><?=sps_chrome_text(strip_tags($Config->txtBtn))?></a><?php endif;?>
         </div></div>
-        <picture><source media="(max-width: 700px)" srcset="<?=sps_chrome_text(str_replace(' ','%20',$mobileHero))?>"><img src="<?=sps_chrome_text($hero)?>" alt="" fetchpriority="high"></picture>
+        <picture><source media="(max-width: 700px)" srcset="<?=sps_chrome_text(sps_image_variant_url(str_replace(' ','%20',$mobileHero),'card'))?>"><img src="<?=sps_chrome_text(sps_image_variant_url($hero,'large'))?>" alt="" fetchpriority="high"></picture>
     </section>
     <div class="sps-home-panels">
         <?php if ($advantages): ?><section aria-labelledby="sps-skills"><h2 id="sps-skills">Наши компетенции</h2>
@@ -68,7 +68,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
                 if (!$serviceLink && $companyVisible) $serviceLink='/company';
             ?>
                 <li><?php if ($serviceLink): ?><a href="<?=sps_site_h($serviceLink)?>"><?php else: ?><span class="sps-skill-label"><?php endif;?>
-                    <?php if ($icon): ?><img src="<?=sps_chrome_text($icon)?>" width="44" height="44" alt=""><?php endif; ?>
+                    <?php if ($icon): ?><img src="<?=sps_chrome_text(sps_image_variant_url($icon,'thumb'))?>" width="44" height="44" alt=""><?php endif; ?>
                     <span><?=sps_chrome_text(strip_tags($title))?></span>
                 <?php if ($serviceLink): ?></a><?php else: ?></span><?php endif;?></li>
             <?php endforeach; ?>

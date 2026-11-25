@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/media-scope.php';
+require_once __DIR__.'/storage/image-variants.php';
 function sps_media_ini_bytes($name) {
     $raw = trim((string)ini_get($name));
     if (!preg_match('/^(\d+)\s*([KMG]?)$/iD', $raw, $m)) return 0;
@@ -46,7 +47,10 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload) {
     try {
         if (dirname($stage)!==$dest) return false;
         $copied=$httpUpload?move_uploaded_file($tmp,$stage):copy($tmp,$stage);
-        return $copied && chmod($stage,0644) && @link($stage,$dest.'/'.$name);
+        if (!$copied || !chmod($stage,0644) || !@link($stage,$dest.'/'.$name)) return false;
+        // The upload receipt is independent of optional cache generation.
+        sps_image_prepare_uploaded($dest,$name);
+        return true;
     } finally {if (is_file($stage)) unlink($stage);}
 }
 function sps_store_upload($directory,$name,$tmp) {

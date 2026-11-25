@@ -2,6 +2,7 @@
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/media-aliases.php';
+require_once __DIR__.'/image-variants.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -13,6 +14,9 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
     if (!isset($types[$ext])) {http_response_code(404);return;}
+    $preset=$_GET['variant'] ?? null;
+    if (!is_string($preset) || !isset(sps_image_presets()[$preset])) $preset=null;
+    $variantKey='';
     try {
         $original=$rel;
         $rel=sps_media_alias_target($site,$rel);
@@ -22,8 +26,11 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
         if (!$adminPreview && $original!==$rel) {
             header('Cache-Control: private, no-store');
-            header('Location: /files/'.implode('/',array_map('rawurlencode',explode('/',$rel))),true,302);
+            header('Location: /files/'.implode('/',array_map('rawurlencode',explode('/',$rel))).($preset?'?variant='.$preset:''),true,302);
             return;
+        }
+        if ($preset!==null && ($variant=sps_image_variant_path($site,$rel,$preset))!==null) {
+            $path=$variant;$ext='webp';$variantKey=basename($variant);
         }
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
     if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
@@ -31,7 +38,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         $stat=fstat($in);
         if (!$stat || ($stat['mode']&0170000)!==0100000) {http_response_code(404);return;}
         $size=$stat['size'];$mtime=$stat['mtime'];
-        $tag='W/"'.dechex($mtime).'-'.dechex($size).'"';
+        $tag='W/"'.dechex($mtime).'-'.dechex($size).($variantKey!==''?'-'.$variantKey:'').'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
         header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, max-age=3600'));
         header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');

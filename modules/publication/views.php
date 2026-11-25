@@ -2,6 +2,7 @@
 // Shared presentation for the four publication collections. Legacy adapters own
 // record formats and public URLs; the view does not write or migrate their data.
 require_once __DIR__.'/covers.php';
+require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 function sps_pub_records($page): array {
     $records=[];
     foreach (sps_records($page) as $record) $records[$record['id']]=$record;
@@ -73,7 +74,7 @@ function sps_pub_preview($page,string $key): string {
             .'<h2><a href="'.$href.'">'.sps_site_h($card['title']).'</a></h2>'
             .($card['summary']!==''?'<p>'.sps_site_h($card['summary']).'</p>':'')
             .'<a class="sps-action" href="'.$href.'">Открыть '.$one.'</a></div>'
-            .'<img class="sps-pub-cover" src="'.sps_site_h($card['photo']).'" alt="" decoding="async">';
+            .'<img class="sps-pub-cover" src="'.sps_site_h(sps_image_variant_url($card['photo'],'card')).'" alt="" decoding="async">';
     } else $html.='<p>Материалы пока не опубликованы.</p>';
     $html.='</article><div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a>';
     global $Snippet;
@@ -90,7 +91,7 @@ function sps_pub_archive_cards($page,array $records,array $rows): string {
     foreach ($records as $record) {
         $card=sps_pub_card($page,$record,$rows[$record['id']] ?? [$record['id']]);
         $html.='<li><a class="sps-job-card sps-pub-card" href="'.sps_site_h($card['url']).'">'
-            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h($card['photo']).'" alt=""></span>'
+            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h(sps_image_variant_url($card['photo'],'thumb')).'" alt=""></span>'
             .'<span class="sps-job-card-copy"><strong>'.sps_site_h($card['title']).'</strong>'
             .($card['date']!==''?'<span class="sps-date">'.sps_site_h($card['date']).'</span>':'')
             .($card['summary']!==''?'<span class="sps-job-summary">'.sps_site_h($card['summary']).'</span>':'')

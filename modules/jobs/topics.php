@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 // Topics are presentation data, independent of the public URL and the legacy RSS columns.
 function sps_job_topics(): array {
     $dir='/templates/sps-expert/assets/images/';
@@ -112,7 +113,7 @@ function sps_job_cards(array $rows,string $base): string {
         $summary=sps_article_teaser(sps_article_read($path));
         $href=$base.'?id-jobs='.rawurlencode($row[0]);
         $html.='<li><a class="sps-job-card" href="'.sps_site_h($href).'">'
-            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h($photo['url']).'" alt=""></span>'
+            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h(sps_image_variant_url($photo['url'],'thumb')).'" alt=""></span>'
             .'<span class="sps-job-card-copy"><strong>'.sps_site_h(sps_text($row[1])).'</strong>'
             .($summary!==''?'<span class="sps-job-summary">'.sps_site_h($summary).'</span>':'')
             .'<span class="sps-job-more">Подробнее →</span></span></a></li>';

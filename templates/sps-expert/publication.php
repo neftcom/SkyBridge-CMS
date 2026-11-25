@@ -5,7 +5,7 @@ ob_start();
 <article class="sps-story<?= $related!==''?' with-related':'' ?><?= $jobTopic!==''?' sps-story-job':'' ?>">
 <div class="sps-story-main">
 <?php if (trim($date)!==''): ?><p class="sps-date"><?=sps_site_h($date)?></p><?php endif;?>
-<?php if ($photo!==''): ?><figure class="sps-story-photo<?= $jobIllustration?' sps-thematic-photo':'' ?>"><img src="<?=sps_site_h($photo)?>" alt="" decoding="async"></figure><?php endif;?>
+<?php if ($photo!==''): ?><figure class="sps-story-photo<?= $jobIllustration?' sps-thematic-photo':'' ?>"><img src="<?=sps_site_h(sps_image_variant_url($photo,'large'))?>" alt="" decoding="async"></figure><?php endif;?>
 <div class="sps-story-text" data-teaser="<?=sps_site_h($teaser)?>"><?=$body?></div>
 <?php if ($video!==''): ?><p><a href="<?=$video?>">Смотреть видео</a></p><?php endif;?>
 <?php foreach (array_unique(array_filter(array_map('sps_site_file_url',$files))) as $file):
