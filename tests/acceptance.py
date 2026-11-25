@@ -80,6 +80,7 @@ run([php,'tests/public-search.php'])
 run([php,'tests/review-selection.php'])
 run([php,'tests/publication-covers.php'])
 run([php,'tests/news-covers.php'])
+run([php,'tests/scientific-covers.php'])
 run([php,'tests/home-hero.php'])
 run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']

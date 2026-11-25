@@ -8,6 +8,7 @@ export function previewImagePath(value,origin) {
     const decoded=decodeURIComponent(url.pathname);
     if(/(?:^|\/)\.|\/\/|[\x00-\x1f\x7f\\:%?#<>"]/.test(decoded))return '';
     if(/^\/templates\/sps-expert\/assets\/images\/news\/(?:project|order-rtn|order-minstroy|order-minprirody|letter-minstroy|letter-mchs|government|law|order|letter|decree|gost|sp|pnst|xml|general)\.svg$/.test(decoded))return url.pathname;
+    if(/^\/templates\/sps-expert\/assets\/images\/scientific\/(?:geomechanics|shaft|junction|creep|tunnel|monitoring|patent)\.svg$/.test(decoded))return url.pathname;
     if(!/\.(?:png|jpe?g|webp|gif)$/i.test(decoded))return '';
     if(decoded.startsWith('/files/'))return '/vid/media-preview.php?path='+encodeURIComponent(url.pathname);
     if(decoded.startsWith('/templates/sps-expert/assets/images/'))return url.pathname;

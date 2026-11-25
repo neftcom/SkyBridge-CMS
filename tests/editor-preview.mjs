@@ -10,6 +10,8 @@ const cases=[
   ['/templates/sps-expert/assets/images/cover.webp','/templates/sps-expert/assets/images/cover.webp'],
   ['/templates/sps-expert/assets/images/news/order-rtn.svg','/templates/sps-expert/assets/images/news/order-rtn.svg'],
   ['/templates/sps-expert/assets/images/news/unapproved.svg',''],
+  ['/templates/sps-expert/assets/images/scientific/shaft.svg','/templates/sps-expert/assets/images/scientific/shaft.svg'],
+  ['/templates/sps-expert/assets/images/scientific/unapproved.svg',''],
   ['https://other.test/files/a.jpg',''],['//other.test/files/a.png',''],['javascript:alert(1)',''],
   ['/vid/pages.php',''],['/data/private/a.png',''],['/files/news/%2e%2e/%2e%2e/data/private/a.png',''],
   ['/files/news/%2fsecret.png',''],['/files/news/a%00.png',''],['/files/news/a.svg',''],
@@ -20,4 +22,4 @@ assert.equal(previewWidth('phone'),'375px');assert.equal(previewWidth('tablet'),
 assert.equal(previewStyle('text-align','center'),'center');assert.equal(previewStyle('color','rgb(1, 2, 3)'),'rgb(1, 2, 3)');
 for(const [property,value] of [['background-image','url(/private)'],['color','var(--x)'],['width','expression(1)'],['color','red;display:none'],['position','fixed']])
   assert.equal(previewStyle(property,value),'');
-console.log('PASS: 27 preview URL, viewport and inline-style checks.');
+console.log('PASS: 29 preview URL, viewport and inline-style checks.');

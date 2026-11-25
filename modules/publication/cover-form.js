@@ -3,10 +3,13 @@ import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
 for(const root of document.querySelectorAll('[data-publication-cover]')) {
   const field=root.querySelector('#inputimg'),select=root.querySelector('[data-cover-theme]'),preview=root.querySelector('[data-cover-preview]');
   const choices=new Set([...select.options].map(o=>o.value));
+  const title=field.form?.elements.namedItem('name_development');
+  const rules=JSON.parse(root.dataset.coverRules||'[]');
+  const automatic=()=>rules.find(item=>item.pattern && new RegExp(item.pattern,'iu').test((title?.value||'').trim().replace(/\s+/gu,' ')))?.image || root.dataset.fallback;
   function update() {
     const value=field.value.trim();
     select.value=choices.has(value)?value:'';
-    let url=root.dataset.fallback;
+    let url=automatic();
     if(value.startsWith('/files/'))url='/vid/media-preview.php?path='+encodeURIComponent(value);
     else if(choices.has(value)&&value)url=value;
     else if(/^https?:\/\//i.test(value)) {
@@ -29,6 +32,7 @@ for(const root of document.querySelectorAll('[data-publication-cover]')) {
     finally{pick.disabled=false;}
   };
   field.addEventListener('input',update);
+  title?.addEventListener('input',update);
   preview.onerror=()=>{if(preview.getAttribute('src')!==root.dataset.fallback)preview.src=root.dataset.fallback;};
   update();
 }

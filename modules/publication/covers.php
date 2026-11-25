@@ -1,16 +1,17 @@
 <?php
 require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/newstape/cover-types.php';
+require_once dirname(__DIR__).'/scientific/cover-types.php';
 function sps_pub_cover_options(?string $module=null): array {
-    return $module==='newstape'?sps_news_cover_catalog():sps_job_topics();
+    return match($module) {'newstape'=>sps_news_cover_catalog(),'scientific'=>sps_science_cover_catalog(),default=>sps_job_topics()};
 }
 function sps_pub_cover_theme(string $url): bool {
-    return in_array($url,array_column(sps_job_topics(),'image'),true) || in_array($url,array_column(sps_news_cover_catalog(),'image'),true);
+    return in_array($url,array_column(sps_job_topics(),'image'),true) || in_array($url,array_column(sps_news_cover_catalog(),'image'),true) || in_array($url,array_column(sps_science_cover_catalog(),'image'),true);
 }
 function sps_pub_cover_allowed(string $module,string $url): bool {
     // Retain explicitly selected legacy photography; new document graphics belong to news only.
     return in_array($url,array_column(sps_job_topics(),'image'),true) ||
-        ($module==='newstape' && in_array($url,array_column(sps_news_cover_catalog(),'image'),true));
+        (in_array($module,['newstape','scientific'],true) && in_array($url,array_column(sps_pub_cover_options($module),'image'),true));
 }
 function sps_pub_cover_url(string $module,string $photo,string $title,array $row=[]): string {
     if ($module==='jobs') return sps_job_picture($row)['url'];
@@ -19,6 +20,7 @@ function sps_pub_cover_url(string $module,string $photo,string $title,array $row
     $url=sps_site_file_url($photo);
     if ($url!=='' && in_array(strtolower(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION)),['jpg','jpeg','png','webp','gif'],true)) return $url;
     if ($module==='newstape') return sps_news_cover_auto($title);
+    if ($module==='scientific') return sps_science_cover_auto($title);
     $topic=sps_job_topic(['',$title]);
     if ($topic==='other') $topic=$module==='scientific'?'inspections':'industry';
     return sps_pub_cover_options()[$topic]['image'];
@@ -35,7 +37,7 @@ function sps_pub_cover_selector(string $value,?string $module=null): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     $options=sps_pub_cover_options($module);
-    if ($module==='newstape' && !in_array($value,array_column($options,'image'),true)) {
+    if (in_array($module,['newstape','scientific'],true) && !in_array($value,array_column($options,'image'),true)) {
         foreach (sps_job_topics() as $item) if ($value===$item['image']) $options['legacy']=$item;
     }
     $html='<label>Тематическая обложка <select data-cover-theme><option value="">Автоматически / фотография</option>';
@@ -47,11 +49,12 @@ function sps_pub_cover_form(string $module,string $field,string $value=''): stri
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     if ($value==='/modules/'.$module.'/default.jpg') $value='';
-    $fallback=sps_pub_cover_options()[$module==='scientific'?'inspections':'industry']['image'];
-    return '<tr><td>Обложка</td><td><div data-publication-cover data-fallback="'.$h($fallback).'">'
+    $fallback=$module==='scientific'?sps_science_cover_auto(''):sps_pub_cover_options()['industry']['image'];
+    $rules=$module==='scientific'?array_values(sps_science_cover_catalog()):[];
+    return '<tr><td>Обложка</td><td><div data-publication-cover data-fallback="'.$h($fallback).'" data-cover-rules="'.$h(json_encode($rules,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'">'
         .'<label>Адрес фотографии <input name="'.$h($field).'" id="inputimg" value="'.$h($value).'"></label>'
         .sps_pub_cover_selector($value,$module).'<div class="page-editor-toolbar"><button type="button" data-cover-pick>Выбрать фотографию</button>'
         .'<button type="button" data-cover-auto>Автоматическая обложка</button></div>'
         .'<img data-cover-preview src="'.$h($fallback).'" alt="Предпросмотр обложки" width="360"></div>'
-        .'<script type="module" src="/modules/publication/cover-form.js"></script></td></tr>';
+        .'<script type="module" src="/modules/publication/cover-form.js?v=20261125-3"></script></td></tr>';
 }

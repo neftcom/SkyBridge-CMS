@@ -67,6 +67,14 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
                 require_once dirname(__DIR__).'/newstape/cover-types.php';
                 $model['cover']=sps_news_cover_auto($title);
             }
+            if ($kind==='scientific' && in_array(trim($model['cover']),['','/modules/scientific/default.jpg'],true)) {
+                require_once dirname(__DIR__).'/scientific/cover-types.php';
+                $model['cover']=sps_science_cover_auto($title);
+            }
+            if ($kind==='jobs' && in_array(trim($model['cover']),['','/modules/jobs/default.jpg'],true)) {
+                require_once dirname(__DIR__).'/jobs/topics.php';
+                $model['cover']=sps_job_topics()[sps_job_topic(['',$title,'','','','','','','',$post['job_topic'] ?? ''])]['image'];
+            }
             $model['subtitle']=$post[$kind==='newstape'?'data_news':'data_development'] ?? '';
         }
         $refs=[$post['link_file'] ?? '',$post['link_source'] ?? '',$post['link_video'] ?? ''];

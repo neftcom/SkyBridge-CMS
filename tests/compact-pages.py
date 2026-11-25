@@ -160,6 +160,9 @@ def workflows(site, port, password):
     assert re.search(r'<picture>.*?<img src="/templates/sps-expert/assets/images/(?:bg1|quarry|jobs/(?:mines|shafts|tailings|industry|other)|ultrasonic-testing|expertise)\.webp"',hero_html,re.S)
     assert re.search(r'href="/company"[^>]*>О Компании</a>',hero_html)
     assert '/templates/sps-expert/assets/images/news/letter-minstroy.svg' in request('/news?id-news=1788816691')[1]
+    scientific_html=request('/scientific?id-scientific=1770359134')[1]
+    assert '/templates/sps-expert/assets/images/scientific/junction.svg' in scientific_html and 'Демонстрационная иллюстрация' in scientific_html
+    assert '/files/previews/preview_002.png' in request('/scientific?id-scientific=1709833915')[1]
     search, search_html, _ = request('/search?q='+quote('маркшейдер')+'&kind=document',guest=True)
     assert '/files/documents/ml.pdf' in search.links, search_html
     _, hidden_search, _ = request('/search?q=04234109&kind=document',guest=True)
