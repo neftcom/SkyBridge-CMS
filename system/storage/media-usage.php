@@ -1,0 +1,133 @@
+<?php
+require_once __DIR__.'/paths.php';
+require_once __DIR__.'/media-aliases.php';
+
+// Inventory is advisory. Never infer deletion safety from public visibility:
+ // hidden records, history, drafts and legacy aliases also own their files.
+function sps_usage_relative(string $site,string $path): string {
+    $root=sps_data_path('media',$site);
+    if (!str_starts_with($path,$root.'/') || is_link($path) || realpath($path)!==$path)
+        throw new RuntimeException('Недопустимый объект файлов сайта.');
+    return substr($path,strlen($root)+1);
+}
+function sps_usage_tree(string $root): iterable {
+    if (!is_dir($root) || is_link($root) || realpath($root)!==$root)
+        throw new RuntimeException('Недоступен каталог: '.basename($root));
+    foreach (new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $entry) {
+        if ($entry->isLink()) throw new RuntimeException('Символическая ссылка в каталоге: '.basename($root));
+        if ($entry->isDir()) yield from sps_usage_tree($entry->getPathname());
+        elseif ($entry->isFile()) yield $entry->getPathname();
+        else throw new RuntimeException('Неизвестный тип объекта: '.basename($root));
+    }
+}
+function sps_usage_inventory(string $site): array {
+    $root=sps_data_path('media',$site);$files=[];
+    foreach (sps_usage_tree($root) as $path) {
+        $relative=sps_usage_relative($site,$path);
+        $bytes=filesize($path);
+        if ($bytes===false) throw new RuntimeException('Не удалось прочитать размер файла.');
+        $files[$relative]=['bytes'=>$bytes,'path'=>$path];
+    }
+    ksort($files,SORT_STRING);return $files;
+}
+function sps_usage_text(string $raw): string {
+    // Existing data combines HTML, JSON, delimited records and URL-encoded JSON.
+    // Keep literal and decoded representations; false positives are preferable
+    // to moving a file still referenced by a nonpublic material.
+    $text=str_replace('\/','/',$raw);
+    for ($i=0;$i<2;$i++) {
+        $next=html_entity_decode(rawurldecode($text),ENT_QUOTES|ENT_HTML5,'UTF-8');
+        $next=str_replace('\/','/',$next);
+        $next=preg_replace_callback('/(?:\\\\u[0-9a-fA-F]{4})+/',static function($m) {
+            $value=json_decode('"'.$m[0].'"',true);
+            return is_string($value)?$value:$m[0];
+        },$next) ?? $next;
+        if ($next===$text) break;
+        $text=$next;
+    }
+    return $raw."\n".$text;
+}
+function sps_usage_sources(string $site): iterable {
+    $root=sps_data_root($site);
+    foreach (['pages','navigation','modules','history','private/editor-drafts'] as $relative) {
+        $dir=sps_data_path($relative,$site);
+        if (!is_dir($dir)) continue;
+        foreach(sps_usage_tree($dir) as $file)
+            if (preg_match('/\.(?:dat|json|txt|html?|ini)$/iD',$file)) yield $file;
+    }
+    $config=sps_data_path('config/config.dat',$site);
+    if (is_file($config)) yield $config;
+    // Literal references in deployed templates and modules are also protected.
+    foreach (['templates','modules'] as $relative) {
+        $dir=$site.'/'.$relative;
+        if (!is_dir($dir)) continue;
+        foreach(sps_usage_tree($dir) as $file)
+            if (preg_match('/\.(?:php|dat|json|ini|html?|js|css)$/iD',$file)) yield $file;
+    }
+}
+function sps_usage_references(string $site,array $relatives): array {
+    $refs=array_fill_keys(array_unique($relatives),[]);$errors=[];$total=0;
+    if (!$refs) return ['references'=>$refs,'errors'=>$errors];
+    try {
+        foreach (sps_usage_sources($site) as $file) {
+            $label=substr($file,strlen($site)+1);
+            $size=filesize($file);
+            if ($size===false || $size>16*1024*1024 || $total+$size>256*1024*1024) {
+                $errors[]='Не проверен источник: '.$label;continue;
+            }
+            $raw=file_get_contents($file);
+            if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
+            $total+=$size;
+            $text=sps_usage_text($raw);
+            foreach ($refs as $relative=>&$sources) {
+                if (str_contains($text,'files/'.$relative) || str_contains($text,'media/'.$relative)
+                    || (str_contains($relative,'/') && str_contains($text,$relative))) $sources[]=$label;
+            }
+            unset($sources);
+        }
+    } catch(Throwable $error) {$errors[]='Проверка источников не завершена: '.$error->getMessage();}
+    return ['references'=>$refs,'errors'=>$errors];
+}
+function sps_usage_report(string $site): array {
+    $inventory=sps_usage_inventory($site);
+    $scan=sps_usage_references($site,array_keys($inventory));
+    $bySize=[];$bytes=0;$candidates=[];$used=0;
+    foreach ($inventory as $relative=>$entry) {
+        $bytes+=$entry['bytes'];$bySize[$entry['bytes']][]=$relative;
+        if ($scan['references'][$relative]) ++$used;else $candidates[]=$relative;
+    }
+    $duplicates=[];
+    foreach ($bySize as $group) {
+        if (count($group)<2) continue;
+        $byHash=[];
+        foreach ($group as $relative) {
+            $hash=hash_file('sha256',$inventory[$relative]['path']);
+            if ($hash===false) {$scan['errors'][]='Не удалось проверить файл: '.$relative;continue;}
+            $byHash[$hash][]=$relative;
+        }
+        foreach ($byHash as $hash=>$items) if (count($items)>1)
+            $duplicates[]=['sha256'=>$hash,'bytes'=>$inventory[$items[0]]['bytes'],'files'=>$items];
+    }
+    return $scan+['files'=>count($inventory),'bytes'=>$bytes,'referenced'=>$used,'candidates'=>$candidates,'duplicates'=>$duplicates];
+}
+function sps_usage_assert_movable(string $site,array $paths): void {
+    $files=[];$seen=[];
+    $reserved=['news','jobs','scientific','events','documents','experts','gratitude','advantages','article','patent','editor'];
+    foreach ($paths as $path) {
+        $relative=sps_usage_relative($site,$path);
+        if (isset($seen[$relative])) throw new RuntimeException('Повтор выбранного объекта.');
+        $seen[$relative]=true;
+        if (is_dir($path)) {
+            if (!str_contains($relative,'/') && in_array($relative,$reserved,true))
+                throw new RuntimeException('Системную папку нельзя перемещать: '.$relative);
+            foreach(sps_usage_tree($path) as $child) $files[]=sps_usage_relative($site,$child);
+        } elseif (is_file($path)) $files[]=$relative;
+        else throw new RuntimeException('Неизвестный объект.');
+    }
+    foreach ($seen as $relative=>$unused) foreach ($seen as $other=>$unused2)
+        if ($relative!==$other && str_starts_with($other,$relative.'/')) throw new RuntimeException('Выбраны и папка, и ее содержимое.');
+    $scan=sps_usage_references($site,$files);
+    if ($scan['errors']) throw new RuntimeException('Проверка связей не завершена. Перемещение отменено.');
+    foreach($scan['references'] as $relative=>$sources) if ($sources)
+        throw new RuntimeException('Файл используется: '.$relative.' ('.$sources[0].'). Сначала измените ссылку.');
+}
