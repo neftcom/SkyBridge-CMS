@@ -284,7 +284,6 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-doc-groups{display:grid;gap:1rem}.sps-doc-groups h2{margin-top:1rem}.sps-contact-channels{display:flex;flex-wrap:wrap;gap:.6rem}.sps-contact-channels a{padding:.35rem .65rem;border:1px solid var(--sps-rule)}
 
 /* Completed work: compact previews in the section, larger figure in the article. */
-.sps-job-filters{margin:.4rem 0 1rem}
 .sps-inner .sps-job-cards{margin:.25rem 0 1rem}
 .sps-job-cards li{display:block;padding:.65rem 0}
 .sps-job-cards li>a.sps-job-card{display:grid;grid-template-columns:minmax(9rem,15rem) minmax(0,1fr);gap:1rem;align-items:start;font-size:1rem;font-weight:400;color:var(--sps-ink);text-decoration:none}
@@ -292,8 +291,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-job-card:hover strong{text-decoration:underline;text-underline-offset:.15em}
 .sps-job-thumb,.sps-job-card-copy{display:flex;min-width:0;flex-direction:column;gap:.35rem}
 .sps-job-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--sps-paper)}
-.sps-job-thumb small,.sps-story-photo figcaption{font-size:.78rem;font-weight:400;color:var(--sps-muted)}
-.sps-job-topic{display:block;font-size:.88rem;font-weight:600;color:var(--sps-muted);margin:0 0 .25rem}
+.sps-story-photo figcaption{font-size:.78rem;font-weight:400;color:var(--sps-muted)}
 .sps-job-summary{font-size:.96rem;line-height:1.42;overflow-wrap:anywhere}
 .sps-job-more{font-size:.9rem;color:var(--sps-navy);font-weight:600}
 .sps-story-job .sps-story-photo{width:min(42%,29rem)}
@@ -330,7 +328,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-home-reviews .sps-review img{width:3.6rem;max-height:4.6rem}
     .sps-home .sps-hero{width:100%;margin:0;border-radius:0}
 }
-@media print{.sps-story-photo{max-width:45%}.sps-job-filters{display:none}}
+@media print{.sps-story-photo{max-width:45%}}
 
 /* Unified public text links. Navigation, image-only links, cards and CTA retain their own layout. */
 :is(.sps-home-main,.sps-inner) a[href]:not(:where(.sps-button,.sps-action,.sps-job-card,.sps-review-scan,.sps-person-photo,.sps-skills a,.sps-tabs a,.sps-filter a,.sps-title-band nav a,:has(>img:only-child))){

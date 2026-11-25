@@ -18,7 +18,7 @@ function sps_chrome_image($value) {
 }
 
 function sps_site_head_assets() {
-    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-3">';
+    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-4">';
 }
 
 function sps_site_header($page,$Config) {

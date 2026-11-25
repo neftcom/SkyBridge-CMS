@@ -103,26 +103,17 @@ function sps_job_archive_url(string $base,string $topic='',int $number=1): strin
     if ($number>1) $query['archive-page']=$number;
     return $base.($query?'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986):'');
 }
-function sps_job_filters(string $base,string $active=''): string {
-    $html='<nav class="sps-filter sps-job-filters" aria-label="Тематики выполненных работ">';
-    foreach ([''=>['label'=>'Все']]+sps_job_topics() as $id=>$entry)
-        $html.='<a href="'.sps_site_h(sps_job_archive_url($base,$id)).'"'
-            .($id===$active?' aria-current="page"':'').'>'.sps_site_h($entry['label']).'</a>';
-    return $html.'</nav>';
-}
 function sps_job_cards(array $rows,string $base): string {
     $html='';
     foreach ($rows as $row) {
         $path=sps_module_data('jobs').'/txt-'.$row[0].'.dat';
         if (!is_file($path)) continue;
-        $topic=sps_job_topics()[sps_job_topic($row)];$photo=sps_job_picture($row);
+        $photo=sps_job_picture($row);
         $summary=sps_article_teaser(sps_article_read($path));
         $href=$base.'?id-jobs='.rawurlencode($row[0]);
         $html.='<li><a class="sps-job-card" href="'.sps_site_h($href).'">'
-            .'<span class="sps-job-thumb"><img loading="lazy" src="'.sps_site_h($photo['url']).'" alt="">'
-            .($photo['illustration']?'<small>Тематическая иллюстрация</small>':'').'</span>'
+            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h($photo['url']).'" alt=""></span>'
             .'<span class="sps-job-card-copy"><strong>'.sps_site_h(sps_text($row[1])).'</strong>'
-            .'<span class="sps-job-topic">'.sps_site_h($topic['label']).'</span>'
             .($summary!==''?'<span class="sps-job-summary">'.sps_site_h($summary).'</span>':'')
             .'<span class="sps-job-more">Подробнее →</span></span></a></li>';
     }

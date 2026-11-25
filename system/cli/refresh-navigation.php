@@ -46,7 +46,7 @@ try {
     }
     $next = $list;
     $files = [];
-    foreach (['expertise', 'publications'] as $id) {
+    foreach (['expertise', 'publications', 'reviews'] as $id) {
         $cfg = nav_checked_file($pages.'/cfg_'.$id.'.dat');
         $body = nav_checked_file($pages.'/page_'.$id.'.dat');
         foreach ([$cfg, $body] as $file) {
@@ -67,7 +67,8 @@ try {
             $original[] = 'page<||>'.$id.'<||>'.$label.'<||>';
         }
         if (nav_menu_rows($menu) === nav_menu_rows($newMenu)) echo "Меню уже настроено.\n";
-        elseif (nav_menu_rows($menu) === $original) $replaceMenu = true;
+        elseif (nav_menu_rows($menu) === $original ||
+            nav_menu_rows($menu) === nav_menu_rows(str_replace('page<||>publications<||>Публикации<||>','page<||>publications<||>Новости<||>',$newMenu))) $replaceMenu = true;
         else echo "Сохранено пользовательское меню. Изменить его можно в панели сайта.\n";
     }
     foreach ($files as $file => $bytes) {

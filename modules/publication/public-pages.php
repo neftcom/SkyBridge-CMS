@@ -108,7 +108,7 @@ function sps_publication_archive($page,$base,$key) {
     $items='';
     $slice=array_slice($rows,($number-1)*$size,$size);
     if ($key==='jobs') {
-        $html=sps_job_filters($base,$topic).sps_job_cards($slice,$base);
+        $html=sps_job_cards($slice,$base);
     } else {
     foreach ($slice as $row) {
         $id=$row[0];

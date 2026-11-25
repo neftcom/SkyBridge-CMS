@@ -76,6 +76,7 @@ def workflows(site, port, password):
     assert 'sps-home-reviews' in home_html and 'sps-review-scan' in home_html
     assert '/files/gratitude/gratitude_004.pdf' in home.links
     assert '/files/gratitude/gratitude_004.png' in home_html
+    assert 'href="/publications"' in home_html and '>Публикации</a>' in home_html
     for dest in ('company','laboratory','expertise','publications','documents','contacts'):
         assert '/'+dest in home.links
     for section, tabs in {
@@ -110,12 +111,17 @@ def workflows(site, port, password):
             assert html.count('<h1')==1 and base in detail.links and 'sps-story' in html
     # Jobs: topic-specific image, filter, and pagination use the same row policy.
     _,job_story,_=request('/jobs?id-jobs=1709837078')
-    assert '/images/jobs/tailings.webp' in job_story and 'Тематическая иллюстрация' in job_story
+    assert '/images/jobs/tailings.webp' in job_story and 'Тематическая иллюстрация' not in job_story
     assert '/modules/jobs/default.jpg' not in job_story
     assert 'sps-thematic-photo' in job_story
     assert '/modules/jobs/default.jpg' not in (site/'data/modules/jobs/list.dat').read_text()
     _,shaft_story,_=request('/jobs?id-jobs=1708747282')
-    assert '/images/jobs/shafts.webp' in shaft_story and 'Стволы и подземные сооружения' in shaft_story
+    assert '/images/jobs/shafts.webp' in shaft_story and 'sps-job-topic' not in shaft_story
+    _,archive_html,_=request('/jobs')
+    _,preview_html,_=request('/publications?tab=jobs')
+    for html in (archive_html,preview_html):
+        assert 'sps-job-filters' not in html and 'Тематическая иллюстрация' not in html
+        assert 'sps-job-topic' not in html
     topic,topic_html,_=request('/jobs?topic=tailings')
     assert '/jobs?id-jobs=1709837078' in topic.links and '/jobs?id-jobs=1709836196' in topic.links
     assert '/jobs?id-jobs=1708747282' not in topic.links and 'sps-job-cards' in topic_html

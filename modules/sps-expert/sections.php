@@ -183,7 +183,7 @@ function sps_site_publication($tab) {
         $base=sps_site_page_path($page->id);
         global $Snippet;
         $reference=sps_site_file_url($Snippet->referencing ?? '');
-        return sps_job_filters($base).sps_job_cards($preview,$base)
+        return sps_job_cards($preview,$base)
             .'<p class="sps-actions"><a href="'.sps_site_h($base).'">Все работы</a>'
             .($reference?' · <a href="'.sps_site_h($reference).'">Референс-лист</a>':'')
             .' · <a href="/jobs-rss.xml">RSS</a> · <a href="/jobs-feed.json">JSON</a></p>';
