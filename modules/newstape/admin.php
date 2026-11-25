@@ -140,7 +140,8 @@ if($act=='addblock'){
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {$link_prev=sps_pub_cover_field($_POST['link_prev'] ?? '', 'newstape');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_source = htmlspecialchars(specfilter($_POST['link_source']));
 	$last_edit_date = time();
@@ -267,7 +268,8 @@ if($act=='edblock'){
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {$link_prev=sps_pub_cover_field($_POST['link_prev'] ?? '', 'newstape');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 	$old_link_prev = htmlspecialchars(specfilter($_POST['old_link_prev']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_source = htmlspecialchars(specfilter($_POST['link_source']));

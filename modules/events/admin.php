@@ -2,21 +2,13 @@
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
+require_once dirname(__DIR__).'/publication/covers.php';
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
 extract(sps_module_settings('events'));
 
-?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
 
-</script>
-<?php
 
 if($act=='index'){
  
@@ -91,18 +83,7 @@ if($act=='add_block'){
 	echo'</div>
 	</td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_img" value="/modules/'.$MODULE.'/default.jpg" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="/modules/'.$MODULE.'/default.jpg" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_pub_cover_form('events','link_img','').'
 	<tr>
     <td>Дата события:</td>
     <td><input type="text" name="data_event" value=""><br><span class="comment">Внимание! Дата должна быть указана в формате D.M.Y,<br>где D - день, M - месяц, Y - год. Пример: 01.01.2024.</span></td>
@@ -158,7 +139,8 @@ exit();
 
 $name_event = htmlspecialchars(specfilter($_POST['name_event']));
 $content = $_POST['content'];
-$link_img = htmlspecialchars(specfilter($_POST['link_img']));
+try {$link_img=sps_pub_cover_field($_POST['link_img'] ?? '', 'events');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 $link_file = htmlspecialchars(specfilter($_POST['link_file']));
 $link_source = htmlspecialchars(specfilter($_POST['link_source']));
 $data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
@@ -309,18 +291,7 @@ extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['nam
 	echo'</div>
 	</td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_img" value="'.$link_img.'" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="'.$link_img.'" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_pub_cover_form('events','link_img',$link_img).'
 	<tr>
     <td>Дата события:</td>
     <td><input type="text" name="data_event" value="'.$data_event.'"><br><span class="comment">Внимание! Дата должна быть указана в формате D.M.Y,<br>где D - день, M - месяц, Y - год. Пример: 01.01.2024.</span></td>
@@ -369,7 +340,8 @@ if (!System::validPath($id_event)) {http_response_code(400); return;}
 if (($nom_file ?? null)!==$id_event && is_file(sps_data_root().'/modules/events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
 $name_event = htmlspecialchars(specfilter($_POST['name_event']));
 $content = $_POST['content'];
-$link_img = htmlspecialchars(specfilter($_POST['link_img']));
+try {$link_img=sps_pub_cover_field($_POST['link_img'] ?? '', 'events');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 $link_file = htmlspecialchars(specfilter($_POST['link_file']));
 $link_source = htmlspecialchars(specfilter($_POST['link_source']));
 $data_advt = htmlspecialchars(specfilter($_POST['data_advt']));
@@ -442,12 +414,5 @@ if($nom == 0){
 }
 ?>
 <script>
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
+
 </script>

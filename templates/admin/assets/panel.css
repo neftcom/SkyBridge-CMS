@@ -86,3 +86,7 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .page-editor-tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-weight:550;padding:.55rem .8rem;box-shadow:none}
 .sps-panel .page-editor-tabs button[aria-pressed=true]{border-bottom-color:var(--brand);color:var(--brand);font-weight:700}
 .sps-panel [data-editor-panel][hidden],.sps-panel #plain-page-body[hidden],.sps-panel #plain-page-blocks[hidden],.sps-panel #page-tabs-editor[hidden]{display:none!important}
+
+.digest-manual label,[data-publication-cover]>label,#news-media>label{display:block;margin:.55rem 0}
+.digest-manual input:not([type=checkbox]),.digest-manual textarea{display:block;width:min(100%,55rem);margin-top:.3rem}
+[data-cover-preview]{display:block;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}

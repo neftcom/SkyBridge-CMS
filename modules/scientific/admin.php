@@ -2,22 +2,14 @@
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
+require_once dirname(__DIR__).'/publication/covers.php';
 require_once dirname(__DIR__).'/site-editor/article-form.php';
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
 extract(sps_module_settings('scientific'));	
 
-?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
 
-</script>
-<?php
 
 if($act=='index'){
  
@@ -99,18 +91,7 @@ if($act=='add_block'){
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value=""></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="/modules/'.$MODULE.'/default.jpg" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="/modules/'.$MODULE.'/default.jpg" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_pub_cover_form('scientific','link_prev','').'
 	<tr>
     <td>&nbsp;</td>
     <td><input type="submit" name="" value="Сохранить"></td>
@@ -141,7 +122,8 @@ if($act=='addblock'){
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {$link_prev=sps_pub_cover_field($_POST['link_prev'] ?? '', 'scientific');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 	$last_edit_date = time();
 	
 	if(!trim($_POST['name_development'])){
@@ -228,18 +210,7 @@ echo'
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value="'.$cfg_file[4].'"></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="'.$cfg_file[5].'" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="'.$cfg_file[5].'" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_pub_cover_form('scientific','link_prev',$cfg_file[5]).'
 	<tr>
     <td>&nbsp;</td>
     <td><input type="submit" name="" value="Сохранить"></td>
@@ -270,7 +241,8 @@ if($act=='edblock'){
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {$link_prev=sps_pub_cover_field($_POST['link_prev'] ?? '', 'scientific');}
+    catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 	$last_edit_date = time();
 	
 	
@@ -391,12 +363,5 @@ if($nom == 0){
 }
 ?>
 <script>
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
+
 </script>

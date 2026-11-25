@@ -3,6 +3,7 @@ const root=document.getElementById('news-media');
 if (root) {
   const form=root.closest('form'), token=root.dataset.token, preview=document.getElementById('news-preview');
   const cover=form.elements.link_prev, status=document.getElementById('news-media-status');
+  const theme=root.querySelector('[data-cover-theme]'), themeValues=new Set([...theme.options].map(o=>o.value));
   const files=document.getElementById('news-files'), list=document.getElementById('news-attachments');
   const newsId=()=>form.elements.id_news.value.trim();
   const owner=()=>form.elements.news_owner.value;
@@ -13,7 +14,7 @@ if (root) {
   const noteId=()=>{if(lastUploadId && newsId()!==lastUploadId)status.textContent='Адрес новости изменен. Имена ранее загруженных файлов сохранятся.';};
   idField.addEventListener('change',noteId);
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
-  const update=()=>{preview.hidden=!cover.value; if(cover.value) preview.src=previewUrl(cover.value); else preview.removeAttribute('src');};
+  const update=()=>{theme.value=themeValues.has(cover.value)?cover.value:'';preview.hidden=false;preview.src=previewUrl(cover.value||'/templates/sps-expert/assets/images/quarry.webp');};
   update();
   cover.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
@@ -23,7 +24,9 @@ if (root) {
       if(result) {lastUploadId=id;cover.value=result.path;update();status.textContent='Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
     } finally {setBusy(false);}
   };
-  document.getElementById('news-default').onclick=()=>{cover.value='/modules/newstape/default.jpg';update();};
+  const changeCover=value=>{cover.value=value;cover.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('sps-draft-change'));};
+  theme.addEventListener('change',()=>changeCover(theme.value));
+  document.getElementById('news-default').onclick=()=>changeCover('');
   function attach(result) {
     if([...list.querySelectorAll('input')].some(input=>input.value===result.path)) return;
     const li=document.createElement('li'), input=document.createElement('input'), link=document.createElement('a'), remove=document.createElement('button');

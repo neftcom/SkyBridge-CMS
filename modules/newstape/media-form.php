@@ -1,7 +1,9 @@
 <?php
+require_once dirname(__DIR__).'/publication/covers.php';
 function sps_news_media_form($row=[]) {
     $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-    $cover=html_entity_decode($row[5] ?? '/modules/newstape/default.jpg',ENT_QUOTES,'UTF-8');
+    $cover=html_entity_decode($row[5] ?? '',ENT_QUOTES,'UTF-8');
+    if ($cover==='/modules/newstape/default.jpg') $cover='';
     $file=html_entity_decode($row[3] ?? '',ENT_QUOTES,'UTF-8');
     $extras=sps_news_attachments_from_row($row);
     $owner=$row?sps_news_ref($row):bin2hex(random_bytes(16));
@@ -13,7 +15,8 @@ function sps_news_media_form($row=[]) {
         <p class="comment">Вложения сохраняют постоянный идентификатор независимо от изменения адреса новости.</p>
         <label>Адрес фото <input name="link_prev" id="inputimg" value="<?=$h($cover)?>"></label>
         <button type="button" id="news-photo">Выбрать и обработать фото</button>
-        <button type="button" id="news-default">Стандартное фото</button>
+        <?=sps_pub_cover_selector($cover)?>
+        <button type="button" id="news-default">Автоматическая обложка</button>
         <div><img id="news-preview" src="<?=$h($cover)?>" alt="Обложка новости" style="max-width:min(100%,600px);max-height:240px;width:auto;height:auto" <?=!$cover?'hidden':''?>></div>
       </section>
     </td></tr>
