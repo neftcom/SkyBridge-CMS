@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "eb81f1ef8a8c8d9e7b3ba37d4cf71431633b4d53",
+  "base_code_commit": "300890f41fd3c4a7cafaace5e932f283924f86d7",
   "files": [
     {
       "path": ".gitignore",
@@ -1733,6 +1733,11 @@
       "path": "docs/news-sources.md",
       "bytes": 7554,
       "git_blob_sha1": "de7ecfc2f04a481c4dee7891595aab133406c55d"
+    },
+    {
+      "path": "docs/preinstall-cross-audit-20261125.md",
+      "bytes": 3601,
+      "git_blob_sha1": "ec3b1e7d432d3abc06cdc6576a5d43578a76acc7"
     },
     {
       "path": "docs/site-audit.md",
@@ -3611,8 +3616,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 21083,
-      "git_blob_sha1": "8465e50d9a590d47fb14e80dc96935c11ff99f95"
+      "bytes": 21209,
+      "git_blob_sha1": "bd4df01108ac13aa73410c9c9bfee49ecdce75c9"
     },
     {
       "path": "tests/public-reading.mjs",
