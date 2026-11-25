@@ -3,15 +3,18 @@ require dirname(__DIR__).'/system/admin-session.php';
 $_SESSION=['csrf'=>'fixture-token'];
 function action_check(bool $ok,string $message): void {if (!$ok) throw new RuntimeException($message);}
 $html=sps_admin_content_actions('documents',0,"42^Document^\r\n",'module.php?module=documents&act=editor&str=0',false,true);
-action_check(substr_count($html,'class="sps-icon-action"')===4,'Four icons');
-action_check(substr_count($html,'method="post"')===3,'Mutations use POST');
-action_check(substr_count($html,'name="csrf" value="fixture-token"')===3,'CSRF on every mutation');
-action_check(substr_count($html,hash('sha256','42^Document^'))===3,'Exact revision on every mutation');
+action_check(substr_count($html,'class="sps-icon-action"')===5,'Five icons with visibility');
+action_check(substr_count($html,'method="post"')===4,'Mutations use POST');
+action_check(substr_count($html,'name="csrf" value="fixture-token"')===4,'CSRF on every mutation');
+action_check(substr_count($html,hash('sha256','42^Document^'))===4,'Exact revision on every mutation');
 action_check(substr_count($html,' disabled')===1,'Boundary disabled');
 action_check(substr_count($html,'onsubmit=')===1,'Delete confirmation');
 action_check(str_contains($html,'data-icon="edit"') && str_contains($html,'&amp;act=editor'),'Edit link');
 $text=sps_admin_button('test.php',[],'Текст');
 action_check(str_contains($text,'<button type="submit">Текст</button>') && !str_contains($text,'data-icon='),'Text button remains usable');
+$hidden=sps_admin_content_actions('advantages',3,'42^Inactive^/files/advantages/a.webp^hidden^','edit',true,true);
+action_check(str_contains($hidden,'data-icon="eye"') && str_contains($hidden,'name="content_visibility" value="public"'),'Restore hidden competence');
+action_check(str_contains($html,'data-icon="eye-off"') && str_contains($html,'name="content_visibility" value="hidden"'),'Hide active document');
 $last=sps_admin_content_actions('jobs',0,'42^Example^','module.php?module=jobs&act=editor&str=0',true,false);
 action_check(str_contains($last,'data-icon="down" title="Вниз" aria-label="Вниз" disabled'),'Last row');
 action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')

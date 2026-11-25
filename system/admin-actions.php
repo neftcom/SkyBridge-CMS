@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/content-visibility.php';
 // Shared row actions: SVG markup is static, titles and URLs are escaped.
 function sps_admin_icon_svg(string $icon): string {
     $path=match($icon) {
@@ -28,10 +29,19 @@ function sps_admin_action_group(string ...$actions): string {
     return '<div class="sps-row-actions" role="group" aria-label="Действия с записью">'.implode('',$actions).'</div>';
 }
 function sps_admin_content_actions($module,$position,$row,$editUrl,$canUp,$canDown): string {
-    return sps_admin_action_group(
+    $actions=[
         sps_admin_row_button($module,'up_link',$position,$row,'Вверх',!$canUp),
-        sps_admin_row_button($module,'down_link',$position,$row,'Вниз',!$canDown),
-        sps_admin_icon_link($editUrl,'edit','Редактировать'),
-        sps_admin_row_button($module,'dell',$position,$row,'Удалить')
-    );
+        sps_admin_row_button($module,'down_link',$position,$row,'Вниз',!$canDown)
+    ];
+    if (sps_content_visibility_column($module)!==null) {
+        $fields=explode('^',rtrim($row,"\r\n"));
+        $visible=sps_content_row_public($module,$fields);
+        $actions[]=sps_admin_button('module.php?module='.$module,[
+            'act'=>'visibility','row'=>(string)$position,'revision'=>hash('sha256',rtrim($row,"\r\n")),
+            'content_visibility'=>$visible?'hidden':'public'
+        ],$visible?'Не выводить на сайте':'Вернуть на сайт',false,$visible?'eye-off':'eye');
+    }
+    $actions[]=sps_admin_icon_link($editUrl,'edit','Редактировать');
+    $actions[]=sps_admin_row_button($module,'dell',$position,$row,'Удалить');
+    return sps_admin_action_group(...$actions);
 }

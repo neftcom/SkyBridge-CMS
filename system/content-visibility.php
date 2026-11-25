@@ -14,6 +14,15 @@ function sps_content_visibility_marker(string $module,array $row,$value=null): s
         throw new InvalidArgumentException('Некорректная видимость материала.');
     return $value==='hidden'?'hidden':'';
 }
+function sps_content_row_set_visibility(string $module,array $row,$value): array {
+    $column=sps_content_visibility_column($module);
+    if ($column===null || $value===null) throw new InvalidArgumentException('Неизвестная видимость записи.');
+    $marker=sps_content_visibility_marker($module,$row,$value);
+    $row=array_pad($row,$column+1,'');
+    $row[$column]=$marker;
+    if ($marker!=='' && count($row)===$column+1) $row[]='';
+    return $row;
+}
 function sps_content_visibility_select(string $module,array $row): string {
     $public=sps_content_row_public($module,$row);
     return '<select name="content_visibility"><option value="public"'.($public?' selected':'').'>Выводить на сайте</option>'

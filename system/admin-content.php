@@ -13,7 +13,7 @@ function sps_admin_content_read($module,$act) {
 // All eight legacy content modules enter here before executing a write.
 function sps_admin_content_write($module,$act) {
     if (!in_array($module,['newstape','scientific','jobs','events','experts','documents','advantages','gratitude'],true)
-        || !in_array($act,['dell','up_link','down_link','addblock','edblock','addsettings','addcfg'],true)) return;
+        || !in_array($act,['dell','up_link','down_link','addblock','edblock','addsettings','addcfg','visibility'],true)) return;
     sps_admin_post();
     $dir=sps_data_root().'/modules/'.$module;
     $lock=fopen($dir.'/write.lock','c');
@@ -27,12 +27,21 @@ function sps_admin_content_write($module,$act) {
             exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
         }
     }
-    if (!in_array($act,['dell','up_link','down_link'],true)) return ['lock'=>$lock];
+    if (!in_array($act,['dell','up_link','down_link','visibility'],true)) return ['lock'=>$lock];
     $position=filter_var($_POST['row'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
     if ($position===false || !isset($rows[$position]) || !is_string($_POST['revision'] ?? null)
         || !hash_equals(hash('sha256',$rows[$position]),$_POST['revision'])) {
         http_response_code(409); exit('Список изменился. Обновите страницу раздела.');
+    }
+    if ($act==='visibility') {
+        if (sps_content_visibility_column($module)===null) {http_response_code(403);exit('Действие недоступно.');}
+        try {
+            $fields=explode('^',$rows[$position]);
+            $rows[$position]=implode('^',sps_content_row_set_visibility($module,$fields,$_POST['content_visibility'] ?? null));
+            sps_content_index_write($dir.'/list.dat',$rows);
+        } catch (InvalidArgumentException $error) {http_response_code(422);exit('Некорректная видимость материала.');}
+        header('Location: module.php?module='.$module,true,303);exit;
     }
     if ($act!=='dell') {
         $reverse=in_array($module,['newstape','scientific','jobs','events'],true);
@@ -90,7 +99,8 @@ function sps_content_simple_save(string $module,?string $id,array $fields,$visib
     if ($id===null) {
         $id=(string)time();
         while (isset($used[$id])) $id=(string)((int)$id+1);
-        $rows[]=implode('^',array_merge([$id],$fields,['']));
+        $tail=$module==='advantages' && sps_content_visibility_marker($module,[],$visibility)==='hidden'?['hidden','']:[''];
+        $rows[]=implode('^',array_merge([$id],$fields,$tail));
     } else {
         if (!System::validPath($id) || $position===false) throw new RuntimeException('Карточка больше недоступна.');
         $tail=$module==='advantages' && sps_content_visibility_marker($module,explode('^',$rows[$position]),$visibility)==='hidden'?['hidden','']:[''];

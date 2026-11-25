@@ -58,6 +58,7 @@ if($act=='add_block'){
     <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
     <table class="tblform">
+    <tr><td>Видимость:</td><td>'.sps_content_visibility_select('documents',[]).'</td></tr>
     <tr>
     <td>Раздел</td><td>'.sps_doc_select('company').'</td></tr><tr><td>Заголовок документа:</td>
     <td><input type="text" name="name_doc" value=""></td>
@@ -97,7 +98,7 @@ if($act=='addblock'){
     try {require_once DR.'/system/editor-html.php';sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
     $group=$_POST['doc_group'] ?? 'company';
-    try {sps_content_document_save(null,$name_doc,$link_doc,$group,$content);}
+    try {sps_content_document_save(null,$name_doc,$link_doc,$group,$content,$_POST['content_visibility'] ?? null);}
     catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 
     echo'<div class="msg">Документ успешно добавлен</div>';	

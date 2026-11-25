@@ -65,6 +65,7 @@ if($act=='add_block'){
     <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
     <table class="tblform">
+    <tr><td>Видимость:</td><td>'.sps_content_visibility_select('advantages',[]).'</td></tr>
     <tr>
     <td>Текст:</td>
     <td><TEXTAREA NAME="txt_content" ROWS="20" COLS="100" style="width: 780px;height:60px;"></TEXTAREA><br>
@@ -109,7 +110,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
-	try {sps_content_simple_save('advantages',null,[$txt_content,$link_img]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
+	try {sps_content_simple_save('advantages',null,[$txt_content,$link_img],$_POST['content_visibility'] ?? null);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Компетенция успешно добавлена</div>';	
 
 ?>
@@ -121,10 +122,11 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='editor'){
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
+$str=filter_var($_GET['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
 
-$arr_file = file(sps_data_root().'/modules/advantages/list.dat');	
-$cfg_file = explode('^',$arr_file[$str]);
+$arr_file=file(sps_data_root().'/modules/advantages/list.dat');
+if ($str===false || !isset($arr_file[$str])) {http_response_code(404);return;}
+$cfg_file=explode('^',$arr_file[$str]);
 
 echo'
 	
