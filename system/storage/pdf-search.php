@@ -34,32 +34,42 @@ function sps_pdf_search_binary(): ?string {
         if (is_file($path) && is_executable($path)) return $path;
     return null;
 }
-function sps_pdf_search_extract(string $path,string $binary): ?string {
+function sps_pdf_search_extract(string $path,string $binary,float $timeout=30.0): ?string {
     if (PHP_SAPI!=='cli' || !function_exists('proc_open')) return null;
     // Fixed argv, no shell, no network, bounded time/output, no OCR.
     $process=proc_open([$binary,'-q','-enc','UTF-8','-nopgbrk',$path,'-'],
         [0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes);
     if (!is_resource($process)) return null;
-    $out='';$ok=false;$start=microtime(true);
+    $out='';$ok=false;$exit=null;$start=hrtime(true);
     stream_set_blocking($pipes[1],false);
     try {
-        while (!feof($pipes[1])) {
-            if (microtime(true)-$start>30 || strlen($out)>2097152) return null;
-            $read=[$pipes[1]];$write=null;$except=null;
-            $n=stream_select($read,$write,$except,0,200000);
-            if ($n===false) return null;
-            if ($n>0) {
-                $chunk=fread($pipes[1],65536);
-                if ($chunk===false) return null;
-                $out.=$chunk;
+        // The child can close stdout before it exits. Do not call a blocking
+        // proc_close until it has actually stopped, or the timeout fired.
+        while (true) {
+            if ((hrtime(true)-$start)/1e9>$timeout || strlen($out)>2097152) return null;
+            if (!feof($pipes[1])) {
+                $read=[$pipes[1]];$write=null;$except=null;
+                $n=stream_select($read,$write,$except,0,50000);
+                if ($n===false) return null;
+                if ($n>0) {
+                    $chunk=fread($pipes[1],65536);
+                    if ($chunk===false) return null;
+                    $out.=$chunk;
+                }
             }
+            $status=proc_get_status($process);
+            if (!$status['running']) {
+                if ($exit===null) $exit=$status['exitcode'];
+                if (feof($pipes[1])) {$ok=true;break;}
+            } elseif (feof($pipes[1])) usleep(20000);
         }
-        $ok=true;
     } finally {
         fclose($pipes[1]);if (!$ok) proc_terminate($process,9);
-        $exit=proc_close($process);
+        $closed=proc_close($process);
     }
-    if ($exit!==0 || strlen($out)>2097152 || !preg_match('//u',$out)) return null;
+    // PHP 8.2 can report -1 from proc_close after proc_get_status reaped it.
+    $code=$exit!==null && $exit>=0?$exit:$closed;
+    if ($code!==0 || strlen($out)>2097152 || !preg_match('//u',$out)) return null;
     return trim(preg_replace('/[\s\p{Z}]+/u',' ',str_replace("\0",'',$out)) ?? '');
 }
 function sps_pdf_search_prepare(string $site,string $relative,string $binary): string {

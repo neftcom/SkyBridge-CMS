@@ -20,12 +20,16 @@ try {
             } else {
                 $binary=sps_pdf_search_binary();
                 if (!$binary || !function_exists('proc_open')) throw new RuntimeException('Установите pdftotext (poppler-utils) и разрешите CLI proc_open.');
-                $root=sps_media_root();
+                $root=sps_media_root();$paths=[];
                 foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS)) as $entry) {
                     if (!$entry->isFile() || $entry->isLink() || strtolower($entry->getExtension())!=='pdf') continue;
-                    $relative=substr($entry->getPathname(),strlen($root)+1);
-                    // Never include a hidden document or unreferenced controlled upload.
-                    if (!sps_media_access(DR,$relative)['allowed']) {$counts['hidden']=($counts['hidden'] ?? 0)+1;continue;}
+                    $paths[]=substr($entry->getPathname(),strlen($root)+1);
+                }
+                // One current authorization pass. Search checks visibility again
+                // before reading the private cache, including after a later edit.
+                $access=sps_media_access_many(DR,$paths);
+                foreach ($paths as $relative) {
+                    if (!$access[$relative]['allowed']) {$counts['hidden']=($counts['hidden'] ?? 0)+1;continue;}
                     $state=sps_pdf_search_prepare(DR,$relative,$binary);$counts[$state]=($counts[$state] ?? 0)+1;
                 }
             }

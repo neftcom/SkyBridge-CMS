@@ -51,6 +51,16 @@ try {
         $cache=sps_pdf_search_dir($root,true).'/'.$source['key'].'.txt';file_put_contents($cache,'Public search fixture');
         echo "SKIP: real extraction requires pdftotext.\n";
     }
+    if (function_exists('proc_open')) {
+        $fake=$root.'/closed-stdout';
+        // Child closes the output stream, but hangs before exiting.
+        file_put_contents($fake,'#!'.PHP_BINARY."\n<?php fclose(STDOUT);usleep(2000000);");
+        chmod($fake,0700);$start=hrtime(true);
+        search_check(sps_pdf_search_extract($file,$fake,0.2)===null,'Timeout after stdout closes');
+        search_check((hrtime(true)-$start)/1e9<1.5,'Child was terminated before full sleep');
+        file_put_contents($fake,'#!'.PHP_BINARY."\n<?php echo 'wrong result';exit(7);");
+        search_check(sps_pdf_search_extract($file,$fake,1.0)===null,'Reject nonzero child exit');
+    }
     rename($file,$file.'.old');file_put_contents($file,$pdf.'updated');
     search_check(sps_pdf_search_read($root,$relative)==='','Changed PDF invalidates cache');
     search_check(file_get_contents($file)===$pdf.'updated','Original unchanged');
