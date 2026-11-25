@@ -162,8 +162,8 @@ if(isset($_COOKIE['user_login']) && isset($_COOKIE['user_password'])){
 	$User = new User($_COOKIE['user_login'], $_COOKIE['user_password']);
 	if($User->authorized){
 		// Продлили авторизацию 
-		setcookie('user_login',$_COOKIE['user_login'],time()+32000000,'/');
-		setcookie('user_password',$_COOKIE['user_password'],time()+32000000,'/');
+		setcookie('user_login',$_COOKIE['user_login'],['expires'=>time()+32000000,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Lax']);
+		setcookie('user_password',$_COOKIE['user_password'],['expires'=>time()+32000000,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Lax']);
 		
 		// Если забанен пользователь
 		if ($User->timeBan > time() && $status != 'admin'){

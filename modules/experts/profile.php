@@ -29,7 +29,7 @@ function sps_expert_document_list($docs) {
         if ($doc['number']!=='') $html.='<div>Номер документа · '.sps_site_h($doc['number']).'</div>';
         if ($doc['period']!=='') $html.='<div>Срок действия · '.sps_site_h($doc['period']).'</div>';
         $file=sps_public_media_file($doc['file'],['pdf','jpg','jpeg','png','webp','gif']);
-        if ($file!=='') $html.='<a href="'.sps_site_h($file).'">Открыть документ</a>';
+        if ($file!=='') $html.='<a data-scan="'.sps_site_h($doc['title']).'" href="'.sps_site_h($file).'">Посмотреть скан</a>';
         $html.='</li>';
     }
     return $html.'</ul>';

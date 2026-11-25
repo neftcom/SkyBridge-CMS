@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/media-scope.php';
 function sps_media_ini_bytes($name) {
     $raw = trim((string)ini_get($name));
     if (!preg_match('/^(\d+)\s*([KMG]?)$/iD', $raw, $m)) return 0;
@@ -23,20 +24,28 @@ function sps_media_type_matches($ext,$tmp) {
         'png'=>'image/png','webp'=>'image/webp','txt'=>'text/plain','zip'=>'application/zip'];
     return isset($types[$ext]) && (new finfo(FILEINFO_MIME_TYPE))->file($tmp)===$types[$ext];
 }
-function sps_store_upload($directory, $name, $tmp) {
-    $root = realpath(DR.'/files');
-    $dest = realpath($directory);
-    if (!$root || !$dest || ($dest !== $root && !str_starts_with($dest, $root.DIRECTORY_SEPARATOR))
-        || !is_string($name) || !preg_match('/^[\pL\pN _()-][\pL\pN _()-]*\.[a-z0-9]+$/iuD', $name)
-        || !is_uploaded_file($tmp)) return false;
-    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-    if (!sps_media_type_matches($ext,$tmp)) return false;
-    // Publish only a complete file, and never overwrite an existing name.
-    $stage = tempnam($dest, '.upload-');
+function sps_media_upload_directory($dir) {
+    $root=DR.'/files';
+    return is_string($dir) && realpath($dir)===$dir && is_dir($dir) && sps_media_listable(substr($dir,strlen($root))) &&
+        ($dir===$root || str_starts_with($dir,$root.'/'));
+}
+function sps_media_upload_name($name) {
+    return is_string($name) && strlen($name)<=255
+        && preg_match('/^[\pL\pN _()-]+\.(?:pdf|jpe?g|png|webp|gif|zip|txt)$/iuD',$name);
+}
+function sps_media_publish($dest,$name,$tmp,$httpUpload) {
+    $stage=tempnam($dest,'.upload-');
     if (!$stage) return false;
     try {
-        return move_uploaded_file($tmp, $stage) && chmod($stage, 0644) && link($stage, $dest.'/'.$name);
-    } finally {
-        if (is_file($stage)) unlink($stage);
-    }
+        if (dirname($stage)!==$dest) return false;
+        $copied=$httpUpload?move_uploaded_file($tmp,$stage):copy($tmp,$stage);
+        return $copied && chmod($stage,0644) && @link($stage,$dest.'/'.$name);
+    } finally {if (is_file($stage)) unlink($stage);}
+}
+function sps_store_upload($directory,$name,$tmp) {
+    $dest=realpath($directory);
+    [$limit]=sps_media_limits();
+    if (!sps_media_upload_directory($dest) || !sps_media_upload_name($name) || !is_string($tmp) || !is_uploaded_file($tmp)
+        || ($limit && filesize($tmp)>$limit) || !sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$tmp)) return false;
+    return sps_media_publish($dest,$name,$tmp,true);
 }

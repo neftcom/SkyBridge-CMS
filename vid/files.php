@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-require_once DR.'/system/media-upload.php';
+require_once DR.'/system/media-resume.php';
 require('./include/start.dat');
 
 function is_img($fname){
@@ -70,7 +70,8 @@ var renamedirform = '<form name="renamedirform" action="files.php?" method="post
 	'<input type="submit" name="" value="Переименовать"> '+
 	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';	
-var uploadform = '<form name="uploadform" enctype="multipart/form-data" action="files.php?" method="post"><div class="a">'+
+</script><script src="/modules/file_manager/resume.js" defer></script><script>
+var uploadform = '<form data-resume-folder="<?php echo htmlspecialchars(ltrim(substr($dir,strlen('../files')),'/'),ENT_QUOTES);?>" data-block="<?php echo sps_resume_block_size();?>" data-limit="<?php echo sps_media_limits()[0];?>" name="uploadform" enctype="multipart/form-data" action="files.php?" method="post"><div class="a">'+
 	'<INPUT TYPE="hidden" NAME="act" VALUE="upload"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'<INPUT TYPE="file" NAME="userfile[]" multiple></div>'+
@@ -461,7 +462,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 				if($_FILES['userfile']['error'][$key] == '0'){
 					if(sps_store_upload($dir, $_FILES['userfile']['name'][$key], $_FILES['userfile']['tmp_name'][$key])){
 						System::notification('Загружен Файл '.str_replace('..','',$dir).'/'.$_FILES['userfile']['name'][$key].'', 'g');
-						echo'<p>Файл '.$_FILES['userfile']['name'][$key].' успешно загружен</p>';
+						echo'<p>Файл '.sps_panel_h($_FILES['userfile']['name'][$key]).' успешно загружен</p>';
 					}else{
 						System::notification('Ошибка при загрузке файла '.$_FILES['userfile']['name'][$key].', не удалось переместить файл из временной папки', 'r');
 						echo'<p>Ошибка при загрузке файла '.htmlspecialchars($_FILES['userfile']['name'][$key]).'</p>';

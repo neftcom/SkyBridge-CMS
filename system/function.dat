@@ -14,7 +14,7 @@ function random($x){
 	$str = str_split('0123456789qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM');
 	$count = count($str);
 	for($i = 0; $i < $x; ++$i){
-		$rezult.= $str[mt_rand(0,$count-1)]; 
+		$rezult.= $str[random_int(0,$count-1)]; 
 	}
 	return $rezult;
 }

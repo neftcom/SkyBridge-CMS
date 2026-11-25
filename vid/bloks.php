@@ -860,7 +860,7 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 }
 
 // Г.код из 2007
-// Пишите на support@my-engine.ru ;)
+
 
 require('include/end.dat');
 ?>

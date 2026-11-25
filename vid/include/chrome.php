@@ -22,5 +22,5 @@ function sps_panel_login($notice='') { ?>
 <?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <label>Пароль администратора<input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>
-<button type="submit">Войти</button><a href="/">Перейти на сайт</a></form></main>
+<button type="submit">Войти</button><a href="/">На сайт</a></form></main>
 <?php }

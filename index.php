@@ -1,4 +1,10 @@
 <?php
+require_once __DIR__.'/system/site-text.php';
+$publicPath=parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
+if (is_string($publicPath) && isset(sps_site_text_files()[$publicPath])) {
+    sps_site_text_serve(__DIR__,$publicPath);
+    return;
+}
 require('./system/global.dat');
 
 if($Config->uriRule == 1){ // Разрешаем произвольные GET параметры
@@ -42,9 +48,7 @@ if(Page::exists($URI[1])){
 	$Page = new Page($URI[1], $Config);
 	$page = $Page;// Склонировали для совместимости со старыми расширениями
 	
-	if( $Page->show == '1' || 
-		$Page->show == '2' && $User->preferences > 0 ||
-		$status == 'admin'){
+	if($Page->visibleTo($User) || $status==='admin'){
 		
 		//Загрузка модуля для страницы
 		if($Page->module != 'no/module'){

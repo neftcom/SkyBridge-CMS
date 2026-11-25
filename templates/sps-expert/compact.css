@@ -1,7 +1,7 @@
-@font-face{font-family:SpsGilroy;src:url("/modules/sps-expert/font/Gilroy-Regular.woff") format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:SpsGilroy;src:url("/modules/sps-expert/font/Gilroy-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
-@font-face{font-family:SpsGilroy;src:url("/modules/sps-expert/font/Gilroy-Bold.woff") format("woff");font-weight:700;font-display:swap}
-@font-face{font-family:SpsGilroy;src:url("/modules/sps-expert/font/Gilroy-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:SpsGilroy;src:url("/templates/sps-expert/assets/font/Gilroy-Regular.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:SpsGilroy;src:url("/templates/sps-expert/assets/font/Gilroy-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:SpsGilroy;src:url("/templates/sps-expert/assets/font/Gilroy-Bold.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:SpsGilroy;src:url("/templates/sps-expert/assets/font/Gilroy-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
 
 :root{
     --sps-ink:#172036;
@@ -199,3 +199,11 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-requisites nav{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
 @media print{.sps-requisites nav{display:none}.sps-requisites{padding:0;max-width:none}}
 .sps-people .sps-person-photo{flex:none}.sps-team-background{margin-block-start:.75rem}.sps-team-background summary{cursor:pointer}
+
+.sps-profile.with-photo{display:grid;grid-template-columns:minmax(0,1fr) clamp(7rem,18vw,14rem);gap:1.2rem;align-items:start}
+.sps-profile.with-photo .sps-portrait{grid-column:2;grid-row:1;width:100%;margin:0;float:none}
+.sps-profile.with-photo .sps-profile-copy{grid-column:1;grid-row:1;min-width:0}
+.sps-scan{border-top:1px solid var(--sps-rule);padding-top:.75rem}
+.sps-scan button{margin-inline-start:1rem}.sps-scan img,.sps-scan object{display:block;max-width:100%;margin:.6rem auto}
+.sps-scan object{width:100%;height:65vh}.sps-scan img{max-height:75vh;object-fit:contain}
+@media(max-width:34rem){.sps-profile.with-photo{display:block}.sps-profile.with-photo .sps-portrait{float:right;width:5.5rem;margin:0 0 .5rem .75rem}}

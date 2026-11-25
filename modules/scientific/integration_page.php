@@ -10,11 +10,11 @@ $ERROR = 1;
  
 $page->headhtml.= '
 <link href="/modules/scientific/style.css" rel="stylesheet">
-<link href="/modules/sps-expert/jquery.fancybox.min.css" rel="stylesheet">
+<link href="/templates/sps-expert/assets/jquery.fancybox.min.css" rel="stylesheet">
 ';
 
 $page->endhtml.= '
-<script src="/modules/sps-expert/jquery.fancybox.min.js"></script>
+<script src="/templates/sps-expert/assets/jquery.fancybox.min.js"></script>
 <script>
 var more = document.querySelectorAll(\'.button-more\');
 var btn=document.getElementById(\'btn\');
@@ -34,9 +34,12 @@ if (!hidden[n]){btn.style.display = \'none\'; }
 
 if(isset($URI[2])){header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();	}
 
+if (isset($_GET['id-scientific']) && !System::validPath($_GET['id-scientific'])) {
+    http_response_code(404);require DR.'/pages/404.html';exit;
+}
 if(isset($_GET['id-scientific'])){
 $page->headhtml.= '
-<link rel="canonical" href="'.$Config->protocol.'://'.SERVER.'/'.$URI[1].'?id-scientific='.$_GET['id-scientific'].'">';
+<link rel="canonical" href="'.$Config->protocol.'://'.SERVER.'/'.$URI[1].'?id-scientific='.rawurlencode($_GET['id-scientific']).'">';
 }else{
 $page->headhtml.= '
 <link rel="canonical" href="'.$Config->protocol.'://'.SERVER.'/'.$URI[1].'">';	
@@ -64,7 +67,7 @@ $return = '
 	
 	if(isset($_GET['id-scientific'])){
 		
-	if($cfg_file[0] == $_GET['id-scientific']){
+	if($cfg_file[0] === $_GET['id-scientific']){
 		
 	$page->title = $cfg_file[1];
 	

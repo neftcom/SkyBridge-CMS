@@ -55,6 +55,32 @@ check(Page::contentDat('page-history')==='<p>До</p>' && (new Page('page-histor
 
 if (!is_dir(DR.'/files')) mkdir(DR.'/files');
 file_put_contents(DR.'/files/отчет.pdf',random_bytes(1500));
+require_once $source.'/system/site-text.php';
+sps_site_text_save(DR,'/robots.txt',"User-agent: *\n",sps_site_text_revision(null));
+file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Company','adminPassword'=>'test-hash','ipBan'=>'']));
+chmod(DR.'/data/cfg/config.dat',0640);
+$config=System::getConfig();
+check($config->ipBan===[],'normalize old empty IP list');
+file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Company','adminPassword'=>'rotated','ipBan'=>'']));
+$config->header='New company';
+check(System::saveConfig($config) && json_decode(file_get_contents(DR.'/data/cfg/config.dat'))->adminPassword==='rotated','independent setting changes merge');
+clearstatcache();
+check((fileperms(DR.'/data/cfg/config.dat')&0777)===0640,'CLI save preserves configuration permissions');
+$config=System::getConfig();
+file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Parallel edit','adminPassword'=>'rotated','ipBan'=>'']));
+$config->header='Stale edit';
+check(!System::saveConfig($config),'concurrent edit of the same setting conflicts');
+$page=new Page('page-history');
+$page->show='2';
+check(!$page->visibleTo((object)['authorized'=>false,'preferences'=>1])
+    && !$page->visibleTo((object)['authorized'=>true,'preferences'=>0])
+    && $page->visibleTo((object)['authorized'=>true,'preferences'=>1]),'restricted page membership');
+require_once $source.'/modules/events/save.php';
+sps_event_save(null,'sample-a','sample record','sample body');
+sps_event_save('sample-a','sample-b','new record','new body');
+$eventDir=DR.'/data/storage/module.events/';
+check(!file_exists($eventDir.'cfg_sample-a.dat') && file_get_contents($eventDir.'content_sample-b.dat')==='new body'
+    && in_array('sample-b',file($eventDir.'list.dat',FILE_IGNORE_NEW_LINES),true),'atomic event index rename');
 file_put_contents(DR.'/data/cfg/config.dat','private fixture');
 mkdir(DR.'/data/storage/contact-pending');file_put_contents(DR.'/data/storage/contact-pending/queue.dat','private fixture');
 if (!is_dir(DR.'/data/storage/module.telegram')) mkdir(DR.'/data/storage/module.telegram');

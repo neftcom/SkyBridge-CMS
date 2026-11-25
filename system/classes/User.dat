@@ -26,23 +26,21 @@ class User
 
 	public function __construct($login = false, $password = false)
 	{
-		if($login && $password){
-			if(($User = User::getConfig($login)) !== false){
+		if(System::validPath($login) && is_string($password) && $password !== ''){
+			if(($User = User::getConfig($login)) !== false && is_string($User->password ?? null) && hash_equals($User->password,$password)){
 				foreach($User as $k => $v){
 					if($k !== 'data') $this->$k = $v;
 				}
-				foreach($User->data as $k => $v){
+				foreach(($User->data ?? []) as $k => $v){
 					$this->data[$k] = $v;
 				}
-				if($this->password == $password){
-					// Постоянно изменяемые параметры авторизованного пользователя
-					$this->login = $login;
-					$this->authorized = true;
-					$this->ip = IP;
-					$this->ua = htmlspecialchars(substr(UA, 0, 255));
-					$this->timeActive = time();
-					$this->save();// сохраняем новые параметры
-				}
+				// Постоянно изменяемые параметры авторизованного пользователя
+				$this->login = $login;
+				$this->authorized = true;
+				$this->ip = IP;
+				$this->ua = htmlspecialchars(substr(UA, 0, 255));
+				$this->timeActive = time();
+				$this->save();// сохраняем новые параметры
 			} 
 		}
 	}
@@ -185,7 +183,7 @@ class User
 	public static function getConfig($login)
 	{
 		$return = false;
-		if (file_exists(DR.'/data/users/user_'.$login.'.dat')){
+		if (System::validPath($login) && file_exists(DR.'/data/users/user_'.$login.'.dat')){
 			if(($User = json_decode(file_get_contents(DR.'/data/users/user_'.$login.'.dat'))) != false ){
 				$User->authorized = false;
 

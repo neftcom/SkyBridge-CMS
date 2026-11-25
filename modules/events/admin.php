@@ -196,14 +196,8 @@ $keywords_event="'.$keywords_event.'";
 $description_event="'.$description_event.'";
 ?>';
 
-filefputs(DR.'/data/storage/module.events/list.dat', $id_event."\n", 'a+');
-filefputs(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat', $inset, 'w+');
-filefputs(DR.'/data/storage/module.events/content_'.$id_event.'.dat', $content, 'w+');
-
-
-
-
-
+require_once __DIR__.'/save.php';
+sps_event_save(null,$id_event,$inset,$content);
 
     echo'<div class="msg">Событие успешно добавлено</div>';	
 
@@ -448,30 +442,10 @@ $keywords_event="'.$keywords_event.'";
 $description_event="'.$description_event.'";
 ?>';
 
-filefputs(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat', $inset, 'w+');
-filefputs(DR.'/data/storage/module.events/content_'.$id_event.'.dat', $content, 'w+');
-
+require_once __DIR__.'/save.php';
+sps_event_save($nom_file,$id_event,$inset,$content);
 
 if($nom_file != $id_event){
-	
-	$fopen=file(DR.'/data/storage/module.events/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(trim($value)===$nom_file){// если нашли
-    array_splice($fopen, $key, 1, $id_event."\n"); // заменили
-    }
-    $f=fopen(DR.'/data/storage/module.events/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
-}
-
-
-
-if($nom_file != $id_event){	
-	if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
-	if(file_exists(DR.'/data/storage/module.events/content_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/content_'.$nom_file.'.dat');}
     echo'<div class="msg">Изменения сохранены с новым идентификаторм страницы: '.$id_event.'</div>';
 }else{
     echo'<div class="msg">Изменения сохранены</div>';

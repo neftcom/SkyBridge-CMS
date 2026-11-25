@@ -1,60 +1,60 @@
 @font-face {
 font-family: 'Gilroy-ExtraBold';
-src: url('/modules/sps-expert/font/Gilroy-ExtraBold.eot');
-src: local('/modules/sps-expert/font/Gilroy ExtraBold'), local('Gilroy-ExtraBold'),
-url('/modules/sps-expert/font/Gilroy-ExtraBold.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-ExtraBold.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-ExtraBold.ttf') format('truetype');
+src: url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.eot');
+src: local('Gilroy ExtraBold'), local('Gilroy-ExtraBold'),
+url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.ttf') format('truetype');
 font-weight: 800;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Bold';
-src: url('/modules/sps-expert/font/Gilroy-Bold.eot');
-src: local('/modules/sps-expert/font/Gilroy Bold'), local('Gilroy-Bold'),
-url('/modules/sps-expert/font/Gilroy-Bold.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-Bold.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-Bold.ttf') format('truetype');
+src: url('/templates/sps-expert/assets/font/Gilroy-Bold.eot');
+src: local('Gilroy Bold'), local('Gilroy-Bold'),
+url('/templates/sps-expert/assets/font/Gilroy-Bold.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-Bold.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-Bold.ttf') format('truetype');
 font-weight: bold;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Medium';
-src: url('/modules/sps-expert/font/Gilroy-Medium.eot');
-src: local('/modules/sps-expert/font/Gilroy Medium'), local('Gilroy-Medium'),
-url('/modules/sps-expert/font/Gilroy-Medium.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-Medium.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-Medium.ttf') format('truetype');
+src: url('/templates/sps-expert/assets/font/Gilroy-Medium.eot');
+src: local('Gilroy Medium'), local('Gilroy-Medium'),
+url('/templates/sps-expert/assets/font/Gilroy-Medium.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-Medium.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-Medium.ttf') format('truetype');
 font-weight: 500;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Regular';
-src: url('/modules/sps-expert/font/Gilroy-Regular.eot');
-src: local('/modules/sps-expert/font/Gilroy Regular'), local('Gilroy-Regular'),
-url('/modules/sps-expert/font/Gilroy-Regular.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-Regular.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-Regular.ttf') format('truetype');
+src: url('/templates/sps-expert/assets/font/Gilroy-Regular.eot');
+src: local('Gilroy Regular'), local('Gilroy-Regular'),
+url('/templates/sps-expert/assets/font/Gilroy-Regular.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-Regular.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-Regular.ttf') format('truetype');
 font-weight: normal;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Black';
-src: url('/modules/sps-expert/font/Gilroy-Black.eot');
-src: local('/modules/sps-expert/font/Gilroy Black'), local('Gilroy-Black'),
-url('/modules/sps-expert/font/Gilroy-Black.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-Black.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-Black.ttf') format('truetype');
+src: url('/templates/sps-expert/assets/font/Gilroy-Black.eot');
+src: local('Gilroy Black'), local('Gilroy-Black'),
+url('/templates/sps-expert/assets/font/Gilroy-Black.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-Black.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-Black.ttf') format('truetype');
 font-weight: 900;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-SemiBold';
-src: url('/modules/sps-expert/font/Gilroy-SemiBold.eot');
+src: url('/templates/sps-expert/assets/font/Gilroy-SemiBold.eot');
 src: local('/modules/sps-expert/font/Gilroy-SemiBold'), local('Gilroy-SemiBold'),
-url('/modules/sps-expert/font/Gilroy-SemiBold.eot?#iefix') format('embedded-opentype'),
-url('/modules/sps-expert/font/Gilroy-SemiBold.woff') format('woff'),
-url('/modules/sps-expert/font/Gilroy-SemiBold.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-SemiBold.eot?#iefix') format('embedded-opentype'),
+url('/templates/sps-expert/assets/font/Gilroy-SemiBold.woff') format('woff'),
+url('/templates/sps-expert/assets/font/Gilroy-SemiBold.ttf') format('truetype');
 font-weight: normal;
 font-style: normal;
 }
@@ -418,7 +418,7 @@ left: 50%;
 top: 50%;
 margin-top:-66px;
 z-index: 9;
-background:url(/modules/sps-expert/images/adress.svg) no-repeat;
+background:url(/templates/sps-expert/assets/images/adress.svg) no-repeat;
 }
 .visible {opacity: 1;}
 .main_body::after{

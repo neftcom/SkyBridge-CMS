@@ -3,6 +3,7 @@ require('../system/global.dat');
 require('./include/start.dat');
 
 if($status=='admin'){
+    if ($act==='text-files') require DR.'/vid/include/text-files.php';
     if ($act==='backups') require DR.'/vid/include/backups.php';
     if ($act==='factor') require DR.'/vid/include/factor.php';
     if ($act==='ai') require DR.'/modules/site-editor/settings.php';
@@ -39,7 +40,9 @@ function random(n)
 	var arr = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 	var al = arr.length
 	for( var i=0; i < n; i++ ){
-		r += arr[Math.floor(Math.random() * al)];
+		var value = new Uint8Array(1);
+		do { window.crypto.getRandomValues(value); } while (value[0] >= 256 - 256 % al);
+		r += arr[value[0] % al];
 	}
 	return r;
 }
@@ -53,6 +56,7 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
 			<a class="link" href="setting.php?act=backups">Резервные копии</a>
 			<a class="link" href="setting.php?act=factor">Защита входа</a>
 			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
@@ -226,7 +230,7 @@ function random(n)
 
 
 		<tr>
-			<td>Соль для шифрования (<a href="//my-engine.ru/ticketsalt" target="_blank">Инфо</a>):</td>
+			<td>Соль для шифрования:</td>
 			<td>
 				<input type="text" name="ticketSalt" id="salt" value="'.$Config->ticketSalt.'" size="50"><br>
 				<a href="javascript:void(0);" onclick="document.getElementById(\'salt\').value = random(16)">Сгенерировать новую соль</a>
@@ -272,6 +276,7 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
 			<a class="link" href="setting.php?act=backups">Резервные копии</a>
 			<a class="link" href="setting.php?act=factor">Защита входа</a>
 			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>

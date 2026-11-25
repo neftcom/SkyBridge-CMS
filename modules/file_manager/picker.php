@@ -1,7 +1,7 @@
 <?php
 if (($status ?? '') !== 'admin' || !isset($target)) { http_response_code(403); exit; }
 require_once DR.'/system/media-scope.php';
-require_once DR.'/system/media-upload.php';
+require_once DR.'/system/media-resume.php';
 header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
@@ -51,7 +51,7 @@ $key=$route.'?'.http_build_query($params).'/'.$folder;
 $notices=$_SESSION['picker_notice'][$key] ?? []; unset($_SESSION['picker_notice'][$key]);
 $dirs=[]; $files=[];
 foreach (scandir($dir) ?: [] as $name) {
-    if ($name[0]==='.' || $name==='Thumbs.db' || is_link($dir.'/'.$name)) continue;
+    if (!sps_media_listable('/'.$name) || $name[0]==='.' || $name==='Thumbs.db' || is_link($dir.'/'.$name)) continue;
     if (is_dir($dir.'/'.$name)) $dirs[]=$name;
     elseif (is_file($dir.'/'.$name)) {
         $image=(bool)preg_match('/\.(png|gif|webp|jpe?g|ico|svg)$/iD',$name);
@@ -68,7 +68,7 @@ foreach (scandir($dir) ?: [] as $name) {
  / <a href="<?=picker_h(picker_url(implode('/',$parts)))?>"><?=picker_h($segment)?></a>
 <?php endforeach; ?>
 <?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../files'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener">Управление папкой</a><?php endif; ?></nav>
-<form action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
+<form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=$perFile?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="<?=picker_h($_SESSION['csrf'])?>">
 <input type="file" name="userfile[]" aria-label="Выбрать файлы" required multiple>
 <button>Загрузить</button><small><?php if ($perFile): ?>На файл <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form>
@@ -84,4 +84,4 @@ foreach (scandir($dir) ?: [] as $name) {
 <?php endforeach; ?></ul>
 <p id="empty" <?=($dirs||$files)?'hidden':''?>>В этой папке нет подходящих файлов или папок.</p>
 <p id="notice" role="status"></p><input id="manual" aria-label="Ссылка для копирования" readonly hidden>
-<script src="/modules/file_manager/picker.js"></script></body></html>
+<script src="/modules/file_manager/resume.js" defer></script><script src="/modules/file_manager/picker.js"></script></body></html>

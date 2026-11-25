@@ -1,0 +1,60 @@
+(() => {
+  if (!globalThis.crypto?.subtle || !globalThis.fetch) return;
+  async function signature(file, block, signal) {
+    const manifest = new Uint8Array(32 * Math.ceil(file.size / block));
+    for (let start = 0, i = 0; start < file.size; start += block, i += 32) {
+      if (signal.aborted) throw new DOMException('Пауза','AbortError');
+      const bytes = await file.slice(start, start + block).arrayBuffer();
+      manifest.set(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), i);
+    }
+    const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', manifest));
+    return Array.from(sum, n => n.toString(16).padStart(2,'0')).join('');
+  }
+  document.addEventListener('submit', async event => {
+    const form = event.target.closest('form[data-resume-folder]');
+    if (!form || !Number(form.dataset.block)) return;
+    event.preventDefault();
+    if (form.dataset.busy) return;
+    const files = Array.from(form.querySelector('[type=file]').files);
+    if (!files.length) return;
+    form.dataset.busy = '1';
+    const submit = form.querySelector('[type=submit],button:not([type])');
+    submit.disabled = true;
+    const controller = new AbortController();
+    const pause = document.createElement('button'); pause.type = 'button'; pause.textContent = 'Пауза';
+    pause.onclick = () => controller.abort();
+    form.append(pause);
+    let status = form.querySelector('output');
+    if (!status) { status = document.createElement('output'); status.setAttribute('role','status'); form.append(status); }
+    const block = Number(form.dataset.block), limit = Number(form.dataset.limit);
+    try {
+      for (const file of files) {
+        if (!file.size || (limit && file.size > limit)) throw Error('Проверьте размер файла ' + file.name);
+        status.textContent = 'Проверка файла ' + file.name;
+        const key = await signature(file, block, controller.signal);
+        async function send(action, start) {
+          const body = new FormData();
+          for (const [k,v] of Object.entries({resume:action, name:file.name, folder:form.dataset.resumeFolder,
+            size:file.size, signature:key, csrf:form.elements.csrf.value})) body.append(k,v);
+          if (action === 'append') {
+            body.append('offset',start); body.append('chunk',file.slice(start,start+block),'block');
+          }
+          const response = await fetch('/modules/file_manager/upload.php',{method:'POST',body,credentials:'same-origin',signal:controller.signal});
+          if (response.status === 403) throw Error('Войдите в панель и снова выберите тот же файл.');
+          const result = await response.json();
+          if (!response.ok) throw Error(result.error || 'Не удалось сохранить файл.');
+          if (!Number.isInteger(result.offset) || result.offset < 0 || result.offset > file.size) throw Error('Некорректный ответ сервера.');
+          return result;
+        }
+        let result = await send('status');
+        while (!result.done) {
+          status.textContent = file.name + ' · ' + Math.floor(100 * result.offset / file.size) + '%';
+          result = await send('append', result.offset);
+        }
+      }
+      location.reload();
+    } catch (error) {
+      status.textContent = (controller.signal.aborted ? 'Загрузка приостановлена.' : error instanceof TypeError ? 'Связь прервана.' : error.message) + ' Для продолжения нажмите «Загрузить». После закрытия страницы выберите тот же файл.';
+    } finally { pause.remove(); submit.disabled = false; delete form.dataset.busy; }
+  });
+})();

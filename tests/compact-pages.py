@@ -121,10 +121,68 @@ def workflows(site, port, password):
     assert 'МС-Э-4-25-10398' in request('/experts/ermak-anton-aleksandrovich/documents')[1]
     assert 'МС-Э-4-25-10398' not in request('/experts/ermak-anton-aleksandrovich')[1]
     assert 'Документы специалиста пока не опубликованы' in request('/experts/kirienko-yurij-anatolevich/documents')[1]
+    assert 'id="expert-preview"' not in request('/experts/ermak-anton-aleksandrovich/documents')[1]
     request('/experts/ermak-anton-aleksandrovich/invalid',status=404)
 
     _,_,hdr = request('/vid/in.php',{'password_form':password},303)
     cookie = hdr['Set-Cookie'].split(';')[0]
+    text_form='/vid/setting.php?act=text-files&file=%2Frobots.txt'
+    fields=request(text_form)[0].inputs
+    original=(site/'robots.txt').read_text()
+    robots='User-agent: *\nAllow: /\nDisallow: /vid/\n'
+    request(text_form,{**fields,'body':robots},303)
+    assert request('/robots.txt',guest=True)[1]==robots
+    request(text_form,{**fields,'body':original},409)
+    request(text_form,{**request(text_form)[0].inputs,'body':original,'csrf':''},403)
+    request('/ads.txt',status=404,guest=True)
+    for path in ['/ads.txt','/.well-known/security.txt']:
+        url='/vid/setting.php?act=text-files&'+urlencode({'file':path})
+        value='Contact: mailto:team@example.test' if path.endswith('security.txt') else '# Example'
+        request(url,{**request(url)[0].inputs,'body':value},303)
+        assert request(path,guest=True)[1]==value
+    request(text_form,{**request(text_form)[0].inputs,'body':original},303)
+    assert (site/'robots.txt').read_text()==original
+    upload='/modules/file_manager/upload.php'
+    assert 'data-resume-folder=' in request('/vid/files.php')[1]
+    assert 'data-resume-folder=' in request('/vid/iframefiles.php?pick=file')[1]
+    def send_chunk(params,chunk=None,auth=True,want=200):
+        boundary=secrets.token_hex(14)
+        pieces=[]
+        for k,v in params.items():
+            pieces.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n').encode())
+        if chunk is not None:
+            pieces.extend([(f'--{boundary}\r\nContent-Disposition: form-data; name="chunk"; filename="block"\r\nContent-Type: application/octet-stream\r\n\r\n').encode(),chunk,b'\r\n'])
+        pieces.append(f'--{boundary}--\r\n'.encode())
+        conn=HTTPConnection('127.0.0.1',port)
+        try:
+            conn.request('POST',upload,b''.join(pieces),{'Content-Type':'multipart/form-data; boundary='+boundary,
+                'Cookie':cookie if auth else '', 'Origin':origin})
+            response=conn.getresponse()
+            body=response.read()
+            assert response.status==want,(response.status,body[:120])
+            return json.loads(body) if want==200 else None
+        finally: conn.close()
+    block=262144
+    data=('Engineering log 12345.\n'*30000).encode()
+    chunks=[data[i:i+block] for i in range(0,len(data),block)]
+    signature=hashlib.sha256(b''.join(hashlib.sha256(x).digest() for x in chunks)).hexdigest()
+    spec={'csrf':fields['csrf'],'name':'sample.txt','folder':'experts','size':len(data),'signature':signature}
+    def resume(mode,offset=0,chunk=None,**kwargs):
+        return send_chunk({**spec,'resume':mode,'offset':offset},chunk,**kwargs)
+    dest=site/'files/experts/sample.txt'
+    resume('status',auth=False,want=403)
+    assert resume('status')['offset']==0
+    assert resume('append',0,chunks[0])['offset']==block
+    assert not dest.exists()
+    assert resume('append',0,chunks[0])['offset']==block
+    # A fresh page and connection use the same file fingerprint to recover the confirmed offset.
+    request('/vid/files.php')
+    assert resume('status')['offset']==block
+    for i,c in enumerate(chunks[1:],1):
+        reply=resume('append',i*block,c)
+    assert reply=={'offset':len(data),'done':True} and dest.read_bytes()==data
+    assert resume('append',(len(chunks)-1)*block,chunks[-1])['done']
+    assert not list((site.parent/'private/partial-uploads').glob('*.part'))
     def visibility(section):
         page,_,_=request('/vid/pages.php')
         return next(f for f in page.forms if f.get('act')=='visibility' and f.get('page')==section)
@@ -263,6 +321,8 @@ def workflows(site, port, password):
     request(experts,{**form,**details},409)
     assert '/jobs?id-jobs='+jobs in request(base)[0].links
     personal,body,_=request(base+'/documents',guest=True)
+    assert body.count('aria-label="Карточка специалиста"')==1 and 'id="expert-preview"' in body
+    assert 'id="expert-preview"' not in request(base)[1]
     assert scan in personal.links and 'T-123' in body and 'D-124' not in body
     assert scan not in request('/documents')[0].links and scan not in request('/company?tab=documents')[0].links
     assert 'T-123' not in request('/experts/kirienko-yurij-anatolevich/documents')[1]
@@ -347,10 +407,10 @@ if __name__ == '__main__':
         router=temp/'router.php'
         router.write_text("""<?php
 $root=$_SERVER['DOCUMENT_ROOT'];$url=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
-if ($url!=='/' && is_file($root.$url)) return false;
+if (!in_array($url,['/','/robots.txt','/ads.txt','/.well-known/security.txt'],true) && is_file($root.$url)) return false;
 chdir($root);
 if ($url==='/sitemap.xml') require 'modules/publication/serve.php';
 else require 'index.php';
 """)
         with panel.server(site,temp,router) as port: workflows(site,port,password)
-    print('OK: whole-page hide/restore, restricted access, council documents, section tabs, public archives, document placement, staff photos and credentials, requisites, contact topic, picks, nearest event and CMS tab editing.')
+    print('OK: text file editing, interrupted and resumed multipart upload, whole-page hide/restore, restricted access, council documents, section tabs, public archives, document placement, staff photos and credentials, requisites, contact topic, picks, nearest event and CMS tab editing.')

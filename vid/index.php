@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <li><a href="module.php?module=<?=rawurlencode($id)?>"><?=sps_panel_h($definition['title'])?></a></li>
 <?php endforeach;?></ul></section><?php endforeach;?>
 </div>
-<p class="panel-footer"><a href="notifications.php">Журнал событий</a><a href="license.php">Соглашение</a></p>
+<p class="panel-footer"><a href="notifications.php">Журнал событий</a><a href="license.php">Сведения о системе</a></p>
 </div>
 <?php foreach (System::listModules() as $id) if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');
 require './include/end.dat';

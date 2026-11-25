@@ -20,3 +20,7 @@
 /data/cfg/module-state.dat
 /data/cfg/module-state.lock
 /data/storage/module-settings/
+
+/data/cfg/config.dat.lock
+/data/cfg/notifications.dat.lock
+/data/storage/site-files/

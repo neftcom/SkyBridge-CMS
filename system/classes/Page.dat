@@ -68,11 +68,15 @@ class Page
 	}
 	
 	
-	public static function menuPageVisible($id) {
+	public function visibleTo($user) {
+        return $this->show==='1' || ($this->show==='2' && ($user->authorized ?? false) && ($user->preferences ?? 0)>0);
+    }
+
+    public static function menuPageVisible($id) {
         global $User;
         if (!self::exists($id)) return false;
         $page=new self($id);
-        return $page->show==='1' || ($page->show==='2' && ($User->preferences ?? 0)>0);
+        return $page->visibleTo($User);
     }
 
     public static function menuTargetId($type,$target) {

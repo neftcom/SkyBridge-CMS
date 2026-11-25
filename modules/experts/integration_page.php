@@ -14,8 +14,10 @@ $page->headhtml.= '
 <link href="/modules/experts/style.css" rel="stylesheet">
 ';
 
+$return = '';
+
+if($MODULE_URI == '/'){
 $page->endhtml.= '
-<script src="/modules/sps-expert/jquery.fancybox.min.js"></script>
 <script>
 var more = document.querySelectorAll(\'.button-more\');
 var btn=document.getElementById(\'btn\');
@@ -26,16 +28,14 @@ var hidden = document.querySelectorAll(\'div.hidden\');
 for (var i = 0; i < Math.min(showPerClick, hidden.length); i++) {
 hidden[i].classList.add(\'item-'.$position_prev.'\');
 hidden[i].classList.remove(\'hidden\');
-n=i+1;
+var n=i+1;
 if (!hidden[n]){btn.style.display = \'none\'; }
 }
 });
 }
 </script>';
 
-$return = '';
 
-if($MODULE_URI == '/'){
 	
 	
 
@@ -100,11 +100,11 @@ $return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="d
     $page->title=($documents?'Документы · ':'').$name.'. '.$speciality;
     $page->description=$documents?'Свидетельства и аттестации специалиста '.$name:$name.'. '.$speciality;
     $page->keywords=$name;
-    $return='<nav class="sps-tabs" aria-label="Карточка специалиста"><a href="'.$base.'"'
+    $photo=sps_expert_photo($cfg[3] ?? '',$name,'sps-portrait');
+    $return='<article class="sps-profile'.($photo!==''?' with-photo':'').'">'.$photo.'<div class="sps-profile-copy"><nav class="sps-tabs" aria-label="Карточка специалиста"><a href="'.$base.'"'
         .(!$documents?' aria-current="page"':'').'>О специалисте</a><a href="'.$base.'/documents"'
         .($documents?' aria-current="page"':'').'>Документы</a></nav>';
-    $return.='<article class="sps-profile">'.sps_expert_photo($cfg[3] ?? '',$name,'sps-portrait')
-        .'<p class="sps-position">'.sps_site_h($speciality).'</p>';
+    $return.='<p class="sps-position">'.sps_site_h($speciality).'</p>';
     if ($documents) {
         $return.=sps_expert_document_list(sps_expert_public_documents($row,$cfg));
     } else {
@@ -118,7 +118,11 @@ $return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="d
         }
         $return.=sps_expert_publications_html($id);
     }
-    $return.='</article>';
+    $return.='</div></article>';
+    if ($documents && str_contains($return,'data-scan')) {
+        $return.='<section id="expert-preview" class="sps-scan" hidden aria-label="Просмотр документа"></section>';
+        $page->endhtml.='<script defer src="/templates/sps-expert/scan.js"></script>';
+    }
     $back=Page::menuPageVisible('company')?'/company?tab=specialists':'/'.rawurlencode($page->id);
     $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
 }

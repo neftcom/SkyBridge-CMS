@@ -7,7 +7,7 @@ function contact_reply($code) {
         $topic=$_POST['topic'] ?? '';
         $back=is_string($topic) && isset(sps_contact_topics()[$topic])?'/contacts?topic='.rawurlencode($topic):'/contacts';
         echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            .'<title>Обращение</title><link rel="stylesheet" href="/modules/sps-expert/compact.css"><main class="sps-inner"><h1>'
+            .'<title>Обращение</title><link rel="stylesheet" href="/templates/sps-expert/compact.css"><main class="sps-inner"><h1>'
             .sps_contact_messages()[$code].'</h1><a href="'.$back.'">Вернуться в контакты</a></main></html>';
     } else {
         header('Content-Type: application/json; charset=UTF-8');
