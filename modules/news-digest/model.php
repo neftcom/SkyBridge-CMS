@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
+require_once __DIR__.'/journal-source.php';
 
 function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
@@ -42,16 +43,52 @@ function sps_digest_text($value,$length) {
     preg_match('/^.{0,'.$length.'}/us',$text,$m);
     return $m[0] ?? '';
 }
-function sps_digest_import($entries) {
+function sps_digest_import_result(array $entries): array {
     return sps_digest_change(static function (&$data) use($entries) {
-        $new=0;
-        foreach ($entries as $entry) {
-            $id=hash('sha256',$entry['url']); if(isset($data['items'][$id])) continue;
-            if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
-            $data['items'][$id]=$entry+['added'=>time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>0];++$new;
+        $new=0;$ids=[];$aliases=[];$skipped=0;
+        $published=sps_digest_published_news();$oldLinks=sps_digest_legacy_document_links();
+        foreach ($data['items'] as $key=>$item) foreach (sps_digest_journal_keys($item) as $alias) {
+            if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
+            elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
         }
-        return $new;
+        foreach ($entries as $entry) {
+            $id=hash('sha256',$entry['url']);
+            $keys=sps_digest_journal_keys($entry);
+            $legacy=sps_digest_document_identity($entry['url']);
+            if ($legacy!=='') $keys=array_values(array_unique(array_merge($keys,[$legacy])));
+            if (isset($published[$id]) || array_intersect($keys,array_keys($oldLinks))) {++$skipped;continue;}
+            if (!isset($data['items'][$id])) {
+                $matches=[];
+                foreach ($keys as $alias) {
+                    if (!array_key_exists($alias,$aliases)) continue;
+                    if ($aliases[$alias]===null) throw new RuntimeException('Неоднозначный идентификатор статьи. Проверьте дубли в очереди.');
+                    $matches[$aliases[$alias]]=true;
+                }
+                if (count($matches)>1) throw new RuntimeException('Неоднозначный идентификатор статьи. Проверьте дубли в очереди.');
+                if ($matches) $id=array_key_first($matches);
+            }
+            if (isset($published[$id])) {++$skipped;continue;}
+            if (!isset($data['items'][$id])) {
+                if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
+                $data['items'][$id]=$entry+['added'=>time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>0];
+                ++$new;
+            }
+            // Enrich identity only, not content/review of existing items.
+            if (empty($data['items'][$id]['doi']) && isset($entry['doi']) && sps_digest_doi_key($entry['doi'])!=='')
+                $data['items'][$id]['doi']=$entry['doi'];
+            if (empty($data['items'][$id]['publisher_url']) && ($publisher=sps_digest_mdpi_article_key($entry['url']))!=='')
+                $data['items'][$id]['publisher_url']='https://www.mdpi.com/'.substr($publisher,5);
+            foreach (sps_digest_journal_keys($data['items'][$id]) as $alias) {
+                if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$id;
+                elseif ($aliases[$alias]!==$id) $aliases[$alias]=null;
+            }
+            $ids[$id]=true;
+        }
+        return ['added'=>$new,'ids'=>array_keys($ids),'published'=>$skipped];
     });
+}
+function sps_digest_import($entries) {
+    return sps_digest_import_result($entries)['added'];
 }
 function sps_digest_catalogs($state) {
     $catalogs=[];
@@ -183,7 +220,7 @@ function sps_digest_document_identity(string $raw): string {
     if ($host==='protect.gost.ru' && preg_match('~^/(?:gost|sp|rules|ok|tr)/(?:details|changesdetails)/[a-f0-9-]{36}/?$~iD',$path))
         return 'standard:'.rtrim(strtolower($path),'/');
     if (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true) && preg_match('~^/docs/(\d+)/?$~D',$path,$m)) return 'minstroy:'.$m[1];
-    return '';
+    return sps_digest_mdpi_article_key($url) ?: sps_digest_doi_key($url);
 }
 function sps_digest_legacy_document_links(): array {
     $file=sps_module_data('newstape').'/list.dat';$out=[];

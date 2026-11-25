@@ -71,4 +71,18 @@ $revoked=sps_digest_read()['items'][$tgId];
 check($revoked['kind']==='telegram-reference' && !isset($revoked['source_text'],$revoked['draft']) &&
     !sps_digest_ai_allowed($old) && !sps_digest_draft_current($old),'revocation blocks stale draft and purges source');
 check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
+// A journal article found via RSS and later via Crossref retains its ID,
+// editorial state and original text. Alias enrichment must not add a row.
+$journal='https://www.mdpi.com/rss/journal/geotechnics';
+$rss=['url'=>'https://www.mdpi.com/2673-7094/6/4/100/htm','source'=>$journal,'title'=>'Shaft lining test','date'=>'2026-11-25','kind'=>'rss','excerpt'=>'Original text','source_text'=>'Original text'];
+$first=sps_digest_import_result([$rss]);
+check($first['added']===1,'journal fixture created');
+$id=$first['ids'][0];
+$alternative=array_replace($rss,['url'=>'https://www.mdpi.com/2673-7094/6/4/100','kind'=>'crossref','doi'=>'10.3390/geotechnics6040100','retrieval'=>'crossref','source_text'=>'Alternative text']);
+$second=sps_digest_import_result([$alternative]);
+check($second['added']===0 && $second['ids']===[$id],'publisher alias retains ID');
+$third=sps_digest_import_result([array_replace($alternative,['url'=>'https://doi.org/10.3390/geotechnics6040100'])]);
+check($third['added']===0 && $third['ids']===[$id],'DOI alias retains ID');
+$stored=sps_digest_read()['items'][$id];
+check($stored['source_text']==='Original text' && $stored['doi']==='10.3390/geotechnics6040100','source preserved and identity enriched');
 echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation and draft gate.\n";

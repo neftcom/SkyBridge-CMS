@@ -12,6 +12,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $prompt ??= sps_ai_prompt('digest-draft');
     $input=['title'=>$item['title'],'excerpt'=>$item['excerpt'],'source_text'=>$item['source_text'] ?? '',
         'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual];
+    if (($item['retrieval'] ?? '')==='crossref') $input['source_context']='Доступны только метаданные Crossref: заголовок и аннотация, если она предоставлена. Не утверждай, что прочитан полный текст; не придумывай результаты исследования.';
     $options=sps_ai_illustrations('newstape');
     if ($options) $input['illustrations']=sps_ai_illustration_input($options);
     $raw=($transport ?? 'sps_editor_model')([['role'=>'system','content'=>$prompt['text']],

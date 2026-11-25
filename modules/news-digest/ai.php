@@ -12,8 +12,9 @@ function sps_digest_ai($topics,$item,$transport=null,$prompt=null) {
     if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
     $prompt ??= sps_ai_prompt('digest');
     $source=sps_digest_selection_input($item);
+    $context=($item['retrieval'] ?? '')==='crossref'?'Метаданные Crossref; полный текст не получен. Оцени только заголовок и доступную аннотацию. При недостатке сведений не отбирай материал.':'';
     $messages=[['role'=>'system','content'=>$prompt['text']],
-        ['role'=>'user','content'=>json_encode(['topics'=>$topics]+$source,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];
+        ['role'=>'user','content'=>json_encode(['topics'=>$topics,'source_context'=>$context]+$source,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];
     if (strlen($messages[1]['content'])>120000) throw new RuntimeException('Слишком большой набор критериев отбора.');
     $raw=($transport ?? 'sps_editor_model')($messages);
     $result=sps_ai_result_object($raw,['summary','matches']);

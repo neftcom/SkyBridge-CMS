@@ -82,7 +82,7 @@ function sps_digest_settings($post) {
         sps_digest_telegram_purge($state);
     });
 }
-function sps_digest_refresh($source,$fetch='sps_digest_fetch') {
+function sps_digest_refresh($source,$fetch='sps_digest_fetch_document') {
     return sps_digest_scan_source($source,null,$fetch)['added'];
 }
 function sps_digest_score_next($transport=null,?string $target=null) {

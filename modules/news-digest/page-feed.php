@@ -1,5 +1,6 @@
 <?php
-// Read visible cards only. Source HTML is untrusted data, never executable code.
+require_once __DIR__.'/event-metadata.php';
+// Read visible cards and published event metadata. Never execute source scripts.
 function sps_digest_page_url(string $href,string $page): string {
     $href=trim($href);
     if ($href==='' || str_starts_with($href,'#') || str_starts_with($href,'//') ||
@@ -32,11 +33,12 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
     try {$ok=$doc->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);}
     finally {libxml_clear_errors();libxml_use_internal_errors($previous);}
     if (!$ok) throw new RuntimeException('Не удалось разобрать список публикаций.');
-    $xp=new DOMXPath($doc);
+    $xp=new DOMXPath($doc);$found=[];
+    if ($events) foreach ($xp->query('//script[@type="application/ld+json"]') as $script)
+        $found+=sps_digest_event_metadata($script->textContent,$page,$source);
     foreach (iterator_to_array($xp->query('//nav|//header|//footer|//aside|//script|//style|//form|//template|//iframe|//*[@hidden]|//*[@aria-hidden="true"]')) as $node)
         if ($node->parentNode) $node->parentNode->removeChild($node);
     $host=strtolower(parse_url($page,PHP_URL_HOST) ?? '');
-    $found=[];
     foreach ($xp->query('//a[@href]') as $link) {
         $url=sps_digest_page_url($link->getAttribute('href'),$page);
         if ($url==='' || isset($found[$url]) || $url===$page) continue;
@@ -44,11 +46,15 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         $title=sps_digest_text($link->textContent,500);
         $container=null;$context='';
         if ($events) {
-            if ($host==='nelin.ru' && !preg_match('~^/webinars/[^/]+/?$~D',$path)) continue;
+            if (!sps_digest_event_url_allowed($url,$page)) continue;
             $container=$xp->query('ancestor::*[self::article or self::li or @itemtype][1]',$link)->item(0);
             if (!$container) $container=$xp->query('ancestor::div[.//h2 or .//h3 or .//h4][1]',$link)->item(0);
+            if (!$container && in_array($host,['nelin.ru','www.nelin.ru'],true)) $container=$link;
             if (!$container) continue;
-            $heading=$xp->query('(.//h2|.//h3|.//h4)[1]',$container)->item(0);
+            $heading=$xp->query('(.//h2|.//h3|.//h4)[1]',$link)->item(0);
+            // Do not borrow the title of an unrelated webinar from a large list.
+            if (!$heading && $xp->query('.//a[contains(@href,"/webinars/")]',$container)->length<=1)
+                $heading=$xp->query('(.//h2|.//h3|.//h4)[1]',$container)->item(0);
             if ($heading) $title=sps_digest_text($heading->textContent,500);
             $context='Анонс мероприятия. Дату, организатора и регистрацию проверяет редактор.';
         } elseif ($host==='protect.gost.ru') {
@@ -77,6 +83,10 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         if ($container) {
             $time=$xp->query('.//time[@datetime]',$container)->item(0);
             if ($time) $date=sps_digest_page_date($time->getAttribute('datetime'));
+            if ($events && $date==='') {
+                $start=$xp->query('.//*[@itemprop="startDate"]/@content | .//*[@itemprop="startDate"]/@datetime',$container)->item(0);
+                if ($start) $date=sps_digest_page_date($start->nodeValue);
+            }
         }
         if (!$events && $date==='' && preg_match('/Дата опубликования:\s*(\d{2}\.\d{2}\.\d{4})/iu',$text,$m)) $date=sps_digest_page_date($m[1]);
         $excerpt=sps_digest_text(trim($context.' '.$text),2400);

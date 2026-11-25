@@ -62,8 +62,15 @@ function sps_digest_parse($xml,$source) {
             if (!$date && preg_match('/Дата создания:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/u',$description,$created)) $date=strtotime($created[1]);
             $body=$context.$body;$description=$context.$description;
         }
-        $entries[]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$date?gmdate('Y-m-d',$date):'',
+        $entry=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$date?gmdate('Y-m-d',$date):'',
             'kind'=>'rss','excerpt'=>sps_digest_text($description,2400),'source_text'=>sps_digest_text($body,12000)];
+        if (sps_digest_journal_issn($source)!==null) {
+            foreach ([$field('doi'),$field('identifier'),$field('guid'),$url] as $candidate) {
+                $key=sps_digest_doi_key($candidate);
+                if ($key!=='') {$entry['doi']=substr($key,4);break;}
+            }
+        }
+        $entries[]=$entry;
     }
     return $entries;
 }
@@ -91,11 +98,11 @@ function sps_digest_json($raw,$source) {
     }
     return $out;
 }
-function sps_digest_read_feed($body,$source,$type='auto') {
+function sps_digest_read_feed($body,$source,$type='auto',?string $page=null) {
     if (str_starts_with($body,"\xef\xbb\xbf")) $body=substr($body,3);
     if ($type==='auto') $type=preg_match('/^\s*[\[{]/',$body)?'json':
         (preg_match('~^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b|<article\b|<main\b)~i',$body)?'page':'rss');
-    if ($type==='page' || $type==='event') return sps_digest_page_parse($body,$source,$source,$type==='event');
+    if ($type==='page' || $type==='event') return sps_digest_page_parse($body,$page ?? $source,$source,$type==='event');
     if ($type==='json') return sps_digest_json($body,$source);
     if ($type==='rss') return sps_digest_parse($body,$source);
     throw new InvalidArgumentException('Неизвестный тип источника.');
