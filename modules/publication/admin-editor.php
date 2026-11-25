@@ -38,6 +38,7 @@ function sps_admin_publication_list(string $kind): void {
     <form method="get" action="module.php" class="sps-publication-search">
     <?=sps_admin_publication_hidden('module',$kind)?><input type="search" name="q" value="<?=$h($query)?>" placeholder="Поиск по названию или ID" aria-label="Поиск публикаций">
     <button type="submit">Найти</button><?php if ($query!==''): ?> <a href="<?=$h(sps_admin_module_url($kind))?>">Сбросить</a><?php endif; ?></form></div>
+    <p><a href="content-trash.php?module=<?=$h($kind)?>">Корзина раздела</a></p>
     <table class="tables"><thead><tr><th>Материал</th><th class="sps-action-cell">Действия</th></tr></thead><tbody>
     <?php foreach (array_reverse($lines,true) as $position=>$line):
         $id=sps_admin_publication_id($kind,$line);

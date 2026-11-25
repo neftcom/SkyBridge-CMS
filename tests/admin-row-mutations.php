@@ -53,6 +53,13 @@ try {
             [, $remaining]=sps_content_index_read($index,$kind==='events');
             row_check(count($remaining)===2&&!in_array($rows[1],$remaining,true),'fresh deletion');
             foreach ($names as $name) row_check(!file_exists($dir.'/'.$name),'body cleanup');
+            $entries=glob($dir.'/trash/*.json');row_check(count($entries)===1,'snapshot');
+            $entry=sps_content_trash_read($kind,$dir,basename($entries[0],'.json'));
+            row_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],'stale'));
+            row_check(sps_content_trash_restore($kind,$dir,$entry['token'],$entry['revision'])==='b','restore');
+            [, $restored]=sps_content_index_read($index,$kind==='events');
+            row_check($restored===$ordered,'original order');
+            foreach($names as $name) row_check(file_get_contents($dir.'/'.$name)==='original','exact body restore');
         } finally {fclose($lock);}
     }
     $dir=$root.'/visibility';mkdir($dir);$index=$dir.'/list.dat';$rows=['a^Doc^file^company^'];
