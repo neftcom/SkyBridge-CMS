@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/related.php';
+require_once __DIR__.'/upload-owner.php';
 function sps_news_atomic($path,$body) { sps_article_atomic($path,$body); }
 function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,$post=[]) {
     if (!System::validPath($id) || ($old!==null && !System::validPath($old))) throw new RuntimeException('Некорректный идентификатор.');
@@ -12,7 +13,17 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
     if ($old!==null && $pos===false) throw new RuntimeException('Исходная новость уже удалена.');
     $previous=$pos===false ? [] : explode('^',$lines[$pos]);
     $fields=array_pad(explode('^',$row),16,'');
-    $fields[14]=$previous ? sps_news_ref($previous) : bin2hex(random_bytes(16));
+    $owner=$post['news_owner'] ?? null;
+    if ($owner!==null && !sps_news_upload_owner($owner)) throw new RuntimeException('Некорректный идентификатор вложений.');
+    if ($previous) {
+        $fields[14]=sps_news_ref($previous);
+        if ($owner!==null && !hash_equals($fields[14],$owner)) throw new RuntimeException('Форма относится к другой новости.');
+    } else {
+        $fields[14]=$owner ?? bin2hex(random_bytes(16));
+        if (!preg_match('/^[a-f0-9]{32}$/D',$fields[14])) throw new RuntimeException('Для новой новости откройте новую форму.');
+        foreach ($lines as $existing) if (sps_news_ref(explode('^',$existing))===$fields[14])
+            throw new RuntimeException('Этот черновик уже опубликован. Откройте сохраненную новость.');
+    }
     $fields[15]=$previous[15] ?? '';
     if ($candidate!==null && $candidate!=='') {
         if (!is_string($candidate) || !preg_match('/^[a-f0-9]{64}$/D',$candidate)) throw new RuntimeException('Неизвестный материал RSS.');

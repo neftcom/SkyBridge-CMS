@@ -5,14 +5,23 @@ if (root) {
   const cover=form.elements.link_prev, status=document.getElementById('news-media-status');
   const files=document.getElementById('news-files'), list=document.getElementById('news-attachments');
   const newsId=()=>form.elements.id_news.value.trim();
+  const owner=()=>form.elements.news_owner.value;
   let busy=false;
+  const idField=form.elements.id_news;
+  let lastUploadId='';
+  const setBusy=value=>{busy=value;idField.readOnly=value;form.toggleAttribute('data-uploading',value);};
+  const noteId=()=>{if(lastUploadId && newsId()!==lastUploadId)status.textContent='Адрес новости изменен. Имена ранее загруженных файлов сохранятся.';};
+  idField.addEventListener('change',noteId);
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
   const update=()=>{preview.hidden=!cover.value; if(cover.value) preview.src=previewUrl(cover.value); else preview.removeAttribute('src');};
   update();
   cover.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
-    const result=await editPhoto({current:cover.value,cover:true,token,newsId:newsId()});
-    if(result) {cover.value=result.path; update();status.textContent='Обложка готова · '+result.summary;}
+    if(busy)return;
+    const id=newsId();setBusy(true);
+    try {const result=await editPhoto({current:cover.value,cover:true,token,newsId:id,owner:owner()});
+      if(result) {lastUploadId=id;cover.value=result.path;update();status.textContent='Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
+    } finally {setBusy(false);}
   };
   document.getElementById('news-default').onclick=()=>{cover.value='/modules/newstape/default.jpg';update();};
   function attach(result) {
@@ -21,20 +30,24 @@ if (root) {
     input.type='hidden'; input.name='news_attachments[]'; input.value=result.path;
     link.href=previewUrl(result.path); link.target='_blank'; link.rel='noopener'; link.textContent=result.name;
     remove.type='button'; remove.textContent='Убрать из новости';
-    li.append(input,link,' ',remove); list.append(li);
+    li.append(input,link,' ',remove); list.append(li);form.dispatchEvent(new Event('sps-draft-change'));
   }
-  list.onclick=e=>{if(e.target.matches('button'))e.target.closest('li').remove();};
+  list.onclick=e=>{if(e.target.matches('button')){e.target.closest('li').remove();form.dispatchEvent(new Event('sps-draft-change'));}};
+  form.addEventListener('sps-restore-attachments',event=>{list.replaceChildren();for(const path of event.detail||[])if(typeof path==='string'&&path.startsWith('/files/'))attach({path,name:decodeURIComponent(path.split('/').pop())});update();});
   document.getElementById('news-library').onclick=async()=>{const result=await pickFile('file'); if(result)attach(result);};
   files.onchange=async()=>{
     const batch=[...files.files]; if(!batch.length) return;
-    busy=true; files.disabled=true; const errors=[];
+    if(busy)return;
+    const id=newsId();setBusy(true);files.disabled=true; const errors=[];
     try {
       for(const file of batch) {
         status.textContent='Загружается '+file.name+'…';
-        try {attach(await upload(file,'file',token,newsId()));} catch(error) {errors.push(file.name+' — '+error.message);}
+        try {attach(await upload(file,'file',token,id,owner()));lastUploadId=id;} catch(error) {errors.push(file.name+' — '+error.message);}
       }
       status.textContent=errors.length?errors.join(' · '):'Файлы прикреплены.';
-    } finally {busy=false; files.value=''; files.disabled=false;}
+    } finally {setBusy(false); files.value=''; files.disabled=false;form.dispatchEvent(new Event('sps-draft-change'));}
   };
-  form.addEventListener('submit',e=>{if(busy){e.preventDefault();status.textContent='Подождите окончания загрузки файлов.';}});
+  form.addEventListener('submit',e=>{if(busy||form.hasAttribute('data-uploading')){e.preventDefault();status.textContent='Подождите окончания загрузки файлов.';}});
 }
+
+window.addEventListener('beforeunload',e=>{if(document.querySelector('[data-uploading]')){e.preventDefault();e.returnValue='';}});

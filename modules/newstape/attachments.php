@@ -36,7 +36,8 @@ function sps_news_cover_info($url) {
     $paths=sps_news_attachment_paths([$url]);
     if (!$paths) return ['',0];
     $root=realpath(sps_media_root());
-    try {$path=sps_data_path('media/'.substr(rawurldecode($paths[0]),7));} catch (Throwable $e) {return ['',0];}
+    require_once dirname(__DIR__,2).'/system/storage/media-aliases.php';
+    try {$path=sps_data_path('media/'.sps_media_alias_target(DR,substr(rawurldecode($paths[0]),7)));} catch (Throwable $e) {return ['',0];}
     if (!$root || !$path || !str_starts_with($path,$root.'/') || !is_file($path)) return ['',0];
     if (realpath($path)!==$path) return ['',0];
     $type=mime_content_type($path);

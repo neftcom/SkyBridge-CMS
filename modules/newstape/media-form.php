@@ -4,10 +4,13 @@ function sps_news_media_form($row=[]) {
     $cover=html_entity_decode($row[5] ?? '/modules/newstape/default.jpg',ENT_QUOTES,'UTF-8');
     $file=html_entity_decode($row[3] ?? '',ENT_QUOTES,'UTF-8');
     $extras=sps_news_attachments_from_row($row);
+    $owner=$row?sps_news_ref($row):bin2hex(random_bytes(16));
     ob_start();
     ?>
     <tr><td>Обложка новости</td><td>
       <section id="news-media" data-token="<?=$h($_SESSION['csrf'])?>">
+        <input type="hidden" name="news_owner" value="<?=$h($owner)?>">
+        <p class="comment">Вложения сохраняют постоянный идентификатор независимо от изменения адреса новости.</p>
         <label>Адрес фото <input name="link_prev" id="inputimg" value="<?=$h($cover)?>"></label>
         <button type="button" id="news-photo">Выбрать и обработать фото</button>
         <button type="button" id="news-default">Стандартное фото</button>

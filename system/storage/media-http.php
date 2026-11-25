@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
+require_once __DIR__.'/media-aliases.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -13,10 +14,17 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
     if (!isset($types[$ext])) {http_response_code(404);return;}
     try {
+        $original=$rel;
+        $rel=sps_media_alias_target($site,$rel);
         $path=sps_data_path('media/'.$rel,$site);
         if (!is_file($path) || realpath($path)!==$path) {http_response_code(404);return;}
         $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel);
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
+        if (!$adminPreview && $original!==$rel) {
+            header('Cache-Control: private, no-store');
+            header('Location: /files/'.implode('/',array_map('rawurlencode',explode('/',$rel))),true,302);
+            return;
+        }
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
     if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
     try {

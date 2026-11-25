@@ -4,18 +4,19 @@ import {libraryPath,pickFile} from '../file_manager/choose.js';
 export {pickFile};
 const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes = n => n >= 1048576 ? (n/1048576).toFixed(1)+' МБ' : Math.ceil(n/1024)+' КБ';
-export async function upload(file,kind,token,newsId) {
-  if(!newsId) throw Error('Укажите ID новости перед загрузкой файла.');
+export async function upload(file,kind,token,newsId,owner) {
+  if(!newsId || !/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(owner||'')) throw Error('Укажите ID новости и откройте актуальную форму редактора.');
   const data=new FormData();
-  data.append('kind',kind); data.append('csrf',token); data.append('news_id',newsId); data.append('file',file);
+  data.append('kind',kind); data.append('csrf',token); data.append('news_id',newsId); data.append('news_owner',owner); data.append('file',file);
   const response=await fetch('/modules/newstape/upload-media.php',{method:'POST',body:data});
   const result=await response.json().catch(()=>null);
   if (!response.ok || !libraryPath(result?.path)) throw Error(result?.error ||
     (response.status===413?'Размер загрузки превышает предел сервера.':'Файл не загружен. Проверьте соединение и размер файла.'));
   return result;
 }
-export function editPhoto({current='',cover=false,token,newsId=''}) {
+export function editPhoto({current='',cover=false,token,newsId='',owner=''}) {
   return new Promise(resolve => {
+    const opener=document.activeElement;
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label','Подготовка фотографии');
     dialog.style.cssText='max-width:min(800px,92vw);max-height:90vh;overflow:auto;box-sizing:border-box';
@@ -100,7 +101,7 @@ export function editPhoto({current='',cover=false,token,newsId=''}) {
             const name=input.name.replace(/\.[^.]*$/,'')+'-'+g.w+'x'+g.h+'.'+formats[format.value];
             file=new File([blob],name,{type:blob.type});
           }
-          selection=await upload(file,'image',token,newsId);
+          selection=await upload(file,'image',token,newsId,owner);
           selection.bytes=file.size;
         }
         selection.summary=g.w+' × '+g.h+' пикс. · '+bytes(selection.bytes);
@@ -113,7 +114,7 @@ export function editPhoto({current='',cover=false,token,newsId=''}) {
     };
     field('cancel').onclick=()=>dialog.close();
     dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-    dialog.addEventListener('close',()=>{request++; if(objectURL)URL.revokeObjectURL(objectURL); dialog.remove(); resolve(selection);},{once:true});
+    dialog.addEventListener('close',()=>{request++; if(objectURL)URL.revokeObjectURL(objectURL); dialog.remove(); if(opener?.isConnected) opener.focus(); resolve(selection);},{once:true});
     document.body.append(dialog); dialog.showModal();
     if(libraryPath(current)) {
       let name=current.split('/').pop();

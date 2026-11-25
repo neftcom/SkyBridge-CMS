@@ -33,6 +33,8 @@ for p in (root/'tests').glob('*.py'):
     compile(p.read_text(encoding='utf-8'), str(p), 'exec')
 print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=True)
 run([php,'tests/media-access.php'])
+run([php,'tests/news-media-names.php'])
+run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']
 extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strtolower",get_loaded_extensions()));'],env=env,text=True).split(',')
 missing = sorted(set(required)-set(extensions))

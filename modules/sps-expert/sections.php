@@ -59,7 +59,8 @@ function sps_site_file_url($value) {
         require_once DR.'/system/storage/media-access.php';
         $relative=sps_media_ref_path($value);
         if ($relative==='') return '';
-        try {$file=sps_data_path('media/'.$relative);if (!is_file($file) || realpath($file)!==$file) return '';}
+        require_once DR.'/system/storage/media-aliases.php';
+        try {$relative=sps_media_alias_target(DR,$relative);$file=sps_data_path('media/'.$relative);if (!is_file($file) || realpath($file)!==$file) return '';}
         catch (Throwable $error) {return '';}
         return '/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
     }

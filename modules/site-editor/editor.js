@@ -210,8 +210,14 @@
         let selected;
         if (kind === 'img' && source.hasAttribute('data-news-content')) {
           const {editPhoto} = await import('/modules/newstape/media.js');
-          selected = await editPhoto({token: document.getElementById('news-media').dataset.token,
-            newsId: source.form?.elements.id_news?.value.trim()});
+          const form=source.form;
+          if(form?.hasAttribute('data-uploading')) return;
+          const id=form?.elements.id_news;
+          if(form)form.setAttribute('data-uploading','');
+          if(id)id.readOnly=true;
+          try {selected = await editPhoto({token: document.getElementById('news-media').dataset.token,
+            newsId:id?.value.trim(),owner:form?.elements.news_owner?.value});}
+          finally {if(form)form.removeAttribute('data-uploading');if(id)id.readOnly=false;}
         } else {
           const {pickFile} = await import('/modules/file_manager/choose.js');
           selected = await pickFile(kind === 'img' ? 'image' : 'file');

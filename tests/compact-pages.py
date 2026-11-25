@@ -106,7 +106,9 @@ def workflows(site, port, password):
             detail,html,_=request(expected[0])
             assert html.count('<h1')==1 and base in detail.links and 'sps-story' in html
     news,html,_=request('/news?id-news=1788816691')
-    assert '/files/news/news_1788816691.pdf' in news.links and 'Письмо от 02.09.2026' in html
+    assert '/files/news/news_1788816691__07b32e2edf3fa15764babba79d4f20b8ce0f1fcb02dff1f268b67ef207088315.pdf' in news.links and 'Письмо от 02.09.2026' in html
+    _,_,legacy_headers=request('/files/news/news_1788816691.pdf',status=302)
+    assert legacy_headers['Location']=='/files/news/news_1788816691__07b32e2edf3fa15764babba79d4f20b8ce0f1fcb02dff1f268b67ef207088315.pdf'
     assert 'news-related' in html
     _,long_story,_=request('/news?id-news=1718301747')
     assert 'class="sps-story-text"' in long_story and '/templates/sps-expert/reading.js' in long_story
@@ -195,10 +197,10 @@ def workflows(site, port, password):
             assert response.status==want,(response.status,body[:120])
             return json.loads(body) if want==200 else None
         finally: conn.close()
-    def send_news_file(news_id,filename,content,mime,kind='file',want=201):
+    def send_news_file(news_id,filename,content,mime,kind='file',want=201,owner='a'*32):
         boundary=secrets.token_hex(14)
         pieces=[]
-        for key,value in {'kind':kind,'csrf':fields['csrf'],'news_id':news_id}.items():
+        for key,value in {'kind':kind,'csrf':fields['csrf'],'news_id':news_id,'news_owner':owner}.items():
             pieces.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n').encode())
         pieces.extend([(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n').encode(),content,b'\r\n'])
         pieces.append(f'--{boundary}--\r\n'.encode())
@@ -214,19 +216,23 @@ def workflows(site, port, password):
     news_id='upload-naming'
     pdf=(site/'data/media/documents/order_nts.pdf').read_bytes()
     first=send_news_file(news_id,'Письмо № 1.pdf',pdf,'application/pdf')
-    assert first['path']=='/files/news/news_upload-naming.pdf' and first['name']=='Письмо № 1.pdf'
+    assert first['path']=='/files/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf' and first['name']=='Письмо № 1.pdf'
     second=send_news_file(news_id,'notes.txt',b'News attachment\n','text/plain')
-    assert second['path']=='/files/news/news_upload-naming_2.txt'
+    assert second['path']=='/files/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2.txt'
     third=send_news_file(news_id,'another.pdf',pdf+b'\n% second version','application/pdf')
-    assert third['path']=='/files/news/news_upload-naming_3.pdf'
+    assert third['path']=='/files/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_3.pdf'
     again=send_news_file(news_id,'renamed.pdf',pdf,'application/pdf',want=200)
     assert again['path']==first['path']
     image=send_news_file(news_id,'cover.jpg',(site/'modules/newstape/default.jpg').read_bytes(),'image/jpeg',kind='image')
-    assert image['path']=='/files/news/news_upload-naming_4.jpg'
-    assert (site/'data/media/news/news_upload-naming.pdf').read_bytes()==pdf
-    assert (site/'data/media/news/news_upload-naming_2.txt').read_bytes()==b'News attachment\n'
+    assert image['path']=='/files/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_4.jpg'
+    assert (site/'data/media/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf').read_bytes()==pdf
+    assert (site/'data/media/news/news_upload-naming__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2.txt').read_bytes()==b'News attachment\n'
     invalid=send_news_file(news_id+'/../other','invalid.pdf',pdf,'application/pdf',want=422)
     assert 'ID новости' in invalid['error'] and not (site/'data/media/news/other.pdf').exists()
+    renamed=send_news_file('changed.address','more.txt',b'Renamed news\n','text/plain')
+    assert renamed['path']=='/files/news/news_upload-naming__'+'a'*32+'_5.txt'
+    other=send_news_file(news_id+'_2','copy.pdf',pdf,'application/pdf',owner='b'*32)
+    assert other['path']=='/files/news/news_upload-naming_2__'+'b'*32+'.pdf'
     block=262144
     data=('Engineering log 12345.\n'*30000).encode()
     chunks=[data[i:i+block] for i in range(0,len(data),block)]

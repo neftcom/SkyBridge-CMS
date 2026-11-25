@@ -1,6 +1,7 @@
 <?php
 require dirname(__DIR__,2).'/system/global.dat';
 require_once DR.'/system/media-upload.php';
+require_once __DIR__.'/upload-owner.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 function news_upload_reply($code,$body) {
@@ -13,9 +14,10 @@ sps_media_check_request_size();
 sps_admin_post();
 $kind=$_POST['kind'] ?? '';
 $newsId=$_POST['news_id'] ?? '';
+$owner=$_POST['news_owner'] ?? '';
 $file=$_FILES['file'] ?? [];
-if (!System::validPath($newsId) || strlen($newsId)>180) {
-    news_upload_reply(422,['error'=>'Укажите корректный ID новости перед загрузкой файла.']);
+if (!System::validPath($newsId) || strlen($newsId)>180 || !sps_news_upload_owner($owner)) {
+    news_upload_reply(422,['error'=>'Укажите корректный ID новости и откройте актуальную форму редактора.']);
 }
 if (!in_array($kind,['image','file'],true) || ($file['error'] ?? null)!==UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
     news_upload_reply(422,['error'=>'Файл не получен. Проверьте размер и повторите загрузку.']);
@@ -33,26 +35,10 @@ $lock=fopen(sps_data_root().'/modules/newstape/media.lock','c');
 if (!$lock || !flock($lock,LOCK_EX)) news_upload_reply(503,['error'=>'Папка занята. Повторите загрузку.']);
 if (is_link($dir) || (!is_dir($dir) && !mkdir($dir,0755) && !is_dir($dir))) news_upload_reply(500,['error'=>'Не удалось открыть папку новостей.']);
 $digest=hash_file('sha256',$file['tmp_name']);
-$prefix='news_'.$newsId;
-$extensions=['pdf','jpg','jpeg','png','webp','gif','zip','txt'];
-// One sequence covers every attachment and image of the news, regardless of extension.
-// The section lock keeps concurrent uploads from claiming the same sequence number.
-for ($index=1;$index<=9999;$index++) {
-    $suffix=$index===1?'':'_'.$index;
-    $candidate=$prefix.$suffix.'.'.$ext;
-    $path=$dir.'/'.$candidate;
-    $occupied=false;
-    foreach ($extensions as $usedExt) {
-        $used=$dir.'/'.$prefix.$suffix.'.'.$usedExt;
-        if (is_link($used) || file_exists($used)) {$occupied=true;break;}
-    }
-    if (!is_link($path) && is_file($path) && hash_file('sha256',$path)===$digest) {
-        news_upload_reply(200,['path'=>'/files/news/'.rawurlencode($candidate),'name'=>$name]);
-    }
-    if ($occupied) continue;
-    if (sps_store_upload($dir,$candidate,$file['tmp_name'])) {
-        news_upload_reply(201,['path'=>'/files/news/'.rawurlencode($candidate),'name'=>$name]);
-    }
+try {
+    $plan=sps_news_upload_plan($dir,$newsId,$owner,$ext,$digest);
+    $candidate=$plan['name'];
+    if ($plan['exists'] || sps_store_upload($dir,$candidate,$file['tmp_name']))
+        news_upload_reply($plan['exists']?200:201,['path'=>'/files/news/'.rawurlencode($candidate),'name'=>$name,'owner'=>$owner]);
     news_upload_reply(422,['error'=>'Не удалось сохранить файл. Проверьте его тип, расширение и доступ к папке.']);
-}
-news_upload_reply(422,['error'=>'Достигнут предел числа файлов для этой новости.']);
+} catch (Throwable $error) {news_upload_reply(422,['error'=>'Не удалось назначить имя вложения.']);}
