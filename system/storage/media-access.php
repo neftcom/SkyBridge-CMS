@@ -21,77 +21,115 @@ function sps_media_ref_path($url): string {
     $path=rawurldecode($url);
     return preg_match('~^/files/(?!\.)(?!.*(?:/\.|//|[\x00-\x1f\x7f\\\\:%?#<>"]))[^/].*$~D',$path)?substr($path,7):'';
 }
+function sps_media_public_pages(string $site): array {
+    $out=[];
+    foreach (sps_storage_json_read(sps_data_path('pages/list.dat',$site)) as $id) {
+        if (!is_string($id) || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
+        $file=sps_data_path('pages/cfg_'.$id.'.dat',$site);
+        if (!is_file($file) || !is_file(sps_data_path('pages/page_'.$id.'.dat',$site))) continue;
+        $raw=file_get_contents($file);
+        if ($raw===false) throw new RuntimeException('Не удалось прочитать параметры страницы.');
+        $row=explode('<||>',$raw);
+        if (($row[4] ?? '')==='1' && trim($row[9] ?? '')!=='hidden') $out[$id]=$row[5] ?? '';
+    }
+    return $out;
+}
 function sps_media_page_public(string $site,string $id): bool {
-    $file=sps_data_path('pages/cfg_'.$id.'.dat',$site);
-    if (!is_file($file) || !is_file(sps_data_path('pages/page_'.$id.'.dat',$site))) return false;
-    $row=explode('<||>',file_get_contents($file));
-    return ($row[4] ?? '')==='1' && trim($row[9] ?? '')!=='hidden';
+    return isset(sps_media_public_pages($site)[$id]);
 }
 function sps_media_rows(string $site,string $module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat',$site);
-    return is_file($path)?(file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[];
+    if (!is_file($path)) return [];
+    $rows=file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
+    if ($rows===false) throw new RuntimeException('Не удалось прочитать список материалов.');
+    return $rows;
 }
 function sps_media_public_modules(string $site): array {
-    $out=[];
-    foreach (sps_storage_json_read(sps_data_path('pages/list.dat',$site)) as $id) {
-        if (!is_string($id) || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id) || !sps_media_page_public($site,$id)) continue;
-        $row=explode('<||>',file_get_contents(sps_data_path('pages/cfg_'.$id.'.dat',$site)));
-        $out[$row[5] ?? '']=true;
-    }
-    return $out;
+    return array_fill_keys(array_values(sps_media_public_pages($site)),true);
 }
 function sps_media_matches(string $relative,array $refs): bool {
     foreach ($refs as $ref) if (sps_media_ref_path($ref)===$relative) return true;
     return false;
 }
-function sps_media_body_refs(string $file,string $relative,?string $site=null): bool {
-    if (!is_file($file) || is_link($file) || filesize($file)>8000000) return false;
+function sps_media_html_paths(string $html): array {
+    // Only real tags and their URL attributes, not comments or data-href.
+    $tokens=<<<'REGEX'
+~<!--.*?-->|<(?:script|style|template|textarea)\b[^>]*>.*?</(?:script|style|template|textarea)\s*>|<(?:"[^"]*"|'[^']*'|[^'"<>])*>~is
+REGEX;
+    $attrs=<<<'REGEX'
+~\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?~
+REGEX;
+    if (preg_match_all($tokens,$html,$matches)===false) throw new RuntimeException('Не удалось проверить ссылки в тексте.');
+    $out=[];
+    foreach ($matches[0] as $tag) {
+        if (!preg_match('/^<(a|img|video|audio|source)(?=\s|\/?>)/i',$tag,$m)) continue;
+        $names=match(strtolower($m[1])) {'a'=>['href'],'video'=>['src','poster'],default=>['src']};
+        if (preg_match_all($attrs,$tag,$fields,PREG_SET_ORDER|PREG_UNMATCHED_AS_NULL)===false)
+            throw new RuntimeException('Не удалось проверить атрибуты ссылки.');
+        foreach($fields as $field) {
+            if (!in_array(strtolower($field[1]),$names,true)) continue;
+            $relative=sps_media_ref_path($field[2] ?? $field[3] ?? $field[4] ?? '');
+            if ($relative!=='') $out[$relative]=true;
+        }
+    }
+    return array_keys($out);
+}
+function sps_media_body_paths(string $file,?string $site=null): array {
+    if (!is_file($file) || is_link($file) || filesize($file)>8000000) return [];
     $raw=file_get_contents($file);
+    if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
     $article=json_decode($raw,true);
     if (is_array($article) && ($article['schema'] ?? '')==='sps.article') {
         $raw=($article['page_view'] ?? '')==='tabs'?
             implode("\n",array_column($article['page_tabs'] ?? [],'html')):($article['source_html'] ?? '');
-    }
+    } elseif (str_starts_with(ltrim($raw),'{') && str_contains($raw,'"sps.article"')) return [];
     if ($site!==null) $raw=sps_competence_public_html($raw,in_array(basename($file),['page_company.dat','page_services.dat'],true),$site);
-    preg_match_all('~\b(?:href|src|poster)\s*=\s*(["\x27])([^"\x27]*)\1~i',$raw,$m);
-    return sps_media_matches($relative,$m[2]);
+    return sps_media_html_paths($raw);
+}
+function sps_media_body_refs(string $file,string $relative,?string $site=null): bool {
+    return in_array($relative,sps_media_body_paths($file,$site),true);
 }
 // Section-owned media is private until a live public reference exists.
 // Generic legacy media remains public unless explicitly bound to a restricted record.
 
-function sps_media_access(string $site,string $relative): array {
-    $folder=explode('/',$relative,2)[0];
-    $bound=in_array($folder,['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
-    $modules=sps_media_public_modules($site);
-    $public=false;$hidden=false;
+function sps_media_access_many(string $site,array $relatives): array {
+    $state=[];
+    foreach ($relatives as $relative) {
+        if (!is_string($relative) || $relative==='') throw new InvalidArgumentException('Некорректный путь файла.');
+        $bound=in_array(explode('/',$relative,2)[0],['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
+        $state[$relative]=['bound'=>$bound,'public'=>false,'hidden'=>false];
+    }
+    if (!$state) return [];
+    $pages=sps_media_public_pages($site);
+    $modules=array_fill_keys(array_values($pages),true);
+    $pagePublic=static fn($id)=>isset($pages[$id]);
+    $mark=static function(array $refs,bool $visible) use(&$state) {
+        foreach($refs as $ref) {
+            $relative=sps_media_ref_path($ref);
+            if ($relative==='' || !isset($state[$relative])) continue;
+            $state[$relative]['bound']=true;
+            $state[$relative][$visible?'public':'hidden']=true;
+        }
+    };
     // Check exact expert references, including hidden credentials outside the experts directory.
     $expertPage=isset($modules['experts']);
     foreach (sps_media_rows($site,'experts') as $line) {
         $row=explode('^',$line);
-        if (sps_media_ref_path($row[3] ?? '')===$relative) {
-            $bound=true;if ($expertPage) $public=true;else $hidden=true;
-        }
+        $mark([$row[3] ?? ''],$expertPage);
         if (trim($row[7] ?? '')==='') continue;
         $docs=json_decode(rawurldecode($row[7]),true,32,JSON_THROW_ON_ERROR);
         if (!is_array($docs)) throw new RuntimeException('Некорректные данные документов специалиста.');
-        foreach ($docs as $doc) if (sps_media_ref_path($doc['file'] ?? '')===$relative) {
-            $bound=true;
-            if ($expertPage && ($doc['visible'] ?? false)===true) $public=true;else $hidden=true;
-        }
+        foreach ($docs as $doc) $mark([$doc['file'] ?? ''],$expertPage && ($doc['visible'] ?? false)===true);
     }
     // Corporate documents belong to the corresponding public section; shared public references are allowed.
     foreach (sps_media_rows($site,'documents') as $line) {
         $row=explode('^',$line);
-        if (sps_media_ref_path($row[2] ?? '')!==$relative) continue;
-        $bound=true;
-        if (!sps_content_row_public('documents',$row)) {$hidden=true;continue;}
-        $visible=sps_document_group_public(sps_document_group($row),static fn($id)=>sps_media_page_public($site,$id));
-        if ($visible) $public=true;else $hidden=true;
+        $mark([$row[2] ?? ''],sps_content_row_public('documents',$row) && sps_document_group_public(sps_document_group($row),$pagePublic));
     }
     foreach (['newstape'=>[3,5,6], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
         $visible=match($module) {
-            'advantages'=>sps_media_page_public($site,'index'),
-            'gratitude'=>sps_media_page_public($site,'index') || isset($modules['gratitude']),
+            'advantages'=>$pagePublic('index'),
+            'gratitude'=>$pagePublic('index') || isset($modules['gratitude']),
             default=>isset($modules[$module])
         };
         foreach (sps_media_rows($site,$module) as $line) {
@@ -101,8 +139,7 @@ function sps_media_access(string $site,string $relative): array {
                 $extra=json_decode(rawurldecode($row[12]),true,32,JSON_THROW_ON_ERROR);
                 if (is_array($extra)) $refs=array_merge($refs,$extra);
             }
-            if (!sps_media_matches($relative,$refs)) continue;
-            $bound=true;if ($visible && sps_content_row_public($module,$row)) $public=true;else $hidden=true;
+            $mark($refs,$visible && sps_content_row_public($module,$row));
         }
     }
     require_once dirname(__DIR__).'/record-fields.php';
@@ -110,40 +147,47 @@ function sps_media_access(string $site,string $relative): array {
         $id=trim(explode('^',$line,2)[0]);
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
         $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file']);
-        if (sps_media_matches($relative,array_values($event))) {
-            $bound=true;if (isset($modules['events'])) $public=true;else $hidden=true;
-        }
+        $mark(array_values($event),isset($modules['events']));
     }
     // Snippet links are rendered only by these specific public sections.
     $snippets=sps_storage_json_read(sps_data_path('modules/snippets/snippets.dat',$site));
     foreach ($snippets as $snippet) {
-        if (!is_array($snippet) || sps_media_ref_path($snippet['snippet'] ?? '')!==$relative) continue;
-        $id=$snippet['id'] ?? '';
-        if (!in_array($id,['presentation','referencing'],true)) continue;
-        $bound=true;
-        if ($id==='presentation'?sps_media_page_public($site,'company'):isset($modules['jobs'])) $public=true;else $hidden=true;
+        if (!is_array($snippet) || !in_array($snippet['id'] ?? '',['presentation','referencing'],true)) continue;
+        $mark([$snippet['snippet'] ?? ''],$snippet['id']==='presentation'?$pagePublic('company'):isset($modules['jobs']));
     }
     // An explicitly chosen public requisites attachment is another public reference.
     $picks=sps_storage_json_read(sps_data_path('modules/sps-expert/showcase.dat',$site));
-    if (sps_media_ref_path($picks['requisites_file'] ?? '')===$relative) {
-        $bound=true;if (sps_media_page_public($site,'contacts')) $public=true;else $hidden=true;
-    }
+    $mark([$picks['requisites_file'] ?? ''],$pagePublic('contacts'));
     // Old editorial HTML can contain inline pictures and document links not present in
     // an index. Consider public bodies only; a hidden credential never becomes public
     // merely because it is mentioned in its own closed metadata.
-    if ($bound && !$public && !$hidden) {
-        foreach (sps_storage_json_read(sps_data_path('pages/list.dat',$site)) as $id) {
-            if (!is_string($id) || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id) || !sps_media_page_public($site,$id)) continue;
-            if (sps_media_body_refs(sps_data_path('pages/page_'.$id.'.dat',$site),$relative,$site)) {$public=true;break;}
+    $pending=[];
+    foreach ($state as $relative=>$entry)
+        if ($entry['bound'] && !$entry['public'] && !$entry['hidden']) $pending[$relative]=true;
+    $body=static function(string $file) use(&$pending,&$state,$site) {
+        foreach (sps_media_body_paths($file,$site) as $relative) if (isset($pending[$relative])) {
+            $state[$relative]['public']=true;unset($pending[$relative]);
         }
-        if (!$public) foreach (['newstape'=>'txt-','jobs'=>'txt-','scientific'=>'txt-','events'=>'content_'] as $module=>$prefix) {
-            if (!isset($modules[$module])) continue;
-            foreach (sps_media_rows($site,$module) as $line) {
-                $id=explode('^',$line,2)[0];
-                if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
-                if (sps_media_body_refs(sps_data_path('modules/'.$module.'/'.$prefix.$id.'.dat',$site),$relative)) {$public=true;break 2;}
-            }
+    };
+    foreach ($pages as $id=>$module) {
+        if (!$pending) break;
+        $body(sps_data_path('pages/page_'.$id.'.dat',$site));
+    }
+    foreach (['newstape'=>'txt-','jobs'=>'txt-','scientific'=>'txt-','events'=>'content_'] as $module=>$prefix) {
+        if (!$pending) break;
+        if (!isset($modules[$module])) continue;
+        foreach (sps_media_rows($site,$module) as $line) {
+            if (!$pending) break;
+            $id=explode('^',$line,2)[0];
+            if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
+            $body(sps_data_path('modules/'.$module.'/'.$prefix.$id.'.dat',$site));
         }
     }
-    return ['allowed'=>!$bound || $public,'controlled'=>$bound || $hidden];
+    $out=[];
+    foreach ($state as $relative=>$entry)
+        $out[$relative]=['allowed'=>!$entry['bound'] || $entry['public'],'controlled'=>$entry['bound'] || $entry['hidden']];
+    return $out;
+}
+function sps_media_access(string $site,string $relative): array {
+    return sps_media_access_many($site,[$relative])[$relative];
 }

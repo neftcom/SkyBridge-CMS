@@ -17,7 +17,7 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
         $relative=sps_media_alias_target(DR,$relative);
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
         $path=sps_data_path('media/'.$relative);
-        if (!is_file($path) || realpath($path)!==$path || !sps_media_access(DR,$relative)['allowed']) return;
+        if (!is_file($path) || realpath($path)!==$path) return;
         $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
     } catch(Throwable $error) {return;}
     if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
@@ -126,9 +126,10 @@ function sps_search_public_items(string $kind='all'): iterable {
     }
     if (isset($sections['contacts']))
         sps_search_add_document($docs,sps_site_picks()['requisites_file'] ?? '','Справка с реквизитами','',true);
+    // Recheck the whole result set before reading any cached PDF text.
+    $access=sps_media_access_many(DR,array_keys($docs));
     foreach ($docs as $relative=>$doc) {
-        // Recheck after collecting. Cache contents can never grant access.
-        if (!sps_media_access(DR,$relative)['allowed']) continue;
+        if (!$access[$relative]['allowed']) continue;
         $text=sps_pdf_search_read(DR,$relative);
         $doc['text']=$text;$doc['pdf_text']=$text!=='';
         yield $doc;

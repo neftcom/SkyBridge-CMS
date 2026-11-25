@@ -24,7 +24,7 @@ function page_media($id,$module,$visible=true,$body='') {
 function allowed_media($path) {global $site;return sps_media_access($site,$path)['allowed'];}
 $count=0;
 putenv('SPS_SITE_URL=https://example.test');
-put_media('pages/list.dat',json_encode(['news','experts','company','documents','laboratory','contacts']));
+put_media('pages/list.dat',json_encode(['index','news','experts','company','documents','laboratory','contacts']));
 foreach (['news'=>'newstape','experts'=>'experts','company'=>'','documents'=>'documents','laboratory'=>'','contacts'=>''] as $id=>$module) page_media($id,$module);
 $news=array_fill(0,13,'');
 $news[0]='one';$news[1]='Title';$news[3]='/files/news/document.pdf';$news[5]='/files/news/cover.png';
@@ -82,4 +82,19 @@ page_media('documents','documents',false);
 check_media(!allowed_media('documents/company.pdf'),'all company references hidden');
 check_media(allowed_media('paper/old.pdf'),'legacy generic media');
 check_media(sps_media_access($site,'news/orphan.pdf')['controlled'],'controlled resource');
+page_media('company','',true,'<!-- <img src="/files/editor/page/comment.png"> --><p data-href="/files/editor/page/attribute.pdf">Text</p><script>var x = \'<img src="/files/editor/page/script.png">\';</script><a href="/files/editor/page/actual.pdf">Real</a><img src=/files/editor/page/plain.png>');
+$paths=['editor/page/comment.png','editor/page/attribute.pdf','editor/page/script.png','editor/page/actual.pdf','editor/page/plain.png','documents/safety.pdf','paper/old.pdf'];
+$batch=sps_media_access_many($site,$paths);
+foreach($paths as $path) check_media($batch[$path]===sps_media_access($site,$path),'Batch equals individual authorization');
+foreach(array_slice($paths,0,3) as $path) check_media(!$batch[$path]['allowed'],'Non-link text not authorization');
+check_media($batch['editor/page/actual.pdf']['allowed'] && $batch['editor/page/plain.png']['allowed'],'Actual links');
+page_media('company','',true,'<a href="/files/documents/safety.pdf">Closed</a>');
+check_media(!allowed_media('documents/safety.pdf'),'Inline mention does not reopen hidden license');
+page_media('laboratory','',true);
+check_media(allowed_media('documents/lab.pdf'),'Active group');
+put_media('pages/list.dat',json_encode(['index','news','experts','company','documents','contacts']));
+check_media(!allowed_media('documents/lab.pdf'),'Orphan page configuration cannot authorize document');
+check_media(sps_media_access_many($site,[])===[],'Empty batch');
+check_media(sps_document_group(['1708754825','Title','url'])==='expertise','Shared legacy document group');
+check_media(!sps_document_group_public('unknown',static fn($id)=>true),'Unknown group is closed');
 echo "OK: $count media access checks.\n";
