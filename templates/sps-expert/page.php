@@ -8,8 +8,12 @@ $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
 $url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');
-foreach (['id-news','id-jobs','id-scientific'] as $q) if (isset($_GET[$q]) && System::validPath($_GET[$q])) $url.='?'.$q.'='.rawurlencode($_GET[$q]);
-if ($active && $active['id']!==$tabs[0]['id']) $url.='?tab='.rawurlencode($active['id']);
+$params=[];
+foreach (['id-news','id-jobs','id-scientific'] as $q) if (isset($_GET[$q]) && System::validPath($_GET[$q])) $params[$q]=$_GET[$q];
+if (!$page->clear && in_array($page->module,sps_feed_modules(),true) && isset($_GET['archive-page']) && (int)$_GET['archive-page']>1)
+    $params['archive-page']=(int)$_GET['archive-page'];
+if ($active && $active['id']!==$tabs[0]['id']) $params['tab']=$active['id'];
+if ($params) $url.='?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
 $title=sps_text($page->title ?: $page->name);
 if ($active && $active['id']!==$tabs[0]['id']) $title=$active['title'].' · '.$title;
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
@@ -20,15 +24,18 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <meta property="og:title" content="<?=sps_site_h($title)?>"><meta property="og:url" content="<?=sps_site_h($url)?>">
 <link rel="icon" href="/favicon.svg"><?= $Config->metaY ?? '' ?>
 <link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css">
-<?= $head ?><?php sps_site_head_assets(); echo $Config->blockUp; ?></head><body>
+<?= $head ?><?php sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
 <?php sps_site_header($page,$Config); ?>
 <main class="sps-inner" id="main">
-<h1 class="sps-heading"><?=sps_site_h(sps_text($page->name))?></h1>
+<?php sps_site_title_band($page,sps_text($page->name)); ?>
 <?php if ($page->module==='jobs' && $MODULE_URI==='/' && !isset($_GET['id-jobs'])) echo sps_site_resource_link('referencing','Референс-лист'); ?>
 <?php if ($active): ?>
 <?=sps_site_tab_panel($id,$tabs,$active,$page->content)?>
 <?php elseif (($record['page_view'] ?? '')==='simple' && !$page->clear && $MODULE_URI==='/'): ?>
 <div class="sps-prose"><?=sps_article_html($record)?></div><?= $page->content ?>
+<?php elseif ($page->module!=='no/module'): ?>
+<?php if (!$page->clear): ?><div class="sps-prose"><?=Page::contentDat($id)?></div><?php endif; ?>
+<?= $page->content ?>
 <?php else: ?><div class="sps-prose"><?php $page->get_content(); ?></div><?php endif; ?>
 </main>
 <?php sps_site_footer($page); ?>

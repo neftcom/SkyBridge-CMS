@@ -14,8 +14,11 @@ if ($active && $active['id']!==$tabs[0]['id']) {
     $title=$active['title'].' · '.$title;
 }
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
-$hero=sps_chrome_image($Config->imgBanner1) ?: '/templates/sps-expert/assets/images/bg1.webp';
-$mobileHero=sps_chrome_image($Config->imgBanner2) ?: $hero;
+$images='/templates/sps-expert/assets/images/';
+$hero=sps_chrome_image($Config->imgBanner1);
+if ($hero==='' || $hero===$images.'bg1.webp') $hero=$images.'quarry.webp';
+$mobileHero=sps_chrome_image($Config->imgBanner2);
+if ($mobileHero==='' || $mobileHero===$images.'bg11.webp') $mobileHero=$hero;
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $advantages=file(DR.'/data/storage/module.advantages/list.dat',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
 // These six service anchors belong to the original competencies, independently of their display order.

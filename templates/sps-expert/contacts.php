@@ -25,8 +25,8 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <title><?=sps_site_h($title)?></title>
 <meta name="description" content="<?=sps_site_h(sps_text($page->description))?>">
 <link rel="canonical" href="<?=sps_site_h($canonical)?>"><link rel="icon" href="/favicon.svg">
-<?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?></head><body>
-<?php sps_site_header($page,$Config); ?><main class="sps-inner"><h1 class="sps-heading">Контакты</h1>
+<?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
+<?php sps_site_header($page,$Config); ?><main class="sps-inner"><?php sps_site_title_band($page,'Контакты'); ?>
 <div class="sps-contact-grid"><section><h2><?=sps_site_h(sps_text($Config->header))?></h2>
 <p><?=sps_site_h(sps_text($Config->address))?></p>
 <p><a href="tel:<?=sps_site_h(preg_replace('/[^+0-9]/','',$Config->numberPhone))?>"><?=sps_site_h($Config->numberPhone)?></a><br>
@@ -37,7 +37,7 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <details><summary>Реквизиты</summary><div class="sps-prose"><?=$requisites.$details?></div></details><?php endif;?>
 <?php $attachment=sps_public_media_file(sps_site_picks()['requisites_file'] ?? '',['pdf','png','jpg','jpeg','webp']); ?>
 <p><a href="<?=sps_site_h($attachment ?: sps_site_page_path($page->id).'?view=requisites')?>">Справка с реквизитами</a></p>
-<?= $Config->mapsAPI ?></section>
+<?php if (trim($Config->mapsAPI ?? '')!==''): ?><details class="sps-map"><summary>Показать на карте</summary><?= $Config->mapsAPI ?></details><?php endif; ?></section>
 <form class="sps-contact-form" method="post" action="/modules/sps-expert.contacts/send.php">
 <input type="hidden" name="browser_form" value="1"><h2>Написать нам</h2><label>Тема обращения<select name="topic"><?php foreach ($topics as $k=>$v):?>
 <option value="<?=$k?>" <?=$k===$topic?'selected':''?>><?=sps_site_h($v)?></option><?php endforeach;?></select></label>

@@ -77,8 +77,11 @@ function sps_site_documents($group) {
         $file=DR.'/data/storage/module.documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
-        $items.='<li><details><summary>'.sps_site_h(sps_text($row[1])).'</summary>'.$body
-            .($url?'<p><a href="'.sps_site_h($url).'">Открыть документ</a></p>':'').'</details></li>';
+        $title=sps_site_h(sps_text($row[1]));
+        $info=($body!=='' && sps_text($body)!==sps_text($row[1]))
+            ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong>'.$title.'</strong>';
+        $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
+        $items.='<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
     }
     return $items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>';
 }
@@ -101,12 +104,12 @@ function sps_site_reviews($featured=false) {
 function sps_site_page_public($id) {
     return Page::exists($id) && (new Page($id))->show==='1';
 }
-function sps_site_people() {
+function sps_site_people($pageId=null,$rows=null,$preview=false) {
     require_once dirname(__DIR__).'/experts/profile.php';
-    $pageId=sps_module_settings('experts')['id_page'];
+    $pageId ??= sps_module_settings('experts')['id_page'];
     if (!sps_site_page_public($pageId) || (new Page($pageId))->module!=='experts') return '';
     $html='<ul class="sps-people">';
-    foreach (sps_site_rows('experts') as $row) {
+    foreach ($rows ?? sps_site_rows('experts') as $row) {
         $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);
         $name=sps_text($row[1]);
         $cfg=sps_fields(DR.'/data/storage/module.experts/cfg-'.$row[0].'.dat',['cfg_file'])['cfg_file'] ?? [];
@@ -114,6 +117,10 @@ function sps_site_people() {
         $html.='<li>'.($photo?'<a class="sps-person-photo" href="'.$profile.'">'.$photo.'</a>':'').'<div><a class="sps-person-name" href="'.$profile.'"><strong>'.sps_site_h($name).'</strong></a>'
             .'<span>'.sps_site_h(sps_text($row[2])).'</span>';
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
+        if ($preview && ($row[5] ?? '')==='1') {
+            $bio=file_get_contents(DR.'/data/storage/module.experts/prev-'.$row[0].'.dat');
+            if (trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.$bio.'</details>';
+        }
         $html.='</div></li>';
     }
     return $html.'</ul>';
@@ -155,8 +162,13 @@ function sps_site_publication($tab) {
             .'<h2><a href="'.sps_site_h($path).'">'.sps_site_h($record['title']).'</a></h2><p>'.sps_site_h($summary).'</p>'
             .'<a class="sps-action" href="'.sps_site_h($path).'">Открыть '.$one.'</a></div>';
         if (isset($record['attachment'])) $html.='<img alt="" src="'.sps_site_h(substr($record['attachment']['url'],strlen(sps_origin()))).'">';
+        elseif (in_array($tab,['jobs','scientific'],true)) $html.='<img class="sps-schematic" alt="" src="/templates/sps-expert/assets/images/shaft-section.webp">';
     } else $html.='<p>'.($tab==='events'?'Предстоящих событий пока нет. Прошедшие события доступны в архиве.':'Материалы пока не опубликованы.').'</p>';
-    return $html.'</article><p class="sps-actions"><a href="/'.rawurlencode($page->id).'">'.$all.'</a> · <a href="/'.$tab.'-rss.xml">RSS</a> · <a href="/'.$tab.'-feed.json">JSON</a></p>';
+    global $Snippet;
+    $reference=$tab==='jobs'?sps_site_file_url($Snippet->referencing ?? ''):'';
+    return $html.'</article><p class="sps-actions"><a href="/'.rawurlencode($page->id).'">'.$all.'</a>'
+        .($reference?' · <a href="'.sps_site_h($reference).'">Референс-лист</a>':'')
+        .' · <a href="/'.$tab.'-rss.xml">RSS</a> · <a href="/'.$tab.'-feed.json">JSON</a></p>';
 }
 function sps_site_resource_link($key,$label) {
     global $Snippet;
@@ -164,11 +176,11 @@ function sps_site_resource_link($key,$label) {
     return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
 }
 function sps_site_tab_extra($id,$tab) {
-    if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return ($tab==='jobs'?sps_site_resource_link('referencing','Референс-лист'):'').sps_site_publication($tab);
+    if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return sps_site_publication($tab);
     if ($id==='company') {
         if ($tab==='about') {
             $reviews=sps_site_reviews();
-            return sps_site_resource_link('presentation','Презентация компании').($reviews?'<section id="reviews"><h2>Отзывы заказчиков</h2>'.$reviews.'</section>':'');
+            return sps_site_resource_link('presentation','Презентация компании').($reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'');
         }
         if ($tab==='specialists') return sps_site_people();
         if ($tab==='documents') return sps_site_documents('council');
@@ -193,6 +205,8 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
     $body='<div class="sps-prose">'.$active['html'].'</div>';
     if ($id==='company' && $active['id']==='specialists') {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
+    } elseif ($id==='laboratory' && $active['id']==='overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
+        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
     } else $body.=$extra;
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
         .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body

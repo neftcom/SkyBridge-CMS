@@ -10,80 +10,16 @@ extract(sps_module_settings('experts'));
 if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
     header('Location: /'.rawurlencode($URI[1]), true, 301); exit;
 }
-$page->headhtml.= '
-<link href="/modules/experts/style.css" rel="stylesheet">
-';
-
 $return = '';
-
-if($MODULE_URI == '/'){
-$page->endhtml.= '
-<script>
-var more = document.querySelectorAll(\'.button-more\');
-var btn=document.getElementById(\'btn\');
-for (var i = 0; i < more.length; i++) {
-more[i].addEventListener(\'click\', function() {
-var showPerClick = '.$amt_experts.';   
-var hidden = document.querySelectorAll(\'div.hidden\');
-for (var i = 0; i < Math.min(showPerClick, hidden.length); i++) {
-hidden[i].classList.add(\'item-'.$position_prev.'\');
-hidden[i].classList.remove(\'hidden\');
-var n=i+1;
-if (!hidden[n]){btn.style.display = \'none\'; }
-}
-});
-}
-</script>';
-
-
-	
-	
-
-$return .= '
-<div class="list-experts">';
-	
-	$arr_file = file(DR.'/data/storage/module.experts/list.dat');
-    $nom = count($arr_file);
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	
-	if($i > $amt_experts-1){
-		$class = ' hidden';
-	}else{
-		$class = '';
-	}
-	
-	$txt = file_get_contents(DR.'/data/storage/module.experts/prev-'.$cfg_file[0].'.dat');
-	
-	$return .= '
-    <div class="item-'.$position_prev.''.$class.'">
-        <div class="prev-block">
-            
-			    <a href="/'.$URI[1].'/'.$cfg_file[0].'">
-			       '.sps_expert_photo($cfg_file[3],$cfg_file[1],'sps-list-portrait').'
-                   <h3>'.$cfg_file[1].'</h3>
-				   <h4>'.$cfg_file[2].'</h4>
-				   ';
-				   if($cfg_file[5] == 1){
-					   $return .= '
-					   <div class="txt">
-					   '.$txt.'
-					   </div>';}
-			    $return .= '</a>
-			
-        </div>
-    </div>
-	';
+if ($MODULE_URI==='/') {
+    $rows=sps_site_rows('experts');
+    $batch=max(1,(int)$amt_experts);
+    $columns=max(1,min(3,(int)$position_prev));
+    $return='<div class="sps-staff-list" style="--staff-columns:'.$columns.'">'.sps_site_people($page->id,array_slice($rows,0,$batch),true);
+    if (count($rows)>$batch) {
+        $return.='<details class="sps-fold"><summary>Все специалисты</summary>'.sps_site_people($page->id,array_slice($rows,$batch),true).'</details>';
     }
-$return .= '
-</div>
-';
-
-$return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="display:none;"':'').'>
-    <button class="more">Показать еще</button>
-</div>';
-
+    $return.='</div>';
 } else {
     $id=$URI[2] ?? '';
     $base='/'.rawurlencode($page->id).'/'.rawurlencode($id);
@@ -114,7 +50,7 @@ $return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="d
             foreach ([4=>'Квалификация',9=>'Должность',5=>'Направление экспертной деятельности'] as $key=>$label) {
                 if (trim($cfg[$key] ?? '')!=='') $details.='<dt>'.$label.'</dt><dd>'.sps_site_h(sps_text($cfg[$key])).'</dd>';
             }
-            if ($details!=='') $return.='<dl>'.$details.'</dl>';
+            if ($details!=='') $return.='<details class="sps-fold"><summary>Квалификация и направления деятельности</summary><dl>'.$details.'</dl></details>';
         }
         $return.=sps_expert_publications_html($id);
     }

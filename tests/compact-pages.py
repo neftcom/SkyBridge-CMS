@@ -82,6 +82,37 @@ def workflows(site, port, password):
         for tab in tabs:
             page,body,_ = request('/'+section+'?tab='+tab)
             assert page.tabs == tabs and 'aria-current="page"' in body
+    # Walk every archive over ordinary HTTP, including the last page and its return link.
+    for key,module in [('news','newstape'),('jobs','jobs'),('scientific','scientific'),('events','events')]:
+        base='/'+key
+        ids=[row.split('^')[0] for row in (site/'data/storage'/('module.'+module)/'list.dat').read_text().splitlines() if row]
+        prefix=base+('/' if key=='events' else '?id-'+key+'=')
+        expected=[prefix+item for item in reversed(ids)]
+        current=base
+        collected=[]
+        for number in range(1,len(ids)+2):
+            archive,html,_=request(current)
+            collected.extend(href for href in archive.links if href.startswith(prefix))
+            if number>1:
+                assert 'rel="prev"' in html and ('?archive-page='+str(number)+'"') in html
+            following=base+'?archive-page='+str(number+1)
+            if following not in archive.links:
+                break
+            current=following
+        assert collected==expected, (key,collected)
+        request(base+'?archive-page=0',status=404)
+        request(base+'?archive-page=999999',status=404)
+        if expected:
+            detail,html,_=request(expected[0])
+            assert html.count('<h1')==1 and base in detail.links and 'sps-story' in html
+    news,html,_=request('/news?id-news=1788816691')
+    assert '/files/news/news_1788816691.pdf' in news.links and 'Письмо от 02.09.2026' in html
+    assert 'news-related' in html
+    _,long_story,_=request('/news?id-news=1718301747')
+    assert 'class="sps-story-text"' in long_story and '/templates/sps-expert/reading.js' in long_story
+    assert 'консервации' in long_story and 'publication.pravo.gov.ru' in long_story
+    assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
+    assert '/templates/sps-expert/assets/images/quarry.webp' in request('/')[1]
     anchors,_,_ = request('/company?tab=services')
     assert all('service-'+str(i) in anchors.ids for i in range(1,7))
     profiles,_,_ = request('/company?tab=council')

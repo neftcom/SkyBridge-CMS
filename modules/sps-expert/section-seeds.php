@@ -93,8 +93,13 @@ function sps_site_section_seed($id, $html) {
             ['Научная основа и кадровый потенциал' => 'specialists', 'Научные школы и преемственность' => 'specialists',
              'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'about',
              'Компетенции' => 'services', 'Документы' => 'documents']);
+        $tabs['about']['html']=preg_replace('~<h2>(Лицензии и разрешительные документы)</h2>\s*(<ul>.*?</ul>)~su',
+            '<details class="sps-fold"><summary>$1</summary>$2</details>',$tabs['about']['html']);
         $tabs['services']['html'] = sps_site_seed_services($tabs['services']['html']);
         $tabs['council']['html'] = sps_site_seed_council_links($tabs['council']['html']);
+        // The imported council has three independent heading/list pairs. Keep edited layouts intact.
+        $tabs['council']['html']=preg_replace_callback('~<h3>([^<]+?):?</h3>\s*(<ul>.*?</ul>)~su',
+            static fn($m)=>'<details class="sps-fold"><summary>'.rtrim($m[1],':').'</summary>'.$m[2].'</details>', $tabs['council']['html']);
         return array_values($tabs);
     }
     if ($id === 'laboratory') {

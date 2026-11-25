@@ -58,6 +58,20 @@ function sps_site_header($page,$Config) {
     <?php
 }
 
+function sps_site_title_band($page,$title,$trail=[]) {
+    $links=['/'=>'Главная']+$trail;
+    $key=array_search($page->module,sps_feed_modules(),true);
+    if ($key!==false) {
+        $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
+        if (sps_site_page_public('publications')) $links['/publications?tab='.$key]='Публикации';
+        if ($page->clear) $links[sps_site_page_path($page->id)]=$labels[$key];
+    }
+    if ($page->module==='experts' && sps_site_page_public('company')) $links['/company?tab=specialists']='Специалисты';
+    ?><header class="sps-title-band"><nav aria-label="Путь по сайту"><?php foreach ($links as $url=>$label): ?>
+    <a href="<?=sps_site_h($url)?>"><?=sps_site_h($label)?></a><?php endforeach;?></nav>
+    <h1 class="sps-heading"><?=sps_site_h($title)?></h1></header><?php
+}
+
 function sps_site_footer($page) {
     ?>
     <footer class="sps-page-footer">
