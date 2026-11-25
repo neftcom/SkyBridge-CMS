@@ -167,6 +167,10 @@ def test(site, port, password):
             dest=panel(urljoin('/vid/',href))
             assert dest.section_links==baseline.section_links and dest.section_active==1, href
     assert panel('/vid/module.php?module=news-digest').section_links==panel('/vid/module.php?module=newstape').section_links
+    menu_list=panel('/vid/bloks.php')
+    menu_add=panel('/vid/bloks.php?act=new_link&link_file=gorizont')
+    assert menu_list.section_links==menu_add.section_links and menu_add.section_active==1
+    assert req('/vid/module.php?module=mod.sitemap&act=sorting')[0]==404
     _,_,pages_html=req('/vid/pages.php')
     assert 'class="right_menu"' not in pages_html and 'class="sps-page-actions"' in pages_html
     assert 'Вывод страниц верхнего меню' not in pages_html

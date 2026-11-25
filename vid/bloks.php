@@ -60,9 +60,7 @@ if($status=='admin'){
 ?>
 
 <?php
-		echo'<div class="header">
-			<h1>Управление меню</h1>
-		</div>
+		echo'
 		
 		<div class="content">';
 		if($info['gorizont_menu'] == 0 && $info['left_menu'] == 0 && $info['right_menu'] == 0) 
@@ -75,7 +73,7 @@ if($status=='admin'){
 			<tr>
 				
 				<td class="tables_head" colspan="2">Главное меню</td>
-				<td class="tables_head" style="text-align: right;"><a href="bloks.php?act=new_link&link_file=gorizont" class="button addlink" title="Добавить ссылку">Добавить</a></td>
+				<td class="tables_head" style="text-align: right;">Действия</td>
 			</tr>';
 			if(file_exists('../data/navigation/links_gorizont.dat')){
 				$link_data = file('../data/navigation/links_gorizont.dat');
@@ -235,9 +233,9 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	if($act=='new_blok'){
 		echo'
 		<div class="header">
-			<h1>Добавление нового блока</h1>
+			<h2>Добавление нового блока</h2>
 		</div>
-		<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
+		
 		<div class="content">
 		<form name="forma" action="bloks.php?" method="post">
 		<INPUT TYPE="hidden" NAME="act" VALUE="new_blok2">'.sps_admin_csrf_input().'
@@ -311,8 +309,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$cfg_blok = explode('<||>',$bloks_list[$str_blok]);
-			echo'<div class="header"><h1>Редактирование блока</h1></div>
-			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
+			echo'<div class="header"><h2>Редактирование блока</h2></div>
+			
 			<div class="content">
 			
 			<form name="forma" action="bloks.php?" method="post">
@@ -548,8 +546,8 @@ document.getElementById('type_link').value = 'page';
 }
 </script>
 <?php
-			echo'<div class="header"><h1>Создание новой ссылки</h1></div>
-			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
+			echo'<div class="header"><h2>Создание новой ссылки</h2></div>
+			
 			<div class="content">
 			
 			<form name="forma" action="bloks.php?" method="post">
@@ -674,8 +672,8 @@ document.getElementById('type_link').value = 'page';
 <?php
 			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$cfg_link = explode('<||>',$links_list[$str_link]);
-			echo'<div class="header"><h1>Редактирование ссылки</h1></div>
-			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
+			echo'<div class="header"><h2>Редактирование ссылки</h2></div>
+			
 			<div class="content">
 			<form name="forma" action="bloks.php?" method="post">
 			<INPUT TYPE="hidden" NAME="act" VALUE="editor_link2">'.sps_admin_csrf_input().'<input type="hidden" name="revision" value="'.hash('sha256',rtrim($links_list[$str_link],"\r\n")).'">

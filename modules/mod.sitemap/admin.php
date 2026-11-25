@@ -12,7 +12,7 @@ echo'
 
 <div class="content">';
 	
-echo '<p><a href="/sitemap.xml">Открыть карту сайта</a></p><p>Карта формируется из общедоступных страниц и карточек при каждом запросе. В редакторе страницы можно исключить весь раздел.</p></div>';
+echo '<p><a href="/sitemap.xml">Открыть карту сайта</a></p><p>Карта формируется из общедоступных страниц и карточек при каждом запросе. В редакторе страницы можно исключить весь раздел. Порядок верхнего меню меняется только в разделе «Меню сайта».</p></div>';
 }
 
 if($act=='cfg'){
@@ -69,78 +69,5 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php
 }
 
-if($act=='sorting'){
-	
-?>
-<script>
-var info = '<div class="a"><p style="padding-bottom:5px;">Перенос ссылок по строкам внутри списка. Строка 1 – с какой строки идет перенос ссылки. Строка 2 – строка, на которую переносится ссылка.</p>'+
-'</div><div class="b" style="clear:both;">'+
-'<button type="button" onclick="closewindow(\'window\');">Закрыть</button>'+
-'</div>';
-</script>
-<?php	
-
-echo'
-
-<div class="content">
-
-<h2>Сортировка ссылок</h2>
-
-<form style="margin-bottom:30px;" action="module.php?module='.$MODULE.'" method="post">
-<p>Сортировка ссылок (<a href="javascript:void(0);" onclick="openwindow(\'window\', 650, \'auto\', info);">Инфо</a>)</p>
-<input type="hidden" name="csrf" value="'.htmlspecialchars($_SESSION['csrf']).'">
-<INPUT TYPE="hidden" NAME="act" VALUE="addsorting">
-<input style="width: 70px;" type="text" name="str1" value="" placeholder="Стр. 1">
-<input style="width: 70px;" type="text" name="str2" value="" placeholder="Стр. 2">
-<button style="min-width: 50px;padding:8px 0;" type="submit" name="btn">&#8594;</button><br>
-</form>
-
-
-<table class="tables" style="width:510px;">
-<tr>
-<td class="tables_head" style="text-align:left;">URL</td>
-</tr>';
-
-$listPages = System::listPages();
-
-$nom = count($listPages);
-	
-for($i = 0; $i < $nom; ++$i){	
-	
-$num = $i+1;
-	
-echo'<tr>
-<td style="text-align:left;">'.$num.'. '.$protocol.''.SERVER.'/'.str_replace($Config->indexPage, '', $listPages[$i]).'</td>
-</tr>
-';	
-}	
-
-echo'
-</table>
-</div>';
-
-}
-
-if($act=='addsorting'){
-		
-sps_admin_post();
-$listPages = System::listPages();
-$from = filter_var($_POST['str1'] ?? null, FILTER_VALIDATE_INT);
-$to = filter_var($_POST['str2'] ?? null, FILTER_VALIDATE_INT);
-if (!$from || !$to || $from < 2 || $to < 2 || $from > count($listPages) || $to > count($listPages) || $from === $to) {
-    echo '<div class="msg">Укажите две разные строки со второй до последней.</div>';
-} else {
-    $moved = array_splice($listPages, $from - 1, 1);
-    array_splice($listPages, $to - 1, 0, $moved);
-    $saved = filefputs(sps_data_root().'/pages/list.dat', json_encode(array_values($listPages), JSON_FLAGS), 'w+');
-    echo '<div class="msg">'.($saved ? 'Строка успешно перенесена' : 'Ошибка сохранения порядка').'</div>';
-}
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=sorting\';', 3000);
-</script>
-<?php
-}
-
+// XML sitemap order follows the page registry. It is not a second site-menu editor.
 ?>
