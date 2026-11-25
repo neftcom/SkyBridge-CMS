@@ -50,6 +50,17 @@ for style in (ROOT / 'templates/sps-expert').rglob('*.css'):
 for path in ('modules/jobs/default.jpg','modules/scientific/default.jpg',
              'modules/jobs/youtube.png','modules/scientific/youtube.png'):
     assert not (ROOT / path).exists() and '/'+path in aliases, path
+# Removed libraries have no consumer in the shipped layouts. The two legacy
+# form URLs and the pure photo module still resolve to their shared code.
+for path in ('modules/gratitude/owl.carousel.js', 'modules/gratitude/owl.carousel.css',
+             'modules/file_manager/clipboard.min.js', 'modules/newstape/photo.js',
+             'templates/sps-expert/legacy-contacts/main.js'):
+    assert not (ROOT / path).exists(), path
+for url in ('/modules/sps-expert.home/main.js', '/modules/sps-expert.contacts/main.js',
+            '/templates/sps-expert/legacy-contacts/main.js'):
+    assert aliases[url] == 'templates/sps-expert/legacy-home/main.js', url
+assert aliases['/modules/newstape/photo.js'] == 'modules/site-editor/photo.js'
+assert 'jquery-3.6.0.min.js' not in (ROOT / 'templates/sps-expert/page.php').read_text()
 for base in ("modules", "system", "templates", "vid"):
     for file in (ROOT / base).rglob("*"):
         if not file.is_file() or file.suffix not in {".php", ".dat"}:
@@ -104,6 +115,8 @@ http_response_code(404);
                     assert head_headers['Content-Length'] == str((ROOT / file).stat().st_size), url
                 if url.startswith('/modules/') and file.endswith(('.jpg','.png','.webp')):
                     assert headers['Content-Type'] == {'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[Path(file).suffix], url
+                if file.endswith('.js'):
+                    assert headers['Content-Type'] == 'application/javascript; charset=utf-8', url
                 assert request(url, "POST")[0] == 405, url
             for slug, target in state["routes"].items():
                 for tail in ("", "/", "/index.php"):

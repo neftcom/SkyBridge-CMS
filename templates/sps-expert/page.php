@@ -44,5 +44,4 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <?php else: ?><div class="sps-prose"><?php $page->get_content(); ?></div><?php endif; ?>
 </main>
 <?php sps_site_footer($page); ?>
-<?php if ($page->module!=='no/module'): ?><script src="/templates/sps-expert/assets/jquery-3.6.0.min.js"></script><?php endif; ?>
 <?php $page->get_endhtml(); echo $Config->blockDown; ?></body></html>

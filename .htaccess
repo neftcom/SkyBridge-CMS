@@ -74,6 +74,8 @@ RewriteRule ^modules/scientific/default\.jpg$ /templates/sps-expert/assets/image
 # Shared static assets and retired font encodings use the same exact aliases as PHP.
 RewriteRule ^modules/(?:jobs/default\.jpg|(?:jobs|scientific)/youtube\.png)$ index.php [END]
 RewriteRule ^(?:templates/sps-expert/assets|modules/sps-expert)/font/Gilroy-(?:Black|Bold|ExtraBold|Medium|Regular|SemiBold)\.(?:eot|ttf)$ index.php [END]
+# Shared old script URLs, without duplicate script files.
+RewriteRule ^(?:modules/sps-expert\.(?:home|contacts)/main\.js|templates/sps-expert/legacy-contacts/main\.js|modules/newstape/photo\.js)$ index.php [END]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]
@@ -87,7 +89,7 @@ RewriteRule ^modules/sps-expert\.contacts/form\.js$ templates/sps-expert/contact
 RewriteRule ^modules/sps-expert/(font|images)/([^/]+\.(?:woff|eot|ttf|svg|webp|png|gif|jpg))$ templates/sps-expert/assets/$1/$2 [END,NC]
 RewriteRule ^modules/sps-expert/((?:jquery[^/]*|style(?:\.min)?)\.(?:css|js))$ templates/sps-expert/assets/$1 [END]
 RewriteRule ^modules/sps-expert\.(?:home|contacts)/jquery\.maskedinput\.js$ templates/sps-expert/assets/jquery.maskedinput.js [END]
-RewriteRule ^modules/sps-expert\.(home|contacts)/((?:style(?:\.min)?\.css|main\.js))$ templates/sps-expert/legacy-$1/$2 [END]
+RewriteRule ^modules/sps-expert\.(home|contacts)/(style(?:\.min)?\.css)$ templates/sps-expert/legacy-$1/$2 [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 # CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).

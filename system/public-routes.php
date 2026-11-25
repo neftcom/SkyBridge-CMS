@@ -31,6 +31,11 @@ function sps_public_asset_aliases(): array {
         }
         $aliases['/modules/sps-expert/'.$font.'.woff']=$target;
     }
+    // Two old forms used the same script and the same contact service.
+    foreach (['/modules/sps-expert.home/main.js','/modules/sps-expert.contacts/main.js',
+              '/templates/sps-expert/legacy-contacts/main.js'] as $url)
+        $aliases[$url]='templates/sps-expert/legacy-home/main.js';
+    $aliases['/modules/newstape/photo.js']='modules/site-editor/photo.js';
     return $aliases;
 }
 function sps_public_legacy_route(string $root,string $path): bool {

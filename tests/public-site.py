@@ -56,6 +56,9 @@ def crawl(site, port, require_downloads):
         assert '<html' in body.lower() and 'Fatal error' not in body, page
         parsed = Links()
         parsed.feed(body)
+        assert not any(any(legacy in urlsplit(address).path.lower() for legacy in
+                           ('jquery-3.6.0.min.js', 'jquery.fancybox', 'jquery.maskedinput',
+                            'owl.carousel', 'clipboard.min.js')) for address in parsed.targets), page
         visited.add(page)
         for address in parsed.targets:
             target = urlsplit(urljoin(url, address))
