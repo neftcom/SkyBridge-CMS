@@ -65,6 +65,7 @@ run([php,'tests/admin-actions.php'])
 run([php,'tests/competencies.php'])
 run([php,'tests/publication-visibility.php'])
 run([php,'tests/editor-revision.php'])
+run([php,'tests/admin-storage.php'])
 run([php,'tests/event-history.php'])
 run([php,'tests/editor-drafts.php'])
 run([node,'tests/editor-guard.mjs'])
@@ -83,7 +84,7 @@ extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strt
 missing = sorted(set(required)-set(extensions))
 if missing:
     raise SystemExit('BLOCKED: missing PHP extensions: '+', '.join(missing))
-for name in ('publication','editorial','article-format','ai-prompts','admin-ai','digest-sources','manual-news','modules','maintenance'):
+for name in ('publication','editorial','article-format','ai-prompts','admin-ai','digest-sources','manual-news','modules','maintenance','backup-archive'):
     run([php, 'tests/'+name+'.php'])
 for name in ('layout-audit','storage-migration','panel-workflows','compact-pages'):
     run([sys.executable, 'tests/'+name+'.py'])

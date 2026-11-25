@@ -1,0 +1,46 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+if (!class_exists('ZipArchive')) {fwrite(STDERR,"BLOCKED: real ZIP required.\n");exit(1);}
+define('DR',sys_get_temp_dir().'/sps-backup-archive-'.bin2hex(random_bytes(8)));
+require dirname(__DIR__).'/system/content-backup.php';
+$count=0;
+function zip_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
+function zip_reject(callable $run) {try{$run();}catch(RuntimeException|JsonException $e){zip_check(true,'Rejected invalid archive');return;}throw new LogicException('Invalid archive accepted');}
+function fixture_archive(string $path,array $files,array $manifest,?string $symlink=null): void {
+    $zip=new ZipArchive();
+    if ($zip->open($path,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Fixture ZIP unavailable');
+    foreach($files as $name=>$body) {
+        if (!$zip->addFromString($name,$body)) throw new RuntimeException('Fixture file unavailable');
+    }
+    if ($symlink!==null && !$zip->setExternalAttributesName($symlink,ZipArchive::OPSYS_UNIX,0120777<<16))
+        throw new RuntimeException('Fixture attributes unavailable');
+    if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR)) || !$zip->close())
+        throw new RuntimeException('Fixture ZIP not saved');
+}
+mkdir(DR.'/data/media',0700,true);mkdir(DR.'/data/config');mkdir(DR.'/data/temp');
+file_put_contents(DR.'/data/media/test.pdf','original bytes');file_put_contents(DR.'/data/config/config.dat','private fixture');
+try {
+    $day=sps_backup_create();$archive=sps_data_path('backups/'.$day.'.zip');
+    zip_check(is_file($archive),'Real backup created');
+    $stage=DR.'/verified';$manifest=sps_backup_unpack($archive,$stage);
+    zip_check(file_get_contents($stage.'/data/media/test.pdf')==='original bytes','Roundtrip');
+    zip_check(!file_exists($stage.'/data/config/config.dat'),'Secrets excluded');
+    zip_check($manifest['files']['data/media/test.pdf']===hash('sha256','original bytes'),'Manifest digest');
+    file_put_contents($stage.'/sentinel','keep');zip_reject(fn()=>sps_backup_unpack($archive,$stage));
+    zip_check(file_get_contents($stage.'/sentinel')==='keep','Existing directory left alone');
+    $bad=DR.'/bad.zip';$name='data/media/report.pdf';$target=DR.'/invalid';
+    fixture_archive($bad,[$name=>'bad'],['version'=>1,'files'=>[$name=>hash('sha256','original')]]);
+    zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Corrupt restore removed');
+    unlink($bad);$name='data/media/../config/config.dat';
+    fixture_archive($bad,[$name=>'bad'],['version'=>1,'files'=>[$name=>hash('sha256','bad')]]);
+    zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Traversal rejected before writing');
+    unlink($bad);$name='data/media/link.txt';
+    fixture_archive($bad,[$name=>'target'],['version'=>1,'files'=>[$name=>hash('sha256','target')]],$name);
+    zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Symlink rejected before writing');
+    unlink($bad);$name='files/legacy.pdf';
+    fixture_archive($bad,[$name=>'legacy'],['version'=>1,'files'=>[$name=>hash('sha256','legacy')]]);
+    sps_backup_unpack($bad,$target);zip_check(file_get_contents($target.'/'.$name)==='legacy','Old version-1 archive remains readable');
+    zip_reject(fn()=>sps_backup_day('2026-02-30'));
+    zip_check(file_get_contents(DR.'/data/media/test.pdf')==='original bytes','Live data untouched');
+    echo "PASS: $count real ZIP backup, restore and rejection checks.\n";
+} finally {sps_backup_remove_tree(DR);}
