@@ -47,6 +47,7 @@ foreach (['newstape','scientific','jobs','page'] as $id) {
         check($messages[0]['role']==='system' && $messages[0]['content']===sps_ai_prompt($id)['text'],'profile actually dispatched');
         $data=json_decode($messages[1]['content'],true,512,JSON_THROW_ON_ERROR);
         check($data['kind']===$id && str_contains($data['article'],'2,75 МПа') && !str_contains($data['article'],'<table>'),'untrusted text only');
+        check(($id==='page')===!isset($data['illustrations']),'catalog scoped to publications');
         return json_encode($valid,JSON_THROW_ON_ERROR);
     });
     check($result['hash']===sps_article_hash($sourceHtml) && $result['prompt']['id']===$id && $result['ops']===[],'valid proposal');

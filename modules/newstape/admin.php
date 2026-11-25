@@ -109,7 +109,7 @@ if($act=='add_block'){
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value=""></td>
     </tr>
-    '.sps_news_media_form().sps_news_related_form().'
+    '.sps_news_media_form([],$candidate?sps_digest_draft_cover($candidate):'').sps_news_related_form().'
 	<tr>
     <td>Ссылка на источник:</td>
     <td><input type="text" name="link_source" value="'.sps_news_h($candidate['url'] ?? '').'"></td>

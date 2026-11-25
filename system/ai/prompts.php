@@ -39,6 +39,7 @@ PROMPT;
 Входные поля: kind, title, article, blocks. article — текст источника; blocks — допустимые позиции для оформления. Каждый блок имеет block (индекс), text, cuts (разрешенные границы с короткими подсказками), paragraph и joinsPrevious. Не редактируй исходник, не переставляй и не удаляй его части. Верни:
 {"title":"...","summary":"...","phrase":"...","seo_title":"...","description":"...","ops":[]}
 title — название (до 240 символов); summary — 1–2 предложения (до 600 символов); phrase — одна поисковая фраза (до 160); seo_title — поисковый заголовок (до 180); description — поисковое описание (до 360). Не включай разметку и разделители записей. При отсутствии оснований для изменения названия сохрани исходное в разумной длине; неуверенное предложение поля можно оставить пустым.
+Если во входе есть непустой список illustrations, можно дополнительно вернуть illustration_id — один точный ID из этого списка либо пустую строку. Выбирай по описанию, применимости и исключениям. Не придумывай URL, не подменяй исходную фотографию или расчетный результат. Если списка нет, не возвращай illustration_id.
 ops — массив в порядке блоков, только трех видов:
 {"type":"heading","block":0,"label":"Подзаголовок"} — перед существующим блоком; label не длиннее 160 символов;
 {"type":"paragraph","block":0,"cut":0} — разделить по существующей границе cuts;
@@ -55,6 +56,7 @@ PROMPT;
 Вход: title, excerpt, source_text, date, source_url, matches. Верни один объект:
 {"title":"...","summary":"...","paragraphs":["..."],"phrase":"...","seo_title":"...","description":"..."}
 title — до 240 символов; summary — до 600; paragraphs — от 1 до 12 непустых строк по 1200 символов каждая; phrase — до 160; seo_title — до 180; description — до 360. Никакого HTML, ссылок, команд, идентификаторов публикации. Источник привязывает программа; не выдумывай адреса. Если данных мало, черновик короткий, с явным указанием ограничений источника. Не публикуй и не отправляй сообщение.
+Если во входе есть непустой список illustrations, можно дополнительно вернуть illustration_id — один точный ID из этого списка либо пустую строку. Выбирай по описанию, применимости и исключениям. Не придумывай URL, не подменяй исходную фотографию или расчетный результат. Если списка нет, не возвращай illustration_id.
 PROMPT;
     throw new InvalidArgumentException('Неизвестный контракт ИИ.');
 }
@@ -69,7 +71,8 @@ function sps_ai_prompt(string $id): array {
     $extra=sps_ai_prompt_text($state['extra'] ?? null,8000,true);
     $text=$standard.($extra===''?'':"\n\nДОПОЛНИТЕЛЬНЫЕ ПОЖЕЛАНИЯ РЕДАКТОРА\n".$extra)
         ."\n\n".sps_ai_prompt_contract($def['contract']);
-    return $def+['id'=>$id,'standard'=>$standard,'extra'=>$extra,'text'=>$text,'revision'=>hash('sha256',$id."\0".$text)];
+    $illustrations=in_array($id,['newstape','jobs','scientific','digest-draft'],true)?hash_file('sha256',__DIR__.'/publication-illustrations.json'):'';
+    return $def+['id'=>$id,'standard'=>$standard,'extra'=>$extra,'text'=>$text,'revision'=>hash('sha256',$id."\0".$text."\0".$illustrations)];
 }
 function sps_ai_prompt_save(string $id,$extra,$revision,bool $reset=false): array {
     [$def,$dir,$file,$override]=sps_ai_prompt_paths($id);
@@ -88,12 +91,12 @@ function sps_ai_prompt_save(string $id,$extra,$revision,bool $reset=false): arra
         return sps_ai_prompt($id);
     }finally{fclose($lock);}
 }
-function sps_ai_result_object($raw,array $keys): array {
+function sps_ai_result_object($raw,array $keys,array $optional=[]): array {
     if (!is_string($raw) || strlen($raw)>262144) throw new RuntimeException('Недопустимый размер ответа ИИ.');
     try {$value=json_decode($raw,true,64,JSON_THROW_ON_ERROR);}
     catch (JsonException $e) {throw new RuntimeException('Модель вернула некорректный JSON.');}
-    if (!is_array($value) || array_is_list($value) || count($value)!==count($keys)
-        || array_diff($keys,array_keys($value))) throw new RuntimeException('Ответ ИИ не соответствует формату.');
+    if (!is_array($value) || array_is_list($value) || array_diff($keys,array_keys($value))
+        || array_diff(array_keys($value),array_merge($keys,$optional))) throw new RuntimeException('Ответ ИИ не соответствует формату.');
     return $value;
 }
 function sps_ai_result_text($value,int $limit,bool $empty=true): string {

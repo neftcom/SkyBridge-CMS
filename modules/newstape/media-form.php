@@ -1,9 +1,10 @@
 <?php
 require_once dirname(__DIR__).'/publication/covers.php';
-function sps_news_media_form($row=[]) {
+function sps_news_media_form($row=[],string $suggestedCover='') {
     $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $cover=html_entity_decode($row[5] ?? '',ENT_QUOTES,'UTF-8');
     if ($cover==='/modules/newstape/default.jpg') $cover='';
+    if ($cover==='' && in_array($suggestedCover,array_column(sps_news_cover_catalog(),'image'),true)) $cover=$suggestedCover;
     $auto=sps_news_cover_auto($row[1] ?? '');
     $rules=json_encode(array_values(sps_news_cover_catalog()),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     $file=html_entity_decode($row[3] ?? '',ENT_QUOTES,'UTF-8');
