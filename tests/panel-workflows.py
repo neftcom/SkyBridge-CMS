@@ -160,6 +160,38 @@ def test(site, port, password):
                 listing = page
             count += 1
 
+    # Every publication edit must present a current revision of metadata AND body.
+    import re
+    for kind in ('newstape','jobs','scientific','events'):
+        url='/vid/module.php?module='+kind
+        listing=panel(url)
+        links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
+        assert links,kind
+        edit_url=urljoin('/vid/',links[0]);status,_,body=req(edit_url)
+        assert status==200,kind
+        token=re.search(r'name="publication_revision" value="([a-f0-9]{64})"',body)
+        id_field='nom_file' if kind=='events' else 'id_old'
+        identifier=re.search(r'name="'+id_field+r'" value="([a-zA-Z0-9._-]+)"',body)
+        assert token and identifier,kind
+        fields={'act':'edblock','csrf':csrf,id_field:identifier.group(1)}
+        assert req(url,fields)[0]==409,kind
+        assert req(url,{**fields,'publication_revision':'invalid'})[0]==409,kind
+        data=site/'data/modules'/kind
+        metadata=data/('cfg_'+identifier.group(1)+'.dat' if kind=='events' else 'list.dat')
+        original=metadata.read_bytes()
+        try:
+            if kind=='events':
+                changed=original+b'\n'
+            else:
+                prefix=identifier.group(1).encode()+b'^'
+                assert prefix in original,kind
+                changed=original.replace(prefix,prefix+b'Revision test ',1)
+            metadata.write_bytes(changed)
+            assert req(url,{**fields,'publication_revision':token.group(1)})[0]==409,kind
+            assert metadata.read_bytes()==changed,kind
+        finally:
+            metadata.write_bytes(original)
+
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)

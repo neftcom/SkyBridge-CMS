@@ -378,15 +378,18 @@ def workflows(site, port, password):
     request(edit, fields,303)
     assert 'Методы образца' in request('/sample?tab=methods')[1]
     assert '/sample?tab=methods' in request('/sitemap.xml')[1]
-    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    revisions=request(edit+'?page=sample')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     fields.pop('new_page')
+    request(edit,{k:v for k,v in fields.items() if k!='page_revision'},409)
     request(edit,{**fields,'article_revision':rev,'tab_id[]':['same','same']},409)
     fields['article_revision']=rev
     fields['tab_html[]'][1]='<p>Обновленные методы</p>'
     request(edit,fields,303)
     request(edit,fields,409)
     assert 'Обновленные методы' in request('/sample?tab=methods')[1]
-    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    revisions=request(edit+'?page=sample')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     request(edit,{**fields,'page_view':'simple','article_revision':rev,'editor':'<p>Объединенный текст</p>'},303)
     assert 'Объединенный текст' in request('/sample')[1] and not request('/sample')[0].tabs
 
@@ -403,13 +406,17 @@ def workflows(site, port, password):
         request(path+'?tab=absent',status=404)
 
     # Editing a hidden page must preserve its display state and original access rules.
-    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    revisions=request(edit+'?page=sample')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     request(edit,{**fields,'new_cfg_show':'2','article_revision':rev},303)
     request(admin_pages,visibility('sample'),303)
-    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    request(edit,{**fields,'new_cfg_show':'2','article_revision':rev},409)
+    revisions=request(edit+'?page=sample')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     request(edit,{**fields,'new_cfg_show':'2','article_revision':rev},303)
     assert visibility('sample')['display']=='show'
-    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    revisions=request(edit+'?page=sample')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     request(edit,{**fields,'dub':'1','new_cfg_id_page':'sample-copy','new_cfg_show':'1','article_revision':rev},303)
     request('/sample-copy',status=404,guest=True)
     request(admin_pages,visibility('sample'),303)
@@ -506,7 +513,8 @@ def workflows(site, port, password):
     company_file.write_text(json.dumps(legacy,ensure_ascii=False))
     before=request('/company?tab=documents',guest=True)[0]
     assert before.tabs==['team','documents'] and council_pdf in before.links
-    rev=request(edit+'?page=company')[0].inputs['article_revision']
+    revisions=request(edit+'?page=company')[0].inputs
+    rev=revisions['article_revision'];fields['page_revision']=revisions['page_revision']
     request(edit,{**fields,'page':'company','new_cfg_id_page':'company','article_revision':rev,
                   'tab_title[]':['Команда'],'tab_id[]':['team'],'tab_html[]':['<p>Авторский текст</p>']},303)
     assert request('/company',guest=True)[0].tabs==['team']

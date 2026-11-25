@@ -1,4 +1,14 @@
 <?php
+require_once __DIR__.'/editor-revision.php';
+
+// Hold a shared lock while an edit form reads its metadata, body and revision.
+function sps_admin_content_read($module,$act) {
+    if ($act!=='editor' || !in_array($module,['newstape','jobs','scientific','events'],true)) return null;
+    $lock=fopen(sps_data_root().'/modules/'.$module.'/write.lock','c');
+    if (!$lock || !flock($lock,LOCK_SH)) {http_response_code(503);exit('Раздел временно недоступен.');}
+    return $lock;
+}
+
 // All eight legacy content modules enter here before executing a write.
 function sps_admin_content_write($module,$act) {
     if (!in_array($module,['newstape','scientific','jobs','events','experts','documents','advantages','gratitude'],true)
@@ -7,6 +17,15 @@ function sps_admin_content_write($module,$act) {
     $dir=sps_data_root().'/modules/'.$module;
     $lock=fopen($dir.'/write.lock','c');
     if (!$lock || !flock($lock,LOCK_EX)) {http_response_code(503);exit('Не удалось открыть раздел для записи.');}
+    if ($act==='edblock' && in_array($module,['newstape','jobs','scientific','events'],true)) {
+        try {
+            $id=$_POST[$module==='events'?'nom_file':'id_old'] ?? null;
+            sps_editor_revision_require(sps_editor_publication_revision($module,$id),$_POST['publication_revision'] ?? null);
+        } catch (RuntimeException $error) {
+            http_response_code(409);
+            exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
+        }
+    }
     if (!in_array($act,['dell','up_link','down_link'],true)) return ['lock'=>$lock];
     $position=filter_var($_POST['row'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);

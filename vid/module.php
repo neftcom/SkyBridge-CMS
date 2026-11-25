@@ -9,6 +9,7 @@ if ($permission!==200) {http_response_code($permission);exit('Раздел ил�
 if ($_SERVER['REQUEST_METHOD']==='POST') sps_admin_post();
 require DR.'/templates/admin/start.php';
 require_once DR.'/system/admin-content.php';
+$readLock=$_SERVER['REQUEST_METHOD']==='GET'?sps_admin_content_read($MODULE,$act):null;
 $selectedRow=sps_admin_content_write($MODULE,$act);
 require Module::pathRun($MODULE,'admin');
 require DR.'/templates/admin/end.php';

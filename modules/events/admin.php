@@ -266,7 +266,7 @@ extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['nam
 	<h2>Редактирование события "'.$name_event.'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_publication_revision_input('events',$nom_file).'
 	<input type="hidden" name="nom_file" value="'.$nom_file.'">
 	<input type="hidden" name="old_link_img" value="'.$link_img.'">
 	<input type="hidden" name="data_for_rss" value="'.$data_for_rss.'">

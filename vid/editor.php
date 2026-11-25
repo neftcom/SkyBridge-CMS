@@ -3,6 +3,7 @@ require('../system/global.dat');
 require_once DR.'/modules/site-editor/article-form.php';
 require_once DR.'/modules/site-editor/page-tab-form.php';
 require_once DR.'/modules/site-editor/history.php';
+require_once DR.'/system/editor-revision.php';
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -12,6 +13,7 @@ if($status=='admin'){
 	$page = htmlspecialchars(specfilter($page));
 
 	if($act=='index'){
+        $pageReadLock=sps_history_lock(sps_data_root().'/pages',false);
 		if(Page::exists($page) || $new_page=='on'){
 			
 			if($new_page=='on'){
@@ -191,9 +193,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
                 throw new RuntimeException('Выберите доступный шаблон.');
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
             $current=$new_page==='on'?null:sps_history_current('page',$page);
-            if ($current!==null && array_key_exists('page_revision',$_POST)
-                && (!is_string($_POST['page_revision']) || !hash_equals($current['revision'],$_POST['page_revision'])))
-                throw new RuntimeException('Страница или ее настройки уже изменены. Откройте редактор заново.');
+            if ($current!==null) sps_editor_revision_require($current['revision'],$_POST['page_revision'] ?? null);
             $previous=$current['article'] ?? null;
             if (!in_array((string)($_POST['new_cfg_show'] ?? ''),['0','1','2'],true)) throw new RuntimeException('Выберите доступность страницы.');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
