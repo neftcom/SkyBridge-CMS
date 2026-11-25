@@ -26,18 +26,10 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
         'summary'=>$description,'text'=>'','explicit'=>$explicit,'relative'=>$relative];
 }
 function sps_search_html_documents(array &$docs,string $html,string $title): void {
-    $html=preg_replace('~<!--.*?-->|<(?:script|style|template)\b[^>]*>.*?</(?:script|style|template)\s*>~is','',$html) ?? '';
-    $tokens=<<<'REGEX'
-~<a(?=\s|>)(?:"[^"]*"|'[^']*'|[^'"<>])*>~is
-REGEX;
-    $attrs=<<<'REGEX'
-~\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?~
-REGEX;
-    preg_match_all($tokens,$html,$links);
-    foreach ($links[0] as $link) {
-        preg_match_all($attrs,$link,$matches,PREG_SET_ORDER|PREG_UNMATCHED_AS_NULL);
-        foreach($matches as $a) if (strtolower($a[1])==='href')
-            sps_search_add_document($docs,$a[2] ?? $a[3] ?? $a[4] ?? '', '',$title);
+    foreach (sps_media_html_paths($html) as $relative) {
+        if (strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') continue;
+        $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+        sps_search_add_document($docs,$url,'',$title);
     }
 }
 function sps_search_page_parts($page,array $record): iterable {
