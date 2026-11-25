@@ -10,7 +10,7 @@ function sps_history_columns($kind,$row) {
     $fields=explode($kind==='page'?'<||>':'^',$row);
     unset($fields[sps_history_time_column($kind)]);
     if ($kind==='page') {
-        $fields[7]=$fields[7] ?? 'def/template';$fields[8]=$fields[8] ?? '1';
+        $fields[7]=$fields[7] ?? 'def/template';$fields[8]=$fields[8] ?? '1';unset($fields[10]);
     } else {
         unset($fields[0]);
         if ($kind==='newstape') unset($fields[14],$fields[15]);
@@ -79,24 +79,36 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     global $Config;
     $dir=sps_data_path('pages');$body=$dir.'/page_'.$id.'.dat';$cfg=$dir.'/cfg_'.$id.'.dat';
     $previous=$renameFrom ?? (Page::exists($id)?$id:null);
-    $list=sps_page_route_list();$state=sps_page_route_state();
-    $plan=sps_page_route_plan($state,$list,$previous,$id,$Config->indexPage ?? 'index');
+    $list=sps_page_route_list();$next=sps_page_list_plan($list,$previous,$id,$Config->indexPage ?? 'index');
     if ($previous!==null && !Page::exists($previous)) throw new RuntimeException('Страница больше недоступна.');
     $moved=$previous!==null && $previous!==$id;
     if ($previous!==$id && (file_exists($body)||is_link($body)||file_exists($cfg)||is_link($cfg)))
         throw new RuntimeException('Целевой адрес уже занят файлом.');
     $before=$previous===null?null:sps_editor_revision_file($dir.'/page_'.$previous.'.dat');
     $oldRow=$previous===null?null:sps_editor_revision_file($dir.'/cfg_'.$previous.'.dat');
-    $routeBytes=sps_page_route_bytes($plan['state']);$listBytes=json_encode($plan['list'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
-    $snapshot=null;
-    if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,sps_article_decode($before),$bytes,$snapshot);
-    $files=[$body=>$bytes,$cfg=>$row,$dir.'/list.dat'=>$listBytes,$dir.'/routes.json'=>$routeBytes];
-    $expected=[$body=>$previous===$id?$before:null,$cfg=>$previous===$id?$oldRow:null];
-    sps_history_install($files,$expected,$snapshot);
-    if ($moved) foreach (['page_','cfg_'] as $prefix) {
-        $old=$dir.'/'.$prefix.$previous.'.dat';
-        if (!@unlink($old)) error_log('SPS: deferred cleanup of renamed page');
-    }
+    // Existing module-backed sections retain their URLs: settings and
+    // integrations may refer to them outside editorial HTML.
+    if ($moved && ((explode('<||>',$oldRow)[5] ?? 'no/module')!=='no/module' || (explode('<||>',$row)[5] ?? 'no/module')!=='no/module'))
+        throw new RuntimeException('Адрес страницы с подключенным модулем закреплен за разделом.');
+    $row=sps_page_with_uid($row,$previous===null?bin2hex(random_bytes(16)):sps_page_uid($previous,$oldRow));
+    $locks=[];$snapshot=null;
+    try {
+        $files=[];$expected=[];
+        if ($moved) {
+            $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+            $bytes=sps_page_relink_record($bytes,$previous,$id,$origin);
+            [$files,$expected]=sps_page_relink_files($list,$previous,$id,$locks);
+        }
+        if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,sps_article_decode($before),$bytes,$snapshot);
+        $files[$body]=$bytes;$files[$cfg]=$row;
+        $expected[$body]=$previous===$id?$before:null;$expected[$cfg]=$previous===$id?$oldRow:null;
+        if ($list!==$next) $files[$dir.'/list.dat']=json_encode($next,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
+        sps_history_install($files,$expected,$snapshot);
+        if ($moved) foreach (['page_','cfg_'] as $prefix) {
+            $old=$dir.'/'.$prefix.$previous.'.dat';
+            if (!@unlink($old)) error_log('SPS: deferred cleanup of renamed page');
+        }
+    } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 function sps_history_current($kind,$id) {
     if (!in_array($kind,['newstape','scientific','jobs','events','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');

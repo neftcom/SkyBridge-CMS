@@ -2,57 +2,29 @@
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
 
-// Stable identity and all previously occupied addresses, independent of the
-// article history. A deleted page leaves a tombstone, not a reusable address.
+// Use the existing page configuration, not an additional address registry.
 function sps_page_slug_valid($id): bool {
     return is_string($id) && strlen($id)<=180 && preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;
 }
-function sps_page_uid_valid($id): bool {return is_string($id) && preg_match('/^[a-f0-9]{32}$/D',$id)===1;}
-function sps_page_legacy_uid(string $id): string {return substr(hash('sha256',"sps.page.v1\0".$id),0,32);}
+function sps_page_uid(string $id,string $row): string {
+    $fields=explode('<||>',$row);$uid=trim($fields[10] ?? '');
+    if ($uid==='') return substr(hash('sha256',"sps.page.v1\0".$id),0,32);
+    if (!preg_match('/^[a-f0-9]{32}$/D',$uid)) throw new RuntimeException('Поврежден идентификатор страницы.');
+    return $uid;
+}
+function sps_page_with_uid(string $row,string $uid): string {
+    if (!preg_match('/^[a-f0-9]{32}$/D',$uid)) throw new InvalidArgumentException('Некорректный идентификатор страницы.');
+    $fields=array_pad(explode('<||>',$row),11,'');$fields[10]=$uid;
+    return implode('<||>',$fields);
+}
 function sps_page_route_list(?string $site=null): array {
-    $list=sps_storage_json_read(sps_data_path('pages/list.dat',$site));
+    $list=sps_storage_json_read(sps_data_path('pages/list.dat',$site));$used=[];
     if (!array_is_list($list)) throw new RuntimeException('Поврежден список страниц.');
-    $used=[];
     foreach ($list as $id) {
         if (!sps_page_slug_valid($id) || isset($used[$id])) throw new RuntimeException('Некорректный или повторный адрес страницы.');
         $used[$id]=true;
     }
     return $list;
-}
-function sps_page_route_state(?string $site=null): array {
-    $path=sps_data_path('pages/routes.json',$site);
-    if (!is_file($path)) return ['schema'=>'sps.page-routes','version'=>1,'pages'=>[]];
-    if (filesize($path)>8000000) throw new RuntimeException('Реестр адресов слишком велик.');
-    $state=sps_storage_json_read($path);
-    if (($state['schema'] ?? '')!=='sps.page-routes' || ($state['version'] ?? null)!==1 || !is_array($state['pages'] ?? null))
-        throw new RuntimeException('Поврежден реестр адресов.');
-    $used=[];
-    foreach ($state['pages'] as $uid=>$page) {
-        if (!sps_page_uid_valid($uid) || !is_array($page) || !array_key_exists('current',$page)
-            || !is_array($page['names'] ?? null) || !array_is_list($page['names']) || !$page['names']
-            || ($page['current']!==null && (!sps_page_slug_valid($page['current']) || !in_array($page['current'],$page['names'],true))))
-            throw new RuntimeException('Повреждена запись адреса страницы.');
-        foreach ($page['names'] as $name) {
-            if (!sps_page_slug_valid($name) || isset($used[$name])) throw new RuntimeException('Конфликт адресов страниц.');
-            $used[$name]=true;
-        }
-    }
-    return $state;
-}
-function sps_page_route_owner(array $state,string $slug): ?string {
-    foreach ($state['pages'] as $uid=>$entry) if (in_array($slug,$entry['names'],true)) return $uid;
-    return null;
-}
-function sps_page_route_resolve(string $slug,?string $site=null,?array $state=null,?array $list=null): array {
-    $empty=['known'=>false,'uid'=>null,'current'=>null];
-    if (!sps_page_slug_valid($slug)) return $empty;
-    $state ??= sps_page_route_state($site);$list ??= sps_page_route_list($site);
-    $uid=sps_page_route_owner($state,$slug);
-    if ($uid!==null) {
-        $current=$state['pages'][$uid]['current'];
-        return ['known'=>true,'uid'=>$uid,'current'=>$current!==null && in_array($current,$list,true)?$current:null];
-    }
-    return in_array($slug,$list,true)?['known'=>true,'uid'=>sps_page_legacy_uid($slug),'current'=>$slug]:$empty;
 }
 function sps_page_protected_address(string $slug,string $index='index'): bool {
     return $slug===$index || in_array(strtolower($slug),[
@@ -68,77 +40,106 @@ function sps_page_reserved_address(string $slug,string $index='index'): bool {
         || preg_match('/^(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)$/D',$slug)===1
         || preg_match('/\.(?:php[0-9]?|phtml|phar|dat|ini|lock|html?|js|css|json|xml)$/D',$slug)===1;
 }
-function sps_page_route_plan(array $state,array $list,?string $previous,?string $target,string $index='index'): array {
+function sps_page_list_plan(array $list,?string $previous,?string $target,string $index='index'): array {
     if ($previous===null && $target===null) throw new InvalidArgumentException('Нет адреса страницы.');
     if (($previous!==null && !sps_page_slug_valid($previous)) || ($target!==null && !sps_page_slug_valid($target)))
         throw new InvalidArgumentException('Некорректный адрес страницы.');
-    if ($previous!==null) {
-        $position=array_search($previous,$list,true);
-        if ($position===false) throw new RuntimeException('Страница больше недоступна.');
-        $uid=sps_page_route_owner($state,$previous) ?? sps_page_legacy_uid($previous);
-        if (isset($state['pages'][$uid]) && $state['pages'][$uid]['current']!==$previous)
-            throw new RuntimeException('Адрес страницы уже изменен.');
-        $entry=$state['pages'][$uid] ?? ['current'=>$previous,'names'=>[$previous]];
-    } else {
-        $position=null;$uid=bin2hex(random_bytes(16));$entry=['current'=>null,'names'=>[]];
-        if (isset($state['pages'][$uid])) throw new RuntimeException('Конфликт идентификатора страницы.');
-    }
+    $position=$previous===null?null:array_search($previous,$list,true);
+    if ($position===false) throw new RuntimeException('Страница больше недоступна.');
     if ($target!==null && $target!==$previous) {
         if (sps_page_reserved_address($target,$index) || ($previous!==null && sps_page_protected_address($previous,$index)))
             throw new RuntimeException('Системный адрес нельзя назначить или изменить.');
-        $owner=sps_page_route_owner($state,$target);
-        if (in_array($target,$list,true) || ($owner!==null && $owner!==$uid))
-            throw new RuntimeException('Адрес уже используется или зарезервирован историей.');
-        if (!in_array($target,$entry['names'],true)) $entry['names'][]=$target;
+        if (in_array($target,$list,true)) throw new RuntimeException('Адрес уже используется.');
     }
-    $entry['current']=$target;$state['pages'][$uid]=$entry;
-    if ($target===null) {unset($list[$position]);$list=array_values($list);}
-    elseif ($position===null) $list[]=$target;
-    else $list[$position]=$target;
-    return compact('state','list','uid');
+    if ($target===null) {unset($list[$position]);return array_values($list);}
+    if ($position===null) $list[]=$target;else $list[$position]=$target;
+    return $list;
 }
-function sps_page_route_bytes(array $state): string {
-    $bytes=json_encode($state,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
-    if (strlen($bytes)>8000000) throw new RuntimeException('Реестр адресов слишком велик.');
-    return $bytes;
+
+// Change only the first segment of a local href. Preserve query, fragment,
+// encoding and the original origin. Never rewrite foreign links or plain text.
+function sps_page_relink_url(string $url,string $from,string $to,string $origin): string {
+    $pattern='~^(https?://[^/?#]+)?(/[^/?#]+)(.*)$~isD';
+    if (!preg_match($pattern,$url,$m) || rawurldecode(substr($m[2],1))!==$from) return $url;
+    if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
+    if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
+    return $m[1].'/'.rawurlencode($to).$m[3];
 }
-function sps_page_route_path(string $id,string $index): string {return '/'.($id===$index?'':rawurlencode($id));}
-function sps_page_route_menu_url(string $url,string $index): string {
-    $parts=parse_url($url);
-    if ($parts===false || isset($parts['host']) || isset($parts['scheme']) || !str_starts_with($url,'/') || str_starts_with($url,'//')) return $url;
-    $pieces=explode('/',ltrim($parts['path'] ?? '','/'),2);$slug=rawurldecode($pieces[0]);
-    if (!sps_page_slug_valid($slug)) return $url;
-    $route=sps_page_route_resolve($slug);
-    if ($route['current']===null || $route['current']===$slug) return $url;
-    return rtrim(sps_page_route_path($route['current'],$index),'/').(isset($pieces[1])?'/'.$pieces[1]:'')
-        .(isset($parts['query'])?'?'.$parts['query']:'').(isset($parts['fragment'])?'#'.$parts['fragment']:'');
+function sps_page_relink_html(string $html,string $from,string $to,string $origin): string {
+    $tokens=<<<'REGEX'
+~<!--.*?-->|<(?:script|style|textarea)\b[^>]*>.*?</(?:script|style|textarea)\s*>|<(?:"[^"]*"|'[^']*'|[^'"<>])*>~is
+REGEX;
+    $attributes=<<<'REGEX'
+~\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?~
+REGEX;
+    $result=preg_replace_callback($tokens,static function($token) use($attributes,$from,$to,$origin) {
+        if (!preg_match('~^<a(?=\s|>)~i',$token[0])) return $token[0];
+        return preg_replace_callback($attributes,static function($attr) use($from,$to,$origin) {
+            if (strtolower($attr[1])!=='href') return $attr[0];
+            $value=$attr[2] ?? $attr[3] ?? $attr[4] ?? '';
+            $next=sps_page_relink_url($value,$from,$to,$origin);
+            if ($next===$value || $value==='') return $attr[0];
+            $pos=strpos($attr[0],'=');$offset=strpos($attr[0],$value,$pos+1);
+            return substr_replace($attr[0],$next,$offset,strlen($value));
+        },$token[0],-1, $count,PREG_UNMATCHED_AS_NULL) ?? $token[0];
+    },$html);
+    if ($result===null) throw new RuntimeException('Не удалось обновить ссылки в тексте.');
+    return $result;
 }
-function sps_page_redirect_address(string $id,string $index,string $suffix,array $params,bool $hasModule): ?string {
-    if (!sps_page_slug_valid($id)) return null;
-    $segments=$suffix===''?[]:explode('/',$suffix);
-    foreach ($segments as $segment) if (!sps_page_slug_valid(rawurldecode($segment))) return null;
-    if ($segments && !$hasModule) return null;
-    $target=sps_page_route_path($id,$index);
-    if ($segments) $target=rtrim($target,'/').'/'.implode('/',array_map(static fn($v)=>rawurlencode(rawurldecode($v)),$segments));
-    $query=http_build_query($params,'','&',PHP_QUERY_RFC3986);
-    if (strlen($query)>8192) return null;
-    return $target.($query!==''?'?'.$query:'');
+function sps_page_relink_record(string $bytes,string $from,string $to,string $origin): string {
+    $record=json_decode($bytes,true);
+    if (!is_array($record) || ($record['schema'] ?? '')!=='sps.article')
+        return sps_page_relink_html($bytes,$from,$to,$origin);
+    $record=sps_article_decode($bytes);$old=$record;
+    $record['source_html']=sps_page_relink_html($record['source_html'],$from,$to,$origin);
+    if (isset($record['page_tabs'])) foreach ($record['page_tabs'] as &$tab)
+        $tab['html']=sps_page_relink_html($tab['html'],$from,$to,$origin);
+    unset($tab);
+    if (($old['page_tabs_source_hash'] ?? '')===sps_article_hash($old['source_html']))
+        $record['page_tabs_source_hash']=sps_article_hash($record['source_html']);
+    if ($record===$old) return $bytes;
+    if ($record['layout']) sps_article_checked_ops($record['layout'],sps_article_positions($record['source_html']));
+    return sps_article_bytes($record);
 }
-function sps_page_route_dispatch(string $path): bool {
-    global $Config,$User;
-    $pieces=explode('/',ltrim($path,'/'),2);$slug=rawurldecode($pieces[0]);
-    if (!sps_page_slug_valid($slug)) return false;
-    $route=sps_page_route_resolve($slug);
-    if (!$route['known'] || $route['current']===$slug) return false;
-    $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
-    header('Cache-Control: private, no-store');
-    if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return true;}
-    $id=$route['current'];$target=null;
-    if ($id!==null && Page::exists($id)) {
-        $page=new Page($id,$Config);
-        if ($page->visibleTo($User)) $target=sps_page_redirect_address($id,$Config->indexPage,$pieces[1] ?? '',$_GET,$page->module!=='no/module');
+function sps_page_relink_menu(string $bytes,string $from,string $to,string $origin): string {
+    $lines=preg_split('/(\r\n|\n|\r)/',$bytes,-1,PREG_SPLIT_DELIM_CAPTURE);
+    foreach ($lines as $i=>&$line) {
+        if ($i%2) continue;
+        $row=explode('<||>',$line);
+        if (($row[0] ?? '')==='page' && ($row[1] ?? '')===$from) $row[1]=$to;
+        elseif (($row[0] ?? '')==='http' && isset($row[1])) $row[1]=sps_page_relink_url($row[1],$from,$to,$origin);
+        $line=implode('<||>',$row);
     }
-    if ($target!==null) header('Location: '.$target,true,301);
-    else {http_response_code(404);if ($method==='GET') readfile(DR.'/templates/404.html');}
-    return true;
+    unset($line);return implode('',$lines);
+}
+// Only on rename: update exact links in the current editable materials.
+// The caller already holds the pages lock; lock the other editable sections
+// before reading their live files. No rewrite of code, backups or snapshots.
+function sps_page_relink_files(array $list,string $from,string $to,array &$locks): array {
+    $root=sps_data_root();$origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+    $dirs=['navigation','modules/events','modules/jobs','modules/newstape','modules/scientific'];
+    foreach ($dirs as $name) {
+        $dir=sps_data_path($name);
+        if (is_dir($dir)) $locks[]=sps_history_lock($dir);
+    }
+    $paths=[];
+    foreach ($list as $slug) if ($slug!==$from) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
+    foreach (glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
+    foreach (glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
+    foreach (['events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'] as $module=>$prefix) {
+        $dir=sps_data_path('modules/'.$module);
+        if (!is_file($dir.'/list.dat')) continue;
+        foreach (file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line) {
+            $id=explode('^',$line,2)[0];
+            if (!sps_page_slug_valid($id)) throw new RuntimeException('Поврежден индекс публикаций.');
+            $paths[$dir.'/'.$prefix.$id.'.dat']='body';
+        }
+    }
+    $files=[];$expected=[];
+    foreach ($paths as $path=>$kind) {
+        $before=sps_editor_revision_file($path);
+        $after=$kind==='menu'?sps_page_relink_menu($before,$from,$to,$origin):sps_page_relink_record($before,$from,$to,$origin);
+        if ($after!==$before) {$files[$path]=$after;$expected[$path]=$before;}
+    }
+    return [$files,$expected];
 }

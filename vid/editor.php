@@ -203,7 +203,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             $body=($article['layout'] || isset($article['page_view']))?sps_article_bytes($article):$article['source_html'];
 
             if (!sps_page_slug_valid($target)) throw new RuntimeException('Укажите допустимый адрес страницы.');
-            if ($create && sps_page_route_resolve($target)['known']) throw new RuntimeException('Адрес уже используется или зарезервирован историей.');
+            if ($create && in_array($target,sps_page_route_list(),true)) throw new RuntimeException('Адрес уже используется.');
             $renameFrom=!$create && $target!==$page?$page:null;
             if (Page::add($target,$_POST['new_cfg_name'],$_POST['new_cfg_title'],$_POST['new_cfg_keywords'],
                 $_POST['new_cfg_description'],$_POST['new_cfg_show'],$_POST['new_cfg_module'],$_POST['new_cfg_template'],

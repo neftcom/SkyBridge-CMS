@@ -1,29 +1,39 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/page-routes.php';
+require dirname(__DIR__).'/modules/site-editor/article.php';
 $count=0;
 function route_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function route_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){route_check(true,'Rejected');return;}throw new LogicException('Unexpected success');}
-$state=['schema'=>'sps.page-routes','version'=>1,'pages'=>[]];$list=['index','company','alpha','other'];
-$legacy=sps_page_route_resolve('alpha',null,$state,$list);
-route_check($legacy['current']==='alpha' && sps_page_uid_valid($legacy['uid']),'Legacy identity');
-$plan=sps_page_route_plan($state,$list,'alpha','beta');$state=$plan['state'];$list=$plan['list'];$uid=$plan['uid'];
-route_check($uid===$legacy['uid'] && $list===['index','company','beta','other'],'Stable identity and order');
-$plan=sps_page_route_plan($state,$list,'beta','gamma');$state=$plan['state'];$list=$plan['list'];
-foreach(['alpha','beta','gamma'] as $name)route_check(sps_page_route_resolve($name,null,$state,$list)===['known'=>true,'uid'=>$uid,'current'=>'gamma'],'Flat alias');
-route_reject(fn()=>sps_page_route_plan($state,$list,null,'alpha'));
-route_reject(fn()=>sps_page_route_plan($state,$list,'other','beta'));
-route_reject(fn()=>sps_page_route_plan($state,$list,'company','new-company'));
-foreach(['files','data','system','vid','news-rss.xml','foo.php','../bad','company'] as $bad)route_reject(fn()=>sps_page_route_plan($state,$list,null,$bad));
-$plan=sps_page_route_plan($state,$list,'gamma','alpha');$state=$plan['state'];$list=$plan['list'];
-route_check(sps_page_route_resolve('gamma',null,$state,$list)['current']==='alpha','Rename back');
-$plan=sps_page_route_plan($state,$list,'alpha',null);$state=$plan['state'];$list=$plan['list'];
-route_check(sps_page_route_resolve('beta',null,$state,$list)['current']===null,'Tombstone');
-route_reject(fn()=>sps_page_route_plan($state,$list,null,'alpha'));
-route_check(!sps_page_route_resolve('unknown',null,$state,$list)['known'],'Unknown route');
-route_check(sps_page_redirect_address('gamma','index','',['tab'=>'a','item-news'=>2],false)==='/gamma?tab=a&item-news=2','Query preserved');
-route_check(sps_page_redirect_address('gamma','index','item-1',['q'=>"a\r\nb"],true)==='/gamma/item-1?q=a%0D%0Ab','Encoded query');
-route_check(sps_page_redirect_address('gamma','index','%2e%2e',[],true)===null,'Traversal refused');
-route_check(sps_page_redirect_address('gamma','index','item',[],false)===null,'No invented subroute');
-route_check(sps_page_redirect_address('gamma','index','',['q'=>str_repeat('x',8193)],false)===null,'Query size');
-echo "PASS: $count page route planning checks.\n";
+$row='A<||>A<||><||><||>1<||>no/module<||>0<||>def/template<||>1';
+$uid=sps_page_uid('alpha',$row);
+route_check(strlen($uid)===32,'Legacy identity');
+route_check(sps_page_uid('beta',sps_page_with_uid($row,$uid))===$uid,'Identity survives rename');
+route_check(explode('<||>',sps_page_with_uid($row.'<||>hidden',$uid))[9]==='hidden','Visibility preserved');
+$list=['index','company','alpha','other'];
+$list=sps_page_list_plan($list,'alpha','beta');
+route_check($list===['index','company','beta','other'],'Order preserved');
+$list=sps_page_list_plan($list,'beta','gamma');
+route_check(!in_array('alpha',$list,true)&&!in_array('beta',$list,true),'No old address registry');
+$route=sps_page_list_plan($list,null,'alpha');
+route_check(in_array('alpha',$route,true),'Old name can be used again');
+route_reject(fn()=>sps_page_list_plan($list,'other','gamma'));
+route_reject(fn()=>sps_page_list_plan($list,'company','new-company'));
+foreach(['files','data','system','vid','news-rss.xml','foo.php','../bad','company'] as $bad)route_reject(fn()=>sps_page_list_plan($list,null,$bad));
+route_check(sps_page_list_plan($list,'gamma',null)===['index','company','other'],'Deletion');
+$origin='https://example.test';
+foreach (['/alpha','/alpha?tab=a&amp;x=1#s','/alpha/item','https://example.test/alpha#s','/%61lpha'] as $url)
+    route_check(str_contains(sps_page_relink_url($url,'alpha','beta',$origin),'/beta'),'Exact local link');
+foreach (['/alphabet','https://else.test/alpha','//example.test/alpha','/files/alpha','alpha','https://example.test:443/alpha'] as $url)
+    route_check(sps_page_relink_url($url,'alpha','beta',$origin)===$url,'Unrelated link unchanged');
+$html='<p>alpha <a title="href= /alpha" href="/alpha?tab=a&amp;x=1#s">A</a><a href="/alphabet">B</a></p><!-- <a href="/alpha">C</a> -->';
+$expected=str_replace('href="/alpha?tab','href="/beta?tab',$html);
+route_check(sps_page_relink_html($html,'alpha','beta',$origin)===$expected,'Only href changed');
+$route=sps_article_empty($html);$route['page_tabs']=[['id'=>'a','html'=>'<a href="/alpha">A</a>']];
+$route['page_tabs_source_hash']=sps_article_hash($html);
+$result=sps_article_decode(sps_page_relink_record(sps_article_bytes($route),'alpha','beta',$origin));
+route_check($result['source_html']===$expected&&$result['page_tabs'][0]['html']==='<a href="/beta">A</a>','Article and tabs');
+route_check($result['page_tabs_source_hash']===sps_article_hash($expected),'Source hash maintained');
+$menu="page<||>alpha<||>A<||>\r\nhttp<||>/alpha?tab=a<||>B<||>\npage<||>alphabet<||>C";
+route_check(sps_page_relink_menu($menu,'alpha','beta',$origin)==="page<||>beta<||>A<||>\r\nhttp<||>/beta?tab=a<||>B<||>\npage<||>alphabet<||>C",'Menu format preserved');
+echo "PASS: $count simplified page identity and link checks.\n";
