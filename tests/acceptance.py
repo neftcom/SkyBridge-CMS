@@ -83,6 +83,7 @@ run([php,'tests/news-covers.php'])
 run([php,'tests/scientific-covers.php'])
 run([php,'tests/publication-illustrations.php'])
 run([php,'tests/digest-queue-order.php'])
+run([php,'tests/admin-news-tabs.php'])
 run([php,'tests/home-hero.php'])
 run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']

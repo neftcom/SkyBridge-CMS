@@ -1,6 +1,7 @@
 <?php
 // One navigation policy for all admin modules and their technical views.
 if (!defined('DR')) {http_response_code(404);exit;}
+require_once __DIR__.'/admin-news-tabs.php';
 function sps_admin_module_url(string $id,string $view='index'): string {
     return 'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.rawurlencode($view));
 }
@@ -55,10 +56,8 @@ function sps_admin_workspace_context(string $id,string $act): array {
         $tabs['requisites']=['Реквизиты',sps_admin_module_url($id,'requisites')];
         $group=sps_admin_view_for_action($act)==='requisites'?'requisites':'inbox';
     } elseif ($group==='news') {
-        $subtabs=['list'=>['Список',sps_admin_module_url('newstape')],
-            'add'=>['Добавить',sps_admin_module_url('newstape','add_block')]];
-        if (Module::isAdminPage('news-digest')) $subtabs['digest']=['Подбор новостей',sps_admin_module_url('news-digest')];
-        $subactive=$id==='news-digest'?'digest':(sps_admin_view_for_action($act)==='add_block'?'add':'list');
+        [$subtabs,$subactive]=sps_admin_news_tabs(Module::isAdminPage('news-digest'),$id,
+            sps_admin_view_for_action($act),$_GET['filter'] ?? null);
     } elseif ($group==='channels') {
         foreach (['telegram'=>'Telegram','max'=>'MAX'] as $module=>$label)
             if (Module::isAdminPage($module)) $subtabs[$module]=[$label,sps_admin_module_url($module)];

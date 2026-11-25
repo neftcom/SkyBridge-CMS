@@ -23,7 +23,7 @@
     finally {
       fetchBtn.disabled=ai.disabled=false;stop.hidden=true;
       status.textContent=(scoring?'Выполнено операций оценки и подготовки · ':'Добавлено материалов · ')+n+'. '+errors.join(' · ')+' ';
-      const link=document.createElement('a');link.href='?module=news-digest';link.textContent='Показать результаты';status.append(link);
+      const link=document.createElement('a');link.href='?module=news-digest&filter='+(scoring?'ready':'pending');link.textContent='Показать результаты';status.append(link);
     }
   }
   fetchBtn.onclick=()=>run(false);ai.onclick=()=>run(true);

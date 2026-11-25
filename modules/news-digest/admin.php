@@ -4,6 +4,7 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/actions.php';
 $h='sps_news_h';$message='';$settingsView=in_array($act,['cfg','addcfg'],true);
+$filter=sps_admin_digest_filter($_GET['filter'] ?? null);
 if($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
     try {
@@ -22,7 +23,7 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         }
         elseif($act==='index' && in_array($action,['publish','dismiss','return'],true))sps_digest_moderate($_POST['id'],$action,$_POST['chosen'] ?? [],$_POST['note'] ?? '');
         else throw new RuntimeException('Неизвестное действие.');
-        if ($message==='') {header('Location: '.sps_admin_module_url('news-digest',$settingsView?'cfg':'index'),true,303);exit;}
+        if ($message==='') {header('Location: '.($settingsView?sps_admin_module_url('news-digest','cfg'):sps_admin_digest_url($filter)),true,303);exit;}
     } catch(Throwable $e){http_response_code($e instanceof InvalidArgumentException?422:409);$message=$e->getMessage();}
 }
 $s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
@@ -50,8 +51,6 @@ if ($settingsView): ?>
 <p><a href="setting.php?act=ai#ai-prompts">Подключение ИИ и промты</a></p>
 <p><a href="module.php?module=news-digest">К подбору новостей</a></p></div>
 <?php return; endif;
-$filter=$_GET['filter'] ?? 'pending';
-if (!in_array($filter,['pending','ready','published','dismissed'],true)) $filter='pending';
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
 $items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile),default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
@@ -60,8 +59,10 @@ $items=sps_digest_sort_queue($items,$s['sort_order']);
 <div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
-<details class="digest-manual" open><summary>Подготовить новость по ссылке или тексту</summary>
-<form method="post" action="module.php?module=news-digest"><?=$csrf?>
+<p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
+<div role="status" id="digest-progress"></div>
+<details class="digest-manual"<?=($message!=='' && ($_POST['action'] ?? '')==='manual-add')?' open':''?>><summary>Подготовить новость по ссылке или тексту</summary>
+<form method="post" action="<?=$h(sps_admin_digest_url($filter))?>"><?=$csrf?>
 <label>Ссылка на страницу (необязательно)<input type="url" name="manual_url" maxlength="2048" placeholder="https://..." value="<?=$h(is_string($_POST['manual_url'] ?? null)?$_POST['manual_url']:'')?>"></label>
 <label>Текст источника (до 12 000 символов)<textarea name="manual_text" rows="6" maxlength="12000" placeholder="Вставьте текст, если сайт не открывается или источник не имеет ссылки."><?=$h(is_string($_POST['manual_text'] ?? null)?$_POST['manual_text']:'')?></textarea></label>
 <label>Название исходного материала (необязательно)<input name="manual_title" maxlength="240" value="<?=$h(is_string($_POST['manual_title'] ?? null)?$_POST['manual_title']:'')?>"></label>
@@ -70,10 +71,6 @@ $items=sps_digest_sort_queue($items,$s['sort_order']);
 <button type="submit" name="action" value="manual-add">Подготовить проект новости</button>
 </form></details>
 
-<p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
-<div role="status" id="digest-progress"></div>
-<p><a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
-<nav class="panel-subtabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <article class="digest-entry"><h3><?php if ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
@@ -94,4 +91,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div><script src="/modules/news-digest/admin.js" defer></script>
+</div><script src="/modules/news-digest/admin.js?v=2" defer></script>

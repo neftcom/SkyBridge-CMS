@@ -149,6 +149,18 @@ def test(site, port, password):
     assert ready_url in dashboard.links and sort_url in dashboard.links
     panel('/vid/'+ready_url)
     assert 'aria-current="page">На согласовании</a>' in req('/vid/'+ready_url)[2]
+    labels={'pending':'Входящие','ready':'На согласовании','published':'Опубликованные / каталоги','dismissed':'Отложенные'}
+    for state,label in labels.items():
+        path='/vid/module.php?module=news-digest&filter='+state
+        page=panel(path)
+        html=req(path)[2]
+        assert html.count('panel-context-subtabs')==1 and 'aria-label="Состояние материалов"' not in html
+        assert html.index('panel-context-subtabs') < html.index('id="news-digest"') < html.index('class="digest-manual"')
+        assert '<details class="digest-manual">' in html and 'aria-current="page">'+label+'</a>' in html
+        for key in labels:
+            href='module.php?module=news-digest&filter='+key
+            assert page.links.count(href)==1, (state,href)
+    assert 'aria-current="page">Входящие</a>' in req('/vid/module.php?module=news-digest')[2]
     panel('/vid/'+sort_url.split('#')[0])
     sort_html=req('/vid/'+sort_url.split('#')[0])[2]
     assert 'id="digest-sorting"' in sort_html and 'name="sort_order"' in sort_html
