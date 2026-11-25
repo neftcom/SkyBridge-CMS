@@ -22,7 +22,7 @@ register_shutdown_function(static function () { cleanTree(DR); });
 treeCopy($source.'/data/pages', DR.'/data/pages');
 foreach (['modules','logs','temp','history','navigation'] as $folder) mkdir(DR.'/data/'.$folder);
 mkdir(DR.'/modules');
-foreach (['newstape','jobs','scientific','events','experts','gratitude','mod.sitemap'] as $mod)
+foreach (['newstape','jobs','scientific','events','experts','gratitude','mod.sitemap','site-editor','news-digest'] as $mod)
     treeCopy($source.'/data/modules/'.$mod,DR.'/data/modules/'.$mod);
 require $source.'/system/function.dat';
 require $source.'/system/record-fields.php';

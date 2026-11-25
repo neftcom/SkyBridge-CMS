@@ -26,6 +26,8 @@
 !/data/modules/max/.gitkeep
 /data/modules/news-digest/*
 !/data/modules/news-digest/.gitkeep
+!/data/modules/news-digest/prompts/
+/data/modules/*/prompts/*.override.json
 /data/modules/indexnow/key.dat
 /data/modules/*/config.json
 /data/modules/sps-expert/showcase.dat

@@ -26,12 +26,13 @@ function sps_digest_score_next($transport=null) {
     $lock=fopen(sps_digest_prepare().'/score.lock','c');
     if (!$lock || !flock($lock,LOCK_EX|LOCK_NB))throw new RuntimeException('Оценка уже выполняется.');
     try {
-        $s=sps_digest_read();$profile=hash('sha256',serialize($s['topics']));
+        $s=sps_digest_read();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
             if($item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
-            $review=sps_digest_ai($s['topics'],$item,$transport);
+            $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$review,$profile) {
-                if(hash('sha256',serialize($now['topics']))!==$profile)throw new RuntimeException('Темы изменились. Повторите оценку.');
+                if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
+                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published']) return;
                 if(isset($now['items'][$id]))$now['items'][$id]['review']=$review;
             });
             return $item['title'];

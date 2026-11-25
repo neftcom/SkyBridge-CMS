@@ -10,6 +10,7 @@ function sps_article_form($kind,$record=null,$id=null) {
     <button type="button" data-suggest>Оформить с ИИ</button>
     <button type="button" data-view>Предпросмотр статьи</button>
     <a href="setting.php?act=ai" target="_blank" rel="noopener">Подключение ИИ</a>
+    <a href="setting.php?act=ai#ai-prompts" target="_blank" rel="noopener">Промты</a>
     <?php if ($id!==null): ?><a target="_blank" rel="noopener" title="Открыть историю в новой вкладке" href="history.php?kind=<?=rawurlencode($kind)?>&amp;id=<?=rawurlencode($id)?>">История правок</a><?php endif;?>
     <span role="status"></span>
     <input type="hidden" name="article_revision" value="<?=$h($revision)?>">

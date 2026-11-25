@@ -185,7 +185,9 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {
         if ($pos===false) throw new RuntimeException('Запись уже удалена.');
         $before=file_get_contents($dir.'/txt-'.$old.'.dat');
         if ($before===false) throw new RuntimeException('Не удалось прочитать материал.');
-        $kind=substr(basename($dir),strlen('module.'));
+        $kind=basename($dir);
+        if (str_starts_with($kind,'module.')) $kind=substr($kind,7);
+        if (!in_array($kind,['newstape','jobs','scientific'],true)) throw new RuntimeException('Неизвестный раздел истории.');
         $bytes=sps_history_prepare($kind,$lines[$pos],$row,sps_article_decode($before),$bytes,$snapshot);
         $lines[$pos]=$row;
     } else $lines[]=$row;
