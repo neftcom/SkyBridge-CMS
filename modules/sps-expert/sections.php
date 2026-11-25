@@ -4,6 +4,7 @@ require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/gratitude/review-selection.php';
+require_once dirname(__DIR__).'/publication/views.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_site_rows($module) {
@@ -171,42 +172,7 @@ function sps_site_chosen_record($page,$tab,$today) {
 function sps_site_publication($tab) {
     $module=sps_feed_modules()[$tab] ?? null;
     if (!$module || !($page=sps_feed_section($module))) return '<p>Раздел пока недоступен.</p>';
-    $today=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
-    $record=sps_site_chosen_record($page,$tab,$today);
-    [$one,$all]=sps_site_pub_choices()[$tab];
-    if ($tab==='jobs') {
-        $rows=sps_site_rows('jobs');$preview=[];
-        if ($record && isset($rows[$record['id']])) $preview[$record['id']]=$rows[$record['id']];
-        foreach (array_reverse($rows,true) as $id=>$row) {
-            if (count($preview)>=3) break;
-            if (!isset($preview[$id]) && is_file(sps_module_data('jobs').'/txt-'.$id.'.dat')) $preview[$id]=$row;
-        }
-        $base=sps_site_page_path($page->id);
-        global $Snippet;
-        $reference=sps_site_file_url($Snippet->referencing ?? '');
-        return sps_job_cards($preview,$base)
-            .'<p class="sps-actions"><a href="'.sps_site_h($base).'">Все работы</a>'
-            .($reference?' · <a href="'.sps_site_h($reference).'">Референс-лист</a>':'')
-            .' · <a href="/jobs-rss.xml">RSS</a> · <a href="/jobs-feed.json">JSON</a></p>';
-    }
-    $html='<article class="sps-feature">';
-    if ($record) {
-        $path=substr($record['url'],strlen(sps_origin()));
-        $dir=sps_data_root().'/modules/'.$module;
-        if ($tab==='events') $summary=sps_article_plain(file_get_contents($dir.'/content_'.$record['id'].'.dat'));
-        else $summary=sps_article_teaser(sps_article_read($dir.'/txt-'.$record['id'].'.dat'));
-        if (preg_match('/^(.{1,280})\s+.+$/us',$summary,$m)) $summary=$m[1].'…';
-        $html.='<div>'.(isset($record['event_date'])?'<p>'.$record['event_date'].'</p>':'')
-            .'<h2><a href="'.sps_site_h($path).'">'.sps_site_h($record['title']).'</a></h2><p>'.sps_site_h($summary).'</p>'
-            .'<a class="sps-action" href="'.sps_site_h($path).'">Открыть '.$one.'</a></div>';
-        if (isset($record['attachment'])) $html.='<img alt="" src="'.sps_site_h(substr($record['attachment']['url'],strlen(sps_origin()))).'">';
-        elseif (in_array($tab,['jobs','scientific'],true)) $html.='<img class="sps-schematic" alt="" src="/templates/sps-expert/assets/images/shaft-section.webp">';
-    } else $html.='<p>'.($tab==='events'?'Предстоящих событий пока нет. Прошедшие события доступны в архиве.':'Материалы пока не опубликованы.').'</p>';
-    global $Snippet;
-    $reference=$tab==='jobs'?sps_site_file_url($Snippet->referencing ?? ''):'';
-    return $html.'</article><p class="sps-actions"><a href="/'.rawurlencode($page->id).'">'.$all.'</a>'
-        .($reference?' · <a href="'.sps_site_h($reference).'">Референс-лист</a>':'')
-        .' · <a href="/'.$tab.'-rss.xml">RSS</a> · <a href="/'.$tab.'-feed.json">JSON</a></p>';
+    return sps_pub_preview($page,$tab);
 }
 function sps_site_resource_link($key,$label) {
     global $Snippet;

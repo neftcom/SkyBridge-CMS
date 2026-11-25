@@ -355,3 +355,21 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-reviews-archive .sps-review-copy{min-width:0}
 @media(max-width:50rem){.sps-reviews-archive{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:25rem){.sps-reviews-archive .sps-review{gap:.65rem;padding:.65rem}.sps-reviews-archive .sps-review img{width:4.25rem}}
+
+/* Four publication collections, one layout and one pager. */
+.sps-panel .sps-pub-feature{min-height:clamp(13rem,29vh,20rem)}
+.sps-pub-feature>img.sps-pub-cover{width:min(42%,34rem);height:auto;max-height:clamp(12rem,35vh,22rem);aspect-ratio:16/9;object-fit:cover;border-radius:.3rem}
+.sps-pub-feature h2 a{font-weight:700;text-decoration:none}
+.sps-pub-feature h2 a:hover{text-decoration:underline}
+.sps-pub-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.7rem 1rem;border-top:1px solid var(--sps-rule);padding:.7rem 0;margin-top:.7rem}
+.sps-pub-all,.sps-pub-feeds,.sps-pub-step{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1rem}
+.sps-pub-step{gap:.6rem;flex-wrap:nowrap;justify-content:center;font-variant-numeric:tabular-nums;color:var(--sps-muted)}
+.sps-pub-feeds{justify-content:flex-end}
+.sps-inner .sps-pub-nav-button,.sps-inner a.sps-pub-nav-button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:2.6rem;height:2.6rem;flex:none;border:1px solid var(--sps-rule);border-radius:.35rem;font-size:1.25rem;line-height:1;text-decoration:none;color:var(--sps-navy);font-weight:600}
+.sps-inner a.sps-pub-nav-button:hover{background:var(--sps-paper);text-decoration:none}
+.sps-pub-nav-button[aria-disabled=true]{opacity:.4}
+.sps-inner .sps-pub-cards{margin-bottom:1rem}
+.sps-pub-cards .sps-date{font-size:.86rem;white-space:normal}
+.sps-inner .sps-pager{justify-content:center}
+@media(max-width:45rem){.sps-pub-controls{grid-template-columns:1fr auto}.sps-pub-all{grid-column:1/-1}.sps-pub-step{justify-content:flex-start}.sps-pub-feature>img.sps-pub-cover{width:100%;max-width:34rem;max-height:none}}
+@media(max-width:40rem){.sps-panel .sps-pub-feature{min-height:0}}

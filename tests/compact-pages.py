@@ -112,6 +112,17 @@ def workflows(site, port, password):
                 break
             current=following
         assert collected==expected, (key,collected)
+        overview,overview_html,_=request('/publications?tab='+key)
+        assert overview_html.count('class="sps-feature sps-pub-feature"')==1
+        assert 'aria-label="Путь по сайту"' not in overview_html
+        assert '/'+key+'-rss.xml' in overview.links and '/'+key+'-feed.json' in overview.links
+        if len(ids)>1:
+            next_url='/publications?tab='+key+'&item-'+key+'=2'
+            assert next_url in overview.links
+            second,second_html,_=request(next_url)
+            assert '2 / '+str(len(ids)) in second_html and '/publications?tab='+key in second.links
+        _,archive_html,_=request(base)
+        assert archive_html.count('class="sps-job-card sps-pub-card"')==min(5,len(ids))
         request(base+'?archive-page=0',status=404)
         request(base+'?archive-page=999999',status=404)
         if expected:

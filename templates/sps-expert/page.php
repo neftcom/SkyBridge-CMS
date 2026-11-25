@@ -14,6 +14,10 @@ if (!$page->clear && $page->module==='jobs' && sps_job_topic_valid($_GET['topic'
 if (!$page->clear && in_array($page->module,sps_feed_modules(),true) && isset($_GET['archive-page']) && (int)$_GET['archive-page']>1)
     $params['archive-page']=(int)$_GET['archive-page'];
 if ($active && $active['id']!==$tabs[0]['id']) $params['tab']=$active['id'];
+if (!$page->clear) foreach (sps_feed_modules() as $key=>$module) {
+    $value=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    if ($value!==false && $value>1) $params['item-'.$key]=$value;
+}
 if ($params) $url.='?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
 $title=sps_text($page->title ?: $page->name);
 if ($active && $active['id']!==$tabs[0]['id']) $title=$active['title'].' · '.$title;

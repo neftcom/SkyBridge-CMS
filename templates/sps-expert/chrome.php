@@ -18,7 +18,7 @@ function sps_chrome_image($value) {
 }
 
 function sps_site_head_assets() {
-    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-4">';
+    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-5">';
 }
 
 function sps_site_header($page,$Config) {
@@ -60,7 +60,7 @@ function sps_site_header($page,$Config) {
 }
 
 function sps_site_title_band($page,$title,$trail=[]) {
-    $links=['/'=>'Главная']+$trail;
+    $links=$page->id==='publications'?$trail:['/'=>'Главная']+$trail;
     $key=array_search($page->module,sps_feed_modules(),true);
     if ($key!==false) {
         $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
@@ -69,8 +69,8 @@ function sps_site_title_band($page,$title,$trail=[]) {
         if ($page->clear) $links[sps_site_page_path($page->id)]=$labels[$key];
     }
     if ($page->module==='experts' && ($staff=sps_site_tab_link('company','specialists'))) $links[$staff]='Специалисты';
-    ?><header class="sps-title-band"><nav aria-label="Путь по сайту"><?php foreach ($links as $url=>$label): ?>
-    <a href="<?=sps_site_h($url)?>"><?=sps_site_h($label)?></a><?php endforeach;?></nav>
+    ?><header class="sps-title-band"><?php if ($links): ?><nav aria-label="Путь по сайту"><?php foreach ($links as $url=>$label): ?>
+    <a href="<?=sps_site_h($url)?>"><?=sps_site_h($label)?></a><?php endforeach;?></nav><?php endif;?>
     <h1 class="sps-heading"><?=sps_site_h($title)?></h1></header><?php
 }
 
