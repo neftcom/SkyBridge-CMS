@@ -4,11 +4,13 @@ $root=dirname(__DIR__);
 require $root.'/modules/sps-expert/hero-images.php';
 $pool=sps_home_hero_candidates($root);$all=sps_home_hero_catalog();
 function hero_check($ok,$msg) {if (!$ok) throw new LogicException($msg);}
-hero_check(count($all)===9 && count(array_unique($all))===9,'unique catalog');
+hero_check(count($all)===3 && count(array_unique($all))===3,'unique catalog');
 hero_check(count($pool)>0,'at least one qualifying hero image');
 foreach ($pool as $i=>$path) hero_check(sps_home_hero_choose($root,'',fn($n)=>$i)===$path,'every valid banner is reachable');
 for ($i=0;$i<50;$i++) hero_check(in_array(sps_home_hero_choose($root),$pool,true),'random result inside pool');
 hero_check(sps_home_hero_choose($root,'/files/custom/banner.webp')==='/files/custom/banner.webp','explicit custom override');
+hero_check(!sps_home_hero_custom('/templates/sps-expert/assets/images/jobs/shafts.webp'),'publication image not homepage override');
+hero_check(sps_home_hero_mobile($all[0],'/templates/sps-expert/assets/images/bg11.webp')===$all[0],'old mobile banner follows chosen image');
 hero_check(sps_home_hero_candidates($root.'/missing-fixture')===[],'missing directory');
 hero_check(sps_home_hero_choose($root.'/missing-fixture')===$all[0],'fallback');
 try {sps_home_hero_choose($root,'',fn($n)=>$n);throw new LogicException('bad draw accepted');} catch (InvalidArgumentException $expected) {}

@@ -1,6 +1,12 @@
 # Кодировка сервера
 AddDefaultCharset UTF-8
 
+# Built-in illustration types must be served correctly with nosniff.
+<IfModule mod_mime.c>
+    AddType image/webp .webp
+    AddType image/svg+xml .svg
+</IfModule>
+
 <FilesMatch "(?i)\.(dat|ini|lock)$">
     Require all denied
 </FilesMatch>

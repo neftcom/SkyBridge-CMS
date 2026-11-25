@@ -1,11 +1,8 @@
 <?php
-// A single, randomly chosen editorial photograph per homepage response.
-// This library is deliberately independent of the AI publication catalog.
+// The homepage has its own library, independent of publication covers and section images.
 function sps_home_hero_catalog(): array {
     $dir='/templates/sps-expert/assets/images/';
-    return [$dir.'bg1.webp',$dir.'quarry.webp',$dir.'jobs/mines.webp',
-        $dir.'jobs/shafts.webp',$dir.'jobs/tailings.webp',$dir.'jobs/industry.webp',
-        $dir.'ultrasonic-testing.webp',$dir.'jobs/other.webp',$dir.'expertise.webp'];
+    return [$dir.'bg1.webp',$dir.'home/underground.webp',$dir.'home/inspection.webp'];
 }
 function sps_home_hero_candidates(string $site): array {
     $out=[];
@@ -20,14 +17,28 @@ function sps_home_hero_candidates(string $site): array {
     }
     return $out;
 }
+// Old built-in banners and all built-in covers are not custom overrides.
+// An administrator can still explicitly set an independent uploaded banner.
+function sps_home_hero_custom(string $url): bool {
+    if ($url==='' || preg_match('~[\x00-\x20\x7f<>"\\\\]~',$url)) return false;
+    $parts=parse_url($url);
+    if (!$parts || isset($parts['user']) || isset($parts['pass'])) return false;
+    $path=rawurldecode($parts['path'] ?? '');
+    if ($path==='' || preg_match('~(?:^|/)\.\.?(/|$)|//|[\x00-\x1f\\\\]~',$path)) return false;
+    $ext=strtolower(pathinfo($path,PATHINFO_EXTENSION));
+    if (!in_array($ext,['webp','jpg','jpeg','png','gif'],true)) return false;
+    if (preg_match('~^/(?:templates/sps-expert/assets/images|modules/sps-expert/images)/~i',$path)) return false;
+    if (!isset($parts['scheme'])) return !isset($parts['host']) && str_starts_with($path,'/files/');
+    return in_array(strtolower($parts['scheme']),['https','http'],true) && !empty($parts['host']);
+}
 function sps_home_hero_choose(string $site,string $configured='',?callable $draw=null): string {
+    if (sps_home_hero_custom($configured)) return $configured;
     $pool=sps_home_hero_candidates($site);
-    if ($configured!=='' && !in_array($configured,$pool,true) && !in_array($configured,sps_home_hero_catalog(),true)) {
-        // A custom administrator-selected banner remains a deliberate override.
-        return $configured;
-    }
-    if (!$pool) return $configured!==''?$configured:sps_home_hero_catalog()[0];
+    if (!$pool) return sps_home_hero_catalog()[0];
     $index=$draw===null?random_int(0,count($pool)-1):$draw(count($pool));
     if (!is_int($index) || !isset($pool[$index])) throw new InvalidArgumentException('Invalid homepage image index.');
     return $pool[$index];
+}
+function sps_home_hero_mobile(string $hero,string $configured=''): string {
+    return sps_home_hero_custom($configured)?$configured:$hero;
 }

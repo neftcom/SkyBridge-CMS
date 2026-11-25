@@ -12,10 +12,12 @@ function sps_ai_illustrations(string $kind): array {
     $registry=sps_pub_cover_options($kind);
     $out=[];
     foreach ($catalog['illustrations'] as $entry) {
-        if (!in_array($kind,$entry['modules'],true)) continue;
-        $path=$entry['path'];$key=$entry['key'];$id=$entry['id'];
-        if (!isset($registry[$key]) || $registry[$key]['image']!==$path || !preg_match('/^[a-z]+\\.[a-z-]+$/D',$id))
-            throw new RuntimeException('Несогласованный каталог иллюстраций.');
+        if (!is_array($entry) || !is_array($entry['modules'] ?? null) || !in_array($kind,$entry['modules'],true)) continue;
+        $path=$entry['path'] ?? null;$key=$entry['key'] ?? null;$id=$entry['id'] ?? null;
+        // A catalog can be uploaded before its image files or registry update.
+        // Do not expose an unknown path to the model or break all other choices.
+        if (!is_string($path) || !is_string($key) || !is_string($id) ||
+            !isset($registry[$key]) || $registry[$key]['image']!==$path || !preg_match('/^[a-z]+\\.[a-z-]+$/D',$id)) continue;
         if (!is_file($root.$path) || is_link($root.$path) || realpath($root.$path)!==$root.$path) continue;
         if (isset($out[$id])) throw new RuntimeException('Повтор идентификатора иллюстрации.');
         $out[$id]=$entry;

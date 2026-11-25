@@ -224,8 +224,9 @@ function sps_site_tab_body($id,array $active): string {
     $body='<div class="sps-prose">'.$content.'</div>';
     if ($appearance==='people-first') {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
-    } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
-        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
+    } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])
+        && is_file(DR.'/templates/sps-expert/assets/images/laboratory.webp')) {
+        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/laboratory.webp" alt="Иллюстрация лабораторного неразрушающего контроля"></div>';
     } elseif ($id==='expertise' && $active['id']==='overview'
         && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])
         && is_file(DR.'/templates/sps-expert/assets/images/expertise.webp')) {

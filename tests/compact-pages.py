@@ -155,9 +155,11 @@ def workflows(site, port, password):
     _,long_story,_=request('/news?id-news=1718301747')
     assert 'class="sps-story-text"' in long_story and long_story.count('/templates/sps-expert/reading.js')==1
     assert 'консервации' in long_story and 'publication.pravo.gov.ru' in long_story
-    assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
+    lab_html=request('/laboratory')[1]
+    if (Path(__file__).resolve().parents[1]/'templates/sps-expert/assets/images/laboratory.webp').is_file():
+        assert '/templates/sps-expert/assets/images/laboratory.webp' in lab_html
     hero_html=request('/')[1]
-    assert re.search(r'<picture>.*?<img src="/templates/sps-expert/assets/images/(?:bg1|quarry|jobs/(?:mines|shafts|tailings|industry|other)|ultrasonic-testing|expertise)\.webp"',hero_html,re.S)
+    assert re.search(r'<picture>.*?<img src="/templates/sps-expert/assets/images/(?:bg1|home/(?:underground|inspection))\.webp"',hero_html,re.S)
     assert re.search(r'href="/company"[^>]*>О Компании</a>',hero_html)
     assert '/templates/sps-expert/assets/images/news/letter-minstroy.svg' in request('/news?id-news=1788816691')[1]
     scientific_html=request('/scientific?id-scientific=1770359134')[1]
