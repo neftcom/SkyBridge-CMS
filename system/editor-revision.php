@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/content-index.php';
 // A revision covers the complete editable record, not just its article text.
 function sps_editor_revision_hash(string ...$parts): string {
     $hash=hash_init('sha256');
@@ -22,16 +23,10 @@ function sps_editor_publication_revision(string $kind,$id): string {
     if (!in_array($kind,['newstape','jobs','scientific','events'],true) || !System::validPath($id))
         throw new RuntimeException('Материал не найден.');
     $dir=sps_data_root().'/modules/'.$kind;
-    $rows=explode("\n",sps_editor_revision_file($dir.'/list.dat'));
-    $matches=[];
-    foreach ($rows as $line) {
-        $line=rtrim($line,"\r");
-        if (($kind==='events'?$line:explode('^',$line,2)[0])===$id) $matches[]=$line;
-    }
-    if (count($matches)!==1) throw new RuntimeException('Материал удален или его идентификатор изменен.');
-    if ($kind==='events') return sps_editor_revision_hash($kind,$id,$matches[0],
-        sps_editor_revision_file($dir.'/cfg_'.$id.'.dat'),sps_editor_revision_file($dir.'/content_'.$id.'.dat'));
-    return sps_editor_revision_hash($kind,$id,$matches[0],sps_editor_revision_file($dir.'/txt-'.$id.'.dat'));
+    [, $rows]=sps_content_index_read($dir.'/list.dat',$kind==='events');
+    foreach ($rows as $row) if (sps_content_record_id($kind,$row)===$id)
+        return sps_content_record_revision($kind,$dir,$row);
+    throw new RuntimeException('Материал удален или его идентификатор изменен.');
 }
 function sps_editor_publication_revision_input(string $kind,$id): string {
     return '<input type="hidden" name="publication_revision" value="'.sps_editor_publication_revision($kind,$id).'">';
@@ -43,19 +38,10 @@ function sps_editor_card_revision(string $module,$id): string {
     if (!in_array($module,['advantages','documents','gratitude','experts'],true) || !System::validPath($id))
         throw new RuntimeException('Карточка не найдена.');
     $dir=sps_data_root().'/modules/'.$module;
-    $matches=[];
-    foreach (explode("\n",sps_editor_revision_file($dir.'/list.dat')) as $line) {
-        $line=rtrim($line,"\r");
-        if (explode('^',$line,2)[0]===$id) $matches[]=$line;
-    }
-    if (count($matches)!==1) throw new RuntimeException('Карточка удалена или изменена.');
-    $parts=[$module,$id,$matches[0]];
-    if ($module==='documents') $parts[]=sps_editor_revision_file($dir.'/txt-'.$id.'.dat');
-    if ($module==='experts') {
-        $parts[]=sps_editor_revision_file($dir.'/cfg-'.$id.'.dat');
-        $parts[]=sps_editor_revision_file($dir.'/prev-'.$id.'.dat');
-    }
-    return sps_editor_revision_hash(...$parts);
+    [, $rows]=sps_content_index_read($dir.'/list.dat');
+    foreach ($rows as $row) if (sps_content_record_id($module,$row)===$id)
+        return sps_content_record_revision($module,$dir,$row);
+    throw new RuntimeException('Карточка удалена или изменена.');
 }
 function sps_editor_card_revision_input(string $module,$id): string {
     return '<input type="hidden" name="content_revision" value="'.sps_editor_card_revision($module,$id).'">';

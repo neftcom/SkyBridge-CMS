@@ -21,12 +21,11 @@ function sps_admin_publication_type(string $kind): array {
 }
 function sps_admin_publication_lines(string $kind): array {
     sps_admin_publication_type($kind);
-    $lines=explode("\n",sps_editor_revision_file(sps_module_data($kind).'/list.dat'));
-    if (end($lines)==='') array_pop($lines);
-    return array_map(static fn($line)=>rtrim($line,"\r"),$lines);
+    [, $lines]=sps_content_index_read(sps_module_data($kind).'/list.dat',$kind==='events');
+    return $lines;
 }
 function sps_admin_publication_id(string $kind,string $line): string {
-    return $kind==='events'?$line:explode('^',$line,2)[0];
+    return sps_content_record_id($kind,$line);
 }
 function sps_admin_publication_find(string $kind,array $lines,array $query): array {
     // Old bookmarks use str/nom_file. New links always use the stable ID.

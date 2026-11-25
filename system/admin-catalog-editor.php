@@ -59,7 +59,7 @@ function sps_admin_catalog_list(string $kind): void {
         <tr><td><div class="sps-catalog-list-entry"><?php if ($preview!==''): ?><img loading="lazy" src="<?=$h($preview)?>" alt="" width="56" height="56"><?php endif; ?>
         <div><a class="sps-publication-title" href="<?=$h($edit)?>"><?=$h($title)?></a><?=sps_content_visibility_label($kind,$row)?>
         <?php if ($subtitle!==''): ?><div class="comment"><?=$h($subtitle)?></div><?php endif; ?></div></div></td>
-        <td class="sps-action-cell"><?=sps_admin_content_actions($kind,$position,$line,$edit,$position>0,$position+1<$count)?></td></tr>
+        <td class="sps-action-cell"><?=sps_admin_content_actions($kind,$position,$rows,$edit)?></td></tr>
     <?php endforeach; if (!$shown): ?><tr><td colspan="2">Материалы не найдены.</td></tr><?php endif; ?>
     </tbody></table></section><?php
 }

@@ -59,8 +59,3 @@ function sps_admin_button($url,$params,$label,$confirm=false,?string $icon=null,
         .($icon===null?$h($label):sps_admin_icon_svg($icon)).'</button></form>';
 }
 
-function sps_admin_row_button($module,$act,$position,$row,$label,bool $disabled=false) {
-    $icon=match($act) {'up_link'=>'up','down_link'=>'down','dell'=>'delete',default=>null};
-    return sps_admin_button('module.php?module='.$module, ['act'=>$act,'row'=>(string)$position,
-        'revision'=>hash('sha256',rtrim($row,"\r\n"))],$label,$act==='dell',$icon,$disabled);
-}

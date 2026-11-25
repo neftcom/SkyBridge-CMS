@@ -2,11 +2,12 @@
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/related.php';
 require_once __DIR__.'/upload-owner.php';
+require_once dirname(__DIR__,2).'/system/editor-revision.php';
 function sps_news_atomic($path,$body) { sps_article_atomic($path,$body); }
 function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,$post=[]) {
     if (!System::validPath($id) || ($old!==null && !System::validPath($old))) throw new RuntimeException('Некорректный идентификатор.');
     $dir=sps_data_root().'/modules/newstape';
-    $lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
+    [, $lines]=sps_content_index_read($dir.'/list.dat');
     $ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
     if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Идентификатор уже занят.');
     $pos=$old===null ? false : array_search($old,$ids,true);
@@ -48,7 +49,7 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
         $fields[13]=$items?rawurlencode(json_encode($items,JSON_THROW_ON_ERROR)):'';
     }
     $line=implode('^',$fields);
-    $last=$old===null?null:sps_article_read($dir.'/txt-'.$old.'.dat');
+    $last=$old===null?null:sps_article_decode(sps_editor_revision_file($dir.'/txt-'.$old.'.dat'));
     $document=sps_article_from_form($content,$post,$last);
     sps_article_save_row($dir,$id,$old,$line,sps_article_bytes($document),$lines);
 }

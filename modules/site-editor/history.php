@@ -130,17 +130,17 @@ function sps_history_current($kind,$id) {
     if ($kind==='events') {require_once dirname(__DIR__).'/events/save.php';return sps_event_history_current($id);}
     if ($kind==='page') {
         if (!Page::exists($id)) throw new RuntimeException('Страница не найдена.');
-        $dir=sps_data_root().'/pages';$row=file_get_contents($dir.'/cfg_'.$id.'.dat');
+        $dir=sps_data_root().'/pages';$row=sps_editor_revision_file($dir.'/cfg_'.$id.'.dat');
         $body=$dir.'/page_'.$id.'.dat';$edit='editor.php?page='.rawurlencode($id);$lines=[];
     } else {
-        $dir=sps_data_root().'/modules/'.$kind;$lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
+        $dir=sps_data_root().'/modules/'.$kind;[, $lines]=sps_content_index_read($dir.'/list.dat');
         $pos=array_search($id,array_map(static fn($s)=>explode('^',$s,2)[0],$lines),true);
         if ($pos===false) throw new RuntimeException('Публикация не найдена.');
         $row=$lines[$pos];$body=$dir.'/txt-'.$id.'.dat';$edit='module.php?module='.$kind.'&act=editor&id='.rawurlencode($id);
     }
-    $article=sps_article_read($body);
+    $raw=sps_editor_revision_file($body);$article=sps_article_decode($raw);
     $history=isset($article['history_id'])?sps_history_path($kind,$article['history_id']):null;
-    $revision=hash('sha256',sps_article_bytes([$row,$article]));
+    $revision=sps_editor_revision_hash($kind,$id,$row,$raw);
     return compact('dir','row','article','history','revision','lines','edit');
 }
 function sps_history_load($current,$version) {

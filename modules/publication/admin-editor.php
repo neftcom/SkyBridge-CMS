@@ -61,7 +61,7 @@ function sps_admin_publication_list(string $kind): void {
         <?php if ($meta['date']!==''): ?><?=$h(sps_text($meta['date']))?> · <?php endif; ?>
         <?php if ($meta['modified']>0): ?>Изменено <?=$h(date('d.m.Y H:i',$meta['modified']))?> · <?php endif; ?>
         <?php if ($public!==''): ?><a href="<?=$h($public)?>" target="_blank" rel="noopener">На сайте ↗</a><?php endif; ?></div></td>
-        <td class="sps-action-cell"><?=sps_admin_content_actions($kind,$position,$line,$edit,$position+1<$count,$position>0)?></td></tr>
+        <td class="sps-action-cell"><?=sps_admin_content_actions($kind,$position,$lines,$edit)?></td></tr>
     <?php endforeach; if (!$shown): ?><tr><td colspan="2">Материалы не найдены.</td></tr><?php endif; ?>
     </tbody></table></section><?php
 }

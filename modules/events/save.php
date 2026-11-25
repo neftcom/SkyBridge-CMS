@@ -6,8 +6,8 @@ require_once __DIR__.'/record.php';
 function sps_event_history_current($id): array {
     if (!System::validPath($id)) throw new RuntimeException('Событие не найдено.');
     $dir=sps_module_data('events');
-    $lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
-    if ($lines===false || count(array_keys($lines,$id,true))!==1) throw new RuntimeException('Событие не найдено.');
+    [, $lines]=sps_content_index_read($dir.'/list.dat',true);
+    if (!in_array($id,$lines,true)) throw new RuntimeException('Событие не найдено.');
     $raw=sps_editor_revision_file($dir.'/cfg_'.$id.'.dat');
     [$row,$lineage]=sps_event_history_split($raw);
     $article=sps_article_empty(sps_editor_revision_file($dir.'/content_'.$id.'.dat'));
@@ -22,9 +22,7 @@ function sps_event_save($previous,$id,string $record,string $content): void {
     [$record,$reserved]=sps_event_history_split($record);
     if ($reserved!==null) throw new InvalidArgumentException('Связь с историей назначается сервером.');
     $dir=sps_module_data('events');$index=$dir.'/list.dat';
-    $indexBytes=sps_editor_revision_file($index);
-    $rows=file($index,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
-    if ($rows===false || count($rows)!==count(array_unique($rows))) throw new RuntimeException('Поврежден список событий.');
+    [$indexBytes,$rows]=sps_content_index_read($index,true);
     $pos=array_search($previous,$rows,true);
     if (($previous!==null && $pos===false) || ($previous!==$id && in_array($id,$rows,true)))
         throw new RuntimeException('Список событий изменился. Откройте его заново.');
@@ -52,7 +50,7 @@ function sps_event_save($previous,$id,string $record,string $content): void {
     $expected=[$cfg=>$previous===$id?$oldCfg:null,$body=>$previous===$id?$oldBody:null];
     if ($previous!==$id) {
         if ($previous===null) $rows[]=$id;else $rows[$pos]=$id;
-        $files[$index]=implode("\n",$rows)."\n";$expected[$index]=$indexBytes;
+        $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$indexBytes;
     }
     sps_history_install($files,$expected,$snapshot);
     if ($previous!==null && $previous!==$id) foreach (['cfg_','content_'] as $prefix) {
