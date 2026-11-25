@@ -34,6 +34,7 @@ for p in (root/'tests').glob('*.py'):
 print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=True)
 run([php,'tests/media-access.php'])
 run([php,'tests/image-variants.php'])
+run([php,'tests/media-variants-delivery.php'])
 run([php,'tests/editor-media.php'])
 run([node,'tests/editor-media-client.mjs'])
 run([php,'tests/news-media-names.php'])
