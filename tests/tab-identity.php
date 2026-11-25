@@ -28,6 +28,8 @@ $origin='https://example.test';$map=['first'=>'second','second'=>'first'];
 foreach (['/sample?tab=first'=>'/sample?tab=second','/sample?x=1&amp;tab=second#anchor'=>'/sample?x=1&amp;tab=first#anchor',
           'https://example.test/sample?tab=first&x=2'=>'https://example.test/sample?tab=second&x=2',
           '/sample?tab=first&tab=second'=>'/sample?tab=first&tab=second',
+          '/sample?x=1&#38;tab=second#anchor'=>'/sample?x=1&#38;tab=first#anchor',
+          '/sample?TAB=first'=>'/sample?TAB=first',
           '/sample?tab=other'=>'/sample?tab=other','/other?tab=first'=>'/other?tab=first',
           'https://other.test/sample?tab=first'=>'https://other.test/sample?tab=first'] as $from=>$to)
     tab_check(sps_page_relink_url($from,'sample','sample',$origin,$map)===$to,'Exact query link');

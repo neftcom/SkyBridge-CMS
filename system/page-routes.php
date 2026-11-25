@@ -65,9 +65,9 @@ function sps_page_relink_url(string $url,string $from,string $to,string $origin,
     if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
     $suffix=$m[3];
     if ($tabChanges && str_starts_with($suffix,'?')) {
-        [$query,$fragment]=array_pad(explode('#',$suffix,2),2,null);
+        [$query,$fragment]=array_pad(preg_split('~(?<!&)#~',$suffix,2),2,null);
         // Reject ambiguity rather than partially rewrite a duplicate tab parameter.
-        $pattern='~(^\?|&amp;|&#0*38;|&#x0*26;|&)tab=([^&#]*)~i';
+        $pattern='~(^\?|&amp;|&#0*38;|&#x0*26;|&)tab=([^&#]*)~';
         if (preg_match_all($pattern,$query,$matches)>1) return $url;
         $query=preg_replace_callback($pattern,static function($part) use($tabChanges) {
             $id=rawurldecode($part[2]);

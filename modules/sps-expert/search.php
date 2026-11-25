@@ -40,15 +40,6 @@ REGEX;
             sps_search_add_document($docs,$a[2] ?? $a[3] ?? $a[4] ?? '', '',$title);
     }
 }
-function sps_search_doc_group_allowed(string $group): bool {
-    if (!Module::isIntegrationPage('documents')) return false;
-    return match($group) {
-        'company'=>sps_site_page_public('company') || sps_site_page_public('documents'),
-        'council'=>sps_site_page_public('company'),
-        'laboratory','expertise'=>sps_site_page_public($group),
-        default=>false
-    };
-}
 function sps_search_page_parts($page,array $record): iterable {
     $tabs=sps_site_tabs($page->id,$record);
     if ($tabs) {
@@ -77,12 +68,12 @@ function sps_search_public_items(string $kind='all'): iterable {
                     sps_search_html_documents($docs,$html,$part['title']);
                     foreach ($part['blocks'] as $block) if (str_starts_with($block,'docs-')) {
                         $group=substr($block,5);if ($group==='presentation') $group='council';
-                        if (sps_search_doc_group_allowed($group)) $groups[$group]=true;
+                        if (sps_site_doc_group_public($group)) $groups[$group]=true;
                     }
                 }
                 if ($kind!=='document') yield ['kind'=>'page','url'=>$part['url'],'title'=>$part['title'],'text'=>sps_search_plain($html)];
             }
-            if ($wantDocs && $page->module==='documents' && sps_search_doc_group_allowed('company')) $groups['company']=true;
+            if ($wantDocs && $page->module==='documents' && sps_site_doc_group_public('company')) $groups['company']=true;
         }
         $type=array_search($page->module,sps_feed_modules(),true);
         if ($page->module==='experts') $type='experts';

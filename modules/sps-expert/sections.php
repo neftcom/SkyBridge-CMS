@@ -75,6 +75,16 @@ function sps_site_file_url($value) {
 function sps_site_doc_groups() {
     return ['company'=>'Общий каталог','council'=>'Компания · Документы НТС','laboratory'=>'Лаборатория · Документы','expertise'=>'Негосэкспертиза · Документы'];
 }
+// Shared visibility for the public document blocks and the search adapter.
+function sps_site_doc_group_public(string $group): bool {
+    if (!Module::isIntegrationPage('documents')) return false;
+    return match($group) {
+        'company'=>sps_site_page_public('company') || sps_site_page_public('documents'),
+        'council'=>sps_site_page_public('company'),
+        'laboratory','expertise'=>sps_site_page_public($group),
+        default=>false
+    };
+}
 function sps_site_doc_group($row) {
     if (isset(sps_site_doc_groups()[trim($row[3] ?? '')])) return trim($row[3]);
     return match ((string)$row[0]) {
@@ -191,11 +201,10 @@ function sps_site_render_blocks(array $blocks,string $source='',bool $legacyComp
             if (!Module::isIntegrationPage('documents')) continue;
             $group=substr($block,5);
             if ($group==='presentation') {
-                if (!sps_site_page_public('company')) continue;
+                if (!sps_site_doc_group_public('council')) continue;
                 global $Snippet;
                 $html.=sps_site_documents('council',[],[['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании']]);
-            } elseif ($group==='company'?(sps_site_page_public('company') || sps_site_page_public('documents')):
-                    sps_site_page_public($group==='council'?'company':$group)) $html.=sps_site_documents($group);
+            } elseif (sps_site_doc_group_public($group)) $html.=sps_site_documents($group);
             continue;
         }
         if ($block==='people' && Module::isIntegrationPage('experts')) $html.=sps_site_people();

@@ -353,6 +353,8 @@ def workflows(site, port, password):
     rows=adv_path.read_text().splitlines()
     new=rows[-1];new_id=new.split('^')[0]
     assert '^hidden^' in new
+    query='/search?'+urlencode({'q':'Проверочная компетенция','kind':'page'})
+    assert 'Найдено материалов: 0' in request(query,guest=True)[1]
     for path in ('/','/company?tab=services','/services'):
         assert 'Проверочная компетенция' not in request(path,guest=True)[1]
     fields=dict(act='visibility',row=str(len(rows)-1),revision=hashlib.sha256(new.encode()).hexdigest(),content_visibility='public',csrf=add_form['csrf'])
@@ -360,6 +362,29 @@ def workflows(site, port, password):
     for path in ('/','/company?tab=services','/services'):
         assert 'Проверочная компетенция' in request(path,guest=True)[1]
     assert '/company?tab=services#competence-'+new_id in request('/',guest=True)[0].links
+    assert '/company?tab=services' in request(query,guest=True)[0].links
+    # Cached PDF text is not a permission grant: hidden licenses remain absent,
+    # and changing visibility takes effect without rebuilding the cache.
+    subprocess.run([panel.PHP,'-r',"""require $argv[1].'/system/storage/pdf-search.php';
+foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=>$text) {
+    $source=sps_pdf_search_source($argv[1],'documents/'.$name);
+    if (!$source) exit(1);
+    sps_storage_atomic(sps_pdf_search_dir($argv[1],true).'/'.$source['key'].'.txt',$text);
+}""",str(site)],check=True)
+    pdf_query='/search?q=publicpdfneedle&kind=document'
+    assert '/files/documents/ml.pdf' in request(pdf_query,guest=True)[0].links
+    assert 'Найдено материалов: 0' in request('/search?q=hiddenpdfneedle&kind=document',guest=True)[1]
+    doc_url='/vid/module.php?module=documents'
+    doc_path=site/'data/modules/documents/list.dat'
+    pos=next(i for i,line in enumerate(doc_path.read_text().splitlines()) if '/files/documents/ml.pdf' in line)
+    line=doc_path.read_text().splitlines()[pos]
+    csrf=request(doc_url)[0].inputs['csrf']
+    toggle=dict(act='visibility',row=str(pos),revision=hashlib.sha256(line.encode()).hexdigest(),content_visibility='hidden',csrf=csrf)
+    request(doc_url,toggle,303)
+    assert 'Найдено материалов: 0' in request(pdf_query,guest=True)[1]
+    line=doc_path.read_text().splitlines()[pos]
+    request(doc_url,{**toggle,'revision':hashlib.sha256(line.encode()).hexdigest(),'content_visibility':'public'},303)
+    assert '/files/documents/ml.pdf' in request(pdf_query,guest=True)[0].links
     admin_pages='/vid/pages.php'
     assert 'pages.php#page-visibility' not in request('/vid/index.php')[0].links
     page_list,page_html,_=request(admin_pages)
