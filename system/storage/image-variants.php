@@ -29,7 +29,10 @@ function sps_image_variant_path(string $site,string $relative,$preset): ?string 
     $source=sps_image_variant_identity($site,$relative);
     if ($source===null) return null;
     $file=sps_image_cache_dir($site).'/'.$source['key'].'-'.$preset.'.webp';
-    if (is_link($file) || !is_file($file) || realpath($file)!==$file || filesize($file)<=0 || filesize($file)>=$source['size']) return null;
+    if (is_link($file) || !is_file($file) || realpath($file)!==$file) return null;
+    $bytes=@filesize($file);$info=@getimagesize($file);$edge=sps_image_presets()[$preset];
+    if (!$bytes || $bytes>=$source['size'] || !$info || ($info['mime'] ?? '')!=='image/webp'
+        || min($info[0],$info[1])<1 || max($info[0],$info[1])>$edge) return null;
     return $file;
 }
 function sps_image_fit(int $width,int $height,int $edge): array {

@@ -29,11 +29,26 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
             header('Location: /files/'.implode('/',array_map('rawurlencode',explode('/',$rel))).($preset?'?variant='.$preset:''),true,302);
             return;
         }
-        if ($preset!==null && ($variant=sps_image_variant_path($site,$rel,$preset))!==null) {
-            $path=$variant;$ext='webp';$variantKey=basename($variant);
-        }
+
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
+    // Cache failure must not deny an authorized original. Open the original first.
     if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
+    if ($preset!==null) {
+        try {
+            $variant=sps_image_variant_path($site,$rel,$preset);
+            if ($variant!==null && ($preview=@fopen($variant,'rb'))) {
+                $previewStat=fstat($preview);
+                $originalStat=fstat($in);
+                $liveStat=@stat($path);
+                if ($previewStat && ($previewStat['mode']&0170000)===0100000 && $originalStat && $liveStat
+                    && $originalStat['ino']===$liveStat['ino'] && $originalStat['dev']===$liveStat['dev']
+                    && $originalStat['size']===$liveStat['size'] && $originalStat['mtime']===$liveStat['mtime']
+                    && $originalStat['ctime']===$liveStat['ctime']) {
+                    fclose($in);$in=$preview;$ext='webp';$variantKey=basename($variant);
+                } else fclose($preview);
+            }
+        } catch (Throwable $error) { /* A missing or invalid cache never blocks the original. */ }
+    }
     try {
         $stat=fstat($in);
         if (!$stat || ($stat['mode']&0170000)!==0100000) {http_response_code(404);return;}

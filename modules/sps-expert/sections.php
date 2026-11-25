@@ -118,7 +118,7 @@ function sps_site_reviews($featured=false) {
     foreach ($cards as $card) {
         $url=$card['document'];$image=$card['image'];
         $name=sps_site_h($card['name']);
-        $scan=$image?'<img src="'.sps_site_h($image).'" alt="" loading="lazy" decoding="async">':'';
+        $scan=$image?'<img src="'.sps_site_h(sps_image_variant_url($image,'large')).'" alt="" loading="lazy" decoding="async">':'';
         if ($scan!=='' && $url!=='') $scan='<a class="sps-review-scan" aria-label="Открыть письмо — '.$name.'" href="'.sps_site_h($url).'">'.$scan.'</a>';
         $html.='<article class="sps-review">'.$scan
             .'<div class="sps-review-copy"><h3>'.$name.'</h3>'

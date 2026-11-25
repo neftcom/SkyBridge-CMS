@@ -48,10 +48,10 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload) {
         if (dirname($stage)!==$dest) return false;
         $copied=$httpUpload?move_uploaded_file($tmp,$stage):copy($tmp,$stage);
         if (!$copied || !chmod($stage,0644) || !@link($stage,$dest.'/'.$name)) return false;
-        // The upload receipt is independent of optional cache generation.
-        sps_image_prepare_uploaded($dest,$name);
-        return true;
+        // Release the staging hardlink before calculating the final ctime.
     } finally {if (is_file($stage)) unlink($stage);}
+    sps_image_prepare_uploaded($dest,$name);
+    return true;
 }
 function sps_store_upload($directory,$name,$tmp) {
     $dest=realpath($directory);
