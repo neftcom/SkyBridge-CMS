@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/model.php';
 require_once __DIR__.'/page-feed.php';
+require_once __DIR__.'/fetch-diagnostics.php';
 function sps_digest_source_url($url) {
     if (is_string($url) && preg_match('~^http://publication\.pravo\.gov\.ru/documents/block/foiv(?:090|098|274|325)/?$~iD',$url))
         $url='https://'.substr($url,7);
@@ -22,19 +23,19 @@ function sps_digest_fetch_document($url,bool $manual=false): array {
         if ($manual && sps_digest_telegram_url($url)) throw new RuntimeException('Для Telegram используйте разрешенный канал импорта.');
         $ips=gethostbynamel($host) ?: [];
         if (!$ips || count(array_filter($ips,'sps_digest_public_ip'))!==count($ips)) throw new RuntimeException('Источник недоступен по публичному IPv4.');
-        $ch=curl_init($url); $body='';
+        $ch=curl_init($url); $body='';$oversize=false;
         curl_setopt_array($ch,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',
             CURLOPT_RESOLVE=>[$host.':443:'.$ips[0]],CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>10,
             CURLOPT_USERAGENT=>'SPS-Expertise feed reader',CURLOPT_ENCODING=>'',
-            CURLOPT_WRITEFUNCTION=>static function ($ch,$chunk) use (&$body) {
-                if (strlen($body)+strlen($chunk)>2*1024*1024) return 0;
+            CURLOPT_WRITEFUNCTION=>static function ($ch,$chunk) use (&$body,&$oversize) {
+                if (strlen($body)+strlen($chunk)>2*1024*1024) {$oversize=true;return 0;}
                 $body.=$chunk;return strlen($chunk);
             }]);
         $ok=curl_exec($ch);$code=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
         $type=curl_getinfo($ch,CURLINFO_CONTENT_TYPE);
         if ($ok && $code===200) return ['body'=>$body,'url'=>$url,'type'=>(string)$type];
         if ($ok && $next && in_array($code,[301,302,303,307,308],true)) {$url=$next;continue;}
-        throw new RuntimeException('Не удалось получить ленту (HTTP '.$code.').');
+        throw new RuntimeException(sps_digest_fetch_failure((int)$code,curl_errno($ch),$oversize));
     }
     throw new RuntimeException('Слишком много перенаправлений источника.');
 }

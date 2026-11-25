@@ -67,10 +67,10 @@ $description=match($filter) {
 <div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
-<p><?=$h($description)?> <strong>Материалов: <?=count($items)?></strong></p>
-<p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <label>Публикаций на источник <select id="digest-limit" aria-label="Публикаций на источник"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all">Все полученные</option></select></label> <button type="button" id="digest-scan">Проверить источники и подготовить</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
+<p id="digest-description"><?=$h($description)?> <strong>Материалов: <?=count($items)?></strong></p>
+<div class="digest-toolbar"><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <label>Публикаций на источник <select id="digest-limit" aria-label="Публикаций на источник"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all">Все полученные</option></select></label> <button type="button" id="digest-scan">Проверить источники и подготовить</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></div>
 <div role="status" id="digest-progress"></div>
-<div id="digest-report" aria-live="polite"></div>
+<details id="digest-report-panel" hidden><summary>Отчет по источникам</summary><div id="digest-report" aria-live="polite"></div></details>
 <p><a href="module.php?module=events">Анонсы мероприятий</a>. Проверка охватывает весь список источников; из Telegram только уже полученные записи. Если источник не сообщает даты, используется его порядок выдачи. «Все полученные» не означает весь исторический архив.</p>
 <details class="digest-manual"<?=($message!=='' && ($_POST['action'] ?? '')==='manual-add')?' open':''?>><summary>Подготовить новость по ссылке или тексту</summary>
 <form method="post" action="<?=$h(sps_admin_digest_url($filter))?>"><?=$csrf?>
@@ -82,6 +82,7 @@ $description=match($filter) {
 <button type="submit" name="action" value="manual-add">Подготовить проект новости</button>
 </form></details>
 
+<div id="digest-results" data-filter="<?=$h($filter)?>" data-count="<?=count($items)?>">
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <article class="digest-entry"><h3><?php if ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
@@ -108,4 +109,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div><script src="/modules/news-digest/admin.js?v=3" defer></script>
+</div></div><script src="/modules/news-digest/admin.js?v=4" type="module"></script>

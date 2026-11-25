@@ -1,15 +1,21 @@
+import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
 (() => {
   const box=document.getElementById('news-digest');if(!box)return;
   const fetchBtn=box.querySelector('#digest-fetch'),ai=box.querySelector('#digest-ai'),scan=box.querySelector('#digest-scan'),
     limit=box.querySelector('#digest-limit'),stop=box.querySelector('#digest-stop'),status=box.querySelector('#digest-progress'),report=box.querySelector('#digest-report');
-  let stopping=false;
+  const reportPanel=box.querySelector('#digest-report-panel');
+  let stopping=false,busy=false,dirty=false;
+  box.addEventListener('input',event=>{if(event.target.closest('#digest-results'))dirty=true;});
+  box.addEventListener('change',event=>{if(event.target.closest('#digest-results'))dirty=true;});
   stop.onclick=()=>{stopping=true;stop.disabled=true;};
   const post=async(fields)=>{const response=await fetch('/modules/news-digest/run.php',{method:'POST',
     body:new URLSearchParams({csrf:box.querySelector('[data-digest-csrf]').value,...fields})});const r=await response.json();if(!response.ok)throw Error(r.error||'Запрос не выполнен');return r;};
   function note(text){const p=document.createElement('p');p.textContent=text;report.append(p);}
   async function run(mode) {
+    if(busy)return;busy=true;
     stopping=false;stop.hidden=false;stop.disabled=false;fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=true;
-    report.replaceChildren();let imported=0,reviewed=0,drafted=0,ready=0,events=0,errors=0;
+    report.replaceChildren();reportPanel.hidden=false;reportPanel.open=false;
+    let imported=0,reviewed=0,drafted=0,ready=0,rejected=0,events=0,errors=0;
     const seen=new Set();
     async function process(ids) {
       for(const target of ids) {
@@ -27,6 +33,7 @@
             state=(await post({phase:'item-status',target})).status;
           }
           if(state==='ready')ready++;
+          if(state==='rejected')rejected++;
         }catch(e){errors++;note('Ошибка материала '+target.slice(0,12)+': '+e.message);}
       }
     }
@@ -55,10 +62,24 @@
       }
     }catch(e){errors++;note(e.message);}
     finally{
-      fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=false;stop.hidden=true;
-      status.textContent=(stopping?'Проверка остановлена. ':'Проверка завершена. ')+'Новых '+imported+', оценено '+reviewed+', создано черновиков '+drafted+', готовых из выбранных '+ready+', анонсов на проверку '+events+', ошибок '+errors+'. ';
-      const link=document.createElement('a');link.href='?module=news-digest&filter='+(mode==='fetch'?'pending':'ready');link.textContent='Показать результаты';status.append(link);
+      stop.hidden=true;
+      const summary=(stopping?'Проверка остановлена. ':'Проверка завершена. ')+'Новых '+imported+', оценено '+reviewed+', создано черновиков '+drafted
+        +(mode==='scan'?', готовых из выбранных '+ready+', не по теме '+rejected:'')+', анонсов на проверку '+events+', ошибок '+errors+'. ';
+      reportPanel.querySelector('summary').textContent='Отчет по источникам'+(errors?' · ошибок '+errors:'');
+      reportPanel.hidden=!report.childElementCount;
+      const preferred=mode==='fetch'?'pending':'ready';
+      status.textContent=summary+'Обновление списка…';
+      let filter=preferred,updated=false;
+      try{
+        const result=await digestRefreshQueue(box,preferred,()=>!dirty);
+        filter=result.filter;updated=result.updated;
+        status.textContent=summary+(updated?'Актуальный список: '+result.count+'. ':'Есть несохраненные изменения в карточках. Список не заменен. ');
+      }catch(e){status.textContent=summary+'Не удалось обновить список: '+e.message+' ';}
+      const link=document.createElement('a');link.href=digestQueueUrl(filter);link.textContent=updated?'Открыть список отдельно':'Показать результаты';
+      if(!updated&&dirty)link.addEventListener('click',event=>{if(!confirm('Открыть актуальный список и отказаться от несохраненных правок?'))event.preventDefault();});
+      status.append(link);
       if(events){const a=document.createElement('a');a.href='?module=events';a.textContent='К анонсам';status.append(' · ',a);}
+      fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=false;busy=false;
     }
   }
   fetchBtn.onclick=()=>run('fetch');ai.onclick=()=>run('score');scan.onclick=()=>run('scan');

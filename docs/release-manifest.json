@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "22170e6d707d67accdf3368e51e0bda8d1f8365b",
+  "base_code_commit": "05ec7afd157a8f800f6d5ca2011024b334a7e46c",
   "files": [
     {
       "path": ".gitignore",
@@ -1795,6 +1795,11 @@
       "git_blob_sha1": "6231e07c018e6f80f93984fe8cf946aa5fed9fff"
     },
     {
+      "path": "docs/news-digest-results-20261126.md",
+      "bytes": 2621,
+      "git_blob_sha1": "9e3fd8679c8ef922ae9c9c279daebaf925650ccd"
+    },
+    {
       "path": "docs/news-digest-strict-selection-20261126.md",
       "bytes": 3624,
       "git_blob_sha1": "c3d361ca7ab2914e97dd4f8dde38723380d33abc"
@@ -2261,13 +2266,13 @@
     },
     {
       "path": "modules/news-digest/admin.js",
-      "bytes": 4783,
-      "git_blob_sha1": "cdb35a0525f07f95882128100cf0258f0d317f57"
+      "bytes": 6418,
+      "git_blob_sha1": "d2b5603503093f397eec4248f8456cff08fb922d"
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 14990,
-      "git_blob_sha1": "70c13b29a40714a3ae1e3b8be3c686200ad771d3"
+      "bytes": 15250,
+      "git_blob_sha1": "0fcb3a29c86f24cbdb8caad8cbe14f4eb9fdcae3"
     },
     {
       "path": "modules/news-digest/ai.php",
@@ -2286,8 +2291,13 @@
     },
     {
       "path": "modules/news-digest/feeds.php",
-      "bytes": 7576,
-      "git_blob_sha1": "d95beec79e2cc0f40b82b0449b8860729879b710"
+      "bytes": 7662,
+      "git_blob_sha1": "7b766ee932245454cb43d2e4d7cb58b36aed0301"
+    },
+    {
+      "path": "modules/news-digest/fetch-diagnostics.php",
+      "bytes": 1589,
+      "git_blob_sha1": "528def879ffb7c720e03e200b654188692f4cd20"
     },
     {
       "path": "modules/news-digest/info.ini",
@@ -2313,6 +2323,11 @@
       "path": "modules/news-digest/queue-order.php",
       "bytes": 1405,
       "git_blob_sha1": "15950f20d7f8a7f1ae225c8a6bf28b07dd943157"
+    },
+    {
+      "path": "modules/news-digest/queue-refresh.js",
+      "bytes": 2502,
+      "git_blob_sha1": "415b78472f2bd1bd4e76d4a05998cf0bb44a54fb"
     },
     {
       "path": "modules/news-digest/queue-state.php",
@@ -3306,8 +3321,8 @@
     },
     {
       "path": "templates/admin/assets/panel.css",
-      "bytes": 21457,
-      "git_blob_sha1": "2e47708f3320ff8a4e035e373520ed68f86814e2"
+      "bytes": 21923,
+      "git_blob_sha1": "9835818fba5e72a3c8deeebd2d7985b2f15b127c"
     },
     {
       "path": "templates/admin/assets/preset-fields.js",
@@ -3362,7 +3377,7 @@
     {
       "path": "templates/admin/start.php",
       "bytes": 5603,
-      "git_blob_sha1": "65712c18e5af4c69fb0b1f9de68d2c8bf5019718"
+      "git_blob_sha1": "684ac0eae6dcdf4d981ff00be6092426c4679ce6"
     },
     {
       "path": "templates/ban.php",
@@ -3816,8 +3831,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 5624,
-      "git_blob_sha1": "b92d285e003d1c763aefe52ac8fcb28fb1447c28"
+      "bytes": 5717,
+      "git_blob_sha1": "401db98b44c8dc28e2909a05283520699817b3a7"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3900,6 +3915,11 @@
       "git_blob_sha1": "fbaa44510aea09c33801739813ffcb6f7bc49707"
     },
     {
+      "path": "tests/digest-fetch-diagnostics.php",
+      "bytes": 792,
+      "git_blob_sha1": "03cc3d3308c1f3aac6be604e342ce45ec3c20836"
+    },
+    {
       "path": "tests/digest-page-feed.php",
       "bytes": 2200,
       "git_blob_sha1": "5942245337986a86b16ab9a5645569e7d37fd41f"
@@ -3908,6 +3928,11 @@
       "path": "tests/digest-queue-order.php",
       "bytes": 1578,
       "git_blob_sha1": "3266ef8dcda4a76467caba18ebe7621b4d482c58"
+    },
+    {
+      "path": "tests/digest-queue-refresh.mjs",
+      "bytes": 1246,
+      "git_blob_sha1": "f6a8d75b8c848a4dcf458e39606ca18041dd34c5"
     },
     {
       "path": "tests/digest-queue-state.php",
