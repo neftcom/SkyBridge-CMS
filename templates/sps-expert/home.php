@@ -16,7 +16,7 @@ if ($active && $active['id']!==$tabs[0]['id']) {
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 $images='/templates/sps-expert/assets/images/';
 $hero=sps_chrome_image($Config->imgBanner1);
-if ($hero==='' || $hero===$images.'bg1.webp') $hero=$images.'quarry.webp';
+if ($hero==='') $hero=$images.'bg1.webp';
 $mobileHero=sps_chrome_image($Config->imgBanner2);
 if ($mobileHero==='' || $mobileHero===$images.'bg11.webp') $mobileHero=$hero;
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));

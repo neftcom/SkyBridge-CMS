@@ -79,6 +79,7 @@ run([php,'tests/tab-identity.php'])
 run([php,'tests/public-search.php'])
 run([php,'tests/review-selection.php'])
 run([php,'tests/publication-covers.php'])
+run([php,'tests/news-covers.php'])
 run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']
 extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strtolower",get_loaded_extensions()));'],env=env,text=True).split(',')

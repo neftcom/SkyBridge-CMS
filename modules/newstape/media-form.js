@@ -14,9 +14,16 @@ if (root) {
   const noteId=()=>{if(lastUploadId && newsId()!==lastUploadId)status.textContent='Адрес новости изменен. Имена ранее загруженных файлов сохранятся.';};
   idField.addEventListener('change',noteId);
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
+  const title=form.elements.namedItem('name_news');
+  const rules=JSON.parse(root.dataset.coverRules);
+  const auto=()=>{
+    const text=(title?.value||'').trim().replace(/\s+/gu,' ');
+    return rules.find(item=>item.pattern && new RegExp(item.pattern,'iu').test(text))?.image
+      || rules.find(item=>!item.pattern)?.image || root.dataset.coverAuto;
+  };
   const update=()=>{
     const raw=cover.value.trim();theme.value=themeValues.has(raw)?raw:'';
-    let image='/templates/sps-expert/assets/images/quarry.webp';
+    let image=auto();
     if(raw.startsWith('/files/')) image=previewUrl(raw);
     else if(raw && themeValues.has(raw)) image=raw;
     else if(/^https?:\/\//i.test(raw)){try{const u=new URL(raw);if(!u.username&&!u.password)image=u.href;}catch(_){}}
@@ -24,6 +31,7 @@ if (root) {
   };
   update();
   cover.addEventListener('input',update);
+  title?.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
     if(form.hasAttribute('data-uploading'))return;
     const id=newsId();

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="ПРИКАЗ: Минстрой">
+<rect width="960" height="540" fill="#243c50"/>
+<path d="M570 0h390v540H480z" fill="#2e4b60"/>
+<path d="M585 0h375v540H570" fill="none" stroke="#547083" stroke-opacity=".45" stroke-width="1"/>
+<rect x="64" y="63" width="74" height="5" rx="2" fill="#78a9c3"/>
+<g font-family="Arial, DejaVu Sans, sans-serif">
+<text x="64" y="110" font-size="24" fill="#b8cbd8" letter-spacing="2">ОТРАСЛЕВЫЕ МАТЕРИАЛЫ</text>
+<text x="64" y="265" font-size="62" font-weight="700" fill="#f5f8fa">ПРИКАЗ</text>
+
+<text x="66" y="332" font-size="29" fill="#78a9c3">Минстрой</text>
+<text x="65" y="467" font-size="20" fill="#b8cbd8" letter-spacing="1">СПС-ЭКСПЕРТИЗА · НОВОСТИ</text>
+</g>
+<circle cx="735" cy="264" r="145" fill="#1c3346" stroke="#698395" stroke-opacity=".45"/>
+<path d="M653 151h108l57 57v164H653z" fill="none" stroke="#78a9c3" stroke-width="8" stroke-linejoin="round"/><path d="M761 151v57h57M681 254h108m-108 39h108m-108 39h77" fill="none" stroke="#dce8ef" stroke-width="7" stroke-linecap="round"/>
+</svg>

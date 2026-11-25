@@ -4,20 +4,22 @@ function sps_news_media_form($row=[]) {
     $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $cover=html_entity_decode($row[5] ?? '',ENT_QUOTES,'UTF-8');
     if ($cover==='/modules/newstape/default.jpg') $cover='';
+    $auto=sps_news_cover_auto($row[1] ?? '');
+    $rules=json_encode(array_values(sps_news_cover_catalog()),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     $file=html_entity_decode($row[3] ?? '',ENT_QUOTES,'UTF-8');
     $extras=sps_news_attachments_from_row($row);
     $owner=$row?sps_news_ref($row):bin2hex(random_bytes(16));
     ob_start();
     ?>
     <tr><td>Обложка новости</td><td>
-      <section id="news-media" data-token="<?=$h($_SESSION['csrf'])?>">
+      <section id="news-media" data-token="<?=$h($_SESSION['csrf'])?>" data-cover-auto="<?=$h($auto)?>" data-cover-rules="<?=$h($rules)?>">
         <input type="hidden" name="news_owner" value="<?=$h($owner)?>">
         <p class="comment">Вложения сохраняют постоянный идентификатор независимо от изменения адреса новости.</p>
         <label>Адрес фото <input name="link_prev" id="inputimg" value="<?=$h($cover)?>"></label>
         <button type="button" id="news-photo">Выбрать и обработать фото</button>
-        <?=sps_pub_cover_selector($cover)?>
+        <?=sps_pub_cover_selector($cover,'newstape')?>
         <button type="button" id="news-default">Автоматическая обложка</button>
-        <div><img id="news-preview" src="<?=$h($cover)?>" alt="Обложка новости" style="max-width:min(100%,600px);max-height:240px;width:auto;height:auto" <?=!$cover?'hidden':''?>></div>
+        <div><img id="news-preview" src="<?=$h($auto)?>" alt="Обложка новости" style="max-width:min(100%,600px);max-height:240px;width:auto;height:auto"></div>
       </section>
     </td></tr>
     <tr><td>Файлы к новости</td><td>
@@ -31,6 +33,6 @@ function sps_news_media_form($row=[]) {
       <?php foreach($extras as $path): ?><li><input type="hidden" name="news_attachments[]" value="<?=$h($path)?>"><a target="_blank" rel="noopener" href="<?=$h('/vid/media-preview.php?path='.rawurlencode($path))?>"><?=$h(rawurldecode(basename($path)))?></a> <button type="button">Убрать из новости</button></li><?php endforeach; ?>
       </ul><div id="news-media-status" role="status"></div>
     </td></tr>
-    <script type="module" src="/modules/newstape/media-form.js"></script>
+    <script type="module" src="/modules/newstape/media-form.js?v=20261125-2"></script>
     <?php return ob_get_clean();
 }

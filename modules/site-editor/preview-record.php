@@ -63,6 +63,10 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
             $model['html']=$view['html'];
             $model['summary']=$view['teaser'];
             $model['cover']=$post['link_prev'] ?? '';
+            if ($kind==='newstape' && in_array(trim($model['cover']),['','/modules/newstape/default.jpg'],true)) {
+                require_once dirname(__DIR__).'/newstape/cover-types.php';
+                $model['cover']=sps_news_cover_auto($title);
+            }
             $model['subtitle']=$post[$kind==='newstape'?'data_news':'data_development'] ?? '';
         }
         $refs=[$post['link_file'] ?? '',$post['link_source'] ?? '',$post['link_video'] ?? ''];

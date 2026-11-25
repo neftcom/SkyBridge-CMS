@@ -223,6 +223,10 @@ function sps_site_tab_body($id,array $active): string {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
     } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
         $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
+    } elseif ($id==='expertise' && $active['id']==='overview'
+        && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])
+        && is_file(DR.'/templates/sps-expert/assets/images/expertise.webp')) {
+        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/expertise.webp" alt="Иллюстрация анализа проектной документации специалистами"></div>';
     } else $body.=$extra;
     return $body;
 }
