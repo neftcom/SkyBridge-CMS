@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__.'/model.php';
+require_once __DIR__.'/page-feed.php';
 function sps_digest_source_url($url) {
+    if (is_string($url) && preg_match('~^http://publication\.pravo\.gov\.ru/documents/block/foiv(?:090|098|274|325)/?$~iD',$url))
+        $url='https://'.substr($url,7);
     $url=sps_news_web_url($url); $p=parse_url($url);
     if (!$url || strtolower($p['scheme'])!=='https' || ($p['port'] ?? 443)!==443 ||
         !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
@@ -45,7 +48,6 @@ function sps_digest_parse($xml,$source) {
     $entries=[];
     $nodes=$xp->query('/*[local-name()="rss"]/*[local-name()="channel"]/*[local-name()="item"] | /*[local-name()="RDF"]/*[local-name()="item"] | /*[local-name()="feed"]/*[local-name()="entry"]');
     foreach ($nodes as $node) {
-        if (count($entries)>=200) break;
         $field=static fn($name)=>$xp->evaluate('string(./*[local-name()="'.$name.'"][1])',$node);
         $link=$root==='feed'?$xp->evaluate('string(./*[local-name()="link" and (not(@rel) or @rel="alternate")][1]/@href)',$node):$field('link');
         $url=sps_news_web_url(trim($link)); $title=sps_digest_text($field('title'),500);
@@ -53,8 +55,14 @@ function sps_digest_parse($xml,$source) {
         $url=explode('#',$url,2)[0];
         $date=strtotime($field('pubDate') ?: $field('published') ?: $field('date') ?: $field('updated'));
         $body=$field('content') ?: $field('encoded') ?: $field('description') ?: $field('summary');
+        $description=$field('description') ?: $field('summary') ?: $body;
+        if (strtolower(parse_url($source,PHP_URL_HOST) ?? '')==='regulation.gov.ru') {
+            $context='Проект нормативного правового акта; не считать принятым или вступившим в силу. ';
+            if (!$date && preg_match('/Дата создания:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/u',$description,$created)) $date=strtotime($created[1]);
+            $body=$context.$body;$description=$context.$description;
+        }
         $entries[]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$date?gmdate('Y-m-d',$date):'',
-            'kind'=>'rss','excerpt'=>sps_digest_text($field('description') ?: $field('summary') ?: $body,2400),'source_text'=>sps_digest_text($body,12000)];
+            'kind'=>'rss','excerpt'=>sps_digest_text($description,2400),'source_text'=>sps_digest_text($body,12000)];
     }
     return $entries;
 }
@@ -66,7 +74,7 @@ function sps_digest_json($raw,$source) {
     $items=$feed['items'] ?? (array_is_list($feed)?$feed:null);
     if (!is_array($items) || !array_is_list($items)) throw new RuntimeException('JSON: ожидается массив items.');
     $out=[];
-    foreach (array_slice($items,0,200) as $item) {
+    foreach ($items as $item) {
         if (!is_array($item)) continue;
         $url=sps_news_web_url($item['external_url'] ?? $item['url'] ?? $item['link'] ?? '');
         if (!$url) continue;
@@ -84,7 +92,9 @@ function sps_digest_json($raw,$source) {
 }
 function sps_digest_read_feed($body,$source,$type='auto') {
     if (str_starts_with($body,"\xef\xbb\xbf")) $body=substr($body,3);
-    if ($type==='auto') $type=preg_match('/^\s*[\[{]/',$body)?'json':'rss';
+    if ($type==='auto') $type=preg_match('/^\s*[\[{]/',$body)?'json':
+        (preg_match('~^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b|<article\b|<main\b)~i',$body)?'page':'rss');
+    if ($type==='page' || $type==='event') return sps_digest_page_parse($body,$source,$source,$type==='event');
     if ($type==='json') return sps_digest_json($body,$source);
     if ($type==='rss') return sps_digest_parse($body,$source);
     throw new InvalidArgumentException('Неизвестный тип источника.');

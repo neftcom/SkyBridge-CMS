@@ -4,6 +4,7 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 if (!class_exists('System')) exit; // Запрет прямого доступа
 require_once dirname(__DIR__).'/publication/covers.php';
 require_once __DIR__.'/record.php';
+require_once dirname(__DIR__).'/news-digest/event-candidates.php';
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
@@ -12,6 +13,17 @@ extract(sps_module_settings('events'));
 
 
 if($act=='index'){
+    $candidates=sps_digest_event_candidates();
+    echo '<div class="content"><p><a href="module.php?module=news-digest&amp;filter=pending">Проверить источники анонсов</a></p>';
+    if ($candidates) {
+        echo '<h2>Анонсы на проверке</h2><ul>';
+        foreach ($candidates as $candidateId=>$candidate) {
+            $label=$candidate['title'].(($candidate['event_date'] ?? '')!==''?' — '.$candidate['event_date']:' — уточнить дату');
+            echo '<li>'.sps_panel_h($label).' <a href="module.php?module=events&amp;act=add_block&amp;candidate='.rawurlencode($candidateId).'">Подготовить анонс</a></li>';
+        }
+        echo '</ul>';
+    }
+    echo '</div>';
  
 	echo'
 	
@@ -53,6 +65,17 @@ if($act=='index'){
 
 
 if($act=='add_block'){
+    $candidate=null;
+    if (isset($_GET['candidate'])) {
+        try {$candidate=sps_digest_event_candidate($_GET['candidate']);}
+        catch (Throwable $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
+    }
+    $candidateTitle=$candidate?sps_panel_h($candidate['title']):'';
+    $candidateSource=$candidate?sps_panel_h($candidate['url']):'';
+    $candidateBody=$candidate?sps_panel_h('<p>'.sps_panel_h($candidate['excerpt']).'</p>'):'';
+    $candidateDate='';
+    if ($candidate && ($candidate['event_date'] ?? '')!=='') $candidateDate=date('d.m.Y',strtotime($candidate['event_date']));
+    $candidatePageId=$candidate?'event-'.substr(hash('sha256',$candidate['url']),0,24):uniqid();
 	
 	echo'
 	
@@ -69,13 +92,13 @@ if($act=='add_block'){
     <table class="tblform">
 	<tr>
     <td>Заголовок события:</td>
-    <td><input type="text" id="header" name="name_event" value=""></td>
+    <td><input type="text" id="header" name="name_event" value="'.$candidateTitle.'"></td>
     </tr>
 	<tr>
     <td>Содержание события:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;"></TEXTAREA>';
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateBody.'</TEXTAREA>';
 	if($Config->wysiwyg){
 	    if(Module::isWysiwyg($Config->wysiwyg)){
 		    require Module::pathRun($Config->wysiwyg, 'wysiwyg');
@@ -87,7 +110,7 @@ if($act=='add_block'){
 	'.sps_pub_cover_form('events','link_img','').'
 	<tr>
     <td>Дата события:</td>
-    <td><input type="text" name="data_event" value=""><br><span class="comment">Внимание! Дата должна быть указана в формате D.M.Y,<br>где D - день, M - месяц, Y - год. Пример: 01.01.2024.</span></td>
+    <td><input type="text" name="data_event" value="'.$candidateDate.'" required><br><span class="comment">Внимание! Дата должна быть указана в формате D.M.Y,<br>где D - день, M - месяц, Y - год. Пример: 01.01.2024.</span></td>
     </tr>	
 	<tr>
     <td>Ссылка на файл:</td>
@@ -95,7 +118,7 @@ if($act=='add_block'){
     </tr>
 	<tr>
     <td>Ссылка на источник:</td>
-    <td><input type="text" name="link_source" value=""></td>
+    <td><input type="text" name="link_source" value="'.$candidateSource.'"></td>
     </tr>
 	<tr>
     <td>Титульный заголовок (title):</td>
@@ -111,7 +134,7 @@ if($act=='add_block'){
     </tr>
 	<tr>
     <td>Идентификатор страницы:</td>
-    <td><input type="text" id="id" name="id_event" value="'.uniqid().'"><br><a href="javascript:void(0);" onclick="document.getElementById(\'id\').value = urlRusLat(document.getElementById(\'header\').value)">Сгенерировать из заголовка</a></td>
+    <td><input type="text" id="id" name="id_event" value="'.$candidatePageId.'"><br><a href="javascript:void(0);" onclick="document.getElementById(\'id\').value = urlRusLat(document.getElementById(\'header\').value)">Сгенерировать из заголовка</a></td>
     </tr>
 	<tr>
     <td>&nbsp;</td>

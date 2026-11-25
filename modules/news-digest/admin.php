@@ -31,7 +31,7 @@ if ($settingsView): ?>
 <div class="content">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <h2>Темы и источники</h2>
-<form method="post" action="module.php?module=news-digest&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg"><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
+<form method="post" action="module.php?module=news-digest&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg"><p><label>Источники: rss URL, json URL, page URL (список документов), event URL (анонсы), auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
 <p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>
 <p>Укажите числовой ID исходного канала и конкретного чата-сборщика (или channel для прямого приема), дату окончания разрешения и его основание. Удаление строки отзывает разрешение. После изменения разрешения повторно перешлите материал.</p>
 <label><input type="checkbox" name="telegram_ai_confirmed" value="1"> Подтверждаю, что для указанных источников и контекстов получены необходимые разрешения на обработку, включая передачу текста подключенной модели.</label>
@@ -53,14 +53,16 @@ if ($settingsView): ?>
 <?php return; endif;
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
-$items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile),default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
+$items=array_filter($s['items'],static fn($i,$id)=>($i['kind'] ?? '')!=='event' && match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile),default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
 $items=sps_digest_sort_queue($items,$s['sort_order']);
 ?>
 <div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
-<p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
+<p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <label>Публикаций на источник <select id="digest-limit" aria-label="Публикаций на источник"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all">Все полученные</option></select></label> <button type="button" id="digest-scan">Проверить источники и подготовить</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
 <div role="status" id="digest-progress"></div>
+<div id="digest-report" aria-live="polite"></div>
+<p><a href="module.php?module=events">Анонсы мероприятий</a>. Проверка охватывает весь список источников; из Telegram только уже полученные записи. Если источник не сообщает даты, используется его порядок выдачи. «Все полученные» не означает весь исторический архив.</p>
 <details class="digest-manual"<?=($message!=='' && ($_POST['action'] ?? '')==='manual-add')?' open':''?>><summary>Подготовить новость по ссылке или тексту</summary>
 <form method="post" action="<?=$h(sps_admin_digest_url($filter))?>"><?=$csrf?>
 <label>Ссылка на страницу (необязательно)<input type="url" name="manual_url" maxlength="2048" placeholder="https://..." value="<?=$h(is_string($_POST['manual_url'] ?? null)?$_POST['manual_url']:'')?>"></label>
@@ -91,4 +93,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div><script src="/modules/news-digest/admin.js?v=2" defer></script>
+</div><script src="/modules/news-digest/admin.js?v=3" defer></script>

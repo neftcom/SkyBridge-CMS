@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
+require_once __DIR__.'/source-catalog.php';
 
 function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
@@ -13,6 +14,7 @@ function sps_digest_dir() {return sps_module_data('news-digest');}
 function sps_digest_read() {
     $file=sps_digest_dir().'/catalog.dat';
     $state=is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]]):sps_digest_defaults();
+    $state=sps_digest_upgrade_sources($state);
     $state['sort_order']=sps_digest_sort_order($state['sort_order'] ?? null);
     sps_digest_telegram_purge($state);
     return $state;
@@ -117,6 +119,7 @@ function sps_digest_manual(array $item): bool {
         && is_string($item['source_text'] ?? null) && trim($item['source_text'])!=='';
 }
 function sps_digest_ai_allowed(array $item,?array $state=null): bool {
+    if (($item['kind'] ?? '')==='event') return false;
     if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) {
         if (($item['kind'] ?? '')!=='telegram-news' || !is_string($item['source_text'] ?? null) || trim($item['source_text'])==='') return false;
         $state ??= sps_digest_read();

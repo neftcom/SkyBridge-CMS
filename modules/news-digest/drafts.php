@@ -16,7 +16,8 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
         ['role'=>'user','content'=>json_encode($input,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]]);
     $limits=['title'=>240,'summary'=>600,'phrase'=>160,'seo_title'=>180,'description'=>360];
     $out=sps_ai_result_object($raw,array_merge(array_keys($limits),['paragraphs']),$options?['illustration_id']:[]);
-    $illustration=sps_ai_illustration_pick('newstape',$options,array_key_exists('illustration_id',$out)?$out['illustration_id']:'',$item['title']);
+    $coverTitle=strtolower(parse_url($item['source'] ?? '',PHP_URL_HOST) ?? '')==='regulation.gov.ru'?'Проект '.$item['title']:$item['title'];
+    $illustration=sps_ai_illustration_pick('newstape',$options,array_key_exists('illustration_id',$out)?$out['illustration_id']:'',$coverTitle);
     $draft=[];
     foreach ($limits as $field=>$limit) {
         $draft[$field]=sps_ai_result_text($out[$field],$limit,false);
@@ -90,5 +91,6 @@ function sps_digest_draft_cover(array $item): string {
     $options=sps_ai_illustrations('newstape');
     $id=$item['draft']['illustration_id'] ?? '';
     if (!is_string($id) || !isset($options[$id])) $id='';
-    return sps_ai_illustration_pick('newstape',$options,$id,$item['title'])['path'] ?? '';
+    $title=strtolower(parse_url($item['source'] ?? '',PHP_URL_HOST) ?? '')==='regulation.gov.ru'?'Проект '.$item['title']:$item['title'];
+    return sps_ai_illustration_pick('newstape',$options,$id,$title)['path'] ?? '';
 }

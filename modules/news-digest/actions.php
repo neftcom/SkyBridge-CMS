@@ -3,6 +3,7 @@ require_once __DIR__.'/feeds.php';
 require_once __DIR__.'/ai.php';
 require_once __DIR__.'/drafts.php';
 require_once __DIR__.'/manual.php';
+require_once __DIR__.'/source-scan.php';
 // One grant per original channel and chat. Empty input revokes the respective grants.
 function sps_digest_permissions($raw): array {
     if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте разрешения источников.');
@@ -38,9 +39,9 @@ function sps_digest_settings($post) {
         if (preg_match('/^telegram-group\s+(-[1-9][0-9]{0,18})$/D',$line,$m)) {$groups[]=$m[1];continue;}
         if (preg_match('/^telegram-editor\s+([1-9][0-9]{0,18})$/D',$line,$m)) {$editors[]=$m[1];continue;}
         $type='auto';$url=$line;
-        if (preg_match('/^(rss|json|auto)\s+(.+)$/iD',$line,$m)) {$type=strtolower($m[1]);$url=trim($m[2]);}
+        if (preg_match('/^(rss|json|auto|page|event)\s+(.+)$/iD',$line,$m)) {$type=strtolower($m[1]);$url=trim($m[2]);}
         $url=sps_digest_source_url($url);
-        $sources[]=$url;$types[$url]=$type;
+        $sources[]=$url;$types[$url]=$type==='auto'?(sps_digest_added_sources()[$url] ?? 'auto'):$type;
     }
     if (count($sources)+count($channels)+count($groups)+count($editors)>100) throw new RuntimeException('Слишком много источников.');
     $topics=[];
@@ -82,16 +83,15 @@ function sps_digest_settings($post) {
     });
 }
 function sps_digest_refresh($source,$fetch='sps_digest_fetch') {
-    $state=sps_digest_read();
-    if(!is_string($source)||!in_array($source,$state['sources'],true))throw new RuntimeException('Источник отсутствует в настройках.');
-    return sps_digest_import(sps_digest_read_feed($fetch($source),$source,$state['source_types'][$source] ?? 'auto'));
+    return sps_digest_scan_source($source,null,$fetch)['added'];
 }
-function sps_digest_score_next($transport=null) {
+function sps_digest_score_next($transport=null,?string $target=null) {
     $lock=fopen(sps_digest_prepare().'/score.lock','c');
     if (!$lock || !flock($lock,LOCK_EX|LOCK_NB))throw new RuntimeException('Оценка уже выполняется.');
     try {
         $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
+            if ($target!==null && $target!==$id) continue;
             if(sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
             $evidence=sps_digest_evidence($item);
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
