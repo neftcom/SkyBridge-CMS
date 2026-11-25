@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "731521fe01314e6fe383033c2895b2101ffa3c40",
+  "base_code_commit": "a59321db5a7e604b30a2e9c331cf40ef94aa5091",
   "files": [
     {
       "path": ".gitignore",
@@ -2886,8 +2886,8 @@
     },
     {
       "path": "templates/admin/chrome.php",
-      "bytes": 1805,
-      "git_blob_sha1": "ec987e42bf699f247e7c7d8819a91144e5180ed2"
+      "bytes": 1786,
+      "git_blob_sha1": "91fd613c39328e302dc54489f374ee8dec379f8f"
     },
     {
       "path": "templates/admin/end.php",
@@ -3301,8 +3301,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 9438,
-      "git_blob_sha1": "338998d5ae1c01715b93584224838589d2e5fd81"
+      "bytes": 9588,
+      "git_blob_sha1": "c3071477419403bef445e48f7fabb70f6b35801b"
     },
     {
       "path": "tests/public-site.py",
@@ -3381,13 +3381,8 @@
     },
     {
       "path": "vid/index.php",
-      "bytes": 2011,
-      "git_blob_sha1": "941448c53491e1c092294385dfe33467d191a402"
-    },
-    {
-      "path": "vid/license.php",
-      "bytes": 602,
-      "git_blob_sha1": "783e0e88ca05ad7ae640c99de59d5292b6cd1707"
+      "bytes": 1951,
+      "git_blob_sha1": "021982e16cf371b4ef223ff177c151a77ee13ed1"
     },
     {
       "path": "vid/media-preview.php",
