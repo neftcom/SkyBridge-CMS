@@ -480,6 +480,7 @@ def workflows(site, port, password):
     # A company page saved with custom tabs in the previous release acquires the documents tab once.
     company_file=site/'data/pages/page_company.dat'
     legacy=json.loads((site/'data/pages/page_sample.dat').read_text())
+    legacy.pop('composition_version',None)
     legacy['page_view']='tabs'
     legacy['page_tabs']=[dict(id='team',title='Команда',html='<p>Авторский текст</p>')]
     company_file.write_text(json.dumps(legacy,ensure_ascii=False))

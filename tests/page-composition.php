@@ -19,3 +19,22 @@ foreach ([['php'],['people','people'],['../../config'],['unknown']] as $bad) {
     catch(InvalidArgumentException $expected) {}
 }
 echo "OK: migrated plain and tabbed page data, preserved source and URLs, independent composition, idempotence, allowed blocks.\n";
+
+// Verify actual shipped pages, not only fixtures. Recompute each migration using
+// the original source and the live seed adapter and compare all explicit tabs.
+define('DR',dirname(__DIR__));
+require_once DR.'/system/storage/paths.php';
+require_once DR.'/system/module-settings.php';
+require_once DR.'/system/classes/System.dat';
+require_once DR.'/system/classes/Page.dat';
+$ids=sps_storage_json_read(DR.'/data/pages/list.dat');$tabs=0;
+foreach ($ids as $id) {
+    $current=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
+    sps_page_composition_check($current);
+    $recomputed=sps_site_migrate_page_record($id,sps_article_empty($current['source_html']));
+    composition_check($recomputed==$current,'Shipped composition differs from legacy migration: '.$id);
+    composition_check(sps_site_migrate_page_record($id,$current)===$current,'Shipped migration is idempotent: '.$id);
+    $tabs+=count(sps_site_tabs($id,$current));
+}
+composition_check(count($ids)===16 && $tabs===18,'Shipped page and tab inventory');
+echo "OK: all sixteen shipped records match the legacy adapter; eighteen explicit tabs.\n";
