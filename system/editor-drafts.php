@@ -62,6 +62,17 @@ function sps_editor_draft_data(array $context,$value): array {
                 throw new InvalidArgumentException('Некорректный владелец вложений черновика.');
             if ($key==='news_attachments[]' && (!str_starts_with($v,'/files/') || strlen($v)>4096))
                 throw new InvalidArgumentException('Некорректная ссылка на вложение.');
+            if (in_array($key,['page_blocks','tab_blocks[]','related_json'],true)) {
+                $items=json_decode($v,true,32,JSON_THROW_ON_ERROR);
+                if (!is_array($items) || !array_is_list($items)) throw new InvalidArgumentException('Некорректный состав черновика.');
+                foreach ($items as $item) {
+                    if ($key==='related_json') {
+                        if (!is_array($item) || !is_string($item['title'] ?? null)
+                            || (!is_string($item['ref'] ?? null) && !is_string($item['url'] ?? null)))
+                            throw new InvalidArgumentException('Некорректная связанная публикация.');
+                    } elseif (!is_string($item)) throw new InvalidArgumentException('Некорректный блок страницы.');
+                }
+            }
         }
         $data[$key]=$values;
     }

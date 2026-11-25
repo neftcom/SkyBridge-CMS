@@ -126,6 +126,14 @@
             el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
           }
         }
+        const recovered=capture();
+        for(const [name,values] of Object.entries(data)){
+          const actual=recovered[name]||[];
+          const structured=['page_blocks','tab_blocks[]','related_json'].includes(name);
+          const same=structured?actual.length===values.length&&actual.every((value,i)=>JSON.stringify(JSON.parse(value))===JSON.stringify(JSON.parse(values[i]))):
+            JSON.stringify(actual)===JSON.stringify(values);
+          if(!same)throw Error('Не удалось восстановить все поля. Сохраненный черновик оставлен без изменений; его можно скачать.');
+        }
         token.value=revision;pending=null;persisted=lastObserved=fingerprint();changedAt=Date.now();
         render('Черновик восстановлен. На сайте ничего не опубликовано.');
       }catch(error){render(error.message||'Не удалось восстановить черновик.');}

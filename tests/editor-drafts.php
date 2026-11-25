@@ -38,6 +38,8 @@ try {
     draft_reject(fn()=>sps_editor_draft_put($new,['candidate_approved'=>['1']],$saved['revision']));
     draft_reject(fn()=>sps_editor_draft_put($new,['news_owner'=>['bad']],$saved['revision']));
     draft_reject(fn()=>sps_editor_draft_context(['kind'=>'page','mode'=>'edit','id'=>'../secret','base'=>str_repeat('a',64)]));
+    draft_reject(fn()=>sps_editor_draft_put($new,['related_json'=>['[null]']],$saved['revision']));
+    draft_reject(fn()=>sps_editor_draft_put($page,['page_blocks'=>['[1]']],''));
     $dir=sps_private_area('editor-drafts');
     draft_check((fileperms($dir)&0777)===0700,'Private directory');
     foreach(glob($dir.'/*.json') ?: [] as $path) draft_check((fileperms($path)&0077)===0,'Private file');

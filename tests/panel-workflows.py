@@ -129,6 +129,7 @@ def test(site, port, password):
     login_status, _, login_html = req('/vid/index.php')
     assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
     assert req('/vid/modules.php')[0] == 403
+    assert req('/modules/site-editor/draft.php',{'action':'read'})[0] == 403
     assert req('/modules/newstape/search.php')[0] == 403
     status, headers, body = req('/modules/sps-expert.contacts/send.php')
     assert (status, headers.get('Allow'), json.loads(body)) == (405, 'POST', {'ok':'M'})
@@ -139,6 +140,25 @@ def test(site, port, password):
     cookie = headers['Set-Cookie'].split(';')[0]
     dashboard = panel('/vid/index.php')
     csrf = dashboard.csrf
+    # Draft API does not touch the published index. All actions require authentication.
+    draft_url='/modules/site-editor/draft.php'
+    ctx=json.dumps(dict(kind='jobs',mode='new',id='',base=''))
+    data=json.dumps(dict(content=['<p>Private draft</p>']))
+    base={'csrf':csrf,'context':ctx}
+    assert req(draft_url)[0] in (403,405)
+    assert req(draft_url,{**base,'action':'read','csrf':''})[0]==403
+    assert req(draft_url,{**base,'action':'read'})[0]==200
+    before=(site/'data/modules/jobs/list.dat').read_bytes()
+    status,_,body=req(draft_url,{**base,'action':'save','data':data,'revision':''})
+    assert status==200,(status,body)
+    token=json.loads(body)['revision']
+    assert req(draft_url,{**base,'action':'save','data':data,'revision':''})[0]==409
+    loaded=json.loads(req(draft_url,{**base,'action':'read'})[2])
+    assert loaded['draft']['data']==json.loads(data) and loaded['revision']==token
+    assert req(draft_url,{**base,'action':'save','revision':token,'data':json.dumps({'candidate_approved':['1']})})[0]==422
+    assert (site/'data/modules/jobs/list.dat').read_bytes()==before
+    assert req(draft_url,{**base,'action':'discard','revision':token})[0]==200
+    assert json.loads(req(draft_url,{**base,'action':'read'})[2])['draft'] is None
     assert 'license.php' not in dashboard.links and '/vid/license.php' not in dashboard.links
     assert req('/vid/license.php')[0] == 404
     registry = json.loads(subprocess.check_output([PHP, '-r', 'echo json_encode(require $argv[1]);',
@@ -168,7 +188,7 @@ def test(site, port, password):
         links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
         assert links,kind
         edit_url=urljoin('/vid/',links[0]);status,_,body=req(edit_url)
-        assert status==200 and 'data-sps-editor' in body and '/modules/site-editor/editor-guard.js' in body,kind
+        assert status==200 and 'data-sps-editor' in body and '/modules/site-editor/editor-guard.js' in body and '/modules/site-editor/editor-drafts.js' in body,kind
         token=re.search(r'name="publication_revision" value="([a-f0-9]{64})"',body)
         id_field='nom_file' if kind=='events' else 'id_old'
         identifier=re.search(r'name="'+id_field+r'" value="([a-zA-Z0-9._-]+)"',body)
