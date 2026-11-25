@@ -74,8 +74,8 @@ check(!$page->visibleTo((object)['authorized'=>false,'preferences'=>1])
     && !$page->visibleTo((object)['authorized'=>true,'preferences'=>0])
     && $page->visibleTo((object)['authorized'=>true,'preferences'=>1]),'restricted page membership');
 require_once $source.'/modules/events/save.php';
-sps_event_save(null,'sample-a','sample record','sample body');
-sps_event_save('sample-a','sample-b','new record','new body');
+sps_event_save(null,'sample-a',sps_event_record_encode(['name_event'=>'sample record']),'sample body');
+sps_event_save('sample-a','sample-b',sps_event_record_encode(['name_event'=>'new record']),'new body');
 $eventDir=DR.'/data/modules/events/';
 check(!file_exists($eventDir.'cfg_sample-a.dat') && file_get_contents($eventDir.'content_sample-b.dat')==='new body'
     && in_array('sample-b',file($eventDir.'list.dat',FILE_IGNORE_NEW_LINES),true),'atomic event index rename');

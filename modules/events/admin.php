@@ -3,6 +3,7 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
 require_once dirname(__DIR__).'/publication/covers.php';
+require_once __DIR__.'/record.php';
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
@@ -36,7 +37,7 @@ if($act=='index'){
     $num = $nom-$i-1;	
 		
     $nom_file = trim($arr_file[$i]);
-    extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
+    extract(sps_event_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat'));
 	
 	echo'<tr>
     <td><b>'.$name_event.'</b><br><span style="font-size:12px;">URL: <a href="//'.SERVER.'/'.$idPage.'/'.$nom_file.'" target="_blank">'.SERVER.'/'.$idPage.'/'.$nom_file.'</a></td>
@@ -146,7 +147,7 @@ $link_source = htmlspecialchars(specfilter($_POST['link_source']));
 $data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 $time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 $data_event = htmlspecialchars(specfilter($_POST['data_event']));
-$last_edit_date = htmlspecialchars(specfilter($_POST['last_edit_date']));
+$last_edit_date = (string)time();
 $title_event = htmlspecialchars(specfilter($_POST['title_event']));
 $keywords_event = htmlspecialchars(specfilter($_POST['keywords_event']));
 $description_event = htmlspecialchars(specfilter($_POST['description_event']));	
@@ -157,24 +158,11 @@ if (($nom_file ?? null)!==$id_event && is_file(sps_data_root().'/modules/events/
 require_once dirname(__DIR__).'/newstape/attachments.php';
 [$imagetype,$length]=sps_news_cover_info(html_entity_decode($link_img,ENT_QUOTES,'UTF-8'));
 
-$inset = '<?php
-$name_event="'.$name_event.'";
-$link_img="'.$link_img.'";
-$imagetype="'.$imagetype.'";
-$length="'.$length.'";
-$link_file="'.$link_file.'";
-$link_source="'.$link_source.'";
-$data_for_rss="'.$data_for_rss.'";
-$time_for_rss="'.$time_for_rss.'";
-$data_event="'.$data_event.'";
-$last_edit_date="'.$last_edit_date.'";
-$title_event="'.$title_event.'";
-$keywords_event="'.$keywords_event.'";
-$description_event="'.$description_event.'";
-?>';
+$inset=sps_event_record_encode(array_map('strval',compact(...sps_event_field_names())));
 
 require_once __DIR__.'/save.php';
-sps_event_save(null,$id_event,$inset,$content);
+try {sps_event_save(null,$id_event,$inset,$content);}
+catch (Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 
     echo'<div class="msg">Событие успешно добавлено</div>';	
 
@@ -256,14 +244,15 @@ if($act=='editor'){
 	
 $nom_file=$_GET['nom_file'] ?? null;
 if (!System::validPath($nom_file)) {http_response_code(400); return;}
+if (!is_file(sps_module_data('events').'/cfg_'.$nom_file.'.dat')) {http_response_code(404);return;}
 
-extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
+extract(sps_event_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat'));
 
 
 	echo'
 	
     <div class="content">
-	<h2>Редактирование события "'.$name_event.'"</h2>
+	<h2>Редактирование события "'.$name_event.'"</h2><p><a href="history.php?kind=events&amp;id='.rawurlencode($nom_file).'" target="_blank" rel="noopener">История правок</a></p>
 	
 	<form name="forma" data-sps-editor action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_publication_revision_input('events',$nom_file).'
@@ -344,35 +333,21 @@ try {$link_img=sps_pub_cover_field($_POST['link_img'] ?? '', 'events');}
     catch (InvalidArgumentException $error) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 $link_file = htmlspecialchars(specfilter($_POST['link_file']));
 $link_source = htmlspecialchars(specfilter($_POST['link_source']));
-$data_advt = htmlspecialchars(specfilter($_POST['data_advt']));
 $data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 $time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 $data_event = htmlspecialchars(specfilter($_POST['data_event']));
-$last_edit_date = htmlspecialchars(specfilter($_POST['last_edit_date']));
+$last_edit_date = (string)time();
 $title_event = htmlspecialchars(specfilter($_POST['title_event']));
 $keywords_event = htmlspecialchars(specfilter($_POST['keywords_event']));
 $description_event = htmlspecialchars(specfilter($_POST['description_event']));	
 require_once dirname(__DIR__).'/newstape/attachments.php';
 [$imagetype,$length]=sps_news_cover_info(html_entity_decode($link_img,ENT_QUOTES,'UTF-8'));
 
-$inset = '<?php
-$name_event="'.$name_event.'";
-$link_img="'.$link_img.'";
-$imagetype="'.$imagetype.'";
-$length="'.$length.'";
-$link_file="'.$link_file.'";
-$link_source="'.$link_source.'";
-$data_for_rss="'.$data_for_rss.'";
-$time_for_rss="'.$time_for_rss.'";
-$data_event="'.$data_event.'";
-$last_edit_date="'.$last_edit_date.'";
-$title_event="'.$title_event.'";
-$keywords_event="'.$keywords_event.'";
-$description_event="'.$description_event.'";
-?>';
+$inset=sps_event_record_encode(array_map('strval',compact(...sps_event_field_names())));
 
 require_once __DIR__.'/save.php';
-sps_event_save($nom_file,$id_event,$inset,$content);
+try {sps_event_save($nom_file,$id_event,$inset,$content);}
+catch (Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
 
 if($nom_file != $id_event){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм страницы: '.$id_event.'</div>';

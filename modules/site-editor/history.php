@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__.'/article.php';
+require_once dirname(__DIR__,2).'/system/storage/paths.php';
+require_once dirname(__DIR__,2).'/system/editor-revision.php';
 // Each article carries its own lineage so changing its URL keeps the versions together.
 function sps_history_time_column($kind) {
     return ['page'=>6,'jobs'=>6,'scientific'=>8,'newstape'=>9][$kind];
@@ -16,14 +18,36 @@ function sps_history_columns($kind,$row) {
     return array_filter($fields,static fn($value)=>$value!=='');
 }
 function sps_history_path($kind,$lineage) {
-    if (!in_array($kind,['newstape','jobs','scientific','page'],true) || !is_string($lineage)
+    if (!in_array($kind,['newstape','jobs','scientific','events','page'],true) || !is_string($lineage)
         || !preg_match('/^[a-f0-9]{32}$/D',$lineage)) throw new RuntimeException('Не удалось открыть историю материала.');
-    return sps_data_root().'/history/'.$kind.'/'.$lineage;
+    return sps_data_path('history/'.$kind.'/'.$lineage);
 }
 function sps_history_versions($dir) {
-    $files=glob($dir.'/*.dat') ?: [];
+    if (is_link($dir)) throw new RuntimeException('Недопустимый каталог истории.');
+    $files=array_values(array_filter(glob($dir.'/*.dat') ?: [],static fn($path)=>!is_link($path) && is_file($path) && preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}\.dat$/D',basename($path))));
     rsort($files,SORT_STRING);
     return $files;
+}
+function sps_history_snapshot(string $kind,string $lineage,string $row,array $article): string {
+    $dir=sps_history_path($kind,$lineage);
+    if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Не удалось создать историю материала.');
+    $version=(new DateTimeImmutable())->format('Ymd-His-u').'-'.bin2hex(random_bytes(4));
+    $path=$dir.'/'.$version.'.dat';
+    sps_article_atomic($path,sps_article_bytes(['saved'=>time(),'row'=>$row,'article'=>$article]));
+    return $path;
+}
+function sps_history_finish(?string $snapshot): void {
+    if ($snapshot) foreach (array_slice(sps_history_versions(dirname($snapshot)),20) as $old)
+        if (!@unlink($old)) error_log('SPS: history retention cleanup failed');
+}
+function sps_history_install(array $files,array $expected,?string $snapshot): void {
+    try {sps_storage_write_batch($files,$expected);}
+    catch (Throwable $error) {
+        // Keep the recovery snapshot if even rollback itself failed.
+        if ($snapshot && !($error instanceof SpsStorageRollbackException) && is_file($snapshot)) @unlink($snapshot);
+        throw $error;
+    }
+    sps_history_finish($snapshot);
 }
 function sps_history_prepare($kind,$oldRow,$newRow,$previous,$bytes,&$snapshot) {
     $record=sps_article_decode($bytes);
@@ -34,31 +58,18 @@ function sps_history_prepare($kind,$oldRow,$newRow,$previous,$bytes,&$snapshot) 
         if ($lineage===null) return $bytes;
     } else {
         $lineage ??= bin2hex(random_bytes(16));
-        $dir=sps_history_path($kind,$lineage);
-        if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Не удалось создать историю материала.');
-        $version=(new DateTimeImmutable())->format('Ymd-His-u').'-'.bin2hex(random_bytes(4));
-        $snapshot=$dir.'/'.$version.'.dat';
-        sps_article_atomic($snapshot,sps_article_bytes(['saved'=>time(),'row'=>$oldRow,'article'=>$previous]));
+        $snapshot=sps_history_snapshot($kind,$lineage,$oldRow,$previous);
+        $version=basename($snapshot,'.dat');
     }
     $record['history_id']=$lineage;$record['history_version']=$version;
     return sps_article_bytes($record);
 }
 // Install the body and its index together while the caller holds the section lock.
 function sps_history_write_pair($body,$bytes,$index,$indexBytes,$before,$snapshot) {
-    try {
-        sps_article_atomic($body,$bytes);
-        try {sps_article_atomic($index,$indexBytes);}
-        catch (Throwable $e) {
-            if ($before===null) unlink($body); else sps_article_atomic($body,$before);
-            throw $e;
-        }
-    } catch (Throwable $e) {
-        if ($snapshot && is_file($snapshot)) unlink($snapshot);
-        throw $e;
-    }
-    if ($snapshot) foreach (array_slice(sps_history_versions(dirname($snapshot)),20) as $old) unlink($old);
+    sps_history_install([$body=>$bytes,$index=>$indexBytes],[$body=>$before],$snapshot);
 }
 function sps_history_lock($dir,$exclusive=true) {
+    if (is_link($dir) || is_link($dir.'/write.lock') || realpath($dir)!==$dir) throw new RuntimeException('Недоступен каталог истории.');
     $lock=fopen($dir.'/write.lock','c');
     if (!$lock || !flock($lock,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Раздел временно недоступен.');
     return $lock;
@@ -71,7 +82,8 @@ function sps_history_page_write($id,$row,$bytes) {
     sps_history_write_pair($body,$bytes,$cfg,$row,$before,$snapshot);
 }
 function sps_history_current($kind,$id) {
-    if (!in_array($kind,['newstape','scientific','jobs','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
+    if (!in_array($kind,['newstape','scientific','jobs','events','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
+    if ($kind==='events') {require_once dirname(__DIR__).'/events/save.php';return sps_event_history_current($id);}
     if ($kind==='page') {
         if (!Page::exists($id)) throw new RuntimeException('Страница не найдена.');
         $dir=sps_data_root().'/pages';$row=file_get_contents($dir.'/cfg_'.$id.'.dat');
@@ -91,12 +103,19 @@ function sps_history_load($current,$version) {
     if (!$current['history'] || !is_string($version) || !preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}$/D',$version))
         throw new RuntimeException('Версия не найдена.');
     $file=$current['history'].'/'.$version.'.dat';
-    if (!is_file($file)) throw new RuntimeException('Версия уже недоступна.');
-    return json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+    $record=json_decode(sps_editor_revision_file($file),true,512,JSON_THROW_ON_ERROR);
+    if (!is_array($record) || !is_string($record['row'] ?? null) || !is_array($record['article'] ?? null)
+        || ($record['article']['schema'] ?? null)!=='sps.article') throw new RuntimeException('Повреждена версия материала.');
+    sps_article_decode(sps_article_bytes($record['article']));
+    return $record;
 }
 function sps_history_restore($kind,$id,$current,$version,$revision) {
-    if (!is_string($revision) || !hash_equals($current['revision'],$revision)) throw new RuntimeException('Материал уже изменен. Обновите историю перед восстановлением.');
+    // Caller holds the write lock: always compare with the live record again.
+    $live=sps_history_current($kind,$id);
+    if (!is_string($revision) || !hash_equals($live['revision'],$revision) || !hash_equals($current['revision'],$live['revision'])) throw new RuntimeException('Материал уже изменен. Обновите историю перед восстановлением.');
+    $current=$live;
     $saved=sps_history_load($current,$version);
+    if ($kind==='events') {sps_event_save($id,$id,$saved['row'],$saved['article']['source_html']);return;}
     $fields=explode($kind==='page'?'<||>':'^',$saved['row']);
     $fields[sps_history_time_column($kind)]=(string)time();
     $bytes=sps_article_bytes($saved['article']);

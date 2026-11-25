@@ -2,8 +2,13 @@
 require_once __DIR__.'/module-settings.php';
 // Legacy .dat files contain literal assignments. Only the named fields are read.
 function sps_fields($path,array $allowed) {
-    $out=[];
     $data=is_file($path) ? file_get_contents($path) : '';
+    if ($data===false) throw new RuntimeException('Не удалось прочитать параметры материала.');
+    return sps_fields_decode($data,$allowed);
+}
+// The same non-executing parser also reads metadata held in a history snapshot.
+function sps_fields_decode(string $data,array $allowed): array {
+    $out=[];
     $pattern=<<<'REGEX'
 ~^\h*\$(\w+)(?:\[(\d+)\])?\h*=\h*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\h*;\h*\r?$~ms
 REGEX;

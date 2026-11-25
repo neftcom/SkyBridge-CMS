@@ -14,7 +14,15 @@ function history_fields($kind,$record,$index) {
         'scientific'=>[1=>'Название','Дата','Файл','Видео','Обложка','Дата публикации','Время публикации']
     ];
     $values=[];
-    foreach ($labels[$kind] as $i=>$label) {
+    if ($kind==='events') {
+        require_once DR.'/modules/events/record.php';
+        $fields=sps_event_record_decode($record['row']);
+        foreach (['name_event'=>'Название','data_event'=>'Дата события','link_img'=>'Обложка','link_file'=>'Файл','link_source'=>'Источник',
+            'data_for_rss'=>'Дата публикации','time_for_rss'=>'Время публикации','title_event'=>'Заголовок для поиска',
+            'keywords_event'=>'Ключевые слова','description_event'=>'Описание для поиска'] as $key=>$label)
+            $values[$label]=html_entity_decode($fields[$key],ENT_QUOTES|ENT_HTML5,'UTF-8');
+    }
+    foreach ($labels[$kind] ?? [] as $i=>$label) {
         $value=html_entity_decode($row[$i] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8');
         if ($kind==='page' && $i===4) $value=['Только администратору','Всем','Пользователям с доступом'][$value] ?? $value;
         if ($kind==='page' && $i===8) $value=($row[$i] ?? '1')==='1'?'Включена':'Выключена';
@@ -34,8 +42,10 @@ function history_fields($kind,$record,$index) {
     }
     $values['Текст']=trim(html_entity_decode(strip_tags(preg_replace('~</(?:p|div|li|tr|h[1-6])>|<br\s*/?>~i',"$0\n",$a['source_html'])),ENT_QUOTES|ENT_HTML5,'UTF-8'));
     $values['HTML и оформление']=sps_article_html($a);
-    $values['Анонс']=$a['summary'];$values['Поисковая фраза']=$a['seo']['phrase'];
-    $values['Заголовок для поиска']=$a['seo']['title'];$values['Описание для поиска']=$a['seo']['description'];
+    if ($kind!=='events') {
+        $values['Анонс']=$a['summary'];$values['Поисковая фраза']=$a['seo']['phrase'];
+        $values['Заголовок для поиска']=$a['seo']['title'];$values['Описание для поиска']=$a['seo']['description'];
+    }
     return $values;
 }
 
@@ -43,7 +53,7 @@ $kind=$_GET['kind'] ?? '';$id=$_GET['id'] ?? '';
 $h=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $notice='';$versions=[];$changes=[];
 try {
-    if (!in_array($kind,['newstape','scientific','jobs','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
+    if (!in_array($kind,['newstape','scientific','jobs','events','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
     $post=$_SERVER['REQUEST_METHOD']==='POST';
     if ($post) sps_admin_post();
     $dir=$kind==='page'?sps_data_root().'/pages':sps_data_root().'/modules/'.$kind;
@@ -60,7 +70,7 @@ try {
         $saved=sps_history_load($current,$version);
         $index=$kind==='newstape'?sps_news_index($current['lines']):[];
         $past=history_fields($kind,$saved,$index);$now=history_fields($kind,$current,$index);
-        foreach ($past as $label=>$value) if ($value!==$now[$label]) $changes[$label]=[$now[$label],$value];
+        foreach ($past as $label=>$value) if ($value!==($now[$label] ?? '')) $changes[$label]=[$now[$label] ?? '',$value];
     }
     if (isset($_GET['restored'])) $notice='Версия восстановлена. Предыдущий вариант сохранен в истории.';
 } catch (Throwable $e) {

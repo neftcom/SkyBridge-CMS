@@ -91,9 +91,7 @@ function sps_records($page, $withBody=false, $latest=null) {
         yield $record;
     }
 }
-function sps_event_fields($file) {
-    return sps_fields($file,['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']);
-}
+require_once dirname(__DIR__).'/events/record.php';
 function sps_feed($key,$format) {
     $module=sps_feed_modules()[$key] ?? null;
     if (!$module) return null;

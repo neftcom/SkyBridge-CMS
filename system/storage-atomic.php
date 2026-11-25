@@ -22,3 +22,38 @@ function sps_storage_atomic($path,$body,$keepAccess=false) {
             throw new RuntimeException('Не удалось сохранить материал.');
     } finally { if (file_exists($tmp)) unlink($tmp); }
 }
+
+// A caller holds the section write lock. Preflight every destination before
+// replacing any of them; rollback on a normal write failure. This is not a WAL
+// and does not claim crash-atomicity across multiple filesystem renames.
+class SpsStorageRollbackException extends RuntimeException {}
+function sps_storage_write_batch(array $files,array $expected=[]): void {
+    $before=[];$written=[];
+    foreach ($files as $path=>$bytes) {
+        if (!is_string($path) || !is_string($bytes) || is_link($path)
+            || (file_exists($path) && !is_file($path)) || !is_dir(dirname($path))
+            || realpath(dirname($path))!==dirname($path))
+            throw new RuntimeException('Недопустимый файл хранилища.');
+        $before[$path]=is_file($path)?file_get_contents($path):null;
+        if ($before[$path]===false) throw new RuntimeException('Не удалось прочитать исходный файл.');
+        if (array_key_exists($path,$expected) && $before[$path]!==$expected[$path])
+            throw new RuntimeException('Исходный файл изменен или целевой адрес уже занят.');
+    }
+    try {
+        foreach ($files as $path=>$bytes) {
+            if ($before[$path]===$bytes) continue;
+            sps_storage_atomic($path,$bytes);
+            $written[]=$path;
+        }
+    } catch (Throwable $error) {
+        $failed=false;
+        foreach (array_reverse($written) as $path) {
+            try {
+                if ($before[$path]===null) {if (!unlink($path)) throw new RuntimeException('Не удалось отменить создание файла.');}
+                else sps_storage_atomic($path,$before[$path]);
+            } catch (Throwable $rollback) {$failed=true;error_log('SPS: rollback failed for '.basename($path));}
+        }
+        if ($failed) throw new SpsStorageRollbackException('Не удалось полностью отменить запись. Требуется проверка хранилища.',$error->getCode(),$error);
+        throw $error;
+    }
+}
