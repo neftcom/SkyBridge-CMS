@@ -48,12 +48,7 @@ if($act=='index'){
 	
 	echo'<tr>
     <td><b>'.$name_event.'</b><br><span style="font-size:12px;">URL: <a href="//'.SERVER.'/'.$idPage.'/'.$nom_file.'" target="_blank">'.SERVER.'/'.$idPage.'/'.$nom_file.'</a></td>
-	<td>
-	'.sps_admin_row_button($MODULE,'up_link',$num,$arr_file[$i],'Вверх').' &nbsp; 
-	'.sps_admin_row_button($MODULE,'down_link',$num,$arr_file[$i],'Вниз').' &nbsp;
-    <a href="module.php?module='.$MODULE.'&act=editor&nom_file='.$nom_file.'">Редактировать</a> &nbsp;
-    '.sps_admin_row_button($MODULE,'dell',$num,$arr_file[$i],'Удалить').'
-    </td>
+	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$num,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&nom_file='.rawurlencode($nom_file),$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
 	}

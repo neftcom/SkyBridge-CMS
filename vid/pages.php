@@ -3,11 +3,17 @@ require('../system/global.dat');
 require(DR.'/templates/admin/start.php');
 require_once __DIR__.'/include/page-visibility.php';
 function sps_page_delete_link($id) {
-    $page=htmlspecialchars((string)$id, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
-    $token=htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
-    return '<form method="post" action="pages.php" style="display:inline" onsubmit="return confirm(this.dataset.confirm)" data-confirm="Удалить страницу '.$page.'?">'
-        .'<input type="hidden" name="act" value="dell"><input type="hidden" name="page" value="'.$page.'">'
-        .'<input type="hidden" name="csrf" value="'.$token.'"><button type="submit">Удалить</button></form>';
+    global $Config;
+    return sps_admin_button('pages.php',['act'=>'dell','page'=>$id],'Удалить страницу',true,'delete',$id===$Config->indexPage);
+}
+function sps_page_row_actions($page) {
+    $url='editor.php?page='.rawurlencode($page->id);
+    return sps_admin_action_group(
+        sps_admin_icon_link($url.'&dub=1','copy','Создать дубликат'),
+        sps_admin_icon_link($url,'edit','Редактировать'),
+        sps_page_visibility_button($page,true),
+        sps_page_delete_link($page->id)
+    );
 }
 if($status=='admin'){
     if ($act==='visibility') sps_page_update_visibility();
@@ -81,12 +87,7 @@ if($status=='admin'){
 					$tmp_url = $pages[$i]!=$Config->indexPage?$pages[$i]:'';
 					
 					echo'<div class="item item_page">
-					<div class="right_menu">
-					<a href="editor.php?page='.$pages[$i].'&amp;dub=1">Создать дубликат</a>
-					<a href="editor.php?page='.$pages[$i].'">Редактировать</a>
-                    '.sps_page_visibility_button($Page).'
-                    '.sps_page_delete_link($pages[$i]).'
-					</div>
+					<div class="right_menu">'.sps_page_row_actions($Page).'</div>
 					<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
 					<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 					<div>Дата редактирования: '.date("d.m.Y H:i:s", $Page->time).'</div>
@@ -95,10 +96,7 @@ if($status=='admin'){
 					echo'<div class="item item_page">
 					<div style="color: red;">Error: индекс не связан ни с одной страницей</div>
 					<div>Index: '.$pages[$i].'</div>
-					<div class="right_menu">
-                    '.sps_page_visibility_button($Page).'
-                    '.sps_page_delete_link($pages[$i]).'
-					</div>
+					<div class="right_menu">'.sps_admin_action_group(sps_page_delete_link($pages[$i])).'</div>
 					</div>';
 				}
 			}
@@ -195,11 +193,7 @@ if($status=='admin'){
 
 						
 						echo'<div class="item item_page">
-						<div class="right_menu">
-						<a href="editor.php?page='.$value['id'].'&amp;dub=1">Создать дубликат</a>
-						<a href="editor.php?page='.$value['id'].'">Редактировать</a>
-                    '.sps_page_delete_link($value['id']).'
-						</div>
+						<div class="right_menu">'.sps_page_row_actions(new Page($value['id'],$Config)).'</div>
 						<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace($pattern,'<mark>$0</mark>',$value['name']).'</a></div>
 						<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 						<div>Дата редактирования: '.date("d.m.Y H:i:s", $value['time']).'</div>

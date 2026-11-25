@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/admin-factor.php';
+require_once __DIR__.'/admin-actions.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
 function sps_session_start() {
     if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -47,15 +48,18 @@ function sps_admin_csrf_input() {
     return '<input type="hidden" name="csrf" value="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8').'">';
 }
 
-function sps_admin_button($url,$params,$label,$confirm=false) {
+function sps_admin_button($url,$params,$label,$confirm=false,?string $icon=null,bool $disabled=false) {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $form='<form style="display:inline" method="post" action="'.$h($url).'"'
         .($confirm?' onsubmit="return confirm(\'Подтвердите действие\')"':'').'>'.sps_admin_csrf_input();
     foreach ($params as $key=>$value) $form.='<input type="hidden" name="'.$h($key).'" value="'.$h($value).'">';
-    return $form.'<button type="submit">'.$h($label).'</button></form>';
+    $attrs=$icon===null?'':sps_admin_icon_attrs($icon,$label);
+    return $form.'<button type="submit"'.$attrs.($disabled?' disabled':'').'>'
+        .($icon===null?$h($label):sps_admin_icon_svg($icon)).'</button></form>';
 }
 
-function sps_admin_row_button($module,$act,$position,$row,$label) {
+function sps_admin_row_button($module,$act,$position,$row,$label,bool $disabled=false) {
+    $icon=match($act) {'up_link'=>'up','down_link'=>'down','dell'=>'delete',default=>null};
     return sps_admin_button('module.php?module='.$module, ['act'=>$act,'row'=>(string)$position,
-        'revision'=>hash('sha256',rtrim($row,"\r\n"))],$label,$act==='dell');
+        'revision'=>hash('sha256',rtrim($row,"\r\n"))],$label,$act==='dell',$icon,$disabled);
 }

@@ -36,12 +36,7 @@ if($act=='index'){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
     <td>'.$cfg_file[1].'</td>
-	<td>
-	'.sps_admin_row_button($MODULE,'up_link',$i,$arr_file[$i],'Вверх').' &nbsp; 
-	'.sps_admin_row_button($MODULE,'down_link',$i,$arr_file[$i],'Вниз').' &nbsp;
-    <a href="module.php?module='.$MODULE.'&act=editor&str='.$i.'">Редактировать</a> &nbsp;
-    '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'
-    </td>
+	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
 	}

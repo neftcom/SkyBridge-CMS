@@ -37,12 +37,7 @@ if($act=='index'){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
     <td style="width:70%;"><b>'.$cfg_file[1].'</b><br><span style="font-size:12px;">'.htmlspecialchars(sps_job_topics()[sps_job_topic($cfg_file)]['label'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').' · Дата редактирования: '.date("d.m.Y H:i:s", $cfg_file[6]).'</span></td>
-	<td>
-	'.sps_admin_row_button($MODULE,'up_link',$num,$arr_file[$i],'Вверх').' &nbsp; 
-	'.sps_admin_row_button($MODULE,'down_link',$num,$arr_file[$i],'Вниз').' &nbsp;
-    <a href="module.php?module='.$MODULE.'&act=editor&str='.$num.'">Редактировать</a> &nbsp;
-    '.sps_admin_row_button($MODULE,'dell',$num,$arr_file[$i],'Удалить').'
-    </td>
+	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$num,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$num,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
 	}

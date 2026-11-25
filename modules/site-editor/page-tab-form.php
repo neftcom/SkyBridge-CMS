@@ -10,8 +10,11 @@ function sps_page_tab_fields($id,$article) {
         <label>Название <input name="tab_title[]" value="<?=sps_site_h($tab['title'])?>"></label>
         <details><summary>Адрес вкладки</summary><input aria-label="Адрес вкладки" name="tab_id[]" value="<?=sps_site_h($tab['id'])?>"></details>
         <label>Содержимое<textarea class="editor" name="tab_html[]" rows="6"><?=sps_site_h($tab['html'])?></textarea></label>
-        <button type="button" data-move="-1">Выше</button> <button type="button" data-move="1">Ниже</button>
-        <button type="button" data-remove>Удалить вкладку</button>
+        <div class="sps-row-actions" role="group" aria-label="Действия с вкладкой">
+        <button type="button" data-move="-1"<?=sps_admin_icon_attrs('up','Выше')?>><?=sps_admin_icon_svg('up')?></button>
+        <button type="button" data-move="1"<?=sps_admin_icon_attrs('down','Ниже')?>><?=sps_admin_icon_svg('down')?></button>
+        <button type="button" data-remove<?=sps_admin_icon_attrs('delete','Удалить вкладку')?>><?=sps_admin_icon_svg('delete')?></button>
+        </div>
       </fieldset>
     <?php };
     ?>

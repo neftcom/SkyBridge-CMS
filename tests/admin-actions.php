@@ -1,0 +1,19 @@
+<?php
+require dirname(__DIR__).'/system/admin-session.php';
+$_SESSION=['csrf'=>'fixture-token'];
+function action_check(bool $ok,string $message): void {if (!$ok) throw new RuntimeException($message);}
+$html=sps_admin_content_actions('documents',0,"42^Document^\r\n",'module.php?module=documents&act=editor&str=0',false,true);
+action_check(substr_count($html,'class="sps-icon-action"')===4,'Four icons');
+action_check(substr_count($html,'method="post"')===3,'Mutations use POST');
+action_check(substr_count($html,'name="csrf" value="fixture-token"')===3,'CSRF on every mutation');
+action_check(substr_count($html,hash('sha256','42^Document^'))===3,'Exact revision on every mutation');
+action_check(substr_count($html,' disabled')===1,'Boundary disabled');
+action_check(substr_count($html,'onsubmit=')===1,'Delete confirmation');
+action_check(str_contains($html,'data-icon="edit"') && str_contains($html,'&amp;act=editor'),'Edit link');
+action_check(str_contains(sps_admin_button('test.php',[],'Текст'),' >')===false,'Text button remains usable');
+foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $module) {
+    $body=file_get_contents(dirname(__DIR__).'/modules/'.$module.'/admin.php');
+    action_check(substr_count($body,'sps_admin_content_actions(')===1,$module);
+    action_check(!str_contains($body,"sps_admin_row_button("),$module.' old row buttons');
+}
+echo "OK: shared row actions, eight content modules, POST/CSRF, revisions, confirmation and accessible labels.\n";

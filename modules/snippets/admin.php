@@ -56,7 +56,7 @@ if($act=='index'){
 					<td>'.$value['id'].'</td>
 					<td>'.htmlspecialchars($snippvalue).'</td>
 					<td>'.$type.'</td>
-					<td>'.sps_admin_button('module.php?module='.$MODULE,['act'=>'dell','key'=>$key],'Удалить',true).'</td>
+					<td class="sps-action-cell">'.sps_admin_action_group(sps_admin_icon_link('module.php?module='.rawurlencode($MODULE).'&act=edit&key='.rawurlencode((string)$key),'edit','Редактировать'),sps_admin_button('module.php?module='.$MODULE,['act'=>'dell','key'=>$key],'Удалить',true,'delete')).'</td>
 				</tr>';
 			}
 			echo'</table>';

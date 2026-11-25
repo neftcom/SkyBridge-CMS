@@ -3,12 +3,12 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 require_once DR.'/modules/site-editor/history.php';
 
-function sps_page_visibility_button($page) {
+function sps_page_visibility_button($page,bool $icon=false) {
     static $revisions=[];
     $revisions[$page->id] ??= sps_history_current('page',$page->id)['revision'];
     return sps_admin_button('pages.php',[
         'act'=>'visibility','page'=>$page->id,'display'=>$page->published?'hide':'show','revision'=>$revisions[$page->id]
-    ],$page->published?'Не выводить':'Вернуть на сайт');
+    ],$page->published?'Не выводить':'Вернуть на сайт',false,$icon?($page->published?'eye-off':'eye'):null);
 }
 
 function sps_page_visibility_panel() {

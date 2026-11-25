@@ -40,10 +40,7 @@ if($act=='index'){
 	echo'<tr>
     <td style="width: 40px;"><img src="'.$cfg_file[2].'" alt="" style="width: 100%;"></td>
     <td>'.strip_tags($cfg_file[1]).'</td>
-	<td>
-    <a href="module.php?module='.$MODULE.'&act=editor&str='.$i.'">Редактировать</a> &nbsp;
-    '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'
-    </td>
+	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
 	}
