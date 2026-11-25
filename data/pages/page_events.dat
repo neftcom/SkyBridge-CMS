@@ -1,0 +1,15 @@
+{
+    "schema": "sps.article",
+    "version": 1,
+    "source_html": "",
+    "layout": [],
+    "summary": "",
+    "seo": {
+        "phrase": "",
+        "title": "",
+        "description": ""
+    },
+    "page_view": "simple",
+    "page_blocks": [],
+    "composition_version": 1
+}
