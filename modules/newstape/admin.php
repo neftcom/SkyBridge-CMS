@@ -70,7 +70,7 @@ if($act=='add_block'){
         $draft=$candidate['draft'];$candidateRecord=sps_article_empty(sps_digest_draft_html($draft));
         $candidateRecord['summary']=$draft['summary'];
         $candidateRecord['seo']=['phrase'=>$draft['phrase'],'title'=>$draft['seo_title'],'description'=>$draft['description']];
-        $candidateApproval='<input type="hidden" name="rss_candidate_revision" value="'.sps_news_h(sps_digest_candidate_revision($candidate)).'"><p><a href="'.sps_news_h($candidate['url']).'" target="_blank" rel="noopener noreferrer">Проверить оригинал источника</a></p><p><label><input type="checkbox" name="candidate_approved" value="1" required> Проверил исходный источник и согласовал окончательный текст для публикации</label></p>';
+        $candidateApproval='<input type="hidden" name="rss_candidate_revision" value="'.sps_news_h(sps_digest_candidate_revision($candidate)).'">'.($candidate['url']!==''?'<p><a href="'.sps_news_h($candidate['url']).'" target="_blank" rel="noopener noreferrer">Проверить оригинал источника</a></p>':'<details><summary>Исходный текст редактора</summary><p>'.sps_news_h($candidate['source_text'] ?? '').'</p></details>').'<p><label><input type="checkbox" name="candidate_approved" value="1" required> Проверил исходный источник и согласовал окончательный текст для публикации</label></p>';
     }
 
 	

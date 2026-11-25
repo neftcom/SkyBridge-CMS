@@ -12,10 +12,11 @@ function sps_digest_public_ip($ip) {
     return filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE)
         && !preg_match('/^(?:0\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|19[28]\.0\.|192\.88\.99\.|198\.(?:18|19|51)\.|203\.0\.113\.|2(?:2[4-9]|3\d)\.)/',$ip);
 }
-function sps_digest_fetch($url) {
+function sps_digest_fetch_document($url,bool $manual=false): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для чтения ленты требуется расширение PHP cURL.');
     for ($hop=0;$hop<4;++$hop) {
         $url=sps_digest_source_url($url);$host=parse_url($url,PHP_URL_HOST);
+        if ($manual && sps_digest_telegram_url($url)) throw new RuntimeException('Для Telegram используйте разрешенный канал импорта.');
         $ips=gethostbynamel($host) ?: [];
         if (!$ips || count(array_filter($ips,'sps_digest_public_ip'))!==count($ips)) throw new RuntimeException('Источник недоступен по публичному IPv4.');
         $ch=curl_init($url); $body='';
@@ -27,12 +28,14 @@ function sps_digest_fetch($url) {
                 $body.=$chunk;return strlen($chunk);
             }]);
         $ok=curl_exec($ch);$code=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
-        if ($ok && $code===200) return $body;
+        $type=curl_getinfo($ch,CURLINFO_CONTENT_TYPE);
+        if ($ok && $code===200) return ['body'=>$body,'url'=>$url,'type'=>(string)$type];
         if ($ok && $next && in_array($code,[301,302,303,307,308],true)) {$url=$next;continue;}
         throw new RuntimeException('Не удалось получить ленту (HTTP '.$code.').');
     }
     throw new RuntimeException('Слишком много перенаправлений источника.');
 }
+function sps_digest_fetch($url) {return sps_digest_fetch_document($url)['body'];}
 function sps_digest_parse($xml,$source) {
     if (!is_string($xml) || strlen($xml)>2097152 || str_contains($xml,"\0") || stripos($xml,'<!DOCTYPE')!==false || stripos($xml,'<!ENTITY')!==false) throw new RuntimeException('Неподдерживаемый XML.');
     $doc=new DOMDocument();

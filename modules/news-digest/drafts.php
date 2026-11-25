@@ -27,14 +27,14 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     return $draft;
 }
 function sps_digest_draft_current(array $item,?array $state=null): bool {
-    return sps_digest_ai_allowed($item,$state) && !empty($item['draft']) && !empty($item['review']['matches'])
+    return sps_digest_ai_allowed($item,$state) && !empty($item['draft']) && (sps_digest_manual($item) || !empty($item['review']['matches']))
         && hash_equals($item['draft']['evidence'] ?? '',sps_digest_evidence($item))
         && ($item['draft']['prompt_revision'] ?? '')===sps_ai_prompt('digest-draft')['revision'];
 }
 function sps_digest_candidate_revision(array $item): string {
     return hash('sha256',json_encode([$item['draft'] ?? null,sps_digest_evidence($item),$item['dismissed'] ?? false],JSON_THROW_ON_ERROR));
 }
-function sps_digest_draft_next($transport=null): ?string {
+function sps_digest_draft_next($transport=null,?string $target=null): ?string {
     $lock=fopen(sps_digest_prepare().'/score.lock','c');
     if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) throw new RuntimeException('Обработка уже выполняется.');
     try {
@@ -42,15 +42,16 @@ function sps_digest_draft_next($transport=null): ?string {
         $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
         $prompt=sps_ai_prompt('digest-draft');
         foreach ($s['items'] as $id=>$item) {
+            if ($target!==null && $target!==$id) continue;
             if (!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
-                empty($item['review']['matches']) || ($item['review']['profile'] ?? '')!==$scoreProfile ||
+                (!sps_digest_manual($item) && (empty($item['review']['matches']) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
                 sps_digest_draft_current($item,$s)) continue;
             $draft=sps_digest_draft_ai($item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile) {
                 $item=$now['items'][$id] ?? null;
                 if (!$item || $item['dismissed'] || $item['published'] || isset(sps_digest_published_news()[$id])) return;
                 if (!sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item) ||
-                    sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$scoreProfile ||
+                    (!sps_digest_manual($item) && sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$scoreProfile) ||
                     sps_ai_prompt('digest-draft')['revision']!==$draft['prompt_revision'])
                     throw new RuntimeException('Источник, темы или промт изменились. Повторите обработку.');
                 $now['items'][$id]['draft']=$draft;
@@ -65,9 +66,16 @@ function sps_digest_ready_candidate($id,$state=null): array {
     $state ??= sps_digest_read();
     $item=$state['items'][$id] ?? null;
     if (!$item || $item['dismissed'] || !sps_digest_draft_current($item,$state) ||
-        ($item['review']['profile'] ?? '')!==sps_digest_profile($state['topics'],sps_ai_prompt('digest')))
+        (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==sps_digest_profile($state['topics'],sps_ai_prompt('digest'))))
         throw new RuntimeException('Черновик отсутствует или устарел. Подготовьте его заново.');
     return $item;
+}
+function sps_digest_manual_draft(string $id,$transport=null): array {
+    $state=sps_digest_read();
+    if (!preg_match('/^[a-f0-9]{64}$/D',$id) || !isset($state['items'][$id]) || !sps_digest_manual($state['items'][$id])
+        || isset(sps_digest_published_news()[$id])) throw new RuntimeException('Материал редактора недоступен.');
+    sps_digest_draft_next($transport,$id);
+    return sps_digest_ready_candidate($id);
 }
 function sps_digest_draft_html(array $draft): string {
     return implode("\n",array_map(static fn($p)=>'<p>'.sps_news_h($p).'</p>',$draft['paragraphs']));

@@ -67,8 +67,13 @@ function sps_digest_catalog_html($page,$topic,$state) {
         return $html.'</ul>';
     }
     $html='<p><a href="'.$base.'">Все темы</a></p><h2>'.$h($state['topics'][$topic]['name']).'</h2>';
-    foreach ($groups[$topic] as $item) {
-        $html.='<article><h3><a href="'.$h($item['url']).'">'.$h($item['title']).'</a></h3><small>'.$h(parse_url($item['url'],PHP_URL_HOST)).($item['date']?' · '.$h($item['date']):'').'</small>';
+    $published=sps_digest_published_news();
+    foreach ($groups[$topic] as $id=>$item) {
+        $url=sps_news_web_url($item['url'] ?? '');
+        if ($url==='') $url=isset($published[$id])?('/'.rawurlencode($page)).'?id-news='.rawurlencode($published[$id]):'';
+        $title=$h($item['title']);
+        $html.='<article><h3>'.($url!==''?'<a href="'.$h($url).'">'.$title.'</a>':$title).'</h3><small>'
+            .$h(parse_url($item['url'],PHP_URL_HOST) ?: 'Материал редакции').($item['date']?' · '.$h($item['date']):'').'</small>';
         if (!empty($item['note'])) $html.='<p>'.$h($item['note']).'</p>';
         $html.='</article>';
     }
@@ -98,6 +103,17 @@ function sps_digest_telegram_permission(array $state,string $channel,string $con
     if ($context==='channel' && !in_array($channel,$state['telegram_channels'] ?? [],true)) return null;
     return $permission;
 }
+function sps_digest_telegram_url($url): bool {
+    $host=rtrim(strtolower((string)parse_url(is_string($url)?$url:'',PHP_URL_HOST)),'.');
+    foreach (['t.me','telegram.me','telegram.org','telegram.dog'] as $domain)
+        if ($host===$domain || str_ends_with($host,'.'.$domain)) return true;
+    return false;
+}
+function sps_digest_manual(array $item): bool {
+    return in_array($item['kind'] ?? '',['manual-web','manual-text'],true)
+        && ($item['editor_confirmed'] ?? false)===true
+        && is_string($item['source_text'] ?? null) && trim($item['source_text'])!=='';
+}
 function sps_digest_ai_allowed(array $item,?array $state=null): bool {
     if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) {
         if (($item['kind'] ?? '')!=='telegram-news' || !is_string($item['source_text'] ?? null) || trim($item['source_text'])==='') return false;
@@ -108,11 +124,9 @@ function sps_digest_ai_allowed(array $item,?array $state=null): bool {
         return $permission!==null && is_string($item['permission_revision'] ?? null) &&
             hash_equals($permission['revision'],$item['permission_revision']);
     }
-    foreach (['url','source'] as $field) {
-        $host=strtolower((string)parse_url($item[$field] ?? '',PHP_URL_HOST));
-        if (in_array($host,['t.me','telegram.me','telegram.org','telegram.dog'],true) ||
-            str_ends_with($host,'.telegram.org') || str_ends_with($host,'.t.me')) return false;
-    }
+    foreach (['url','source','submitted_url'] as $field)
+        if (sps_digest_telegram_url($item[$field] ?? '')) return false;
+    if (str_starts_with((string)($item['kind'] ?? ''),'manual-')) return sps_digest_manual($item);
     return true;
 }
 // Keep the reference and any already published news, but remove imported text and AI drafts

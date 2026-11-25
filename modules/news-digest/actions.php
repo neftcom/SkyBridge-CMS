@@ -2,6 +2,7 @@
 require_once __DIR__.'/feeds.php';
 require_once __DIR__.'/ai.php';
 require_once __DIR__.'/drafts.php';
+require_once __DIR__.'/manual.php';
 // One grant per original channel and chat. Empty input revokes the respective grants.
 function sps_digest_permissions($raw): array {
     if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте разрешения источников.');
@@ -89,7 +90,7 @@ function sps_digest_score_next($transport=null) {
     try {
         $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
-            if(!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
+            if(sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
             $evidence=sps_digest_evidence($item);
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence) {

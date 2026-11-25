@@ -44,7 +44,7 @@ extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strt
 missing = sorted(set(required)-set(extensions))
 if missing:
     raise SystemExit('BLOCKED: missing PHP extensions: '+', '.join(missing))
-for name in ('publication','editorial','article-format','ai-prompts','admin-ai','digest-sources','modules','maintenance'):
+for name in ('publication','editorial','article-format','ai-prompts','admin-ai','digest-sources','manual-news','modules','maintenance'):
     run([php, 'tests/'+name+'.php'])
 for name in ('layout-audit','storage-migration','panel-workflows','compact-pages'):
     run([sys.executable, 'tests/'+name+'.py'])
