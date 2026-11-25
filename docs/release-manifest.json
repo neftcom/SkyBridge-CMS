@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "2c813ba4ca0996c15c92cc63172d732329ba9987",
+  "base_code_commit": "1ad3b62530615fcf4cee3d97b94b6626e1879c00",
   "files": [
     {
       "path": ".gitignore",
@@ -1555,6 +1555,11 @@
       "git_blob_sha1": "f9e2cb5917573d11a05be06a6192e7a887453641"
     },
     {
+      "path": "data/pages/cfg_reviews.dat",
+      "bytes": 336,
+      "git_blob_sha1": "1b734cc15021d593d7ec329dd364a9412970994b"
+    },
+    {
       "path": "data/pages/cfg_scientific.dat",
       "bytes": 838,
       "git_blob_sha1": "6689204f95f5e1e4707eac57342fc0d89c96a481"
@@ -1566,8 +1571,8 @@
     },
     {
       "path": "data/pages/list.dat",
-      "bytes": 269,
-      "git_blob_sha1": "56ce96b3a94aecdff8352b251ab58fd34f171c5f"
+      "bytes": 284,
+      "git_blob_sha1": "78af00342103e2f2a5b21c2fd1dc5c3056234630"
     },
     {
       "path": "data/pages/page_company.dat",
@@ -1631,6 +1636,11 @@
     },
     {
       "path": "data/pages/page_publications.dat",
+      "bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "data/pages/page_reviews.dat",
       "bytes": 0,
       "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
     },
@@ -1973,6 +1983,11 @@
       "path": "modules/gratitude/info.ini",
       "bytes": 103,
       "git_blob_sha1": "b5746db58ee7c8e592156ce8c96a9ed07d56a048"
+    },
+    {
+      "path": "modules/gratitude/integration_page.php",
+      "bytes": 386,
+      "git_blob_sha1": "e1286f85e966bbfcf2bd37f211b1b82e942d314f"
     },
     {
       "path": "modules/gratitude/owl.carousel.css",
@@ -2441,8 +2456,8 @@
     },
     {
       "path": "modules/sps-expert/page-tabs.php",
-      "bytes": 4954,
-      "git_blob_sha1": "a4bb1a8f0bb6f8e07d915ac5f72c4ac2d393a095"
+      "bytes": 4835,
+      "git_blob_sha1": "f105114c9df958c0f0368108f9f283600c7f99bd"
     },
     {
       "path": "modules/sps-expert/section-seeds.php",
@@ -2451,8 +2466,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 16211,
-      "git_blob_sha1": "b7211854278a450135e86620dff42f8da397cde9"
+      "bytes": 16169,
+      "git_blob_sha1": "fc3afc7caf47c3c6e9040d3448b3b2f86a317bf3"
     },
     {
       "path": "modules/sps-expert/template.php",
@@ -2616,8 +2631,8 @@
     },
     {
       "path": "system/module-registry.php",
-      "bytes": 3819,
-      "git_blob_sha1": "18a03ab0e75b7e6c81f9962820347323a453cb7c"
+      "bytes": 3837,
+      "git_blob_sha1": "6cc5d49dd42b2339e2f80d5a4acc07fe408bc6e0"
     },
     {
       "path": "system/module-settings.php",
@@ -2656,8 +2671,8 @@
     },
     {
       "path": "system/storage/media-access.php",
-      "bytes": 8889,
-      "git_blob_sha1": "7e13654b2b3aa883c8481e2f7146f279ac62b7d1"
+      "bytes": 8879,
+      "git_blob_sha1": "b3c13ea94cd49c78a18809b0709ffbfaba627a7b"
     },
     {
       "path": "system/storage/media-aliases.php",
@@ -3111,8 +3126,8 @@
     },
     {
       "path": "templates/sps-expert/compact.css",
-      "bytes": 27298,
-      "git_blob_sha1": "f97dce94e1cddf5a1ad08c201f56a5f916b3f225"
+      "bytes": 28175,
+      "git_blob_sha1": "e41051212c6f2fa8dcb6a84b74b5b3e674c5bc72"
     },
     {
       "path": "templates/sps-expert/contact-form.js",
@@ -3126,8 +3141,8 @@
     },
     {
       "path": "templates/sps-expert/home.php",
-      "bytes": 5511,
-      "git_blob_sha1": "fce1f91e25f585b61f4a66bf57045dca2fee9adb"
+      "bytes": 5529,
+      "git_blob_sha1": "379fd1d276ea9b1e829c8edea2f8245398a228fa"
     },
     {
       "path": "templates/sps-expert/legacy-contacts/main.js",
@@ -3186,8 +3201,8 @@
     },
     {
       "path": "templates/sps-expert/tab-links.js",
-      "bytes": 811,
-      "git_blob_sha1": "d0937f5c6be0430621b19b7e6b2da11628138b86"
+      "bytes": 752,
+      "git_blob_sha1": "14444fa7fa0d097df45a95cd6199a31e0c5160c7"
     },
     {
       "path": "templates/template_not_found.php",
@@ -3221,8 +3236,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 32016,
-      "git_blob_sha1": "aacb180c0bb1857862b658e62ec465b69933c5df"
+      "bytes": 32416,
+      "git_blob_sha1": "d501a94527c17751e3127f649be44e130f898f0a"
     },
     {
       "path": "tests/digest-sources.php",
