@@ -21,6 +21,9 @@ route_reject(fn()=>sps_page_list_plan($list,'other','gamma'));
 route_reject(fn()=>sps_page_list_plan($list,'company','new-company'));
 foreach(['files','data','system','vid','news-rss.xml','foo.php','../bad','company'] as $bad)route_reject(fn()=>sps_page_list_plan($list,null,$bad));
 route_check(sps_page_list_plan($list,'gamma',null)===['index','company','other'],'Deletion');
+route_reject(fn()=>sps_page_list_plan($list,'company',null));
+route_reject(fn()=>sps_page_list_plan($list,'index',null));
+route_reject(fn()=>sps_page_list_plan($list,'other',null,'other'));
 $origin='https://example.test';
 foreach (['/alpha','/alpha?tab=a&amp;x=1#s','/alpha/item','https://example.test/alpha#s','/%61lpha'] as $url)
     route_check(str_contains(sps_page_relink_url($url,'alpha','beta',$origin),'/beta'),'Exact local link');

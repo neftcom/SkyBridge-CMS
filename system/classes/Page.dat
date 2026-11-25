@@ -227,7 +227,7 @@ class Page
     public static function delete($page)
     {
         global $Config;
-        if (!self::exists($page) || $page===($Config->indexPage ?? 'index')) return false;
+        if (!self::exists($page) || sps_page_protected_address($page,$Config->indexPage ?? 'index')) return false;
         $dir=sps_data_path('pages');$list=$dir.'/list.dat';
         $next=sps_page_list_plan(sps_page_route_list(),$page,null,$Config->indexPage ?? 'index');
         sps_storage_atomic($list,json_encode($next,JSON_FLAGS|JSON_THROW_ON_ERROR));

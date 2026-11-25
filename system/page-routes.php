@@ -51,7 +51,11 @@ function sps_page_list_plan(array $list,?string $previous,?string $target,string
             throw new RuntimeException('Системный адрес нельзя назначить или изменить.');
         if (in_array($target,$list,true)) throw new RuntimeException('Адрес уже используется.');
     }
-    if ($target===null) {unset($list[$position]);return array_values($list);}
+    if ($target===null) {
+        if (sps_page_protected_address($previous,$index))
+            throw new RuntimeException('Системный раздел нельзя удалить. При необходимости скройте его на сайте.');
+        unset($list[$position]);return array_values($list);
+    }
     if ($position===null) $list[]=$target;else $list[$position]=$target;
     return $list;
 }

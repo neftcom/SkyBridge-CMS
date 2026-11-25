@@ -420,6 +420,10 @@ def test(site, port, password):
     assert 'Вывод страниц верхнего меню' not in pages_html
     find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
     assert find_pages[0] == 200 and 'editor.php?page=contacts' in find_pages[2]
+    assert 'Системный раздел' in find_pages[2]
+    assert req('/vid/pages.php',{'act':'dell','page':'contacts','csrf':csrf,'revision':'0'*64})[0]==409
+    assert (site/'data/pages/page_contacts.dat').is_file()
+    assert req('/vid/pages.php?act=dell&page=contacts')[0]==403
 
     # Native file manager and revision-protected text editor.
     path='/vid/files.php'
