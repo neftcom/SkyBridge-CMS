@@ -2,6 +2,11 @@
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
+function sps_advantage_admin_image(string $url): string {
+    $url=trim(html_entity_decode($url,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if (str_starts_with($url,'/files/')) $url='/vid/media-preview.php?path='.rawurlencode($url);
+    return htmlspecialchars($url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+}
 
 ?>
 <script>
@@ -38,7 +43,7 @@ if($act=='index'){
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
-    <td style="width: 40px;"><img src="'.$cfg_file[2].'" alt="" style="width: 100%;"></td>
+    <td style="width: 40px;"><img src="'.sps_advantage_admin_image($cfg_file[2]).'" alt="" style="width: 100%;"></td>
     <td>'.strip_tags($cfg_file[1]).sps_content_visibility_label('advantages',$cfg_file).'</td>
 	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
@@ -147,7 +152,7 @@ echo'
     </tr>
     <tr>
     <td>Фото (92x92):</td>
-    <td><img src="'.$cfg_file[2].'" alt="" id="img" style="width: 90px;">
+    <td><img src="'.sps_advantage_admin_image($cfg_file[2]).'" alt="" id="img" style="width: 90px;">
     </td>
     </tr>
 	<tr>
@@ -186,7 +191,8 @@ var inputimg = document.getElementById('inputimg');
 if(inputimg){var lastinputimg = inputimg.value;
 setInterval(function(){
 	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
+		const path=inputimg.value.trim();
+		document.getElementById('img').src = path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
 		lastinputimg = inputimg.value;
 	}
 }, 500);}
