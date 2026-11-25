@@ -23,10 +23,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     }
 }
 ?>
-<div class="header"><h2>Служебные файлы сайта</h2></div>
-<nav class="panel-subtabs" aria-label="Служебные файлы"><?php foreach ($routes as $path=>$name): ?>
-<a href="setting.php?act=text-files&amp;file=<?=rawurlencode($path)?>" <?=$route===$path?'aria-current="page"':''?>><?=sps_panel_h($name)?></a>
-<?php endforeach;?></nav><div class="content">
+<div class="content">
+<form method="get" action="setting.php" class="storage-file-select">
+<input type="hidden" name="act" value="text-files">
+<label>Служебный файл<select name="file">
+<?php foreach ($routes as $path=>$name): ?>
+<option value="<?=sps_panel_h($path)?>" <?=$route===$path?'selected':''?>><?=sps_panel_h($name)?></option>
+<?php endforeach;?>
+</select></label><button type="submit">Открыть</button>
+</form>
 <?php if ($notice): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif;?>
 <form method="post" action="<?=sps_panel_h($url)?>"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="revision" value="<?=sps_panel_h($revision)?>">

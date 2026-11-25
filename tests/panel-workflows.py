@@ -30,6 +30,9 @@ class Page(HTMLParser):
         self.in_section_tabs = False
         self.section_links = []
         self.section_active = 0
+        self.in_storage_tabs = False
+        self.storage_links = []
+        self.storage_active = []
         self.feed(body)
 
     def handle_starttag(self, tag, attrs):
@@ -42,6 +45,12 @@ class Page(HTMLParser):
         if tag == 'a' and self.in_section_tabs:
             self.section_links.append(a.get('href'))
             self.section_active += a.get('aria-current') == 'page'
+        if tag == 'nav' and a.get('aria-label') == 'Вкладки хранилища':
+            self.in_storage_tabs = True
+        if tag == 'a' and self.in_storage_tabs:
+            self.storage_links.append(a.get('href'))
+            if a.get('aria-current') == 'page':
+                self.storage_active.append(a.get('href'))
         if tag == 'main' and a.get('id') == 'main':
             self.main += 1
         if tag == 'a' and self.in_panel_nav and a.get('aria-current') == 'page':
@@ -59,6 +68,7 @@ class Page(HTMLParser):
         if tag == 'nav':
             self.in_panel_nav = False
             self.in_section_tabs = False
+            self.in_storage_tabs = False
 
 
 @contextmanager
@@ -157,9 +167,26 @@ def test(site, port, password):
     settings_tabs = None
     for view in setting_views:
         page = panel('/vid/setting.php'+('' if view=='index' else '?act='+view))
-        assert len(page.section_links)==7 and page.section_active==1, view
+        assert len(page.section_links)==5 and page.section_active==1, view
         if settings_tabs is None: settings_tabs=page.section_links
         assert page.section_links==settings_tabs, view
+        assert bool(page.storage_links)==(view in ('storage','text-files','backups')), view
+    storage_routes=['setting.php?act=storage','setting.php?act=storage&view=upload',
+                    'setting.php?act=text-files','setting.php?act=backups']
+    for route in storage_routes:
+        page=panel('/vid/'+route)
+        assert page.storage_links==storage_routes, route
+        assert page.storage_active==[route], route
+        assert page.section_links==settings_tabs, route
+    for file in ('/robots.txt','/ads.txt','/.well-known/security.txt'):
+        page=panel('/vid/setting.php?act=text-files&'+urlencode({'file':file}))
+        assert page.storage_links==storage_routes and page.storage_active==[storage_routes[2]]
+    assert req('/vid/setting.php?act=storage&view=unknown')[0]==404
+    assert req('/vid/setting.php?act=storage&view=overview',{'csrf':csrf})[0]==405
+    _,_,overview_html=req('/vid/'+storage_routes[0])
+    assert 'name="max_file_mib"' not in overview_html
+    _,_,upload_html=req('/vid/'+storage_routes[1])
+    assert 'name="max_file_mib"' in upload_html
     for module in ('newstape','jobs','scientific','events','documents','experts','gratitude','advantages','snippets','mod.sitemap','sps-expert'):
         baseline=panel('/vid/module.php?module='+module)
         assert len(baseline.section_links)>=2 and baseline.section_active==1, module

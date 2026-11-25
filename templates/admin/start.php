@@ -80,7 +80,7 @@ function urlRusLat(str) {
 <?php
 if ($status==='admin') echo $ADMIN_HEAD_HTML;
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=4">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=5">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {

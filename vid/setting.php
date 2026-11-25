@@ -1,5 +1,13 @@
 <?php
 require('../system/global.dat');
+require_once DR.'/templates/admin/chrome.php';
+$storageView=sps_panel_storage_view($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($status==='admin' && $act==='storage') {
+    if ($storageView===null) {http_response_code(404);exit('Раздел хранилища не найден.');}
+    if ($_SERVER['REQUEST_METHOD']==='POST' && $storageView!=='upload') {
+        header('Allow: GET, HEAD');http_response_code(405);exit('Действие недоступно.');
+    }
+}
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){

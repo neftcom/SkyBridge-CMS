@@ -17,16 +17,34 @@ function sps_panel_active($page,$module,$kind) {
     if ($page==='module') return in_array($module,['newstape','news-digest'],true)?'newstape':'modules';
     return ['editor'=>'pages','notifications'=>'index'][$page] ?? $page;
 }
+// Storage is a subsection of Settings. Legacy routes retain their meaning.
+function sps_panel_storage_view($act,$view=null,$method='GET'): ?string {
+    if ($act==='text-files' || $act==='backups') return $act;
+    if ($act!=='storage') return null;
+    if ($view===null) return $method==='POST'?'upload':'overview';
+    return is_string($view) && in_array($view,['overview','upload'],true)?$view:null;
+}
+function sps_panel_storage_tabs(): array {
+    return [
+        'overview'=>['Состояние','setting.php?act=storage'],
+        'upload'=>['Загрузка файлов','setting.php?act=storage&view=upload'],
+        'text-files'=>['Служебные файлы','setting.php?act=text-files'],
+        'backups'=>['Резервные копии','setting.php?act=backups'],
+    ];
+}
 // The same navigation definition is used on every view of a section.
 function sps_panel_context($page,$act,$module=null,$kind=null): array {
-    $tabs=[];$active='index';$title='';
+    $tabs=[];$active='index';$title='';$subtabs=[];$subactive=null;
     $moduleUrl=static fn($id,$view='index')=>'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.$view);
     if ($page==='setting') {
         $title='Настройки';
-        foreach (['index'=>'Основные','storage'=>'Хранилище','text-files'=>'Служебные файлы','backups'=>'Резервные копии',
-            'factor'=>'Защита входа','ai'=>'Подключение ИИ','pass'=>'Пароль'] as $view=>$label)
+        foreach (['index'=>'Основные','storage'=>'Хранилище','factor'=>'Защита входа','ai'=>'Подключение ИИ','pass'=>'Пароль'] as $view=>$label)
             $tabs[$view]=[$label,'setting.php'.($view==='index'?'':'?act='.$view)];
-        $active=match($act) {'addsetting'=>'index','addpass'=>'pass',default=>$act};
+        $active=match($act) {'addsetting'=>'index','addpass'=>'pass','text-files','backups'=>'storage',default=>$act};
+        if ($active==='storage') {
+            $subtabs=sps_panel_storage_tabs();
+            $subactive=sps_panel_storage_view($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
+        }
     } elseif ($page==='pages' || $page==='editor' || ($page==='history' && $kind==='page')) {
         $title='Страницы';
         $tabs=['index'=>['Список страниц','pages.php'],'add'=>['Создать страницу','editor.php?new_page=on']];
@@ -72,7 +90,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         if (count($tabs)<2) return [];
     }
     if (!$tabs) return [];
-    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index'];
+    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive];
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
@@ -80,7 +98,14 @@ function sps_panel_context_html(array $context): string {
         .'<nav class="panel-tabs" aria-label="Вкладки раздела">';
     foreach ($context['tabs'] as $id=>[$label,$url])
         $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
-    return $html.'</nav></div>';
+    $html.='</nav>';
+    if (!empty($context['subtabs'])) {
+        $html.='<nav class="panel-subtabs panel-storage-tabs" aria-label="Вкладки хранилища">';
+        foreach ($context['subtabs'] as $id=>[$label,$url])
+            $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['subactive']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
+        $html.='</nav>';
+    }
+    return $html.'</div>';
 }
 function sps_panel_login($notice='') { ?>
 <main class="login-screen"><form class="login-card" action="in.php" method="post">
