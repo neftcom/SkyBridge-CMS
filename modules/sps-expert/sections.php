@@ -212,7 +212,8 @@ function sps_site_tab_nav($id,$tabs,$active) {
     }
     return $html.'</nav>';
 }
-function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
+// Common content renderer for the live tab and the read-only editorial preview.
+function sps_site_tab_body($id,array $active): string {
     $legacyCompetences=($id==='company' && $active['id']==='services') || $id==='services';
     $extra=sps_site_render_blocks($active['blocks'] ?? [],$active['html'],$legacyCompetences);
     $content=sps_competence_public_html($active['html'],$legacyCompetences);
@@ -223,6 +224,10 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
     } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
         $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
     } else $body.=$extra;
+    return $body;
+}
+function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
+    $body=sps_site_tab_body($id,$active);
     $reviewRedirect=$id==='company' && in_array($active['id'],['about','documents'],true)
         && sps_site_page_public('reviews')?' data-reviews-url="/reviews"':'';
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel"'.$reviewRedirect.' data-section="'.sps_site_h($id)

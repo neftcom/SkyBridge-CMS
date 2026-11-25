@@ -8,9 +8,15 @@ if ($status!=='admin') {http_response_code(403);exit;}
 sps_admin_post();
 session_write_close();
 try {
+    $action=$_POST['action'] ?? '';
+    if ($action==='preview-record') {
+        require_once __DIR__.'/preview-record.php';
+        $result=sps_preview_from_request($_POST['context'] ?? null,$_POST['data'] ?? null,$_POST['selected'] ?? 0);
+        echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+    }
     $source=$_POST['source'] ?? null;
     if (!is_string($source)) throw new RuntimeException('Отсутствует текст.');
-    if (($_POST['action'] ?? '')==='suggest') {
+    if ($action==='suggest') {
         $result=sps_article_suggest($source,$_POST['title'] ?? '',$_POST['kind'] ?? '');
     } elseif (($_POST['action'] ?? '')==='preview') {
         $record=sps_article_from_form($source,['article_layout'=>$_POST['layout'] ?? '']);
@@ -18,6 +24,6 @@ try {
     } else throw new RuntimeException('Неизвестное действие.');
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
-    http_response_code(422);
+    http_response_code($e instanceof SpsDraftConflictException?409:422);
     echo json_encode(['error'=>$e instanceof RuntimeException?$e->getMessage():'Не удалось обработать материал.'],JSON_INVALID_UTF8_SUBSTITUTE);
 }
