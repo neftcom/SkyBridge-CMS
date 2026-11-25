@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, $Config->ipBan)) {
+if (!sps_admin_transport_allowed(HTTPS,$_SERVER) || $_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, $Config->ipBan)) {
     http_response_code(403); exit;
 }
 function sps_login_notice($code,$loginNotice) {
@@ -15,15 +15,7 @@ catch (Throwable $e) {http_response_code(503);exit('Вход временно н
 if ($retry) {header('Retry-After: '.$retry);sps_login_notice(429,'Слишком много попыток. Повторите вход через '.ceil($retry/60).' мин.');}
 $password = $_POST['password_form'] ?? '';
 $hash = (string)$Config->adminPassword;
-$valid = is_string($password) && $password !== '' && password_verify($password, $hash);
-if (!$valid && is_string($password) && $password !== '' && preg_match('/^[a-f0-9]{32}$/D', $hash)) {
-    // Upgrade an existing installation after a successful login.
-    $valid = hash_equals($hash, cipherPass(cipherPass($password, $Config->salt), $Config->salt));
-    if ($valid) {
-        $Config->adminPassword = password_hash($password, PASSWORD_DEFAULT);
-        $valid = System::saveConfig($Config);
-    }
-}
+$valid = sps_admin_password_verify($password,$hash,(string)$Config->salt);
 if ($valid) {
     try { $factor=sps_factor_auth($_POST['factor_code'] ?? ''); }
     catch (Throwable $e) {http_response_code(503);exit('Не удалось проверить защиту входа.');}
@@ -33,6 +25,11 @@ if (!$valid) {
     http_response_code(403);
     System::notification('Отклонен вход в панель управления.', 'r');
     sps_login_notice(403,'Проверьте данные для входа.');
+}
+// Upgrade only after the second factor has succeeded. Long legacy passwords remain usable until changed.
+if (preg_match('/^[a-f0-9]{32}$/D',$hash) && sps_admin_password_valid($password)) {
+    $Config->adminPassword=password_hash($password,PASSWORD_DEFAULT);
+    if (!System::saveConfig($Config)) {http_response_code(409);exit('Настройки входа изменены. Повторите вход.');}
 }
 sps_login_window($rateDir,IP,time(),true);
 sps_admin_login($Config,$factor);

@@ -1,8 +1,7 @@
 <?php
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 $marker=sps_factor_marker();$active=str_starts_with($marker,'on-');$message='';$codes=[];
-$secure=HTTPS || (in_array($_SERVER['REMOTE_ADDR'] ?? '',['127.0.0.1','::1'],true)
-    && in_array($_SERVER['SERVER_NAME'] ?? '',['localhost','127.0.0.1','[::1]'],true));
+$secure=sps_admin_transport_allowed(HTTPS,$_SERVER);
 if (!$secure) {unset($_SESSION['factor_setup']);}
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
@@ -10,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (!$secure)
             throw new RuntimeException('Для настройки входа откройте сайт по HTTPS.');
         $action=$_POST['action'] ?? '';
-        if (in_array($action,['start','disable'],true) && !password_verify((string)($_POST['password'] ?? ''),$Config->adminPassword))
+        if (in_array($action,['start','disable'],true) && !sps_admin_password_verify($_POST['password'] ?? null,(string)$Config->adminPassword,(string)$Config->salt))
             throw new RuntimeException('Текущий пароль не подтвержден.');
         if ($action==='start' && !$active) {
             sps_private_area('login');

@@ -1,6 +1,7 @@
 <?php
 require('../system/global.dat');
 require_once DR.'/templates/admin/chrome.php';
+require_once DR.'/system/admin-settings.php';
 $storageView=sps_panel_storage_view($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
 if ($status==='admin' && $act==='storage') {
     if ($storageView===null) {http_response_code(404);exit('Раздел хранилища не найден.');}
@@ -66,6 +67,7 @@ function random(n)
 		
 		<form name="settingform" action="setting.php?" method="post">'.sps_admin_csrf_input().'
 		<INPUT TYPE="hidden" NAME="act" VALUE="addsetting">
+        <input type="hidden" name="settings_revision" value="'.sps_admin_settings_revision($Config).'">
 		<INPUT TYPE="hidden" name="template" id="template" VALUE="'.$Config->template.'">
 		
 		<table class="tblform">
@@ -297,40 +299,18 @@ function random(n)
 	}
 	
 	if($act=='addsetting'){
-        if (!Module::isTemlate($_POST['template'] ?? null) || (($_POST['wysiwyg'] ?? '')!=='0' && !Module::isWysiwyg($_POST['wysiwyg'] ?? null))) {
-            http_response_code(422);echo '<p role="alert">Выберите установленный шаблон и редактор.</p>';require DR.'/templates/admin/end.php';return;
+        if (!is_string($_POST['settings_revision'] ?? null) || !hash_equals(sps_admin_settings_revision($Config),$_POST['settings_revision'])) {
+            http_response_code(409);echo '<p role="alert">Настройки изменены. Откройте форму заново.</p>';require DR.'/templates/admin/end.php';return;
         }
-		if( ($_POST['header'] == '') ||
-			($_POST['slogan'] == '')||
-			($_POST['adminEmail'] == '')||
-			($_POST['indexPage'] == '')){
-			echo'<div class="msg">Не все поля заполнены</div>';
-		}else{
-			$Config->version = htmlspecialchars(specfilter($version));
-			
-			$Config->template = htmlspecialchars(specfilter($_POST['template']));
-			$Config->header = htmlspecialchars(specfilter($_POST['header']));
-			$Config->slogan = htmlspecialchars(specfilter($_POST['slogan']));
-			
-			$Config->wysiwyg = htmlspecialchars(specfilter($_POST['wysiwyg']));
-			$Config->timeZone = htmlspecialchars(specfilter($_POST['timeZone']));
-			$Config->slashRule = (int) htmlspecialchars(specfilter($_POST['slashRule']));
-			$Config->gzip = (int) htmlspecialchars(specfilter($_POST['gzip']));
-			$Config->adminEmail = htmlspecialchars(specfilter($_POST['adminEmail']));
-			// $Config->adminStyleFile = htmlspecialchars(specfilter($_POST['adminStyleFile'])); // 5.1.0 удалено 
-			$Config->timeAuth = (int) htmlspecialchars(specfilter($_POST['timeAuth']));
-			$Config->ticketSalt = htmlspecialchars(specfilter($_POST['ticketSalt']));
-			$Config->uriRule = (int) htmlspecialchars(specfilter($_POST['uriRule']));
-			$Config->protocol = htmlspecialchars(specfilter($_POST['protocol']));
-			
-			$Config->httpsRule = (int) htmlspecialchars(specfilter($_POST['httpsRule']));
-			$Config->wwwRule = (int) htmlspecialchars(specfilter($_POST['wwwRule']));
-			$Config->errorReporting = (int) htmlspecialchars(specfilter($_POST['errorReporting']));
-			$Config->idToLowerCase = (int) htmlspecialchars(specfilter($_POST['idToLowerCase']));
-			$Config->spaceCharacter = htmlspecialchars(specfilter($_POST['spaceCharacter']));
+        try {
+            $values=sps_admin_settings_validate($_POST,System::getTimeZones(),[Module::class,'isTemlate'],[Module::class,'isWysiwyg'],[Page::class,'exists']);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(422);echo '<p role="alert">'.htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8').'</p>';require DR.'/templates/admin/end.php';return;
+        }
+        {
+            $Config->version=htmlspecialchars(specfilter($version));
+            foreach ($values as $key=>$value) $Config->$key=$value;
 
-			$Config->indexPage = Page::exists($_POST['indexPage']) ? $_POST['indexPage'] : $Config->indexPage;
-			
 			if(System::saveConfig($Config)){
 				echo '<div class="msg">Настройки успешно сохранены</div>';
 				System::notification('Изменена конфигурация системы', 'g');
@@ -347,15 +327,14 @@ setTimeout('window.location.href = \'setting.php?\';', 3000);
 	}
 	
 	if($act=='addpass'){
-		if (!is_string($_POST['current_password'] ?? null) || !password_verify($_POST['current_password'],(string)$Config->adminPassword)) {
+		if (!sps_admin_password_verify($_POST['current_password'] ?? null,(string)$Config->adminPassword,(string)$Config->salt)) {
             echo '<div class="msg">Текущий пароль не подтвержден.</div>';
-        } elseif (!is_string($_POST['new_cfg_password'] ?? null) || $_POST['new_cfg_password']===''){
-			echo'<div class="msg">Не все поля заполнены</div>';
+        } elseif (!sps_admin_password_valid($_POST['new_cfg_password'] ?? null)){
+			echo'<div class="msg">Пароль должен содержать от 1 до 72 байт без нулевых символов.</div>';
 		}else{
 			$Config->adminPassword = password_hash($_POST['new_cfg_password'], PASSWORD_DEFAULT);
-			System::notification('Изменен пароль от панели управления IP '.IP.'', 'g');
-			
 			if(System::saveConfig($Config)){
+                System::notification('Изменен пароль от панели управления IP '.IP.'', 'g');
 				sps_admin_login($Config);
 				echo '<div class="msg">Пароль успешно изменен</div>';
 			}else{
