@@ -607,7 +607,6 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
     first=(edir/'list.dat').read_text().splitlines()[0]
     from datetime import datetime,timedelta,timezone
     tomorrow=datetime.now(timezone.utc).date()+timedelta(days=2)
-    import re
     for offset in (5,1):
         key='future-'+str(offset)
         day=(tomorrow+timedelta(days=offset)).strftime('%d.%m.%Y')
