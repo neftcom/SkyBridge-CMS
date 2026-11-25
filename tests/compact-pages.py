@@ -297,7 +297,11 @@ def workflows(site, port, password):
         return next(f for f in page.forms if f.get('act')=='visibility' and f.get('page')==section)
 
     admin_pages='/vid/pages.php'
-    assert 'pages.php#page-visibility' in request('/vid/index.php')[0].links
+    assert 'pages.php#page-visibility' not in request('/vid/index.php')[0].links
+    page_list,page_html,_=request(admin_pages)
+    assert 'id="page-visibility"' in page_html
+    visibility_forms=[x for x in page_list.forms if x.get('act')=='visibility']
+    assert len(visibility_forms)==len({x.get('page') for x in visibility_forms})
     with (site/'data/navigation/links_gorizont.dat').open('a') as f:
         f.write('\nhttp<||>/expertise?tab=documents<||>Документы экспертизы<||>\n')
     toggle=visibility('expertise')

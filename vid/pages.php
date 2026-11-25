@@ -19,18 +19,7 @@ if($status=='admin'){
     if ($act==='visibility') sps_page_update_visibility();
 	if($act=='index'){
 
-		echo'<div class="header">
-			<h1>Управление страницами</h1>
-			
-		</div>
-		<div class="menu_page">
-		<a class="link" href="editor.php?new_page=on">Создать новую страницу</a>
-		<a class="link" href="editor.php?page='.$Config->indexPage.'">Редактировать главную страницу</a>';
-		if(isset($_COOKIE['lastEditPage'])){
-			echo'<a class="link" href="editor.php?page='.htmlspecialchars($_COOKIE['lastEditPage']).'">Редактировать последнюю измененную страницу</a>';
-		}
-		echo '</div>';
-        sps_page_visibility_panel();
+        sps_page_visibility_notice();
         echo '<div class="content">
 		<div class="row">
 		<form action="pages.php" method="get"><input type="hidden" name="act" value="search">
@@ -38,7 +27,7 @@ if($status=='admin'){
 		<input type="submit" name="" value="Поиск"> 
 		</form>
 		</div>
-		<h3>Список всех страниц</h3>
+		<h2 id="page-visibility">Все страницы</h2>
 		<div class="listrez">
 		';
 
@@ -87,7 +76,7 @@ if($status=='admin'){
 					$tmp_url = $pages[$i]!=$Config->indexPage?$pages[$i]:'';
 					
 					echo'<div class="item item_page">
-					<div class="right_menu">'.sps_page_row_actions($Page).'</div>
+					<div class="sps-page-actions">'.sps_page_row_actions($Page).'</div>
 					<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
 					<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 					<div>Дата редактирования: '.date("d.m.Y H:i:s", $Page->time).'</div>
@@ -96,7 +85,7 @@ if($status=='admin'){
 					echo'<div class="item item_page">
 					<div style="color: red;">Error: индекс не связан ни с одной страницей</div>
 					<div>Index: '.$pages[$i].'</div>
-					<div class="right_menu">'.sps_admin_action_group(sps_page_delete_link($pages[$i])).'</div>
+					<div class="sps-page-actions">'.sps_admin_action_group(sps_page_delete_link($pages[$i])).'</div>
 					</div>';
 				}
 			}
@@ -131,7 +120,7 @@ if($status=='admin'){
 			echo'<div class="header">
 				<h1>Поиск по страницам</h1>
 			</div>
-			<div class="menu_page"><a href="pages.php">&#8592; Вернуться назад</a></div>
+			
 			
 			<div class="content">
 				<div class="row">
@@ -193,7 +182,7 @@ if($status=='admin'){
 
 						
 						echo'<div class="item item_page">
-						<div class="right_menu">'.sps_page_row_actions(new Page($value['id'],$Config)).'</div>
+						<div class="sps-page-actions">'.sps_page_row_actions(new Page($value['id'],$Config)).'</div>
 						<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace($pattern,'<mark>$0</mark>',$value['name']).'</a></div>
 						<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 						<div>Дата редактирования: '.date("d.m.Y H:i:s", $value['time']).'</div>

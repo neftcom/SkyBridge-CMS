@@ -34,7 +34,7 @@ try {
 $h='sps_news_h';
 ?>
 <div class="header"><h1>Подключение ИИ</h1></div>
-<div class="menu_page"><a class="link" href="setting.php">Настройки сайта</a></div>
+
 <div class="content">
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
 <?php if ($c): ?>

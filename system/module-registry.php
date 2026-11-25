@@ -14,7 +14,7 @@ $registry=[
     'documents'=>$cards('Документы',['integration_page']),
     'experts'=>$cards('Специалисты',['integration_page'],['settings'],['addsettings']),
     'advantages'=>$cards('Компетенции',[]),
-    'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg','feature']),
+    'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
     'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],
     'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['index']],

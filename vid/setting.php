@@ -52,18 +52,7 @@ function random(n)
 <?php
 		$info = Module::info($Config->template);
 		echo'
-		<div class="header">
-			<h1>Настройки</h1>
-		</div>
-		<div class="menu_page">
-			<a class="link" href="setting.php?">Основные настройки системы</a>
-			<a class="link" href="setting.php?act=storage">Хранилище</a>
-			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
-			<a class="link" href="setting.php?act=backups">Резервные копии</a>
-			<a class="link" href="setting.php?act=factor">Защита входа</a>
-			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
-			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
-		</div>
+		
 		
 		<div class="content">
 		
@@ -273,19 +262,7 @@ function random(n)
 	
 	if($act=='pass'){
 		echo'
-		<div class="header">
-			<h1>Настройки</h1>
-		</div>
-		<div class="menu_page">
-			<a class="link" href="setting.php?">Основные настройки системы</a>
-			<a class="link" href="setting.php?act=storage">Хранилище</a>
-			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
-			<a class="link" href="setting.php?act=backups">Резервные копии</a>
-			<a class="link" href="setting.php?act=factor">Защита входа</a>
-			<a class="link" href="setting.php?act=ai">Подключение ИИ</a>
-			<a class="link" href="setting.php?act=pass">Смена пароля администратора</a>
-			
-		</div>
+		
 		<div class="content">
 		
 		<form name="settingform" action="setting.php?" method="post">'.sps_admin_csrf_input().'

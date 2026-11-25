@@ -11,29 +11,10 @@ function sps_page_visibility_button($page,bool $icon=false) {
     ],$page->published?'Не выводить':'Вернуть на сайт',false,$icon?($page->published?'eye-off':'eye'):null);
 }
 
-function sps_page_visibility_panel() {
+function sps_page_visibility_notice() {
     $message=$_SESSION['page_visibility_message'] ?? '';
     unset($_SESSION['page_visibility_message']);
-    ?>
-    <section id="page-visibility" class="page-visibility" aria-labelledby="visibility-heading">
-    <h2 id="visibility-heading">Вывод страниц верхнего меню</h2>
-    <?php if ($message!==''): ?><p role="status"><?=sps_panel_h($message)?></p><?php endif;?>
-    <ul>
-    <?php
-    $listed=[];
-    foreach (file(sps_data_root().'/navigation/links_gorizont.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [] as $row) {
-        [$type,$id,$title]=array_pad(explode('<||>',$row),3,'');
-        $id=Page::menuTargetId($type,$id);
-        if ($id===null || isset($listed[$id]) || !Page::exists($id)) continue;
-        $listed[$id]=true;
-        $page=new Page($id);
-        $state=$page->published?(['0'=>'Только администратору','1'=>'На сайте','2'=>'С ограниченным доступом'][$page->access] ?? 'Доступ ограничен'):'Скрыта';
-        ?>
-        <li><a href="editor.php?page=<?=rawurlencode($id)?>"><?=sps_panel_h(html_entity_decode($title,ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a>
-        <span><?=sps_panel_h($state)?></span><?=sps_page_visibility_button($page,true)?></li>
-    <?php } ?>
-    </ul></section>
-    <?php
+    if ($message!=='') echo '<p role="status">'.sps_panel_h($message).'</p>';
 }
 
 function sps_page_update_visibility() {

@@ -34,7 +34,7 @@ $setup=$_SESSION['factor_setup'] ?? null;
 if ($setup && $setup['expires']<time()) {unset($_SESSION['factor_setup']);$setup=null;}
 $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 ?>
-<div class="header"><h1>Защита входа</h1></div><div class="menu_page"><a class="link" href="setting.php">Настройки</a></div>
+<div class="header"><h1>Защита входа</h1></div>
 <div class="content"><?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif;?>
 <?php if ($codes): ?><h2>Сохраните резервные коды</h2><p>Каждый код подходит для одного входа при потере телефона. Скопируйте список сейчас.</p><pre><?=$h(implode("\n",$codes))?></pre><?php endif;?>
 <p>Вход по коду приложения <?=$active?'включен':'выключен'?>.</p>

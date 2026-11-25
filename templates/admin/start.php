@@ -80,7 +80,7 @@ function urlRusLat(str) {
 <?php
 if ($status==='admin') echo $ADMIN_HEAD_HTML;
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=3">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=4">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {
@@ -92,10 +92,11 @@ $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null);
 <a class="skip-nav" href="#main">К содержимому</a>
 <header class="panel-top">
 <a class="panel-brand" href="/" target="_blank" rel="noopener"><img src="/templates/sps-expert/assets/images/favicon.svg" width="26" height="26" alt="">На сайт ↗</a>
-<div class="panel-actions"><a href="pages.php#page-visibility">Вывод страниц</a>
+<div class="panel-actions">
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
 <a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><img src="/templates/admin/assets/menu/<?=sps_panel_h($icon)?>.svg" width="18" height="18" alt=""><?=sps_panel_h($title)?></a>
 <?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">
+<?=sps_panel_context_html(sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null))?>

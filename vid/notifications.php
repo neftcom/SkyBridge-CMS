@@ -6,7 +6,7 @@ if($status=='admin'){
 		<div class="header">
 			<h1>Уведомления системы</h1>
 		</div>
-		<div class="menu_page"><a href="index.php">&#8592; Вернуться назад</a></div>
+		
 		<div class="content">
 		
 		

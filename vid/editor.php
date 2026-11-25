@@ -53,7 +53,7 @@ if($status=='admin'){
 				echo '<p role="status">'.htmlspecialchars($saved['message'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
 			}
 			echo'
-			<div class="menu_page"><a  href="pages.php">&#8592; Вернуться назад</a></div>
+			
 			<div class="content">
 			<form name="form_name" action="editor.php?" method="post">
 			<INPUT TYPE="hidden" NAME="act" VALUE="add">'.sps_admin_csrf_input().'

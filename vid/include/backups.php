@@ -18,7 +18,7 @@ try {
     if (isset($_GET['created'])) $notice='Копия создана и проверена.';
 } catch(Throwable $e) {$notice=$e instanceof RuntimeException?$e->getMessage():'Не удалось проверить копию.';}
 ?>
-<div class="header"><h1>Резервные копии</h1></div><div class="menu_page"><a href="setting.php" class="link">Настройки</a></div>
+<div class="header"><h1>Резервные копии</h1></div>
 <div class="content"><?php if ($notice): ?><p role="status"><?=htmlspecialchars($notice,ENT_QUOTES,'UTF-8')?></p><?php endif; ?>
 <p><?=!$dates?'Сохраненных копий пока нет.':'Последняя проверенная копия — '.htmlspecialchars(date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip')))?></p>
 <p>Страницы, публикации, история правок, меню, служебные тексты и загруженные файлы. Хранятся семь последних дней с копиями.</p>

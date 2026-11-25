@@ -6,7 +6,6 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
     register_shutdown_function('sps_backup_dashboard');
 }
 ?>
-<div class="header"><h1>Панель управления</h1></div>
 <div class="menu_page"><a class="button" href="module.php?module=newstape&amp;act=add_block">Добавить новость</a>
 <a href="editor.php?new_page=on">Создать страницу</a></div>
 <div class="content">
@@ -20,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <li><a href="module.php?module=<?=rawurlencode($id)?>"><?=sps_panel_h($definition['title'])?></a></li>
 <?php endforeach;?></ul></section><?php endforeach;?>
 </div>
-<p class="panel-footer"><a href="notifications.php">Журнал событий</a></p>
+
 </div>
 <?php foreach (System::listModules() as $id) if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');
 require DR.'/templates/admin/end.php';

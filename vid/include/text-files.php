@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 ?>
 <div class="header"><h1>Служебные файлы сайта</h1></div>
-<nav class="menu_page" aria-label="Служебные файлы"><?php foreach ($routes as $path=>$name): ?>
-<a href="setting.php?act=text-files&amp;file=<?=rawurlencode($path)?>" <?=$route===$path?'aria-current="true"':''?>><?=sps_panel_h($name)?></a>
+<nav class="panel-subtabs" aria-label="Служебные файлы"><?php foreach ($routes as $path=>$name): ?>
+<a href="setting.php?act=text-files&amp;file=<?=rawurlencode($path)?>" <?=$route===$path?'aria-current="page"':''?>><?=sps_panel_h($name)?></a>
 <?php endforeach;?></nav><div class="content">
 <?php if ($notice): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif;?>
 <form method="post" action="<?=sps_panel_h($url)?>"><?=sps_admin_csrf_input()?>

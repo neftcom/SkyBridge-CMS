@@ -27,6 +27,9 @@ class Page(HTMLParser):
         self.forms = []
         self.links = []
         self.in_panel_nav = False
+        self.in_section_tabs = False
+        self.section_links = []
+        self.section_active = 0
         self.feed(body)
 
     def handle_starttag(self, tag, attrs):
@@ -34,6 +37,11 @@ class Page(HTMLParser):
         if tag == 'nav' and a.get('aria-label') == 'Панель управления':
             self.nav += 1
             self.in_panel_nav = True
+        if tag == 'nav' and a.get('aria-label') == 'Вкладки раздела':
+            self.in_section_tabs = True
+        if tag == 'a' and self.in_section_tabs:
+            self.section_links.append(a.get('href'))
+            self.section_active += a.get('aria-current') == 'page'
         if tag == 'main' and a.get('id') == 'main':
             self.main += 1
         if tag == 'a' and self.in_panel_nav and a.get('aria-current') == 'page':
@@ -50,6 +58,7 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag == 'nav':
             self.in_panel_nav = False
+            self.in_section_tabs = False
 
 
 @contextmanager
@@ -144,6 +153,23 @@ def test(site, port, password):
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)
 
+    setting_views = ['index','storage','text-files','backups','factor','ai','pass']
+    settings_tabs = None
+    for view in setting_views:
+        page = panel('/vid/setting.php'+('' if view=='index' else '?act='+view))
+        assert len(page.section_links)==7 and page.section_active==1, view
+        if settings_tabs is None: settings_tabs=page.section_links
+        assert page.section_links==settings_tabs, view
+    for module in ('newstape','jobs','scientific','events','documents','experts','gratitude','advantages','snippets','mod.sitemap','sps-expert'):
+        baseline=panel('/vid/module.php?module='+module)
+        assert len(baseline.section_links)>=2 and baseline.section_active==1, module
+        for href in baseline.section_links:
+            dest=panel(urljoin('/vid/',href))
+            assert dest.section_links==baseline.section_links and dest.section_active==1, href
+    assert panel('/vid/module.php?module=news-digest').section_links==panel('/vid/module.php?module=newstape').section_links
+    _,_,pages_html=req('/vid/pages.php')
+    assert 'class="right_menu"' not in pages_html and 'class="sps-page-actions"' in pages_html
+    assert 'Вывод страниц верхнего меню' not in pages_html
     find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
     assert find_pages[0] == 200 and 'editor.php?page=contacts' in find_pages[2]
 
