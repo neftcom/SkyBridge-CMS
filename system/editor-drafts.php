@@ -165,6 +165,6 @@ function sps_editor_draft_after_publish(string $kind,array $post): void {
     catch (Throwable $error) {error_log('SPS: published record retained an unremoved editor draft');}
 }
 function sps_editor_draft_script(string $kind): string {
-    return '<script src="/modules/site-editor/editor-drafts.js" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
+    return '<script src="/modules/site-editor/editor-drafts.js?v=2" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
         htmlspecialchars(json_encode(sps_editor_draft_fields($kind),JSON_THROW_ON_ERROR),ENT_QUOTES,'UTF-8').'"></script>';
 }

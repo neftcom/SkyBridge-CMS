@@ -1,7 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/editor-drafts.php';
 require_once __DIR__.'/article.php';
-require_once dirname(__DIR__).'/sps-expert/sections.php';
 
 // Use the same field allowlist as autosave, not a second format or a temporary
 // publication. The conversion below does not write the draft or material.
@@ -14,6 +13,7 @@ function sps_preview_post(array $context,$value): array {
     return $post;
 }
 function sps_preview_page(array $record,string $page,int $selected): array {
+    require_once dirname(__DIR__).'/sps-expert/sections.php';
     $tabs=sps_site_tabs($page,$record);
     if ($tabs) {
         if (!isset($tabs[$selected])) throw new InvalidArgumentException('Вкладка больше недоступна.');
@@ -34,6 +34,7 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
     $model=['kind'=>$kind,'title'=>$title!==''?$title:'Без названия','subtitle'=>'','summary'=>'','cover'=>'','files'=>[],
         'tabs'=>[],'selected'=>0,'html'=>'','note'=>'Предпросмотр не сохраняет и не публикует материал.'];
     if ($kind==='page') {
+        require_once dirname(__DIR__).'/sps-expert/sections.php';
         $page=$context['mode']==='new'?($post['new_cfg_id_page'] ?? ''):$context['id'];
         if ($page!=='' && !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$page))
             throw new InvalidArgumentException('Некорректный адрес страницы.');

@@ -45,7 +45,7 @@
       if(submitting||form.hasAttribute('data-uploading')){render('Дождитесь завершения загрузки.');return;}
       try {
         form.dispatchEvent(new Event('sps-preview-sync'));
-        const snapshot=capture(), client=await import('/modules/site-editor/preview-dialog.js');
+        const snapshot=capture(), client=await import('/modules/site-editor/preview-dialog.js?v=1');
         client.openRecordPreview({context,data:snapshot,csrf:get('csrf'),trigger:preview});
       }catch(error){render(error.message||'Предпросмотр недоступен.');}
     });

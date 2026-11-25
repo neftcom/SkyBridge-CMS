@@ -172,6 +172,8 @@ def test(site, port, password):
     assert json.loads(req(draft_url,{**base,'action':'read'})[2])['draft'] is None
     assert req(preview_url,{**preview,'data':json.dumps({'content':['<script>alert(1)</script>']})})[0]==422
     assert req(preview_url,{**preview,'selected':'1'})[0]==422
+    stale_context=json.dumps(dict(kind='jobs',mode='edit',id='not-existing',base='a'*64))
+    assert req(preview_url,{**preview,'context':stale_context})[0] in (409,422)
     page_context=json.dumps(dict(kind='page',mode='new',id='',base=''))
     page_data={'new_cfg_name':['Preview tabs'],'new_cfg_id_page':['preview-only'],'page_view':['tabs'],'editor':[''],
                'tab_title[]':['First','Second'],'tab_id[]':['first','second'],

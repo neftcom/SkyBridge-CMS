@@ -20,6 +20,6 @@ function sps_article_form($kind,$record=null,$id=null) {
     <p><label>Заголовок для поиска <input name="article_title" value="<?=$h($record['seo']['title'])?>"></label></p>
     <p><label>Описание для поиска<br><textarea name="article_description" rows="2" cols="65"><?=$h($record['seo']['description'])?></textarea></label></p>
     </details><?php endif; ?>
-    </div><script type="module" src="/modules/site-editor/article-form.js"></script>
+    </div><script type="module" src="/modules/site-editor/article-form.js?v=2"></script>
     <?php return ob_get_clean();
 }
