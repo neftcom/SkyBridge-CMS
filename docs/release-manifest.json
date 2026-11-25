@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "3d5b4867ae241115034bc41feaa5a82a45934bd2",
+  "base_code_commit": "6929015dd609e660a5e68ac56de2baafd069c3a3",
   "files": [
     {
       "path": ".gitignore",
@@ -1706,8 +1706,8 @@
     },
     {
       "path": "docs/admin-publication-consolidation-20261126.md",
-      "bytes": 2193,
-      "git_blob_sha1": "0cc47f11667eae8e2980b57c8b8edd06fc38d9a5"
+      "bytes": 3930,
+      "git_blob_sha1": "c582a32f2869422feea7260afc4c137b8bb9f80f"
     },
     {
       "path": "docs/admin-ux-20261126.md",
@@ -3771,8 +3771,8 @@
     },
     {
       "path": "tests/admin-actions.php",
-      "bytes": 2693,
-      "git_blob_sha1": "f25d615077eb0bf7621d72063b663b35dd1c7dfe"
+      "bytes": 3225,
+      "git_blob_sha1": "4b499963e8c13d67a2d5783af3cad11c8e2a3c44"
     },
     {
       "path": "tests/admin-ai.php",

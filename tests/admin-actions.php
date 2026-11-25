@@ -22,8 +22,16 @@ action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')
     && strpos($html,'data-icon="edit"')<strpos($html,'data-icon="delete"'),'Stable button order');
 $link=sps_admin_icon_link('editor.php?page=abc&dub=1','copy','A " B');
 action_check(str_contains($link,'&amp;dub=1') && str_contains($link,'A &quot; B'),'Escaped URL and tooltip');
-foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $module) {
-    $body=file_get_contents(dirname(__DIR__).'/modules/'.$module.'/admin.php');
+$root=dirname(__DIR__).'/modules/';
+$shared=file_get_contents($root.'publication/admin-editor.php');
+action_check(substr_count($shared,'sps_admin_content_actions(')===1,'one publication row action renderer');
+foreach (['newstape','jobs','scientific','events'] as $module) {
+    $body=file_get_contents($root.$module.'/admin.php');
+    action_check(str_contains($body,"sps_admin_publication_screen('".$module."'"),$module.' shared editor');
+    action_check(!str_contains($body,'sps_admin_content_actions(') && !str_contains($body,'sps_admin_row_button('),$module.' no duplicate row actions');
+}
+foreach (['documents','experts','advantages','gratitude'] as $module) {
+    $body=file_get_contents($root.$module.'/admin.php');
     action_check(substr_count($body,'sps_admin_content_actions(')===1,$module);
     action_check(!str_contains($body,"sps_admin_row_button("),$module.' old row buttons');
 }
