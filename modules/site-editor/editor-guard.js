@@ -20,12 +20,12 @@
     // This is observed after field handlers (including media upload validation).
     window.addEventListener('submit',event=>{
       if(event.target!==form || event.defaultPrevented)return;
-      if(submitting) {event.preventDefault();return;}
+      if(submitting || form.hasAttribute('data-uploading')) {event.preventDefault();return;}
       submitting=true;
     });
     window.addEventListener('pageshow',()=>{submitting=false;});
     window.addEventListener('beforeunload',event=>{
-      if (!submitting && snapshot(form)!==initial) {event.preventDefault();event.returnValue='';}
+      if (form.hasAttribute('data-uploading') || (!submitting && snapshot(form)!==initial)) {event.preventDefault();event.returnValue='';}
     });
     form.addEventListener('sps-editor-save',save);
     document.addEventListener('keydown',event=>{

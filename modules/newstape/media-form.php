@@ -22,8 +22,10 @@ function sps_news_media_form($row=[]) {
     </td></tr>
     <tr><td>Файлы к новости</td><td>
       <label>Основная ссылка <input type="text" name="link_file" value="<?=$h($file)?>"></label>
-      <div><label>Загрузить с устройства <input type="file" id="news-files" multiple accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.gif,.webp"></label>
-      <button type="button" id="news-library">Из файлов сайта</button></div>
+      <div id="news-drop" style="padding:.6rem;border:1px dashed #80909e"><label>Загрузить с устройства <input type="file" id="news-files" multiple accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.gif,.webp"></label>
+      <button type="button" id="news-library">Из файлов сайта</button>
+      <button type="button" id="news-retry" hidden>Повторить неудачные</button>
+      <p>Можно перетащить несколько файлов в эту область.</p></div>
       <input type="hidden" name="news_media_form" value="1">
       <ul id="news-attachments">
       <?php foreach($extras as $path): ?><li><input type="hidden" name="news_attachments[]" value="<?=$h($path)?>"><a target="_blank" rel="noopener" href="<?=$h('/vid/media-preview.php?path='.rawurlencode($path))?>"><?=$h(rawurldecode(basename($path)))?></a> <button type="button">Убрать из новости</button></li><?php endforeach; ?>

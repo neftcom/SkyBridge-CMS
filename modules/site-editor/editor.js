@@ -87,13 +87,13 @@
     }
     return out;
   }
-  function pasteAtSelection(event, doc) {
+  function pasteAtSelection(event, doc, transfer=event.clipboardData) {
     event.preventDefault();
     const selection = doc.getSelection();
-    if (!event.clipboardData || !selection.rangeCount) return;
+    if (!transfer || !selection.rangeCount) return;
     const range = selection.getRangeAt(0);
     if (!doc.body.contains(range.commonAncestorContainer)) return;
-    const content = clipboardFragment(doc, event.clipboardData);
+    const content = clipboardFragment(doc, transfer);
     if (!content.textContent && !content.querySelector('br,img,math,table')) return;
     range.deleteContents();
     const container = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
@@ -142,6 +142,48 @@
     source.after(frame);
     let changed = false;
     let savedRange = null;
+    const uploadEnabled=!!source.form?.hasAttribute('data-sps-editor');
+    let failedFiles=[];
+    const uploadStatus=document.createElement('span');uploadStatus.setAttribute('role','status');
+    const retryFiles=document.createElement('button');retryFiles.type='button';retryFiles.textContent='Повторить загрузку';retryFiles.hidden=true;
+    function currentRange(doc) {
+      const range=savedRange?.cloneRange()||doc.createRange();
+      if(!savedRange||!doc.body.contains(range.commonAncestorContainer)){range.selectNodeContents(doc.body);range.collapse(false);}
+      return range;
+    }
+    function selectDropPoint(event,doc){
+      const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
+      if(range&&doc.body.contains(range.commonAncestorContainer)){
+        const sel=doc.getSelection();sel.removeAllRanges();sel.addRange(range);savedRange=range.cloneRange();
+      }
+    }
+    async function uploadFiles(files,doc,at=currentRange(doc)) {
+      if(!uploadEnabled||!files.length||!source.isConnected||source.form?.hasAttribute('data-uploading'))return;
+      const range=at.cloneRange();range.collapse(false);const form=source.form;
+      let oldEditable=doc.body.contentEditable;const wasDisabled=mode.disabled;
+      try{
+        const client=await import('/modules/site-editor/media-client.js');
+        if(!source.isConnected||frame.contentDocument!==doc||frame.hidden||form.hasAttribute('data-uploading'))return;
+        await client.withMediaLock(form,async()=>{
+          doc.body.contentEditable='false';mode.disabled=true;retryFiles.disabled=true;
+          const result=await client.uploadQueue(files,file=>client.uploadForEditor(form,file,'file'),(saved,file)=>{
+            if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error('Редактор изменился. Загруженный файл сохранен в библиотеке.');
+            const image=/\.(?:png|jpe?g|webp|gif)$/i.test(saved.path);
+            const node=doc.createElement(image?'img':'a');
+            if(image){node.setAttribute('src',saved.path);node.alt=saved.name||file.name||'';}
+            else{node.setAttribute('href',saved.path);node.textContent=saved.name||file.name||'Файл';}
+            range.insertNode(node);range.setStartAfter(node);range.collapse(true);
+            const sep=doc.createElement('br');range.insertNode(sep);range.setStartAfter(sep);range.collapse(true);
+            changed=true;sync();
+          },({file,index,total})=>{uploadStatus.textContent='Загрузка '+index+'/'+total+': '+file.name;});
+          failedFiles=result.failed.map(item=>item.file);
+          retryFiles.hidden=!failedFiles.length;
+          uploadStatus.textContent='Вставлено: '+result.done+(result.failed.length?' · Ошибки: '+result.failed.map(item=>item.file.name+' — '+item.message).join(' · '):'');
+          if(source.isConnected&&frame.contentDocument===doc&&doc.body.contains(range.commonAncestorContainer))savedRange=range.cloneRange();
+        });
+      }catch(error){uploadStatus.textContent=error.message||'Не удалось загрузить файлы.';}
+      finally{if(frame.contentDocument===doc)doc.body.contentEditable=oldEditable;mode.disabled=wasDisabled;retryFiles.disabled=false;}
+    }
     function previewImages(body) {
       for (const img of body.querySelectorAll('img[src]')) {
         const path = img.getAttribute('src');
@@ -179,7 +221,27 @@
         const body = doc.body;
         previewImages(body);
         body.contentEditable = 'true';
-        body.addEventListener('paste', event => pasteAtSelection(event, doc));
+        body.addEventListener('paste', event => {
+          const files=Array.from(event.clipboardData?.files||[]);
+          if(uploadEnabled&&files.length){
+            event.preventDefault();
+            // Preserve rich text when it accompanies clipboard files.
+            if(event.clipboardData.getData('text/plain').trim()||event.clipboardData.getData('text/html').includes('<table'))
+              pasteAtSelection(event,doc);
+            const sel=doc.getSelection(),at=sel.rangeCount?sel.getRangeAt(0):currentRange(doc);
+            void uploadFiles(files,doc,at);
+          }else pasteAtSelection(event,doc);
+        });
+        if(uploadEnabled){
+          body.addEventListener('dragover',event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';});
+          body.addEventListener('drop',event=>{
+            event.preventDefault();if(!event.dataTransfer)return;
+            selectDropPoint(event,doc);
+            const files=Array.from(event.dataTransfer.files||[]);
+            if(files.length)void uploadFiles(files,doc);
+            else pasteAtSelection(event,doc,event.dataTransfer);
+          });
+        }
         body.addEventListener('input', () => { changed = true; sync(); });
         doc.addEventListener('keydown',event=>{
           if (!source.form?.hasAttribute('data-sps-editor') || !(event.ctrlKey||event.metaKey)
@@ -215,21 +277,17 @@
       if (!savedRange) { range.selectNodeContents(doc.body); range.collapse(false); }
       try {
         let selected;
-        if (kind === 'img' && source.hasAttribute('data-news-content')) {
-          const {editPhoto} = await import('/modules/newstape/media.js');
+        if (kind === 'img' && uploadEnabled) {
+          const {editPhoto}=await import('/modules/site-editor/media-dialog.js');
+          const {withMediaLock,uploadForEditor}=await import('/modules/site-editor/media-client.js');
           const form=source.form;
-          if(form?.hasAttribute('data-uploading')) return;
-          const id=form?.elements.id_news;
-          if(form)form.setAttribute('data-uploading','');
-          if(id)id.readOnly=true;
-          try {selected = await editPhoto({token: document.getElementById('news-media').dataset.token,
-            newsId:id?.value.trim(),owner:form?.elements.news_owner?.value});}
-          finally {if(form)form.removeAttribute('data-uploading');if(id)id.readOnly=false;}
+          selected=await withMediaLock(form,()=>editPhoto({send:(file,type)=>uploadForEditor(form,file,type)}));
         } else {
           const {pickFile} = await import('/modules/file_manager/choose.js');
           selected = await pickFile(kind === 'img' ? 'image' : 'file');
         }
         if (!selected) return;
+        if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error('Редактор изменился. Выбранный файл доступен в библиотеке.');
         const node = doc.createElement(kind);
         if (kind === 'img') {
           const alt = window.prompt('Описание изображения',range.toString());
@@ -325,6 +383,15 @@
       button.addEventListener('mousedown', e => e.preventDefault());
       button.addEventListener('click', () => insert(kind));
       toolbar.append(button);
+    }
+    if(uploadEnabled){
+      const picker=document.createElement('input');picker.type='file';picker.multiple=true;picker.hidden=true;
+      picker.accept='.pdf,.zip,.txt,.png,.jpg,.jpeg,.gif,.webp';
+      const uploadButton=document.createElement('button');uploadButton.type='button';uploadButton.textContent='Загрузить файлы';
+      uploadButton.onclick=()=>{if(!source.form?.hasAttribute('data-uploading'))picker.click();};
+      picker.onchange=()=>{const files=Array.from(picker.files||[]);picker.value='';void uploadFiles(files,frame.contentDocument);};
+      retryFiles.onclick=()=>{const files=failedFiles.slice();void uploadFiles(files,frame.contentDocument);};
+      toolbar.append(uploadButton,picker,retryFiles,uploadStatus);
     }
     mode.textContent = 'Визуальное редактирование';
     toolbar.hidden = true;

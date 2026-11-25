@@ -5,7 +5,8 @@ const handlers=()=>({events:new Map(),addEventListener(name,fn){this.events.set(
 const window=handlers(),document=handlers(),form=handlers();
 const field=(name,value,type='text')=>({name,value,type,tagName:'INPUT'});
 const text=field('title','Original'),hidden=field('layout','[]','hidden'),check={...field('visible','1','checkbox'),checked:true};
-form.elements=[text,hidden,check];let requests=0,modal=false;
+form.elements=[text,hidden,check];let requests=0,modal=false,uploading=false;
+form.hasAttribute=name=>name==='data-uploading'&&uploading;
 form.requestSubmit=()=>requests++;
 document.readyState='complete';
 document.querySelector=selector=>selector==='form[data-sps-editor]'?form:selector==='dialog[open]'&&modal?{}:null;
@@ -13,6 +14,7 @@ vm.runInNewContext(fs.readFileSync(new URL('../modules/site-editor/editor-guard.
 const event=(extra={})=>({target:form,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...extra});
 const leave=()=>{const e=event();window.emit('beforeunload',e);return e.defaultPrevented;};
 assert.equal(leave(),false);
+uploading=true;assert.equal(leave(),true);const busy=event();window.emit('submit',busy);assert.equal(busy.defaultPrevented,true);uploading=false;
 hidden.value='[1]';assert.equal(leave(),true);hidden.value='[]';assert.equal(leave(),false);
 check.checked=false;assert.equal(leave(),true);check.checked=true;
 form.elements.push(field('tab_id[]','new','hidden'));assert.equal(leave(),true);form.elements.pop();

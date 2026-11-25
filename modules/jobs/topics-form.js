@@ -1,4 +1,5 @@
-import {pickFile} from '../file_manager/choose.js';
+import {editPhoto} from '../site-editor/media-dialog.js';
+import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
 const topic=document.getElementById('job-topic');
 const field=document.getElementById('inputimg');
 const preview=document.getElementById('job-photo-preview');
@@ -33,10 +34,11 @@ if (topic && field && preview && note) {
     choose.addEventListener('click',async()=>{
         choose.disabled=true;
         try {
-            const file=await pickFile('image');
-            if(file){field.value=file.path;update();}
-        } catch (_) {
-            note.textContent='Не удалось открыть выбор файла. Повторите попытку.';
+            const form=field.form;
+            const file=await withMediaLock(form,()=>editPhoto({current:field.value,cover:true,send:(file,kind)=>uploadForEditor(form,file,kind)}));
+            if(file){field.value=file.path;field.dispatchEvent(new Event('input',{bubbles:true}));note.textContent=file.summary||'Фотография объекта';}
+        } catch (error) {
+            note.textContent=error.message||'Не удалось открыть выбор файла. Повторите попытку.';
         } finally {choose.disabled=false;}
     });
     update();

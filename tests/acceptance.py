@@ -35,6 +35,7 @@ print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=Tru
 run([php,'tests/media-access.php'])
 run([php,'tests/image-variants.php'])
 run([php,'tests/editor-media.php'])
+run([node,'tests/editor-media-client.mjs'])
 run([php,'tests/news-media-names.php'])
 run([php,'tests/jobs-topics.php'])
 run([php,'tests/admin-actions.php'])

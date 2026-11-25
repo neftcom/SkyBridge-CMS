@@ -90,7 +90,7 @@
       else for(let i=0;i<entries.length;i++)entries[i].value=values[i];
     }
     function restoreExisting() {
-      if(busy||!pending||pending.context.base!==context.base)return;
+      if(busy||form.hasAttribute('data-uploading')||!pending||pending.context.base!==context.base)return;
       if(fingerprint()!==persisted&&!confirm('Заменить текущие несохраненные правки сохраненным черновиком?'))return;
       const data=pending.data;
       const special=name=>name.startsWith('tab_')||name==='news_attachments[]'||name==='related_json';
@@ -139,7 +139,7 @@
       }catch(error){render(error.message||'Не удалось восстановить черновик.');}
     }
     async function discardExisting() {
-      if(busy||!revision||!confirm('Удалить сохраненный черновик? Текущая форма останется открытой.'))return;
+      if(busy||form.hasAttribute('data-uploading')||!revision||!confirm('Удалить сохраненный черновик? Текущая форма останется открытой.'))return;
       busy=true;render();
       try{
         await request('discard',{revision});
