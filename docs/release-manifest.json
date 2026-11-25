@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "a9fe3f42914f2bcc764691459864bfd2d4fbfeca",
+  "base_code_commit": "2c813ba4ca0996c15c92cc63172d732329ba9987",
   "files": [
     {
       "path": ".gitignore",
@@ -1786,8 +1786,8 @@
     },
     {
       "path": "modules/documents/integration_page.php",
-      "bytes": 1284,
-      "git_blob_sha1": "1d1343c4b3847f73855f3b2b91da2c2728f19668"
+      "bytes": 1290,
+      "git_blob_sha1": "3dc33d6edd63afd6ce551f03d42765a1fc85c64d"
     },
     {
       "path": "modules/documents/style.css",
@@ -2441,18 +2441,18 @@
     },
     {
       "path": "modules/sps-expert/page-tabs.php",
-      "bytes": 5566,
-      "git_blob_sha1": "9a9c061ce5b8eff25c098b9f2a344ef4decc0ee2"
+      "bytes": 4954,
+      "git_blob_sha1": "a4bb1a8f0bb6f8e07d915ac5f72c4ac2d393a095"
     },
     {
       "path": "modules/sps-expert/section-seeds.php",
-      "bytes": 8898,
-      "git_blob_sha1": "362094d3f6d8dab641465910fc098a28aecb7972"
+      "bytes": 9092,
+      "git_blob_sha1": "1a110f12a1fae1dec030ac345e5a10226415a408"
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 16006,
-      "git_blob_sha1": "2ebb661c80b60b6e7b45dbc90df1d9128795a736"
+      "bytes": 16211,
+      "git_blob_sha1": "b7211854278a450135e86620dff42f8da397cde9"
     },
     {
       "path": "modules/sps-expert/template.php",
@@ -3106,8 +3106,8 @@
     },
     {
       "path": "templates/sps-expert/chrome.php",
-      "bytes": 6205,
-      "git_blob_sha1": "59bb1745de2100d407e1dc030f6955145544a1ff"
+      "bytes": 6218,
+      "git_blob_sha1": "5e1ce30264dd2aed5edf4cad872296ba9c91df61"
     },
     {
       "path": "templates/sps-expert/compact.css",
@@ -3126,8 +3126,8 @@
     },
     {
       "path": "templates/sps-expert/home.php",
-      "bytes": 5515,
-      "git_blob_sha1": "0e592f1b72aae75a2731b78d7ff75b8fbf4a1e7d"
+      "bytes": 5511,
+      "git_blob_sha1": "fce1f91e25f585b61f4a66bf57045dca2fee9adb"
     },
     {
       "path": "templates/sps-expert/legacy-contacts/main.js",
@@ -3186,8 +3186,8 @@
     },
     {
       "path": "templates/sps-expert/tab-links.js",
-      "bytes": 533,
-      "git_blob_sha1": "73e4edb585b7c6f6b9f19ea54b8f30255b595114"
+      "bytes": 811,
+      "git_blob_sha1": "d0937f5c6be0430621b19b7e6b2da11628138b86"
     },
     {
       "path": "templates/template_not_found.php",
@@ -3221,8 +3221,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 31572,
-      "git_blob_sha1": "919eb168c7f295dd2aa6cfb1d0b0d13a1a8df737"
+      "bytes": 32016,
+      "git_blob_sha1": "aacb180c0bb1857862b658e62ec465b69933c5df"
     },
     {
       "path": "tests/digest-sources.php",
