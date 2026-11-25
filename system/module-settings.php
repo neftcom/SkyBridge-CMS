@@ -41,7 +41,10 @@ function sps_module_settings($id) {
     }
     return $out;
 }
-function sps_module_settings_save($id,$input) {
+function sps_module_settings_revision(string $id): string {
+    return hash('sha256',json_encode(sps_module_settings($id),JSON_THROW_ON_ERROR));
+}
+function sps_module_settings_save($id,$input,?string $expectedRevision=null) {
     $data=[];
     foreach (sps_module_settings_fields($id) as $key) {
         $value=sps_module_value($key,$input[$key] ?? null);
@@ -51,5 +54,10 @@ function sps_module_settings_save($id,$input) {
     $file=sps_module_settings_path($id);$dir=dirname($file);
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог настроек недоступен.');
     require_once __DIR__.'/storage-atomic.php';
-    sps_storage_json_write($file,$data);
+    $lock=sps_storage_lock($file.'.lock',true);
+    try {
+        if ($expectedRevision!==null && !hash_equals(sps_module_settings_revision($id),$expectedRevision))
+            throw new RuntimeException('Настройки раздела изменились. Откройте форму заново.');
+        sps_storage_json_write($file,$data);
+    } finally {fclose($lock);}
 }

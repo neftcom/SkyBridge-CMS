@@ -111,7 +111,7 @@ if ($act == 'edit'){
 					<td>
 						<p>
 							<input type="text" name="snippet" id="inputimg" data-preset-scope="body" value="'.$snippets[$key]['snippet'].'"> 
-							<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button><br>
+							<button type="button" data-image-field="inputimg">Из файлов сайта</button><br>
 						</p>
 						<p><img src="'.$snippets[$key]['snippet'].'" alt="" id="img" style="width: 380px;"></p>
 					</td>
@@ -134,23 +134,7 @@ if ($act == 'edit'){
 		';
 	}
 ?>
-<script type="text/javascript">
-// Работа вставки картинки
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/newstape/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
-// 
-</script>
+
 <?php
 	
 }
@@ -263,7 +247,7 @@ if ($act == 'add'){
 			<td>
 				<p>
 					<input type="text" name="snippet_i" id="inputimg" data-preset-scope="body" value="/modules/newstape/default.jpg"> 
-					<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button><br>
+					<button type="button" data-image-field="inputimg">Из файлов сайта</button><br>
 				</p>
 				<p><img src="/modules/newstape/default.jpg" alt="" id="img" style="width: 380px;"></p>
 			</td>
@@ -296,21 +280,6 @@ function sel() {
 	}
 }
 
-// Работа вставки картинки
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/newstape/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
-// 
 </script>
 <?php
 }

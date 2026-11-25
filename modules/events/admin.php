@@ -1,5 +1,9 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+if (in_array($act,['cfg','addcfg','info'],true)) {
+    require_once DR.'/system/admin-module-settings.php';
+    sps_admin_module_settings_screen('events',$act);return;
+}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
 require_once dirname(__DIR__).'/publication/covers.php';
@@ -201,70 +205,6 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 // Deletion is handled atomically in system/admin-content.php.
 
-if($act=='cfg'){
-		
-echo'
-	
-    <div class="content">
-	<h2>Настройки</h2>
-
-    <form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addcfg">'.sps_admin_csrf_input().'
-	
-    <table class="tblform">
-    <tr>
-    <td>Идентификатор страницы вывода модуля:</td>
-    <td><input type="text" name="idPage" value="'.$idPage.'" size="50"></td>
-    </tr>
-	<tr>
-    <td>Количество событий в видимом блоке:</td>
-    <td><input type="text" name="amt_news" value="'.$amt_events.'" size="50" style="width:45px;"></td>
-    </tr>
-	<tr>
-    <td>Название RSS-ленты:</td>
-    <td><input type="text" name="name_rss" value="'.$name_rss.'" size="50"></td>
-    </tr>
-	<tr>
-    <td>Описание RSS-ленты:</td>
-    <td><input type="text" name="description_rss" value="'.$description_rss.'" size="50"></td>
-    </tr>
-	<tr>
-    <td>Количество новостей в RSS-ленте:</td>
-    <td><input type="text" name="amt_rss" value="'.$amt_rss.'" size="50" style="width:45px;"></td>
-    </tr>
-    <tr>
-    <td>&nbsp;</td>
-    <td><input type="submit" name="" value="Сохранить"></td>
-    </tr>
-    </table>	
-    </form>
-	
-</div>';	
-}
-
-if($act=='addcfg'){
-
-    $idPage = htmlspecialchars(specfilter($_POST['idPage']));
-	$amt_events = htmlspecialchars(specfilter($_POST['amt_news']));
-	$name_rss = htmlspecialchars(specfilter($_POST['name_rss']));
-	$description_rss = htmlspecialchars(specfilter($_POST['description_rss']));
-	$amt_rss = htmlspecialchars(specfilter($_POST['amt_rss']));
-	
-try {sps_module_settings_save($MODULE,compact('idPage','amt_events','name_rss','description_rss','amt_rss'));}
-catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
-
-
-
-	
-echo'<div class="msg">Настройки успешно сохранены</div>';
-
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=cfg\';', 3000);
-</script>
-<?php
-}
-
 if($act=='editor'){
 	
 $nom_file=$_GET['nom_file'] ?? null;
@@ -389,31 +329,3 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 }
 
 
-if($act=='info'){
-	
-$arr_file = file(sps_data_root().'/modules/events/list.dat');
-$nom = count($arr_file);
-
-if($nom == 0){
-	
-	echo'
-	
-	<div class="content">
-	    <h2>Информация о RSS-ленте</h2>
-		<p>Сейчас не создано ни одного события, ленты RSS и JSON пока пусты.</p>
-	</div>';
-	}else{
-	echo'
-	
-	<div class="content">
-	    <h2>Информация о RSS-ленте</h2>
-		<p>RSS-лента: <b>'.$name_rss.'</b></p>
-		<p>RSS-лента находится по адресу <a href="'.$protocol.''.SERVER.'/events-rss.xml" target="_blank">'.$protocol.''.SERVER.'/events-rss.xml</a></p>
-	</div>';		
-	}
-
-}
-?>
-<script>
-
-</script>

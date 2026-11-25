@@ -56,6 +56,19 @@ $feed=json_decode(sps_feed('news','json'),true);
 check(count($feed['items'])===1 && $feed['title']==='Редактор & RSS','normal public feed reads saved settings');
 try {sps_module_settings_save('newstape',array_merge($settings,['amt_rss'=>'invalid']));throw new LogicException('invalid count');}catch (InvalidArgumentException $expected) {}
 check(sps_module_settings('newstape')===$settings,'invalid settings do not replace working values');
+$revision=sps_module_settings_revision('newstape');
+$changed=array_replace($settings,['amt_rss'=>'2']);
+sps_module_settings_save('newstape',$changed,$revision);
+check(sps_module_settings('newstape')===$changed,'revision-based settings save');
+try {sps_module_settings_save('newstape',$settings,$revision);throw new LogicException('stale settings accepted');}
+catch (RuntimeException $expected) {}
+check(sps_module_settings('newstape')===$changed,'stale write keeps current settings');
+sps_module_settings_save('newstape',$settings);
+foreach (Module::registry() as $id=>$def) {
+    $meta=Module::info($id);
+    check($meta['description']===$def['description'] && !isset($meta['developer'],$meta['site']),'current module metadata '.$id);
+}
+
 $other=DR.'/data/modules/newstape/other.dat';$config=DR.'/data/modules/newstape/config.json';
 rename($config,$other);symlink($other,$config);
 try {sps_module_settings_save('newstape',$settings);throw new LogicException('linked settings accepted');}catch (RuntimeException $expected) {}

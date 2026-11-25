@@ -9,14 +9,7 @@ function sps_advantage_admin_image(string $url): string {
 }
 
 ?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
 
-</script>
 <?php
 
 
@@ -75,7 +68,7 @@ if($act=='add_block'){
     <td>Ссылка на фото:</td>
     <td>
     <input type="text" name="link_img" value="/modules/'.$MODULE.'/default.jpg" id="inputimg" data-preset-scope="advantages"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <button type="button" data-image-field="inputimg">Из файлов сайта</button>
     </td>
     </tr>
     <tr>
@@ -150,7 +143,7 @@ echo'
     <td>Ссылка на фото:</td>
     <td>
     <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg" data-preset-scope="advantages"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <button type="button" data-image-field="inputimg">Из файлов сайта</button>
     </td>
     </tr>
     <tr>
@@ -191,14 +184,3 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 // Deletion is handled atomically in system/admin-content.php.
 ?>
-<script>
-var inputimg = document.getElementById('inputimg');
-if(inputimg){var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		const path=inputimg.value.trim();
-		document.getElementById('img').src = path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
-		lastinputimg = inputimg.value;
-	}
-}, 500);}
-</script>

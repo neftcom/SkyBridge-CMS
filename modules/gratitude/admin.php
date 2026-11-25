@@ -1,17 +1,14 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+if (in_array($act,['cfg','addcfg'],true)) {
+    require_once DR.'/system/admin-module-settings.php';
+    sps_admin_module_settings_screen('gratitude',$act);return;
+}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 ?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/skr.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
 
-</script>
 <?php
 
 require_once DR.'/modules/sps-expert/sections.php';
@@ -64,7 +61,7 @@ if($act=='add_block'){
     <td>Ссылка на скрин:</td>
     <td>
     <input type="text" name="link_img" value="/modules/'.$MODULE.'/skr.jpg" id="inputimg" data-preset-scope="gratitude"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <button type="button" data-image-field="inputimg">Из файлов сайта</button>
     </td>
     </tr>
     <tr>
@@ -139,7 +136,7 @@ echo'
     <td>Ссылка на скрин:</td>
     <td>
     <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg" data-preset-scope="gratitude"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <button type="button" data-image-field="inputimg">Из файлов сайта</button>
     </td>
     </tr>
     <tr>
@@ -187,63 +184,4 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 // Deletion is handled atomically in system/admin-content.php.
 
-if($act=='cfg'){
-	
-extract(sps_module_settings('gratitude'));
-
-$check = ($show_section == 1)?' checked':'';	
-	
-echo'
-	
-    <div class="content">
-	<h2>Настройки</h2>
-
-    <form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="addcfg">'.sps_admin_csrf_input().'
-	
-    <table class="tblform">
-	<tr>
-    <td>Показывать случайный отзыв на главной:</td>
-    <td class="middle"><input type="checkbox" value="x" name="show_section"'.$check.'></td>
-    </tr>
-    <tr>
-    <td>&nbsp;</td>
-    <td><input type="submit" name="" value="Сохранить"></td>
-    </tr>
-    </table>	
-    </form>
-	
-</div>';	
-}
-
-if($act=='addcfg'){
-
-    // Retain old values for compatibility; the retired controls are no longer editable.
-    $settings=sps_module_settings('gratitude');
-    $name_section=$settings['name_section'];
-    $amt_reviews=$settings['amt_reviews'];
-	$show_section = isset($_POST['show_section']) && $_POST['show_section'] == 'x'?'1':'0';
-	
-try {sps_module_settings_save($MODULE,compact('name_section','amt_reviews','show_section'));}
-catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_panel_h($e->getMessage()).'</p>';return;}
-	
-echo'<div class="msg">Настройки успешно сохранены</div>';
-
 ?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=cfg\';', 3000);
-</script>
-<?php
-}
-
-?>
-<script>
-var inputimg = document.getElementById('inputimg');
-if(inputimg){var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);}
-</script>

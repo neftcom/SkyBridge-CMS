@@ -6,32 +6,7 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 if($status=='admin'){
 		
 ?>
-<script>
-var iframefiles1 = '<div class="a"><iframe src="iframefiles.php?id=inputimg1" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var iframefiles2 = '<div class="a"><iframe src="iframefiles.php?id=inputimg2" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var iframefiles3 = '<div class="a"><iframe src="iframefiles.php?id=inputimg3" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var iframefiles3 = '<div class="a"><iframe src="iframefiles.php?id=inputimg3" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var iframefiles4 = '<div class="a"><iframe src="iframefiles.php?id=inputimg4" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-var iframefiles5 = '<div class="a"><iframe src="iframefiles.php?id=inputimg5" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-</script>
+
 <?php
 
 // =========================================== Общие настройки
@@ -53,7 +28,7 @@ echo'
 <tr>
 <td>Ссылка на Favicon (svg):</td>
 <td><input type="text" style="width:320px;" name="linkFavicon1" value="'.$Config->linkFavicon1.'" id="inputimg1" data-preset-scope="favicon-svg" size="50">
-<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles1);">Выбрать файл</button>
+<button type="button" data-image-field="inputimg1">Из файлов сайта</button>
 </td>
 </tr>
 <tr>
@@ -65,7 +40,7 @@ echo'
 <tr>
 <td>Ссылка на Favicon (png):</td>
 <td><input type="text" style="width:225px;" name="linkFavicon2" value="'.$Config->linkFavicon2.'" id="inputimg2" data-preset-scope="favicon-png" size="50">
-<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles2);">Выбрать файл</button>
+<button type="button" data-image-field="inputimg2">Из файлов сайта</button>
 </td>
 </tr>
 <tr>
@@ -77,7 +52,7 @@ echo'
 <tr>
 <td>Ссылка на изображение логотипа:</td>
 <td><input type="text" style="width:225px;" name="linkLogo" value="'.$Config->linkLogo.'" id="inputimg3" data-preset-scope="logo" size="50">
-<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles3);">Выбрать файл</button>
+<button type="button" data-image-field="inputimg3">Из файлов сайта</button>
 </td>
 </tr>
 <tr>
@@ -101,7 +76,7 @@ echo'
 <tr>
 <td>Ссылка на изображение баннера 1:</td>
 <td><input type="text" style="width:320px;" name="imgBanner1" value="'.$Config->imgBanner1.'" id="inputimg4" data-preset-scope="banner" size="50">
-<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles4);">Выбрать файл</button>
+<button type="button" data-image-field="inputimg4">Из файлов сайта</button>
 </td>
 </tr>
 <tr>
@@ -113,7 +88,7 @@ echo'
 <tr>
 <td>Ссылка на изображение баннера 2:</td>
 <td><input type="text" style="width:320px;" name="imgBanner2" value="'.$Config->imgBanner2.'" id="inputimg5" data-preset-scope="banner" size="50">
-<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles5);">Выбрать файл</button>
+<button type="button" data-image-field="inputimg5">Из файлов сайта</button>
 </td>
 </tr>
 <tr>
@@ -240,45 +215,3 @@ setTimeout('window.location.href = \'module.php?module=sps-expert&act=dop\';', 3
 
 }
 ?>
-<script type="text/javascript">
-var inputimg1 = document.getElementById('inputimg1');
-var lastinputimg = inputimg1.value;
-setInterval(function(){
-if (inputimg1.value != lastinputimg) {
-document.getElementById('img1').src = inputimg1.value;
-lastinputimg = inputimg1.value;
-}
-}, 500);
-var inputimg2 = document.getElementById('inputimg2');
-var lastinputimg = inputimg2.value;
-setInterval(function(){
-if (inputimg2.value != lastinputimg) {
-document.getElementById('img2').src = inputimg2.value;
-lastinputimg = inputimg2.value;
-}
-}, 500);
-var inputimg3 = document.getElementById('inputimg3');
-var lastinputimg = inputimg3.value;
-setInterval(function(){
-if (inputimg3.value != lastinputimg) {
-document.getElementById('img3').src = inputimg3.value;
-lastinputimg = inputimg3.value;
-}
-}, 500);
-var inputimg4 = document.getElementById('inputimg4');
-var lastinputimg = inputimg4.value;
-setInterval(function(){
-if (inputimg4.value != lastinputimg) {
-document.getElementById('img4').src = inputimg4.value;
-lastinputimg = inputimg4.value;
-}
-}, 500);
-var inputimg5 = document.getElementById('inputimg5');
-var lastinputimg = inputimg5.value;
-setInterval(function(){
-if (inputimg5.value != lastinputimg) {
-document.getElementById('img5').src = inputimg5.value;
-lastinputimg = inputimg5.value;
-}
-}, 500);
-</script>
