@@ -86,6 +86,9 @@ function sps_site_seed_services($html) {
     return $html;
 }
 
+function sps_site_without_legacy_licenses(string $html): string {
+    return preg_replace('~<details\b[^>]*>\s*<summary>Лицензии и разрешительные документы</summary>\s*<ul>.*?</ul>\s*</details>|<h2\b[^>]*>Лицензии и разрешительные документы</h2>\s*<ul>.*?</ul>~su','',$html) ?? $html;
+}
 function sps_site_section_seed($id, $html) {
     if ($id === 'company') {
         $tabs = sps_site_seed_sections($html,
@@ -93,8 +96,7 @@ function sps_site_section_seed($id, $html) {
             ['Научная основа и кадровый потенциал' => 'specialists', 'Научные школы и преемственность' => 'specialists',
              'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'documents',
              'Компетенции' => 'services', 'Документы' => 'documents']);
-        $tabs['documents']['html']=preg_replace('~<h2>(Лицензии и разрешительные документы)</h2>\s*(<ul>.*?</ul>)~su',
-            '<details class="sps-fold"><summary>$1</summary>$2</details>',$tabs['documents']['html']);
+        $tabs['documents']['html']=sps_site_without_legacy_licenses($tabs['documents']['html']);
         $tabs['services']['html'] = sps_site_seed_services($tabs['services']['html']);
         $tabs['council']['html'] = sps_site_seed_council_links($tabs['council']['html']);
         // The imported council has three independent heading/list pairs. Keep edited layouts intact.

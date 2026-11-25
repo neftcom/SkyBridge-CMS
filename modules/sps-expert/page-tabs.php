@@ -11,20 +11,13 @@ function sps_site_tabs($id,$record) {
         $tabs=$record['page_tabs'] ?? [];
         if ($id==='company' && empty($record['company_documents_configured']) && !in_array('documents',array_column($tabs,'id'),true))
             $tabs[]=['id'=>'documents','title'=>'Документы','html'=>''];
-        // Migrate only the recognizable license section emitted by the old company template.
-        if ($id==='company') {
-            $about=array_search('about',array_column($tabs,'id'),true);
-            $docs=array_search('documents',array_column($tabs,'id'),true);
-            if ($about!==false && $docs!==false) {
-                $pattern='~<details\b[^>]*>\s*<summary>Лицензии и разрешительные документы</summary>\s*<ul>.*?</ul>\s*</details>|<h2\b[^>]*>Лицензии и разрешительные документы</h2>\s*<ul>.*?</ul>~su';
-                $matches=[];
-                $remaining=preg_replace_callback($pattern,static function($m) use(&$matches){$matches[]=$m[0];return '';},$tabs[$about]['html']);
-                if ($matches) {
-                    $tabs[$about]['html']=$remaining;
-                    foreach ($matches as $section) if (!str_contains($tabs[$docs]['html'],$section)) $tabs[$docs]['html'].=$section;
-                }
-            }
+        // Corporate licenses belong in the central document catalog. Drop only the
+        // recognized legacy duplicate from the authored document tab, not other content.
+        if ($id==='company') foreach ($tabs as &$entry) {
+            if ($entry['id']==='documents' || $entry['id']==='about')
+                $entry['html']=sps_site_without_legacy_licenses($entry['html']);
         }
+        unset($entry);
         return $tabs;
     }
     if ($id==='publications') {
@@ -54,7 +47,7 @@ function sps_site_tab_link($id,$tab,$anchor='') {
         if ($entry['id']!==$tab) continue;
         $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
         if ($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$entry['html'])) $path.='#'.rawurlencode($anchor);
-        elseif ($anchor==='reviews' && $id==='company' && $tab==='documents' && sps_site_reviews()!=='') $path.='#reviews';
+        elseif ($anchor==='reviews' && $id==='company' && $tab==='about' && sps_site_reviews()!=='') $path.='#reviews';
         return $path;
     }
     return '';

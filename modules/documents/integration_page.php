@@ -5,7 +5,7 @@ if (isset($URI[2])) {http_response_code(404);require DR.'/templates/404.html';ex
 $group=$_GET['group'] ?? 'all';
 if ($group==='all' || $group==='company') {
     $links=[];
-    foreach (['company'=>'Документы НТС, презентация и отзывы','laboratory'=>'Документы лаборатории','expertise'=>'Документы негосэкспертизы'] as $section=>$label)
+    foreach (['company'=>'Презентация компании и положение о НТС','laboratory'=>'Документы лаборатории','expertise'=>'Документы негосэкспертизы'] as $section=>$label)
         if ($link=sps_site_tab_link($section,'documents')) $links[]=['url'=>$link,'label'=>$label];
     return '<div class="sps-doc-groups"><section><h2>Документы организации</h2>'.sps_site_documents('company',$links).'</section></div>';
 }

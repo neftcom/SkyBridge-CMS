@@ -25,7 +25,7 @@ $advantages=file(sps_data_root().'/modules/advantages/list.dat',FILE_IGNORE_NEW_
 $serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
 $reviewCard=sps_site_reviews(true);
 $companyVisible=sps_site_page_public('company');
-$reviewLink=sps_site_tab_link('company','documents','reviews');
+$reviewLink=sps_site_tab_link('company','about','reviews');
 ob_start();
 $page->get_content();
 // The original homepage starts its editable introduction with an H1.

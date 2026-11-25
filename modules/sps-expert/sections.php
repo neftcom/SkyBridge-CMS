@@ -79,18 +79,25 @@ function sps_site_doc_group($row) {
         default=>'company'
     };
 }
-function sps_site_documents($group,array $sectionLinks=[]) {
+function sps_site_document_row(string $name,string $url,string $body=''): string {
+    $title=sps_site_h(sps_text($name));
+    $info=($body!=='' && sps_text($body)!==sps_text($name))
+        ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong>'.$title.'</strong>';
+    $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
+    return '<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
+}
+function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
     $items='';
+    foreach ($resources as $resource) {
+        $url=sps_site_file_url($resource['url'] ?? '');
+        if ($url!=='') $items.=sps_site_document_row($resource['label'],$url);
+    }
     foreach (sps_site_rows('documents') as $row) {
         if ($group!==sps_site_doc_group($row)) continue;
         $file=sps_data_root().'/modules/documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
-        $title=sps_site_h(sps_text($row[1]));
-        $info=($body!=='' && sps_text($body)!==sps_text($row[1]))
-            ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong>'.$title.'</strong>';
-        $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
-        $items.='<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
+        $items.=sps_site_document_row($row[1],$url,$body);
     }
     foreach ($sectionLinks as $link) {
         $items.='<li class="sps-doc-section-link"><a href="'.sps_site_h($link['url']).'">'.sps_site_h($link['label']).'</a></li>';
@@ -210,11 +217,14 @@ function sps_site_tab_extra($id,$tab) {
     if ($id==='company') {
         if ($tab==='specialists') return sps_site_people();
         if ($tab==='documents') {
+            global $Snippet;
+            return sps_site_documents('council',[],[
+                ['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании']
+            ]);
+        }
+        if ($tab==='about') {
             $reviews=sps_site_reviews();
-            return '<div class="sps-doc-groups"><section><h2>Документы организации</h2>'.sps_site_documents('company')
-                .sps_site_resource_link('presentation','Презентация компании').'</section><section><h2>Документы НТС</h2>'
-                .sps_site_documents('council').'</section>'
-                .($reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'').'</div>';
+            return $reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'';
         }
     }
     if (in_array($id,['laboratory','expertise'],true)) {
@@ -242,7 +252,7 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
     } else $body.=$extra;
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
         .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body
-        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js" defer></script>';
+        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=2" defer></script>';
 }
 function sps_site_requisite_values($state) {
     return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];
