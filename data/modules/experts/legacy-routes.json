@@ -1,0 +1,8 @@
+{
+  "schema": "sps.experts.redirects",
+  "version": 1,
+  "routes": {
+    "гергарт-юрий-александрович": "/experts",
+    "плешко-марианна-викторовна": "/experts/pleshko-marianna-viktorovna"
+  }
+}

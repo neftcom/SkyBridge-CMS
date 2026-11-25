@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
     if ($act==='storage') require DR.'/vid/include/storage.php';
@@ -19,7 +19,7 @@ foreach($listModules as $value){
 		
 		if(Module::isTemlate($value)){
 			if(($skr = Module::skrTemlate($value)) === false){
-				$skr = 'include/noimgtemplate.png';
+				$skr = '/templates/admin/assets/noimgtemplate.png';
 			}
 			$info = Module::info($value);
 			echo'<div style="clear: both; height: 40px; border: 1px solid #e5e5e5; background-color: #f9f9f9; margin: 1px 1px; padding: 6px;"><img style="float:left; margin: 0 6px 0 0;" src="'.$skr.'" width="60" height="40" alt="">'.$info['name'].'<a class="button0" style="float: right; margin: 0px;" href="javascript:void(0);" onclick="document.getElementById(\\\'template\\\').value = \\\''.$value.'\\\'; document.getElementById(\\\'name_template\\\').value = \\\''.$info['name'].'\\\'; closewindow(\\\'window\\\');">Выбрать</a></div>';
@@ -313,7 +313,7 @@ function random(n)
 	
 	if($act=='addsetting'){
         if (!Module::isTemlate($_POST['template'] ?? null) || (($_POST['wysiwyg'] ?? '')!=='0' && !Module::isWysiwyg($_POST['wysiwyg'] ?? null))) {
-            http_response_code(422);echo '<p role="alert">Выберите установленный шаблон и редактор.</p>';require 'include/end.dat';return;
+            http_response_code(422);echo '<p role="alert">Выберите установленный шаблон и редактор.</p>';require DR.'/templates/admin/end.php';return;
         }
 		if( ($_POST['header'] == '') ||
 			($_POST['slogan'] == '')||
@@ -398,5 +398,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 <?php
 }
 
-require('./include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

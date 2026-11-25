@@ -67,7 +67,7 @@ try {
     http_response_code(isset($post) && $post?409:404);
     $notice=$e instanceof RuntimeException && !($e instanceof JsonException)?$e->getMessage():'Не удалось прочитать историю материала.';
 } finally {if (isset($lock)) fclose($lock);}
-require './include/start.dat';
+require DR.'/templates/admin/start.php';
 ?>
 <div class="header"><h1>История правок</h1></div>
 <div class="menu_page"><a href="<?=$h($current['edit'] ?? 'index.php')?>">Вернуться к редактированию</a></div>
@@ -82,4 +82,4 @@ require './include/start.dat';
 <?php foreach($changes as $label=>$pair): ?><tr><th colspan="2"><?=$h($label)?></th></tr><tr><?php foreach($pair as $val): ?><td style="white-space:pre-wrap;vertical-align:top"><?php if ($label==='HTML и оформление'): ?><details><summary>Показать разметку</summary><?=$h($val)?></details><?php else: ?><?=$h($val===''?'—':$val)?><?php endif;?></td><?php endforeach;?></tr><?php endforeach;?>
 </tbody></table><p><?=sps_admin_button($url,['version'=>$version,'revision'=>$current['revision']],'Восстановить эту версию',true)?></p>
 <?php elseif (!$notice): ?><p>Содержимое версий совпадает.</p><?php endif;endif;?></div>
-<?php require './include/end.dat';
+<?php require DR.'/templates/admin/end.php';

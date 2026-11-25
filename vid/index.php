@@ -1,6 +1,6 @@
 <?php
 require '../system/global.dat';
-require './include/start.dat';
+require DR.'/templates/admin/start.php';
 if ($_SERVER['REQUEST_METHOD']==='GET') {
     require_once DR.'/system/content-backup.php';
     register_shutdown_function('sps_backup_dashboard');
@@ -23,4 +23,4 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <p class="panel-footer"><a href="notifications.php">Журнал событий</a><a href="license.php">Сведения о системе</a></p>
 </div>
 <?php foreach (System::listModules() as $id) if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');
-require './include/end.dat';
+require DR.'/templates/admin/end.php';

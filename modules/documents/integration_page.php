@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
 require_once DR.'/modules/sps-expert/sections.php';
-if (isset($URI[2])) {http_response_code(404);require DR.'/pages/404.html';exit;}
+if (isset($URI[2])) {http_response_code(404);require DR.'/templates/404.html';exit;}
 $group=$_GET['group'] ?? 'all';
 if ($group==='all' || $group==='company') return sps_site_documents('company');
 $owners=['council'=>'company','laboratory'=>'laboratory','expertise'=>'expertise'];
@@ -13,4 +13,4 @@ if ($owner!=='' && sps_site_page_public($owner)) {
         exit;
     }
 }
-http_response_code(404);require DR.'/pages/404.html';exit;
+http_response_code(404);require DR.'/templates/404.html';exit;

@@ -61,7 +61,7 @@ foreach (scandir($dir) ?: [] as $name) {
 ?>
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Файлы сайта</title>
-<link rel="stylesheet" href="/vid/include/panel.css?v=1">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=1">
 <body class="sps-picker" data-target="<?=picker_h($target)?>" data-field="<?=picker_h($field ?? '')?>">
 <nav aria-label="Текущая папка"><a href="<?=picker_h(picker_url(''))?>">Файлы</a>
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>

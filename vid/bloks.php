@@ -1,7 +1,7 @@
 <?php
 $ACTIVMENU = 'bloks';
 require('../system/global.dat');
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 
 function sps_menu_row_button($act,$position,$group,$row,$label) {
     $link=str_contains($act,'link');
@@ -59,19 +59,19 @@ if($status=='admin'){
 				$link_data = file('../data/navigation/links_gorizont.dat');
 				$nom = count($link_data);
 				if($nom == 0){
-					echo'<tr><td class="img"><img src="include/link.svg" alt=""></td><td>Ссылки еще не созданы</td><td>---</td></tr>';
+					echo'<tr><td class="img"><img src="/templates/admin/assets/link.svg" alt=""></td><td>Ссылки еще не созданы</td><td>---</td></tr>';
 				}
 				for($q = 0; $q < $nom; ++$q){
 					$link_cfg = explode('<||>',$link_data[$q]);
 					if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-						echo'<tr><td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
 					}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
 						echo'<tr>
-						<td class="img"><img src="include/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
+						<td class="img"><img src="/templates/admin/assets/link.svg" alt=""></td><td>'.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,'gorizont',$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,'gorizont',$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file=gorizont&amp;str_link='.$q.'&amp;rkt=gorizont" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,'gorizont',$link_data[$q],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
-				echo'<tr><td style="background: url(include/link.svg) 50% 50% no-repeat; text-align: center;">&nbsp;</td><td>Ошибка</td><td>---</td></tr>';
+				echo'<tr><td style="background: url(/templates/admin/assets/link.svg) 50% 50% no-repeat; text-align: center;">&nbsp;</td><td>Ошибка</td><td>---</td></tr>';
 			}
 			echo'</table>';
 		}
@@ -88,7 +88,7 @@ if($status=='admin'){
 				$blok_data = file('../data/navigation/left_bloks.dat');
 				$nom = count($blok_data);
 				if($nom == 0){
-					echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
+					echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
 				}
 				for($i = 0; $i < $nom; ++$i){
 					$blok_cfg = explode('<||>',$blok_data[$i]);
@@ -98,34 +98,34 @@ if($status=='admin'){
 							<a href="bloks.php?act=editor_blok&amp;str_blok='.$i.'&amp;l_o_r=left" title="Редактировать блок">Редактировать</a> &nbsp; 
 							'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=left" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=left" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
 						if(file_exists('../data/navigation/links_'.$blok_cfg[0].'.dat')){
 							$link_data = file('../data/navigation/links_'.$blok_cfg[0].'.dat');
 							$nom_0067 = count($link_data);
 							if($nom_0067 == 0){
-								echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td>---</td></tr>';
+								echo'<tr><td class="img">&nbsp;</td><td><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td>---</td></tr>';
 							}
 							for($q = 0; $q < $nom_0067; ++$q){
 								$link_cfg = explode('<||>',$link_data[$q]);
 								if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-									echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}
 							}
 						}else{
 							echo'<tr><td class="img">&nbsp;</td><td> &nbsp; Ошибка</td><td>---</td></tr>';
 						}
 					}elseif($blok_cfg[1] == 'html'){//если блок имеет тип HTML
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}else{
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
-				echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">---</td></tr>';
+				echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">---</td></tr>';
 			}
 			echo'</table>';
 		}
@@ -140,7 +140,7 @@ if($status=='admin'){
 				$blok_data = file('../data/navigation/right_bloks.dat');
 				$nom = count($blok_data);
 				if($nom == 0){
-					echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
+					echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
 				}
 				for($i = 0; $i < $nom; ++$i){
 					$blok_cfg = explode('<||>',$blok_data[$i]);
@@ -150,34 +150,34 @@ if($status=='admin'){
 							<a href="bloks.php?act=editor_blok&amp;str_blok='.$i.'&amp;l_o_r=right" title="Редактировать блок">Редактировать</a> &nbsp; 
 							'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=right" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=right" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
 						if(file_exists('../data/navigation/links_'.$blok_cfg[0].'.dat')){
 							$link_data = file('../data/navigation/links_'.$blok_cfg[0].'.dat');
 							$nom_0067 = count($link_data);
 							if($nom_0067 == 0){
-								echo'<tr><td  class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td style="text-align: right;">---</td></tr>';
+								echo'<tr><td  class="img">&nbsp;</td><td ><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td style="text-align: right;">---</td></tr>';
 							}
 							for($q = 0; $q < $nom_0067; ++$q){
 								$link_cfg = explode('<||>',$link_data[$q]);
 								if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td ><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-									echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
+									echo'<tr><td class="img">&nbsp;</td><td ><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; '.$link_cfg[2].'</td><td style="text-align: right;">'.sps_menu_row_button('up_link',$q,$blok_cfg[0],$link_data[$q],'Вверх').' &nbsp; '.sps_menu_row_button('down_link',$q,$blok_cfg[0],$link_data[$q],'Вниз').' &nbsp; <a href="bloks.php?act=editor_link&amp;link_file='.$blok_cfg[0].'&amp;str_link='.$q.'" title="Редактировать ссылку">Редактировать</a> &nbsp; '.sps_menu_row_button('dell_link',$q,$blok_cfg[0],$link_data[$q],'Удалить').'</td></tr>';
 								}
 							}
 						}else{
-							echo'<tr><td class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; Ошибка</td><td style="text-align: right;">---</td></tr>';
+							echo'<tr><td class="img">&nbsp;</td><td ><img src="/templates/admin/assets/link.svg" alt=""> &nbsp; Ошибка</td><td style="text-align: right;">---</td></tr>';
 						}
 					}elseif($blok_cfg[1] == 'html'){//если блок имеет тип HTML
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.'</td></tr>';
 					}else{
-						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'</td></tr>';
+						echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'</td></tr>';
 					}
 				}
 			}else{
-				echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">---</td></tr>';
+				echo'<tr><td class="img"><img src="/templates/admin/assets/blok.svg" alt=""></td><td style="color: red;">Ошибка</td><td style="text-align: right;">---</td></tr>';
 			}
 			echo'</table>';
 		}
@@ -862,5 +862,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 // Г.код из 2007
 
 
-require('include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

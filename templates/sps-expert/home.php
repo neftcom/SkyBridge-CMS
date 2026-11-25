@@ -6,7 +6,7 @@ require_once DR.'/modules/sps-expert/sections.php';
 $record=sps_article_read(sps_data_root().'/pages/page_'.$page->id.'.dat');
 $tabs=sps_site_tabs($page->id,$record);
 $active=sps_site_selected_tab($tabs);
-if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
+if ($tabs && !$active) {http_response_code(404);require DR.'/templates/404.html';return;}
 $canonical=sps_origin().sps_site_page_path($page->id);
 $title=sps_text($page->title ?: $page->name);
 if ($active && $active['id']!==$tabs[0]['id']) {

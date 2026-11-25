@@ -1,4 +1,5 @@
 <?php
+if (!defined('DR')) {http_response_code(404);exit;}
 function sps_panel_h($value) {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function sps_panel_links() {
     return [
@@ -18,7 +19,7 @@ function sps_panel_active($page,$module,$kind) {
 }
 function sps_panel_login($notice='') { ?>
 <main class="login-screen"><form class="login-card" action="in.php" method="post">
-<img src="/favicon.svg" width="38" height="38" alt=""><p class="site-name">СПС-Экспертиза</p><h1>Вход в панель</h1>
+<img src="/templates/sps-expert/assets/images/favicon.svg" width="38" height="38" alt=""><p class="site-name">СПС-Экспертиза</p><h1>Вход в панель</h1>
 <?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <label>Пароль администратора<input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>

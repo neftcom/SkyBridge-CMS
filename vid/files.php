@@ -1,7 +1,7 @@
 <?php
 require('../system/global.dat');
 require_once DR.'/system/media-resume.php';
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 
 function is_img($fname){
 	$f = explode(".",$fname);
@@ -219,7 +219,7 @@ return r;
 							{
 								++$countDir;
 								echo'<tr>
-								<td class="img"><img src="include/dir.svg" alt=""></td>
+								<td class="img"><img src="/templates/admin/assets/dir.svg" alt=""></td>
 								<td><a href="files.php?dir='.$dir.'/'.$key.'">'.$key.'</a></td>
 								<td>---</td>
 								<td>'.date("d.m.y H:i",$value).'</td>
@@ -588,5 +588,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 </script>
 <?php
 }
-require('include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

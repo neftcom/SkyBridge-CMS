@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/sps-expert/sections.php';
 
 function sps_publication_missing() {
     http_response_code(404);
-    require DR.'/pages/404.html';
+    require DR.'/templates/404.html';
     exit;
 }
 

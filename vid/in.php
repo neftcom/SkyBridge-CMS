@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, 
 function sps_login_notice($code,$loginNotice) {
     global $Config,$act,$version;
     $status='gost';http_response_code($code);
-    require __DIR__.'/include/start.dat';exit;
+    require DR.'/templates/admin/start.php';exit;
 }
 require_once DR.'/system/login-limit.php';
 $rateDir=sps_data_root().'/temp/admin-login';

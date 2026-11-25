@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 require_once __DIR__.'/include/page-visibility.php';
 function sps_page_delete_link($id) {
     $page=htmlspecialchars((string)$id, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
@@ -87,7 +87,7 @@ if($status=='admin'){
                     '.sps_page_visibility_button($Page).'
                     '.sps_page_delete_link($pages[$i]).'
 					</div>
-					<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
+					<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
 					<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 					<div>Дата редактирования: '.date("d.m.Y H:i:s", $Page->time).'</div>
 					</div>';
@@ -200,7 +200,7 @@ if($status=='admin'){
 						<a href="editor.php?page='.$value['id'].'">Редактировать</a>
                     '.sps_page_delete_link($value['id']).'
 						</div>
-						<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace($pattern,'<mark>$0</mark>',$value['name']).'</a></div>
+						<div class="name_page"><img src="/templates/admin/assets/page.svg" alt=""> <a href="editor.php?page='.$value['id'].'">'.preg_replace($pattern,'<mark>$0</mark>',$value['name']).'</a></div>
 						<div>URL: <a href="//'.SERVER.'/'.$tmp_url.'" target="_blank">'.SERVER.'/'.$tmp_url.'</a> ('.$tmp_34.')</div>
 						<div>Дата редактирования: '.date("d.m.Y H:i:s", $value['time']).'</div>
 						</div>';
@@ -245,5 +245,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 </script>
 <?php
 }
-require('include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

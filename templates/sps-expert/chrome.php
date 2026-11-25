@@ -8,6 +8,7 @@ function sps_chrome_text($value) {
 function sps_chrome_image($value) {
     $path=trim(html_entity_decode((string)$value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     if ($path==='' || preg_match('~[\x00-\x1f\\\\]~u', $path)) return '';
+    if (in_array($path,['/favicon.svg','/sps-favicon-1.png'],true)) $path='/templates/sps-expert/assets/images'. $path;
     if (str_starts_with($path,'/modules/sps-expert/images/'))
         $path='/templates/sps-expert/assets/images/'.substr($path,strlen('/modules/sps-expert/images/'));
     if (str_starts_with($path,'/') && !str_starts_with($path,'//')) return $path;

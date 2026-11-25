@@ -135,9 +135,24 @@ try {
         if ($name[0]==='.' || in_array($name,['cfg','pages','bloks','users','storage'],true)) continue;
         migration_copy($entry->getPathname(),$stage.'/private/legacy-data/'.$name,$receipt,'private/legacy-data/'.$name,true);
     }
-    foreach (['/robots.txt'=>'robots.txt','/ads.txt'=>'ads.txt','/.well-known/security.txt'=>'security.txt'] as $route=>$name) {
+    foreach (['/robots.txt'=>'robots.txt','/ads.txt'=>'ads.txt','/.well-known/security.txt'=>'security.txt',
+        '/googleb144fea6f243ba4f.html'=>'googleb144fea6f243ba4f.html','/yandex_54633c2abb85851b.html'=>'yandex_54633c2abb85851b.html'] as $route=>$name) {
         $dest='config/site-files/'.$name;
         if (!isset($receipt[$dest])) migration_copy($source.$route,$stage.'/'.$dest,$receipt,$dest);
+    }
+    // Archive any extra historical expert files as inert data; known routes ship as JSON.
+    $legacyExperts=$source.'/expert';
+    if (is_link($legacyExperts)) throw new RuntimeException('Недопустимая ссылка на старый каталог экспертов.');
+    if (is_dir($legacyExperts)) {
+        $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($legacyExperts,FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $entry) {
+            if ($entry->isLink() || !$entry->isFile()) throw new RuntimeException('Недопустимый объект в старом каталоге экспертов.');
+            $relative=substr($entry->getPathname(),strlen($legacyExperts)+1);
+            if (in_array($relative,['гергарт-юрий-александрович/index.php','плешко-марианна-викторовна/index.php','временная-папка.txt'],true)) continue;
+            if (preg_match('~(^|/)(?:\.|\.\.)($|/)|[\x00-\x1f\\\\]~',$relative)) throw new RuntimeException('Недопустимое имя архивных данных.');
+            $dest='modules/experts/legacy-import/'.$relative.'.archive';
+            migration_copy($entry->getPathname(),$stage.'/'.$dest,$receipt,$dest);
+        }
     }
     foreach (['newstape','jobs','scientific','events','gratitude','mod.sitemap','experts'] as $id) {
         $dest='modules/'.$id.'/config.json';

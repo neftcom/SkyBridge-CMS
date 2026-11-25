@@ -1,0 +1,102 @@
+"""Check directory ownership, legacy URL compatibility and safe route dispatch."""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import time
+from http.client import HTTPConnection
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parents[1]
+PHP = shutil.which(os.environ.get("PHP", "php"))
+assert PHP, "PHP CLI is required"
+for obsolete in ("pages", "expert", "files", "bin", "favicon.svg", "sps-favicon-1.png"):
+    assert not (ROOT / obsolete).exists(), obsolete
+for name in ("401.html", "403.html", "404.html", "500.html", "refer.html"):
+    path = ROOT / "templates" / name
+    assert path.is_file() and b"<?php" not in path.read_bytes(), name
+for name in ("ban.php", "ipban.php", "template_not_found.php"):
+    assert (ROOT / "templates" / name).is_file(), name
+for name in ("start.php", "end.php", "chrome.php", "assets/panel.css"):
+    assert (ROOT / "templates/admin" / name).is_file(), name
+for file in (ROOT / "vid/include").rglob("*"):
+    assert not file.is_file() or file.suffix == ".php", file
+assert not list((ROOT / "data").rglob("*.php")), "Executable PHP in data"
+assert (ROOT / "data/pages/list.dat").is_file()
+state = json.loads((ROOT / "data/modules/experts/legacy-routes.json").read_text())
+assert state["schema"] == "sps.experts.redirects" and len(state["routes"]) == 2
+# Validate the complete static alias inventory against the physical tree.
+aliases = json.loads(subprocess.check_output(
+    [PHP, "-r", "require $argv[1]; echo json_encode(sps_public_asset_aliases());",
+     str(ROOT / "system/public-routes.php")]))
+for path in aliases.values():
+    assert (ROOT / path).is_file(), path
+for base in ("modules", "system", "templates", "vid"):
+    for file in (ROOT / base).rglob("*"):
+        if not file.is_file() or file.suffix not in {".php", ".dat"}:
+            continue
+        data = file.read_text(encoding="utf-8")
+        if file.name == "public-routes.php":
+            continue
+        for marker in ("/pages/404.html", "/pages/ipban.html", "/pages/ban.html",
+                       "/pages/template_not_found.html", "include/start.dat", "include/end.dat",
+                       "vid/include/chrome.php"):
+            assert marker not in data, (file, marker)
+# Use only the public router, no model, database, or full CMS initialization.
+with TemporaryDirectory(prefix="sps-layout-") as temp:
+    router = Path(temp) / "router.php"
+    router.write_text("""<?php
+$root=$_SERVER['DOCUMENT_ROOT'];
+$url=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if (preg_match('~^/(?:data|system|templates/admin/build)(?:/|$)~i',rawurldecode($url))) {http_response_code(403);return;}
+require_once $root.'/system/public-routes.php';
+if (sps_public_legacy_route($root,$url)) return;
+http_response_code(404);
+""")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    with (Path(temp) / "php.log").open("w") as log:
+        proc = subprocess.Popen([PHP, "-S", f"127.0.0.1:{port}", "-t", str(ROOT), str(router)], stdout=log, stderr=log)
+        try:
+            for _ in range(100):
+                try:
+                    socket.create_connection(("127.0.0.1", port), .2).close()
+                    break
+                except OSError:
+                    if proc.poll() is not None:
+                        raise RuntimeError("PHP server stopped")
+                    time.sleep(.04)
+            def request(path, method="GET"):
+                conn = HTTPConnection("127.0.0.1", port, timeout=10)
+                try:
+                    conn.request(method, quote(path, safe="/%.-_"))
+                    r = conn.getresponse()
+                    return r.status, dict(r.getheaders()), r.read()
+                finally:
+                    conn.close()
+            for url, file in aliases.items():
+                status, headers, body = request(url)
+                assert status == 200 and body == (ROOT / file).read_bytes(), url
+                assert request(url, "HEAD")[2] == b"", url
+            for slug, target in state["routes"].items():
+                for tail in ("", "/", "/index.php"):
+                    status, headers, _ = request("/expert/" + slug + tail)
+                    assert status == 301 and headers["Location"] == target, slug
+            for name in ("googleb144fea6f243ba4f.html", "yandex_54633c2abb85851b.html"):
+                status, headers, body = request("/" + name)
+                assert status == 200 and body == (ROOT / "data/config/site-files" / name).read_bytes()
+                assert "Content-Security-Policy" in headers
+            assert request("/expert/not-present")[0] == 404
+            assert request("/expert/%2e%2e")[0] == 404
+            assert request("/pages/ban.html")[0] == 404
+            assert request("/vid/include/gulpfile.js")[0] == 404
+            assert request("/favicon.svg", "POST")[0] == 405
+            assert request("/data/modules/experts/legacy-routes.json")[0] == 403
+        finally:
+            proc.terminate()
+            proc.wait()
+print(f"OK: root layout, {len(aliases)} static aliases, expert redirects, verification files, protected routes.")

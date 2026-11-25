@@ -13,13 +13,13 @@ Options -Indexes
 
 # Страницы ошибок
 #-Нет права доступа
-ErrorDocument 401 /pages/401.html
+ErrorDocument 401 /templates/401.html
 #-Запрещено
-ErrorDocument 403 /pages/403.html
+ErrorDocument 403 /templates/403.html
 #-Не найдено
-ErrorDocument 404 /pages/404.html
+ErrorDocument 404 /templates/404.html
 #-Внутренняя ошибка сервера
-ErrorDocument 500 /pages/500.html
+ErrorDocument 500 /templates/500.html
 
 # Ссылки 
 RewriteEngine on
@@ -27,6 +27,10 @@ RewriteBase /
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]
+RewriteRule ^(?:expert|pages)(?:/|$) index.php [END]
+RewriteRule ^(?:favicon\.svg|sps-favicon-1\.png|googleb144fea6f243ba4f\.html|yandex_54633c2abb85851b\.html)$ index.php [END]
+RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
+RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
 RewriteRule ^modules/sps-expert/(compact\.css|tab-links\.js)$ templates/sps-expert/$1 [END]
 RewriteRule ^modules/sps-expert\.contacts/form\.js$ templates/sps-expert/contact-form.js [END]
@@ -38,7 +42,8 @@ RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 # CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]
-RewriteRule ^(?:system/|vid/include/).*\.(?:php|dat)$ - [F,END,NC]
+RewriteRule ^system(?:/|$) - [F,END,NC]
+RewriteRule ^vid/include(?:/|$) - [F,END,NC]
 RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/run|newstape/(?:search|upload-media)|site-editor/format|file_manager/(?:index|upload)|publication/serve)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]

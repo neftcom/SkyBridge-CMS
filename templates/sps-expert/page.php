@@ -6,7 +6,7 @@ $id=$page->id;
 $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
 $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
 $active=sps_site_selected_tab($tabs);
-if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
+if ($tabs && !$active) {http_response_code(404);require DR.'/templates/404.html';return;}
 $url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');
 $params=[];
 foreach (['id-news','id-jobs','id-scientific'] as $q) if (isset($_GET[$q]) && System::validPath($_GET[$q])) $params[$q]=$_GET[$q];
@@ -22,7 +22,7 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <title><?=sps_site_h($title)?></title><meta name="description" content="<?=sps_site_h(sps_text($page->description))?>">
 <meta name="keywords" content="<?=sps_site_h(sps_text($page->keywords))?>"><link rel="canonical" href="<?=sps_site_h($url)?>">
 <meta property="og:title" content="<?=sps_site_h($title)?>"><meta property="og:url" content="<?=sps_site_h($url)?>">
-<link rel="icon" href="/favicon.svg"><?= $Config->metaY ?? '' ?>
+<link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg"><?= $Config->metaY ?? '' ?>
 <link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css">
 <?= $head ?><?php sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
 <?php sps_site_header($page,$Config); ?>

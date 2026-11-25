@@ -3,6 +3,8 @@
 /data/config/module-state.dat
 /data/config/site-files/*
 !/data/config/site-files/robots.txt
+!/data/config/site-files/googleb144fea6f243ba4f.html
+!/data/config/site-files/yandex_54633c2abb85851b.html
 /data/config/config.dat.lock
 /data/logs/*
 !/data/logs/notifications.dat
@@ -33,3 +35,5 @@
 /data/modules/sps-expert/showcase.dat
 /data/**/*.lock
 /.sps-migration-*
+
+/data/modules/experts/legacy-import/

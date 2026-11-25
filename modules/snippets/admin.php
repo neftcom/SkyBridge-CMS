@@ -51,7 +51,7 @@ if($act=='index'){
 					$snippvalue = iconv_substr($value['snippet'], 0, 50, 'UTF-8');
 				}
 				echo'<tr>
-					<td class="img"><img src="include/page.svg" alt=""></td>
+					<td class="img"><img src="/templates/admin/assets/page.svg" alt=""></td>
 					<td><a href="module.php?module='.$MODULE.'&amp;act=edit&amp;key='.$key.'">'.$value['name'].'</a></td>
 					<td>'.$value['id'].'</td>
 					<td>'.htmlspecialchars($snippvalue).'</td>

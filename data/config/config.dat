@@ -33,7 +33,7 @@
     "idToLowerCase": 1,
     "spaceCharacter": "-",
     "metaY": "<meta name=\"yandex-verification\" content=\"54633c2abb85851b\">",
-    "linkFavicon": "\/sps-favicon-1.png",
+    "linkFavicon": "\/templates\/sps-expert\/assets\/images\/sps-favicon-1.png",
     "linkLogo": "\/modules\/sps-expert\/images\/sps-logo.webp",
     "headerBanner": "Ставка на качество",
     "titrBanner": "Геомеханика и геотехнология для сложных инженерных проектов",
@@ -47,6 +47,6 @@
     "txtBtn2": "Написать",
     "blockUp": "<!-- Yandex.Metrika counter -->\r\n<script type=\"text\/javascript\" >\r\n   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};\r\n   m[i].l=1*new Date();\r\n   for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}\r\n   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})\r\n   (window, document, \"script\", \"https:\/\/mc.yandex.ru\/metrika\/tag.js\", \"ym\");\r\n\r\n   ym(96760108, \"init\", {\r\n        clickmap:true,\r\n        trackLinks:true,\r\n        accurateTrackBounce:true\r\n   });\r\n<\/script>\r\n<noscript><div><img src=\"https:\/\/mc.yandex.ru\/watch\/96760108\" style=\"position:absolute; left:-9999px;\" alt=\"\" \/><\/div><\/noscript>\r\n<!-- \/Yandex.Metrika counter -->",
     "blockDown": "",
-    "linkFavicon1": "\/favicon.svg",
-    "linkFavicon2": "\/sps-favicon-1.png"
+    "linkFavicon1": "\/templates\/sps-expert\/assets\/images\/favicon.svg",
+    "linkFavicon2": "\/templates\/sps-expert\/assets\/images\/sps-favicon-1.png"
 }

@@ -157,7 +157,7 @@ if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
 if($Config->ipBanRule && $status != 'admin'){
 	if(in_array(IP, $Config->ipBan)){
 		header('Content-type: text/html; charset=utf-8'); 
-		require DR.'/pages/ipban.html'; ob_end_flush(); exit();
+		require DR.'/templates/ipban.php'; ob_end_flush(); exit();
 	}
 }
 // Авторизация пользователя
@@ -171,13 +171,13 @@ if(isset($_COOKIE['user_login']) && isset($_COOKIE['user_password'])){
 		// Если забанен пользователь
 		if ($User->timeBan > time() && $status != 'admin'){
 			header('Content-type: text/html; charset=utf-8'); 
-			require DR.'/pages/ban.html'; ob_end_flush(); exit();
+			require DR.'/templates/ban.php'; ob_end_flush(); exit();
 		}
 
 		// Если забанен IP пользователя
 		if(in_array(IP, $Config->ipBan) && $status != 'admin'){
 			header('Content-type: text/html; charset=utf-8'); 
-			require DR.'/pages/ipban.html'; ob_end_flush(); exit();
+			require DR.'/templates/ipban.php'; ob_end_flush(); exit();
 		}
 
 		if($Config->userEmailChecked && !$User->emailChecked){

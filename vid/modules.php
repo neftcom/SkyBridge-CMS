@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && $act==='switch') {
 }
 $id=$_GET['module'] ?? null;
 if ($act==='info' && !Module::exists($id)) {http_response_code(404);exit('Модуль не найден.');}
-require './include/start.dat';
+require DR.'/templates/admin/start.php';
 ?>
 <div class="header"><h1><?=$act==='info'?sps_panel_h(Module::registry()[$id]['title']):'Модули сайта'?></h1></div>
 <?php if ($act==='info'): $info=Module::info($id); ?>
@@ -39,4 +39,4 @@ $installed=Module::exists($key);$active=Module::enabled($key);$missing=$installe
 <div><?php if (Module::isAdminPage($key)): ?><a href="module.php?module=<?=rawurlencode($key)?>">Открыть</a><?php endif;?>
 <?php if ($installed && !empty($def['optional'])) echo sps_admin_button('modules.php',['module'=>$key,'act'=>'switch','enable'=>$active?'0':'1'],$active?'Выключить':'Включить'); ?></div></li>
 <?php endforeach;?></ul></section><?php endforeach;?></div><?php endif;?>
-<?php require './include/end.dat';
+<?php require DR.'/templates/admin/end.php';

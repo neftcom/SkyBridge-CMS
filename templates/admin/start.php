@@ -1,4 +1,5 @@
 <?php
+if (!defined('DR')) {http_response_code(404);exit;}
 header('Content-type: text/html; charset=utf-8');
 header("Cache-Control: no-store, no-cache, must-revalidate");
 header('X-XSS-Protection: 0');
@@ -14,8 +15,8 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=sps_panel_h(($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title'].' · СПС-Экспертиза':'Панель управления · СПС-Экспертиза')?></title>
-<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/vid/include/style.min.css">
-<link rel="stylesheet" href="/vid/include/windows/windows.css"><script src="/vid/include/windows/windows.js"></script>
+<link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
+<link rel="stylesheet" href="/templates/admin/assets/windows/windows.css"><script src="/templates/admin/assets/windows/windows.js"></script>
 <script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {
@@ -79,7 +80,7 @@ function urlRusLat(str) {
 <?php
 if ($status==='admin') echo $ADMIN_HEAD_HTML;
 ?>
-<link rel="stylesheet" href="/vid/include/panel.css?v=2">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=2">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {
@@ -90,11 +91,11 @@ $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null);
 ?>
 <a class="skip-nav" href="#main">К содержимому</a>
 <header class="panel-top">
-<a class="panel-brand" href="/" target="_blank" rel="noopener"><img src="/favicon.svg" width="26" height="26" alt="">На сайт ↗</a>
+<a class="panel-brand" href="/" target="_blank" rel="noopener"><img src="/templates/sps-expert/assets/images/favicon.svg" width="26" height="26" alt="">На сайт ↗</a>
 <div class="panel-actions"><a href="pages.php#page-visibility">Вывод страниц</a>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
-<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><img src="include/menu/<?=sps_panel_h($icon)?>.svg" width="18" height="18" alt=""><?=sps_panel_h($title)?></a>
+<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><img src="/templates/admin/assets/menu/<?=sps_panel_h($icon)?>.svg" width="18" height="18" alt=""><?=sps_panel_h($title)?></a>
 <?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">

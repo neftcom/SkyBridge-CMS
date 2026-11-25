@@ -2,7 +2,7 @@
 require('../system/global.dat');
 require_once DR.'/modules/site-editor/article-form.php';
 require_once DR.'/modules/site-editor/page-tab-form.php';
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
 	if(isset($_GET['page'])){$page = $_GET['page'];}elseif(isset($_POST['page'])){$page = $_POST['page'];}else{$page = $Config->indexPage;}
@@ -208,7 +208,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             if ($renamed) Page::rename($target,$page);
             http_response_code(409);
             echo '<p role="alert">'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
-            require 'include/end.dat';return;
+            require DR.'/templates/admin/end.php';return;
         }
         System::notification($note.' /'.$target,'g');
         setcookie('lastEditPage',$target,time()+32000000,'/');
@@ -224,5 +224,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 <?php
 }
 
-require('include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

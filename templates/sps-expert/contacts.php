@@ -8,7 +8,7 @@ if (($_GET['view'] ?? '')==='requisites') {require __DIR__.'/requisites.php';ret
 $record=sps_article_read(sps_data_root().'/pages/page_'.$page->id.'.dat');
 $tabs=sps_site_tabs($page->id,$record);
 $active=sps_site_selected_tab($tabs);
-if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
+if ($tabs && !$active) {http_response_code(404);require DR.'/templates/404.html';return;}
 $canonical=sps_origin().sps_site_page_path($page->id);
 $title=sps_text($page->title ?: $page->name);
 if ($active && $active['id']!==$tabs[0]['id']) {
@@ -24,7 +24,7 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=sps_site_h($title)?></title>
 <meta name="description" content="<?=sps_site_h(sps_text($page->description))?>">
-<link rel="canonical" href="<?=sps_site_h($canonical)?>"><link rel="icon" href="/favicon.svg">
+<link rel="canonical" href="<?=sps_site_h($canonical)?>"><link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg">
 <?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
 <?php sps_site_header($page,$Config); ?><main class="sps-inner"><?php sps_site_title_band($page,'Контакты'); ?>
 <div class="sps-contact-grid"><section><h2><?=sps_site_h(sps_text($Config->header))?></h2>

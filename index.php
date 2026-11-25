@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__.'/system/site-text.php';
 $publicPath=parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
+require_once __DIR__.'/system/public-routes.php';
+if (is_string($publicPath) && sps_public_legacy_route(__DIR__,$publicPath)) return;
 if (is_string($publicPath) && ($publicPath==='/files' || str_starts_with($publicPath,'/files/'))) {
     require_once __DIR__.'/system/storage/media-http.php';
     sps_serve_media(__DIR__,$publicPath); return;
@@ -43,7 +45,7 @@ if(strlen($URI[$last_key_URI]) == 0){
 		header('Location: '.$redirect_URI); ob_end_flush(); exit();
 	}
 	if($Config->slashRule == '2'){
-		header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();
+		header(PROTOCOL.' 404 Not Found'); require('./templates/404.html'); ob_end_flush(); exit();
 	}
 }
 
@@ -78,7 +80,7 @@ if(Page::exists($URI[1])){
 		if(isset($URI[2]) && $Page->module == 'no/module'// ошибка если есть продолжение ссылки но нет подключенных к странице модулей
 			|| REQUEST_URI == '/'.$Config->indexPage) // ошибка если ссылка /index
 		{
-			header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();
+			header(PROTOCOL.' 404 Not Found'); require('./templates/404.html'); ob_end_flush(); exit();
 		}
 		
 		// Вывод страницы по шаблону
@@ -88,14 +90,14 @@ if(Page::exists($URI[1])){
 		}elseif(Module::isTemlate($Config->template)){
 			require(Module::pathRun($Config->template, 'template'));
 		}else{
-			require('./pages/template_not_found.html');
+			require('./templates/template_not_found.php');
 		}
 		
 	}else{
-		header(PROTOCOL.' 404 Not Found'); require('./pages/404.html');
+		header(PROTOCOL.' 404 Not Found'); require('./templates/404.html');
 	}
 }else{
-	header(PROTOCOL.' 404 Not Found'); require('./pages/404.html');
+	header(PROTOCOL.' 404 Not Found'); require('./templates/404.html');
 }
 
 // Загрузка модулей для выполнения после генерации, но перед выводом и закрытия кеша вывода

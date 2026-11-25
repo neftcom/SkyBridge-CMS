@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-require('./include/start.dat');
+require(DR.'/templates/admin/start.php');
 if($status=='admin'){
 	if($act=='index'){?>
 		<div class="header">
@@ -52,5 +52,5 @@ setTimeout('window.location.href = \'index.php?\';', 3000);
 </script>
 <?php
 }
-require('include/end.dat');
+require(DR.'/templates/admin/end.php');
 ?>

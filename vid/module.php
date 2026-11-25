@@ -5,8 +5,8 @@ $MODULE=$_GET['module'] ?? $_POST['module'] ?? null;
 $permission=Module::adminRequest($MODULE,$act,$_SERVER['REQUEST_METHOD']);
 if ($permission!==200) {http_response_code($permission);exit('Раздел или действие недоступны.');}
 if ($_SERVER['REQUEST_METHOD']==='POST') sps_admin_post();
-require './include/start.dat';
+require DR.'/templates/admin/start.php';
 require_once DR.'/system/admin-content.php';
 $selectedRow=sps_admin_content_write($MODULE,$act);
 require Module::pathRun($MODULE,'admin');
-require './include/end.dat';
+require DR.'/templates/admin/end.php';
