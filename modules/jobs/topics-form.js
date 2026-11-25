@@ -1,0 +1,37 @@
+import {pickFile} from '../file_manager/choose.js';
+const topic=document.getElementById('job-topic');
+const field=document.getElementById('inputimg');
+const preview=document.getElementById('job-photo-preview');
+const note=document.getElementById('job-photo-note');
+if (topic && field && preview && note) {
+    const fallback=()=>topic.selectedOptions[0]?.dataset.image || '';
+    function update() {
+        let url='';
+        const raw=field.value.trim();
+        if (raw && raw!=='/modules/jobs/default.jpg') {
+            try {
+                const parsed=new URL(raw,location.origin);
+                if (parsed.origin===location.origin && parsed.pathname.startsWith('/files/')) {
+                    url='/vid/media-preview.php?path='+encodeURIComponent(parsed.pathname);
+                } else if (/^https?:\/\//i.test(raw) && ['http:','https:'].includes(parsed.protocol)
+                    && !parsed.username && !parsed.password) url=parsed.href;
+            } catch (_) {}
+        }
+        preview.src=url || fallback();
+        note.textContent=url?'Фотография объекта':'Тематическая иллюстрация';
+    }
+    preview.addEventListener('error',()=>{
+        if (preview.getAttribute('src')!==fallback()) {
+            preview.src=fallback();
+            note.textContent='Фотография недоступна — показана тематическая иллюстрация.';
+        }
+    });
+    topic.addEventListener('change',update);
+    field.addEventListener('input',update);
+    document.getElementById('job-photo-default').addEventListener('click',()=>{field.value='';update();});
+    document.getElementById('job-photo-pick').addEventListener('click',async()=>{
+        const file=await pickFile('image');
+        if(file){field.value=file.path;update();}
+    });
+    update();
+}

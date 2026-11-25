@@ -3,21 +3,11 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // Запрет прямого доступа
 require_once dirname(__DIR__).'/site-editor/article-form.php';
+require_once __DIR__.'/topics.php';
 
 if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https://';}else{$protocol = 'http://';}
 
 extract(sps_module_settings('jobs'));
-
-?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-
-</script>
-<?php
 
 if($act=='index'){
  
@@ -46,7 +36,7 @@ if($act=='index'){
 		
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
-    <td style="width:70%;"><b>'.$cfg_file[1].'</b><br><span style="font-size:12px;">Дата редактирования: '.date("d.m.Y H:i:s", $cfg_file[6]).'</span></td>
+    <td style="width:70%;"><b>'.$cfg_file[1].'</b><br><span style="font-size:12px;">'.htmlspecialchars(sps_job_topics()[sps_job_topic($cfg_file)]['label'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').' · Дата редактирования: '.date("d.m.Y H:i:s", $cfg_file[6]).'</span></td>
 	<td>
 	'.sps_admin_row_button($MODULE,'up_link',$num,$arr_file[$i],'Вверх').' &nbsp; 
 	'.sps_admin_row_button($MODULE,'down_link',$num,$arr_file[$i],'Вниз').' &nbsp;
@@ -96,18 +86,7 @@ if($act=='add_block'){
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value=""></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="/modules/'.$MODULE.'/default.jpg" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="/modules/'.$MODULE.'/default.jpg" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_job_editor_fields().'
 	<tr>
     <td>&nbsp;</td>
     <td><input type="submit" name="" value="Сохранить"></td>
@@ -135,7 +114,11 @@ if($act=='addblock'){
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {
+        $jobTopic=sps_job_topic_input($_POST['job_topic'] ?? null,[$id,$name_jobs]);
+        $link_prev=sps_job_photo_field($_POST['link_prev'] ?? '');
+        [$photoSize,$photoType]=sps_job_photo_meta($link_prev);
+    } catch (Throwable $error) { echo htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); return; }
 	$last_edit_date = time();
 	
 	if(!trim($_POST['name_jobs'])){
@@ -153,7 +136,7 @@ exit();
 	if (preg_match('/[\r\n^]/',implode('',[$name_jobs,$link_video,$link_prev,$data_for_rss,$time_for_rss]))) {
         echo '<p>В полях карточки недопустимы переносы строк и знак ^.</p>'; return;
     }
-	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
+	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$photoSize.'^'.$photoType.'^'.$jobTopic.'^';
 	
 	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,null,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
@@ -213,18 +196,7 @@ echo'<div class="header"><h1>Управление модулем "Работа"<
     <td>Ссылка на ролик:</td>
     <td><input type="text" name="link_video" value="'.$cfg_file[2].'"></td>
     </tr>
-	<tr>
-    <td>Ссылка на фото превью:</td>
-    <td>
-	<input type="text" name="link_prev" value="'.$cfg_file[3].'" id="inputimg">
-	<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
-	</td>
-    </tr>
-	<tr>
-    <td>Фото (600х336):</td>
-    <td><img src="'.$cfg_file[3].'" alt="" id="img" style="width: 600px;">
-    </td>
-    </tr>
+	'.sps_job_editor_fields($cfg_file).'
 	<tr>
     <td>&nbsp;</td>
     <td><input type="submit" name="" value="Сохранить"></td>
@@ -253,13 +225,22 @@ if($act=='edblock'){
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
 	$link_video=sps_article_video_field($_POST['link_video'] ?? '');
     if ($link_video===null) {echo '<p>Проверьте адрес видео. Укажите ссылку на сайте или адрес HTTP/HTTPS.</p>';return;}
-	$link_prev = htmlspecialchars(specfilter($_POST['link_prev']));
+	try {
+        $oldRow=[$id_old,$name_jobs];
+        foreach (file(sps_module_data('jobs').'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $fields=explode('^',$line);
+            if ($fields[0]===$id_old) {$oldRow=$fields;break;}
+        }
+        $jobTopic=sps_job_topic_input($_POST['job_topic'] ?? null,$oldRow);
+        $link_prev=sps_job_photo_field($_POST['link_prev'] ?? '');
+        [$photoSize,$photoType]=sps_job_photo_meta($link_prev);
+    } catch (Throwable $error) { echo htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); return; }
 	$last_edit_date = time();
 	
 	if (preg_match('/[\r\n^]/',implode('',[$name_jobs,$link_video,$link_prev,$data_for_rss,$time_for_rss]))) {
         echo '<p>В полях карточки недопустимы переносы строк и знак ^.</p>'; return;
     }
-	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
+	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^'.$photoSize.'^'.$photoType.'^'.$jobTopic.'^';
 		
 	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,$id_old,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
@@ -348,7 +329,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='info'){
 	
-$arr_file = file(sps_data_root().'/modules/newstape/list.dat');
+$arr_file = file(sps_data_root().'/modules/jobs/list.dat');
 $nom = count($arr_file);
 
 if($nom == 0){

@@ -34,7 +34,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
 
     $dir=sps_data_root().'/modules/'.$module;
     $page->clear();
-    $related='';$files=[];$video='';$source='';$teaser='';
+    $related='';$files=[];$video='';$source='';$teaser='';$jobTopic='';$jobIllustration=false;
     if ($module==='events') {
         if (!isset(sps_site_rows('events')[$id]) || !is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
         $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
@@ -75,7 +75,11 @@ function sps_publication_page($page,$uri,$moduleUri) {
             }
         }
     }
-    $photo=sps_site_file_url($photo);
+    if ($module==='jobs') {
+        $picture=sps_job_picture($row);
+        $photo=$picture['url'];$jobIllustration=$picture['illustration'];
+        $jobTopic=sps_job_topic($row);
+    } else $photo=sps_site_file_url($photo);
     $source=sps_site_file_url($source);
     $page->endhtml.='<script defer src="/templates/sps-expert/reading.js"></script>';
     require DR.'/templates/sps-expert/publication.php';
@@ -92,11 +96,21 @@ function sps_publication_archive($page,$base,$key) {
             is_file($dir.'/cfg_'.$id.'.dat') && is_file($dir.'/content_'.$id.'.dat'):
             is_file($dir.'/txt-'.$id.'.dat'));
     });
+    $topic='';
+    if ($key==='jobs') {
+        $topic=$_GET['topic'] ?? '';
+        if ($topic!=='' && !sps_job_topic_valid($topic)) sps_publication_missing();
+        if ($topic!=='') $rows=array_filter($rows,static fn($row)=>sps_job_topic($row)===$topic);
+    }
     $total=max(1,(int)ceil(count($rows)/$size));
     $number=filter_var($_GET['archive-page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>$total]]);
     if ($number===false) sps_publication_missing();
     $items='';
-    foreach (array_slice($rows,($number-1)*$size,$size) as $row) {
+    $slice=array_slice($rows,($number-1)*$size,$size);
+    if ($key==='jobs') {
+        $html=sps_job_filters($base,$topic).sps_job_cards($slice,$base);
+    } else {
+    foreach ($slice as $row) {
         $id=$row[0];
         if ($key==='events') {
             $event=sps_event_fields(sps_data_root().'/modules/events/cfg_'.$id.'.dat');
@@ -110,11 +124,12 @@ function sps_publication_archive($page,$base,$key) {
     }
     if ($items==='') return '<p>Материалы пока не опубликованы.</p>';
     $html='<ul class="sps-archive">'.$items.'</ul>';
+    }
     if ($total>1) {
         $html.='<nav class="sps-pager" aria-label="Страницы архива">';
-        if ($number>1) $html.='<a rel="prev" href="'.$base.($number===2?'':'?archive-page='.($number-1)).'">← Назад</a>';
+        if ($number>1) $html.='<a rel="prev" href="'.sps_site_h(sps_job_archive_url($base,$topic,$number-1)).'">← Назад</a>';
         $html.='<span>Страница '.$number.' из '.$total.'</span>';
-        if ($number<$total) $html.='<a rel="next" href="'.$base.'?archive-page='.($number+1).'">Далее →</a>';
+        if ($number<$total) $html.='<a rel="next" href="'.sps_site_h(sps_job_archive_url($base,$topic,$number+1)).'">Далее →</a>';
         $html.='</nav>';
     }
     return $html;

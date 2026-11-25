@@ -2,10 +2,11 @@
 if (!defined('DR')) {http_response_code(404);exit;}
 ob_start();
 ?>
-<article class="sps-story<?= $related!==''?' with-related':'' ?>">
+<article class="sps-story<?= $related!==''?' with-related':'' ?><?= $jobTopic!==''?' sps-story-job':'' ?>">
 <div class="sps-story-main">
 <?php if (trim($date)!==''): ?><p class="sps-date"><?=sps_site_h($date)?></p><?php endif;?>
-<?php if ($photo!==''): ?><figure class="sps-story-photo"><img src="<?=sps_site_h($photo)?>" alt=""></figure><?php endif;?>
+<?php if ($jobTopic!==''): ?><p class="sps-job-topic"><a href="<?=sps_site_h(sps_job_archive_url($base,$jobTopic))?>"><?=sps_site_h(sps_job_topics()[$jobTopic]['label'])?></a></p><?php endif;?>
+<?php if ($photo!==''): ?><figure class="sps-story-photo"><img src="<?=sps_site_h($photo)?>" alt=""><?php if ($jobIllustration): ?><figcaption>Тематическая иллюстрация</figcaption><?php endif; ?></figure><?php endif;?>
 <div class="sps-story-text" data-teaser="<?=sps_site_h($teaser)?>"><?=$body?></div>
 <?php if ($video!==''): ?><p><a href="<?=$video?>">Смотреть видео</a></p><?php endif;?>
 <?php foreach (array_unique(array_filter(array_map('sps_site_file_url',$files))) as $file):

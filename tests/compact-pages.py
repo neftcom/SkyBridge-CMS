@@ -105,6 +105,17 @@ def workflows(site, port, password):
         if expected:
             detail,html,_=request(expected[0])
             assert html.count('<h1')==1 and base in detail.links and 'sps-story' in html
+    # Jobs: topic-specific image, filter, and pagination use the same row policy.
+    _,job_story,_=request('/jobs?id-jobs=1709837078')
+    assert '/images/jobs/tailings.webp' in job_story and 'Тематическая иллюстрация' in job_story
+    assert '/modules/jobs/default.jpg' not in job_story
+    _,shaft_story,_=request('/jobs?id-jobs=1708747282')
+    assert '/images/jobs/shafts.webp' in shaft_story and 'Стволы и подземные сооружения' in shaft_story
+    topic,topic_html,_=request('/jobs?topic=tailings')
+    assert '/jobs?id-jobs=1709837078' in topic.links and '/jobs?id-jobs=1709836196' in topic.links
+    assert '/jobs?id-jobs=1708747282' not in topic.links and 'sps-job-cards' in topic_html
+    request('/jobs?topic=unknown',status=404)
+    request('/jobs?topic%5B%5D=shafts',status=404)
     news,html,_=request('/news?id-news=1788816691')
     assert '/files/news/news_1788816691__07b32e2edf3fa15764babba79d4f20b8ce0f1fcb02dff1f268b67ef207088315.pdf' in news.links and 'Письмо от 02.09.2026' in html
     _,_,legacy_headers=request('/files/news/news_1788816691.pdf',status=302)

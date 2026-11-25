@@ -2,6 +2,7 @@
 require_once __DIR__.'/page-tabs.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
+require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_site_rows($module) {
@@ -159,6 +160,21 @@ function sps_site_publication($tab) {
     $today=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
     $record=sps_site_chosen_record($page,$tab,$today);
     [$one,$all]=sps_site_pub_choices()[$tab];
+    if ($tab==='jobs') {
+        $rows=sps_site_rows('jobs');$preview=[];
+        if ($record && isset($rows[$record['id']])) $preview[$record['id']]=$rows[$record['id']];
+        foreach (array_reverse($rows,true) as $id=>$row) {
+            if (count($preview)>=3) break;
+            if (!isset($preview[$id]) && is_file(sps_module_data('jobs').'/txt-'.$id.'.dat')) $preview[$id]=$row;
+        }
+        $base=sps_site_page_path($page->id);
+        global $Snippet;
+        $reference=sps_site_file_url($Snippet->referencing ?? '');
+        return sps_job_filters($base).sps_job_cards($preview,$base)
+            .'<p class="sps-actions"><a href="'.sps_site_h($base).'">Все работы</a>'
+            .($reference?' · <a href="'.sps_site_h($reference).'">Референс-лист</a>':'')
+            .' · <a href="/jobs-rss.xml">RSS</a> · <a href="/jobs-feed.json">JSON</a></p>';
+    }
     $html='<article class="sps-feature">';
     if ($record) {
         $path=substr($record['url'],strlen(sps_origin()));

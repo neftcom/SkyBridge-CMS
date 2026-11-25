@@ -10,6 +10,7 @@ if ($tabs && !$active) {http_response_code(404);require DR.'/templates/404.html'
 $url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');
 $params=[];
 foreach (['id-news','id-jobs','id-scientific'] as $q) if (isset($_GET[$q]) && System::validPath($_GET[$q])) $params[$q]=$_GET[$q];
+if (!$page->clear && $page->module==='jobs' && sps_job_topic_valid($_GET['topic'] ?? null)) $params['topic']=$_GET['topic'];
 if (!$page->clear && in_array($page->module,sps_feed_modules(),true) && isset($_GET['archive-page']) && (int)$_GET['archive-page']>1)
     $params['archive-page']=(int)$_GET['archive-page'];
 if ($active && $active['id']!==$tabs[0]['id']) $params['tab']=$active['id'];
