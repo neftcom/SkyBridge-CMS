@@ -24,3 +24,5 @@
 .page-visibility li{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:.2rem .7rem;padding:.45rem .65rem;border:1px solid var(--line)}
 .page-visibility li a{font-weight:600}.page-visibility li span{font-size:.875rem;color:var(--muted)}
 .page-visibility li form{grid-column:1/-1}.page-visibility li button{min-height:2rem}
+.expert-doc-editor{margin:1rem 0}.expert-doc-editor fieldset{padding:.7rem;margin:.65rem 0;display:flex;align-items:end;gap:.6rem;flex-wrap:wrap;border:1px solid var(--line)}
+.expert-doc-editor label{display:grid;gap:.2rem;min-width:0}.expert-doc-editor input{max-width:100%}

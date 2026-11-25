@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/page-tabs.php';
+require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
@@ -30,6 +31,13 @@ function sps_site_write_picks($values,$revision=null) {
         if ($revision!==null && !hash_equals(hash('sha256',json_encode($state)),(string)$revision))
             throw new RuntimeException('Подборка уже изменена. Откройте страницу заново.');
         foreach ($values as $key=>$value) {
+            if ($key==='requisites_file') {
+                if ($value!=='') {
+                    $value=sps_public_media_file($value,['pdf','png','jpg','jpeg','webp'],true);
+                    if ($value==='') throw new RuntimeException('Выберите существующую справку в файлах сайта.');
+                }
+                $state[$key]=$value;continue;
+            }
             if (isset(['inn'=>1,'kpp'=>1,'ogrn'=>1][$key])) {
                 $length=['inn'=>10,'kpp'=>9,'ogrn'=>13][$key];
                 if (!is_string($value) || ($value!=='' && (strlen($value)!==$length || !ctype_digit($value))))
@@ -51,15 +59,7 @@ function sps_site_file_url($value) {
     return filter_var($value,FILTER_VALIDATE_URL) && in_array(parse_url($value,PHP_URL_SCHEME),['https','http'],true)?$value:'';
 }
 function sps_site_doc_groups() {
-    return ['company'=>'Компания','council'=>'НТС','laboratory'=>'Лаборатория','expertise'=>'Негосэкспертиза'];
-}
-function sps_site_public_doc_groups() {
-    $groups=sps_site_doc_groups();
-    foreach ($groups as $id=>$label) {
-        $owner=$id==='council'?'company':$id;
-        if (Page::exists($owner) && !(new Page($owner))->published) unset($groups[$id]);
-    }
-    return $groups;
+    return ['company'=>'Общий каталог','council'=>'Компания · Документы НТС','laboratory'=>'Лаборатория · Документы','expertise'=>'Негосэкспертиза · Документы'];
 }
 function sps_site_doc_group($row) {
     if (isset(sps_site_doc_groups()[trim($row[3] ?? '')])) return trim($row[3]);
@@ -70,27 +70,17 @@ function sps_site_doc_group($row) {
         default=>'company'
     };
 }
-function sps_site_documents($group='all',$filters=false) {
-    $html='';
-    if (!sps_site_page_public('documents')) return '';
-    $groups=sps_site_public_doc_groups();
-    if ($filters) {
-        $html='<nav class="sps-filter" aria-label="Категории документов">';
-        foreach (['all'=>'Все']+$groups as $k=>$label)
-            $html.='<a href="/documents'.($k==='all'?'':'?group='.$k).'"'.($k===$group?' aria-current="page"':'').'>'.$label.'</a>';
-        $html.='</nav>';
-    }
+function sps_site_documents($group) {
     $items='';
     foreach (sps_site_rows('documents') as $row) {
-        $category=sps_site_doc_group($row);
-        if (!isset($groups[$category]) || ($group!=='all' && $group!==$category)) continue;
+        if ($group!==sps_site_doc_group($row)) continue;
         $file=DR.'/data/storage/module.documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
         $items.='<li><details><summary>'.sps_site_h(sps_text($row[1])).'</summary>'.$body
             .($url?'<p><a href="'.sps_site_h($url).'">Открыть документ</a></p>':'').'</details></li>';
     }
-    return $html.($items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>');
+    return $items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>';
 }
 function sps_site_reviews($featured=false) {
     $rows=sps_site_rows('gratitude');
@@ -112,12 +102,19 @@ function sps_site_page_public($id) {
     return Page::exists($id) && (new Page($id))->show==='1';
 }
 function sps_site_people() {
-    if (!sps_site_page_public('experts')) return '';
+    require_once dirname(__DIR__).'/experts/profile.php';
+    $pageId=sps_module_settings('experts')['id_page'];
+    if (!sps_site_page_public($pageId) || (new Page($pageId))->module!=='experts') return '';
     $html='<ul class="sps-people">';
     foreach (sps_site_rows('experts') as $row) {
-        $img=sps_site_file_url($row[3] ?? '');
-        $html.='<li><a href="/experts/'.rawurlencode($row[0]).'">'.($img?'<img loading="lazy" src="'.sps_site_h($img).'" alt="">':'')
-            .'<span><strong>'.sps_site_h(sps_text($row[1])).'</strong><br>'.sps_site_h(sps_text($row[2])).'</span></a></li>';
+        $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);
+        $name=sps_text($row[1]);
+        $cfg=sps_fields(DR.'/data/storage/module.experts/cfg-'.$row[0].'.dat',['cfg_file'])['cfg_file'] ?? [];
+        $photo=sps_expert_photo($row[3] ?? '',$name,'sps-list-portrait');
+        $html.='<li>'.($photo?'<a class="sps-person-photo" href="'.$profile.'">'.$photo.'</a>':'').'<div><a class="sps-person-name" href="'.$profile.'"><strong>'.sps_site_h($name).'</strong></a>'
+            .'<span>'.sps_site_h(sps_text($row[2])).'</span>';
+        if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
+        $html.='</div></li>';
     }
     return $html.'</ul>';
 }
@@ -161,12 +158,17 @@ function sps_site_publication($tab) {
     } else $html.='<p>'.($tab==='events'?'Предстоящих событий пока нет. Прошедшие события доступны в архиве.':'Материалы пока не опубликованы.').'</p>';
     return $html.'</article><p class="sps-actions"><a href="/'.rawurlencode($page->id).'">'.$all.'</a> · <a href="/'.$tab.'-rss.xml">RSS</a> · <a href="/'.$tab.'-feed.json">JSON</a></p>';
 }
+function sps_site_resource_link($key,$label) {
+    global $Snippet;
+    $url=sps_site_file_url($Snippet->{$key} ?? '');
+    return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
+}
 function sps_site_tab_extra($id,$tab) {
-    if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return sps_site_publication($tab);
+    if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return ($tab==='jobs'?sps_site_resource_link('referencing','Референс-лист'):'').sps_site_publication($tab);
     if ($id==='company') {
         if ($tab==='about') {
             $reviews=sps_site_reviews();
-            return $reviews?'<section id="reviews"><h2>Отзывы заказчиков</h2>'.$reviews.'</section>':'';
+            return sps_site_resource_link('presentation','Презентация компании').($reviews?'<section id="reviews"><h2>Отзывы заказчиков</h2>'.$reviews.'</section>':'');
         }
         if ($tab==='specialists') return sps_site_people();
         if ($tab==='documents') return sps_site_documents('council');
@@ -187,10 +189,14 @@ function sps_site_tab_nav($id,$tabs,$active) {
     return $html.'</nav>';
 }
 function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
+    $extra=sps_site_tab_extra($id,$active['id']);
+    $body='<div class="sps-prose">'.$active['html'].'</div>';
+    if ($id==='company' && $active['id']==='specialists') {
+        $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
+    } else $body.=$extra;
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
-        .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'"><div class="sps-prose">'
-        .$active['html'].'</div>'.sps_site_tab_extra($id,$active['id']).($active['id']===$tabs[0]['id']?$moduleHtml:'')
-        .'</section><script src="/modules/sps-expert/tab-links.js" defer></script>';
+        .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body
+        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/modules/sps-expert/tab-links.js" defer></script>';
 }
 function sps_site_requisite_values($state) {
     return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];

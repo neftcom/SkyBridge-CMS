@@ -3,6 +3,8 @@ if (!defined('DR')) {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // запрет прямого доступа
  
+require_once __DIR__.'/profile.php';
+require_once __DIR__.'/publications.php';
 extract(sps_module_settings('experts')); 
 
 if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
@@ -59,7 +61,7 @@ $return .= '
         <div class="prev-block">
             
 			    <a href="/'.$URI[1].'/'.$cfg_file[0].'">
-			       <img src="'.$cfg_file[3].'" alt="">
+			       '.sps_expert_photo($cfg_file[3],$cfg_file[1],'sps-list-portrait').'
                    <h3>'.$cfg_file[1].'</h3>
 				   <h4>'.$cfg_file[2].'</h4>
 				   ';
@@ -82,73 +84,42 @@ $return .= '<div id="btn" class="button-more"'.($nom < $amt_experts+1?' style="d
     <button class="more">Показать еще</button>
 </div>';
 
-}elseif(isset($URI[2]) && System::validPath($URI[2]) && $MODULE_URI == '/'.$URI[2]){
-	
-if(file_exists(DR.'/data/storage/module.experts/cfg-'.$URI[2].'.dat')){	
-$cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$URI[2].'.dat',['cfg_file'])['cfg_file'] ?? [];
-}else{
-header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();	
-}		
-
-$page->title = $cfg_file[1].'. '.$cfg_file[2];
-$page->name = $cfg_file[1];
-$page->description = $cfg_file[1].'. '.$cfg_file[2];
-$page->keywords = $cfg_file[1];
-
-$txt = file_get_contents(DR.'/data/storage/module.experts/prev-'.$URI[2].'.dat');
-	
-    require_once __DIR__.'/publications.php';
-    $portrait=sps_site_file_url($cfg_file[3] ?? '');
-    $return .= '<article class="sps-profile"><div>'
-        .($portrait?'<img class="sps-portrait" src="'.sps_site_h($portrait).'" alt="">':'')
-        .'<p class="sps-position">'.sps_site_h(sps_text($cfg_file[2])).'</p>'.$txt;
-            if($cfg_file[8] == 1){
-			$return .= '<div class="experts_data">';
-				if(trim($cfg_file[4])){			
-				$return .= '<div class="data_items">
-                    <p class="title_data">Квалификация:</p>
-					<p class="description_data">'.$cfg_file[4].'</p>
-                </div>
-				';
-				}
-				if(trim($cfg_file[9])){			
-				$return .= '<div class="data_items">
-                    <p class="title_data">Должность:</p>
-					<p class="description_data">'.$cfg_file[9].'</p>
-                </div>
-				';
-				}
-				if(trim($cfg_file[5])){
-				$return .= '<div class="data_items">
-                    <p class="title_data">Направление экспертной деятельности:</p>
-                    <p class="description_data">'.$cfg_file[5].'</p>
-                </div>
-				';
-				}
-                if(trim($cfg_file[6])){				
-				$return .= '<div class="data_items">
-                    <p class="title_data">Номер аттестата:</p>
-				    <p class="description_data">'.$cfg_file[6].'</p>
-                </div>
-				';
-				}
-                if(trim($cfg_file[7])){				
-				$return .= '<div class="data_items">
-                    <p class="title_data">Период действия:</p>
-					<p class="description_data">'.$cfg_file[7].'</p>
-                </div>
-				';
-				}			
-            $return .= '</div>
-			';
-			}
-		
-    $return .= sps_expert_publications_html($URI[2]).'</div></article>';
-    if (Page::menuPageVisible('company')) $return .= '<p><a href="/company?tab=specialists">Все специалисты</a></p>';
-}
-
-if(isset($URI[3]) || (isset($URI[2]) && !System::validPath($URI[2]))){
-header(PROTOCOL.' 404 Not Found'); require('./pages/404.html'); ob_end_flush(); exit();
+} else {
+    $id=$URI[2] ?? '';
+    $base='/'.rawurlencode($page->id).'/'.rawurlencode($id);
+    $documents=$MODULE_URI==='/'.$id.'/documents';
+    $row=System::validPath($id)?(sps_site_rows('experts')[$id] ?? []):[];
+    $dir=DR.'/data/storage/module.experts/';
+    if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !is_file($dir.'cfg-'.$id.'.dat')) {
+        http_response_code(404);require DR.'/pages/404.html';exit;
+    }
+    $cfg=sps_fields($dir.'cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
+    $name=sps_text($cfg[1] ?? '');$speciality=sps_text($cfg[2] ?? '');
+    $page->clear();
+    $page->name=$name;
+    $page->title=($documents?'Документы · ':'').$name.'. '.$speciality;
+    $page->description=$documents?'Свидетельства и аттестации специалиста '.$name:$name.'. '.$speciality;
+    $page->keywords=$name;
+    $return='<nav class="sps-tabs" aria-label="Карточка специалиста"><a href="'.$base.'"'
+        .(!$documents?' aria-current="page"':'').'>О специалисте</a><a href="'.$base.'/documents"'
+        .($documents?' aria-current="page"':'').'>Документы</a></nav>';
+    $return.='<article class="sps-profile">'.sps_expert_photo($cfg[3] ?? '',$name,'sps-portrait')
+        .'<p class="sps-position">'.sps_site_h($speciality).'</p>';
+    if ($documents) {
+        $return.=sps_expert_document_list(sps_expert_public_documents($row,$cfg));
+    } else {
+        $return.=file_get_contents($dir.'prev-'.$id.'.dat');
+        if (($cfg[8] ?? '')==='1') {
+            $details='';
+            foreach ([4=>'Квалификация',9=>'Должность',5=>'Направление экспертной деятельности'] as $key=>$label) {
+                if (trim($cfg[$key] ?? '')!=='') $details.='<dt>'.$label.'</dt><dd>'.sps_site_h(sps_text($cfg[$key])).'</dd>';
+            }
+            if ($details!=='') $return.='<dl>'.$details.'</dl>';
+        }
+        $return.=sps_expert_publications_html($id);
+    }
+    $return.='</article>';
+    $back=Page::menuPageVisible('company')?'/company?tab=specialists':'/'.rawurlencode($page->id);
+    $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
 }
 return $return;
-?>

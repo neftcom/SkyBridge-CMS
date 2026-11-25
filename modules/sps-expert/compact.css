@@ -187,3 +187,15 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 
 @media(min-width:50rem){.sps-panel[data-section="laboratory"][data-tab="objects"] ul{columns:2;column-gap:3rem}.sps-panel[data-section="laboratory"][data-tab="objects"] li{break-inside:avoid}}
 .sps-panel[data-tab="methods"] table{width:100%}.sps-panel[data-tab="methods"] th{color:var(--sps-navy);background:var(--sps-paper)}
+
+.sps-people>li{display:flex;align-items:center;gap:.85rem;min-width:0}
+.sps-people .sps-list-portrait{flex:none;width:4.8rem;height:4.8rem;object-fit:cover;border-radius:.3rem}
+.sps-people .sps-person-name,.sps-people .sps-person-docs{display:inline-block}
+.sps-people span{display:block;line-height:1.35}.sps-people .sps-person-docs{font-size:.95rem;margin-top:.25rem;text-decoration:underline}
+.sps-profile .sps-portrait{height:auto;aspect-ratio:1;object-fit:cover;border-radius:.35rem}
+.sps-profile dl{margin:.9rem 0}.sps-profile dt{font-weight:bold}.sps-profile dd{margin:0 0 .65rem}
+.sps-credentials{list-style:none;padding:0}.sps-credentials li{padding:.55rem 0;border-top:1px solid var(--sps-rule)}
+.sps-requisites{max-width:52rem;margin-inline:auto}.sps-requisites dt{font-weight:600}.sps-requisites dd{margin:0 0 .65rem}
+.sps-requisites nav{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+@media print{.sps-requisites nav{display:none}.sps-requisites{padding:0;max-width:none}}
+.sps-people .sps-person-photo{flex:none}.sps-team-background{margin-block-start:.75rem}.sps-team-background summary{cursor:pointer}

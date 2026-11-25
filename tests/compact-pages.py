@@ -89,12 +89,13 @@ def workflows(site, port, password):
     request('/laboratory?tab=missing', status=404)
     request('/documents?group=missing', status=404)
     for section, expected in [('laboratory','lnk.pdf'),('expertise','negos_ing.pdf')]:
-        filtered, _, _ = request('/documents?group='+section)
+        _, _, redirect = request('/documents?group='+section,status=302)
+        assert redirect['Location']=='/'+section+'?tab=documents'
         local, _, _ = request('/'+section+'?tab=documents')
         pdf = '/files/documents/'+expected
-        assert pdf in filtered.links and pdf in local.links
+        assert pdf not in request('/documents')[0].links and pdf in local.links
         assert section in request('/contacts?topic='+section)[0].options
-    assert '/files/documents/negos_ing.pdf' not in request('/documents?group=laboratory')[0].links
+    assert '/files/documents/negos_ing.pdf' not in request('/laboratory?tab=documents')[0].links
     assert '9729305247' in request('/contacts')[1]
     _, reply, _ = request('/modules/sps-expert.contacts/send.php',dict(topic='expertise',your_name='Тест',your_email='a@example.test',your_number='123456',your_comment='Проверка'))
     assert json.loads(reply)['ok'] == 'S'
@@ -103,6 +104,24 @@ def workflows(site, port, password):
 
     _, notice, _ = request('/modules/sps-expert.contacts/send.php',dict(browser_form='1',topic='laboratory',your_name=''),accept='text/html')
     assert 'Введите имя.' in notice and '/contacts?topic=laboratory' in notice
+
+    global_docs=request('/documents')[0].links
+    assert '/files/documents/statute.pdf' in global_docs
+    assert '/files/documents/lnk_pas.pdf' not in global_docs and '/files/documents/reg.pdf' not in global_docs
+    presentation='/files/documents/presentation.pdf'
+    reference='/files/documents/ref.pdf'
+    assert presentation in request('/company?tab=about')[0].links and presentation not in global_docs
+    assert reference in request('/publications?tab=jobs')[0].links and reference in request('/jobs')[0].links
+    assert reference not in global_docs and reference not in request('/publications?tab=scientific')[0].links
+    assert '/contacts?view=requisites' in request('/contacts')[0].links
+    assert '9729305247' in request('/contacts?view=requisites')[1]
+    staff,html,_=request('/company?tab=specialists')
+    assert 'Pleshko.png' in html and 'Kirienko.png' in html and 'avatar.png' not in html
+    assert '/experts/ermak-anton-aleksandrovich/documents' in staff.links
+    assert 'МС-Э-4-25-10398' in request('/experts/ermak-anton-aleksandrovich/documents')[1]
+    assert 'МС-Э-4-25-10398' not in request('/experts/ermak-anton-aleksandrovich')[1]
+    assert 'Документы специалиста пока не опубликованы' in request('/experts/kirienko-yurij-anatolevich/documents')[1]
+    request('/experts/ermak-anton-aleksandrovich/invalid',status=404)
 
     _,_,hdr = request('/vid/in.php',{'password_form':password},303)
     cookie = hdr['Set-Cookie'].split(';')[0]
@@ -140,6 +159,12 @@ def workflows(site, port, password):
     assert '/expertise?tab=documents' in request('/sitemap.xml',guest=True)[1]
     assert '/files/documents/negos_ing.pdf' in request('/expertise?tab=documents',guest=True)[0].links
 
+    request(admin_pages,visibility('documents'),303)
+    request('/documents',status=404,guest=True)
+    for section, filename in [('company','order_nts.pdf'),('laboratory','lnk.pdf'),('expertise','negos_ing.pdf')]:
+        assert '/files/documents/'+filename in request('/'+section+'?tab=documents',guest=True)[0].links
+    request(admin_pages,visibility('documents'),303)
+
     council_pdf='/files/documents/order_nts.pdf'
     conn=HTTPConnection('127.0.0.1',port)
     try:
@@ -149,8 +174,9 @@ def workflows(site, port, password):
     finally:
         conn.close()
     assert request('/company?tab=documents',guest=True)[0].links.count(council_pdf)==1
-    assert council_pdf in request('/documents?group=council',guest=True)[0].links
-    assert council_pdf not in request('/documents?group=laboratory',guest=True)[0].links
+    assert request('/documents?group=council',guest=True,status=302)[2]['Location']=='/company?tab=documents'
+    assert council_pdf not in request('/documents')[0].links
+    assert council_pdf not in request('/laboratory?tab=documents',guest=True)[0].links
     assert '/files/documents/negos_ing.pdf' not in request('/company?tab=documents',guest=True)[0].links
 
     edit='/vid/editor.php'
@@ -219,13 +245,52 @@ def workflows(site, port, password):
     experts='/vid/module.php?module=experts'
     people=site/'data/storage/module.experts'
     person=(people/'list.dat').read_text().splitlines()[0].split('^')[0]
-    form=request(experts+'&act=editor&id='+person)[0].inputs
-    form.pop('material_refs[]',None)
-    form.update(prev_content=(people/('prev-'+person+'.dat')).read_text(),area_activity='',act='edblock',has_materials='1')
-    request(experts,{**form,'material_refs[]':['jobs:'+jobs]})
-    assert '/jobs?id-jobs='+jobs in request('/experts/'+person)[0].links
-    request(experts,form)
-    assert '/jobs?id-jobs='+jobs not in request('/experts/'+person)[0].links
+    def expert_form():
+        fields=request(experts+'&act=editor&id='+person)[0].inputs
+        fields={k:v for k,v in fields.items() if not k.startswith('credential_') and k!='material_refs[]'}
+        fields.update(prev_content=(people/('prev-'+person+'.dat')).read_text(),area_activity='',act='edblock',has_materials='1')
+        return fields
+    base='/experts/'+person
+    form=expert_form()
+    assert 'МС-Э-22-23-13903' in request(base+'/documents')[1]
+    scans=site/'files/experts'
+    shutil.copyfile(site/'files/documents/order_nts.pdf',scans/'test-scan.pdf')
+    scan='/files/experts/test-scan.pdf'
+    details={'credential_title[]':['Учебная запись','Черновик'], 'credential_number[]':['T-123','D-124'],
+             'credential_period[]':['2024–2027',''], 'credential_file[]':[scan,''], 'credential_visible[]':['1','0']}
+    request(experts,{**form,**details,'credential_file[]':['/files/unknown.pdf','']},422)
+    request(experts,{**form,**details,'material_refs[]':['jobs:'+jobs]},303)
+    request(experts,{**form,**details},409)
+    assert '/jobs?id-jobs='+jobs in request(base)[0].links
+    personal,body,_=request(base+'/documents',guest=True)
+    assert scan in personal.links and 'T-123' in body and 'D-124' not in body
+    assert scan not in request('/documents')[0].links and scan not in request('/company?tab=documents')[0].links
+    assert 'T-123' not in request('/experts/kirienko-yurij-anatolevich/documents')[1]
+    assert base+'/documents' in request('/sitemap.xml')[1]
+    request(experts,{**expert_form(),**details,'credential_visible[]':['0','0']},303)
+    assert scan not in request(base+'/documents')[0].links and base+'/documents' not in request('/sitemap.xml')[1]
+    assert '/jobs?id-jobs='+jobs not in request(base)[0].links
+    # A pre-upgrade form never removes or republishes structured documents.
+    old_form=expert_form()
+    old_form.pop('expert_documents_form')
+    request(experts,old_form,303)
+    assert 'T-123' in request(experts+'&act=editor&id='+person)[1] and 'T-123' not in request(base+'/documents')[1]
+    create=expert_form()
+    create.update(act='addblock',name_experts='Ёлкин Игорь',link_img='/files/experts/Kirienko.png')
+    request(experts,{**create,**details},303)
+    assert 'Kirienko.png' in request('/experts/elkin-igor')[1] and scan in request('/experts/elkin-igor/documents')[0].links
+    request(experts,{**create,**details},409)
+    form=expert_form()
+    request(experts,{**form,'link_img':''},303)
+    assert 'Pleshko.png' not in request(base)[1] and 'пока не опубликованы' in request(base+'/documents')[1]
+    assert (scans/'test-scan.pdf').is_file()
+
+    form=request(inbox)[0].inputs
+    request(inbox,dict(csrf=form['csrf'],revision=form['revision'],requisites='1',inn='9729305247',kpp='123456789',ogrn='1217700072402',requisites_file=scan))
+    assert scan in request('/contacts')[0].links
+    form=request(inbox)[0].inputs
+    request(inbox,dict(csrf=form['csrf'],revision=form['revision'],requisites='1',inn='9729305247',kpp='123456789',ogrn='1217700072402',requisites_file=''))
+    assert '/contacts?view=requisites' in request('/contacts')[0].links and '123456789' in request('/contacts?view=requisites')[1]
 
     docs='/vid/module.php?module=documents'
     form=request(docs+'&act=editor&str=0')[0].inputs
@@ -288,4 +353,4 @@ if ($url==='/sitemap.xml') require 'modules/publication/serve.php';
 else require 'index.php';
 """)
         with panel.server(site,temp,router) as port: workflows(site,port,password)
-    print('OK: whole-page hide/restore, restricted access, council documents, section tabs, public archives, document filters, expert links, contact topic, picks, nearest event and CMS tab editing.')
+    print('OK: whole-page hide/restore, restricted access, council documents, section tabs, public archives, document placement, staff photos and credentials, requisites, contact topic, picks, nearest event and CMS tab editing.')

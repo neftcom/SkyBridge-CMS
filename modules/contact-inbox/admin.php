@@ -13,6 +13,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (isset($_POST['requisites'])) {
             $values=[];
             foreach (['inn','kpp','ogrn'] as $key) $values[$key]=$_POST[$key] ?? '';
+            if (isset($_POST['requisites_file'])) $values['requisites_file']=$_POST['requisites_file'];
             sps_site_write_picks($values,$_POST['revision'] ?? '');
             $message='Реквизиты сохранены.';
         } elseif (isset($_POST['settings'])) {
@@ -37,7 +38,11 @@ $hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личн�
 <form method="post"><?=$csrf?><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
 <?php foreach (['inn'=>'ИНН','kpp'=>'КПП','ogrn'=>'ОГРН'] as $key=>$name): ?>
 <p><label><?=$name?> <input name="<?=$key?>" inputmode="numeric" value="<?=$h($values[$key])?>"></label></p>
-<?php endforeach; ?><button name="requisites">Сохранить реквизиты</button></form></details>
+<?php endforeach; ?>
+<p><label>Файл справки <input id="requisites-file" name="requisites_file" value="<?=$h($state['requisites_file'] ?? '')?>"></label>
+<button type="button" data-file-field="requisites-file">Выбрать или загрузить</button></p>
+<p>Если файл не выбран, посетителю доступна справка для печати из реквизитов выше.</p>
+<script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></details>
 <details><summary>Куда отправлять обращения</summary>
 <form method="post"><?=$csrf?>
 <?php foreach ($labels as $key=>$name): ?><p>

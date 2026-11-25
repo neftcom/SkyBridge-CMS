@@ -1,9 +1,16 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
-if (isset($URI[2])) {http_response_code(404);require DR.'/pages/404.html';exit;}
 require_once DR.'/modules/sps-expert/sections.php';
+if (isset($URI[2])) {http_response_code(404);require DR.'/pages/404.html';exit;}
 $group=$_GET['group'] ?? 'all';
-if ($group!=='all' && (!is_string($group) || !isset(sps_site_public_doc_groups()[$group]))) {
-    http_response_code(404);require DR.'/pages/404.html';exit;
+if ($group==='all' || $group==='company') return sps_site_documents('company');
+$owners=['council'=>'company','laboratory'=>'laboratory','expertise'=>'expertise'];
+$owner=is_string($group)?($owners[$group] ?? ''):'';
+if ($owner!=='' && sps_site_page_public($owner)) {
+    $record=sps_article_read(DR.'/data/pages/page_'.$owner.'.dat');
+    if (in_array('documents',array_column(sps_site_tabs($owner,$record),'id'),true)) {
+        header('Location: /'.$owner.'?tab=documents',true,302);
+        exit;
+    }
 }
-return sps_site_documents($group,true);
+http_response_code(404);require DR.'/pages/404.html';exit;

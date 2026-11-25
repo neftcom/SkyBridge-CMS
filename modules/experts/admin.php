@@ -6,16 +6,14 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 extract(sps_module_settings('experts'));
 
-?>
-<script>
-var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
-'<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/<?php echo $MODULE;?>/avatar.png\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
-'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
-'</div>';
-
-</script>
-<?php
+require_once __DIR__.'/document-form.php';
+if ($act==='addblock' || $act==='edblock') {
+    require_once __DIR__.'/save.php';
+    try {sps_expert_save($act==='addblock');}
+    catch (InvalidArgumentException $e) {http_response_code(422);echo '<p role="alert">'.sps_site_h($e->getMessage()).'</p>';}
+    catch (Throwable $e) {http_response_code(409);echo '<p role="alert">'.sps_site_h($e->getMessage()).'</p>';}
+    return;
+}
 
 if($act=='index'){
  
@@ -129,7 +127,7 @@ if($act=='add_block'){
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
-    '.sps_expert_publications_field().'
+    '.sps_expert_document_fields().sps_expert_publications_field().'
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
 	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;"></TEXTAREA>
@@ -147,13 +145,13 @@ if($Config->wysiwyg){
 	<tr>
     <td>Ссылка на фото:</td>
     <td>
-    <input type="text" name="link_img" value="/modules/'.$MODULE.'/avatar.png" id="inputimg"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <input type="text" name="link_img" value="" id="inputimg"> 
+    <button type="button" data-pick-portrait>Выбрать или загрузить фото</button> <button type="button" data-clear-portrait>Убрать фото</button>
     </td>
     </tr>
     <tr>
-    <td>Фото (300x300):</td>
-    <td><img src="/modules/'.$MODULE.'/avatar.png" alt="" id="img" style="width: 300px;"></td>
+    <td>Предпросмотр фото:</td>
+    <td><img hidden alt="" id="img" style="width: 120px;max-height:150px;object-fit:contain"></td>
     </tr>
     <tr>
     <td>Ф.И.О.:</td>
@@ -176,14 +174,6 @@ if($Config->wysiwyg){
     <td><TEXTAREA NAME="area_activity" ROWS="20" COLS="100" style="width: 380px;height:70px;"></TEXTAREA></td>
     </tr>
 	<tr>
-    <td>Номер аттестата:</td>
-    <td><input type="text" name="certificate_number" value=""></td>
-    </tr>
-	<tr>
-    <td>Период действия:</td>
-    <td><input type="text" name="validity" value=""></td>
-    </tr>
-	<tr>
     <td>Включить вывод полной информации:</td>
     <td class="middle"><input type="checkbox" value="y" name="show_data" checked></td>
     </tr>
@@ -197,75 +187,6 @@ if($Config->wysiwyg){
     </div>';	
 }
 
-if($act=='addblock'){
-	
-function translit($s) {
-  $s = (string) $s; // преобразуем в строковое значение
-  $s = trim($s); // убираем пробелы в начале и конце строки
-  $s = function_exists('mb_strtolower') ? mb_strtolower($s) : strtolower($s); // переводим строку в нижний регистр (иногда надо задать локаль)
-  $s = strtr($s, array(' '=>'-','а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'e','ж'=>'j','з'=>'z','и'=>'i','й'=>'y','к'=>'k','л'=>'l','м'=>'m','н'=>'n','о'=>'o','п'=>'p','р'=>'r','с'=>'s','т'=>'t','у'=>'u','ф'=>'f','х'=>'h','ц'=>'c','ч'=>'ch','ш'=>'sh','щ'=>'shch','ы'=>'y','э'=>'e','ю'=>'yu','я'=>'ya','ъ'=>'','ь'=>''));
-  return $s; // возвращаем результат
-}
-	
-    
-	$prev_content = $_POST['prev_content'];
-	$link_img = htmlspecialchars(specfilter($_POST['link_img']));
-	$name_experts = htmlspecialchars(specfilter($_POST['name_experts']));
-	$speciality = htmlspecialchars(specfilter($_POST['speciality']));
-	$qualification = htmlspecialchars(specfilter($_POST['qualification']));
-	$job_title = htmlspecialchars(specfilter($_POST['job_title']));
-	$area_activity = htmlspecialchars(specfilter($_POST['area_activity']));
-	$certificate_number = htmlspecialchars(specfilter($_POST['certificate_number']));
-	$validity = htmlspecialchars(specfilter($_POST['validity']));
-	$show_content = isset($_POST['show_content']) && $_POST['show_content'] == 'x'?'1':'0';
-	$show_data = isset($_POST['show_data']) && $_POST['show_data'] == 'y'?'1':'0';
-	$last_edit_date = time();
-	
-	$id = translit($name_experts);
-
-	if(!trim($_POST['name_experts'])){
-
-	echo'<div class="msg">Ошибка! Не все поля заполнены.</div>';
-	
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=add_block\';', 3000);
-</script>
-<?php
-exit();
-}
-	
-	try {$materialRefs=sps_expert_publications_value($id);} catch (RuntimeException $e) {http_response_code(422);echo sps_site_h($e->getMessage());return;}
-    $inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^'.$materialRefs.'^';
-	
-	filefputs(DR.'/data/storage/module.experts/list.dat', $inset1."\n", 'a+');
-	
-$inset2 = '<?php
-$cfg_file[1] = \''.$name_experts.'\';
-$cfg_file[2] = \''.$speciality.'\';
-$cfg_file[3] = \''.$link_img.'\';
-$cfg_file[4] = \''.$qualification.'\';
-$cfg_file[5] = \''.$area_activity.'\';
-$cfg_file[6] = \''.$certificate_number.'\';
-$cfg_file[7] = \''.$validity.'\';
-$cfg_file[8] = \''.$show_data.'\';
-$cfg_file[9] = \''.$job_title.'\';
-$cfg_file[10] = \''.$show_content.'\';
-?>';
-
-   filefputs(DR.'/data/storage/module.experts/cfg-'.$id.'.dat', $inset2, 'w+');
-   filefputs(DR.'/data/storage/module.experts/prev-'.$id.'.dat', $prev_content, 'w+');
-
-
-    echo'<div class="msg">Специалист успешно добавлен</div>';	
-
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php	
-}
-
 if($act=='editor'){
 	
 if(isset($_GET['id'])){$id = $_GET['id'];}
@@ -273,6 +194,8 @@ if(isset($_GET['id'])){$id = $_GET['id'];}
 
 $cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
 
+$profileRow=sps_site_rows('experts')[$id] ?? [];
+if (!$profileRow) {http_response_code(404);return;}
 $check1 = ($cfg_file[10] == 1)?' checked':'';
 $check2 = ($cfg_file[8] == 1)?' checked':'';
 
@@ -285,7 +208,7 @@ echo'<div class="header"><h1>Управление модулем "Специал
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="id" value="'.$id.'">
 
-    '.sps_expert_publications_field($id).'
+    '.sps_expert_document_fields($profileRow,$cfg_file).sps_expert_publications_field($id).'
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
 	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.experts/prev-'.$id.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
@@ -304,12 +227,12 @@ if($Config->wysiwyg){
     <td>Ссылка на фото:</td>
     <td>
     <input type="text" name="link_img" value="'.$cfg_file[3].'" id="inputimg"> 
-    <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
+    <button type="button" data-pick-portrait>Выбрать или загрузить фото</button> <button type="button" data-clear-portrait>Убрать фото</button>
     </td>
     </tr>
     <tr>
-    <td>Фото (300x300):</td>
-    <td><img src="'.$cfg_file[3].'" alt="" id="img" style="width: 300px;"></td>
+    <td>Предпросмотр фото:</td>
+    <td><img src="'.$cfg_file[3].'" alt="" id="img" style="width: 120px;max-height:150px;object-fit:contain"></td>
     </tr>
     <tr>
     <td>Ф.И.О.:</td>
@@ -332,14 +255,6 @@ if($Config->wysiwyg){
     <td><TEXTAREA NAME="area_activity" ROWS="20" COLS="100" style="width: 380px;height:70px;">'.$cfg_file[5].'</TEXTAREA></td>
     </tr>
 	<tr>
-    <td>Номер аттестата:</td>
-    <td><input type="text" name="certificate_number" value="'.$cfg_file[6].'"></td>
-    </tr>
-	<tr>
-    <td>Период действия:</td>
-    <td><input type="text" name="validity" value="'.$cfg_file[7].'"></td>
-    </tr>
-	<tr>
     <td>Включить вывод полной информации:</td>
     <td class="middle"><input type="checkbox" value="y" name="show_data"'.$check2.'></td>
     </tr>
@@ -352,64 +267,6 @@ if($Config->wysiwyg){
 
     </div>';	
 	
-}
-
-if($act=='edblock'){
-	
-	$id = htmlspecialchars(specfilter($_POST['id']));
-    if (!System::validPath($id ?? null)) {http_response_code(400); return;}
-	$prev_content = $_POST['prev_content'];
-	$link_img = htmlspecialchars(specfilter($_POST['link_img']));
-	$name_experts = htmlspecialchars(specfilter($_POST['name_experts']));
-	$speciality = htmlspecialchars(specfilter($_POST['speciality']));
-	$qualification = htmlspecialchars(specfilter($_POST['qualification']));
-	$job_title = htmlspecialchars(specfilter($_POST['job_title']));
-	$area_activity = htmlspecialchars(specfilter($_POST['area_activity']));
-	$certificate_number = htmlspecialchars(specfilter($_POST['certificate_number']));
-	$validity = htmlspecialchars(specfilter($_POST['validity']));
-	$show_content = isset($_POST['show_content']) && $_POST['show_content'] == 'x'?'1':'0';
-	$show_data = isset($_POST['show_data']) && $_POST['show_data'] == 'y'?'1':'0';
-	$last_edit_date = time();
-	
-	try {$materialRefs=sps_expert_publications_value($id);} catch (RuntimeException $e) {http_response_code(422);echo sps_site_h($e->getMessage());return;}
-    $inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^'.$materialRefs.'^';
-		
-	$listPath=DR.'/data/storage/module.experts/list.dat';
-    $rows=file($listPath,FILE_IGNORE_NEW_LINES);
-    $found=false;
-    foreach ($rows as $key=>$line) {
-        if (explode('^',$line,2)[0]!==$id) continue;
-        $rows[$key]=$inset1;
-        $found=true;
-        break;
-    }
-    if (!$found) {http_response_code(409);echo 'Запись больше недоступна.';return;}
-    sps_storage_atomic($listPath,implode("\n",$rows)."\n");
-	
-$inset2 = '<?php
-$cfg_file[1] = \''.$name_experts.'\';
-$cfg_file[2] = \''.$speciality.'\';
-$cfg_file[3] = \''.$link_img.'\';
-$cfg_file[4] = \''.$qualification.'\';
-$cfg_file[5] = \''.$area_activity.'\';
-$cfg_file[6] = \''.$certificate_number.'\';
-$cfg_file[7] = \''.$validity.'\';
-$cfg_file[8] = \''.$show_data.'\';
-$cfg_file[9] = \''.$job_title.'\';
-$cfg_file[10] = \''.$show_content.'\';
-?>';
-
-   filefputs(DR.'/data/storage/module.experts/cfg-'.$id.'.dat', $inset2, 'w+');
-   filefputs(DR.'/data/storage/module.experts/prev-'.$id.'.dat', $prev_content, 'w+');
-
-
-    echo'<div class="msg">Изменения сохранены</div>';	
-
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=editor&id=<?php echo $id;?>\';', 3000);
-</script>
-<?php	
 }
 
 if($act=='dell'){
@@ -446,13 +303,3 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 }
 
 ?>
-<script>
-var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
-setInterval(function(){
-	if (inputimg.value != lastinputimg) {
-		document.getElementById('img').src = inputimg.value;
-		lastinputimg = inputimg.value;
-	}
-}, 500);
-</script>

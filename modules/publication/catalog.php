@@ -145,7 +145,18 @@ function sps_sitemap_rows() {
             if($groups) yield ['url'=>$base,'modified'=>0,'title'=>'Каталоги по темам','child'=>true];
             foreach($groups as $slug=>$items) yield ['url'=>$base.'/'.$slug,'modified'=>max(array_column($items,'edited')),'title'=>$state['topics'][$slug]['name'],'child'=>true];
         }
-        foreach (sps_records($page) as $r) yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
+        if ($page->module==='experts') {
+            require_once dirname(__DIR__).'/experts/profile.php';
+            $people=sps_site_rows('experts');
+        }
+        foreach (sps_records($page) as $r) {
+            yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
+            if ($page->module==='experts') {
+                $cfg=sps_fields(DR.'/data/storage/module.experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];
+                if (sps_expert_public_documents($people[$r['id']] ?? [],$cfg))
+                    yield ['url'=>$r['url'].'/documents','modified'=>$r['modified'],'title'=>'Документы · '.$r['title'],'child'=>true];
+            }
+        }
     }
 }
 function sps_sitemap_xml() {
