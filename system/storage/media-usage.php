@@ -25,6 +25,8 @@ function sps_usage_inventory(string $site): array {
     $root=sps_data_path('media',$site);$files=[];
     foreach (sps_usage_tree($root) as $path) {
         $relative=sps_usage_relative($site,$path);
+        // Service markers are not editable files or cleanup candidates.
+        if (preg_match('~(?:^|/)\.|\.lock$~',$relative)) continue;
         $bytes=filesize($path);
         if ($bytes===false) throw new RuntimeException('Не удалось прочитать размер файла.');
         $files[$relative]=['bytes'=>$bytes,'path'=>$path];
@@ -71,7 +73,9 @@ function sps_usage_missing_links(string $site,string $text): array {
     $pattern=<<<'REGEX'
 ~(?<![\w/])(?:https?://[^\s/<>"']+)?/?files/[^<>"'\r\n^?&#\\\[\]{}]*?\.(?:pdf|jpe?g|png|webp|gif|zip|txt|mp4|svg|docx?|xlsx?|pptx?)(?=$|[\s<>"'^?&#\\\[\]{}),;])~iu
 REGEX;
-    if (!preg_match_all($pattern,$text,$matches)) return [];
+    $count=preg_match_all($pattern,$text,$matches);
+    if ($count===false) throw new RuntimeException('Не удалось разобрать ссылки в источнике.');
+    if ($count===0) return [];
     $missing=[];
     foreach($matches[0] as $url) {
         $relative=sps_media_ref_path($url);

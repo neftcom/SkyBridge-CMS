@@ -86,6 +86,10 @@ file_put_contents(DR.'/data/modules/telegram/telegram.dat','private fixture');
 for ($i=0;$i<23;$i++) Page::add('page-history','Правка '.$i,'До','','','1','no/module','def/template','<p>До</p>',true);
 $page=sps_history_current('page','page-history');
 check(count(sps_history_versions($page['history']))===20,'cap page history and preserve a separate version for metadata-only changes');
+require_once $source.'/system/storage/media-trash.php';
+$trashFixture=DR.'/data/media/trash-backup-test.txt';file_put_contents($trashFixture,'recoverable fixture');
+$trashResult=sps_trash_move([$trashFixture]);$trashId=$trashResult['moved'][0];
+check($trashResult['error']==='' && !file_exists($trashFixture),'trash fixture is recoverable');
 $backupDir=sps_private_area('backups');
 for ($i=1;$i<=8;$i++) touch($backupDir.'/'.date('Y-m-d',strtotime("-$i days")).'.zip');
 $day=sps_backup_create();$zip=$backupDir.'/'.$day.'.zip';
@@ -94,8 +98,11 @@ $restored=$priv.'/verified';$manifest=sps_backup_unpack($zip,$restored);
 foreach (sps_backup_files() as $name) if (!str_ends_with($name,'/'))
     check(hash_file('sha256',DR.'/'.$name)===hash_file('sha256',$restored.'/'.$name),'staged roundtrip '.$name);
 foreach (['data/config/config.dat','data/config/emails.dat','data/config/admin-factor.dat',
-    'data/modules/contact-inbox','data/modules/telegram','data/private','login'] as $excluded)
+    'data/modules/contact-inbox','data/modules/telegram','data/private/login','data/private/ai','data/private/editor-drafts','login'] as $excluded)
     check(!file_exists($restored.'/'.$excluded),'excluded protected state: '.$excluded);
+$trashRelative='data/private/media-trash/'.$trashId;
+check(file_get_contents($restored.'/'.$trashRelative.'/payload')==='recoverable fixture'
+    && is_file($restored.'/'.$trashRelative.'/entry.json'),'trash payload and metadata preserved in verified archive');
 $hash=hash_file('sha256',$zip);file_put_contents(DR.'/data/media/отчет.pdf','updated');
 check(sps_backup_create()===$day && hash_file('sha256',$zip)===$hash,'daily run is idempotent');
 sps_backup_create(true);

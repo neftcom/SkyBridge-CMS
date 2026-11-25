@@ -2,6 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',sys_get_temp_dir().'/sps-usage-'.bin2hex(random_bytes(8)));
 require dirname(__DIR__).'/system/storage/media-trash.php';
+require dirname(__DIR__).'/system/content-backup.php';
 $count=0;
 function usage_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function usage_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){usage_check(true,'Rejected operation');return;}throw new LogicException('Unsafe operation accepted');}
@@ -43,6 +44,12 @@ try {
     $entry=sps_trash_read($id);
     usage_check(file_get_contents($entry['payload'])==='duplicate','Exact bytes retained');
     usage_check(count(sps_trash_entries()['entries'])===1,'Recoverable entry');
+    usage_put('data/private/ai/secret.json','private fixture');
+    $backup=iterator_to_array(sps_backup_files(),false);
+    $prefix='data/private/media-trash/'.$id.'/';
+    usage_check(in_array($prefix.'entry.json',$backup,true)&&in_array($prefix.'payload',$backup,true),'Trash metadata and payload included in backup inventory');
+    usage_check(!in_array('data/private/ai/secret.json',$backup,true)
+        && !in_array('data/private/editor-drafts/example.json',$backup,true),'Other private state excluded');
     $record=sps_storage_json_read($entry['dir'].'/entry.json');
     $record['payload']=$live;$record['dir']=dirname($live);
     sps_storage_json_write($entry['dir'].'/entry.json',$record);
@@ -54,6 +61,7 @@ try {
     unlink($a);
     usage_check(sps_trash_restore($id)==='custom/a.txt'&&file_get_contents($a)==='duplicate','Restore original path');
     usage_check(sps_trash_entries()['entries']===[],'No stale entry');
+    usage_check(!in_array($prefix.'payload',iterator_to_array(sps_backup_files(),false),true),'Restored payload no longer in trash backup inventory');
     $r=sps_trash_move([dirname($a)]);$id=$r['moved'][0];
     usage_check(!is_dir(dirname($a)),'Folder moved as a unit');
     sps_trash_restore($id);
