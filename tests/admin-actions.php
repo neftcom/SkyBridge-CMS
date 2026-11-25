@@ -10,7 +10,15 @@ action_check(substr_count($html,hash('sha256','42^Document^'))===3,'Exact revisi
 action_check(substr_count($html,' disabled')===1,'Boundary disabled');
 action_check(substr_count($html,'onsubmit=')===1,'Delete confirmation');
 action_check(str_contains($html,'data-icon="edit"') && str_contains($html,'&amp;act=editor'),'Edit link');
-action_check(str_contains(sps_admin_button('test.php',[],'Текст'),' >')===false,'Text button remains usable');
+$text=sps_admin_button('test.php',[],'Текст');
+action_check(str_contains($text,'<button type="submit">Текст</button>') && !str_contains($text,'data-icon='),'Text button remains usable');
+$last=sps_admin_content_actions('jobs',0,'42^Example^','module.php?module=jobs&act=editor&str=0',true,false);
+action_check(str_contains($last,'data-icon="down" title="Вниз" aria-label="Вниз" disabled'),'Last row');
+action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')
+    && strpos($html,'data-icon="down"')<strpos($html,'data-icon="edit"')
+    && strpos($html,'data-icon="edit"')<strpos($html,'data-icon="delete"'),'Stable button order');
+$link=sps_admin_icon_link('editor.php?page=abc&dub=1','copy','A " B');
+action_check(str_contains($link,'&amp;dub=1') && str_contains($link,'A &quot; B'),'Escaped URL and tooltip');
 foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $module) {
     $body=file_get_contents(dirname(__DIR__).'/modules/'.$module.'/admin.php');
     action_check(substr_count($body,'sps_admin_content_actions(')===1,$module);

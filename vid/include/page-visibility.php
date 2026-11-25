@@ -30,7 +30,7 @@ function sps_page_visibility_panel() {
         $state=$page->published?(['0'=>'Только администратору','1'=>'На сайте','2'=>'С ограниченным доступом'][$page->access] ?? 'Доступ ограничен'):'Скрыта';
         ?>
         <li><a href="editor.php?page=<?=rawurlencode($id)?>"><?=sps_panel_h(html_entity_decode($title,ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a>
-        <span><?=sps_panel_h($state)?></span><?=sps_page_visibility_button($page)?></li>
+        <span><?=sps_panel_h($state)?></span><?=sps_page_visibility_button($page,true)?></li>
     <?php } ?>
     </ul></section>
     <?php
