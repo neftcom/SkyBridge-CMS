@@ -25,6 +25,7 @@ class Page(HTMLParser):
         self.nav = self.main = self.active = 0
         self.csrf = ''
         self.forms = []
+        self.inputs = {}
         self.links = []
         self.in_panel_nav = False
         self.in_section_tabs = False
@@ -60,6 +61,8 @@ class Page(HTMLParser):
             self.links.append(a['href'])
         if tag == 'form':
             self.forms.append([a.get('method', 'get').lower(), []])
+        if tag == 'input' and a.get('name'):
+            self.inputs[a['name']] = a.get('value', '')
         if tag == 'input' and a.get('name') == 'csrf':
             self.csrf = a.get('value', '')
             if self.forms:
