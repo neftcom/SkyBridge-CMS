@@ -24,7 +24,7 @@ async function run(label,mode,w,h,ow,oh,focus,type,edge) {
   const get=key=>dialog.querySelector('[data-'+key+']');
   const files=new DataTransfer(); files.items.add(input); get('local').files=files.files; get('local').dispatchEvent(new Event('change'));
   await until(()=>!get('apply').disabled);
-  check(get('width').value==='400'&&get('height').value==='200'&&get('mode').value==='fit','Обложка без увеличения и обрезки по умолчанию');
+  check(get('width').value==='400'&&get('height').value==='200'&&get('mode').value==='original','Небольшой оригинал без повторного сжатия');
   get('mode').value=mode; get('width').value=w; get('height').value=h; get('x').value=focus; get('format').value=type;
   get('mode').dispatchEvent(new Event('input',{bubbles:true}));
   get('apply').click(); await until(()=>!dialog.open); check((await result).path==='/files/news/photo.png','Возврат обложки');

@@ -1,4 +1,4 @@
-import {pickFile} from '/modules/file_manager/choose.js?v=20261126-1';
+import {pickFile} from '/modules/file_manager/choose.js?v=20261126-2';
 
 const editor = document.querySelector('.expert-doc-editor');
 const rows = editor.querySelector('[data-document-rows]');

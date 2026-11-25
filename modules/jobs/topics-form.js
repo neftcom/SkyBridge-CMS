@@ -1,5 +1,5 @@
-import {pickPreset} from '../site-editor/preset-picker.js?v=1';
-import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-1';
+import {pickPreset} from '../site-editor/preset-picker.js?v=2';
+import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-2';
 import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
 const topic=document.getElementById('job-topic');
 const field=document.getElementById('inputimg');

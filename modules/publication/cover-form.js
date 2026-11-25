@@ -1,4 +1,4 @@
-import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-1';
+import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-2';
 import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
 for(const root of document.querySelectorAll('[data-publication-cover]')) {
   const field=root.querySelector('#inputimg'),select=root.querySelector('[data-cover-theme]'),preview=root.querySelector('[data-cover-preview]');

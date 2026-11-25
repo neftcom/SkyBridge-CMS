@@ -1,6 +1,6 @@
 import {geometry,paint,encode} from './photo.js';
-import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-1';
-import {pickPreset,hasPresets} from './preset-picker.js?v=1';
+import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-2';
+import {pickPreset,hasPresets} from './preset-picker.js?v=2';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';
 export function editPhoto({current='',cover=false,send,presetScope=null}) {
@@ -67,7 +67,9 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
         if(seq!==request || !dialog.open) return;
         URL.revokeObjectURL(objectURL); objectURL=url; url='';
         image=img; input={...source,blob};
-        mode.value=cover?'fit':'original'; width.value=cover?Math.min(1440,img.naturalWidth):img.naturalWidth; height.value=cover?Math.min(810,img.naturalHeight):img.naturalHeight;
+        // Preserve bytes for images that already fit; only larger photos need a new copy.
+        mode.value=cover&&(img.naturalWidth>1440||img.naturalHeight>810)?'fit':'original';
+        width.value=cover?Math.min(1440,img.naturalWidth):img.naturalWidth; height.value=cover?Math.min(810,img.naturalHeight):img.naturalHeight;
         format.value=formats[blob.type]?blob.type:'image/png'; x.value=y.value=50;
         q('fieldset').hidden=false; refresh();
       } catch(error) { if(seq===request) status.textContent=error.message || 'Фото не удалось открыть.'; }

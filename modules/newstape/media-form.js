@@ -1,4 +1,4 @@
-import {editPhoto,pickFile,upload} from './media.js?v=20261126-1';
+import {editPhoto,pickFile,upload} from './media.js?v=20261126-2';
 import {withMediaLock,uploadQueue} from '../site-editor/media-client.js';
 const root=document.getElementById('news-media');
 if (root) {

@@ -290,13 +290,13 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-job-card strong{font-size:clamp(1.05rem,1.55vw,1.32rem);line-height:1.23;color:var(--sps-navy)}
 .sps-job-card:hover strong{text-decoration:underline;text-underline-offset:.15em}
 .sps-job-thumb,.sps-job-card-copy{display:flex;min-width:0;flex-direction:column;gap:.35rem}
-.sps-job-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--sps-paper)}
+.sps-job-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:var(--sps-paper)}
 .sps-story-photo figcaption{font-size:.78rem;font-weight:400;color:var(--sps-muted)}
 .sps-job-summary{font-size:.96rem;line-height:1.42;overflow-wrap:anywhere}
 .sps-job-more{font-size:.9rem;color:var(--sps-navy);font-weight:600}
 .sps-story-job .sps-story-photo{width:min(42%,29rem)}
 .sps-story-job .sps-story-photo img{max-height:none;object-fit:contain}
-.sps-story-job .sps-thematic-photo img{aspect-ratio:16/9;object-fit:cover}
+.sps-story-job .sps-thematic-photo img{aspect-ratio:16/9;object-fit:contain}
 @media(max-width:600px){
     .sps-job-cards li>a.sps-job-card{grid-template-columns:minmax(0,1fr);gap:.5rem}
     .sps-job-thumb{max-width:24rem}
@@ -358,7 +358,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 
 /* Four publication collections, one layout and one pager. */
 .sps-panel .sps-pub-feature{min-height:clamp(13rem,29vh,20rem)}
-.sps-pub-feature>img.sps-pub-cover{width:min(42%,34rem);height:auto;max-height:clamp(12rem,35vh,22rem);aspect-ratio:16/9;object-fit:cover;border-radius:.3rem}
+.sps-pub-feature>img.sps-pub-cover{width:min(42%,34rem);height:auto;max-height:clamp(12rem,35vh,22rem);aspect-ratio:16/9;object-fit:contain;border-radius:.3rem;background:var(--sps-paper)}
 .sps-pub-feature h2 a{font-weight:700;text-decoration:none}
 .sps-pub-feature h2 a:hover{text-decoration:underline}
 .sps-pub-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.7rem 1rem;border-top:1px solid var(--sps-rule);padding:.7rem 0;margin-top:.7rem}

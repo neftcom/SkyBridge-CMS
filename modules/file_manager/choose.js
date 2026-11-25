@@ -1,4 +1,4 @@
-import {pickPreset,hasPresets} from '../site-editor/preset-picker.js?v=1';
+import {pickPreset,hasPresets} from '../site-editor/preset-picker.js?v=2';
 export const libraryPath = value => typeof value==='string' && value.startsWith('/files/') &&
   new URL(value,location.origin).pathname.startsWith('/files/');
 export function pickFile(kind,presetScope=null) {

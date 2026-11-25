@@ -66,5 +66,5 @@ function sps_pub_cover_form(string $module,string $field,string $value=''): stri
         .sps_pub_cover_selector($value,$module).'<div class="page-editor-toolbar"><button type="button" data-cover-pick>Выбрать фотографию</button>'
         .'<button type="button" data-cover-auto>Автоматическая обложка</button></div>'
         .'<img data-cover-preview src="'.$h($fallback).'" alt="Предпросмотр обложки" width="360"></div>'
-        .'<script type="module" src="/modules/publication/cover-form.js?v=20261126-1"></script></td></tr>';
+        .'<script type="module" src="/modules/publication/cover-form.js?v=20261126-2"></script></td></tr>';
 }

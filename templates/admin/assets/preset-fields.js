@@ -1,4 +1,4 @@
-import {pickPreset,hasPresets} from '/modules/site-editor/preset-picker.js?v=1';
+import {pickPreset,hasPresets} from '/modules/site-editor/preset-picker.js?v=2';
 function button(label,action) {const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',action);return b;}
 function changed(field) {
   field.dispatchEvent(new Event('input',{bubbles:true}));

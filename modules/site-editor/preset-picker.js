@@ -14,6 +14,18 @@ export function presetGroups(scope, catalog) {
     return items.length?[{id:key,label:group.label,items}]:[];
   });
 }
+// Search within the permitted collection, never outside its original scope.
+export function presetMatches(groups,active,query='') {
+  const words=query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+  const pool=words.length||active==='all'?groups:groups.filter(group=>group.id===active);
+  const seen=new Set(),result=[];
+  for(const group of pool) for(const item of group.items) {
+    if(seen.has(item.path))continue;
+    const haystack=(item.label+' '+group.label).toLocaleLowerCase();
+    if(words.every(word=>haystack.includes(word))){seen.add(item.path);result.push(item);}
+  }
+  return result;
+}
 export function presetCatalog() {
   try {return JSON.parse(document.getElementById('sps-preset-catalog')?.textContent||'{}');}
   catch {return {};}
@@ -35,27 +47,28 @@ export function pickPreset(scope,{current='',items=null,title='Выбор пре
     const grid=document.createElement('div');grid.className='sps-preset-grid';
     const empty=document.createElement('p');empty.textContent='Иллюстрации не найдены.';empty.hidden=true;
     const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отмена';
-    let chosen=null,active=groups.find(group=>group.items.some(x=>x.path===current))||groups[0];
+    let chosen=null,active=groups.find(group=>group.items.some(x=>x.path===current))?.id||(groups.length>1?'all':groups[0].id);
     function render() {
       grid.replaceChildren();
-      const query=search.value.trim().toLocaleLowerCase();
-      for(const item of active.items) {
-        if(!item.label.toLocaleLowerCase().includes(query)) continue;
+      for(const item of presetMatches(groups,active,search.value)) {
         const button=document.createElement('button');button.type='button';button.className='sps-preset-card';
         button.setAttribute('aria-pressed',String(item.path===current));
         const image=document.createElement('img');image.loading='lazy';image.decoding='async';image.alt='';
         const label=document.createElement('span');label.textContent=item.label;
-        image.addEventListener('error',()=>{button.disabled=true;label.textContent=item.label+' — недоступно';});
+        button.disabled=true;
+        image.addEventListener('load',()=>{button.disabled=false;},{once:true});
+        image.addEventListener('error',()=>{button.disabled=true;label.textContent=item.label+' — недоступно';},{once:true});
         image.src=presetPreview(item.path);
         button.append(image,label);button.onclick=()=>{chosen={path:item.path,name:item.label,preset:true};dialog.close();};
         grid.append(button);
       }
       empty.hidden=grid.childElementCount>0;
-      for(const button of nav.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.group===active.id));
+      for(const button of nav.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.group===(search.value.trim()&&groups.length>1?'all':active)));
     }
-    for(const group of groups) {
+    const tabs=groups.length>1?[{id:'all',label:'Все'},...groups]:groups;
+    for(const group of tabs) {
       const button=document.createElement('button');button.type='button';button.dataset.group=group.id;button.textContent=group.label;
-      button.onclick=()=>{active=group;search.value='';render();};nav.append(button);
+      button.onclick=()=>{active=group.id;search.value='';render();};nav.append(button);
     }
     nav.hidden=groups.length<2;search.addEventListener('input',render);
     cancel.onclick=()=>dialog.close();
