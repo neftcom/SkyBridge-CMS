@@ -44,7 +44,7 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         if ($url==='' || isset($found[$url]) || $url===$page) continue;
         $path=parse_url($url,PHP_URL_PATH) ?? '';
         $title=sps_digest_text($link->textContent,500);
-        $container=null;$context='';
+        $container=null;
         if ($events) {
             if (!sps_digest_event_url_allowed($url,$page)) continue;
             $container=$xp->query('ancestor::*[self::article or self::li or @itemtype][1]',$link)->item(0);
@@ -56,24 +56,20 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
             if (!$heading && $xp->query('.//a[contains(@href,"/webinars/")]',$container)->length<=1)
                 $heading=$xp->query('(.//h2|.//h3|.//h4)[1]',$container)->item(0);
             if ($heading) $title=sps_digest_text($heading->textContent,500);
-            $context='Анонс мероприятия. Дату, организатора и регистрацию проверяет редактор.';
         } elseif ($host==='protect.gost.ru') {
             if (!preg_match('~^/(?:gost|sp|rules|ok|tr)/(?:details|changesdetails)/[a-f0-9-]{36}/?$~iD',$path)) continue;
             $container=$xp->query('ancestor::tr[1]',$link)->item(0);
-            $context='Карточка стандарта или изменения. Статус и даты проверять по карточке.';
             if ($container) {
                 $cells=$xp->query('./td',$container);
                 if ($cells->length>=2 && !str_contains($path,'changesdetails'))
                     $title=sps_digest_text($title.'. '.$cells->item(1)->textContent,500);
             }
         } elseif ($host==='publication.pravo.gov.ru') {
-            if (!preg_match('~^/document/\d{14}/?$~D',$path)) continue;
+            if (!preg_match('~^/document/(?:view/)?\d{16}/?$~iD',$path)) continue;
             $container=$xp->query('ancestor::*[self::tr or self::article or self::li][1]',$link)->item(0);
-            $context='Официальное опубликование правового акта. Дата опубликования не равна вступлению в силу.';
         } elseif (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true)) {
             if (!preg_match('~^/docs/\d+/?$~D',$path)) continue;
             $container=$xp->query('ancestor::*[self::article or self::li or self::tr][1]',$link)->item(0);
-            $context='Документ Минстроя. Вид и нормативный статус проверять по первоисточнику.';
         } else {
             $container=$xp->query('ancestor::article[1]',$link)->item(0);
             if (!$container && !$xp->query('ancestor::h2 | ancestor::h3 | ./h2 | ./h3',$link)->length) continue;
@@ -89,7 +85,7 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
             }
         }
         if (!$events && $date==='' && preg_match('/Дата опубликования:\s*(\d{2}\.\d{2}\.\d{4})/iu',$text,$m)) $date=sps_digest_page_date($m[1]);
-        $excerpt=sps_digest_text(trim($context.' '.$text),2400);
+        $excerpt=sps_digest_text($text,2400);
         $found[$url]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$events?'':$date,
             'kind'=>$events?'event':'page','excerpt'=>$excerpt,'source_text'=>$events?$text:$excerpt];
         if ($events) $found[$url]['event_date']=$date;

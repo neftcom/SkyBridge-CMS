@@ -3,6 +3,16 @@ require_once __DIR__.'/event-candidates.php';
 require_once __DIR__.'/source-read.php';
 // Each call is limited to one configured source. Network failures remain visible;
 // no failed request can be interpreted as an empty successful check.
+function sps_digest_probe_source($source,$fetch='sps_digest_fetch_document'): array {
+    $state=sps_digest_read();
+    if (!is_string($source) || !in_array($source,$state['sources'],true))
+        throw new InvalidArgumentException('Источник отсутствует в настройках.');
+    $type=$state['source_types'][$source] ?? 'auto';
+    $read=sps_digest_read_source($source,$type,10,$fetch);
+    $selected=sps_digest_scan_select(sps_digest_merge_listings($read['lists']),10);
+    return ['source'=>$source,'found'=>$selected['found'],'type'=>$type,
+        'fallback'=>$read['fallback'],'errors'=>$read['errors'],'warnings'=>$read['warnings']];
+}
 function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_document'): array {
     $state=sps_digest_read();
     if (!is_string($source) || !in_array($source,$state['sources'],true))

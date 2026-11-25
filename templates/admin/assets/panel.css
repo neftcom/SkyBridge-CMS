@@ -178,3 +178,9 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 #digest-report-panel[hidden]{display:none!important}
 #digest-report-panel summary{cursor:pointer;font-weight:600}
 #digest-report p{margin:.35rem 0;font-size:.9rem}
+
+.digest-probe-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.65rem 0;border-bottom:1px solid var(--line)}
+.digest-probe-row>div{min-width:0;overflow-wrap:anywhere}
+.digest-probe-row small{display:block;color:var(--muted);margin-top:.25rem}
+.digest-probe-row details{grid-column:1/-1;overflow-wrap:anywhere}
+.digest-probe-row details[hidden]{display:none!important}

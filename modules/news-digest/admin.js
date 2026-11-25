@@ -42,7 +42,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
         status.textContent='Чтение '+label;
         const r=await post(fields);imported+=r.added;
         note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', опубликовано '+r.published+(r.past?', прошедших '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
-        if(r.fallback)note('Резервный источник: '+r.fallback+'. Получены метаданные, не полный текст статей.');
+        if(r.fallback)note('Резервный источник: '+r.fallback+(r.fallback==='Crossref'?'. Получены метаданные, не полный текст статей.':'. Получены записи официальной ленты, не полный текст документов.'));
         for(const w of r.warnings||[])note('Предупреждение: '+w.source+': '+w.error);
         for(const e of r.errors||[]){errors++;note(e.source+': '+e.error);}
         if(mode==='scan'&&!stopping)await process(r.ids||[]);

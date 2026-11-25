@@ -10,9 +10,9 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $manual=sps_digest_manual($item);
     if (!$manual && !sps_digest_review_supported($item)) throw new RuntimeException('Материал не прошел строгий тематический отбор.');
     $prompt ??= sps_ai_prompt('digest-draft');
-    $input=['title'=>$item['title'],'excerpt'=>$item['excerpt'],'source_text'=>$item['source_text'] ?? '',
-        'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual];
-    if (($item['retrieval'] ?? '')==='crossref') $input['source_context']='Доступны только метаданные Crossref: заголовок и аннотация, если она предоставлена. Не утверждай, что прочитан полный текст; не придумывай результаты исследования.';
+    $input=sps_digest_selection_input($item)+[
+        'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual,
+        'source_context'=>sps_digest_source_context($item)];
     $options=sps_ai_illustrations('newstape');
     if ($options) $input['illustrations']=sps_ai_illustration_input($options);
     $raw=($transport ?? 'sps_editor_model')([['role'=>'system','content'=>$prompt['text']],

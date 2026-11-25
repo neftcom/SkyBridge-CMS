@@ -49,6 +49,16 @@ if ($settingsView): ?>
 <td><textarea name="topics[<?=$n?>][criteria]"><?=$h($t['criteria'])?></textarea></td>
 <td><?php if($id!==''): ?><label><input type="checkbox" name="topics[<?=$n?>][remove]"> Удалить тему</label><?php endif; ?></td></tr>
 <?php ++$n;endforeach; ?></tbody></table><button name="action" value="settings">Сохранить настройки</button></form>
+<details class="settings-advanced" id="digest-source-check"><summary>Диагностика сохраненных источников</summary>
+<p>Проверка выполняется на сервере сайта. Она не импортирует материалы и не вызывает ИИ. Несохраненные изменения списка источников не учитываются.</p>
+<input type="hidden" data-probe-csrf value="<?=$h($_SESSION['csrf'])?>">
+<div class="page-editor-toolbar"><button type="button" data-probe-all>Проверить все источники</button><button type="button" data-probe-stop hidden>Остановить</button></div>
+<div role="status" data-probe-summary></div>
+<?php foreach ($s['sources'] as $source): ?><div class="digest-probe-row" data-probe-source="<?=$h($source)?>">
+<div><span><?=$h($source)?></span><small data-probe-status>Не проверен</small></div>
+<button type="button" data-probe-one>Проверить</button><details data-probe-details hidden><summary>Подробности</summary><div data-probe-log></div></details>
+</div><?php endforeach; ?>
+</details><script type="module" src="/modules/news-digest/source-check.js?v=1"></script>
 <p><a href="setting.php?act=ai#ai-prompts">Подключение ИИ и промты</a></p>
 <p><a href="module.php?module=news-digest">К подбору новостей</a></p></div>
 <?php return; endif;
@@ -110,4 +120,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div></div><script src="/modules/news-digest/admin.js?v=5" type="module"></script>
+</div></div><script src="/modules/news-digest/admin.js?v=6" type="module"></script>

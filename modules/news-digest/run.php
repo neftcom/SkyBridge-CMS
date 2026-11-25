@@ -11,7 +11,8 @@ try {
     $target=$_POST['target'] ?? null;
     if ($target!==null && (!is_string($target) || !preg_match('/^[a-f0-9]{64}$/D',$target)))
         throw new InvalidArgumentException('Неизвестный материал.');
-    if ($phase==='scan') $result=sps_digest_scan_source($_POST['source'] ?? null,sps_digest_scan_limit($_POST['limit'] ?? null));
+    if ($phase==='probe') $result=sps_digest_probe_source($_POST['source'] ?? null);
+    elseif ($phase==='scan') $result=sps_digest_scan_source($_POST['source'] ?? null,sps_digest_scan_limit($_POST['limit'] ?? null));
     elseif ($phase==='scan-telegram') $result=sps_digest_scan_telegram(sps_digest_scan_limit($_POST['limit'] ?? null));
     elseif ($phase==='item-status' && $target!==null) $result=sps_digest_scan_item_status($target);
     elseif (isset($_POST['source'])) $result=sps_digest_scan_source($_POST['source'],null);

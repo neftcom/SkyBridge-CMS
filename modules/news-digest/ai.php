@@ -5,14 +5,14 @@ require_once dirname(__DIR__).'/site-editor/model-client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 
 function sps_digest_profile(array $topics,array $prompt): string {
-    return hash('sha256',serialize([$topics,$prompt['revision']]));
+    return hash('sha256',serialize(['source-evidence-v2',$topics,$prompt['revision']]));
 }
 function sps_digest_ai($topics,$item,$transport=null,$prompt=null) {
     if (!$topics) throw new RuntimeException('Сначала добавьте тему.');
     if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
     $prompt ??= sps_ai_prompt('digest');
     $source=sps_digest_selection_input($item);
-    $context=($item['retrieval'] ?? '')==='crossref'?'Метаданные Crossref; полный текст не получен. Оцени только заголовок и доступную аннотацию. При недостатке сведений не отбирай материал.':'';
+    $context=sps_digest_source_context($item);
     $messages=[['role'=>'system','content'=>$prompt['text']],
         ['role'=>'user','content'=>json_encode(['topics'=>$topics,'source_context'=>$context]+$source,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];
     if (strlen($messages[1]['content'])>120000) throw new RuntimeException('Слишком большой набор критериев отбора.');

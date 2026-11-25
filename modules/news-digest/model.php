@@ -43,19 +43,23 @@ function sps_digest_text($value,$length) {
     preg_match('/^.{0,'.$length.'}/us',$text,$m);
     return $m[0] ?? '';
 }
+function sps_digest_import_keys(array $entry): array {
+    $keys=sps_digest_journal_keys($entry);
+    $stable=sps_digest_document_identity($entry['url'] ?? '');
+    if ($stable!=='') $keys[]=$stable;
+    return array_values(array_unique($keys));
+}
 function sps_digest_import_result(array $entries): array {
     return sps_digest_change(static function (&$data) use($entries) {
         $new=0;$ids=[];$aliases=[];$skipped=0;
         $published=sps_digest_published_news();$oldLinks=sps_digest_legacy_document_links();
-        foreach ($data['items'] as $key=>$item) foreach (sps_digest_journal_keys($item) as $alias) {
+        foreach ($data['items'] as $key=>$item) foreach (sps_digest_import_keys($item) as $alias) {
             if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
             elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
         }
         foreach ($entries as $entry) {
             $id=hash('sha256',$entry['url']);
-            $keys=sps_digest_journal_keys($entry);
-            $legacy=sps_digest_document_identity($entry['url']);
-            if ($legacy!=='') $keys=array_values(array_unique(array_merge($keys,[$legacy])));
+            $keys=sps_digest_import_keys($entry);
             if (isset($published[$id]) || array_intersect($keys,array_keys($oldLinks))) {++$skipped;continue;}
             if (!isset($data['items'][$id])) {
                 $matches=[];
@@ -78,7 +82,7 @@ function sps_digest_import_result(array $entries): array {
                 $data['items'][$id]['doi']=$entry['doi'];
             if (empty($data['items'][$id]['publisher_url']) && ($publisher=sps_digest_mdpi_article_key($entry['url']))!=='')
                 $data['items'][$id]['publisher_url']='https://www.mdpi.com/'.substr($publisher,5);
-            foreach (sps_digest_journal_keys($data['items'][$id]) as $alias) {
+            foreach (sps_digest_import_keys($data['items'][$id]) as $alias) {
                 if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$id;
                 elseif ($aliases[$alias]!==$id) $aliases[$alias]=null;
             }
@@ -210,10 +214,10 @@ function sps_digest_document_identity(string $raw): string {
     if (!$p || !in_array(strtolower($p['scheme'] ?? ''),['http','https'],true) || isset($p['user']) || isset($p['pass'])) return '';
     $host=strtolower($p['host'] ?? '');$path=$p['path'] ?? '';
     if ($host==='publication.pravo.gov.ru') {
-        if (preg_match('~^/document/(\d{14})/?$~D',$path,$m)) return 'pravo:'.$m[1];
-        if ($path==='/file/pdf') {
-            parse_str($p['query'] ?? '',$q);
-            if (is_string($q['eoNumber'] ?? null) && preg_match('/^\d{14}$/D',$q['eoNumber'])) return 'pravo:'.$q['eoNumber'];
+        if (preg_match('~^/document/(?:view/)?(\d{16})/?$~iD',$path,$m)) return 'pravo:'.$m[1];
+        if (strtolower($path)==='/file/pdf') {
+            parse_str($p['query'] ?? '',$q);$q=array_change_key_case($q,CASE_LOWER);
+            if (is_string($q['eonumber'] ?? null) && preg_match('/^\d{16}$/D',$q['eonumber'])) return 'pravo:'.$q['eonumber'];
         }
     }
     if ($host==='regulation.gov.ru' && preg_match('~^/projects/(\d+)/?$~D',$path,$m)) return 'regulation:'.$m[1];

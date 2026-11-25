@@ -18,6 +18,9 @@ sps_digest_settings(['sources'=>"json ".$feed."\ntelegram @engineering\ntelegram
     'topics'=>[['id'=>'engineering','name'=>'Инженерия','criteria'=>'Методы расчетов']]]);
 $entry=['url'=>'https://example.test/article','title'=>'Новый расчет крепи ствола','content_text'=>'Инженерные испытания крепи ствола','date_published'=>'2026-11-24T10:00:00Z'];
 $payload=json_encode(['items'=>[$entry]],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+$beforeProbe=sps_digest_read();
+$probe=sps_digest_probe_source($feed,fn()=>$payload);
+check($probe['found']===1 && $probe['source']===$feed && sps_digest_read()===$beforeProbe,'probe does not import or modify the queue');
 check(sps_digest_refresh($feed,fn()=>$payload)===1,'JSON import');
 check(sps_digest_refresh($feed,fn()=>$payload)===0,'deduplication');
 $channel=['type'=>'channel','username'=>'Engineering','id'=>-1001111111111];
@@ -85,4 +88,8 @@ $third=sps_digest_import_result([array_replace($alternative,['url'=>'https://doi
 check($third['added']===0 && $third['ids']===[$id],'DOI alias retains ID');
 $stored=sps_digest_read()['items'][$id];
 check($stored['source_text']==='Original text' && $stored['doi']==='10.3390/geotechnics6040100','source preserved and identity enriched');
+$law=['url'=>'https://publication.pravo.gov.ru/File/Pdf?eoNumber=0001202611250001','source'=>'https://publication.pravo.gov.ru/documents/block/foiv090','title'=>'Правила изысканий','date'=>'2026-11-25','kind'=>'page','excerpt'=>'Требования','source_text'=>'Требования'];
+$first=sps_digest_import_result([$law]);
+$second=sps_digest_import_result([array_replace($law,['url'=>'https://publication.pravo.gov.ru/document/0001202611250001','kind'=>'rss'])]);
+check($first['added']===1 && $second['added']===0 && $first['ids']===$second['ids'],'legal document aliases preserve queue ID');
 echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation and draft gate.\n";

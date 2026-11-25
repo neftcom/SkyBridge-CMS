@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/journal-source.php';
+require_once __DIR__.'/government-source.php';
 // Use the actual response URL when available, while retaining the configured
 // source for attribution. String-only test transports remain supported.
 function sps_digest_source_response($response,string $requested): array {
@@ -24,6 +25,15 @@ function sps_digest_read_source(string $source,string $type,?int $limit,callable
             $lists[]=sps_digest_crossref_parse($response['body'],$source);
             $fallback='Crossref';
             $warnings=$errors;$errors=[];
+        } catch (Throwable $error) {$errors[]=['source'=>$alternative,'error'=>$error->getMessage()];}
+    }
+    if (!$lists && ($alternative=sps_digest_pravo_fallback($source,$type,$limit))!==null) {
+        try {
+            $response=sps_digest_source_response($fetch($alternative),$alternative);
+            if (!sps_digest_pravo_response_url($response['url'],$source))
+                throw new RuntimeException('RSS перенаправлен за пределы выбранного блока публикации.');
+            $lists[]=sps_digest_pravo_records(sps_digest_parse($response['body'],$source),$source);
+            $fallback='Официальный RSS';$warnings=$errors;$errors=[];
         } catch (Throwable $error) {$errors[]=['source'=>$alternative,'error'=>$error->getMessage()];}
     }
     if (!$lists) throw new RuntimeException(implode(' · ',array_map(static fn($e)=>$e['source'].': '.$e['error'],$errors)));
