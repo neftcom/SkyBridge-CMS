@@ -3602,7 +3602,7 @@
     {
       "path": "tests/news-photo.html",
       "bytes": 4324,
-      "git_blob_sha1": "0609d072ae155e688196ff7aa97fc98ed4f61714"
+      "git_blob_sha1": "90c2fc89b80ff517552172cbc9327c6288c17220"
     },
     {
       "path": "tests/page-composition.php",
@@ -3681,8 +3681,8 @@
     },
     {
       "path": "vid/editor.php",
-      "bytes": 13009,
-      "git_blob_sha1": "9472e5779915d9181042768e49981a8dc87e3dd0"
+      "bytes": 13063,
+      "git_blob_sha1": "7b9731d9fbe2a8474f5600189d20541bc2da5c63"
     },
     {
       "path": "vid/files.php",
