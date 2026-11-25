@@ -152,8 +152,8 @@ if($status=='admin'){
 			<tr>
 				<td class="tdleft">Идентификатор (исп. для URL):</td>
 				<td>
-					<input type="text" name="new_cfg_id_page" id="id" value="'.$id_page.'"'.($id_page==$Config->indexPage?' readonly':'').'>
-					'.($id_page==$Config->indexPage?'<br><span class="comment">Идентификатор главной страницы изменять нельзя, вы можете его переназначить в настройках системы.</span>':'').' 
+					<input type="text" name="new_cfg_id_page" id="id" value="'.$id_page.'"'.($new_page!=='on' && $dub!=1 && sps_page_protected_address($page,$Config->indexPage)?' readonly':'').'>
+					'.($new_page!=='on' && $dub!=1 && sps_page_protected_address($page,$Config->indexPage)?'<br><span class="comment">Системный адрес закреплен за разделом сайта.</span>':'').' 
 					 <br><a href="javascript:void(0);" onclick="document.getElementById(\'id\').value = urlRusLat(document.getElementById(\'name\').value)">Сгенерировать из названия страницы</a>
 				</td>
 			</tr>
@@ -184,7 +184,6 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
         $create=$new_page==='on' || $copy;
         $target=$_POST['new_cfg_id_page'] ?? '';
         $note=$create?'Страница создана.':'Страница сохранена.';
-        $renamed=false;
         try {
             require_once DR.'/modules/site-editor/history.php';
             $pageLock=sps_history_lock(sps_data_root().'/pages');
@@ -203,20 +202,13 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             unset($article['history_id'],$article['history_version']);
             $body=($article['layout'] || isset($article['page_view']))?sps_article_bytes($article):$article['source_html'];
 
-            if ($create) {
-                if (!System::validPath($target) || Page::exists($target)) {
-                    $target=System::validPath($target)?$target.'_'.uniqid():uniqid();
-                    $note='Страница создана с идентификатором '.$target.'.';
-                }
-            } elseif ($target!==$page) {
-                $renamed=$page!==$Config->indexPage && Page::rename($page,$target);
-                if (!$renamed) {$target=$page;$note='Страница сохранена по прежнему адресу.';}
-            }
+            if (!sps_page_slug_valid($target)) throw new RuntimeException('Укажите допустимый адрес страницы.');
+            if ($create && sps_page_route_resolve($target)['known']) throw new RuntimeException('Адрес уже используется или зарезервирован историей.');
+            $renameFrom=!$create && $target!==$page?$page:null;
             if (Page::add($target,$_POST['new_cfg_name'],$_POST['new_cfg_title'],$_POST['new_cfg_keywords'],
                 $_POST['new_cfg_description'],$_POST['new_cfg_show'],$_POST['new_cfg_module'],$_POST['new_cfg_template'],
-                $body,isset($_POST['in_sitemap']),!$copy || (new Page($page))->published)) throw new RuntimeException('Не удалось сохранить страницу.');
+                $body,isset($_POST['in_sitemap']),!$copy || (new Page($page))->published,$renameFrom)) throw new RuntimeException('Не удалось сохранить страницу.');
         } catch (Throwable $error) {
-            if ($renamed) Page::rename($target,$page);
             http_response_code(409);
             echo '<p role="alert">'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
             require DR.'/templates/admin/end.php';return;

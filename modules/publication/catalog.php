@@ -28,8 +28,10 @@ function sps_feed_modules() {
 function sps_feed_section($module,$cfg=null) {
     global $Config;
     $cfg ??= sps_module_feed_config($module);
-    if (Page::exists($cfg['page'])) {
-        $primary=new Page($cfg['page'],$Config);
+    require_once dirname(__DIR__,2).'/system/page-routes.php';
+    $primaryId=sps_page_slug_valid($cfg['page'])?sps_page_route_resolve($cfg['page'])['current']:null;
+    if ($primaryId!==null && Page::exists($primaryId)) {
+        $primary=new Page($primaryId,$Config);
         if ($primary->show==='1' && $primary->module===$module) return $primary;
     }
     foreach (sps_sections() as $page) if ($page->module === $module) return $page;

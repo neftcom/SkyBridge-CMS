@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__).'/page-routes.php';
 // Класс для страниц
 class Page
 {
@@ -74,7 +75,9 @@ class Page
 
     public static function menuPageVisible($id) {
         global $User;
-        if (!self::exists($id)) return false;
+        if (!sps_page_slug_valid($id)) return false;
+        $id=sps_page_route_resolve($id)['current'];
+        if ($id===null || !self::exists($id)) return false;
         $page=new self($id);
         return $page->visibleTo($User);
     }
@@ -97,7 +100,7 @@ class Page
     }
 
     public static function menuTargetId($type,$target) {
-        if ($type==='page') return System::validPath($target)?$target:null;
+        if ($type==='page') return sps_page_slug_valid($target)?(sps_page_route_resolve($target)['current'] ?? $target):null;
         if ($type!=='http') return null;
         $safe=self::menuHttpUrl($target);
         if ($safe==='') return null;
@@ -110,7 +113,9 @@ class Page
         $path=trim($url['path'] ?? '', '/');
         global $Config;
         $id=$path===''?$Config->indexPage:rawurldecode(explode('/',$path,2)[0]);
-        return self::exists($id)?$id:null;
+        if (!sps_page_slug_valid($id)) return null;
+        $route=sps_page_route_resolve($id);
+        return $route['known']?($route['current'] ?? $id):null;
     }
 
     public function get_menu($teg='li')
@@ -122,6 +127,7 @@ class Page
 			$link_cfg = explode("<||>",$link_data[$q]);
 			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
 			if ($target!==null && !self::menuPageVisible($target)) continue;
+            if ($target!==null && $link_cfg[0]==='page') $link_cfg[1]=$target;
 			if($link_cfg[0] == "page" && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
 				$current=$this->id===$link_cfg[1]?'page':'';
                 if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
@@ -130,6 +136,7 @@ class Page
                     .($current?' class="active" aria-current="'.$current.'"':'').'>'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
 			}elseif($link_cfg[0] == "http"){//если ссылка имеет тип Простая http ссылка
 				$safe=self::menuHttpUrl($link_cfg[1] ?? '');
+                if ($safe!=='') $safe=sps_page_route_menu_url($safe,$this->indexPage ?? 'index');
                 if ($safe!=='') echo '<'.$teg.'><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
 			}
 		}
@@ -150,11 +157,13 @@ class Page
 						$link_cfg = explode("<||>",$link_data[$q]);
 						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
 						if ($target!==null && !self::menuPageVisible($target)) continue;
+            if ($target!==null && $link_cfg[0]==='page') $link_cfg[1]=$target;
 						if($link_cfg[0] == 'page' && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
 							$tmp_url = $link_cfg[1]!=$this->indexPage?rawurlencode($link_cfg[1]):'';
 							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
 						}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
 							$safe=self::menuHttpUrl($link_cfg[1] ?? '');
+                if ($safe!=='') $safe=sps_page_route_menu_url($safe,$this->indexPage ?? 'index');
                             if ($safe!=='') $content.= '<div class="link"><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
 						}
 					}
@@ -214,42 +223,30 @@ class Page
 	
 	
 	public static function exists($page)
+    {
+        if (!sps_page_slug_valid($page) || !in_array($page,sps_page_route_list(),true)) return false;
+        $cfg=sps_data_path('pages/cfg_'.$page.'.dat');$body=sps_data_path('pages/page_'.$page.'.dat');
+        return is_file($cfg) && is_file($body);
+    }
+
+    // The caller holds the pages write lock.
+    public static function delete($page)
+    {
+        global $Config;
+        if (!self::exists($page) || $page===($Config->indexPage ?? 'index')) return false;
+        $dir=sps_data_path('pages');$list=$dir.'/list.dat';$routes=$dir.'/routes.json';
+        $plan=sps_page_route_plan(sps_page_route_state(),sps_page_route_list(),$page,null,$Config->indexPage ?? 'index');
+        sps_storage_write_batch([$list=>json_encode($plan['list'],JSON_FLAGS|JSON_THROW_ON_ERROR),$routes=>sps_page_route_bytes($plan['state'])]);
+        foreach (['cfg_','page_'] as $prefix) {
+            $file=$dir.'/'.$prefix.$page.'.dat';
+            if (is_file($file) && !@unlink($file)) error_log('SPS: deferred page cleanup');
+        }
+        return true;
+    }
+
+	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true, $publishNew=true, ?string $renameFrom=null)
 	{
-		if(System::validPath($page) && file_exists(sps_data_root().'/pages/cfg_'.$page.'.dat') && file_exists(sps_data_root().'/pages/page_'.$page.'.dat')){
-			$rezult = true;
-		}else{
-			$rezult = false;
-		}
-		return $rezult;
-	}
-	
-	
-	public static function delete($page)
-	{
-		if(self::exists($page)){
-			$rezult = true;
-			
-			unlink(sps_data_root().'/pages/cfg_'.$page.'.dat');//Удалили конфигурационный файл
-			unlink(sps_data_root().'/pages/page_'.$page.'.dat');//Удалили содержимое страницы
-			
-			//Удаляем страницу из списка
-			$listPages = System::listPages(); // Получили список страниц ввиде массива
-			if(($key = array_search($page, $listPages, true)) !== false){
-				unset($listPages[$key]); // Удалили найденый элемент массива
-			}
-			$listPages = array_values($listPages); // Переиндексировали числовые индексы 
-			filefputs(sps_data_root().'/pages/list.dat', json_encode($listPages, JSON_FLAGS), 'w+'); // Записали
-			
-		}else{
-			$rezult = false;
-		}
-		return $rezult;
-	}
-	
-	
-	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true, $publishNew=true)
-	{
-		if($id == '') $id = time();
+		if($id == '') $id = (string)time();
 		// if($name == '') $name = 'Без имени'; // 5.1.34
 		if($module == '') $module = 'no/module';
 		
@@ -264,18 +261,10 @@ class Page
 					time().'<||>'.
 					htmlspecialchars(specfilter($template)).'<||>'.($inSitemap?'1':'0');
 			
-			$new=!self::exists($id);
-            if ($new ? !$publishNew : !(new self($id))->published) $inset.='<||>hidden';
-			require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
-			sps_history_page_write($id,$inset,$html);
-			if($new) {
-				$listPages = System::listPages(); // Получили список страниц ввиде массива
-				array_push($listPages, $id); // Добавили новый элемент массива в конец
-				try {sps_article_atomic(sps_data_root().'/pages/list.dat',json_encode($listPages, JSON_FLAGS|JSON_THROW_ON_ERROR));}
-				catch (Throwable $e) {
-					unlink(sps_data_root().'/pages/cfg_'.$id.'.dat');unlink(sps_data_root().'/pages/page_'.$id.'.dat');throw $e;
-				}
-			}
+            $previous=$renameFrom ?? (self::exists($id)?$id:null);
+            if ($previous===null ? !$publishNew : !(new self($previous))->published) $inset.='<||>hidden';
+            require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
+            sps_history_page_write($id,$inset,$html,$renameFrom);
             $return = true;
 		}else{
 			$return = false;
@@ -284,21 +273,14 @@ class Page
 	}
 	
 	
-	public static function rename($id, $nid)
-	{
-		if (!self::exists($id) || !System::validPath($nid) || $id===$nid || self::exists($nid)) return false;
-		$dir=sps_data_root().'/pages';$list=System::listPages();$key=array_search($id,$list,true);
-		if ($key===false) return false;
-		$cfg=$dir.'/cfg_';$body=$dir.'/page_';$old=$id.'.dat';$new=$nid.'.dat';
-		if (file_exists($cfg.$new) || file_exists($body.$new) || !rename($cfg.$old,$cfg.$new)) return false;
-		if (!rename($body.$old,$body.$new)) {rename($cfg.$new,$cfg.$old);return false;}
-		$list[$key]=$nid;
-		try {sps_article_atomic($dir.'/list.dat',json_encode($list,JSON_FLAGS|JSON_THROW_ON_ERROR));}
-		catch (Throwable $error) {
-			rename($body.$new,$body.$old);rename($cfg.$new,$cfg.$old);throw $error;
-		}
-		return true;
-	}
+    public static function rename($id,$nid)
+    {
+        if (!self::exists($id) || !sps_page_slug_valid($nid) || $id===$nid || self::exists($nid)) return false;
+        require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
+        sps_history_page_write($nid,sps_editor_revision_file(sps_data_path('pages/cfg_'.$id.'.dat')),
+            sps_editor_revision_file(sps_data_path('pages/page_'.$id.'.dat')),$id);
+        return true;
+    }
 	
 	
 	

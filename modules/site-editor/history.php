@@ -74,12 +74,29 @@ function sps_history_lock($dir,$exclusive=true) {
     if (!$lock || !flock($lock,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Раздел временно недоступен.');
     return $lock;
 }
-function sps_history_page_write($id,$row,$bytes) {
-    $dir=sps_data_root().'/pages';$body=$dir.'/page_'.$id.'.dat';$cfg=$dir.'/cfg_'.$id.'.dat';
-    $before=Page::exists($id)?file_get_contents($body):null;
+function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
+    require_once dirname(__DIR__,2).'/system/page-routes.php';
+    global $Config;
+    $dir=sps_data_path('pages');$body=$dir.'/page_'.$id.'.dat';$cfg=$dir.'/cfg_'.$id.'.dat';
+    $previous=$renameFrom ?? (Page::exists($id)?$id:null);
+    $list=sps_page_route_list();$state=sps_page_route_state();
+    $plan=sps_page_route_plan($state,$list,$previous,$id,$Config->indexPage ?? 'index');
+    if ($previous!==null && !Page::exists($previous)) throw new RuntimeException('Страница больше недоступна.');
+    $moved=$previous!==null && $previous!==$id;
+    if ($previous!==$id && (file_exists($body)||is_link($body)||file_exists($cfg)||is_link($cfg)))
+        throw new RuntimeException('Целевой адрес уже занят файлом.');
+    $before=$previous===null?null:sps_editor_revision_file($dir.'/page_'.$previous.'.dat');
+    $oldRow=$previous===null?null:sps_editor_revision_file($dir.'/cfg_'.$previous.'.dat');
+    $routeBytes=sps_page_route_bytes($plan['state']);$listBytes=json_encode($plan['list'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
     $snapshot=null;
-    if ($before!==null) $bytes=sps_history_prepare('page',file_get_contents($cfg),$row,sps_article_decode($before),$bytes,$snapshot);
-    sps_history_write_pair($body,$bytes,$cfg,$row,$before,$snapshot);
+    if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,sps_article_decode($before),$bytes,$snapshot);
+    $files=[$body=>$bytes,$cfg=>$row,$dir.'/list.dat'=>$listBytes,$dir.'/routes.json'=>$routeBytes];
+    $expected=[$body=>$previous===$id?$before:null,$cfg=>$previous===$id?$oldRow:null];
+    sps_history_install($files,$expected,$snapshot);
+    if ($moved) foreach (['page_','cfg_'] as $prefix) {
+        $old=$dir.'/'.$prefix.$previous.'.dat';
+        if (!@unlink($old)) error_log('SPS: deferred cleanup of renamed page');
+    }
 }
 function sps_history_current($kind,$id) {
     if (!in_array($kind,['newstape','scientific','jobs','events','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');

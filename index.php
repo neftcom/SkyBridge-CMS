@@ -13,6 +13,13 @@ if (is_string($publicPath) && isset(sps_site_text_files()[$publicPath])) {
     return;
 }
 require('./system/global.dat');
+require_once __DIR__.'/system/page-routes.php';
+if (is_string($publicPath)) {
+    // Serialize route lookup and page rendering against a rename or deletion.
+    require_once __DIR__.'/modules/site-editor/history.php';
+    $pageRouteReadLock=sps_history_lock(sps_data_path('pages'),false);
+    if (sps_page_route_dispatch($publicPath)) {ob_end_flush();return;}
+}
 
 if($Config->uriRule == 1){ // Разрешаем произвольные GET параметры
 	if (strpos(REQUEST_URI, '?') !== false) {
