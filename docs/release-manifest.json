@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "8536859067d7f8c2b4cbdb530d0c1ed1b99ee82b",
+  "base_code_commit": "cdf16699d02a70a445d341f7615cf2ac0201d6b3",
   "files": [
     {
       "path": ".gitignore",
@@ -190,14 +190,14 @@
       "git_blob_sha1": "738ad2b3d441fc3e518e085c91eb53d7f132b81d"
     },
     {
-      "path": "data/media/documents/lnk_pas.pdf",
-      "bytes": 910982,
-      "git_blob_sha1": "c24b7b5608ca44dfab2546afa8031497a2d3b35e"
-    },
-    {
       "path": "data/media/documents/lnk.pdf",
       "bytes": 2406708,
       "git_blob_sha1": "fdc91b02e296403819837e1c218ec2b2778b0332"
+    },
+    {
+      "path": "data/media/documents/lnk_pas.pdf",
+      "bytes": 910982,
+      "git_blob_sha1": "c24b7b5608ca44dfab2546afa8031497a2d3b35e"
     },
     {
       "path": "data/media/documents/ml.pdf",
@@ -270,14 +270,19 @@
       "git_blob_sha1": "53f8eebe035478cef4622c7364b53d4dc453e029"
     },
     {
-      "path": "data/media/events/events_cpt-spb2024.png",
-      "bytes": 347318,
-      "git_blob_sha1": "349e901a3eb08ff2f3a72f7a22c80107af0c1f16"
-    },
-    {
       "path": "data/media/events/events_ModelStudioCS.png",
       "bytes": 231430,
       "git_blob_sha1": "e5c15d3e1e5e8ca25b60542d85265dee01601cb7"
+    },
+    {
+      "path": "data/media/events/events_SoilWorks2024.png",
+      "bytes": 172825,
+      "git_blob_sha1": "c48ff7caab33f5a39050a366acacbc5564c7f880"
+    },
+    {
+      "path": "data/media/events/events_cpt-spb2024.png",
+      "bytes": 347318,
+      "git_blob_sha1": "349e901a3eb08ff2f3a72f7a22c80107af0c1f16"
     },
     {
       "path": "data/media/events/events_nonlinea.png",
@@ -288,11 +293,6 @@
       "path": "data/media/events/events_proproekt2026.png",
       "bytes": 184932,
       "git_blob_sha1": "87ec44ba1abbd97ad9a73f681bbc03dc1e2a4f57"
-    },
-    {
-      "path": "data/media/events/events_SoilWorks2024.png",
-      "bytes": 172825,
-      "git_blob_sha1": "c48ff7caab33f5a39050a366acacbc5564c7f880"
     },
     {
       "path": "data/media/experts/Kirienko.png",
@@ -560,6 +560,16 @@
       "git_blob_sha1": "9026cd5541892bcbe3613e8c544bffa8ab7e2d70"
     },
     {
+      "path": "data/modules/events/cfg_ModelStudioCS.dat",
+      "bytes": 953,
+      "git_blob_sha1": "87d87d052691220888fee1527da6b1b4764261a6"
+    },
+    {
+      "path": "data/modules/events/cfg_SoilWorks2024.dat",
+      "bytes": 625,
+      "git_blob_sha1": "28f5cee83f5e0f41e84873806fe5dabf202abc46"
+    },
+    {
       "path": "data/modules/events/cfg_cpt-spb2024.dat",
       "bytes": 1003,
       "git_blob_sha1": "411f4a3de4adccf1b0fa81d661552bec23a515a3"
@@ -575,19 +585,9 @@
       "git_blob_sha1": "c1824918d6914b0952a2065442001ea37620ef34"
     },
     {
-      "path": "data/modules/events/cfg_ModelStudioCS.dat",
-      "bytes": 953,
-      "git_blob_sha1": "87d87d052691220888fee1527da6b1b4764261a6"
-    },
-    {
       "path": "data/modules/events/cfg_onlajn-konferenciya-nelinejnost.dat",
       "bytes": 737,
       "git_blob_sha1": "0e273abd3a6f2540c0b8c5535564b73cc13e9a4b"
-    },
-    {
-      "path": "data/modules/events/cfg_SoilWorks2024.dat",
-      "bytes": 625,
-      "git_blob_sha1": "28f5cee83f5e0f41e84873806fe5dabf202abc46"
     },
     {
       "path": "data/modules/events/cfg_vserossijskij-inzhenernyj-forum-proproekt-2026.dat",
@@ -605,6 +605,16 @@
       "git_blob_sha1": "ac0dbf9a1d48494a9f3b88f6286645ad8d9c28a9"
     },
     {
+      "path": "data/modules/events/content_ModelStudioCS.dat",
+      "bytes": 1805,
+      "git_blob_sha1": "c6a2dbff3b927d21f53b3ecec11b296f51599fa8"
+    },
+    {
+      "path": "data/modules/events/content_SoilWorks2024.dat",
+      "bytes": 921,
+      "git_blob_sha1": "65be08201af86f8938cd01e955d5a30ecc273c8b"
+    },
+    {
       "path": "data/modules/events/content_cpt-spb2024.dat",
       "bytes": 2232,
       "git_blob_sha1": "650626be1dbb1a9ec4931d15f952f3ad40cd9e8f"
@@ -620,19 +630,9 @@
       "git_blob_sha1": "5c4737d23b40896e6add9c9d59f820cc5ce39b2e"
     },
     {
-      "path": "data/modules/events/content_ModelStudioCS.dat",
-      "bytes": 1805,
-      "git_blob_sha1": "c6a2dbff3b927d21f53b3ecec11b296f51599fa8"
-    },
-    {
       "path": "data/modules/events/content_onlajn-konferenciya-nelinejnost.dat",
       "bytes": 909,
       "git_blob_sha1": "a0d406ac181b500f73697746d306087c21635de2"
-    },
-    {
-      "path": "data/modules/events/content_SoilWorks2024.dat",
-      "bytes": 921,
-      "git_blob_sha1": "65be08201af86f8938cd01e955d5a30ecc273c8b"
     },
     {
       "path": "data/modules/events/content_vserossijskij-inzhenernyj-forum-proproekt-2026.dat",
@@ -1681,8 +1681,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 23261,
-      "git_blob_sha1": "c4325e5cac46b81348ff95184a3b69976cc87d8b"
+      "bytes": 26526,
+      "git_blob_sha1": "0699765850af87b4d984144604f105f3af664602"
     },
     {
       "path": "docs/full-audit-20261125.md",
@@ -1806,8 +1806,8 @@
     },
     {
       "path": "modules/events/admin.php",
-      "bytes": 15960,
-      "git_blob_sha1": "4ed4b507b6f38bc767162fca44f19a01a84caa1f"
+      "bytes": 16050,
+      "git_blob_sha1": "b40cc9235e7ccbe8bd1dcc9da6caa57a6c31196e"
     },
     {
       "path": "modules/events/default.jpg",
@@ -2031,8 +2031,8 @@
     },
     {
       "path": "modules/jobs/admin.php",
-      "bytes": 12718,
-      "git_blob_sha1": "ddc1b5f17a5ccdb1892e4c22f2eeae6c7a0913df"
+      "bytes": 12809,
+      "git_blob_sha1": "d7ec6a9980009896ec26404f5872af926cfd6668"
     },
     {
       "path": "modules/jobs/default.jpg",
@@ -2181,8 +2181,8 @@
     },
     {
       "path": "modules/newstape/admin.php",
-      "bytes": 16116,
-      "git_blob_sha1": "8ed4212898f460fa4c3a77cc989b8e9d15b5c7e7"
+      "bytes": 16211,
+      "git_blob_sha1": "5129f8b32c21ecbae0f4c419c53ebb29d814b419"
     },
     {
       "path": "modules/newstape/attachments.php",
@@ -2306,8 +2306,8 @@
     },
     {
       "path": "modules/scientific/admin.php",
-      "bytes": 13579,
-      "git_blob_sha1": "595c4f868bbda8398c584f237b43adc835a41d4e"
+      "bytes": 13676,
+      "git_blob_sha1": "c6c7cbe3dc4a1bdfa9f4dc67b92d7ea1bc2033bf"
     },
     {
       "path": "modules/scientific/default.jpg",
@@ -2355,9 +2355,14 @@
       "git_blob_sha1": "5de752c20fd2264ea40a648a9add7e90b4e96391"
     },
     {
+      "path": "modules/site-editor/editor-guard.js",
+      "bytes": 2003,
+      "git_blob_sha1": "f3fa8176a2cd5fc724618a6447576aa819732045"
+    },
+    {
       "path": "modules/site-editor/editor.js",
-      "bytes": 16419,
-      "git_blob_sha1": "568b28b2dd2001935442d1f1d639358050f956a8"
+      "bytes": 16811,
+      "git_blob_sha1": "aca390dbeec6d9aa8b41e79e0cd388d63286df60"
     },
     {
       "path": "modules/site-editor/format.php",
@@ -2391,8 +2396,8 @@
     },
     {
       "path": "modules/site-editor/page-editor.js",
-      "bytes": 1216,
-      "git_blob_sha1": "658b513d45f6d7a72500a831b03e70e3c7ef0eca"
+      "bytes": 767,
+      "git_blob_sha1": "acaa31506c51131d6a1035fd52a8d41f6ffab5c7"
     },
     {
       "path": "modules/site-editor/page-tab-form.php",
@@ -2531,8 +2536,8 @@
     },
     {
       "path": "system/admin-content.php",
-      "bytes": 6499,
-      "git_blob_sha1": "ec39a50f2350c97511d894ca9b73ea4c68c5c8ba"
+      "bytes": 7498,
+      "git_blob_sha1": "80f09520a729654d7b58bdc6ab365a19cbef44ff"
     },
     {
       "path": "system/admin-factor.php",
@@ -2643,6 +2648,11 @@
       "path": "system/editor-html.php",
       "bytes": 4217,
       "git_blob_sha1": "c87f8f2bc1952942eff1eea8261c51a703c72120"
+    },
+    {
+      "path": "system/editor-revision.php",
+      "bytes": 2202,
+      "git_blob_sha1": "81f237f9361339ddeeecb1d9529e528eea35c37b"
     },
     {
       "path": "system/function.dat",
@@ -3261,8 +3271,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 2755,
-      "git_blob_sha1": "1be50020ddd690f1ff978c9a19eb3ff3128a87b5"
+      "bytes": 2831,
+      "git_blob_sha1": "1e39a49f47741b975155fc9a9d4c4698efbcaea0"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3286,8 +3296,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 34050,
-      "git_blob_sha1": "f23e5a7a042c4354b725ba8be49f944d002f22a3"
+      "bytes": 34651,
+      "git_blob_sha1": "990f69215efa033b6629149a30d71a470abe3a09"
     },
     {
       "path": "tests/digest-sources.php",
@@ -3295,9 +3305,19 @@
       "git_blob_sha1": "59237e0a39f37ced5f2e807a737d10a6de8a2d10"
     },
     {
+      "path": "tests/editor-guard.mjs",
+      "bytes": 2230,
+      "git_blob_sha1": "1674ab2b3c70e25151adc90cd2bec9e8eee7da30"
+    },
+    {
       "path": "tests/editor-paste.html",
       "bytes": 3592,
       "git_blob_sha1": "2d213f06a35177fbe34f9a43b8c87798cb6b15c2"
+    },
+    {
+      "path": "tests/editor-revision.php",
+      "bytes": 3026,
+      "git_blob_sha1": "3826dbddaf9d116a51ffe8eadf96f52cecc1a9c3"
     },
     {
       "path": "tests/editorial.php",
@@ -3361,8 +3381,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 13952,
-      "git_blob_sha1": "8ba71590597b400114f66de4cd4cef9823528742"
+      "bytes": 15659,
+      "git_blob_sha1": "3d2096862eb44543318ea0aa460e08230be91dfc"
     },
     {
       "path": "tests/public-site.py",
@@ -3401,8 +3421,8 @@
     },
     {
       "path": "vid/editor.php",
-      "bytes": 13210,
-      "git_blob_sha1": "161b1b3272d10b1529f2a82f2a92644df5ab59ee"
+      "bytes": 13163,
+      "git_blob_sha1": "4503fbca41d688a758c4ca43fd9349d85bf47b4d"
     },
     {
       "path": "vid/files.php",
@@ -3461,8 +3481,8 @@
     },
     {
       "path": "vid/module.php",
-      "bytes": 840,
-      "git_blob_sha1": "b526141b05a2e624d9a926da4475311ab5273039"
+      "bytes": 1161,
+      "git_blob_sha1": "aec3bb3d078bae1a7f3e7ce8f893655f5b7079c5"
     },
     {
       "path": "vid/modules.php",
