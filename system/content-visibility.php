@@ -31,3 +31,20 @@ function sps_content_visibility_select(string $module,array $row): string {
 function sps_content_visibility_label(string $module,array $row): string {
     return sps_content_row_public($module,$row)?'':' <small>— Скрыто на сайте</small>';
 }
+
+function sps_document_group(array $row): string {
+    $group=trim($row[3] ?? '');
+    if (in_array($group,['company','council','laboratory','expertise'],true)) return $group;
+    return match((string)($row[0] ?? '')) {
+        '1708862384'=>'council','1719339521','1767037550'=>'laboratory',
+        '1708754737','1708754825'=>'expertise',default=>'company'
+    };
+}
+function sps_document_group_public(string $group,callable $pagePublic): bool {
+    return match($group) {
+        'company'=>$pagePublic('company') || $pagePublic('documents'),
+        'council'=>$pagePublic('company'),
+        'laboratory','expertise'=>$pagePublic($group),
+        default=>false
+    };
+}

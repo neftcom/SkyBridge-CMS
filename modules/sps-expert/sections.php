@@ -77,23 +77,9 @@ function sps_site_doc_groups() {
 }
 // Shared visibility for the public document blocks and the search adapter.
 function sps_site_doc_group_public(string $group): bool {
-    if (!Module::isIntegrationPage('documents')) return false;
-    return match($group) {
-        'company'=>sps_site_page_public('company') || sps_site_page_public('documents'),
-        'council'=>sps_site_page_public('company'),
-        'laboratory','expertise'=>sps_site_page_public($group),
-        default=>false
-    };
+    return Module::isIntegrationPage('documents') && sps_document_group_public($group,'sps_site_page_public');
 }
-function sps_site_doc_group($row) {
-    if (isset(sps_site_doc_groups()[trim($row[3] ?? '')])) return trim($row[3]);
-    return match ((string)$row[0]) {
-        '1708862384'=>'council',
-        '1719339521','1767037550'=>'laboratory',
-        '1708754737','1708754825'=>'expertise',
-        default=>'company'
-    };
-}
+function sps_site_doc_group($row) {return sps_document_group($row);}
 function sps_site_document_row(string $name,string $url,string $body=''): string {
     $title=sps_site_h(sps_text($name));
     $info=($body!=='' && sps_text($body)!==sps_text($name))

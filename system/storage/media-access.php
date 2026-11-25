@@ -85,15 +85,7 @@ function sps_media_access(string $site,string $relative): array {
         if (sps_media_ref_path($row[2] ?? '')!==$relative) continue;
         $bound=true;
         if (!sps_content_row_public('documents',$row)) {$hidden=true;continue;}
-        $group=trim($row[3] ?? '');
-        if (!in_array($group,['company','council','laboratory','expertise'],true)) $group=match($row[0]) {
-            '1708862384'=>'council','1719339521','1767037550'=>'laboratory','1708754737','1708754825'=>'expertise',default=>'company'
-        };
-        $visible=match($group) {
-            'company'=>sps_media_page_public($site,'company') || sps_media_page_public($site,'documents'),
-            'council'=>sps_media_page_public($site,'company'),
-            default=>sps_media_page_public($site,$group)
-        };
+        $visible=sps_document_group_public(sps_document_group($row),static fn($id)=>sps_media_page_public($site,$id));
         if ($visible) $public=true;else $hidden=true;
     }
     foreach (['newstape'=>[3,5,6], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
