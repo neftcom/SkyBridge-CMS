@@ -373,3 +373,6 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-inner .sps-pager{justify-content:center}
 @media(max-width:45rem){.sps-pub-controls{grid-template-columns:1fr auto}.sps-pub-all{grid-column:1/-1}.sps-pub-step{justify-content:flex-start}.sps-pub-feature>img.sps-pub-cover{width:100%;max-width:34rem;max-height:none}}
 @media(max-width:40rem){.sps-panel .sps-pub-feature{min-height:0}}
+
+/* Search uses the public layout and existing button/pagination styles. */
+.sps-search-form{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin:0 0 1.4rem}.sps-search-form label{display:grid;gap:.3rem;min-width:0}.sps-search-form label:first-child{flex:1 1 18rem}.sps-search-form input,.sps-search-form select{min-width:0;max-width:100%;width:100%;padding:.65rem;border:1px solid var(--sps-rule);border-radius:.25rem;font:inherit}.sps-search-form .sps-button{cursor:pointer;border:0}.sps-search-results{list-style:none;padding:0;margin:0}.sps-search-results li{padding:1rem 0;border-bottom:1px solid var(--sps-rule)}.sps-search-results h2{font-size:1.25rem;margin:.25rem 0}.sps-search-results p{margin:.35rem 0;overflow-wrap:anywhere}.sps-search-results small{color:var(--sps-ink)}

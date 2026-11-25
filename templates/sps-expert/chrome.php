@@ -18,7 +18,7 @@ function sps_chrome_image($value) {
 }
 
 function sps_site_head_assets() {
-    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-5">';
+    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261125-6">';
 }
 
 function sps_site_header($page,$Config) {
@@ -29,7 +29,8 @@ function sps_site_header($page,$Config) {
         <div class="sps-bar">
             <a class="sps-brand" href="/"><img src="<?=sps_chrome_text($logo)?>" alt="<?=sps_chrome_text($Config->header ?? 'СПС-Экспертиза')?> — главная"></a>
             <button type="button" hidden class="sps-menu-button" aria-expanded="false" aria-controls="sps-primary">Меню</button>
-            <nav id="sps-primary" aria-label="Основное меню"><ul><?php $page->get_menu('li'); ?></ul></nav>
+            <nav id="sps-primary" aria-label="Основное меню"><ul><?php $page->get_menu('li'); ?>
+            <?php if (!Page::exists('search')): ?><li><a href="/search"<?=$page->id==='search'?' class="active" aria-current="page"':''?>>Поиск</a></li><?php endif; ?></ul></nav>
         </div>
     </header>
     <div id="sps-page-content" tabindex="-1"></div>

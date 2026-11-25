@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from http.client import HTTPConnection
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from html.parser import HTMLParser
 import hashlib
 import importlib.util
@@ -156,6 +156,13 @@ def workflows(site, port, password):
     assert 'консервации' in long_story and 'publication.pravo.gov.ru' in long_story
     assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
     assert '/templates/sps-expert/assets/images/quarry.webp' in request('/')[1]
+    search, search_html, _ = request('/search?q='+quote('маркшейдер')+'&kind=document',guest=True)
+    assert '/files/documents/ml.pdf' in search.links, search_html
+    _, hidden_search, _ = request('/search?q=04234109&kind=document',guest=True)
+    assert '/files/documents/safety.pdf' not in hidden_search
+    request('/search?q%5B%5D=a',status=400,guest=True)
+    request('/search?kind=unknown&q=a',status=400,guest=True)
+    assert 'name="robots" content="noindex,follow"' in search_html
     anchors,_,_ = request('/company?tab=services')
     assert all('service-'+str(i) in anchors.ids for i in (1,2,3,5,6)) and 'service-4' not in anchors.ids
     for path in ('/','/company?tab=services','/services','/documents'):

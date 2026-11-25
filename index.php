@@ -16,6 +16,7 @@ require('./system/global.dat');
 // Prevent rendering an incomplete multi-file page change.
 require_once __DIR__.'/modules/site-editor/history.php';
 $pageReadLock=sps_history_lock(sps_data_path('pages'),false);
+if ($publicPath==='/search' && !Page::exists('search')) {require DR.'/templates/sps-expert/search.php';ob_end_flush();return;}
 
 if($Config->uriRule == 1){ // Разрешаем произвольные GET параметры
 	if (strpos(REQUEST_URI, '?') !== false) {
