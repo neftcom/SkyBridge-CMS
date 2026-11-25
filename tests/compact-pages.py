@@ -330,15 +330,29 @@ def workflows(site, port, password):
         row=adv_path.read_text().splitlines()[position]
         if '^hidden^' in row: continue
         listing=request(adv)[0]
+        stale=request(adv+'&act=editor&str='+str(position))[0].inputs
         csrf=listing.inputs['csrf']
         fields=dict(act='visibility',row=str(position),revision=hashlib.sha256(row.encode()).hexdigest(),content_visibility='hidden',csrf=csrf)
         request(adv,fields,303)
         assert anchor not in request('/company?tab=services',guest=True)[0].ids
         assert '#'+anchor not in request('/',guest=True)[1]
         request(adv,fields,409)
+        request(adv,{**stale,'act':'edblock','content_visibility':'public'},409)
         row=adv_path.read_text().splitlines()[position]
         request(adv,{**fields,'revision':hashlib.sha256(row.encode()).hexdigest(),'content_visibility':'public'},303)
         assert anchor in request('/company?tab=services',guest=True)[0].ids
+    add_form=request(adv+'&act=add_block')[0].inputs
+    request(adv,dict(act='addblock',csrf=add_form['csrf'],txt_content='Проверочная компетенция',link_img='',content_visibility='hidden'))
+    rows=adv_path.read_text().splitlines()
+    new=rows[-1];new_id=new.split('^')[0]
+    assert '^hidden^' in new
+    for path in ('/','/company?tab=services','/services'):
+        assert 'Проверочная компетенция' not in request(path,guest=True)[1]
+    fields=dict(act='visibility',row=str(len(rows)-1),revision=hashlib.sha256(new.encode()).hexdigest(),content_visibility='public',csrf=add_form['csrf'])
+    request(adv,fields,303)
+    for path in ('/','/company?tab=services','/services'):
+        assert 'Проверочная компетенция' in request(path,guest=True)[1]
+    assert '/company?tab=services#competence-'+new_id in request('/',guest=True)[0].links
     admin_pages='/vid/pages.php'
     assert 'pages.php#page-visibility' not in request('/vid/index.php')[0].links
     page_list,page_html,_=request(admin_pages)

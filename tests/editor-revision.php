@@ -33,6 +33,26 @@ try {
         rejected(fn()=>sps_editor_publication_revision($kind,'../outside'));
         file_put_contents($dir.'/list.dat',$row."\n");unlink($body);rejected(fn()=>sps_editor_publication_revision($kind,'first'));
     }
+    foreach (['advantages','documents'] as $kind) {
+        $dir=$root.'/modules/'.$kind;mkdir($dir);
+        $row=$kind==='advantages'?'first^Title^image^':'first^Title^file^company^';
+        file_put_contents($dir.'/list.dat',$row."\nsecond^Other^\n");
+        if ($kind==='documents') file_put_contents($dir.'/txt-first.dat','body');
+        $token=sps_editor_card_revision($kind,'first');
+        check(str_contains(sps_editor_card_revision_input($kind,'first'),$token));
+        file_put_contents($dir.'/list.dat',"second^Other^\n".$row."\n");
+        check(sps_editor_card_revision($kind,'first')===$token);
+        file_put_contents($dir.'/list.dat',$row."hidden^\n");
+        $new=sps_editor_card_revision($kind,'first');
+        check($new!==$token);
+        rejected(fn()=>sps_editor_revision_require($new,$token));
+        if ($kind==='documents') {
+            file_put_contents($dir.'/txt-first.dat','changed body');
+            check(sps_editor_card_revision($kind,'first')!==$new);
+        }
+        file_put_contents($dir.'/list.dat',"second^Other^\n");
+        rejected(fn()=>sps_editor_card_revision($kind,'first'));
+    }
     rejected(fn()=>sps_editor_publication_revision('unknown','first'));
-    echo "PASS: framed hash, four publication types, metadata/body conflicts, missing/invalid tokens, reordering, deletion and duplicate IDs.\n";
+    echo "PASS: framed hash, four publication types and two catalog types, metadata/body conflicts, missing/invalid tokens, reordering, deletion and duplicate IDs.\n";
 } finally {cleanup($root);}

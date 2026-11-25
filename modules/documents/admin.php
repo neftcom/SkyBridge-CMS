@@ -123,7 +123,7 @@ echo'
 	<h2>Редактирование документа "'.$cfg_file[1].'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_card_revision_input('documents',$cfg_file[0]).'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 

@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/section-seeds.php';
 require_once dirname(__DIR__,2).'/system/page-composition.php';
+require_once dirname(__DIR__,2).'/system/competencies.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -51,7 +52,13 @@ function sps_site_tab_link($id,$tab,$anchor='') {
     foreach ($lookup[$id] as $entry) {
         if ($entry['id']!==$tab) continue;
         $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
-        if ($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$entry['html'])) $path.='#'.rawurlencode($anchor);
+        if ($anchor!=='') {
+            $legacy=($id==='company' && $tab==='services') || $id==='services';
+            $html=sps_competence_public_html($entry['html'],$legacy);
+            if (in_array('competencies',$entry['blocks'] ?? [],true))
+                $html.=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy);
+            if (preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$html)) $path.='#'.rawurlencode($anchor);
+        }
 
         return $path;
     }

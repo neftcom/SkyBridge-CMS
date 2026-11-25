@@ -4,7 +4,7 @@ require_once __DIR__.'/content-visibility.php';
 
 // Hold a shared lock while an edit form reads its metadata, body and revision.
 function sps_admin_content_read($module,$act) {
-    if ($act!=='editor' || !in_array($module,['newstape','jobs','scientific','events'],true)) return null;
+    if ($act!=='editor' || !in_array($module,['newstape','jobs','scientific','events','advantages','documents'],true)) return null;
     $lock=fopen(sps_data_root().'/modules/'.$module.'/write.lock','c');
     if (!$lock || !flock($lock,LOCK_SH)) {http_response_code(503);exit('Раздел временно недоступен.');}
     return $lock;
@@ -26,6 +26,12 @@ function sps_admin_content_write($module,$act) {
             http_response_code(409);
             exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
         }
+    }
+    if ($act==='edblock' && in_array($module,['advantages','documents'],true)
+        && (array_key_exists('content_visibility',$_POST) || array_key_exists('content_revision',$_POST))) {
+        try {
+            sps_editor_revision_require(sps_editor_card_revision($module,$_POST['id'] ?? null),$_POST['content_revision'] ?? null);
+        } catch (RuntimeException $error) {http_response_code(409);exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));}
     }
     if (!in_array($act,['dell','up_link','down_link','visibility'],true)) return ['lock'=>$lock];
     $position=filter_var($_POST['row'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
