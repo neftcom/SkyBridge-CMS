@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "6ebe81c9e5087498b199019ac67107de4da1f008",
+  "base_code_commit": "c3467940d692ea0fe14ecc817512b4f2be5d572b",
   "files": [
     {
       "path": ".gitignore",
@@ -1766,8 +1766,8 @@
     },
     {
       "path": "docs/content-trash-20261126.md",
-      "bytes": 893,
-      "git_blob_sha1": "3de9b09dbcff1044ac09dc883337a02cbb83d807"
+      "bytes": 3463,
+      "git_blob_sha1": "a7a9575e1d33bb12cb343112c363e99148cf1554"
     },
     {
       "path": "docs/cover-consistency-20261126.md",
@@ -2126,8 +2126,8 @@
     },
     {
       "path": "modules/file_manager/maintenance.php",
-      "bytes": 4659,
-      "git_blob_sha1": "c319753bbec10a642ade0e68e4f3e3908b33c238"
+      "bytes": 5772,
+      "git_blob_sha1": "45592aba03a0960a982cdf78bec2289811bb31f4"
     },
     {
       "path": "modules/file_manager/pick-field.js",
@@ -2546,8 +2546,8 @@
     },
     {
       "path": "modules/publication/admin-editor.php",
-      "bytes": 15665,
-      "git_blob_sha1": "36de167974cb4a07031591987b782b72a78ea94a"
+      "bytes": 15630,
+      "git_blob_sha1": "65118062e56e3e86c42a348a72a70b5e81143082"
     },
     {
       "path": "modules/publication/admin-records.php",
@@ -2916,8 +2916,8 @@
     },
     {
       "path": "system/admin-catalog-editor.php",
-      "bytes": 11463,
-      "git_blob_sha1": "efbe6f11780188758697e3d8e37f1a2d38bd3b61"
+      "bytes": 11428,
+      "git_blob_sha1": "ac366614e467316370299b26a7919a445847ad24"
     },
     {
       "path": "system/admin-catalog-records.php",
@@ -2971,8 +2971,8 @@
     },
     {
       "path": "system/admin-row-mutations.php",
-      "bytes": 3497,
-      "git_blob_sha1": "7850c2614d45989e9c47fd69219626781e247427"
+      "bytes": 3473,
+      "git_blob_sha1": "9c873003bbfc0af44049004ba3e9b0f5ac69e325"
     },
     {
       "path": "system/admin-session.php",
@@ -3111,8 +3111,8 @@
     },
     {
       "path": "system/content-trash.php",
-      "bytes": 4301,
-      "git_blob_sha1": "f178a81f19b81af5d627868aa58ba2e128af1e31"
+      "bytes": 6879,
+      "git_blob_sha1": "809d38d08fc085a68e84bbd352b8bd8c18dfe647"
     },
     {
       "path": "system/content-visibility.php",
@@ -3266,8 +3266,8 @@
     },
     {
       "path": "system/storage/media-usage.php",
-      "bytes": 9732,
-      "git_blob_sha1": "e7692fc68a97c72c0e4ef1f27dc7d9dfd4a647b6"
+      "bytes": 9672,
+      "git_blob_sha1": "d88582be0f54c8dbf61ecf9ad0275a841154c57e"
     },
     {
       "path": "system/storage/paths.php",
@@ -3986,8 +3986,8 @@
     },
     {
       "path": "tests/admin-row-mutations.php",
-      "bytes": 5946,
-      "git_blob_sha1": "be8d11fc9d485ba273365ce157d34a7d0b033b47"
+      "bytes": 8483,
+      "git_blob_sha1": "156fa9c001bcd3e750754c0909f3b479139ba777"
     },
     {
       "path": "tests/admin-settings-security.php",
@@ -4206,8 +4206,8 @@
     },
     {
       "path": "tests/media-usage-trash.php",
-      "bytes": 6008,
-      "git_blob_sha1": "902607ae39d8c69f85313a8da49e2cb1bffedd6b"
+      "bytes": 7343,
+      "git_blob_sha1": "5f96bc65be4e574da7a1676585a6d9141f49d486"
     },
     {
       "path": "tests/media-variants-delivery.php",
@@ -4251,8 +4251,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 34664,
-      "git_blob_sha1": "cc45d654e86b2d40ad06a4735955a946d28a9511"
+      "bytes": 35412,
+      "git_blob_sha1": "f396848d919305030882a3b6eecb88bff75cbcd1"
     },
     {
       "path": "tests/preset-picker.mjs",
@@ -4341,8 +4341,8 @@
     },
     {
       "path": "vid/content-trash.php",
-      "bytes": 2123,
-      "git_blob_sha1": "4d74fd495925b34f3ad3edcb757905ca074eb2e0"
+      "bytes": 376,
+      "git_blob_sha1": "8841c7b237201ddeea1c784e129b60ac9f1be9f4"
     },
     {
       "path": "vid/editor.php",
@@ -4351,8 +4351,8 @@
     },
     {
       "path": "vid/files.php",
-      "bytes": 6682,
-      "git_blob_sha1": "a7484ca523fbdd7547d19b5583961ff96cfba2d3"
+      "bytes": 7316,
+      "git_blob_sha1": "399c58b1642c9f7ffa9830606ebd075e2cf495a2"
     },
     {
       "path": "vid/history.php",
