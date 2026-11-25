@@ -43,7 +43,7 @@ $hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личн�
 <button type="button" data-file-field="requisites-file">Выбрать или загрузить</button></p>
 <p>Если файл не выбран, посетителю доступна справка для печати из реквизитов выше.</p>
 <script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></details>
-<details><summary>Куда отправлять обращения</summary>
+<details><summary>Доступные посетителю каналы обращения</summary>
 <form method="post"><?=$csrf?>
 <?php foreach ($labels as $key=>$name): ?><p>
 <label><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> <?=$name?></label>

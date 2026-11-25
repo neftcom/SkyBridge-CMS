@@ -99,6 +99,7 @@ if($act=='addblock'){
 	
     $name_doc = htmlspecialchars(specfilter($_POST['name_doc']));
 	$content = $_POST['content'];
+    try {require_once DR.'/system/editor-html.php';sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
 	$id = time();
 	
@@ -189,6 +190,7 @@ if($act=='edblock'){
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$name_doc = htmlspecialchars(specfilter($_POST['name_doc']));
 	$content = $_POST['content'];
+    try {require_once DR.'/system/editor-html.php';sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
 	
 	$group=$_POST['doc_group'] ?? null;

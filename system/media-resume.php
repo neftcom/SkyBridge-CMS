@@ -41,8 +41,18 @@ function sps_resume_receive($form,$upload) {
     $gate=fopen($dir.'/write.lock','c');
     if (!$gate || !flock($gate,LOCK_EX)) throw new RuntimeException('Хранилище загрузок недоступно.');
     try {
-        if ($action==='status') foreach (glob($dir.'/*.part') ?: [] as $old)
-            if (filemtime($old)<time()-172800) unlink($old);
+        $parts=0;$bytes=0;
+        foreach (glob($dir.'/*.part') ?: [] as $old) {
+            if (is_link($old) || !is_file($old)) throw new RuntimeException('Недопустимый временный файл.');
+            if (filemtime($old)<time()-172800) {unlink($old);continue;}
+            ++$parts;$bytes+=filesize($old);
+        }
+        if (is_link($part)) throw new RuntimeException('Недопустимый временный файл.');
+        $policy=sps_storage_json_read(sps_module_data('file_manager').'/config.json',[]);
+        $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
+        if (!is_int($quota) || $quota<$limit) throw new RuntimeException('Проверьте квоту дозагрузки.');
+        if ($action==='append' && ((!is_file($part) && $parts>=128) || $bytes+min($block,$size)>$quota))
+            throw new RuntimeException('Квота временных загрузок исчерпана.');
         if (file_exists($target) || is_link($target)) {
             if (!is_link($target) && is_file($target) && filesize($target)===$size && hash_equals($signature,sps_resume_digest($target,$block)))
                 return ['offset'=>$size,'done'=>true];
@@ -63,7 +73,7 @@ function sps_resume_receive($form,$upload) {
             $tmp=$upload['tmp_name'] ?? '';
             if (($upload['error'] ?? null)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)
                 || filesize($tmp)!==min($block,$size-$offset)) throw new InvalidArgumentException('Неполный фрагмент файла.');
-            if (($free=disk_free_space($dir))!==false && $free<filesize($tmp))
+            if (($free=disk_free_space($dir))!==false && $free<filesize($tmp)+min($size,16777216))
                 throw new RuntimeException('Недостаточно свободного места.');
             $data=file_get_contents($tmp);$out=fopen($part,'c+b');
             if (!$out) throw new RuntimeException('Не удалось сохранить фрагмент.');

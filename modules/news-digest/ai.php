@@ -8,6 +8,7 @@ function sps_digest_profile(array $topics,array $prompt): string {
 }
 function sps_digest_ai($topics,$item,$transport=null,$prompt=null) {
     if (!$topics) throw new RuntimeException('Сначала добавьте тему.');
+    if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
     $prompt ??= sps_ai_prompt('digest');
     $messages=[['role'=>'system','content'=>$prompt['text']],
         ['role'=>'user','content'=>json_encode(['topics'=>$topics,'title'=>$item['title'],'excerpt'=>$item['excerpt']],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];

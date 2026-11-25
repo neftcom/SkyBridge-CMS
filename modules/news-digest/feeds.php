@@ -3,7 +3,7 @@ require_once __DIR__.'/model.php';
 function sps_digest_source_url($url) {
     $url=sps_news_web_url($url); $p=parse_url($url);
     if (!$url || strtolower($p['scheme'])!=='https' || ($p['port'] ?? 443)!==443 ||
-        !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес RSS с доменным именем.');
+        !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
     return $url;
 }
 function sps_digest_public_ip($ip) {
@@ -13,7 +13,7 @@ function sps_digest_public_ip($ip) {
         && !preg_match('/^(?:0\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|19[28]\.0\.|192\.88\.99\.|198\.(?:18|19|51)\.|203\.0\.113\.|2(?:2[4-9]|3\d)\.)/',$ip);
 }
 function sps_digest_fetch($url) {
-    if (!function_exists('curl_init')) throw new RuntimeException('Для чтения RSS требуется расширение PHP cURL.');
+    if (!function_exists('curl_init')) throw new RuntimeException('Для чтения ленты требуется расширение PHP cURL.');
     for ($hop=0;$hop<4;++$hop) {
         $url=sps_digest_source_url($url);$host=parse_url($url,PHP_URL_HOST);
         $ips=gethostbynamel($host) ?: [];
@@ -21,7 +21,7 @@ function sps_digest_fetch($url) {
         $ch=curl_init($url); $body='';
         curl_setopt_array($ch,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',
             CURLOPT_RESOLVE=>[$host.':443:'.$ips[0]],CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>10,
-            CURLOPT_USERAGENT=>'SPS-Expertise RSS reader',CURLOPT_ENCODING=>'',
+            CURLOPT_USERAGENT=>'SPS-Expertise feed reader',CURLOPT_ENCODING=>'',
             CURLOPT_WRITEFUNCTION=>static function ($ch,$chunk) use (&$body) {
                 if (strlen($body)+strlen($chunk)>2*1024*1024) return 0;
                 $body.=$chunk;return strlen($chunk);
@@ -42,14 +42,47 @@ function sps_digest_parse($xml,$source) {
     $entries=[];
     $nodes=$xp->query('/*[local-name()="rss"]/*[local-name()="channel"]/*[local-name()="item"] | /*[local-name()="RDF"]/*[local-name()="item"] | /*[local-name()="feed"]/*[local-name()="entry"]');
     foreach ($nodes as $node) {
+        if (count($entries)>=200) break;
         $field=static fn($name)=>$xp->evaluate('string(./*[local-name()="'.$name.'"][1])',$node);
         $link=$root==='feed'?$xp->evaluate('string(./*[local-name()="link" and (not(@rel) or @rel="alternate")][1]/@href)',$node):$field('link');
         $url=sps_news_web_url(trim($link)); $title=sps_digest_text($field('title'),500);
         if (!$url || $title==='') continue;
         $url=explode('#',$url,2)[0];
         $date=strtotime($field('pubDate') ?: $field('published') ?: $field('date') ?: $field('updated'));
+        $body=$field('content') ?: $field('encoded') ?: $field('description') ?: $field('summary');
         $entries[]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$date?gmdate('Y-m-d',$date):'',
-            'excerpt'=>sps_digest_text($field('description') ?: $field('summary') ?: $field('content') ?: $field('encoded'),2400)];
+            'kind'=>'rss','excerpt'=>sps_digest_text($field('description') ?: $field('summary') ?: $body,2400),'source_text'=>sps_digest_text($body,12000)];
     }
     return $entries;
+}
+
+function sps_digest_json($raw,$source) {
+    if (!is_string($raw) || strlen($raw)>2097152) throw new RuntimeException('Недопустимый размер JSON.');
+    $feed=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+    if (!is_array($feed)) throw new RuntimeException('Неверный формат JSON.');
+    $items=$feed['items'] ?? (array_is_list($feed)?$feed:null);
+    if (!is_array($items) || !array_is_list($items)) throw new RuntimeException('JSON: ожидается массив items.');
+    $out=[];
+    foreach (array_slice($items,0,200) as $item) {
+        if (!is_array($item)) continue;
+        $url=sps_news_web_url($item['external_url'] ?? $item['url'] ?? $item['link'] ?? '');
+        if (!$url) continue;
+        $plain=$item['content_text'] ?? $item['summary'] ?? $item['description'] ?? $item['content_html'] ?? $item['content'] ?? '';
+        $plain=is_string($plain)?sps_digest_text($plain,12000):'';
+        $title=is_string($item['title'] ?? null)?sps_digest_text($item['title'],500):'';
+        if ($title==='') $title=sps_digest_text($plain,160);
+        if ($title==='') continue;
+        $date=$item['date_published'] ?? $item['published_at'] ?? $item['date'] ?? '';
+        $date=is_string($date)?strtotime($date):false;
+        $out[]=['url'=>explode('#',$url,2)[0],'source'=>$source,'title'=>$title,'date'=>$date?gmdate('Y-m-d',$date):'',
+            'kind'=>'json','excerpt'=>sps_digest_text($plain,2400),'source_text'=>$plain];
+    }
+    return $out;
+}
+function sps_digest_read_feed($body,$source,$type='auto') {
+    if (str_starts_with($body,"\xef\xbb\xbf")) $body=substr($body,3);
+    if ($type==='auto') $type=preg_match('/^\s*[\[{]/',$body)?'json':'rss';
+    if ($type==='json') return sps_digest_json($body,$source);
+    if ($type==='rss') return sps_digest_parse($body,$source);
+    throw new InvalidArgumentException('Неизвестный тип источника.');
 }

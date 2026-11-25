@@ -79,15 +79,16 @@ var uploadform = '<form data-resume-folder="<?php echo htmlspecialchars(ltrim(su
 	'</div></form>';
 function infofile(file){
 var publicUrl = file.replace(/^\.\.\/data\/media/,'/files');
-var imge = is_img(file)?'<div style="height: 150px; background-color:#000; padding: 20px; text-align: center;"><img style="max-width: 100%; max-height: 150px;"  src="'+encodeURI(publicUrl)+'" alt=""></div>': ''; 
+var previewUrl = '/vid/media-preview.php?path='+encodeURIComponent(encodeURI(publicUrl));
+var imge = is_img(file)?'<div style="height: 150px; background-color:#000; padding: 20px; text-align: center;"><img style="max-width: 100%; max-height: 150px;"  src="'+previewUrl+'" alt=""></div>': ''; 
 var style = is_img(file)?' style=" background-color:#000; color:#aaa; text-align: center;"': ''; 
 return '<div class="a"'+ style +'>'+ imge +
 	'Путь к файлу: ' +
-	'<a href="'+encodeURI(publicUrl)+'">'+ publicUrl+'</a><br>' +
+	'<a href="'+previewUrl+'">'+ publicUrl+'</a><br>' +
 	'</div>' +
 	'<div class="b">'+
 	
-	'<button type="button" onClick="window.open(\''+encodeURI(publicUrl)+'\', \'_blank\', \'noopener\');">Скачать</button> '+
+	'<button type="button" onClick="window.open(\''+previewUrl+'\', \'_blank\', \'noopener\');">Скачать</button> '+
 	(/\.txt$/i.test(file) ? '<button type="button" onClick="window.location.href = \'files.php?act=editor&amp;dir=<?php echo rawurlencode($dir);?>&amp;file='+encodeURIComponent(file)+'\';">Править</button> ' : '') +
 	
 	'<button type="button" onClick=" openwindow(\'window1\', 650, \'auto\', renamefileform(\''+file+'\'));">Переим.</button> '+

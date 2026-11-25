@@ -75,24 +75,37 @@ function sps_site_title_band($page,$title,$trail=[]) {
 }
 
 function sps_site_footer($page) {
+    require_once DR.'/modules/telegram/client.php';
+    require_once DR.'/modules/contact-inbox/public.php';
+    $urls=[];
+    if (sps_feed_section('newstape')) {
+        $urls['rss']='/news-rss.xml';$urls['json']='/news-feed.json';
+    }
+    foreach (['max','telegram'] as $service) {
+        try {
+            $file=sps_module_data($service).'/settings.dat';
+            $cfg=sps_storage_json_read($file);
+            $url=sps_contact_public_url($service,$cfg['public_url'] ?? '');
+            if ($url!=='') $urls[$service]=$url;
+        } catch (Throwable $e) { /* malformed channel settings must not break the public site */ }
+    }
+    $icons=[
+        'rss'=>['RSS','<circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>'],
+        'json'=>['JSON','<path d="M9 4H7a2 2 0 0 0-2 2v3c0 2-1 3-3 3 2 0 3 1 3 3v3a2 2 0 0 0 2 2h2M15 4h2a2 2 0 0 1 2 2v3c0 2 1 3 3 3-2 0-3 1-3 3v3a2 2 0 0 1-2 2h-2"/>'],
+        'max'=>['MAX','<path d="M20 11a8 8 0 0 1-8 8H5l2-4a8 8 0 1 1 13-4Z"/><path d="M8 13V8l4 4 4-4v5"/>'],
+        'telegram'=>['Telegram','<path d="m3 10 18-7-4 18-6-5-3 3-1-7 10-6-12 5Z" fill="currentColor" stroke="none"/>']
+    ];
     ?>
-    <footer class="sps-page-footer">
-        <div class="sps-bar">
-            <span><?=sps_chrome_text($page->header)?></span>
-            <nav aria-label="Ссылки в подвале">
-                <?php if (Page::menuPageVisible('documents')): ?><a href="/documents">Документы</a><?php endif;?>
-                <?php if (Page::menuPageVisible('laboratory')): ?><a href="/laboratory">ЛНК</a><?php endif;?>
-                <?php $feeds=[];$labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
-                foreach (sps_feed_modules() as $key=>$module) if ($feedPage=sps_feed_section($module)) $feeds[$key]=$feedPage;
-                $ntd=sps_site_tab_link('publications','scientific');
-                if (!$ntd && isset($feeds['scientific'])) $ntd=sps_site_page_path($feeds['scientific']->id);
-                if ($ntd): ?><a href="<?=sps_site_h($ntd)?>">НТД</a><?php endif;?>
-                <?php if ($feeds): ?><details class="sps-rss">
-                    <summary>RSS</summary>
-                    <ul><?php foreach ($feeds as $key=>$feedPage): ?><li><a href="/<?=$key?>-rss.xml"><?=sps_site_h($labels[$key])?></a></li><?php endforeach;?></ul>
-                </details><?php endif;?>
-            </nav>
-        </div>
-    </footer>
+    <footer class="sps-page-footer"><div class="sps-bar">
+        <span>© <?=date('Y')?> <?=sps_chrome_text($page->header ?: 'СПС-Экспертиза')?></span>
+        <nav class="sps-footer-icons" aria-label="Ленты и каналы">
+        <?php foreach ($icons as $key=>[$label,$drawing]): $url=$urls[$key] ?? ''; ?>
+            <?php if ($url!==''): ?><a href="<?=sps_site_h($url)?>" aria-label="<?=$label?>" title="<?=$label?>"<?php if (in_array($key,['max','telegram'],true)): ?> target="_blank" rel="noopener noreferrer"<?php endif; ?>>
+            <?php else: ?><span class="sps-channel-unavailable" title="<?=$label?> — не подключен" aria-label="<?=$label?> — не подключен"><?php endif; ?>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?=$drawing?></svg>
+            <?php if ($url!==''): ?></a><?php else: ?></span><?php endif; ?>
+        <?php endforeach; ?>
+        </nav>
+    </div></footer>
     <?php
 }

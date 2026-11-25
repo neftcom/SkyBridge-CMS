@@ -91,10 +91,10 @@ function sps_site_section_seed($id, $html) {
         $tabs = sps_site_seed_sections($html,
             ['about' => 'О нас', 'services' => 'Услуги', 'specialists' => 'Специалисты', 'council' => 'НТС', 'documents' => 'Документы'],
             ['Научная основа и кадровый потенциал' => 'specialists', 'Научные школы и преемственность' => 'specialists',
-             'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'about',
+             'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'documents',
              'Компетенции' => 'services', 'Документы' => 'documents']);
-        $tabs['about']['html']=preg_replace('~<h2>(Лицензии и разрешительные документы)</h2>\s*(<ul>.*?</ul>)~su',
-            '<details class="sps-fold"><summary>$1</summary>$2</details>',$tabs['about']['html']);
+        $tabs['documents']['html']=preg_replace('~<h2>(Лицензии и разрешительные документы)</h2>\s*(<ul>.*?</ul>)~su',
+            '<details class="sps-fold"><summary>$1</summary>$2</details>',$tabs['documents']['html']);
         $tabs['services']['html'] = sps_site_seed_services($tabs['services']['html']);
         $tabs['council']['html'] = sps_site_seed_council_links($tabs['council']['html']);
         // The imported council has three independent heading/list pairs. Keep edited layouts intact.

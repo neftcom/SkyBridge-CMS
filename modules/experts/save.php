@@ -50,6 +50,7 @@ function sps_expert_save($create) {
     $cfg="<?php\n";
     foreach ($fields as $n=>$value) $cfg.='$cfg_file['.$n.'] = '.var_export($value,true).";\n";
     $beforeCfg=$create?null:file_get_contents($cfgPath);$beforeBio=$create?null:file_get_contents($bioPath);
+    if ($bio!==$beforeBio) {require_once dirname(__DIR__,2).'/system/editor-html.php';sps_editor_html_validate($bio);}
     sps_storage_atomic($cfgPath,$cfg);
     try {
         sps_storage_atomic($bioPath,$bio);

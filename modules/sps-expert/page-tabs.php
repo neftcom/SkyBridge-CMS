@@ -11,6 +11,20 @@ function sps_site_tabs($id,$record) {
         $tabs=$record['page_tabs'] ?? [];
         if ($id==='company' && empty($record['company_documents_configured']) && !in_array('documents',array_column($tabs,'id'),true))
             $tabs[]=['id'=>'documents','title'=>'Документы','html'=>''];
+        // Migrate only the recognizable license section emitted by the old company template.
+        if ($id==='company') {
+            $about=array_search('about',array_column($tabs,'id'),true);
+            $docs=array_search('documents',array_column($tabs,'id'),true);
+            if ($about!==false && $docs!==false) {
+                $pattern='~<details\b[^>]*>\s*<summary>Лицензии и разрешительные документы</summary>\s*<ul>.*?</ul>\s*</details>|<h2\b[^>]*>Лицензии и разрешительные документы</h2>\s*<ul>.*?</ul>~su';
+                $matches=[];
+                $remaining=preg_replace_callback($pattern,static function($m) use(&$matches){$matches[]=$m[0];return '';},$tabs[$about]['html']);
+                if ($matches) {
+                    $tabs[$about]['html']=$remaining;
+                    foreach ($matches as $section) if (!str_contains($tabs[$docs]['html'],$section)) $tabs[$docs]['html'].=$section;
+                }
+            }
+        }
         return $tabs;
     }
     if ($id==='publications') {
@@ -40,7 +54,7 @@ function sps_site_tab_link($id,$tab,$anchor='') {
         if ($entry['id']!==$tab) continue;
         $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
         if ($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$entry['html'])) $path.='#'.rawurlencode($anchor);
-        elseif ($anchor==='reviews' && $id==='company' && $tab==='about' && sps_site_reviews()!=='') $path.='#reviews';
+        elseif ($anchor==='reviews' && $id==='company' && $tab==='documents' && sps_site_reviews()!=='') $path.='#reviews';
         return $path;
     }
     return '';
@@ -63,6 +77,8 @@ function sps_site_tab_records($titles,$ids,$bodies) {
         if ($id==='') $id='tab-'.bin2hex(random_bytes(5));
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$id) || isset($used[$id]))
             throw new RuntimeException('Адреса вкладок должны быть уникальны и состоять из латинских букв, цифр и дефисов.');
+        require_once dirname(__DIR__,2).'/system/editor-html.php';
+        sps_editor_html_validate($html);
         $tabs[]=['id'=>$id,'title'=>trim($title),'html'=>$html];$used[$id]=true;
     }
     return $tabs;

@@ -50,6 +50,21 @@ function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_ma
     sps_tg_write(sps_contact_dir().'/settings.dat',$settings);
 }
 
+// Bound the durable queue under a dedicated lock. Existing delivery receipts remain intact.
+function sps_contact_enqueue($dir,$id,$record) {
+    $lock=fopen($dir.'/queue.lock','c');
+    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Очередь недоступна.');
+    try {
+        $files=glob($dir.'/[a-f0-9]*.dat') ?: [];$count=0;$bytes=0;
+        foreach ($files as $file) if (preg_match('/^[a-f0-9]{32}\.dat$/D',basename($file))) {
+            if (is_link($file)) throw new RuntimeException('Недопустимый файл очереди.');
+            ++$count;$bytes+=filesize($file);
+        }
+        $size=strlen(json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        if ($count>=1000 || $bytes+$size>64*1024*1024) throw new RuntimeException('Очередь обращений заполнена.');
+        sps_tg_write($dir.'/'.$id.'.dat',$record);
+    } finally {fclose($lock);}
+}
 function sps_contact_record($body,$reply,$settings,$defaultEmail) {
     $targets=[];
     foreach ($settings as $key=>$cfg) if ($cfg['enabled']) {

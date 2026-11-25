@@ -17,6 +17,7 @@ if ($active && $active['id']!==$tabs[0]['id']) {
 }
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 $topics=sps_contact_topics();
+$channels=sps_contact_channels(sps_contact_public_settings());
 foreach (['laboratory','expertise'] as $section) if (!sps_site_page_public($section)) unset($topics[$section]);
 $topic=$_GET['topic'] ?? '';
 if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
@@ -41,11 +42,12 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <form class="sps-contact-form" method="post" action="/modules/sps-expert.contacts/send.php">
 <input type="hidden" name="browser_form" value="1"><h2>Написать нам</h2><label>Тема обращения<select name="topic"><?php foreach ($topics as $k=>$v):?>
 <option value="<?=$k?>" <?=$k===$topic?'selected':''?>><?=sps_site_h($v)?></option><?php endforeach;?></select></label>
+<label>Канал обращения<select name="channel" required><?php foreach ($channels as $key=>$label): ?><option value="<?=sps_site_h($key)?>"><?=sps_site_h($label)?></option><?php endforeach; ?></select></label>
 <label>Имя<input name="your_name" autocomplete="name" required maxlength="120"></label>
 <label>Электронная почта<input type="email" name="your_email" autocomplete="email" required maxlength="254"></label>
 <label>Телефон<input type="tel" name="your_number" autocomplete="tel" required maxlength="40"></label>
 <label>Сообщение<textarea name="your_comment" rows="3" required maxlength="32000"></textarea></label>
 <p>Отправляя сообщение, вы соглашаетесь с <a href="/fz152">условиями обработки персональных данных</a>.</p>
-<button type="submit" class="sps-button">Отправить</button> <output aria-live="polite" data-messages="<?=sps_site_h(json_encode(sps_contact_messages(),JSON_UNESCAPED_UNICODE))?>"></output></form>
+<button type="submit" class="sps-button" <?=!$channels?'disabled':''?>>Отправить</button> <output aria-live="polite" data-messages="<?=sps_site_h(json_encode(sps_contact_messages(),JSON_UNESCAPED_UNICODE))?>"></output></form>
 </div></main><?php sps_site_footer($page);$page->get_endhtml();echo $Config->blockDown; ?>
 <script src="/templates/sps-expert/contact-form.js" defer></script></body></html>

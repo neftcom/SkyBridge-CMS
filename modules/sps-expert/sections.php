@@ -178,12 +178,14 @@ function sps_site_resource_link($key,$label) {
 function sps_site_tab_extra($id,$tab) {
     if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return sps_site_publication($tab);
     if ($id==='company') {
-        if ($tab==='about') {
-            $reviews=sps_site_reviews();
-            return sps_site_resource_link('presentation','Презентация компании').($reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'');
-        }
         if ($tab==='specialists') return sps_site_people();
-        if ($tab==='documents') return sps_site_documents('council');
+        if ($tab==='documents') {
+            $reviews=sps_site_reviews();
+            return '<div class="sps-doc-groups"><section><h2>Документы организации</h2>'.sps_site_documents('company')
+                .sps_site_resource_link('presentation','Презентация компании').'</section><section><h2>Документы НТС</h2>'
+                .sps_site_documents('council').'</section>'
+                .($reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'').'</div>';
+        }
     }
     if (in_array($id,['laboratory','expertise'],true)) {
         if ($tab==='documents') return sps_site_documents($id);

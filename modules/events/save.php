@@ -3,6 +3,9 @@ require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 // The module dispatcher serializes event edits. Publish the index after both files.
 function sps_event_save($previous,$id,$record,$content) {
+    require_once dirname(__DIR__,2).'/system/editor-html.php';
+    $old=$previous!==null && System::validPath($previous)?@file_get_contents(sps_module_data('events').'/content_'.$previous.'.dat'):null;
+    if ($content!==$old) sps_editor_html_validate($content);
     $dir=sps_data_root().'/modules/events/';
     $index=$dir.'list.dat';
     $rows=file($index,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);

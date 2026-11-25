@@ -77,9 +77,9 @@ foreach (scandir($dir) ?: [] as $name) {
 <ul id="entries">
 <?php foreach ($dirs as $name): ?><li data-name="<?=picker_h($name)?>"><img src="/modules/file_manager/dir.svg" alt="Папка"><a href="<?=picker_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=picker_h($name)?></a></li><?php endforeach; ?>
 <?php foreach ($files as [$name,$image]):
-    $raw='/files/'.ltrim($folder.'/'.$name,'/'); $url=implode('/',array_map('rawurlencode',explode('/',$raw))); ?>
-<li data-name="<?=picker_h($name)?>"><img loading="lazy" src="<?=picker_h($image?$url:'/modules/file_manager/file.svg')?>" alt="">
-<span><a target="_blank" rel="noopener" href="<?=picker_h($url)?>"><?=picker_h($name)?></a><br><small><?=picker_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
+    $raw='/files/'.ltrim($folder.'/'.$name,'/'); $url=implode('/',array_map('rawurlencode',explode('/',$raw))); $preview='/vid/media-preview.php?path='.rawurlencode($url); ?>
+<li data-name="<?=picker_h($name)?>"><img loading="lazy" src="<?=picker_h($image?$preview:'/modules/file_manager/file.svg')?>" alt="">
+<span><a target="_blank" rel="noopener" href="<?=picker_h($preview)?>"><?=picker_h($name)?></a><br><small><?=picker_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
 <button type="button" data-file="<?=picker_h($url)?>" data-name="<?=picker_h($name)?>"><?=$target==='browse'?'Копировать ссылку':'Вставить'?></button></li>
 <?php endforeach; ?></ul>
 <p id="empty" <?=($dirs||$files)?'hidden':''?>>В этой папке нет подходящих файлов или папок.</p>

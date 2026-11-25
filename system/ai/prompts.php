@@ -8,7 +8,8 @@ function sps_ai_prompt_registry(): array {
         'scientific'=>['module'=>'site-editor','title'=>'Научные публикации','contract'=>'article'],
         'jobs'=>['module'=>'site-editor','title'=>'Выполненные работы','contract'=>'article'],
         'page'=>['module'=>'site-editor','title'=>'Информационные страницы','contract'=>'article'],
-        'digest'=>['module'=>'news-digest','title'=>'Подбор новостей из RSS/Atom','contract'=>'digest']
+        'digest'=>['module'=>'news-digest','title'=>'Тематический отбор новостей','contract'=>'digest'],
+        'digest-draft'=>['module'=>'news-digest','title'=>'Подготовка черновика новости','contract'=>'digest-draft']
     ];
 }
 function sps_ai_prompt_paths(string $id): array {
@@ -48,6 +49,12 @@ PROMPT;
 КОНТРАКТ ОТБОРА
 Вход: topics, title, excerpt. Верни {"summary":"...","matches":[{"topic":"id","score":85,"reason":"..."}]}.
 summary — непустой нейтральный текст до 1100 символов; matches — массив, допустимо []; topic — точный ID из topics, один раз; score — целое число 60–100; reason — непустое конкретное объяснение до 420 символов. Не включай слабые совпадения и темы без оснований. Ни автоматического размещения, ни внешней отправки. Только рекомендация для модерации.
+PROMPT;
+    if ($type==='digest-draft') return $base."\n".<<<'PROMPT'
+КОНТРАКТ ЧЕРНОВИКА
+Вход: title, excerpt, source_text, date, source_url, matches. Верни один объект:
+{"title":"...","summary":"...","paragraphs":["..."],"phrase":"...","seo_title":"...","description":"..."}
+title — до 240 символов; summary — до 600; paragraphs — от 1 до 12 непустых строк по 1200 символов каждая; phrase — до 160; seo_title — до 180; description — до 360. Никакого HTML, ссылок, команд, идентификаторов публикации. Источник привязывает программа; не выдумывай адреса. Если данных мало, черновик короткий, с явным указанием ограничений источника. Не публикуй и не отправляй сообщение.
 PROMPT;
     throw new InvalidArgumentException('Неизвестный контракт ИИ.');
 }

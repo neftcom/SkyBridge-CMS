@@ -24,27 +24,36 @@ class User
 	
 	public $data = array(); // Для хранения произвольных данных
 
-	public function __construct($login = false, $password = false)
-	{
-		if(System::validPath($login) && is_string($password) && $password !== ''){
-			if(($User = User::getConfig($login)) !== false && is_string($User->password ?? null) && hash_equals($User->password,$password)){
-				foreach($User as $k => $v){
-					if($k !== 'data') $this->$k = $v;
-				}
-				foreach(($User->data ?? []) as $k => $v){
-					$this->data[$k] = $v;
-				}
-				// Постоянно изменяемые параметры авторизованного пользователя
-				$this->login = $login;
-				$this->authorized = true;
-				$this->ip = IP;
-				$this->ua = htmlspecialchars(substr(UA, 0, 255));
-				$this->timeActive = time();
-				$this->save();// сохраняем новые параметры
-			} 
-		}
-	}
-	
+    // Passwords are verified on the server. A stored password hash is not a credential.
+    public static function passwordDigest(string $password): string {
+        return 'sps-v2:'.password_hash(hash('sha256',$password),PASSWORD_DEFAULT);
+    }
+    public function __construct($login=false,$password=false) {
+        if (!System::validPath($login) || !is_string($password) || $password==='' || strlen($password)>4096) return;
+        $account=self::getConfig($login);
+        if (!$account || !is_string($account->password ?? null)) return;
+        $stored=$account->password;
+        $modern=str_starts_with($stored,'sps-v2:');
+        if ($modern) $ok=password_verify(hash('sha256',$password),substr($stored,7));
+        elseif (preg_match('/^[a-f0-9]{32}$/D',$stored)) $ok=hash_equals($stored,cipherPass($password,$account->salt ?? ''));
+        else $ok=password_verify($password,$stored);
+        if (!$ok) return;
+        if (!$modern || password_needs_rehash(substr($stored,7),PASSWORD_DEFAULT)) {
+            $account->password=self::passwordDigest($password);
+            if (!self::setConfig($login,$account)) return;
+        }
+        $user=self::fromAuthenticatedRecord($login,$account);
+        foreach ($user as $key=>$value) $this->$key=$value;
+    }
+    public static function fromAuthenticatedRecord(string $login,object $account): self {
+        $user=new self();
+        // Only known properties can be loaded from account data.
+        foreach ($account as $key=>$value) if (property_exists($user,$key) && $key!=='authorized') $user->$key=$value;
+        $user->login=$login;$user->authorized=true;
+        $user->data=is_array($account->data ?? null)?$account->data:(array)($account->data ?? []);
+        return $user;
+    }
+
 	public function __get($name)
 	{
 		return isset($this->data[$name])?$this->data[$name]:false; 
@@ -75,7 +84,7 @@ class User
 	
 	public static function registration($login, $password, $salt, $email)
 	{
-		if($login != '' && $password != '' && $email != ''){
+		if(is_string($login) && is_string($password) && is_string($email) && $login!=='' && $password!=='' && strlen($password)<=4096 && $email!==''){
 			if(strlen($login) < 36 && strlen($email) < 255){
 				if(System::validPath($login)){
 					if(User::exists($login, true)){
@@ -83,7 +92,7 @@ class User
 					}else{
 						$json = json_encode(array(
 												'login' => htmlspecialchars($login),
-												'password' => cipherPass($password, $salt),
+												'password' => self::passwordDigest($password),
 												'salt' => $salt,
 												'email' => htmlspecialchars(strtolower($email)),
 												'emailChecked' => 0,

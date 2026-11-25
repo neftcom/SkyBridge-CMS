@@ -33,7 +33,7 @@ $registry=[
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['file_manager']['http']=['index.php'=>['admin','GET','POST'],'upload.php'=>['admin','POST']];
 $registry['newstape']['http']=['search.php'=>['admin','GET'],'upload-media.php'=>['admin','POST']];
-$registry['news-digest']['http']=['run.php'=>['admin','POST']];
+$registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
 $registry['site-editor']['http']=['format.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['sps-expert.home']['http']=['send.php'=>['public','POST']];

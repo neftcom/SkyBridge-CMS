@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__.'/paths.php';
+require_once __DIR__.'/media-access.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
-function sps_serve_media(string $site,string $url): void {
+function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
     if (!str_starts_with($url,'/files/')) {http_response_code(404);return;}
@@ -11,7 +12,11 @@ function sps_serve_media(string $site,string $url): void {
         'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
     if (!isset($types[$ext])) {http_response_code(404);return;}
-    try {$path=sps_data_path('media/'.$rel,$site);}catch(Throwable $e){http_response_code(404);return;}
+    try {
+        $path=sps_data_path('media/'.$rel,$site);
+        $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel);
+        if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
+    }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
     if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
     try {
         $stat=fstat($in);
@@ -19,7 +24,7 @@ function sps_serve_media(string $site,string $url): void {
         $size=$stat['size'];$mtime=$stat['mtime'];
         $tag='W/"'.dechex($mtime).'-'.dechex($size).'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
-        header('Accept-Ranges: bytes');header('Cache-Control: public, max-age=3600');
+        header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, max-age=3600'));
         header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');
         if (in_array($ext,['zip','txt'],true)) header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode(basename($rel)));
         if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && ($_SERVER['HTTP_IF_NONE_MATCH']==='*' || in_array($tag,array_map('trim',explode(',',$_SERVER['HTTP_IF_NONE_MATCH'])),true))) {http_response_code(304);return;}

@@ -63,11 +63,20 @@ if($act=='index'){
 if($act=='add_block'){
     $candidate=null;$candidateId=$_GET['candidate'] ?? '';
     if ($candidateId!=='') {
-        require_once dirname(__DIR__).'/news-digest/model.php';
-        $candidate=is_string($candidateId)?(sps_digest_read()['items'][$candidateId] ?? null):null;
-        if (!$candidate) {http_response_code(404);echo '<p>Материал отсутствует.</p>';return;}
+        require_once dirname(__DIR__).'/news-digest/drafts.php';
+        try {
+            if (isset(sps_digest_published_news()[$candidateId])) throw new RuntimeException('Новость уже опубликована.');
+            $candidate=sps_digest_ready_candidate($candidateId);
+        } catch (Throwable $error) {http_response_code(409);echo '<p>'.sps_news_h($error->getMessage()).'</p>';return;}
     }
-    $candidateText=$candidate?sps_news_h('<p>'.sps_news_h($candidate['review']['summary'] ?? '').'</p>'):'';
+    $candidateText=$candidate?sps_news_h(sps_digest_draft_html($candidate['draft'])):'';
+    $candidateRecord=null;$candidateApproval='';
+    if ($candidate) {
+        $draft=$candidate['draft'];$candidateRecord=sps_article_empty(sps_digest_draft_html($draft));
+        $candidateRecord['summary']=$draft['summary'];
+        $candidateRecord['seo']=['phrase'=>$draft['phrase'],'title'=>$draft['seo_title'],'description'=>$draft['description']];
+        $candidateApproval='<input type="hidden" name="rss_candidate_revision" value="'.sps_news_h(sps_digest_candidate_revision($candidate)).'"><p><a href="'.sps_news_h($candidate['url']).'" target="_blank" rel="noopener noreferrer">Проверить оригинал источника</a></p><p><label><input type="checkbox" name="candidate_approved" value="1" required> Проверил исходный источник и согласовал окончательный текст для публикации</label></p>';
+    }
 
 	
 	echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
@@ -87,13 +96,13 @@ if($act=='add_block'){
     </tr>
 	<tr>
     <td>Заголовок новости:</td>
-    <td><input type="text" name="name_news" value="'.sps_news_h($candidate['title'] ?? '').'"></td>
+    <td><input type="text" name="name_news" value="'.sps_news_h($candidate['draft']['title'] ?? '').'"></td>
     </tr>
 	<tr>
     <td>Содержание новости:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateText.'</TEXTAREA>'.sps_article_form('newstape').'
+	<TEXTAREA data-news-content NAME="content" ROWS="20" COLS="100" style="height:250px;">'.$candidateText.'</TEXTAREA>'.sps_article_form('newstape',$candidateRecord).'
 	</div>
 	</td>
     </tr>
@@ -112,7 +121,7 @@ if($act=='add_block'){
     </tr>
 	<tr>
     <td>&nbsp;</td>
-    <td><input type="submit" name="" value="Сохранить"></td>
+    <td>'.$candidateApproval.'<input type="submit" name="" value="'.($candidate?'Согласовать и опубликовать':'Сохранить').'"></td>
     </tr>
     </table>
     </form>

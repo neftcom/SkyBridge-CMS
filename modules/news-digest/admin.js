@@ -8,14 +8,20 @@
     try {
       if(scoring) {
         while(!stopping) {status.textContent='Оценка материалов · готово '+n;const r=await post({});if(r.title===null)break;++n;}
+        let drafts=0;
+        while(!stopping) {status.textContent='Подготовка черновиков · готово '+drafts;const r=await post({phase:'draft'});if(r.title===null)break;++drafts;}
+        n+=drafts;
       } else for(const source of box.querySelector('[name="sources"]').defaultValue.split(/\r?\n/).filter(Boolean)) {
-        if(stopping) break;status.textContent='Чтение '+source;
-        try{n+=(await post({source})).added;}catch(e){errors.push(source+' — '+e.message);}
+        if(stopping) break;
+        if (/^telegram(?:-group|-editor)?\s/i.test(source.trim())) continue;
+        const url=source.trim().replace(/^(auto|rss|json)\s+/i,'');
+        status.textContent='Чтение '+url;
+        try{n+=(await post({source:url})).added;}catch(e){errors.push(source+' — '+e.message);}
       }
     } catch(e){errors.push(e.message);}
     finally {
       fetchBtn.disabled=ai.disabled=false;stop.hidden=true;
-      status.textContent=(scoring?'Оценено материалов · ':'Добавлено материалов · ')+n+'. '+errors.join(' · ')+' ';
+      status.textContent=(scoring?'Выполнено операций оценки и подготовки · ':'Добавлено материалов · ')+n+'. '+errors.join(' · ')+' ';
       const link=document.createElement('a');link.href='?module=news-digest';link.textContent='Показать результаты';status.append(link);
     }
   }

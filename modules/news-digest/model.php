@@ -6,12 +6,12 @@ function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
         'topics'=>['ai-geomechanics'=>['name'=>'ИИ в геомеханике','criteria'=>'Применение ИИ и машинного обучения для геомеханических моделей, прогноза деформаций и мониторинга массива.'],
                    'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],
-        'items'=>[]];
+        'items'=>[],'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[]];
 }
-function sps_digest_dir() {return sps_data_root().'/modules/news-digest';}
+function sps_digest_dir() {return sps_module_data('news-digest');}
 function sps_digest_read() {
     $file=sps_digest_dir().'/catalog.dat';
-    return is_file($file)?json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR):sps_digest_defaults();
+    return is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[]]):sps_digest_defaults();
 }
 function sps_digest_prepare() {
     $dir=sps_digest_dir();
@@ -24,11 +24,14 @@ function sps_digest_change($change) {
     if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Каталог подбора занят.');
     try {
         $data=sps_digest_read();$result=$change($data);
-        sps_news_atomic($dir.'/catalog.dat',json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR));
+        $bytes=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
+        if (strlen($bytes)>64*1024*1024) throw new RuntimeException('Хранилище новостей заполнено.');
+        sps_news_atomic($dir.'/catalog.dat',$bytes);
         return $result;
     } finally {flock($lock,LOCK_UN);fclose($lock);}
 }
 function sps_digest_text($value,$length) {
+    if (!is_string($value)) return '';
     $text=trim(preg_replace('/\s+/u',' ',html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
     preg_match('/^.{0,'.$length.'}/us',$text,$m);
     return $m[0] ?? '';
@@ -38,6 +41,7 @@ function sps_digest_import($entries) {
         $new=0;
         foreach ($entries as $entry) {
             $id=hash('sha256',$entry['url']); if(isset($data['items'][$id])) continue;
+            if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
             $data['items'][$id]=$entry+['added'=>time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>0];++$new;
         }
         return $new;
@@ -67,4 +71,32 @@ function sps_digest_catalog_html($page,$topic,$state) {
         $html.='</article>';
     }
     return $html;
+}
+
+function sps_digest_published_news(): array {
+    $out=[];
+    $file=sps_module_data('newstape').'/list.dat';
+    if (!is_file($file)) return $out;
+    foreach (file($file,FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+        $f=explode('^',$line);
+        if (preg_match('/^[a-f0-9]{64}$/D',$f[15] ?? '')) $out[$f[15]]=$f[0];
+    }
+    return $out;
+}
+function sps_digest_ai_allowed(array $item): bool {
+    if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) return false;
+    foreach (['url','source'] as $field) {
+        $host=strtolower((string)parse_url($item[$field] ?? '',PHP_URL_HOST));
+        if (in_array($host,['t.me','telegram.me','telegram.org','telegram.dog'],true) ||
+            str_ends_with($host,'.telegram.org') || str_ends_with($host,'.t.me')) return false;
+    }
+    return true;
+}
+function sps_digest_source_lines(array $s): array {
+    $lines=[];
+    foreach ($s['sources'] as $url) $lines[]=($s['source_types'][$url] ?? 'auto').' '.$url;
+    foreach ($s['telegram_channels'] ?? [] as $channel) $lines[]='telegram '.$channel;
+    foreach ($s['telegram_groups'] ?? [] as $group) $lines[]='telegram-group '.$group;
+    foreach ($s['telegram_editors'] ?? [] as $editor) $lines[]='telegram-editor '.$editor;
+    return $lines;
 }

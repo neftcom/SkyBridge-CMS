@@ -137,6 +137,10 @@ function sps_article_html($record) {
 }
 
 function sps_article_from_form($source,$post,$previous=null) {
+    if ($source!==($previous['source_html'] ?? '')) {
+        require_once dirname(__DIR__,2).'/system/editor-html.php';
+        sps_editor_html_validate($source);
+    }
     if ($previous!==null && !empty($post['article_revision'])
         && $post['article_revision']!==hash('sha256',sps_article_bytes($previous)))
         throw new RuntimeException('Материал уже изменен в другой вкладке. Откройте его заново.');

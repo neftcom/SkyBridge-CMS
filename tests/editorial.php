@@ -25,18 +25,30 @@ $score=static function($messages) use($slug) {
 };
 check(sps_digest_score_next($score)==='Новый метод контроля' && sps_digest_score_next($score)===null,'rate once');
 check(!in_array('https://example.test/news/topics',urls(),true),'rating alone does not publish');
-sps_digest_moderate($cid,'publish',[$slug,'monitoring'],'Заметка редактора');
-check(count(sps_digest_catalogs(sps_digest_read()))===2 && str_contains(sps_digest_catalog_html('news',$slug,sps_digest_read()),'Заметка редактора'),'moderated catalogs');
-check(in_array('https://example.test/news/topics/quality',urls(),true),'catalog sitemap');
-sps_digest_moderate($cid,'return');
-check(!in_array('https://example.test/news/topics/quality',urls(),true),'withdraw catalog');
+try {sps_digest_moderate($cid,'publish',[$slug],'До согласования');throw new LogicException('Unapproved catalog accepted');}
+catch (RuntimeException $e) {check(str_contains($e->getMessage(),'согласуйте'),'catalog approval gate');}
+$draft=static fn()=>json_encode(['title'=>'Метод контроля','summary'=>'Полевое исследование.',
+    'paragraphs'=>['В источнике описано полевое исследование.'],'phrase'=>'метод контроля','seo_title'=>'Метод контроля',
+    'description'=>'Полевое исследование.'],JSON_UNESCAPED_UNICODE);
+check(sps_digest_draft_next($draft)==='Новый метод контроля','prepare draft');
+$candidate=sps_digest_ready_candidate($cid);
+$approval=['candidate_approved'=>'1','rss_candidate_revision'=>sps_digest_candidate_revision($candidate)];
+
 
 $file=DR.'/data/modules/newstape/list.dat';
 $rows=static fn()=>file($file,FILE_IGNORE_NEW_LINES);
 $target=explode('^',$rows()[0]);$ref=sps_news_ref($target);
 $links=json_encode([['ref'=>$ref],['url'=>$article,'title'=>'Журнал'],['ref'=>$ref]]);
 $fields[0]='related-story';
-sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid);
+try {sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid);throw new LogicException('Unapproved news accepted');}
+catch (RuntimeException $e) {check(str_contains($e->getMessage(),'согласование'),'explicit approval gate');}
+sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid,$approval);
+sps_digest_moderate($cid,'publish',[$slug,'monitoring'],'Заметка редактора');
+check(count(sps_digest_catalogs(sps_digest_read()))===2 && str_contains(sps_digest_catalog_html('news',$slug,sps_digest_read()),'Заметка редактора'),'moderated catalogs');
+check(in_array('https://example.test/news/topics/quality',urls(),true),'catalog sitemap');
+sps_digest_moderate($cid,'return');
+check(!in_array('https://example.test/news/topics/quality',urls(),true),'withdraw catalog');
+
 $lines=$rows();$story=explode('^',end($lines));
 check(count(sps_news_related($story))===2 && $story[15]===$cid,'ordered deduplicated links with provenance');
 $old=$target[0];$target[0]='renamed-target';$target[1]='Новое название';
@@ -76,6 +88,7 @@ sps_contact_configure(['enabled'=>array_fill_keys(['mail','telegram','max'],'on'
     'to'=>['telegram'=>'-88','max'=>'user:11'],
     'public_url'=>['telegram'=>'https://t.me/example','max'=>'https://max.ru/example']],$email,
     fn()=>['ok'=>true,'result'=>['id'=>-88,'type'=>'group']],fn()=>['ok'=>true,'result'=>['user_id'=>7]]);
+check(sps_contact_choose(sps_contact_settings(),'telegram')==='telegram' && sps_contact_choose(sps_contact_settings(),'invalid')==='','contact choice');
 check(str_contains(sps_contact_public_links(),'https://max.ru/example') && !str_contains(sps_contact_public_links(),'user:11'),'private/public recipients');
 $record=sps_contact_record(str_repeat('А',1800).'Конец','sender@example.test',sps_contact_settings(),$email);
 $rid=bin2hex(random_bytes(16));$path=sps_contact_dir().'/'.$rid.'.dat';sps_tg_write($path,$record);

@@ -1,39 +1,60 @@
 <?php
 require_once __DIR__.'/feeds.php';
 require_once __DIR__.'/ai.php';
+require_once __DIR__.'/drafts.php';
 function sps_digest_settings($post) {
-    $sources=[];
-    foreach(preg_split('/\R/u',$post['sources'] ?? '') as $line) if(trim($line)!=='') $sources[]=sps_digest_source_url(trim($line));
+    $raw=$post['sources'] ?? '';
+    if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте список источников.');
+    $sources=[];$types=[];$channels=[];$groups=[];$editors=[];
+    foreach(preg_split('/\R/u',$raw) as $line) {
+        $line=trim($line);if ($line==='') continue;
+        if (preg_match('/^telegram\s+(@[a-z][a-z0-9_]{3,}|-100[0-9]{4,16})$/iD',$line,$m)) {
+            $channels[]=strtolower($m[1]);continue;
+        }
+        if (preg_match('/^telegram-group\s+(-[1-9][0-9]{0,18})$/D',$line,$m)) {$groups[]=$m[1];continue;}
+        if (preg_match('/^telegram-editor\s+([1-9][0-9]{0,18})$/D',$line,$m)) {$editors[]=$m[1];continue;}
+        $type='auto';$url=$line;
+        if (preg_match('/^(rss|json|auto)\s+(.+)$/iD',$line,$m)) {$type=strtolower($m[1]);$url=trim($m[2]);}
+        $url=sps_digest_source_url($url);
+        $sources[]=$url;$types[$url]=$type;
+    }
+    if (count($sources)+count($channels)+count($groups)+count($editors)>100) throw new RuntimeException('Слишком много источников.');
     $topics=[];
     foreach ($post['topics'] ?? [] as $topic) {
         if(!is_array($topic) || isset($topic['remove']))continue;
+        foreach (['id','name','criteria'] as $field) if (!is_string($topic[$field] ?? '')) throw new InvalidArgumentException('Проверьте поля темы.');
         $id=trim($topic['id'] ?? '');$name=trim($topic['name'] ?? '');$criteria=trim($topic['criteria'] ?? '');
+        if (strlen($id)>80 || strlen($name)>500 || strlen($criteria)>8000 || count($topics)>=100) throw new InvalidArgumentException('Превышен предел настроек тем.');
         if($id.$name.$criteria==='')continue;
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$id) || !$name || !$criteria || isset($topics[$id])) throw new RuntimeException('Для каждой темы укажите уникальный адрес, название и критерии.');
         $topics[$id]=['name'=>$name,'criteria'=>$criteria];
     }
-    sps_digest_change(static function(&$state) use($sources,$topics) {
-        $state['sources']=array_values(array_unique($sources));$state['topics']=$topics;
+    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors) {
+        $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
+        $state['telegram_channels']=array_values(array_unique($channels));
+        $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));$state['topics']=$topics;
         foreach($state['items'] as &$item)$item['published']=array_values(array_intersect($item['published'],array_keys($topics)));
     });
 }
 function sps_digest_refresh($source,$fetch='sps_digest_fetch') {
     $state=sps_digest_read();
     if(!is_string($source)||!in_array($source,$state['sources'],true))throw new RuntimeException('Источник отсутствует в настройках.');
-    return sps_digest_import(sps_digest_parse($fetch($source),$source));
+    return sps_digest_import(sps_digest_read_feed($fetch($source),$source,$state['source_types'][$source] ?? 'auto'));
 }
 function sps_digest_score_next($transport=null) {
     $lock=fopen(sps_digest_prepare().'/score.lock','c');
     if (!$lock || !flock($lock,LOCK_EX|LOCK_NB))throw new RuntimeException('Оценка уже выполняется.');
     try {
-        $s=sps_digest_read();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
+        $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
-            if($item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
+            if(!sps_digest_ai_allowed($item) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
+            $evidence=sps_digest_evidence($item);
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
-            sps_digest_change(static function(&$now) use($id,$review,$profile) {
+            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence) {
                 if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
-                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published']) return;
-                if(isset($now['items'][$id]))$now['items'][$id]['review']=$review;
+                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published'] || isset(sps_digest_published_news()[$id])) return;
+                if (sps_digest_evidence($now['items'][$id])!==$evidence) throw new RuntimeException('Источник изменился. Повторите оценку.');
+                if(isset($now['items'][$id])) {$now['items'][$id]['review']=$review;unset($now['items'][$id]['draft']);}
             });
             return $item['title'];
         }
@@ -41,10 +62,12 @@ function sps_digest_score_next($transport=null) {
     } finally {flock($lock,LOCK_UN);fclose($lock);}
 }
 function sps_digest_moderate($id,$action,$topics=[],$note='') {
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id) || !in_array($action,['publish','dismiss','return'],true) || !is_array($topics) || !is_string($note)) throw new InvalidArgumentException('Недопустимое действие.');
     sps_digest_change(static function(&$s) use($id,$action,$topics,$note) {
         if(!isset($s['items'][$id]))throw new RuntimeException('Материал не найден.');
         $item=&$s['items'][$id];
         if($action==='publish') {
+            if (!isset(sps_digest_published_news()[$id])) throw new RuntimeException('Сначала согласуйте и опубликуйте новость.');
             $chosen=array_values(array_intersect(array_keys($s['topics']),$topics));
             if(!$chosen) throw new RuntimeException('Выберите каталог для размещения.');
             $item['published']=$chosen;$item['note']=sps_digest_text($note,1800);$item['dismissed']=false;

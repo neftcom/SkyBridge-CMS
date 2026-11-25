@@ -16,6 +16,9 @@ function contact_reply($code) {
     exit;
 }
 Module::guardHttp($contactEndpoint,$status,static fn()=>contact_reply('M'));
+require_once DR.'/system/media-upload.php';
+sps_media_check_request_size();
+if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0)>131072) {http_response_code(413);contact_reply('G');}
 $field = static function ($name) { $v = $_POST[$name] ?? ''; return is_string($v) ? trim($v) : ''; };
 $name=$field('your_name'); $email=$field('your_email'); $phone=$field('your_number'); $comment=$field('your_comment');
 if ($name==='') contact_reply('B');
@@ -35,8 +38,12 @@ $topic=sps_contact_topics()[$field('topic')] ?? '';
 $body=($topic!==''?'Тема: '.$topic."\n":'')."Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";
 if (!preg_match('//u',$body)) contact_reply('G');
 try {
-    $record=sps_contact_record($body,$email,sps_contact_settings(),$Config->emailAddress);
-    sps_tg_write("$dir/$id.dat",$record);
+    $settings=sps_contact_settings();
+    $channel=sps_contact_choose($settings,$_POST['channel'] ?? null);
+    if ($channel==='') contact_reply('Q');
+    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],$Config->emailAddress);
+    sps_contact_enqueue($dir,$id,$record);
+
 } catch (Throwable $e) { contact_reply('M'); }
 try { $delivered=sps_contact_process($id,$Config->emailAddress); }
 catch (Throwable $e) { $delivered=false; }

@@ -141,7 +141,9 @@ def workflows(site, port, password):
     assert '/files/documents/lnk_pas.pdf' not in global_docs and '/files/documents/reg.pdf' not in global_docs
     presentation='/files/documents/presentation.pdf'
     reference='/files/documents/ref.pdf'
-    assert presentation in request('/company?tab=about')[0].links and presentation not in global_docs
+    assert presentation not in request('/company?tab=about')[0].links and presentation in request('/company?tab=documents')[0].links
+    assert '/files/documents/statute.pdf' in request('/company?tab=documents')[0].links
+    assert '/files/documents/statute.pdf' not in request('/company?tab=about')[0].links
     assert reference in request('/publications?tab=jobs')[0].links and reference in request('/jobs')[0].links
     assert reference not in global_docs and reference not in request('/publications?tab=scientific')[0].links
     assert '/contacts?view=requisites' in request('/contacts')[0].links
@@ -360,6 +362,8 @@ def workflows(site, port, password):
     assert base+'/documents' in request('/sitemap.xml')[1]
     request(experts,{**expert_form(),**details,'credential_visible[]':['0','0']},303)
     assert scan not in request(base+'/documents')[0].links and base+'/documents' not in request('/sitemap.xml')[1]
+    request(scan,status=404,guest=True)
+    request('/vid/media-preview.php?'+urlencode({'path':scan}),status=403,guest=True)
     assert '/jobs?id-jobs='+jobs not in request(base)[0].links
     # A pre-upgrade form never removes or republishes structured documents.
     old_form=expert_form()

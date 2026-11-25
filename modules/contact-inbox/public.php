@@ -9,14 +9,25 @@ function sps_contact_public_url($service,$url) {
     return $url;
 }
 
+function sps_contact_public_settings(): array {
+    $file=sps_module_data('contact-inbox').'/settings.dat';
+    return sps_storage_json_read($file,['mail'=>['enabled'=>true],'telegram'=>['enabled'=>false],'max'=>['enabled'=>false]]);
+}
+function sps_contact_channels(array $settings): array {
+    $labels=['mail'=>'Электронная почта','telegram'=>'Telegram','max'=>'MAX'];
+    return array_filter($labels,static fn($key)=>!empty($settings[$key]['enabled']),ARRAY_FILTER_USE_KEY);
+}
+function sps_contact_choose(array $settings,$requested=null): string {
+    $channels=sps_contact_channels($settings);
+    if ($requested===null || $requested==='') return (string)(array_key_first($channels) ?? '');
+    return is_string($requested) && isset($channels[$requested])?$requested:'';
+}
 function sps_contact_public_links() {
-    $file=sps_data_root().'/modules/contact-inbox/settings.dat';
-    if (!is_file($file)) return '';
-    $settings=json_decode(file_get_contents($file),true);
+    $settings=sps_contact_public_settings();
     $links=[];
     foreach (['max'=>'MAX','telegram'=>'Telegram'] as $key=>$label) {
         $url=sps_contact_public_url($key,$settings[$key]['public_url'] ?? '');
         if ($url) $links[]='<a href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">Написать в '.$label.'</a>';
     }
-    return $links ? '<p class="contact-messengers">'.implode(' · ',$links).'</p>' : '';
+    return $links ? '<p class="sps-contact-channels">'.implode(' ',$links).'</p>' : '';
 }
