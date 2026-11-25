@@ -15,7 +15,7 @@ function sps_panel_links() {
 function sps_panel_active($page,$module,$kind) {
     if ($page==='history') return $kind==='page'?'pages':($kind==='newstape'?'newstape':'modules');
     if ($page==='module') return $module==='newstape'?'newstape':'modules';
-    return ['editor'=>'pages','notifications'=>'index','license'=>'index'][$page] ?? $page;
+    return ['editor'=>'pages','notifications'=>'index'][$page] ?? $page;
 }
 function sps_panel_login($notice='') { ?>
 <main class="login-screen"><form class="login-card" action="in.php" method="post">

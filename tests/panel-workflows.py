@@ -117,7 +117,10 @@ def test(site, port, password):
     status, headers, _ = req('/vid/in.php', {'password_form': password})
     assert status == 303
     cookie = headers['Set-Cookie'].split(';')[0]
-    csrf = panel('/vid/index.php').csrf
+    dashboard = panel('/vid/index.php')
+    csrf = dashboard.csrf
+    assert 'license.php' not in dashboard.links and '/vid/license.php' not in dashboard.links
+    assert req('/vid/license.php')[0] == 404
     registry = json.loads(subprocess.check_output([PHP, '-r', 'echo json_encode(require $argv[1]);',
                                                     str(site / 'system/module-registry.php')]))
     count = 0
@@ -138,7 +141,7 @@ def test(site, port, password):
             count += 1
 
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
-                 'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php', 'license.php']:
+                 'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)
 
     find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
