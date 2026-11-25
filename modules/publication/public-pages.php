@@ -84,7 +84,6 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $jobIllustration=sps_pub_cover_theme($photo);
     }
     $source=sps_site_file_url($source);
-    $page->endhtml.='<script defer src="/templates/sps-expert/reading.js"></script>';
     require DR.'/templates/sps-expert/publication.php';
     return $html;
 }

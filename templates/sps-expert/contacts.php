@@ -38,7 +38,8 @@ else echo sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_ht
 <?php $details=$active?'':sps_competence_public_html(sps_article_html($record));$requisites=sps_site_requisites();if(trim($details.$requisites)!==''):?>
 <details><summary>Реквизиты</summary><div class="sps-prose"><?=$requisites.$details?></div></details><?php endif;?>
 <?php $attachment=sps_public_media_file(sps_site_picks()['requisites_file'] ?? '',['pdf','png','jpg','jpeg','webp']); ?>
-<p><a href="<?=sps_site_h($attachment ?: sps_site_page_path($page->id).'?view=requisites')?>">Справка с реквизитами</a></p>
+<p><a href="<?=sps_site_h(sps_site_page_path($page->id).'?view=requisites')?>">Справка с реквизитами</a>
+<?php if ($attachment): ?> · <a data-copy-document href="<?=sps_site_h($attachment)?>">Файл с реквизитами</a><?php endif; ?></p>
 <?php if (trim($Config->mapsAPI ?? '')!==''): ?><details class="sps-map"><summary>Показать на карте</summary><?= $Config->mapsAPI ?></details><?php endif; ?></section>
 <form class="sps-contact-form" method="post" action="/modules/sps-expert.contacts/send.php">
 <input type="hidden" name="browser_form" value="1"><h2>Написать нам</h2><label>Тема обращения<select name="topic"><?php foreach ($topics as $k=>$v):?>

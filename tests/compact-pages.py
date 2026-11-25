@@ -152,7 +152,7 @@ def workflows(site, port, password):
     assert legacy_headers['Location']=='/files/news/news_1788816691__07b32e2edf3fa15764babba79d4f20b8ce0f1fcb02dff1f268b67ef207088315.pdf'
     assert 'news-related' in html
     _,long_story,_=request('/news?id-news=1718301747')
-    assert 'class="sps-story-text"' in long_story and '/templates/sps-expert/reading.js' in long_story
+    assert 'class="sps-story-text"' in long_story and long_story.count('/templates/sps-expert/reading.js')==1
     assert 'консервации' in long_story and 'publication.pravo.gov.ru' in long_story
     assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
     assert '/templates/sps-expert/assets/images/quarry.webp' in request('/')[1]
@@ -219,7 +219,11 @@ def workflows(site, port, password):
     assert reference in request('/publications?tab=jobs')[0].links and reference in request('/jobs')[0].links
     assert reference not in global_docs and reference not in request('/publications?tab=scientific')[0].links
     assert '/contacts?view=requisites' in request('/contacts')[0].links
-    assert '9729305247' in request('/contacts?view=requisites')[1]
+    requisites, requisites_html, _ = request('/contacts?view=requisites')
+    assert '9729305247' in requisites_html and 'data-copy-requisites' in requisites_html and 'data-requisite-name' in requisites_html
+    assert requisites_html.count('/templates/sps-expert/reading.js')==1
+    _, missing_html, _ = request('/this-page-does-not-exist',status=404,guest=True)
+    assert 'Страница не найдена' in missing_html and 'action="/search"' in missing_html and 'noindex,follow' in missing_html
     staff,html,_=request('/company?tab=specialists')
     assert 'Pleshko.png' in html and 'Kirienko.png' in html and 'avatar.png' not in html
     assert '/experts/ermak-anton-aleksandrovich/documents' in staff.links
