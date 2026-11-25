@@ -15,15 +15,15 @@ if ($active && $active['id']!==$tabs[0]['id']) {
 }
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 $images='/templates/sps-expert/assets/images/';
-$hero=sps_chrome_image($Config->imgBanner1);
-if ($hero==='') $hero=$images.'bg1.webp';
+require_once DR.'/modules/sps-expert/hero-images.php';
+$hero=sps_home_hero_choose(DR,sps_chrome_image($Config->imgBanner1));
 $mobileHero=sps_chrome_image($Config->imgBanner2);
 if ($mobileHero==='' || $mobileHero===$images.'bg11.webp') $mobileHero=$hero;
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $advantages=array_filter(sps_competence_catalog(),static fn($row)=>sps_content_row_public('advantages',$row));
 $reviewCard=sps_site_reviews(true);
 // Revalidate a rotating homepage rather than serving a stale card.
-if ($reviewCard!=='' && ($status ?? '')!=='admin' && !isset($_COOKIE['sps_admin']) && !isset($_COOKIE['sps_user']))
+if (($status ?? '')!=='admin' && !isset($_COOKIE['sps_admin']) && !isset($_COOKIE['sps_user']))
     header('Cache-Control: no-cache');
 $companyVisible=sps_site_page_public('company');
 $reviewLink=sps_site_page_public('reviews')?sps_site_page_path('reviews'):'';

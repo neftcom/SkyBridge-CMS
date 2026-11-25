@@ -1,3 +1,4 @@
+import re
 """Exercise the section navigation and real editing forms on a disposable PHP installation."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -155,7 +156,9 @@ def workflows(site, port, password):
     assert 'class="sps-story-text"' in long_story and long_story.count('/templates/sps-expert/reading.js')==1
     assert 'консервации' in long_story and 'publication.pravo.gov.ru' in long_story
     assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
-    assert '/templates/sps-expert/assets/images/bg1.webp' in request('/')[1]
+    hero_html=request('/')[1]
+    assert re.search(r'<picture>.*?<img src="/templates/sps-expert/assets/images/(?:bg1|quarry|jobs/(?:mines|shafts|tailings|industry|other)|ultrasonic-testing|expertise)\.webp"',hero_html,re.S)
+    assert re.search(r'href="/company"[^>]*>О Компании</a>',hero_html)
     assert '/templates/sps-expert/assets/images/news/letter-minstroy.svg' in request('/news?id-news=1788816691')[1]
     search, search_html, _ = request('/search?q='+quote('маркшейдер')+'&kind=document',guest=True)
     assert '/files/documents/ml.pdf' in search.links, search_html

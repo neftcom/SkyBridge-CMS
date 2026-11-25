@@ -66,9 +66,11 @@ try {
             'documents'=>'Документы','scientific'=>'НТД','news'=>'Новости','events'=>'Анонс','contacts'=>'Контакты'] as $id=>$label) {
             $original[] = 'page<||>'.$id.'<||>'.$label.'<||>';
         }
+        $previousCompany=str_replace('page<||>company<||>О Компании<||>','page<||>company<||>Компания<||>',$newMenu);
+        $previousNews=static fn($v)=>str_replace('page<||>publications<||>Публикации<||>','page<||>publications<||>Новости<||>',$v);
+        $predecessors=[$original,nav_menu_rows($previousCompany),nav_menu_rows($previousNews($newMenu)),nav_menu_rows($previousNews($previousCompany))];
         if (nav_menu_rows($menu) === nav_menu_rows($newMenu)) echo "Меню уже настроено.\n";
-        elseif (nav_menu_rows($menu) === $original ||
-            nav_menu_rows($menu) === nav_menu_rows(str_replace('page<||>publications<||>Публикации<||>','page<||>publications<||>Новости<||>',$newMenu))) $replaceMenu = true;
+        elseif (in_array(nav_menu_rows($menu),$predecessors,true)) $replaceMenu = true;
         else echo "Сохранено пользовательское меню. Изменить его можно в панели сайта.\n";
     }
     foreach ($files as $file => $bytes) {
