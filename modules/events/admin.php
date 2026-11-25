@@ -72,9 +72,10 @@ if($act=='add_block'){
     }
     $candidateTitle=$candidate?sps_panel_h($candidate['title']):'';
     $candidateSource=$candidate?sps_panel_h($candidate['url']):'';
-    $candidateBody=$candidate?sps_panel_h('<p>'.sps_panel_h($candidate['excerpt']).'</p>'):'';
+    $candidateBody=$candidate?sps_panel_h('<p>'.sps_panel_h($candidate['source_text'] ?? $candidate['title']).'</p>'):'';
     $candidateDate='';
-    if ($candidate && ($candidate['event_date'] ?? '')!=='') $candidateDate=date('d.m.Y',strtotime($candidate['event_date']));
+    if ($candidate && preg_match('/^\d{4}-\d{2}-\d{2}$/D',$candidate['event_date'] ?? ''))
+        $candidateDate=substr($candidate['event_date'],8,2).'.'.substr($candidate['event_date'],5,2).'.'.substr($candidate['event_date'],0,4);
     $candidatePageId=$candidate?'event-'.substr(hash('sha256',$candidate['url']),0,24):uniqid();
 	
 	echo'

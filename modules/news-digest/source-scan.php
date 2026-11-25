@@ -20,11 +20,12 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch'): 
     if (!$lists) throw new RuntimeException(implode(' · ',array_column($errors,'error')));
     $selected=sps_digest_scan_select(sps_digest_merge_listings($lists),$limit);
     $entries=$selected['entries'];$events=sps_digest_event_published();$published=sps_digest_published_news();
+    $oldLinks=sps_digest_legacy_document_links();
     $ids=[];$add=[];$seenPublished=0;$past=0;
     $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
     foreach ($entries as $entry) {
         $id=hash('sha256',$entry['url']);
-        if (isset($published[$id]) || (($entry['kind'] ?? '')==='event' && isset($events[sps_digest_event_key($entry['url'])]))) {++$seenPublished;continue;}
+        if (isset($published[$id]) || isset($oldLinks[sps_digest_document_identity($entry['url'])]) || (($entry['kind'] ?? '')==='event' && isset($events[sps_digest_event_key($entry['url'])]))) {++$seenPublished;continue;}
         if (($entry['kind'] ?? '')==='event' && ($entry['event_date'] ?? '')!=='' && $entry['event_date']<$today) {++$past;continue;}
         $ids[]=$id;$add[]=$entry;
     }

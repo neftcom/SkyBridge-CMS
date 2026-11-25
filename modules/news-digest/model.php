@@ -164,3 +164,35 @@ function sps_digest_source_lines(array $s): array {
     foreach ($s['telegram_editors'] ?? [] as $editor) $lines[]='telegram-editor '.$editor;
     return $lines;
 }
+
+// Match only stable document identities in the old publication archive.
+// A broad agency landing page must never suppress every future article.
+function sps_digest_document_identity(string $raw): string {
+    $url=trim(html_entity_decode($raw,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    $p=parse_url($url);
+    if (!$p || !in_array(strtolower($p['scheme'] ?? ''),['http','https'],true) || isset($p['user']) || isset($p['pass'])) return '';
+    $host=strtolower($p['host'] ?? '');$path=$p['path'] ?? '';
+    if ($host==='publication.pravo.gov.ru') {
+        if (preg_match('~^/document/(\d{14})/?$~D',$path,$m)) return 'pravo:'.$m[1];
+        if ($path==='/file/pdf') {
+            parse_str($p['query'] ?? '',$q);
+            if (is_string($q['eoNumber'] ?? null) && preg_match('/^\d{14}$/D',$q['eoNumber'])) return 'pravo:'.$q['eoNumber'];
+        }
+    }
+    if ($host==='regulation.gov.ru' && preg_match('~^/projects/(\d+)/?$~D',$path,$m)) return 'regulation:'.$m[1];
+    if ($host==='protect.gost.ru' && preg_match('~^/(?:gost|sp|rules|ok|tr)/(?:details|changesdetails)/[a-f0-9-]{36}/?$~iD',$path))
+        return 'standard:'.rtrim(strtolower($path),'/');
+    if (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true) && preg_match('~^/docs/(\d+)/?$~D',$path,$m)) return 'minstroy:'.$m[1];
+    return '';
+}
+function sps_digest_legacy_document_links(): array {
+    $file=sps_module_data('newstape').'/list.dat';$out=[];
+    foreach (is_file($file)?(file($file,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[] as $line) {
+        $row=explode('^',$line);
+        foreach ([$row[3] ?? '',$row[6] ?? ''] as $url) {
+            $key=sps_digest_document_identity($url);
+            if ($key!=='') $out[$key]=$row[0];
+        }
+    }
+    return $out;
+}

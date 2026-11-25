@@ -81,7 +81,7 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         if (!$events && $date==='' && preg_match('/Дата опубликования:\s*(\d{2}\.\d{2}\.\d{4})/iu',$text,$m)) $date=sps_digest_page_date($m[1]);
         $excerpt=sps_digest_text(trim($context.' '.$text),2400);
         $found[$url]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$events?'':$date,
-            'kind'=>$events?'event':'page','excerpt'=>$excerpt,'source_text'=>$excerpt];
+            'kind'=>$events?'event':'page','excerpt'=>$excerpt,'source_text'=>$events?$text:$excerpt];
         if ($events) $found[$url]['event_date']=$date;
     }
     if (!$found) {

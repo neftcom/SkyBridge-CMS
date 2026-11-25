@@ -17,7 +17,11 @@ try {
     // Persist expiration cleanup even when there are no new entries.
     sps_digest_change(static function (&$state) {});
     foreach (sps_digest_read()['sources'] as $source) {
-        try {echo 'Импортировано: '.sps_digest_refresh($source).PHP_EOL;}
+        try {
+            $result=sps_digest_scan_source($source,null);
+            echo $source.' · импортировано: '.$result['added'].PHP_EOL;
+            foreach ($result['errors'] as $error) {$failed=true;fwrite(STDERR,$error['source'].' · '.$error['error'].PHP_EOL);}
+        }
         catch (Throwable $e) {$failed=true;fwrite(STDERR,"Источник недоступен или неверен.\n");}
     }
     for ($i=0;$i<20;$i++) if (sps_digest_score_next()===null) break;
