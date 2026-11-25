@@ -64,10 +64,11 @@ function sps_site_title_band($page,$title,$trail=[]) {
     $key=array_search($page->module,sps_feed_modules(),true);
     if ($key!==false) {
         $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
-        if (sps_site_page_public('publications')) $links['/publications?tab='.$key]='Публикации';
+        if ($pub=sps_site_tab_link('publications',$key)) $links[$pub]='Публикации';
+        elseif (sps_site_page_public('publications')) $links['/publications']='Публикации';
         if ($page->clear) $links[sps_site_page_path($page->id)]=$labels[$key];
     }
-    if ($page->module==='experts' && sps_site_page_public('company')) $links['/company?tab=specialists']='Специалисты';
+    if ($page->module==='experts' && ($staff=sps_site_tab_link('company','specialists'))) $links[$staff]='Специалисты';
     ?><header class="sps-title-band"><nav aria-label="Путь по сайту"><?php foreach ($links as $url=>$label): ?>
     <a href="<?=sps_site_h($url)?>"><?=sps_site_h($label)?></a><?php endforeach;?></nav>
     <h1 class="sps-heading"><?=sps_site_h($title)?></h1></header><?php
@@ -81,14 +82,15 @@ function sps_site_footer($page) {
             <nav aria-label="Ссылки в подвале">
                 <?php if (Page::menuPageVisible('documents')): ?><a href="/documents">Документы</a><?php endif;?>
                 <?php if (Page::menuPageVisible('laboratory')): ?><a href="/laboratory">ЛНК</a><?php endif;?>
-                <?php if (Page::menuPageVisible('publications')): ?><a href="/publications?tab=scientific">НТД</a><?php endif;?>
-                <details class="sps-rss">
+                <?php $feeds=[];$labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
+                foreach (sps_feed_modules() as $key=>$module) if ($feedPage=sps_feed_section($module)) $feeds[$key]=$feedPage;
+                $ntd=sps_site_tab_link('publications','scientific');
+                if (!$ntd && isset($feeds['scientific'])) $ntd=sps_site_page_path($feeds['scientific']->id);
+                if ($ntd): ?><a href="<?=sps_site_h($ntd)?>">НТД</a><?php endif;?>
+                <?php if ($feeds): ?><details class="sps-rss">
                     <summary>RSS</summary>
-                    <ul>
-                        <li><a href="/news-rss.xml">Новости</a></li><li><a href="/jobs-rss.xml">Наши работы</a></li>
-                        <li><a href="/scientific-rss.xml">Научная деятельность</a></li><li><a href="/events-rss.xml">Анонсы</a></li>
-                    </ul>
-                </details>
+                    <ul><?php foreach ($feeds as $key=>$feedPage): ?><li><a href="/<?=$key?>-rss.xml"><?=sps_site_h($labels[$key])?></a></li><?php endforeach;?></ul>
+                </details><?php endif;?>
             </nav>
         </div>
     </footer>

@@ -613,6 +613,8 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		$name_link = htmlspecialchars(specfilter($_POST['name_link']));
 		$page_link = htmlspecialchars(specfilter($_POST['page_link']));
 		$url_link = htmlspecialchars(specfilter($_POST['url_link']));
+        if ($type_link==='http' && Page::menuHttpUrl($url_link)==='') {http_response_code(422);echo '<p role="alert">Укажите безопасную ссылку HTTP, HTTPS или адрес сайта.</p>';require DR.'/templates/admin/end.php';return;}
+        if ($type_link==='page' && (!System::validPath($page_link) || !Page::exists($page_link))) {http_response_code(422);echo '<p role="alert">Страница не найдена.</p>';require DR.'/templates/admin/end.php';return;}
 		
 		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 			if($type_link == 'page'){
@@ -755,6 +757,8 @@ document.getElementById('http').style.display = '';
 		$name_link = htmlspecialchars(specfilter($_POST['name_link']));
 		$page_link = htmlspecialchars(specfilter($_POST['page_link']));
 		$url_link = htmlspecialchars(specfilter($_POST['url_link']));
+        if ($type_link==='http' && Page::menuHttpUrl($url_link)==='') {http_response_code(422);echo '<p role="alert">Укажите безопасную ссылку HTTP, HTTPS или адрес сайта.</p>';require DR.'/templates/admin/end.php';return;}
+        if ($type_link==='page' && (!System::validPath($page_link) || !Page::exists($page_link))) {http_response_code(422);echo '<p role="alert">Страница не найдена.</p>';require DR.'/templates/admin/end.php';return;}
 		
 		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 			$links_list = file('../data/navigation/links_'.$link_file.'.dat');

@@ -59,7 +59,7 @@ if ($MODULE_URI==='/') {
         $return.='<section id="expert-preview" class="sps-scan" hidden aria-label="Просмотр документа"></section>';
         $page->endhtml.='<script defer src="/templates/sps-expert/scan.js"></script>';
     }
-    $back=Page::menuPageVisible('company')?'/company?tab=specialists':'/'.rawurlencode($page->id);
+    $back=sps_site_tab_link('company','specialists') ?: '/'.rawurlencode($page->id);
     $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
 }
 return $return;

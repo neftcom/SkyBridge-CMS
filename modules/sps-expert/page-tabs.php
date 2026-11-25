@@ -26,6 +26,25 @@ function sps_site_page_path($id) {
     global $Config;
     return '/'.($id===$Config->indexPage?'':rawurlencode($id));
 }
+// Resolve generated links against the editor's actual tab IDs and anchors.
+function sps_site_tab_link($id,$tab,$anchor='') {
+    static $lookup=[];
+    if (!array_key_exists($id,$lookup)) {
+        $lookup[$id]=[];
+        if (Page::exists($id) && (new Page($id))->show==='1') {
+            $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
+            $lookup[$id]=sps_site_tabs($id,$record);
+        }
+    }
+    foreach ($lookup[$id] as $entry) {
+        if ($entry['id']!==$tab) continue;
+        $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
+        if ($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$entry['html'])) $path.='#'.rawurlencode($anchor);
+        elseif ($anchor==='reviews' && $id==='company' && $tab==='about' && sps_site_reviews()!=='') $path.='#reviews';
+        return $path;
+    }
+    return '';
+}
 function sps_site_selected_tab($tabs) {
     if (!$tabs) return null;
     $key=$_GET['tab'] ?? $tabs[0]['id'];

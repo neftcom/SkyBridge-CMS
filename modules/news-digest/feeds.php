@@ -34,9 +34,9 @@ function sps_digest_fetch($url) {
     throw new RuntimeException('Слишком много перенаправлений источника.');
 }
 function sps_digest_parse($xml,$source) {
-    if (strlen($xml)>2097152 || stripos($xml,'<!DOCTYPE')!==false || stripos($xml,'<!ENTITY')!==false) throw new RuntimeException('Неподдерживаемый XML.');
+    if (!is_string($xml) || strlen($xml)>2097152 || str_contains($xml,"\0") || stripos($xml,'<!DOCTYPE')!==false || stripos($xml,'<!ENTITY')!==false) throw new RuntimeException('Неподдерживаемый XML.');
     $doc=new DOMDocument();
-    if (!@$doc->loadXML($xml,LIBXML_NONET|LIBXML_NOCDATA)) throw new RuntimeException('Ошибка XML ленты.');
+    if (!@$doc->loadXML($xml,LIBXML_NONET|LIBXML_NOCDATA) || $doc->doctype!==null) throw new RuntimeException('Ошибка XML ленты.');
     $xp=new DOMXPath($doc);$root=$doc->documentElement->localName;
     if (!in_array($root,['rss','RDF','feed'],true)) throw new RuntimeException('Формат ленты должен быть RSS или Atom.');
     $entries=[];

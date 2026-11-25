@@ -79,10 +79,29 @@ class Page
         return $page->visibleTo($User);
     }
 
+    public static function menuHttpUrl($target) {
+        if (!is_string($target)) return '';
+        $url=trim(html_entity_decode($target,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        if ($url==='' || preg_match('~[\x00-\x20\x7f<>"\x27\\\\]~',$url)) return '';
+        $decoded=rawurldecode($url);
+        if (preg_match('~[\x00-\x1f\x7f\\\\]~',$decoded)) return '';
+        if (str_starts_with($url,'/') && !str_starts_with($decoded,'//')) return $url;
+        $parts=parse_url($url);
+        if (!$parts || !in_array(strtolower($parts['scheme'] ?? ''),['http','https'],true)
+            || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return '';
+        return $url;
+    }
+
+    public static function menuLabel($target) {
+        return htmlspecialchars(html_entity_decode((string)$target,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    }
+
     public static function menuTargetId($type,$target) {
-        if ($type==='page') return $target;
+        if ($type==='page') return System::validPath($target)?$target:null;
         if ($type!=='http') return null;
-        $url=parse_url(html_entity_decode($target,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        $safe=self::menuHttpUrl($target);
+        if ($safe==='') return null;
+        $url=parse_url($safe);
         if ($url===false || (isset($url['scheme']) && !in_array(strtolower($url['scheme']),['http','https'],true))) return null;
         if (isset($url['host'])) {
             $siteHost=parse_url(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com',PHP_URL_HOST);
@@ -103,14 +122,15 @@ class Page
 			$link_cfg = explode("<||>",$link_data[$q]);
 			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
 			if ($target!==null && !self::menuPageVisible($target)) continue;
-			if($link_cfg[0] == "page"){//если ссылка имеет тип На страницу движка
+			if($link_cfg[0] == "page" && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
 				$current=$this->id===$link_cfg[1]?'page':'';
                 if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
                     || ($link_cfg[1]==='company' && in_array($this->id,['services','experts'],true)))) $current='location';
                 echo '<'.$teg.'><a href="/'.($link_cfg[1]!==$this->indexPage?rawurlencode($link_cfg[1]):'').'"'
-                    .($current?' class="active" aria-current="'.$current.'"':'').'>'.$link_cfg[2].'</a></'.$teg.'>';
+                    .($current?' class="active" aria-current="'.$current.'"':'').'>'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
 			}elseif($link_cfg[0] == "http"){//если ссылка имеет тип Простая http ссылка
-				echo'<'.$teg.'><a href="'.$link_cfg[1].'">'.$link_cfg[2].'</a></'.$teg.'>';
+				$safe=self::menuHttpUrl($link_cfg[1] ?? '');
+                if ($safe!=='') echo '<'.$teg.'><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
 			}
 		}
 	}
@@ -130,11 +150,12 @@ class Page
 						$link_cfg = explode("<||>",$link_data[$q]);
 						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
 						if ($target!==null && !self::menuPageVisible($target)) continue;
-						if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
-							$tmp_url = $link_cfg[1]!=$this->indexPage?$link_cfg[1]:'';
-							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.$link_cfg[2].'</a></div>';
+						if($link_cfg[0] == 'page' && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
+							$tmp_url = $link_cfg[1]!=$this->indexPage?rawurlencode($link_cfg[1]):'';
+							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
 						}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-							$content.= '<div class="link"><a href="'.$link_cfg[1].'">'.$link_cfg[2].'</a></div>';
+							$safe=self::menuHttpUrl($link_cfg[1] ?? '');
+                            if ($safe!=='') $content.= '<div class="link"><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
 						}
 					}
 				}else{

@@ -6,6 +6,7 @@
     wrapper.className = 'sps-reading';
     const lead = document.createElement('p');
     lead.className = 'sps-reading-lead';
+    const fullLength = text.textContent.replace(/\s+/g, ' ').trim().length;
     const plain = (text.dataset.teaser || text.innerText).replace(/\s+/g, ' ').trim();
     lead.textContent = plain.length > 260 ? plain.slice(0, 259).replace(/\s+\S*$/, '') + '…' : plain;
     const details = document.createElement('details');
@@ -19,7 +20,7 @@
         scheduled = false;
         if (userChoice || window.matchMedia('print').matches) return;
         if (wrapper.isConnected) wrapper.replaceWith(text);
-        if (location.hash || document.documentElement.scrollHeight <= window.innerHeight) return;
+        if (fullLength <= 650 || location.hash || document.documentElement.scrollHeight <= window.innerHeight) return;
         text.replaceWith(wrapper);
         details.append(text);
     }

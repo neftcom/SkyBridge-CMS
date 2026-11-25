@@ -1,6 +1,6 @@
 .sitemap {margin:0;padding:0;overflow:hidden;}
 .sitemap p{display:block;margin:0;margin-bottom:5px;padding:0;overflow:hidden;}
-.sitemap p span.circle1 {display:block;float:left;width:8px;height:8px;background:url(modules/mod.sitemap/circle1.png) 0 0 no-repeat;margin:0;padding:0;margin-right:8px;margin-top:8px;}
-.sitemap p span.circle2 {display:block;float:left;width:8px;height:8px;background:url(modules/mod.sitemap/circle2.png) 0 0 no-repeat;margin:0;padding:0;margin-left:20px;margin-right:8px;margin-top:8px;}
+.sitemap p span.circle1 {display:block;float:left;width:8px;height:8px;background:url(/modules/mod.sitemap/circle1.png) 0 0 no-repeat;margin:0;padding:0;margin-right:8px;margin-top:8px;}
+.sitemap p span.circle2 {display:block;float:left;width:8px;height:8px;background:url(/modules/mod.sitemap/circle2.png) 0 0 no-repeat;margin:0;padding:0;margin-left:20px;margin-right:8px;margin-top:8px;}
 .sitemap p a.stmp-link {display:block;float:left;width:90%;margin:0;padding:0;color:#0277bd;text-decoration:none;font-size:16px;}
 .sitemap p a:hover.stmp-link {color:#013758;text-decoration:underline}

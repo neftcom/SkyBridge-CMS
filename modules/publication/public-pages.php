@@ -36,7 +36,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
     $page->clear();
     $related='';$files=[];$video='';$source='';$teaser='';
     if ($module==='events') {
-        if (!is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
+        if (!isset(sps_site_rows('events')[$id]) || !is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
         $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
         $page->name=$event['name_event'];
         $page->title=trim($event['title_event']) ?: $page->name;

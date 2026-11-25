@@ -25,6 +25,7 @@ $advantages=file(sps_data_root().'/modules/advantages/list.dat',FILE_IGNORE_NEW_
 $serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
 $reviewCard=sps_site_reviews(true);
 $companyVisible=sps_site_page_public('company');
+$reviewLink=sps_site_tab_link('company','about','reviews');
 ob_start();
 $page->get_content();
 // The original homepage starts its editable introduction with an H1.
@@ -61,17 +62,20 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
                 [$id, $title, $icon]=array_pad(explode('^',$row),3,'');
                 $icon=sps_chrome_image($icon);
                 if (trim($title)==='') continue;
+                $serviceLink=sps_site_tab_link('company','services',isset($serviceLinks[$id])?'service-'.$serviceLinks[$id]:'');
+                if (!$serviceLink && sps_site_page_public('services')) $serviceLink='/services';
+                if (!$serviceLink && $companyVisible) $serviceLink='/company';
             ?>
-                <li><?php if ($companyVisible): ?><a href="/company?tab=services<?=isset($serviceLinks[$id])?'#service-'.$serviceLinks[$id]:''?>"><?php else: ?><span class="sps-skill-label"><?php endif;?>
+                <li><?php if ($serviceLink): ?><a href="<?=sps_site_h($serviceLink)?>"><?php else: ?><span class="sps-skill-label"><?php endif;?>
                     <?php if ($icon): ?><img src="<?=sps_chrome_text($icon)?>" width="44" height="44" alt=""><?php endif; ?>
                     <span><?=sps_chrome_text(strip_tags($title))?></span>
-                <?php if ($companyVisible): ?></a><?php else: ?></span><?php endif;?></li>
+                <?php if ($serviceLink): ?></a><?php else: ?></span><?php endif;?></li>
             <?php endforeach; ?>
             </ul>
         </section>
         <?php if ($reviewCard!==''): ?>
         <section class="sps-home-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading">
-            <h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($companyVisible): ?><a href="/company?tab=about#reviews">Все отзывы</a><?php endif;?>
+            <h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($reviewLink): ?><a href="<?=sps_site_h($reviewLink)?>">Все отзывы</a><?php endif;?>
         </div><?=$reviewCard?></section>
         <?php endif; ?>
     </div>
