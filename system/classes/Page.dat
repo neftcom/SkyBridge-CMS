@@ -9,6 +9,8 @@ class Page
 	public $keywords;
 	public $description;
 	public $show;
+    public $access;
+    public $published = true;
 	public $module;
 	public $time;
 	public $headhtml;
@@ -27,13 +29,16 @@ class Page
 	public function __construct($id, $Config = false)
 	{
 		if(self::exists($id)){
-			$array = explode('<||>', file_get_contents(DR.'/data/pages/cfg_'.$id.'.dat'));
+			$configRow=file_get_contents(DR.'/data/pages/cfg_'.$id.'.dat');
+            $array=explode('<||>',$configRow);
 			$this->id = $id;
 			$this->name = $array[0];
 			$this->title = $array[1];
 			$this->keywords = $array[2];
 			$this->description = $array[3];
-			$this->show = $array[4];
+			$this->access = $array[4];
+            $this->published = trim($array[9] ?? '') !== 'hidden';
+            $this->show = $this->published ? $this->access : '0';
 			$this->inSitemap = ($array[8] ?? '1') === '1';
 			$this->module = $array[5];
 			$this->time = $array[6];
@@ -63,13 +68,37 @@ class Page
 	}
 	
 	
-	public function get_menu($teg='li')
+	public static function menuPageVisible($id) {
+        global $User;
+        if (!self::exists($id)) return false;
+        $page=new self($id);
+        return $page->show==='1' || ($page->show==='2' && ($User->preferences ?? 0)>0);
+    }
+
+    public static function menuTargetId($type,$target) {
+        if ($type==='page') return $target;
+        if ($type!=='http') return null;
+        $url=parse_url(html_entity_decode($target,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        if ($url===false || (isset($url['scheme']) && !in_array(strtolower($url['scheme']),['http','https'],true))) return null;
+        if (isset($url['host'])) {
+            $siteHost=parse_url(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com',PHP_URL_HOST);
+            if (!in_array(strtolower($url['host']),[strtolower($siteHost ?? ''),strtolower($_SERVER['SERVER_NAME'] ?? '')],true)) return null;
+        } elseif (!str_starts_with($url['path'] ?? '','/')) return null;
+        $path=trim($url['path'] ?? '', '/');
+        global $Config;
+        $id=$path===''?$Config->indexPage:rawurldecode(explode('/',$path,2)[0]);
+        return self::exists($id)?$id:null;
+    }
+
+    public function get_menu($teg='li')
 	{
 		$link_data = file(DR.'/data/bloks/links_gorizont.dat');
 		$nom = count($link_data);
 		if($nom == 0){echo'<'.$teg.'>Ссылки еще не созданы</'.$teg.'>';}
 		for($q = 0; $q < $nom; ++$q){
 			$link_cfg = explode("<||>",$link_data[$q]);
+			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
+			if ($target!==null && !self::menuPageVisible($target)) continue;
 			if($link_cfg[0] == "page"){//если ссылка имеет тип На страницу движка
 				$current=$this->id===$link_cfg[1]?'page':'';
                 if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
@@ -95,6 +124,8 @@ class Page
 					$nom_0067 = count($link_data);
 					for($q = 0; $q < $nom_0067; ++$q){
 						$link_cfg = explode("<||>",$link_data[$q]);
+						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
+						if ($target!==null && !self::menuPageVisible($target)) continue;
 						if($link_cfg[0] == 'page'){//если ссылка имеет тип На страницу движка
 							$tmp_url = $link_cfg[1]!=$this->indexPage?$link_cfg[1]:'';
 							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.$link_cfg[2].'</a></div>';
@@ -190,7 +221,7 @@ class Page
 	}
 	
 	
-	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true)
+	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true, $publishNew=true)
 	{
 		if($id == '') $id = time();
 		// if($name == '') $name = 'Без имени'; // 5.1.34
@@ -208,6 +239,7 @@ class Page
 					htmlspecialchars(specfilter($template)).'<||>'.($inSitemap?'1':'0');
 			
 			$new=!self::exists($id);
+            if ($new ? !$publishNew : !(new self($id))->published) $inset.='<||>hidden';
 			require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
 			sps_history_page_write($id,$inset,$html);
 			if($new) {

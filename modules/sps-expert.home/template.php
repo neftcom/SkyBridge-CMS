@@ -21,6 +21,7 @@ $advantages=file(DR.'/data/storage/module.advantages/list.dat',FILE_IGNORE_NEW_L
 // These six service anchors belong to the original competencies, independently of their display order.
 $serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
 $reviewCard=sps_site_reviews(true);
+$companyVisible=sps_site_page_public('company');
 ob_start();
 $page->get_content();
 // The original homepage starts its editable introduction with an H1.
@@ -46,7 +47,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
         <div class="sps-hero-copy"><div>
             <h1 id="home-hero-title"><?=sps_chrome_text(strip_tags($Config->headerBanner))?></h1>
             <p><?=sps_chrome_text(strip_tags($subtitle))?></p>
-            <a class="sps-button" href="/contacts?topic=consultation"><?=sps_chrome_text(strip_tags($Config->txtBtn))?></a>
+            <?php if (sps_site_page_public('contacts')): ?><a class="sps-button" href="/contacts?topic=consultation"><?=sps_chrome_text(strip_tags($Config->txtBtn))?></a><?php endif;?>
         </div></div>
         <picture><source media="(max-width: 700px)" srcset="<?=sps_chrome_text(str_replace(' ','%20',$mobileHero))?>"><img src="<?=sps_chrome_text($hero)?>" alt="" fetchpriority="high"></picture>
     </section>
@@ -58,16 +59,16 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
                 $icon=sps_chrome_image($icon);
                 if (trim($title)==='') continue;
             ?>
-                <li><a href="/company?tab=services<?=isset($serviceLinks[$id])?'#service-'.$serviceLinks[$id]:''?>">
+                <li><?php if ($companyVisible): ?><a href="/company?tab=services<?=isset($serviceLinks[$id])?'#service-'.$serviceLinks[$id]:''?>"><?php else: ?><span class="sps-skill-label"><?php endif;?>
                     <?php if ($icon): ?><img src="<?=sps_chrome_text($icon)?>" width="44" height="44" alt=""><?php endif; ?>
                     <span><?=sps_chrome_text(strip_tags($title))?></span>
-                </a></li>
+                <?php if ($companyVisible): ?></a><?php else: ?></span><?php endif;?></li>
             <?php endforeach; ?>
             </ul>
         </section>
         <?php if ($reviewCard!==''): ?>
         <section class="sps-home-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading">
-            <h2 id="sps-reviews">Отзывы заказчиков</h2><a href="/company?tab=about#reviews">Все отзывы</a>
+            <h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($companyVisible): ?><a href="/company?tab=about#reviews">Все отзывы</a><?php endif;?>
         </div><?=$reviewCard?></section>
         <?php endif; ?>
     </div>

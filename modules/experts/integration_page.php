@@ -144,7 +144,7 @@ $txt = file_get_contents(DR.'/data/storage/module.experts/prev-'.$URI[2].'.dat')
 			}
 		
     $return .= sps_expert_publications_html($URI[2]).'</div></article>';
-    $return .= '<p><a href="/company?tab=specialists">Все специалисты</a></p>';
+    if (Page::menuPageVisible('company')) $return .= '<p><a href="/company?tab=specialists">Все специалисты</a></p>';
 }
 
 if(isset($URI[3]) || (isset($URI[2]) && !System::validPath($URI[2]))){

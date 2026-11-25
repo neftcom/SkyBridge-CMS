@@ -6,7 +6,13 @@ function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }
 function sps_site_tabs($id,$record) {
-    if (isset($record['page_view'])) return $record['page_view']==='tabs'?($record['page_tabs'] ?? []):[];
+    if (isset($record['page_view'])) {
+        if ($record['page_view']!=='tabs') return [];
+        $tabs=$record['page_tabs'] ?? [];
+        if ($id==='company' && empty($record['company_documents_configured']) && !in_array('documents',array_column($tabs,'id'),true))
+            $tabs[]=['id'=>'documents','title'=>'Документы','html'=>''];
+        return $tabs;
+    }
     if ($id==='publications') {
         $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
         $rows=[];

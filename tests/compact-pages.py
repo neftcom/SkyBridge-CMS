@@ -24,6 +24,8 @@ class Page(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.inputs = {}
+        self.forms = []
+        self.current_form = None
         self.links = []
         self.tabs = []
         self.options = []
@@ -38,21 +40,31 @@ class Page(HTMLParser):
             self.links.append(a.get('href',''))
             if a.get('data-page-tab'):
                 self.tabs.append(a['data-page-tab'])
+        if name == 'form':
+            self.current_form = {}
+            self.forms.append(self.current_form)
         if name == 'input' and 'name' in a:
+            if self.current_form is not None:
+                self.current_form[a['name']] = a.get('value','')
             self.inputs[a['name']] = a.get('value','')
         if name == 'option' and 'selected' in a:
             self.options.append(a.get('value',''))
+
+
+    def handle_endtag(self, name):
+        if name == 'form':
+            self.current_form = None
 
 
 def workflows(site, port, password):
     cookie = ''
     origin = f'http://127.0.0.1:{port}'
 
-    def request(path, form=None, status=200, accept="*/*"):
+    def request(path, form=None, status=200, accept="*/*", guest=False):
         conn = HTTPConnection('127.0.0.1', port)
         try:
             conn.request('GET' if form is None else 'POST', path, urlencode(form, doseq=True) if form is not None else None,
-                         {'Accept':accept,'Origin':origin, 'Content-Type':'application/x-www-form-urlencoded','Cookie':cookie})
+                         {'Accept':accept,'Origin':origin, 'Content-Type':'application/x-www-form-urlencoded','Cookie':'' if guest else cookie})
             response = conn.getresponse()
             body = response.read().decode()
             assert response.status == status and 'Fatal error' not in body, (path,response.status,body[-140:])
@@ -64,7 +76,7 @@ def workflows(site, port, password):
     for dest in ('company','laboratory','expertise','publications','documents','contacts'):
         assert '/'+dest in home.links
     for section, tabs in {
-        'company':['about','services','specialists','council'], 'laboratory':['overview','objects','methods','activity','documents'],
+        'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
     }.items():
         for tab in tabs:
@@ -94,6 +106,53 @@ def workflows(site, port, password):
 
     _,_,hdr = request('/vid/in.php',{'password_form':password},303)
     cookie = hdr['Set-Cookie'].split(';')[0]
+    def visibility(section):
+        page,_,_=request('/vid/pages.php')
+        return next(f for f in page.forms if f.get('act')=='visibility' and f.get('page')==section)
+
+    admin_pages='/vid/pages.php'
+    assert 'pages.php#page-visibility' in request('/vid/index.php')[0].links
+    with (site/'data/bloks/links_gorizont.dat').open('a') as f:
+        f.write('\nhttp<||>/expertise?tab=documents<||>Документы экспертизы<||>\n')
+    toggle=visibility('expertise')
+    assert toggle['display']=='hide'
+    request(admin_pages,{**toggle,'csrf':''},403)
+    request(admin_pages,toggle,403,guest=True)
+    request(admin_pages+'?'+urlencode(toggle),status=403)
+    request(admin_pages,toggle,303)
+    request(admin_pages,toggle,409)
+    assert '/expertise' not in request('/',guest=True)[0].links
+    assert '/expertise?tab=documents' not in request('/',guest=True)[0].links
+    request('/expertise',status=404,guest=True)
+    request('/expertise?tab=materials',status=404,guest=True)
+    request('/expertise?tab=documents',status=404,guest=True)
+    assert '/expertise' not in request('/sitemap.xml',guest=True)[1]
+    assert '/files/documents/negos_ing.pdf' not in request('/documents',guest=True)[0].links
+    request('/documents?group=expertise',status=404,guest=True)
+    assert 'expertise' not in request('/contacts?topic=expertise',guest=True)[0].options
+    assert 'Страница скрыта на сайте' in request('/vid/editor.php?page=expertise')[1]
+    assert 'Порядок проведения' in request('/expertise')[1]
+    assert '/files/documents/lnk.pdf' in request('/laboratory?tab=documents',guest=True)[0].links
+    show_again=visibility('expertise')
+    assert show_again['display']=='show'
+    request(admin_pages,show_again,303)
+    assert '/expertise' in request('/',guest=True)[0].links
+    assert '/expertise?tab=documents' in request('/sitemap.xml',guest=True)[1]
+    assert '/files/documents/negos_ing.pdf' in request('/expertise?tab=documents',guest=True)[0].links
+
+    council_pdf='/files/documents/order_nts.pdf'
+    conn=HTTPConnection('127.0.0.1',port)
+    try:
+        conn.request('GET',council_pdf)
+        response=conn.getresponse()
+        assert response.status==200 and response.read().startswith(b'%PDF-')
+    finally:
+        conn.close()
+    assert request('/company?tab=documents',guest=True)[0].links.count(council_pdf)==1
+    assert council_pdf in request('/documents?group=council',guest=True)[0].links
+    assert council_pdf not in request('/documents?group=laboratory',guest=True)[0].links
+    assert '/files/documents/negos_ing.pdf' not in request('/company?tab=documents',guest=True)[0].links
+
     edit='/vid/editor.php'
     inp=request(edit+'?new_page=on')[0].inputs
     fields=dict(act='add',new_page='on',csrf=inp['csrf'],page='sample',new_cfg_id_page='sample',new_cfg_name='Пробная',
@@ -126,6 +185,20 @@ def workflows(site, port, password):
         custom,body,_=request(path+'?tab=methods')
         assert custom.tabs==['overview','methods'] and 'Обновленные методы' in body
         request(path+'?tab=absent',status=404)
+
+    # Editing a hidden page must preserve its display state and original access rules.
+    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    request(edit,{**fields,'new_cfg_show':'2','article_revision':rev},303)
+    request(admin_pages,visibility('sample'),303)
+    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    request(edit,{**fields,'new_cfg_show':'2','article_revision':rev},303)
+    assert visibility('sample')['display']=='show'
+    rev=request(edit+'?page=sample')[0].inputs['article_revision']
+    request(edit,{**fields,'dub':'1','new_cfg_id_page':'sample-copy','new_cfg_show':'1','article_revision':rev},303)
+    request('/sample-copy',status=404,guest=True)
+    request(admin_pages,visibility('sample'),303)
+    request('/sample',status=404,guest=True)
+    assert (site/'data/pages/cfg_sample.dat').read_text().split('<||>')[4]=='2'
 
     show='/vid/module.php?module=publication'
     info=request(show)[0].inputs
@@ -160,7 +233,23 @@ def workflows(site, port, password):
     request(docs,form)
     assert 'Проверка категории' in request('/expertise?tab=documents')[1]
     assert 'Проверка категории' not in request('/laboratory?tab=documents')[1]
+    request(docs,{**form,'doc_group':'council'})
+    assert 'Проверка категории' in request('/company?tab=documents')[1]
+    assert 'Проверка категории' not in request('/expertise?tab=documents')[1]
 
+    # A company page saved with custom tabs in the previous release acquires the documents tab once.
+    company_file=site/'data/pages/page_company.dat'
+    legacy=json.loads((site/'data/pages/page_sample.dat').read_text())
+    legacy['page_view']='tabs'
+    legacy['page_tabs']=[dict(id='team',title='Команда',html='<p>Авторский текст</p>')]
+    company_file.write_text(json.dumps(legacy,ensure_ascii=False))
+    before=request('/company?tab=documents',guest=True)[0]
+    assert before.tabs==['team','documents'] and council_pdf in before.links
+    rev=request(edit+'?page=company')[0].inputs['article_revision']
+    request(edit,{**fields,'page':'company','new_cfg_id_page':'company','article_revision':rev,
+                  'tab_title[]':['Команда'],'tab_id[]':['team'],'tab_html[]':['<p>Авторский текст</p>']},303)
+    assert request('/company',guest=True)[0].tabs==['team']
+    request('/company?tab=documents',status=404,guest=True)
     # Insert two future events in the test copy with publication times opposite to their occurrence order.
     edir=site/'data/storage/module.events'
     first=(edir/'list.dat').read_text().splitlines()[0]
@@ -199,4 +288,4 @@ if ($url==='/sitemap.xml') require 'modules/publication/serve.php';
 else require 'index.php';
 """)
         with panel.server(site,temp,router) as port: workflows(site,port,password)
-    print('OK: section tabs, public archives, document filters, expert links, contact topic, picks, nearest event and CMS tab editing.')
+    print('OK: whole-page hide/restore, restricted access, council documents, section tabs, public archives, document filters, expert links, contact topic, picks, nearest event and CMS tab editing.')

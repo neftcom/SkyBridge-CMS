@@ -16,6 +16,7 @@ if ($active && $active['id']!==$tabs[0]['id']) {
 }
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 $topics=sps_contact_topics();
+foreach (['laboratory','expertise'] as $section) if (!sps_site_page_public($section)) unset($topics[$section]);
 $topic=$_GET['topic'] ?? '';
 if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 ?>

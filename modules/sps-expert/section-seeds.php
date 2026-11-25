@@ -89,10 +89,10 @@ function sps_site_seed_services($html) {
 function sps_site_section_seed($id, $html) {
     if ($id === 'company') {
         $tabs = sps_site_seed_sections($html,
-            ['about' => 'О нас', 'services' => 'Услуги', 'specialists' => 'Специалисты', 'council' => 'НТС'],
+            ['about' => 'О нас', 'services' => 'Услуги', 'specialists' => 'Специалисты', 'council' => 'НТС', 'documents' => 'Документы'],
             ['Научная основа и кадровый потенциал' => 'specialists', 'Научные школы и преемственность' => 'specialists',
              'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'about',
-             'Компетенции' => 'services']);
+             'Компетенции' => 'services', 'Документы' => 'documents']);
         $tabs['services']['html'] = sps_site_seed_services($tabs['services']['html']);
         $tabs['council']['html'] = sps_site_seed_council_links($tabs['council']['html']);
         return array_values($tabs);

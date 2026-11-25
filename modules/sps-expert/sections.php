@@ -51,11 +51,20 @@ function sps_site_file_url($value) {
     return filter_var($value,FILTER_VALIDATE_URL) && in_array(parse_url($value,PHP_URL_SCHEME),['https','http'],true)?$value:'';
 }
 function sps_site_doc_groups() {
-    return ['company'=>'Компания','laboratory'=>'Лаборатория','expertise'=>'Негосэкспертиза'];
+    return ['company'=>'Компания','council'=>'НТС','laboratory'=>'Лаборатория','expertise'=>'Негосэкспертиза'];
+}
+function sps_site_public_doc_groups() {
+    $groups=sps_site_doc_groups();
+    foreach ($groups as $id=>$label) {
+        $owner=$id==='council'?'company':$id;
+        if (Page::exists($owner) && !(new Page($owner))->published) unset($groups[$id]);
+    }
+    return $groups;
 }
 function sps_site_doc_group($row) {
     if (isset(sps_site_doc_groups()[trim($row[3] ?? '')])) return trim($row[3]);
     return match ((string)$row[0]) {
+        '1708862384'=>'council',
         '1719339521','1767037550'=>'laboratory',
         '1708754737','1708754825'=>'expertise',
         default=>'company'
@@ -64,15 +73,17 @@ function sps_site_doc_group($row) {
 function sps_site_documents($group='all',$filters=false) {
     $html='';
     if (!sps_site_page_public('documents')) return '';
+    $groups=sps_site_public_doc_groups();
     if ($filters) {
         $html='<nav class="sps-filter" aria-label="Категории документов">';
-        foreach (['all'=>'Все']+sps_site_doc_groups() as $k=>$label)
+        foreach (['all'=>'Все']+$groups as $k=>$label)
             $html.='<a href="/documents'.($k==='all'?'':'?group='.$k).'"'.($k===$group?' aria-current="page"':'').'>'.$label.'</a>';
         $html.='</nav>';
     }
     $items='';
     foreach (sps_site_rows('documents') as $row) {
-        if ($group!=='all' && $group!==sps_site_doc_group($row)) continue;
+        $category=sps_site_doc_group($row);
+        if (!isset($groups[$category]) || ($group!=='all' && $group!==$category)) continue;
         $file=DR.'/data/storage/module.documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
@@ -158,10 +169,11 @@ function sps_site_tab_extra($id,$tab) {
             return $reviews?'<section id="reviews"><h2>Отзывы заказчиков</h2>'.$reviews.'</section>':'';
         }
         if ($tab==='specialists') return sps_site_people();
+        if ($tab==='documents') return sps_site_documents('council');
     }
     if (in_array($id,['laboratory','expertise'],true)) {
         if ($tab==='documents') return sps_site_documents($id);
-        if ($tab==='overview') return '<p><a class="sps-action" href="/contacts?topic='.$id.'">'
+        if ($tab==='overview' && sps_site_page_public('contacts')) return '<p><a class="sps-action" href="/contacts?topic='.$id.'">'
             .($id==='laboratory'?'Обратиться в лабораторию':'Обратиться по экспертизе').'</a></p>';
     }
     return '';

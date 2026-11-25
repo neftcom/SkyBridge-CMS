@@ -66,7 +66,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-home-panels h2,.sps-inner h2{font-size:clamp(1.35rem,2vw,1.95rem);margin:0 0 .8rem;line-height:1.15;letter-spacing:-.025em}
 .sps-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .sps-skills li{margin:0}
-.sps-skills a{min-height:clamp(3.4rem,6.9vh,4.65rem);height:100%;display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;border:1px solid var(--sps-rule);text-decoration:none;font-weight:600;line-height:1.16;font-size:clamp(.98rem,1.17vw,1.14rem)}
+.sps-skills :is(a,.sps-skill-label){min-height:clamp(3.4rem,6.9vh,4.65rem);height:100%;display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;border:1px solid var(--sps-rule);text-decoration:none;font-weight:600;line-height:1.16;font-size:clamp(.98rem,1.17vw,1.14rem)}
 .sps-skills img{display:block;height:2.35rem;width:2.35rem;object-fit:contain;flex:none}
 .sps-skills a:hover,.sps-documents a:hover,.sps-people a:hover{background:#f1f5f9}
 .sps-home-reviews{border-inline-start:1px solid var(--sps-rule);padding-inline-start:clamp(1.15rem,2.4vw,2.6rem)}
@@ -154,7 +154,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-hero-copy{padding:1.35rem var(--sps-gutter)}
     .sps-hero picture{height:clamp(6rem,29vw,11rem)}
     .sps-skills{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .sps-skills a{gap:.4rem;padding:.48rem;min-height:3.55rem;font-size:.94rem}
+    .sps-skills :is(a,.sps-skill-label){gap:.4rem;padding:.48rem;min-height:3.55rem;font-size:.94rem}
     .sps-skills img{width:1.65rem;height:1.65rem}
     .sps-page-footer .sps-bar{align-items:flex-start;flex-direction:column;gap:.1rem;padding-block:.7rem}
     .sps-tabs,.sps-filter{gap:.12rem}

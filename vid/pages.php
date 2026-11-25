@@ -1,6 +1,7 @@
 <?php
 require('../system/global.dat');
 require('./include/start.dat');
+require_once __DIR__.'/include/page-visibility.php';
 function sps_page_delete_link($id) {
     $page=htmlspecialchars((string)$id, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
     $token=htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
@@ -9,6 +10,7 @@ function sps_page_delete_link($id) {
         .'<input type="hidden" name="csrf" value="'.$token.'"><button type="submit">Удалить</button></form>';
 }
 if($status=='admin'){
+    if ($act==='visibility') sps_page_update_visibility();
 	if($act=='index'){
 
 		echo'<div class="header">
@@ -21,10 +23,9 @@ if($status=='admin'){
 		if(isset($_COOKIE['lastEditPage'])){
 			echo'<a class="link" href="editor.php?page='.htmlspecialchars($_COOKIE['lastEditPage']).'">Редактировать последнюю измененную страницу</a>';
 		}
-		echo'</div>
-		
-		
-		<div class="content">
+		echo '</div>';
+        sps_page_visibility_panel();
+        echo '<div class="content">
 		<div class="row">
 		<form action="pages.php" method="get"><input type="hidden" name="act" value="search">
 		<input style="width: 250px;" type="text" name="q" value="" placeholder="Поиск по страницам">
@@ -65,7 +66,9 @@ if($status=='admin'){
 			if($i < $nom){
 				if(Page::exists($pages[$i])){
 					$Page = new Page($pages[$i], $Config);
-					if($Page->show == 1){
+					if (!$Page->published) {
+                        $tmp_34 = 'Скрыта на сайте';
+                    }elseif($Page->show == 1){
 						$tmp_34 = '<span class="g">Доступно всем</span>';
 					}elseif($Page->show == 2){
 						$tmp_34 = '<span class="r">Доступно пользователям с преференциями</span>';
@@ -81,6 +84,7 @@ if($status=='admin'){
 					<div class="right_menu">
 					<a href="editor.php?page='.$pages[$i].'&amp;dub=1">Создать дубликат</a>
 					<a href="editor.php?page='.$pages[$i].'">Редактировать</a>
+                    '.sps_page_visibility_button($Page).'
                     '.sps_page_delete_link($pages[$i]).'
 					</div>
 					<div class="name_page"><img src="include/page.svg" alt=""> <a href="editor.php?page='.$pages[$i].'">'.$Page->name.'</a></div>
@@ -92,6 +96,7 @@ if($status=='admin'){
 					<div style="color: red;">Error: индекс не связан ни с одной страницей</div>
 					<div>Index: '.$pages[$i].'</div>
 					<div class="right_menu">
+                    '.sps_page_visibility_button($Page).'
                     '.sps_page_delete_link($pages[$i]).'
 					</div>
 					</div>';

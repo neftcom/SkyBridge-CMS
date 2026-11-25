@@ -8,7 +8,7 @@ $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
 $group=$_GET['group'] ?? 'all';
-if ($id==='documents' && $group!=='all' && (!is_string($group) || !isset(sps_site_doc_groups()[$group]))) {
+if ($id==='documents' && $group!=='all' && (!is_string($group) || !isset(sps_site_public_doc_groups()[$group]))) {
     http_response_code(404);require DR.'/pages/404.html';return;
 }
 $url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');

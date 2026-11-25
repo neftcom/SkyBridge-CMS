@@ -32,7 +32,7 @@ if($status=='admin'){
 				$cfg_page['keywords'] = $obj->keywords;
 				$cfg_page['description'] = $obj->description;
 				$cfg_page['module'] = $obj->module;
-				$cfg_page['show'] = $obj->show;
+				$cfg_page['show'] = $obj->access;
 				$inSitemap = $obj->inSitemap;
 				$cfg_page['template'] = $obj->template;
 				$article=sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
@@ -47,7 +47,8 @@ if($status=='admin'){
 				
 			}
 			
-			if (($saved=$_SESSION['page_saved'] ?? null) && $saved['id']===$page) {
+			if (isset($obj) && !$obj->published) echo '<p role="status">Страница скрыта на сайте. <a href="pages.php#page-visibility">Управление выводом</a></p>';
+            if (($saved=$_SESSION['page_saved'] ?? null) && $saved['id']===$page) {
 				unset($_SESSION['page_saved']);
 				echo '<p role="status">'.htmlspecialchars($saved['message'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
 			}
@@ -187,6 +188,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             $previous=$new_page==='on'?null:sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
             $article=sps_site_page_form_record($article,$_POST);
+            if ($target==='company' && isset($_POST['page_view'])) $article['company_documents_configured']=true;
             unset($article['history_id'],$article['history_version']);
             $body=($article['layout'] || isset($article['page_view']))?sps_article_bytes($article):$article['source_html'];
 
@@ -201,7 +203,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             }
             if (Page::add($target,$_POST['new_cfg_name'],$_POST['new_cfg_title'],$_POST['new_cfg_keywords'],
                 $_POST['new_cfg_description'],$_POST['new_cfg_show'],$_POST['new_cfg_module'],$_POST['new_cfg_template'],
-                $body,isset($_POST['in_sitemap']))) throw new RuntimeException('Не удалось сохранить страницу.');
+                $body,isset($_POST['in_sitemap']),!$copy || (new Page($page))->published)) throw new RuntimeException('Не удалось сохранить страницу.');
         } catch (Throwable $error) {
             if ($renamed) Page::rename($target,$page);
             http_response_code(409);

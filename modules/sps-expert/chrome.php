@@ -62,7 +62,9 @@ function sps_site_footer($page) {
         <div class="sps-bar">
             <span><?=sps_chrome_text($page->header)?></span>
             <nav aria-label="Ссылки в подвале">
-                <a href="/documents">Документы</a><a href="/laboratory">ЛНК</a><a href="/publications?tab=scientific">НТД</a>
+                <?php if (Page::menuPageVisible('documents')): ?><a href="/documents">Документы</a><?php endif;?>
+                <?php if (Page::menuPageVisible('laboratory')): ?><a href="/laboratory">ЛНК</a><?php endif;?>
+                <?php if (Page::menuPageVisible('publications')): ?><a href="/publications?tab=scientific">НТД</a><?php endif;?>
                 <details class="sps-rss">
                     <summary>RSS</summary>
                     <ul>

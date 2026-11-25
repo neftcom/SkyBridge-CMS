@@ -17,3 +17,10 @@
 .sps-panel .window{max-width:calc(100vw - 2rem);max-height:calc(100dvh - 2rem);overflow:auto;left:50%!important;top:50%!important;margin:0!important;translate:-50% -50%}
 .sps-picker{margin:.85rem;background:#fff}.sps-picker nav,.sps-picker form,.sps-picker li{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.55rem 0}.sps-picker ul{padding:0;list-style:none}.sps-picker li{padding:.4rem 0;border-bottom:1px solid var(--line);margin:0}.sps-picker li[hidden]{display:none}.sps-picker li img{width:45px;height:32px;object-fit:contain}.sps-picker li span{flex:1;overflow-wrap:anywhere}.sps-picker small{color:var(--muted)}.sps-picker #manual{width:min(90%,35em)}
 @media(max-width:760px){.panel-frame{display:block}.panel-nav{display:flex;flex-wrap:wrap;gap:.1rem;padding:.35rem .65rem;border:0;border-bottom:1px solid var(--line)}.panel-nav a{padding:.3rem .45rem;font-size:.875rem}.panel-nav img{display:none}.panel-main{padding:.8rem}.panel-top{padding:.45rem .8rem}.panel-actions{gap:.6rem;font-size:.875rem}.panel-main .tblform,.panel-main .tblform tbody,.panel-main .tblform tr,.panel-main .tblform td{display:block;width:100%!important;text-align:left}.panel-main .tblform td{padding:.35rem}.panel-main .tblform tr{margin:.55rem 0}.module-rows li{grid-template-columns:minmax(0,1fr) auto}.module-rows li>div:last-child{grid-column:1/-1;text-align:left}.panel-main .content{max-width:100%}.sps-panel .tables td{padding:.4rem}.panel-brand img{width:24px;height:24px}}
+
+.page-visibility{padding:.85rem 1rem;margin:0 0 1rem;border:1px solid var(--line);background:var(--surface);scroll-margin-top:1rem}
+.page-visibility h2{margin:0 0 .65rem;font-size:1.15rem}
+.page-visibility ul{display:flex;flex-wrap:wrap;gap:.55rem;margin:0;padding:0;list-style:none}
+.page-visibility li{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:.2rem .7rem;padding:.45rem .65rem;border:1px solid var(--line)}
+.page-visibility li a{font-weight:600}.page-visibility li span{font-size:.875rem;color:var(--muted)}
+.page-visibility li form{grid-column:1/-1}.page-visibility li button{min-height:2rem}

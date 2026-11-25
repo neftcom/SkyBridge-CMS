@@ -21,6 +21,7 @@ function history_fields($kind,$record,$index) {
         $values[$label]=$value;
     }
     if ($kind==='page') {
+        $values['Вывод страницы']=trim($row[9] ?? '')==='hidden'?'Скрыта':'Включен';
         $values['Вид страницы']=$a['page_view'] ?? 'По исходному шаблону';
         $values['Вкладки']=implode("\n",array_map(static fn($t)=>$t['title'].' ['.$t['id'].']'."\n".$t['html'],$a['page_tabs'] ?? []));
     }

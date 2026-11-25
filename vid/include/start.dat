@@ -91,7 +91,7 @@ $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null);
 <a class="skip-nav" href="#main">К содержимому</a>
 <header class="panel-top">
 <a class="panel-brand" href="index.php"><img src="/favicon.svg" width="30" height="30" alt="">СПС-Экспертиза</a>
-<div class="panel-actions"><a href="/" target="_blank" rel="noopener">Открыть сайт</a>
+<div class="panel-actions"><a href="pages.php#page-visibility">Вывод страниц</a><a href="/" target="_blank" rel="noopener">Открыть сайт</a>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
