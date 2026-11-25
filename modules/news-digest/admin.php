@@ -23,7 +23,7 @@ $items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>i
 $best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
 uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
 ?>
-<div class="header"><h1>Подбор новостей</h1></div><div class="menu_page"><a href="module.php?module=newstape">Опубликованные новости</a><a href="setting.php?act=ai#ai-prompts">ИИ и промты</a></div><div class="content" id="news-digest">
+<div class="header"><h1>Подбор новостей</h1></div><div class="content" id="news-digest">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <details><summary>Темы и источники</summary>
 <form method="post"><?=$csrf?><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
@@ -40,7 +40,7 @@ uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['ad
 <p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
 <div role="status" id="digest-progress"></div>
 <p><a href="setting.php?act=ai">Настройки подключения ИИ</a> · <a href="setting.php?act=ai#ai-prompts">Промты</a></p>
-<nav class="digest-tabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
+<nav class="panel-subtabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <article class="digest-entry"><h3><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a></h3>

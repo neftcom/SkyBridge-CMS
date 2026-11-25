@@ -18,13 +18,13 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 if($act=='index'){
  
 	echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	
 	<table class="tables">
     <tr>
     <td class="tables_head" colspan="2">Список компетенций</td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/advantages/list.dat');
@@ -52,7 +52,7 @@ if($act=='index'){
 if($act=='add_block'){
 	
 	echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление компетенции</h2>
 	
@@ -122,7 +122,7 @@ $arr_file = file(sps_data_root().'/modules/advantages/list.dat');
 $cfg_file = explode('^',$arr_file[$str]);
 
 echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Редактирование компетенции "'.strip_tags($cfg_file[1]).'"</h2>
 	

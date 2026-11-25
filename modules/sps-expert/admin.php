@@ -34,17 +34,11 @@ var iframefiles5 = '<div class="a"><iframe src="iframefiles.php?id=inputimg5" wi
 </script>
 <?php
 
-$menu_page = '
- <a href="module.php?module=sps-expert">Общие настройки</a>
- | <a href="module.php?module=sps-expert&act=dop">Дополнительные настройки</a>
-';
 // =========================================== Общие настройки
 if($act=='index'){
 		
 echo'<div class="header"><h1>Настройки шаблона</h1></div>
-<div class="menu_page"> 
-'.$menu_page.'
-</div>
+
 <div class="content">
 <h2>Общие настройки</h2>
 
@@ -194,9 +188,7 @@ setTimeout('window.location.href = \'module.php?module=sps-expert\';', 3000);
 if($act=='dop'){
 
 echo'<div class="header"><h1>Настройки шаблона</h1></div>
-<div class="menu_page">
-'.$menu_page.'
-</div>
+
 <div class="content">
 <h2>Дополнительные настройки</h2>
 

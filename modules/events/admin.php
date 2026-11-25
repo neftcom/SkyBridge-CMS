@@ -21,13 +21,13 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 if($act=='index'){
  
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Информация о RSS-ленте</a></div>
+	
     <div class="content">
 
 	<table class="tables">
     <tr>
     <td class="tables_head">Список событий</td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/events/list.dat');
@@ -62,7 +62,7 @@ if($act=='index'){
 if($act=='add_block'){
 	
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление события</h2>
 	
@@ -209,7 +209,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 if($act=='cfg'){
 		
 echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Настройки</h2>
 
@@ -279,7 +279,7 @@ extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['nam
 
 
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Редактирование события "'.$name_event.'"</h2>
 	
@@ -424,14 +424,14 @@ $nom = count($arr_file);
 if($nom == 0){
 	
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
 		<p>Сейчас не создано ни одного события, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
-	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
 		<p>RSS-лента: <b>'.$name_rss.'</b></p>

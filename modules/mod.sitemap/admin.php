@@ -9,7 +9,7 @@ extract(sps_module_settings('mod.sitemap'));
 
 if($act=='index'){
 echo'<div class="header"><h1>Генератор карты сайта</h1></div>
-<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a> <a class="link" href="module.php?module='.$MODULE.'&amp;act=cfg">Настройки</a> <a class="link" href="module.php?module='.$MODULE.'&amp;act=sorting">Сортировка ссылок</a></div>
+
 <div class="content">';
 	
 echo '<p><a href="/sitemap.xml">Открыть карту сайта</a></p><p>Карта формируется из общедоступных страниц и карточек при каждом запросе. В редакторе страницы можно исключить весь раздел.</p></div>';
@@ -20,7 +20,7 @@ if($act=='cfg'){
 $checkedx = ($show_style == 1)?'checked':'';
 
 echo'<div class="header"><h1>Генератор карты сайта</h1></div>
-<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+
 <div class="content">
 
 <h2>Настройки</h2>
@@ -81,7 +81,7 @@ var info = '<div class="a"><p style="padding-bottom:5px;">Перенос ссы�
 <?php	
 
 echo'<div class="header"><h1>Генератор карты сайта</h1></div>
-<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+
 <div class="content">
 
 <h2>Сортировка ссылок</h2>

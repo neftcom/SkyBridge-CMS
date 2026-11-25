@@ -18,13 +18,13 @@ if ($act==='addblock' || $act==='edblock') {
 if($act=='index'){
  
 	echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module='.$MODULE.'&act=settings">Настройки</a></div>
+	
     <div class="content">
 	
 	<table class="tables">
     <tr>
     <td class="tables_head">Список специалистов</td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/experts/list.dat');
@@ -53,7 +53,7 @@ if($act=='index'){
 if($act=='settings'){
 	
    echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	
 	<h2>Настройки модуля</h2>
@@ -115,7 +115,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 if($act=='add_block'){
 	
 	echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление специалиста</h2>
 	
@@ -195,7 +195,7 @@ $check1 = ($cfg_file[10] == 1)?' checked':'';
 $check2 = ($cfg_file[8] == 1)?' checked':'';
 
 echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Редактирование информации о специалисте <br>"'.$cfg_file[1].'"</h2>
 	

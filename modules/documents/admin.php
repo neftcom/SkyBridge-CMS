@@ -15,13 +15,13 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 if($act=='index'){
  
 	echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	
 	<table class="tables">
     <tr>
     <td class="tables_head">Список документов</td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/documents/list.dat');
@@ -50,7 +50,7 @@ if($act=='index'){
 if($act=='add_block'){
 	
 	echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление документа</h2>
 	
@@ -117,7 +117,7 @@ if ($str===false || !isset($arr_file[$str])) {http_response_code(404);return;}
 $cfg_file=explode('^',$arr_file[$str]);
 
 echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Редактирование документа "'.$cfg_file[1].'"</h2>
 	

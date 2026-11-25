@@ -12,13 +12,11 @@ if (in_array($act,['edit2','add2'],true)) sps_admin_post(); // Запрет пр
 if($act=='index'){
 	if (isset($snippets)){
 		echo'<div class="header"><h1>Сниппеты</h1></div>
-		<div class="menu_page"><a href="index.php">&#8592; Вернуться назад</a></div>
+		
 		<div class="content">
 		<p class="row">Сниппеты  - это фрагменты текста, заключенные в специальные переменные или хештеги движка, чтобы удобно использовать шаблонах вывода. 
 		Сниппеты могут быть определены самими шаблонами, а также могут добавляться администратором сайта.</p>
-		<p class="row">
-			<a href="module.php?module='.$MODULE.'&amp;act=add" class="button">Добавить сниппет</a>
-		</p>';
+		';
 	
 		// $listHistory = array_reverse($listHistory);//перевернули масив для вывода в обратном порядке 
 		// $nom = count($snippets);
@@ -79,7 +77,7 @@ if ($act == 'edit'){
 		echo'<div class="msg">Ошибка данных</div>';
 	}else{
 		echo'<div class="header"><h1>Редактирование сниппета</h1></div>
-		<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+		
 		<div class="content">
 		<form name="forma" action="module.php?module='.$MODULE.'" method="post">
 			<input type="hidden" name="act" value="edit2">'.sps_admin_csrf_input().'
@@ -224,7 +222,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 if ($act == 'add'){
 	$uniqid = uniqid('s');
 	echo'<div class="header"><h1>Добавление нового сниппета</h1></div>
-	<div class="menu_page"><a href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
 	<div class="content">
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
 		<input type="hidden" name="act" value="add2">'.sps_admin_csrf_input().'

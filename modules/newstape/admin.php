@@ -19,13 +19,13 @@ if($act=='index'){
 	
 
     echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module=news-digest">Подбор новостей и согласование</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Ленты RSS и JSON</a></div>
+	
     <div class="content">
 
 	<table class="tables">
     <tr>
     <td class="tables_head">Список новостей</td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/newstape/list.dat');
@@ -75,7 +75,7 @@ if($act=='add_block'){
 
 	
 	echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление новости</h2>
 	
@@ -198,7 +198,7 @@ $cfg_file = explode('^',$arr_file[$str]);
     $article=sps_article_read(sps_data_root().'/modules/newstape/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Редактирование новости "'.$cfg_file[1].'"</h2>
 	
@@ -301,7 +301,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 if($act=='cfg'){
 		
 echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Настройки</h2>
 
@@ -369,14 +369,14 @@ $nom = count($arr_file);
 if($nom == 0){
 	
 	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
 	<div class="content">
 	    <h2>Ленты RSS и JSON</h2>
 		<p>Сейчас не создано ни одной новости, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
 	<div class="content">
 	    <h2>Ленты RSS и JSON</h2>
 		<p>RSS-лента: <b>'.$name_rss.'</b></p>

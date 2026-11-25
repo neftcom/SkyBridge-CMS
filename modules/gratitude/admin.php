@@ -22,13 +22,13 @@ if($act=='index'){
 
  
 	echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a></div>
+	
     <div class="content">
 	
 	<table class="tables">
     <tr>
     <td class="tables_head">Список отзывов · <a href="module.php?module=publication">Выбор для главной</a></td>
-    <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
+    <td class="tables_head" style="text-align: right;">Действия</td>
     </tr>';
 	
 	$arr_file = file(sps_data_root().'/modules/gratitude/list.dat');
@@ -55,7 +55,7 @@ if($act=='index'){
 if($act=='add_block'){
 	
 	echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Добавление отзыва</h2>
 	
@@ -130,9 +130,9 @@ $cfg_file = explode('^',$arr_file[$str]);
 $check = ($cfg_file[8] == 1)?' checked':'';
 
 echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
-	<h2>Редактирование информации о специалисте <br>"'.$cfg_file[1].'"</h2>
+	<h2>Редактирование отзыва <br>"'.$cfg_file[1].'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
@@ -198,7 +198,7 @@ extract(sps_module_settings('gratitude'));
 $check = ($show_section == 1)?' checked':'';	
 	
 echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
-	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
+	
     <div class="content">
 	<h2>Настройки</h2>
 
