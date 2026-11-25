@@ -79,3 +79,10 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .block-picker-add{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .page-block-picker ol{padding:0;margin:.5rem 0 0;list-style:none}
 .page-block-picker li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;border-top:1px solid var(--line);padding:.35rem 0;overflow-wrap:anywhere}
+
+.page-editor-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:0 0 .8rem}
+.page-editor-toolbar:last-child{margin:.8rem 0 0}
+.page-editor-name{margin:0 0 1rem}.page-editor-name label{display:grid;gap:.35rem}
+.sps-panel .page-editor-tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-weight:550;padding:.55rem .8rem;box-shadow:none}
+.sps-panel .page-editor-tabs button[aria-pressed=true]{border-bottom-color:var(--brand);color:var(--brand);font-weight:700}
+.sps-panel [data-editor-panel][hidden],.sps-panel #plain-page-body[hidden],.sps-panel #plain-page-blocks[hidden],.sps-panel #page-tabs-editor[hidden]{display:none!important}

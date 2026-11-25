@@ -275,8 +275,9 @@ class Page
 					unlink(sps_data_root().'/pages/cfg_'.$id.'.dat');unlink(sps_data_root().'/pages/page_'.$id.'.dat');throw $e;
 				}
 			}
+            $return = true;
 		}else{
-			$return = true;
+			$return = false;
 		}
 		return $return;
 	}

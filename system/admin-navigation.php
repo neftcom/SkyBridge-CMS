@@ -75,6 +75,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
 }
 // Accept pre-upgrade forms without relocating a work action into the settings view.
 function sps_admin_legacy_module_action($id,string $act,array $post): string {
+    if ($act==='requisites' && $id==='contact-inbox' && isset($post['requisites'])) return 'save_requisites';
     if ($act!=='index') return $act;
     if ($id==='news-digest' && ($post['action'] ?? '')==='settings') return 'addcfg';
     if (in_array($id,['telegram','max'],true) && (isset($post['connect']) || isset($post['disconnect']))) return 'addcfg';

@@ -2,6 +2,7 @@
 require('../system/global.dat');
 require_once DR.'/modules/site-editor/article-form.php';
 require_once DR.'/modules/site-editor/page-tab-form.php';
+require_once DR.'/modules/site-editor/history.php';
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -35,7 +36,8 @@ if($status=='admin'){
 				$cfg_page['show'] = $obj->access;
 				$inSitemap = $obj->inSitemap;
 				$cfg_page['template'] = $obj->template;
-				$article=sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat');
+				$current=sps_history_current('page',$page);
+                $article=$current['article'];
                 $editor=$article['source_html'];
 				$editor = htmlspecialchars($editor);
 				$id_page = $dub==1?uniqid():$page;
@@ -60,6 +62,14 @@ if($status=='admin'){
 			<INPUT TYPE="hidden" NAME="page" VALUE="'.$page.'">';
 			if($new_page=='on') echo'<INPUT TYPE="hidden" NAME="new_page" VALUE="on">';
 			if($dub == 1) echo'<INPUT TYPE="hidden" NAME="dub" VALUE="1">';
+            if (isset($current)) echo '<input type="hidden" name="page_revision" value="'.sps_panel_h($current['revision']).'">';
+            echo '<div class="page-editor-toolbar"><button type="submit">Сохранить</button>';
+            if ($new_page!=='on' && $dub!=1) echo '<a href="'.sps_panel_h(sps_site_page_path($page)).'" target="_blank" rel="noopener">Открыть страницу</a> <a href="history.php?kind=page&amp;id='.rawurlencode($page).'">История правок</a>';
+            echo '</div><nav class="panel-subtabs page-editor-tabs" aria-label="Редактирование страницы">
+                <button type="button" data-editor-view="content" aria-pressed="true">Содержание</button>
+                <button type="button" data-editor-view="properties" aria-pressed="false">Параметры</button>
+                <button type="button" data-editor-view="seo" aria-pressed="false">SEO</button>
+            </nav><div class="page-editor-name"><label>Название страницы <input type="text" name="new_cfg_name" id="name" value="'.sps_panel_h(html_entity_decode($cfg_page['name'],ENT_QUOTES|ENT_HTML5,'UTF-8')).'" required></label></div><section data-editor-panel="content">';
             sps_page_tab_fields($new_page==='on'?'':$page,$article ?? null);
 			echo'
 			
@@ -69,20 +79,14 @@ if($status=='admin'){
 				<div>
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
 				</div>';
-			echo sps_article_form('page',$article ?? null,$new_page==='on' || $dub==1?null:$page);
+			echo sps_article_form('page',$article ?? null,null);
             if($Config->wysiwyg){
 				if(Module::isWysiwyg($Config->wysiwyg)){
 					require Module::pathRun($Config->wysiwyg, 'wysiwyg');
 				}
 			}
-			echo'</div>
-			<table class="tblform">
-			<tr>
-				<td class="tdleft">Название страницы:</td>
-				<td><input type="text" name="new_cfg_name" id="name" value="'.$cfg_page['name'].'"></td>
-			</tr>
-			
-			<tr>
+			echo'</div></section><section data-editor-panel="seo">
+			<table class="tblform"><tr>
 				<td class="tdleft">Титульный заголовок (title):</td>
 				<td><input type="text" name="new_cfg_title" value="'.$cfg_page['title'].'"></td>
 			</tr>
@@ -97,7 +101,7 @@ if($status=='admin'){
 				<td><input type="text" name="new_cfg_description" value="'.$cfg_page['description'].'"></td>
 			</tr>
 			
-			<tr>
+			</table></section><section data-editor-panel="properties"><table class="tblform"><tr>
 				<td class="tdleft">Модуль для страницы:</td>
 				<td>';
 		
@@ -153,10 +157,11 @@ if($status=='admin'){
 			
 			<tr>
 				<td class="tdleft">&nbsp;</td>
-				<td><button type="submit">Сохранить</button> &nbsp; <a href="pages.php">Вернуться назад без сохранения</a></td>
+				<td><span class="comment">Сохранение выполняется для всех вкладок редактора одновременно.</span></td>
 			</tr>
-			</table>
-			</form>
+			</table></section>
+            <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="pages.php">Вернуться к списку</a></div>
+			</form><script src="/modules/site-editor/page-editor.js" defer></script>
 			</div>';
 		}else{
 			if($page == '')$page = 'НЕИЗВЕСТНО';
@@ -185,7 +190,12 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             if (($_POST['new_cfg_template'] ?? '')!=='def/template' && !Module::isTemlate($_POST['new_cfg_template'] ?? null))
                 throw new RuntimeException('Выберите доступный шаблон.');
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
-            $previous=$new_page==='on'?null:sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat');
+            $current=$new_page==='on'?null:sps_history_current('page',$page);
+            if ($current!==null && array_key_exists('page_revision',$_POST)
+                && (!is_string($_POST['page_revision']) || !hash_equals($current['revision'],$_POST['page_revision'])))
+                throw new RuntimeException('Страница или ее настройки уже изменены. Откройте редактор заново.');
+            $previous=$current['article'] ?? null;
+            if (!in_array((string)($_POST['new_cfg_show'] ?? ''),['0','1','2'],true)) throw new RuntimeException('Выберите доступность страницы.');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
             $article=sps_site_page_form_record($article,$_POST,$new_page==='on'?'':$page);
             if ($target==='company' && isset($_POST['page_view'])) $article['company_documents_configured']=true;

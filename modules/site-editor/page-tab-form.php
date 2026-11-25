@@ -24,7 +24,7 @@ function sps_page_tab_fields($id,$article) {
     $record=$article ?? sps_article_empty();
     $tabs=sps_site_tabs($id,$record);
     $tabMode=(bool)$tabs;
-    if (!$tabs && ($record['page_tabs_source_hash'] ?? '')===sps_article_hash($record['source_html'])) $tabs=$record['page_tabs'] ?? [];
+    if (!$tabs && ($record['page_tabs_source_hash'] ?? '')===sps_article_hash($record['source_html'])) $tabs=sps_page_tab_composition($id,$record['page_tabs'] ?? []);
     $row=static function($tab) { ?>
       <fieldset data-tab-row><legend>Вкладка</legend>
         <label>Название <input name="tab_title[]" value="<?=sps_site_h($tab['title'])?>"></label>

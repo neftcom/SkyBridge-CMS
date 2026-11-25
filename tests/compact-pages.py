@@ -408,7 +408,7 @@ def workflows(site, port, password):
     assert '/jobs?id-jobs='+jobs in request('/publications?tab=jobs')[0].links
     assert reviews[3] in request('/')[0].links
     assert '/news?id-news=' in request('/publications')[1]
-    inbox='/vid/module.php?module=contact-inbox'
+    inbox='/vid/module.php?module=contact-inbox&act=requisites'
     form=request(inbox)[0].inputs
     request(inbox,dict(csrf=form['csrf'],revision=form['revision'],requisites='1',inn='9729305247',kpp='123456789',ogrn='1217700072402'))
     assert '123456789' in request('/contacts')[1] and reviews[3] in request('/')[0].links

@@ -16,9 +16,13 @@
   }
   function switchView(userChange) {
     const useTabs = mode.value === 'tabs';
-    if (useTabs && userChange && body.value !== merged) rows.replaceChildren();
+    if (useTabs && userChange && body.value !== merged && rows.children.length) {
+      if (!confirm('Обычный текст изменен. Заменить прежние вкладки этим текстом?')) {mode.value='simple';return;}
+      rows.replaceChildren();
+    }
     if (useTabs && !rows.children.length) add('Обзор', body.value);
     if (!useTabs && userChange && rows.children.length) {
+      if (!confirm('Объединить тексты вкладок? Динамические блоки вкладок останутся сохраненными для возврата в режим вкладок. Для обычной страницы выберите нужные блоки отдельно.')) {mode.value='tabs';return;}
       const box = document.createElement('div');
       for (const row of rows.children) {
         const name = row.querySelector('[name="tab_title[]"]').value;

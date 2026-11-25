@@ -55,6 +55,7 @@ class Page(HTMLParser):
             self.main += 1
         if tag == 'a' and self.in_panel_nav and a.get('aria-current') == 'page':
             self.active += 1
+            self.active_href = a.get('href')
         if tag == 'a' and a.get('href'):
             self.links.append(a['href'])
         if tag == 'form':
@@ -187,13 +188,25 @@ def test(site, port, password):
     assert 'name="max_file_mib"' not in overview_html
     _,_,upload_html=req('/vid/'+storage_routes[1])
     assert 'name="max_file_mib"' in upload_html
-    for module in ('newstape','jobs','scientific','events','documents','experts','gratitude','advantages','snippets','mod.sitemap','sps-expert'):
-        baseline=panel('/vid/module.php?module='+module)
-        assert len(baseline.section_links)>=2 and baseline.section_active==1, module
-        for href in baseline.section_links:
-            dest=panel(urljoin('/vid/',href))
-            assert dest.section_links==baseline.section_links and dest.section_active==1, href
-    assert panel('/vid/module.php?module=news-digest').section_links==panel('/vid/module.php?module=newstape').section_links
+    for modules,home in [
+        (('newstape','news-digest','jobs','scientific','events','publication','telegram','max'),'module.php?module=newstape'),
+        (('documents','experts','gratitude','advantages','snippets'),'module.php?module=documents'),
+        (('contact-inbox',),'module.php?module=contact-inbox')]:
+        baseline=panel('/vid/'+home)
+        for module in modules:
+            dest=panel('/vid/module.php?module='+module)
+            assert dest.active_href==home and dest.section_links==baseline.section_links and dest.section_active==1,module
+    for name,definition in registry.items():
+        for view in definition.get('technical',{}):
+            details=panel('/vid/modules.php?act=info&module='+name)
+            settings=panel('/vid/module.php?module='+name+'&act='+view)
+            assert settings.active_href=='modules.php' and settings.section_links==details.section_links
+    assert 'name="sources"' not in req('/vid/module.php?module=news-digest')[2]
+    assert 'name="sources"' in req('/vid/module.php?module=news-digest&act=cfg')[2]
+    assert 'name="channel"' not in req('/vid/module.php?module=telegram')[2]
+    assert 'name="channel"' in req('/vid/module.php?module=telegram&act=cfg')[2]
+    assert 'name="requisites"' not in req('/vid/module.php?module=contact-inbox')[2]
+    assert 'name="requisites"' in req('/vid/module.php?module=contact-inbox&act=requisites')[2]
     menu_list=panel('/vid/bloks.php')
     menu_add=panel('/vid/bloks.php?act=new_link&link_file=gorizont')
     assert menu_list.section_links==menu_add.section_links and menu_add.section_active==1
