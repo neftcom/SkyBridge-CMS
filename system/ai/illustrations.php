@@ -43,8 +43,7 @@ function sps_ai_illustration_pick(string $kind,array $options,$id,string $title)
     // In news the issuer and document type must agree with the actual source title.
     if ($kind==='newstape') $path=sps_news_cover_auto($title);
     elseif ($id!=='') return $options[$id];
-    elseif ($kind==='scientific') $path=sps_science_cover_auto($title);
-    else $path=sps_job_topics()[sps_job_topic(['',$title])]['image'];
+    else $path=sps_pub_cover_auto($kind,$title);
     foreach ($options as $entry) if ($entry['path']===$path) return $entry;
     return null;
 }

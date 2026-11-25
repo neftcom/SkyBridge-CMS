@@ -1,33 +1,19 @@
 import {pickPreset} from '../site-editor/preset-picker.js?v=2';
 import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-2';
 import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
+import {coverPhotoUrl,bindCoverPreview} from '../publication/cover-preview.js?v=1';
 const topic=document.getElementById('job-topic');
 const field=document.getElementById('inputimg');
 const preview=document.getElementById('job-photo-preview');
 const note=document.getElementById('job-photo-note');
 if (topic && field && preview && note) {
     const fallback=()=>topic.selectedOptions[0]?.dataset.image || '';
+    const show=bindCoverPreview(preview,fallback,()=>{note.textContent='Фотография недоступна — показана тематическая иллюстрация.';});
     function update() {
-        let url='';
-        const raw=field.value.trim();
-        if (raw && raw!=='/modules/jobs/default.jpg') {
-            try {
-                const parsed=new URL(raw,location.origin);
-                if (parsed.origin===location.origin && parsed.pathname.startsWith('/files/')) {
-                    url='/vid/media-preview.php?path='+encodeURIComponent(parsed.pathname);
-                } else if (/^https?:\/\//i.test(raw) && ['http:','https:'].includes(parsed.protocol)
-                    && !parsed.username && !parsed.password) url=parsed.href;
-            } catch (_) {}
-        }
-        preview.src=url || fallback();
+        const url=coverPhotoUrl(field.value,new Set(),location.origin);
         note.textContent=url?'Фотография объекта':'Тематическая иллюстрация';
+        show(url);
     }
-    preview.addEventListener('error',()=>{
-        if (preview.getAttribute('src')!==fallback()) {
-            preview.src=fallback();
-            note.textContent='Фотография недоступна — показана тематическая иллюстрация.';
-        }
-    });
     topic.addEventListener('change',update);
     field.addEventListener('input',update);
     function applyPreset(file) {

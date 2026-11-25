@@ -1,5 +1,6 @@
 import {editPhoto,pickFile,upload} from './media.js?v=20261126-2';
 import {withMediaLock,uploadQueue} from '../site-editor/media-client.js';
+import {automaticCover,coverPhotoUrl,bindCoverPreview} from '../publication/cover-preview.js?v=1';
 const root=document.getElementById('news-media');
 if (root) {
   const form=root.closest('form'), token=root.dataset.token, preview=document.getElementById('news-preview');
@@ -16,18 +17,11 @@ if (root) {
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
   const title=form.elements.namedItem('name_news');
   const rules=JSON.parse(root.dataset.coverRules);
-  const auto=()=>{
-    const text=(title?.value||'').trim().replace(/\s+/gu,' ');
-    return rules.find(item=>item.pattern && new RegExp(item.pattern,'iu').test(text))?.image
-      || rules.find(item=>!item.pattern)?.image || root.dataset.coverAuto;
-  };
+  const auto=()=>automaticCover(rules,title?.value,rules.find(item=>!item.pattern)?.image||root.dataset.coverAuto);
+  const show=bindCoverPreview(preview,auto,()=>{status.textContent='Изображение недоступно — показана автоматическая обложка.';});
   const update=()=>{
     const raw=cover.value.trim();theme.value=themeValues.has(raw)?raw:'';
-    let image=auto();
-    if(raw.startsWith('/files/')) image=previewUrl(raw);
-    else if(raw && themeValues.has(raw)) image=raw;
-    else if(/^https?:\/\//i.test(raw)){try{const u=new URL(raw);if(!u.username&&!u.password)image=u.href;}catch(_){}}
-    preview.hidden=false;preview.src=image;
+    preview.hidden=false;show(coverPhotoUrl(raw,themeValues,location.origin));
   };
   update();
   cover.addEventListener('input',update);

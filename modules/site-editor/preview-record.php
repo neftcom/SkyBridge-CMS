@@ -63,22 +63,11 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
             $model['html']=$view['html'];
             $model['summary']=$view['teaser'];
             $model['cover']=$post['link_prev'] ?? '';
-            if ($kind==='newstape' && in_array(trim($model['cover']),['','/modules/newstape/default.jpg'],true)) {
-                require_once dirname(__DIR__).'/newstape/cover-types.php';
-                $model['cover']=sps_news_cover_auto($title);
-            }
-            if ($kind==='scientific') {
-                require_once dirname(__DIR__).'/scientific/cover-types.php';
-                $cover=trim($model['cover']);
-                $model['cover']=in_array($cover,['','/modules/scientific/default.jpg','modules/scientific/default.jpg'],true)
-                    ?sps_science_cover_auto($title):sps_science_cover_saved($cover);
-            }
-            if ($kind==='jobs' && in_array(trim($model['cover']),['','/modules/jobs/default.jpg'],true)) {
-                require_once dirname(__DIR__).'/jobs/topics.php';
-                $model['cover']=sps_job_topics()[sps_job_topic(['',$title,'','','','','','','',$post['job_topic'] ?? ''])]['image'];
-            }
             $model['subtitle']=$post[$kind==='newstape'?'data_news':'data_development'] ?? '';
         }
+        require_once dirname(__DIR__).'/publication/covers.php';
+        $row=$kind==='jobs'?['',$title,'','','','','','','',$post['job_topic'] ?? '']:[];
+        $model['cover']=sps_pub_cover_draft($kind,$model['cover'],$title,$row);
         $refs=[$post['link_file'] ?? '',$post['link_source'] ?? '',$post['link_video'] ?? ''];
         foreach ($post['news_attachments'] ?? [] as $file) $refs[]=$file;
         $model['files']=array_values(array_unique(array_filter($refs,static fn($v)=>$v!=='')));

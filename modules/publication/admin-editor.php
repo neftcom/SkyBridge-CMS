@@ -138,7 +138,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?php elseif ($kind==='jobs'): ?>
         <?=sps_job_editor_fields($row)?>
     <?php else: ?>
-        <?=sps_pub_cover_form($kind,$kind==='events'?'link_img':'link_prev',$kind==='events'?($event['link_img'] ?? ''):($row[5] ?? ''))?>
+        <?=sps_pub_cover_form($kind,$kind==='events'?'link_img':'link_prev',$kind==='events'?($event['link_img'] ?? ''):($row[5] ?? ''),$title)?>
         <tr><td>Файл</td><td><?=sps_admin_publication_input('link_file','Адрес файла',$file,false,'publication-file')?>
         <button type="button" data-publication-file>Из файлов сайта</button></td></tr>
     <?php endif; ?>

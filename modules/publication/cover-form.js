@@ -1,21 +1,17 @@
 import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-2';
 import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
+import {automaticCover,coverPhotoUrl,bindCoverPreview} from './cover-preview.js?v=1';
 for(const root of document.querySelectorAll('[data-publication-cover]')) {
   const field=root.querySelector('#inputimg'),select=root.querySelector('[data-cover-theme]'),preview=root.querySelector('[data-cover-preview]');
   const choices=new Set([...select.options].map(o=>o.value));
-  const title=field.form?.elements.namedItem('name_development');
+  const title=field.form?.elements.namedItem(root.dataset.titleField);
   const rules=JSON.parse(root.dataset.coverRules||'[]');
-  const automatic=()=>rules.find(item=>item.pattern && new RegExp(item.pattern,'iu').test((title?.value||'').trim().replace(/\s+/gu,' ')))?.image || root.dataset.fallback;
+  const automatic=()=>automaticCover(rules,title?.value,root.dataset.fallback);
+  const show=bindCoverPreview(preview,automatic,()=>{status.textContent='Изображение недоступно — показана автоматическая обложка.';});
   function update() {
     const value=field.value.trim();
     select.value=choices.has(value)?value:'';
-    let url=automatic();
-    if(value.startsWith('/files/'))url='/vid/media-preview.php?path='+encodeURIComponent(value);
-    else if(choices.has(value)&&value)url=value;
-    else if(/^https?:\/\//i.test(value)) {
-      try {const u=new URL(value);if(!u.username&&!u.password)url=u.href;}catch(_){}
-    }
-    preview.src=url;
+    show(coverPhotoUrl(value,choices,location.origin));
   }
   const change=value=>{field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));};
   select.onchange=()=>change(select.value);
@@ -33,6 +29,5 @@ for(const root of document.querySelectorAll('[data-publication-cover]')) {
   };
   field.addEventListener('input',update);
   title?.addEventListener('input',update);
-  preview.onerror=()=>{if(preview.getAttribute('src')!==root.dataset.fallback)preview.src=root.dataset.fallback;};
   update();
 }

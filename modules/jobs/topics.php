@@ -16,20 +16,23 @@ function sps_job_topics(): array {
 function sps_job_topic_valid($value): bool {
     return is_string($value) && isset(sps_job_topics()[$value]);
 }
-function sps_job_topic(array $row): string {
-    $saved=is_string($row[9] ?? null)?trim($row[9]):'';
-    if (sps_job_topic_valid($saved)) return $saved;
-    // Legacy hosting data can be displayed without replacing its list.dat.
-    // Specific objects take precedence over a general mention of a mine or plant.
-    $title=html_entity_decode(strip_tags($row[1] ?? ''),ENT_QUOTES|ENT_HTML5,'UTF-8');
-    foreach ([
+function sps_job_topic_rules(): array {
+    return [
         'tailings'=>'хвостохранилищ|хвостовое\s+хозяйство',
         'shafts'=>'ствол[а-яё]*|коп[её]р|под[ъь]?емных\s+машин|надшахтн',
         'quarries'=>'карьер|открытых\s+горных\s+работ',
         'inspections'=>'обследован|мониторинг|неразрушающ[а-яё]*\s+контрол',
         'mines'=>'рудник|шахт|сдвижени[а-яё]*\s+горных\s+пород|горных\s+выработ',
         'industry'=>'промышленн[а-яё]*\s+предприяти|завод|обогатительн[а-яё]*\s+фабрик',
-    ] as $key=>$pattern) if (preg_match('~'.$pattern.'~iu',$title)) return $key;
+    ];
+}
+function sps_job_topic(array $row): string {
+    $saved=is_string($row[9] ?? null)?trim($row[9]):'';
+    if (sps_job_topic_valid($saved)) return $saved;
+    // Legacy hosting data can be displayed without replacing its list.dat.
+    // Specific objects take precedence over a general mention of a mine or plant.
+    $title=trim(preg_replace('/[\s\p{Z}]+/u',' ',html_entity_decode(strip_tags($row[1] ?? ''),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
+    foreach (sps_job_topic_rules() as $key=>$pattern) if (preg_match('~'.$pattern.'~iu',$title)) return $key;
     return 'other';
 }
 function sps_job_topic_input($value,array $fallback=[]): string {
@@ -96,7 +99,7 @@ function sps_job_editor_fields(array $row=[]): string {
         .'<tr><td>Фотография объекта:</td><td><input type="text" name="link_prev" id="inputimg" value="'.$h($photo).'" placeholder="Тематическая иллюстрация автоматически">'
         .'<button type="button" id="job-photo-pick">Выбрать файл</button> <button type="button" id="job-photo-default">Выбрать иллюстрацию</button></td></tr>'
         .'<tr><td>Предпросмотр:</td><td><img id="job-photo-preview" src="'.$h($picture).'" alt="" style="width:360px;max-width:100%;aspect-ratio:16/9;object-fit:contain">'
-        .'<p id="job-photo-note" role="status">'.$h($previewNote).'</p><script type="module" src="/modules/jobs/topics-form.js?v=20261126-2"></script></td></tr>';
+        .'<p id="job-photo-note" role="status">'.$h($previewNote).'</p><script type="module" src="/modules/jobs/topics-form.js?v=20261126-3"></script></td></tr>';
 }
 function sps_job_archive_url(string $base,string $topic='',int $number=1): string {
     $query=[];
