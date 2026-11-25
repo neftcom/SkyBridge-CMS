@@ -283,7 +283,7 @@
           const form=source.form;
           selected=await withMediaLock(form,()=>editPhoto({presetScope:'body',send:(file,type)=>uploadForEditor(form,file,type)}));
         } else {
-          const {pickFile} = await import('/modules/file_manager/choose.js?v=20261126-2');
+          const {pickFile} = await import('/modules/file_manager/choose.js?v=20261126-3');
           selected = await pickFile(kind === 'img' ? 'image' : 'file',kind==='img'?'body':null);
         }
         if (!selected) return;

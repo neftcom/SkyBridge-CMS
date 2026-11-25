@@ -1,5 +1,5 @@
 import {geometry,paint,encode} from './photo.js';
-import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-2';
+import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-3';
 import {pickPreset,hasPresets} from './preset-picker.js?v=2';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';

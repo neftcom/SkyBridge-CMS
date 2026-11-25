@@ -1,4 +1,4 @@
-import {pickFile} from '/modules/file_manager/choose.js?v=20261126-2';
+import {pickFile} from '/modules/file_manager/choose.js?v=20261126-3';
 import {pickPreset,hasPresets} from '/modules/site-editor/preset-picker.js?v=2';
 function button(label,action) {const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',action);return b;}
 function changed(field) {

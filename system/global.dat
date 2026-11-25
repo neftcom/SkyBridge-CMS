@@ -156,7 +156,7 @@ if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
     require_once DR.'/system/content-backup.php';
     // Destructive file actions must see one coherent view of all content and drafts.
     $exclusiveFiles=realpath($_SERVER['SCRIPT_FILENAME'] ?? '')===DR.'/vid/files.php'
-        && in_array($act,['dell','renamefile','renamedir','trash_restore'],true);
+        && in_array($act,['dell','renamefile','renamedir','trash_restore','save_file','new_file','new_dir','chmod','upload'],true);
     $contentBackupGate=sps_backup_lock($exclusiveFiles);
 }
 

@@ -43,13 +43,17 @@
           if (response.status === 403) throw Error('Войдите в панель и снова выберите тот же файл.');
           const result = await response.json();
           if (!response.ok) throw Error(result.error || 'Не удалось сохранить файл.');
-          if (!Number.isInteger(result.offset) || result.offset < 0 || result.offset > file.size) throw Error('Некорректный ответ сервера.');
+          if (!Number.isInteger(result.offset) || result.offset < 0 || result.offset > file.size || typeof result.done!=='boolean'
+              || (result.done!== (result.offset===file.size)) || (!result.done && result.offset%block!==0))
+            throw Error('Некорректный ответ сервера.');
           return result;
         }
         let result = await send('status');
         while (!result.done) {
           status.textContent = file.name + ' · ' + Math.floor(100 * result.offset / file.size) + '%';
-          result = await send('append', result.offset);
+          const previous=result.offset;
+          result = await send('append', previous);
+          if(!result.done && result.offset===previous)throw Error('Сервер не подтвердил очередной фрагмент.');
         }
       }
       location.reload();

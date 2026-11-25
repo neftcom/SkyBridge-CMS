@@ -60,3 +60,54 @@ function sps_store_upload($directory,$name,$tmp) {
         || ($limit && filesize($tmp)>$limit) || !sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$tmp)) return false;
     return sps_media_publish($dest,$name,$tmp,true);
 }
+
+// Normalize PHP's single-file and multiple-file upload shapes. Do not accept
+// nested arrays, mismatched columns, or unverified lengths as scalar values.
+function sps_media_upload_rows(array $batch): array {
+    $columns=['name','size','error','tmp_name'];
+    foreach ($columns as $key) if (!array_key_exists($key,$batch))
+        throw new InvalidArgumentException('Проверьте выбранные файлы.');
+    $multiple=is_array($batch['name']);
+    $rows=[];
+    if ($multiple) {
+        $keys=array_keys($batch['name']);
+        foreach ($columns as $key) if (!is_array($batch[$key]) || array_keys($batch[$key])!==$keys)
+            throw new InvalidArgumentException('Некорректная структура загрузки.');
+        foreach ($keys as $index) {
+            $row=[];
+            foreach ($columns as $key) $row[$key]=$batch[$key][$index];
+            $rows[]=$row;
+        }
+    } else $rows[]=$batch;
+    if (!$rows) throw new InvalidArgumentException('Выберите файлы.');
+    foreach ($rows as $row) {
+        if (!is_string($row['name']) || !preg_match('//u',$row['name']) || !is_int($row['size']) || $row['size']<0
+            || !is_int($row['error']) || !is_string($row['tmp_name']))
+            throw new InvalidArgumentException('Некорректные параметры загрузки.');
+    }
+    return $rows;
+}
+function sps_media_store_batch(string $directory,array $batch): array {
+    $rows=sps_media_upload_rows($batch);
+    if (!sps_media_upload_directory($directory)) throw new InvalidArgumentException('Папка недоступна.');
+    [, $limit]=sps_media_limits();
+    $total=0;
+    foreach ($rows as $row) {
+        $total+=$row['size'];
+        if ($limit && $total>$limit) throw new InvalidArgumentException('Превышен суммарный размер загрузки.');
+    }
+    $results=[];
+    foreach ($rows as $row) {
+        $name=$row['name'];$error=$row['error'];$saved=false;
+        if ($error===UPLOAD_ERR_OK) $saved=sps_store_upload($directory,$name,$row['tmp_name']);
+        $message=$saved?'загружен':match($error) {
+            UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE=>'файл превышает предел сервера',
+            UPLOAD_ERR_PARTIAL=>'файл получен частично',
+            UPLOAD_ERR_NO_FILE=>'файл не выбран',
+            default=>sps_media_upload_name($name) && (file_exists($directory.'/'.$name)||is_link($directory.'/'.$name))
+                ?'имя уже занято':'проверьте имя, формат и размер файла'
+        };
+        $results[]=['name'=>$name,'saved'=>$saved,'message'=>$message];
+    }
+    return $results;
+}

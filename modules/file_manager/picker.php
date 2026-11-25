@@ -2,25 +2,22 @@
 if (($status ?? '') !== 'admin' || !isset($target)) { http_response_code(403); exit; }
 require_once DR.'/system/media-scope.php';
 require_once DR.'/system/media-resume.php';
+require_once DR.'/system/media-admin.php';
 header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: text/html; charset=utf-8');
-$root = realpath(sps_media_root());
-$input = $_GET['folder'] ?? $_POST['folder'] ?? '';
+$root=sps_media_root();
+$input=$_GET['folder'] ?? $_POST['folder'] ?? '';
 if (isset($_GET['dir']) || isset($_POST['dir'])) {
-    $legacy = $_GET['dir'] ?? $_POST['dir'];
+    $legacy=$_GET['dir'] ?? $_POST['dir'];
     if (!is_string($legacy) || !preg_match('~^(?:\.\./){1,2}(?:files|data/media)(?:/(.*))?$~D',$legacy,$parts)) sps_media_denied();
-    $input = $parts[1] ?? '';
+    $input=$parts[1] ?? '';
 }
-if (!is_string($input) || !$root) sps_media_denied();
-$dir = $root;
-foreach (explode('/',$input) as $piece) {
-    if ($piece === '') continue;
-    if ($piece[0] === '.' || str_contains($piece,"\0")) sps_media_denied();
-    $dir .= '/'.$piece;
-    if (is_link($dir) || !is_dir($dir)) sps_media_denied();
-}
+try {
+    if (!is_string($input)) throw new InvalidArgumentException('Недопустимая папка.');
+    $dir=sps_admin_media_resolve($root.($input!==''?'/'.$input:''),'dir');
+} catch (Throwable $error) {sps_media_denied();}
 $folder = ltrim(substr($dir,strlen($root)),'/');
 $route = $target==='browse' ? '/modules/file_manager/index.php' : '/vid/iframefiles.php';
 $params = $target==='browse' ? [] : ($target==='field' ? ['id'=>$field] : ['pick'=>$target]);
@@ -34,34 +31,24 @@ $notices=[];
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_media_check_request_size();
     sps_admin_post();
-    $batch=$_FILES['userfile'] ?? [];
-    $names=(array)($batch['name'] ?? []);
-    $sizes=(array)($batch['size'] ?? []);
-    $errors=(array)($batch['error'] ?? []);
-    $temps=(array)($batch['tmp_name'] ?? []);
-    if (!$names || ($perBatch && array_sum($sizes)>$perBatch)) $notices[]='Проверьте выбранные файлы и размер загрузки.';
-    else foreach ($names as $i=>$name) {
-        $saved=($errors[$i] ?? null)===UPLOAD_ERR_OK && sps_store_upload($dir,$name,$temps[$i] ?? '');
-        $notices[]=$name.' — '.($saved?'загружен':(file_exists($dir.'/'.basename($name))?'имя уже занято':(in_array($errors[$i] ?? null,[UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE],true)?'файл превышает предел сервера':'проверьте формат и размер файла')));
-    }
+    try {
+        foreach (sps_media_store_batch($dir,$_FILES['userfile'] ?? []) as $entry)
+            $notices[]=$entry['name'].' — '.$entry['message'];
+    } catch (InvalidArgumentException|RuntimeException $error) {$notices[]=$error->getMessage();}
     $_SESSION['picker_notice'][$route.'?'.http_build_query($params).'/'.$folder]=$notices;
     header('Location: '.picker_url($folder),true,303); exit;
 }
 $key=$route.'?'.http_build_query($params).'/'.$folder;
 $notices=$_SESSION['picker_notice'][$key] ?? []; unset($_SESSION['picker_notice'][$key]);
-$dirs=[]; $files=[];
-foreach (scandir($dir) ?: [] as $name) {
-    if (!sps_media_listable('/'.$name) || $name[0]==='.' || $name==='Thumbs.db' || is_link($dir.'/'.$name)) continue;
-    if (is_dir($dir.'/'.$name)) $dirs[]=$name;
-    elseif (is_file($dir.'/'.$name)) {
-        $image=(bool)preg_match('/\.(png|gif|webp|jpe?g|ico|svg)$/iD',$name);
-        if ($image || in_array($target,['browse','file'],true)) $files[] = [$name,$image];
-    }
+$dirs=[];$files=[];
+foreach (sps_admin_media_children($dir) as $item) {
+    if ($item['directory']) $dirs[]=$item['name'];
+    elseif ($item['image'] || in_array($target,['browse','file'],true)) $files[]=[$item['name'],$item['image']];
 }
 ?>
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Файлы сайта</title>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=1">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=18">
 <body class="sps-picker" data-target="<?=picker_h($target)?>" data-field="<?=picker_h($field ?? '')?>">
 <nav aria-label="Текущая папка"><a href="<?=picker_h(picker_url(''))?>">Файлы</a>
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>
@@ -84,4 +71,4 @@ foreach (scandir($dir) ?: [] as $name) {
 <?php endforeach; ?></ul>
 <p id="empty" <?=($dirs||$files)?'hidden':''?>>В этой папке нет подходящих файлов или папок.</p>
 <p id="notice" role="status"></p><input id="manual" aria-label="Ссылка для копирования" readonly hidden>
-<script src="/modules/file_manager/resume.js" defer></script><script src="/modules/file_manager/picker.js"></script></body></html>
+<script src="/modules/file_manager/resume.js?v=20261126-1" defer></script><script src="/modules/file_manager/picker.js?v=2"></script></body></html>

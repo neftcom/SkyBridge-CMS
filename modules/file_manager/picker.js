@@ -22,7 +22,7 @@
     } else if (body.dataset.target === 'field') {
       const field = parent.document.getElementById(body.dataset.field);
       if (field) {
-        field.value = decodeURIComponent(path);
+        field.value = path;
         field.dispatchEvent(new Event('input', {bubbles:true}));
         field.dispatchEvent(new Event('change', {bubbles:true}));
         parent.closewindow?.('window');

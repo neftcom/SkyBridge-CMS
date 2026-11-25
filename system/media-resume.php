@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/media-upload.php';
 require_once __DIR__.'/private-storage.php';
+require_once __DIR__.'/storage-atomic.php';
 
 // The client identifies a file by the SHA-256 of its ordered binary block digests.
 function sps_resume_block_size() {
@@ -38,8 +39,7 @@ function sps_resume_receive($form,$upload) {
     $dir=sps_private_area('partial-uploads');
     $id=hash('sha256',json_encode([$folder,$name,$size,$block,$signature],JSON_THROW_ON_ERROR));
     $part=$dir.'/'.$id.'.part';$target=$destination.'/'.$name;
-    $gate=fopen($dir.'/write.lock','c');
-    if (!$gate || !flock($gate,LOCK_EX)) throw new RuntimeException('Хранилище загрузок недоступно.');
+    $gate=sps_storage_lock($dir.'/write.lock',true);
     try {
         $parts=0;$bytes=0;
         foreach (glob($dir.'/*.part') ?: [] as $old) {
@@ -51,8 +51,6 @@ function sps_resume_receive($form,$upload) {
         $policy=sps_storage_json_read(sps_module_data('file_manager').'/config.json',[]);
         $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
         if (!is_int($quota) || $quota<$limit) throw new RuntimeException('Проверьте квоту дозагрузки.');
-        if ($action==='append' && ((!is_file($part) && $parts>=128) || $bytes+min($block,$size)>$quota))
-            throw new RuntimeException('Квота временных загрузок исчерпана.');
         if (file_exists($target) || is_link($target)) {
             if (!is_link($target) && is_file($target) && filesize($target)===$size && hash_equals($signature,sps_resume_digest($target,$block)))
                 return ['offset'=>$size,'done'=>true];
@@ -70,6 +68,8 @@ function sps_resume_receive($form,$upload) {
         if ($action==='append' && $offset<$size) {
             $start=filter_var($form['offset'] ?? null,FILTER_VALIDATE_INT);
             if ($start!==$offset) return ['offset'=>$offset,'done'=>false];
+            if ((!is_file($part) && $parts>=128) || $bytes+min($block,$size-$offset)>$quota)
+                throw new RuntimeException('Квота временных загрузок исчерпана.');
             $tmp=$upload['tmp_name'] ?? '';
             if (($upload['error'] ?? null)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)
                 || filesize($tmp)!==min($block,$size-$offset)) throw new InvalidArgumentException('Неполный фрагмент файла.');

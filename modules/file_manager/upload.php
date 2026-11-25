@@ -18,17 +18,19 @@ if (isset($_POST['resume'])) {
     }
     echo json_encode($result,JSON_UNESCAPED_UNICODE);exit;
 }
-$folder = $_POST['act'] ?? 'files';
+$folder=$_POST['act'] ?? 'files';
 if (!is_string($folder)) {http_response_code(422);exit;}
 $dir=sps_media_root().($folder==='files'?'':'/'.$folder);
 if (!sps_media_upload_directory($dir)) {http_response_code(422);exit('Папка недоступна.');}
-[, $limit] = sps_media_limits();
-if (!$_FILES || ($limit && array_sum(array_column($_FILES, 'size')) > $limit)) {
-    http_response_code(400); exit('Проверьте размер выбранных файлов.');
-}
-foreach ($_FILES as $file) {
-    if ($file['error'] !== UPLOAD_ERR_OK || !sps_store_upload($dir, $file['name'], $file['tmp_name'])) {
-        http_response_code(422); exit('Файл не сохранен. Проверьте имя, тип и наличие файла с таким именем.');
-    }
-}
-echo 'Загрузка завершена.';
+try {
+    $rows=[];
+    foreach ($_FILES as $batch) foreach (sps_media_upload_rows($batch) as $row) $rows[]=$row;
+    $normalized=['name'=>[],'size'=>[],'error'=>[],'tmp_name'=>[]];
+    foreach ($rows as $row) foreach ($normalized as $key=>&$values) $values[]=$row[$key];
+    unset($values);
+    $results=sps_media_store_batch($dir,$normalized);
+    $failed=count(array_filter($results,static fn($entry)=>!$entry['saved']));
+    if ($failed) http_response_code(422);
+    header('Content-Type: text/plain; charset=utf-8');
+    foreach ($results as $entry) echo $entry['name'].' — '.$entry['message']."\n";
+} catch (InvalidArgumentException $error) {http_response_code(422);echo $error->getMessage();}

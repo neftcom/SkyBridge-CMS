@@ -421,12 +421,31 @@ def test(site, port, password):
     find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
     assert find_pages[0] == 200 and 'editor.php?page=contacts' in find_pages[2]
 
+    # Native file manager and revision-protected text editor.
+    path='/vid/files.php'
+    assert 'data-resume-folder=' in req(path)[2]
+    folder='../data/media'
+    assert req(path,dict(act='new_dir',csrf=csrf,dir=folder,new_dir_name='Panel fixture'))[0]==303
+    folder+='/Panel fixture'
+    assert req(path,dict(act='new_file',csrf=csrf,dir=folder,new_file_name='Test.txt'))[0]==303
+    file=folder+'/Test.txt'
+    edit=panel(path+'?'+urlencode(dict(act='editor',dir=folder,file=file)))
+    fields=dict(act='save_file',csrf=csrf,dir=folder,file=file,file_revision=edit.inputs['file_revision'],editor='New content')
+    assert req(path,fields)[0]==303
+    assert req(path,fields)[0]==409
+    assert (site/'data/media/Panel fixture/Test.txt').read_text()=='New content'
+    assert 'Test.txt' in req(path+'?'+urlencode(dict(dir=folder,q='test')))[2]
+    assert req(path,dict(act='new_file',csrf=csrf,dir=folder,new_file_name='Test.txt'))[0]==409
+    assert req(path,dict(act='renamefile',csrf=csrf,dir=folder,file=file,new_name_file='Renamed.txt'))[0]==303
+    assert (site/'data/media/Panel fixture/Renamed.txt').read_text()=='New content'
+    assert req(path,dict(act='renamefile',csrf=csrf,dir=folder,file=folder+'/Renamed.txt',new_name_file='Renamed.php'))[0]==422
+
     media = site/'data/media'/'panel-permissions.txt'
     media.write_text('Тест')
     media.chmod(0o600)
-    assert req('/vid/files.php',{'act':'chmod','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
+    assert req('/vid/files.php',{'act':'chmod','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 303
     assert media.stat().st_mode & 0o777 == 0o644
-    assert req('/vid/files.php',{'act':'dell','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
+    assert req('/vid/files.php',{'act':'dell','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 303
     assert not media.exists()
     assert 'Корзина' in req('/vid/files.php?act=trash')[2]
     audit=req('/vid/files.php?act=audit')

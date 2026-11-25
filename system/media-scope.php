@@ -16,7 +16,7 @@ function sps_media_path($value,$allowRoot=true) {
     return '../data/media'.$relative;
 }
 function sps_media_listable($relative) {
-    return !preg_match('~/(?:\.|[^/]*[\x00-\x1f<>"\x27&\\\\?#%])~',$relative);
+    return !preg_match('~/(?:\.|[^/]*[\x00-\x1f\x7f<>"\x27&\\\\?#%])~',$relative);
 }
 function sps_media_name($name,$folder) {
     $pattern=$folder ? '/^[\pL\pN _()-]+$/uD' : '/^[\pL\pN _()-]+\.(pdf|png|webp|jpe?g|gif|zip|txt)$/iuD';
