@@ -3,30 +3,23 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/actions.php';
-$h='sps_news_h';$message='';
+$h='sps_news_h';$message='';$settingsView=in_array($act,['cfg','addcfg'],true);
 if($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
     try {
         $action=$_POST['action'] ?? '';
-        if($action==='settings')sps_digest_settings($_POST);
-        elseif(in_array($action,['publish','dismiss','return'],true))sps_digest_moderate($_POST['id'],$action,$_POST['chosen'] ?? [],$_POST['note'] ?? '');
+        if($act==='addcfg' && $action==='settings')sps_digest_settings($_POST);
+        elseif($act==='index' && in_array($action,['publish','dismiss','return'],true))sps_digest_moderate($_POST['id'],$action,$_POST['chosen'] ?? [],$_POST['note'] ?? '');
         else throw new RuntimeException('Неизвестное действие.');
-        header('Location: module.php?module=news-digest',true,303);exit;
+        header('Location: '.sps_admin_module_url('news-digest',$settingsView?'cfg':'index'),true,303);exit;
     } catch(Throwable $e){$message=$e->getMessage();}
 }
 $s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
-$filter=$_GET['filter'] ?? 'pending';
-if (!in_array($filter,['pending','ready','published','dismissed'],true)) $filter='pending';
-$published=sps_digest_published_news();
-$scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
-$items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && ($i['review']['profile'] ?? '')===$scoreProfile,default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
-$best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
-uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
-?>
-<div class="header"><h2>Подбор новостей</h2></div><div class="content" id="news-digest">
+if ($settingsView): ?>
+<div class="content">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
-<details><summary>Темы и источники</summary>
-<form method="post"><?=$csrf?><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
+<h2>Темы и источники</h2>
+<form method="post" action="module.php?module=news-digest&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg"><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
 <p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>
 <p>Укажите числовой ID исходного канала и конкретного чата-сборщика (или channel для прямого приема), дату окончания разрешения и его основание. Удаление строки отзывает разрешение. После изменения разрешения повторно перешлите материал.</p>
 <label><input type="checkbox" name="telegram_ai_confirmed" value="1"> Подтверждаю, что для указанных источников и контекстов получены необходимые разрешения на обработку, включая передачу текста подключенной модели.</label>
@@ -36,10 +29,25 @@ uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['ad
 <td><input name="topics[<?=$n?>][name]" value="<?=$h($t['name'])?>"></td>
 <td><textarea name="topics[<?=$n?>][criteria]"><?=$h($t['criteria'])?></textarea></td>
 <td><?php if($id!==''): ?><label><input type="checkbox" name="topics[<?=$n?>][remove]"> Удалить тему</label><?php endif; ?></td></tr>
-<?php ++$n;endforeach; ?></tbody></table><button name="action" value="settings">Сохранить настройки</button></form></details>
+<?php ++$n;endforeach; ?></tbody></table><button name="action" value="settings">Сохранить настройки</button></form>
+<p><a href="setting.php?act=ai#ai-prompts">Подключение ИИ и промты</a></p>
+<p><a href="module.php?module=news-digest">К подбору новостей</a></p></div>
+<?php return; endif;
+$filter=$_GET['filter'] ?? 'pending';
+if (!in_array($filter,['pending','ready','published','dismissed'],true)) $filter='pending';
+$published=sps_digest_published_news();
+$scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
+$items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && ($i['review']['profile'] ?? '')===$scoreProfile,default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
+$best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
+uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
+?>
+<div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
+<?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
+<input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
+
 <p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
 <div role="status" id="digest-progress"></div>
-<p><a href="setting.php?act=ai">Настройки подключения ИИ</a> · <a href="setting.php?act=ai#ai-prompts">Промты</a></p>
+<p><a href="module.php?module=news-digest&amp;act=cfg">Настройки тем и источников</a></p>
 <nav class="panel-subtabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>

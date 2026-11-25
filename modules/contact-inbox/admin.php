@@ -6,20 +6,20 @@ require_once __DIR__.'/delivery.php';
 $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $labels=['mail'=>'Почта','max'=>'MAX','telegram'=>'Telegram'];
 $states=['ready'=>'Ожидает','sent'=>'Передано','failed'=>'Отклонено','sending'=>'Нужна сверка'];
-$message='';
+$message='';$view=sps_admin_view_for_action($act);
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
     try {
-        if (isset($_POST['requisites'])) {
+        if ($act==='save_requisites' && isset($_POST['requisites'])) {
             $values=[];
             foreach (['inn','kpp','ogrn'] as $key) $values[$key]=$_POST[$key] ?? '';
             if (isset($_POST['requisites_file'])) $values['requisites_file']=$_POST['requisites_file'];
             sps_site_write_picks($values,$_POST['revision'] ?? '');
             $message='Реквизиты сохранены.';
-        } elseif (isset($_POST['settings'])) {
+        } elseif ($act==='addcfg' && isset($_POST['settings'])) {
             sps_contact_configure($_POST,$Config->emailAddress);
             $message='Настройки доставки сохранены.';
-        } else {
+        } elseif ($act==='index') {
             $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
             $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',$Config->emailAddress,$action,$_POST['channel'] ?? '');
             $message=$action==='handled'?'Обращение обработано.':($done?'Обращение передано по всем выбранным каналам.':'Состояние доставки обновлено.');
@@ -32,26 +32,30 @@ $cfg=sps_contact_settings();
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 $hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
 ?>
-<div class="header"><h1>Обращения с сайта</h1></div><div class="content">
+<div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
-<details><summary>Реквизиты на странице контактов</summary>
-<form method="post"><?=$csrf?><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
+<?php if ($view==='requisites'): ?>
+<h2>Реквизиты на странице контактов</h2>
+<form method="post" action="module.php?module=contact-inbox&amp;act=requisites"><?=$csrf?><input type="hidden" name="act" value="save_requisites"><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
 <?php foreach (['inn'=>'ИНН','kpp'=>'КПП','ogrn'=>'ОГРН'] as $key=>$name): ?>
 <p><label><?=$name?> <input name="<?=$key?>" inputmode="numeric" value="<?=$h($values[$key])?>"></label></p>
 <?php endforeach; ?>
 <p><label>Файл справки <input id="requisites-file" name="requisites_file" value="<?=$h($state['requisites_file'] ?? '')?>"></label>
 <button type="button" data-file-field="requisites-file">Выбрать или загрузить</button></p>
 <p>Если файл не выбран, посетителю доступна справка для печати из реквизитов выше.</p>
-<script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></details>
-<details><summary>Доступные посетителю каналы обращения</summary>
-<form method="post"><?=$csrf?>
+<script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></div>
+<?php return; elseif ($view==='cfg'): ?>
+<h2>Каналы доставки обращений</h2>
+<form method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">
 <?php foreach ($labels as $key=>$name): ?><p>
 <label><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> <?=$name?></label>
 <label>Получатель <input name="to[<?=$key?>]" value="<?=$h($cfg[$key]['to'])?>" placeholder="<?=$h($hints[$key])?>"></label>
 <?php if ($key!=='mail'): ?><label>Ссылка для посетителей <input type="url" name="public_url[<?=$key?>]" value="<?=$h($cfg[$key]['public_url'] ?? '')?>" placeholder="https://<?=$key==='max'?'max.ru':'t.me'?>/…"></label><?php endif; ?></p>
 <?php endforeach; ?>
 <p>Для личного диалога получатель должен сначала написать боту. В поле почты по умолчанию используется адрес из настроек сайта.</p>
-<button name="settings">Проверить и сохранить</button></form></details>
+<button name="settings">Проверить и сохранить</button></form><p><a href="module.php?module=contact-inbox">К входящим обращениям</a></p></div>
+<?php return; endif; ?>
+<p><a href="module.php?module=contact-inbox&amp;act=cfg">Настройки доставки</a></p>
 <?php
 $files=array_filter(glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
 if (!$files) echo '<p>Обращений в очереди нет.</p>';

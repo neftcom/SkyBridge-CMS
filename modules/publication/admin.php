@@ -10,7 +10,7 @@ if ($act==='showcase') {
     } catch (Throwable $e) {http_response_code(409);echo '<p role="alert">'.sps_site_h($e->getMessage()).'</p>';}
 }
 $state=sps_site_picks(); ?>
-<div class="header"><h1>Публикации и ленты</h1></div><div class="content">
+<div class="content">
 <form method="post" action="module.php?module=publication"><input type="hidden" name="act" value="showcase">
 <?=sps_admin_csrf_input()?><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
 <h2>Показывать на сайте</h2>
@@ -20,8 +20,4 @@ $state=sps_site_picks(); ?>
 <option value="<?=sps_site_h($row[0])?>" <?=($state[$key] ?? '')===$row[0]?'selected':''?>><?=sps_site_h(sps_text($row[1]))?></option>
 <?php endforeach;?></select></label></p><?php endforeach;?>
 <button type="submit">Сохранить</button></form>
-<h2>Ленты</h2><?php foreach (sps_feed_modules() as $key=>$module):
-    $cfg=sps_module_feed_config($module); ?>
-    <p><?=sps_site_h($cfg['title'])?> · <a href="/<?=$key?>-rss.xml">RSS</a> · <a href="/<?=$key?>-feed.json">JSON</a>
-    · <a href="module.php?module=<?=$module?>&amp;act=cfg">Настройки</a></p>
-<?php endforeach;?></div>
+</div>
