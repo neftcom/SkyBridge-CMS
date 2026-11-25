@@ -1,5 +1,5 @@
 <?php
-// Copy module metadata and benign fixture handlers into a temporary site.
+// Copy only benign fixture handlers; metadata comes from the deployment registry.
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/publication.php';
 require_once $source.'/system/classes/Module.dat';
@@ -16,7 +16,7 @@ copy($source.'/data/config/modules.dat',DR.'/data/config/modules.dat');
 foreach ($registry as $id=>$def) {
     $dir=DR.'/modules/'.$id;
     if (!is_dir($dir)) mkdir($dir);
-    copy($source.'/modules/'.$id.'/info.ini',$dir.'/info.ini');
+    check(!is_file($source.'/modules/'.$id.'/info.ini'),'no redundant INI '.$id);
     foreach ($def['hooks'] as $hook) {
         check(is_file($source.'/modules/'.$id.'/'.$hook.'.php'),$id.' declares a shipped hook');
         file_put_contents($dir.'/'.$hook.'.php',"<?php return true;");
@@ -32,6 +32,24 @@ check(count(System::listRunModules()->system)===3,'public bootstrap only runs th
 $dir=DR.'/modules/test-fixture';mkdir($dir);
 file_put_contents($dir.'/info.ini','name="Test fixture"');file_put_contents($dir.'/admin.php','<?php return true;');
 check(!Module::exists('test-fixture') && !Module::isAdminPage('test-fixture'),'ignore unregistered fixture');
+// Old INI metadata in a registered directory must not override the deployed registry.
+$legacy=DR.'/modules/newstape/info.ini';
+file_put_contents($legacy,"name=\"Incorrect\"\nleft_menu=0\nright_menu=0\n");
+check(Module::info('newstape')['name']===$registry['newstape']['title']
+    && Module::info('newstape')['left_menu']===1,'legacy INI has no authority');
+unlink($legacy);
+foreach ($registry as $id=>$def) {
+    $meta=Module::info($id);
+    $template=in_array($id,['sps-expert','sps-expert.home','sps-expert.contacts'],true);
+    check($meta['gorizont_menu']===1 && $meta['left_menu']===($template?'0':1)
+        && $meta['right_menu']===($template?'0':1),'preserved menu capabilities '.$id);
+}
+$dir=DR.'/modules/jobs';rename($dir,$dir.'-real');
+check(!Module::exists('jobs')&&!Module::isAdminPage('jobs'),'missing code directory');
+symlink($dir.'-real',$dir);
+check(!Module::exists('jobs')&&!Module::isAdminPage('jobs'),'symlink code directory refused');
+unlink($dir);rename($dir.'-real',$dir);
+check(Module::exists('jobs')&&Module::isAdminPage('jobs'),'normal directory restored');
 file_put_contents(DR.'/modules/indexnow/template.php','<?php return true;');
 check(!Module::isTemlate('indexnow'),'ignore undeclared role in registered module');
 $dir=DR.'/modules/newstape';rename($dir.'/admin.php',$dir.'/other.php');symlink($dir.'/other.php',$dir.'/admin.php');

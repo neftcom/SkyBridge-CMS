@@ -42,6 +42,9 @@ $registry['sps-expert']['theme']=[
 ];
 $registry['sps-expert.home']['internal']=true;
 $registry['sps-expert.contacts']['internal']=true;
+// Retain the three legacy template menu capabilities here, not in separate INI files.
+foreach (['sps-expert','sps-expert.home','sps-expert.contacts'] as $id)
+    $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
     'jobs'=>'Каталог выполненных работ, тематики и фотографии объектов.',

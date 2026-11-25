@@ -2,7 +2,6 @@
 class Module {
     private static $definitions;
     private static $state;
-    private static $info=[];
     private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template','wysiwyg'];
 
     public static function registry() {
@@ -20,7 +19,9 @@ class Module {
         return realpath($path)===$path && is_file($path)?$path:false;
     }
     public static function exists($id) {
-        return (bool)(self::asset($id,'info.ini') ?: self::asset($id,'config.ini'));
+        // A registered, canonical code directory is enough to identify the bundle.
+        // Individual handlers are still checked before dispatch and reported by missingHandlers().
+        return self::dir($id)!==false;
     }
     private static function configPath($name) {
         $dir=sps_data_root().'/config';$path=$dir.'/'.$name;
@@ -106,19 +107,9 @@ class Module {
     }
     public static function info($id) {
         if (!self::exists($id)) return false;
-        if (!isset(self::$info[$id])) {
-            $file=self::asset($id,'config.ini') ?: self::asset($id,'info.ini');
-            $info=parse_ini_file($file,false,INI_SCANNER_RAW) ?: [];
-            $def=self::registry()[$id];
-            // INI is retained for legacy menu capabilities only. Presentation
-            // metadata is owned by the current registry, not historical vendors.
-            unset($info['developer'],$info['site'],$info['version_history']);
-            $info['name']=$def['title'];$info['indexname']=$def['title'];
-            $info['description']=$def['description'] ?? '';
-            $info['version']='';
-            self::$info[$id]=$info+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
-        }
-        return self::$info[$id];
+        $def=self::registry()[$id];
+        return ['name'=>$def['title'],'indexname'=>$def['title'],'description'=>$def['description'] ?? '',
+            'version'=>'']+($def['menus'] ?? [])+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
     }
     public static function config($id) {return self::info($id);}
     public static function isWysiwyg($id) {return self::has($id,'wysiwyg');}
