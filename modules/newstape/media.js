@@ -4,16 +4,17 @@ import {libraryPath,pickFile} from '../file_manager/choose.js';
 export {pickFile};
 const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes = n => n >= 1048576 ? (n/1048576).toFixed(1)+' МБ' : Math.ceil(n/1024)+' КБ';
-export async function upload(file,kind,token) {
+export async function upload(file,kind,token,newsId) {
+  if(!newsId) throw Error('Укажите ID новости перед загрузкой файла.');
   const data=new FormData();
-  data.append('kind',kind); data.append('csrf',token); data.append('file',file);
+  data.append('kind',kind); data.append('csrf',token); data.append('news_id',newsId); data.append('file',file);
   const response=await fetch('/modules/newstape/upload-media.php',{method:'POST',body:data});
   const result=await response.json().catch(()=>null);
   if (!response.ok || !libraryPath(result?.path)) throw Error(result?.error ||
     (response.status===413?'Размер загрузки превышает предел сервера.':'Файл не загружен. Проверьте соединение и размер файла.'));
   return result;
 }
-export function editPhoto({current='',cover=false,token}) {
+export function editPhoto({current='',cover=false,token,newsId=''}) {
   return new Promise(resolve => {
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label','Подготовка фотографии');
@@ -99,7 +100,7 @@ export function editPhoto({current='',cover=false,token}) {
             const name=input.name.replace(/\.[^.]*$/,'')+'-'+g.w+'x'+g.h+'.'+formats[format.value];
             file=new File([blob],name,{type:blob.type});
           }
-          selection=await upload(file,'image',token);
+          selection=await upload(file,'image',token,newsId);
           selection.bytes=file.size;
         }
         selection.summary=g.w+' × '+g.h+' пикс. · '+bytes(selection.bytes);

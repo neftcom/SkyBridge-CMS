@@ -210,7 +210,8 @@
         let selected;
         if (kind === 'img' && source.hasAttribute('data-news-content')) {
           const {editPhoto} = await import('/modules/newstape/media.js');
-          selected = await editPhoto({token: document.getElementById('news-media').dataset.token});
+          selected = await editPhoto({token: document.getElementById('news-media').dataset.token,
+            newsId: source.form?.elements.id_news?.value.trim()});
         } else {
           const {pickFile} = await import('/modules/file_manager/choose.js');
           selected = await pickFile(kind === 'img' ? 'image' : 'file');
