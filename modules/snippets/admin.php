@@ -1,330 +1,67 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
-
-if (!class_exists('System')) exit;
-if (in_array($act,['edit2','add2'],true)) sps_admin_post(); // Запрет прямого доступа
-
-
-?>
-
-<?php
-
-if($act=='index'){
-	if (isset($snippets)){
-		echo'<div class="header"><h2>Сниппеты</h2></div>
-		
-		<div class="content">
-		<p class="row">Сниппеты  - это фрагменты текста, заключенные в специальные переменные или хештеги движка, чтобы удобно использовать шаблонах вывода. 
-		Сниппеты могут быть определены самими шаблонами, а также могут добавляться администратором сайта.</p>
-		';
-	
-		// $listHistory = array_reverse($listHistory);//перевернули масив для вывода в обратном порядке 
-		// $nom = count($snippets);
-		
-		if(count($snippets) == 0){
-			echo'<div class="msg">Снипеты еще не созданы</div>';
-		}else{
-			echo'
-				<table class="tables">
-				<tr>
-					<td class="tables_head" colspan="2">Название</td>
-					<td class="tables_head">Идентификатор</td>
-					<td class="tables_head">Содержимое</td>
-					<td class="tables_head" >Тип сниппета</td>
-					
-					<td class="tables_head" style="text-align: right;">&nbsp;</td>
-				</tr>';
-			foreach($snippets as $key => $value){
-
-				if($value['type'] == 'text'){$type = 'Однострочный';}
-				elseif($value['type'] == 'textarea'){$type = 'Многострочный';}
-				elseif($value['type'] == 'pic'){$type = 'Картинка';}
-				elseif($value['type'] == 'color'){$type = 'Цвет';}
-				else{$type = 'Неизвестно';}
-				if(function_exists('mb_strimwidth')){
-					$snippvalue = mb_strimwidth($value['snippet'], 0, 50, '...');
-				}elseif(function_exists('sbstrm')){
-					$snippvalue = sbstrm($value['snippet'], 0, 50, '...');
-				}else{
-					$snippvalue = iconv_substr($value['snippet'], 0, 50, 'UTF-8');
-				}
-				echo'<tr>
-					<td class="img"><img src="/templates/admin/assets/page.svg" alt=""></td>
-					<td><a href="module.php?module='.$MODULE.'&amp;act=edit&amp;key='.$key.'">'.$value['name'].'</a></td>
-					<td>'.$value['id'].'</td>
-					<td>'.htmlspecialchars($snippvalue).'</td>
-					<td>'.$type.'</td>
-					<td class="sps-action-cell">'.sps_admin_action_group(sps_admin_icon_link('module.php?module='.rawurlencode($MODULE).'&act=edit&key='.rawurlencode((string)$key),'edit','Редактировать'),sps_admin_button('module.php?module='.$MODULE,['act'=>'dell','key'=>$key],'Удалить',true,'delete')).'</td>
-				</tr>';
-			}
-			echo'</table>';
-		}
-		echo'</div>';
-	}else{
-		echo'<div class="msg">Необходимо выполнить инициализацию расширений</div>';
-	}
+require_once __DIR__.'/records.php';
+$h='sps_panel_h';$url='module.php?module=snippets';
+try {
+    if (in_array($act,['add2','edit2','dell'],true)) {
+        sps_admin_post();
+        $saved=sps_snippet_write($act,$_POST);
+        $_SESSION['snippet_notice']=$saved===null?'Фрагмент удален.':'Фрагмент сохранен.';
+        header('Location: '.$url.($saved!==null?'&act=edit&id='.rawurlencode($saved):''),true,303);exit;
+    }
+    $rows=sps_snippet_read();$revision=sps_snippet_revision($rows);
+    if (isset($_SESSION['snippet_notice'])) {
+        echo '<p role="status">'.$h($_SESSION['snippet_notice']).'</p>';unset($_SESSION['snippet_notice']);
+    }
+    if ($act==='index') {
+        $query=$_GET['q'] ?? '';
+        if (!is_string($query) || !preg_match('//u',$query) || strlen($query)>512) $query='';
+        $query=trim($query);$shown=0;
+        ?><section class="content"><p>Повторно используемые тексты, ссылки, изображения и цвета. Системные ссылки на презентацию и референс-лист используют идентификаторы presentation и referencing.</p>
+        <div class="page-editor-toolbar"><form method="get" action="module.php" class="sps-publication-search">
+        <input type="hidden" name="module" value="snippets"><input type="search" name="q" value="<?=$h($query)?>" placeholder="Поиск фрагментов" aria-label="Поиск фрагментов"><button type="submit">Найти</button><?php if ($query!==''): ?><a href="<?=$h($url)?>">Сбросить</a><?php endif; ?></form></div>
+        <table class="tables"><thead><tr><th>Фрагмент</th><th>Тип</th><th>Действия</th></tr></thead><tbody>
+        <?php foreach ($rows as $row):
+            $id=$row['id'];$title=html_entity_decode($row['name'],ENT_QUOTES|ENT_HTML5,'UTF-8');
+            if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$title.' '.$id)!==1) continue;
+            $shown++;$edit=$url.'&act=edit&id='.rawurlencode($id); ?>
+            <tr><td><a class="sps-publication-title" href="<?=$h($edit)?>"><?=$h($title)?></a><div class="comment"><?=$h($id)?></div></td>
+            <td><?=$h(sps_snippet_types()[$row['type']])?></td><td class="sps-action-cell"><?=sps_admin_action_group(sps_admin_icon_link($edit,'edit','Редактировать'),sps_admin_button($url,['act'=>'dell','old_id'=>$id,'revision'=>$revision],'Удалить',true,'delete'))?></td></tr>
+        <?php endforeach; if (!$shown): ?><tr><td colspan="3">Фрагменты не найдены.</td></tr><?php endif; ?>
+        </tbody></table></section><?php
+    } else {
+        $edit=$act==='edit';
+        $row=['id'=>'s-'.bin2hex(random_bytes(6)),'name'=>'','type'=>'text','snippet'=>''];
+        if ($edit) {
+            if (array_key_exists('id',$_GET)) $row=$rows[sps_snippet_find($rows,$_GET['id'])];
+            else {
+                $key=filter_var($_GET['key'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+                if ($key===false || !isset($rows[$key])) throw new InvalidArgumentException('Выберите фрагмент.');
+                $row=$rows[$key];
+            }
+        }
+        $type=$row['type'];$value=$row['snippet'];
+        ?><section class="content"><h2><?=$edit?'Редактирование фрагмента':'Новый фрагмент'?></h2>
+        <form method="post" action="<?=$h($url)?>" data-sps-catalog-editor data-snippet-editor>
+        <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="<?=$edit?'edit2':'add2'?>"><input type="hidden" name="revision" value="<?=$h($revision)?>">
+        <?php if ($edit): ?><input type="hidden" name="old_id" value="<?=$h($row['id'])?>"><?php endif; ?>
+        <div class="settings-grid"><label>Название <input name="name" required value="<?=$h(html_entity_decode($row['name'],ENT_QUOTES|ENT_HTML5,'UTF-8'))?>"></label>
+        <label>Идентификатор <input name="id" required value="<?=$h($row['id'])?>"<?=$edit?' readonly':''?>></label>
+        <label>Тип <select name="type"<?=$edit?' disabled':''?>><?php foreach (sps_snippet_types() as $key=>$label): ?><option value="<?=$h($key)?>"<?=$key===$type?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label></div>
+        <?php foreach (sps_snippet_types() as $key=>$label): if ($edit && $key!==$type) continue;
+            $name=$edit?'snippet':['text'=>'snippet_t','textarea'=>'snippet_ta','pic'=>'snippet_i','color'=>'snippet_c'][$key];
+            $current=$key===$type?$value:''; ?>
+        <div class="sps-snippet-value" data-snippet-type="<?=$h($key)?>"<?=$key!==$type?' hidden':''?>>
+        <?php if ($key==='textarea'): ?><label>Содержимое <textarea name="<?=$h($name)?>" rows="6"><?=$h($current)?></textarea></label>
+        <?php elseif ($key==='pic'): ?><div class="sps-catalog-media"><label>Изображение <input name="<?=$h($name)?>" id="inputimg" data-preset-scope="body" value="<?=$h($current)?>"></label>
+        <button type="button" data-image-field="inputimg">Из файлов сайта</button> <button type="button" data-clear-field="inputimg">Убрать изображение</button><img id="img" class="sps-catalog-preview" hidden alt=""></div>
+        <?php else: ?><label>Содержимое <input type="<?=$key==='color'?'color':'text'?>" name="<?=$h($name)?>" value="<?=$h($key==='color' && !preg_match('/^#[a-fA-F0-9]{6}$/D',$current)?'#000000':$current)?>"></label><?php endif; ?>
+        </div><?php endforeach; ?>
+        <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h($url)?>">К списку</a></div></form></section>
+        <script src="/modules/snippets/editor.js?v=1" defer></script><script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
+        <?php
+    }
+} catch (InvalidArgumentException|RuntimeException|JsonException $error) {
+    http_response_code($error instanceof InvalidArgumentException?422:409);
+    echo '<p role="alert">'.$h($error->getMessage()).'</p><p><a href="'.$h($url).'">К списку</a></p>';
 }
-
-
-
-
-if ($act == 'edit'){
-	$key = isset($_GET['key'])?htmlspecialchars(specfilter($_GET['key'])):false;
-
-	if($key === false){
-		echo'<div class="msg">Ошибка данных</div>';
-	}elseif(!isset($snippets[$key]['id'])){
-		echo'<div class="msg">Ошибка данных</div>';
-	}else{
-		echo'<div class="header"><h2>Редактирование сниппета</h2></div>
-		
-		<div class="content">
-		<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-			<input type="hidden" name="act" value="edit2">'.sps_admin_csrf_input().'
-			<input type="hidden" name="key" value="'.$key.'">
-			
-			<table class="tblform">
-			<tr>
-				<td>Идентификатор:</td>
-				<td><input type="text" name="id" value="'.$snippets[$key]['id'].'"></td>
-			</tr>
-			<tr>
-				<td>Название сниппета:</td>
-				<td><input type="text" name="name" value="'.$snippets[$key]['name'].'"></td>
-			</tr>
-			';
-			if($snippets[$key]['type'] == 'text'){
-				echo'<tr id="t">
-					<td>Содержимое:</td>
-					<td><input type="text" name="snippet" value="'.htmlspecialchars($snippets[$key]['snippet']).'"></td>
-				</tr>';
-			}
-			if($snippets[$key]['type'] == 'textarea'){
-				echo'<tr id="ta">
-					<td>Содержимое:</td>
-					<td><textarea name="snippet" style="height: 150px">'.htmlspecialchars($snippets[$key]['snippet']).'</textarea></td>
-				</tr>';
-			}
-			if($snippets[$key]['type'] == 'pic'){
-				echo'<tr id="pic">
-					<td>Адрес картинки:</td>
-					<td>
-						<p>
-							<input type="text" name="snippet" id="inputimg" data-preset-scope="body" value="'.$snippets[$key]['snippet'].'"> 
-							<button type="button" data-image-field="inputimg">Из файлов сайта</button><br>
-						</p>
-						<p><img src="'.$snippets[$key]['snippet'].'" alt="" id="img" style="width: 380px;"></p>
-					</td>
-				</tr>';
-			}
-			if($snippets[$key]['type'] == 'color'){
-				echo'<tr id="ta">
-					<td>Цвет:</td>
-					<td><input type="color" name="snippet" value="'.$snippets[$key]['snippet'].'"></td>
-				</tr>';
-			}
-			echo'<tr>
-				<td>&nbsp;</td>
-				<td><input type="submit" name="" value="Сохранить"> &nbsp; <a href="module.php?module='.$MODULE.'">Вернуться назад</a></td>
-			</tr>
-			</table>
-			
-		</form>
-		</div>
-		';
-	}
-?>
-
-<?php
-	
-}
-
-if($act=='edit2'){
-	$key = isset($_POST['key'])?htmlspecialchars(specfilter($_POST['key'])):false;
-	$id = isset($_POST['id'])?htmlspecialchars(specfilter($_POST['id'])):false;
-	$name = isset($_POST['name'])?htmlspecialchars(specfilter($_POST['name'])):'';
-	// $type = isset($_POST['type'])?htmlspecialchars(specfilter($_POST['type'])):'';
-	$snippet = $_POST['snippet'];
-	
-	if ($id){
-		// if($SnippetsStorage->iss('snippets')){
-		// 	$snippets = json_decode($SnippetsStorage->get('snippets'), true); // Получили список ввиде массива
-		// }
-		if(!isset($snippets) || !is_array($snippets)){ 
-			$snippets = array(); 
-		}
-		if(isset($snippets[$key])){
-			$snippets[$key]['id'] = $id;
-			$snippets[$key]['name'] = $name;
-			// $snippets[$key]['type'] = $snippets[$key]['type'];
-			$snippets[$key]['snippet'] = $snippet;
-		}
-		$snippets = array_values($snippets); // Переиндексировали числовые индексы 
-		$SnippetsStorage->set('snippets', json_encode($snippets, JSON_FLAGS)); // Записали массив в виде json
-
-		echo'<div class="msg">Сниппет успешно изменен</div>';
-		System::notification('Snippets: изменен сниппет с идентификатором '.$snippets[$key]['id'].'', 'g');
-	}else{
-		echo'<div class="msg">Ошибка данных</div>';
-	}
-			
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
-
-if($act=='dell'){
-    sps_admin_post();
-	$key = isset($_POST['key'])?htmlspecialchars(specfilter($_POST['key'])):'false';
-	
-	// if($SnippetsStorage->iss('snippets')){
-	// 	$snippets = json_decode($SnippetsStorage->get('snippets'), true); // Получили список ввиде массива
-	// }
-	
-	if(isset($snippets[$key])){
-		System::notification('Snippets: удален сниппет с идентификатором '.$snippets[$key]['id'].'', 'g');
-		unset($snippets[$key]);
-	}
-
-	$snippets = array_values($snippets); // Переиндексировали числовые индексы 
-	$SnippetsStorage->set('snippets', json_encode($snippets, JSON_FLAGS)); // Записали массив в виде json
-
-	echo'<div class="msg">Сниппет успешно удален</div>';
-	
-			
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
-
-
-
-if ($act == 'add'){
-	$uniqid = uniqid('s');
-	echo'<div class="header"><h2>Добавление нового сниппета</h2></div>
-	
-	<div class="content">
-	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-		<input type="hidden" name="act" value="add2">'.sps_admin_csrf_input().'
-		
-		<table class="tblform">
-		<tr>
-			<td>Идентификатор:</td>
-			<td><input type="text" name="id" value="'.$uniqid.'"></td>
-		</tr>
-		<tr>
-			<td>Название сниппета:</td>
-			<td><input type="text" name="name" value="Сниппет '.$uniqid.'"></td>
-		</tr>
-		<tr>
-			<td>Тип сниппета:</td>
-			<td>
-				<select name="type" onChange="sel();">
-				<option class="opt" value="text" id="sel" selected>Однострочное поле
-				<option class="opt" value="textarea">Многострочное поле
-				<option class="opt" value="pic">Картинка
-				<option class="opt" value="color">Цвет
-				</select>
-				<br><span class="comment">Тип сниппета в будущем изменить нельзя.</span>
-			</td>
-		</tr>
-		<tr id="text">
-			<td>Содержимое:</td>
-			<td><input type="text" name="snippet_t" value=""></td>
-		</tr>
-		<tr id="textarea" style="display: none;">
-			<td>Содержимое:</td>
-			<td>
-				<textarea name="snippet_ta" style="height: 150px"></textarea>
-			</td>
-		</tr>
-		<tr id="pic" style="display: none;">
-			<td>Адрес картинки:</td>
-			<td>
-				<p>
-					<input type="text" name="snippet_i" id="inputimg" data-preset-scope="body" value="/modules/newstape/default.jpg"> 
-					<button type="button" data-image-field="inputimg">Из файлов сайта</button><br>
-				</p>
-				<p><img src="/modules/newstape/default.jpg" alt="" id="img" style="width: 380px;"></p>
-			</td>
-		</tr>
-		<tr id="color" style="display: none;">
-			<td>Цвет:</td>
-			<td>
-				 <input type="color" name="snippet_c" value="#ff0000">
-			</td>
-		</tr>
-		<tr>
-			<td>&nbsp;</td>
-			<td><input type="submit" name="" value="Добавить сниппет"> &nbsp; <a href="module.php?module='.$MODULE.'">Вернуться назад</a></td>
-		</tr>
-		</table>
-		
-	</form>
-	</div>
-	';
-	?>
-<script type="text/javascript">
-function sel() {
-	var cells = document.getElementsByClassName("opt");
-	for (var i = 0; i < cells.length; i++) {
-		document.getElementById(cells[i].value).style.display = 'none';
-		if(cells[i].selected){
-			document.getElementById(cells[i].value).style.display = '';
-			console.log(cells[i].value);
-		}
-	}
-}
-
-</script>
-<?php
-}
-
-
-if($act=='add2'){
-	
-	$id = isset($_POST['id'])?htmlspecialchars(specfilter($_POST['id'])):false;
-	$name = isset($_POST['name'])?htmlspecialchars(specfilter($_POST['name'])):'';
-	$type = isset($_POST['type'])?htmlspecialchars(specfilter($_POST['type'])):'';
-
-	if ($type == 'text'){
-		$snippet = $_POST['snippet_t'];
-	} elseif ($type == 'textarea'){
-		$snippet = $_POST['snippet_ta'];
-	} elseif ($type == 'pic'){
-		$snippet = htmlspecialchars(specfilter($_POST['snippet_i']));
-	} elseif ($type == 'color'){
-		$snippet = htmlspecialchars(specfilter($_POST['snippet_c']));
-	} else {
-		$snippet = '';
-	}
-	
-	if ($id){
-		// if($SnippetsStorage->iss('snippets')){
-		// 	$snippets = json_decode($SnippetsStorage->get('snippets'), true); // Получили список ввиде массива
-		// }
-		if(!isset($snippets) || !is_array($snippets)){ 
-			$snippets = array(); 
-		}
-		$snippets[] = array('id' => $id, 'name' => $name, 'type' => $type, 'snippet' => $snippet); // Добавили новый элемент массива в конец
-		$snippets = array_values($snippets); // Переиндексировали числовые индексы 
-		$SnippetsStorage->set('snippets', json_encode($snippets, JSON_FLAGS)); // Записали массив в виде json
-
-		echo'<div class="msg">Сниппет успешно добавлен</div>';
-		System::notification('Snippets: добавлен новый сниппет с идентификатором '.$id.'', 'g');
-	}else{
-		echo'<div class="msg">Ошибка данных</div>';
-	}
-			
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
-
-?>

@@ -25,7 +25,7 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=sps_site_h($title)?></title>
 <meta name="description" content="<?=sps_site_h(sps_text($page->description))?>">
-<link rel="canonical" href="<?=sps_site_h($canonical)?>"><link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg">
+<link rel="canonical" href="<?=sps_site_h($canonical)?>"><?=sps_site_favicon_links($Config)?>
 <?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
 <?php sps_site_header($page,$Config); ?><main class="sps-inner"><?php sps_site_title_band($page,'Контакты'); ?>
 <div class="sps-contact-grid"><section><h2><?=sps_site_h(sps_text($Config->header))?></h2>

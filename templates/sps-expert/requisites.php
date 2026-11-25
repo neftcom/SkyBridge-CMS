@@ -5,7 +5,7 @@ $details=sps_site_requisites();
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Справка с реквизитами · <?=sps_site_h(sps_text($Config->header))?></title>
 <link rel="canonical" href="<?=sps_site_h(sps_origin().sps_site_page_path($page->id).'?view=requisites')?>">
-<?php sps_site_head_assets(); ?></head><body class="sps-layout"><?php sps_site_header($page,$Config); ?>
+<?=sps_site_favicon_links($Config)?><?php sps_site_head_assets(); ?></head><body class="sps-layout"><?php sps_site_header($page,$Config); ?>
 <main class="sps-inner sps-requisites" data-copy-requisites><?php sps_site_title_band($page,'Справка с реквизитами',[sps_site_page_path($page->id)=>'Контакты']); ?>
 <h2 data-requisite-name><?=sps_site_h(sps_text($Config->header))?></h2><?=$details?>
 <dl><?php foreach (['address'=>'Адрес','numberPhone'=>'Телефон','emailAddress'=>'Электронная почта'] as $key=>$label):

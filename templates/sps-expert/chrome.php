@@ -17,6 +17,18 @@ function sps_chrome_image($value) {
     return '';
 }
 
+// All public layouts share the saved branding, not a hard-coded favicon.
+function sps_site_favicon_links(object $config): string {
+    $urls=[];
+    foreach (['linkFavicon1','linkFavicon2'] as $field) {
+        $url=sps_chrome_image($config->$field ?? '');
+        if ($url!=='') $urls[$url]=true;
+    }
+    if (!$urls) $urls['/templates/sps-expert/assets/images/favicon.svg']=true;
+    $html='';
+    foreach (array_keys($urls) as $url) $html.='<link rel="icon" href="'.sps_chrome_text($url).'">';
+    return $html;
+}
 function sps_site_head_assets() {
     echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-1">'
         .'<script type="module" src="/templates/sps-expert/reading.js?v=20261125-1"></script>';

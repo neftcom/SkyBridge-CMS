@@ -3,6 +3,7 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/actions.php';
+require_once __DIR__.'/queue-state.php';
 $h='sps_news_h';$message='';$settingsView=in_array($act,['cfg','addcfg'],true);
 $filter=sps_admin_digest_filter($_GET['filter'] ?? null);
 if($_SERVER['REQUEST_METHOD']==='POST') {
@@ -53,12 +54,20 @@ if ($settingsView): ?>
 <?php return; endif;
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
-$items=array_filter($s['items'],static fn($i,$id)=>($i['kind'] ?? '')!=='event' && match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile),default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
-$items=sps_digest_sort_queue($items,$s['sort_order']);
+$queues=sps_digest_queue_partition($s['items'],$published,static fn($item)=>sps_digest_draft_current($item,$s)
+    && (sps_digest_manual($item) || ($item['review']['profile'] ?? '')===$scoreProfile));
+$items=sps_digest_sort_queue($queues[$filter],$s['sort_order']);
+$description=match($filter) {
+    'ready'=>'Актуальные проекты новостей, подготовленные для проверки и согласования редактором.',
+    'published'=>'Опубликованные новости и их размещение в тематических каталогах.',
+    'dismissed'=>'Материалы, отложенные редактором до публикации.',
+    default=>'Полученные материалы, для которых еще нет актуального проекта новости.'
+};
 ?>
 <div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
+<p><?=$h($description)?> <strong>Материалов: <?=count($items)?></strong></p>
 <p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <label>Публикаций на источник <select id="digest-limit" aria-label="Публикаций на источник"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all">Все полученные</option></select></label> <button type="button" id="digest-scan">Проверить источники и подготовить</button> <button type="button" id="digest-stop" hidden>Остановить</button> <a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
 <div role="status" id="digest-progress"></div>
 <div id="digest-report" aria-live="polite"></div>
@@ -83,9 +92,11 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <?php foreach($s['topics'] as $t=>$topic): ?><label><input type="checkbox" name="chosen[]" value="<?=$h($t)?>" <?=in_array($t,$i['published'],true)?'checked':''?>> <?=$h($topic['name'])?></label> <?php endforeach; ?>
 <p><label>Заметка для каталога<br><textarea name="note" rows="2" cols="68"><?=$h($i['note'] ?? $i['review']['summary'] ?? '')?></textarea></label></p>
 <?php if(isset($published[$id])): ?><button name="action" value="publish">Сохранить в выбранных каталогах</button><?php endif; ?>
-<?php if($i['dismissed']||$i['published']): ?><button name="action" value="return">Вернуть на рассмотрение</button><?php else: ?><button name="action" value="dismiss">Отложить</button><?php endif; ?>
+<?php if(isset($published[$id])): ?>
+<?php if($i['published']): ?><button name="action" value="return">Убрать из каталогов</button><?php endif; ?>
+<?php elseif($i['dismissed']||$i['published']): ?><button name="action" value="return">Вернуть на рассмотрение</button><?php else: ?><button name="action" value="dismiss">Отложить</button><?php endif; ?>
 <?php if(isset($published[$id])): ?><a href="?module=newstape">Новость опубликована</a>
-<?php elseif(!$i['dismissed'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile)): ?>
+<?php elseif(isset($queues['ready'][$id])): ?>
 <details><summary>Черновик ИИ: <?=$h($i['draft']['title'])?></summary><p><?=$h($i['draft']['summary'])?></p><?php foreach ($i['draft']['paragraphs'] as $paragraph): ?><p><?=$h($paragraph)?></p><?php endforeach; ?></details>
 <p><a class="button" href="?module=newstape&amp;act=add_block&amp;candidate=<?=$h($id)?>">Проверить, исправить и согласовать</a></p>
 <?php elseif(!$i['dismissed'] && sps_digest_manual($i)): ?><p>Материал редактора. Тематический отбор не требуется.</p><button name="action" value="manual-draft">Подготовить проект новости</button>

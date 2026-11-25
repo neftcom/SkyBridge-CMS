@@ -164,3 +164,9 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-catalog-editor details{margin:1rem 0}
 .sps-catalog-editor .expert-doc-editor fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.7rem;padding:1rem;border:1px solid var(--line);margin:.75rem 0}
 .sps-catalog-editor .expert-doc-editor label{display:grid;gap:.3rem}
+
+.sps-snippet-value{margin:1rem 0}
+.sps-snippet-value[hidden]{display:none!important}
+.settings-fields textarea,.sps-snippet-value textarea{box-sizing:border-box;max-width:100%;width:100%}
+.settings-fields>label,.settings-advanced>label,.sps-snippet-value>label{display:grid;gap:.35rem;margin:.65rem 0}
+.settings-fields .sps-catalog-media .sps-catalog-preview{max-height:12rem;max-width:min(100%,22rem)!important}

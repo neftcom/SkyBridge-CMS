@@ -41,8 +41,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
 <meta property="og:title" content="<?=sps_chrome_text($title)?>">
 <meta property="og:site_name" content="<?=sps_chrome_text($page->header)?>">
 <meta property="og:url" content="<?=sps_site_h($canonical)?>">
-<link rel="icon" href="<?=sps_chrome_text(sps_chrome_image($Config->linkFavicon1))?>">
-<link rel="icon" href="<?=sps_chrome_text(sps_chrome_image($Config->linkFavicon2))?>">
+<?=sps_site_favicon_links($Config)?>
 <?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?>
 </head><body class="sps-home">
 <?php sps_site_header($page,$Config); ?>

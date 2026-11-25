@@ -27,7 +27,7 @@ $page=new Page($Config->indexPage,$Config);$page->id='search';$page->module='no/
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Поиск по сайту</title><meta name="robots" content="noindex,follow">
-<link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg">
+<?=sps_site_favicon_links($Config)?>
 <link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css"><?php sps_site_head_assets(); ?></head>
 <body class="sps-layout"><?php sps_site_header($page,$Config); ?>
 <main class="sps-inner" id="main"><?php sps_site_title_band($page,'Поиск по сайту'); ?>

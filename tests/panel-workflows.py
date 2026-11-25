@@ -471,7 +471,24 @@ def test(site, port, password):
         assert req('/vid/modules.php?act='+old_action)[0] == 405
     assert req('/vid/module.php?module=sps-expert&act=settings')[0] == 403
     assert req('/vid/module.php?module=sps-expert',{'act':'adddop'})[0] == 403
-    assert req('/vid/module.php?module=sps-expert',{'act':'adddop','csrf':csrf,'blockUp':'','blockDown':''})[0] == 200
+    theme='/vid/module.php?module=sps-expert'
+    form=panel(theme+'&act=dop').inputs
+    fields=dict(act='adddop',csrf=csrf,theme_revision=form['theme_revision'],blockUp='<meta name="theme-fixture">',blockDown='')
+    assert req(theme,fields)[0]==303
+    assert req(theme,fields)[0]==409
+    assert 'theme-fixture' in req('/')[2]
+    snippets='/vid/module.php?module=snippets'
+    form=panel(snippets+'&act=add').inputs
+    fields=dict(act='add2',csrf=csrf,revision=form['revision'],id='snippet-fixture',name='Test fragment',type='color',snippet_c='#112233')
+    assert req(snippets,fields)[0]==303
+    assert req(snippets,fields)[0]==409
+    form=panel(snippets+'&act=edit&id=snippet-fixture').inputs
+    edit=dict(act='edit2',csrf=csrf,revision=form['revision'],id=form['id'],old_id=form['old_id'],name='Updated fragment',snippet='#445566')
+    assert req(snippets,edit)[0]==303
+    assert req(snippets,edit)[0]==409
+    form=panel(snippets+'&act=edit&id=snippet-fixture').inputs
+    assert req(snippets,dict(act='dell',csrf=csrf,old_id=form['old_id'],revision=form['revision']))[0]==303
+    assert req(snippets+'&act=edit&id=snippet-fixture')[0]==409
     assert req('/modules/sps-expert.home/send.php')[0] == 405
     for name, module in registry.items():
         for hook in module['hooks']:

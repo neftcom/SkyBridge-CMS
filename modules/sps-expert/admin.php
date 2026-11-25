@@ -1,217 +1,71 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
-
-if (!class_exists('System')) exit; // Запрет прямого доступа
-
-if($status=='admin'){
-		
+require_once __DIR__.'/settings-records.php';
+require_once DR.'/templates/sps-expert/chrome.php';
+$h='sps_panel_h';$url='module.php?module=sps-expert';
+$group=in_array($act,['dop','adddop'],true)?'advanced':'main';
+$view=$group==='advanced'?'&act=dop':'';
+$notice='';
+try {
+    if (in_array($act,['settings','adddop'],true)) {
+        sps_admin_post();
+        $next=sps_theme_settings_update($Config,$group,$_POST);
+        if (!System::saveConfig($next)) throw new RuntimeException('Не удалось сохранить настройки. Откройте форму заново.');
+        $_SESSION['theme_notice']='Настройки оформления сохранены.';
+        System::notification('Изменены настройки оформления сайта','g');
+        header('Location: '.$url.$view,true,303);exit;
+    }
+    if (isset($_SESSION['theme_notice'])) {$notice=$_SESSION['theme_notice'];unset($_SESSION['theme_notice']);}
+} catch (InvalidArgumentException|RuntimeException $error) {
+    http_response_code($error instanceof InvalidArgumentException?422:409);
+    echo '<p role="alert">'.$h($error->getMessage()).'</p>';
+}
+$input=static fn($name,$label,$type='text')=>'<label>'.$h($label).'<input type="'.$h($type).'" name="'.$h($name).'" value="'.$h(sps_theme_settings_display($Config,$name)).'"></label>';
+$textarea=static fn($name,$label,$rows=3)=>'<label>'.$h($label).'<textarea name="'.$h($name).'" rows="'.$rows.'">'.$h(sps_theme_settings_display($Config,$name)).'</textarea></label>';
+$image=static function($name,$label,$scope,$number) use($Config,$h) {
+    $value=sps_theme_settings_display($Config,$name);
+    $preview=sps_chrome_image($value);
+    if (str_starts_with($preview,'/files/')) $preview='/vid/media-preview.php?path='.rawurlencode($preview);
+    $id='inputimg'.$number;
+    return '<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="'.$h($name).'" id="'.$id.'" data-preset-scope="'.$h($scope).'" value="'.$h($value).'"></label>'
+        .'<button type="button" data-image-field="'.$id.'">Из файлов сайта</button> <button type="button" data-clear-field="'.$id.'">Очистить</button>'
+        .'<img id="img'.$number.'" alt="" class="sps-catalog-preview"'.($preview!==''?' src="'.$h($preview).'"':' hidden').'></div>';
+};
 ?>
-
-<?php
-
-// =========================================== Общие настройки
-if($act=='index'){
-		
-echo'
-
-<div class="content">
-<h2>Общие настройки</h2>
-
-<form name="settingform" action="module.php?module=sps-expert" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="settings">'.sps_admin_csrf_input().'
-
-<table class="tblform">
-<tr>
-<td>Яндекс верификация:</td>
-<td><textarea name="metaY" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->metaY,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
-</tr>
-<tr>
-<td>Ссылка на Favicon (svg):</td>
-<td><input type="text" style="width:320px;" name="linkFavicon1" value="'.$Config->linkFavicon1.'" id="inputimg1" data-preset-scope="favicon-svg" size="50">
-<button type="button" data-image-field="inputimg1">Из файлов сайта</button>
-</td>
-</tr>
-<tr>
-<td>Favicon:</td>
-<td>
-<img src="'.$Config->linkFavicon1.'" alt="" id="img1" style="max-width:120px;border:1px solid #ccc;background:#eee;">
-</td>
-</tr>
-<tr>
-<td>Ссылка на Favicon (png):</td>
-<td><input type="text" style="width:225px;" name="linkFavicon2" value="'.$Config->linkFavicon2.'" id="inputimg2" data-preset-scope="favicon-png" size="50">
-<button type="button" data-image-field="inputimg2">Из файлов сайта</button>
-</td>
-</tr>
-<tr>
-<td>Favicon:</td>
-<td>
-<img src="'.$Config->linkFavicon2.'" alt="" id="img2" style="max-width:120px;border:1px solid #ccc;background:#eee;">
-</td>
-</tr>
-<tr>
-<td>Ссылка на изображение логотипа:</td>
-<td><input type="text" style="width:225px;" name="linkLogo" value="'.$Config->linkLogo.'" id="inputimg3" data-preset-scope="logo" size="50">
-<button type="button" data-image-field="inputimg3">Из файлов сайта</button>
-</td>
-</tr>
-<tr>
-<td>Фото логотипа:</td>
-<td>
-<img src="'.$Config->linkLogo.'" alt="" id="img3" style="max-width:380px;border:1px solid #ccc;background:#eee;">
-</td>
-</tr>
-<tr>
-<td>Заголовок баннера:</td>
-<td><input type="text" name="headerBanner" value="'.$Config->headerBanner.'" size="50"></td>
-</tr>
-<tr>
-<td>Титр заголовка:</td>
-<td><textarea name="titrBanner" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->titrBanner,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
-</tr>
-<tr>
-<td>Текст в кнопке:</td>
-<td><input type="text" name="txtBtn" value="'.$Config->txtBtn.'" size="50"></td>
-</tr>
-<tr>
-<td>Ссылка на изображение баннера 1:</td>
-<td><input type="text" style="width:320px;" name="imgBanner1" value="'.$Config->imgBanner1.'" id="inputimg4" data-preset-scope="banner" size="50">
-<button type="button" data-image-field="inputimg4">Из файлов сайта</button>
-</td>
-</tr>
-<tr>
-<td>Фото баннера 1:</td>
-<td>
-<img src="'.$Config->imgBanner1.'" alt="" id="img4" style="max-width:380px;border:1px solid #ccc;background:#eee;">
-</td>
-</tr>
-<tr>
-<td>Ссылка на изображение баннера 2:</td>
-<td><input type="text" style="width:320px;" name="imgBanner2" value="'.$Config->imgBanner2.'" id="inputimg5" data-preset-scope="banner" size="50">
-<button type="button" data-image-field="inputimg5">Из файлов сайта</button>
-</td>
-</tr>
-<tr>
-<td>Фото баннера 2:</td>
-<td>
-<img src="'.$Config->imgBanner2.'" alt="" id="img5" style="max-width:380px;border:1px solid #ccc;background:#eee;">
-</td>
-</tr>
-<tr>
-<td>Адрес:</td>
-<td><textarea name="address" rows="20" cols="100" style="width: 380px;height:70px;">'.htmlspecialchars($Config->address,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
-</tr>
-<tr>
-<td>Номер телефона:</td>
-<td><input type="text" name="numberPhone" value="'.$Config->numberPhone.'" size="50"></td>
-</tr>
-<tr>
-<td>Email:</td>
-<td><input type="text" name="emailAddress" value="'.$Config->emailAddress.'" size="50"></td>
-</tr>
-<tr>
-<td>Карта API:</td>
-<td><textarea name="mapsAPI" rows="20" cols="100" style="width: 600px;height:400px;">'.htmlspecialchars($Config->mapsAPI,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea></td>
-</tr>
-<tr>
-<td>Текст в кнопке:</td>
-<td><input type="text" name="txtBtn2" value="'.$Config->txtBtn2.'" size="50"></td>
-</tr>
-<tr>
-<td>&nbsp;</td>
-<td><input type="submit" name="" value="Сохранить"></td>
-</tr>
-</table>
-</form>
-
-</div>';
-}
-
-if($act=='settings'){
-
-
-$Config->metaY = $_POST['metaY'];
-$Config->linkFavicon1 = htmlspecialchars(specfilter($_POST['linkFavicon1']));
-$Config->linkFavicon2 = htmlspecialchars(specfilter($_POST['linkFavicon2']));
-$Config->linkLogo = htmlspecialchars(specfilter($_POST['linkLogo']));
-$Config->headerBanner = $_POST['headerBanner'];
-$Config->titrBanner = $_POST['titrBanner'];
-$Config->txtBtn = htmlspecialchars(specfilter($_POST['txtBtn']));
-$Config->imgBanner1 = htmlspecialchars(specfilter($_POST['imgBanner1']));
-$Config->imgBanner2 = htmlspecialchars(specfilter($_POST['imgBanner2']));
-$Config->address = htmlspecialchars(specfilter($_POST['address']));
-$Config->numberPhone = htmlspecialchars(specfilter($_POST['numberPhone']));
-$Config->emailAddress = htmlspecialchars(specfilter($_POST['emailAddress']));
-$Config->mapsAPI = $_POST['mapsAPI'];
-$Config->txtBtn2 = htmlspecialchars(specfilter($_POST['txtBtn2']));
-
-if(System::saveConfig($Config)){
-echo '<div class="msg">Настройки успешно сохранены</div>';
-System::notification('Изменены настройки шаблона', 'g');
-}else{
-echo'<div class="msg">Ошибка при сохранении настроек</div>';
-System::notification('Ошибка при сохранении настроек шаблона', 'r');
-}
-		
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=sps-expert\';', 3000);
-</script>
-<?php
-}
-
-if($act=='dop'){
-
-echo'
-
-<div class="content">
-<h2>Дополнительные настройки</h2>
-
-<form name="settingform" action="module.php?module=sps-expert" method="post">
-<INPUT TYPE="hidden" NAME="act" VALUE="adddop">'.sps_admin_csrf_input().'
-
-<table class="tblform">
-<tr>
-<td>Блок HTML в верху страницы:</td>
-<td><textarea name="blockUp" rows="20" cols="100" style="width: 380px;height:190px;">'.htmlspecialchars($Config->blockUp,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea>
-<br><span class="comment">Блок выводится между тегами head</span>
-</td>
-</tr>
-<tr>
-<td>Блок HTML внизу страницы:</td>
-<td><textarea name="blockDown" rows="20" cols="100" style="width: 380px;height:190px;">'.htmlspecialchars($Config->blockDown,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</textarea>
-<br><span class="comment">Блок выводится перед закрывающим тегом body</span>
-</td>
-</tr>
-<tr>
-<td>&nbsp;</td>
-<td><input type="submit" name="" value="Сохранить"></td>
-</tr>
-</table>
-</form>	
-</div>';	
-}
-// =========================================== Обработчик дополнительных настроек
-if($act=='adddop'){
-
-$Config->blockUp = $_POST['blockUp'];
-$Config->blockDown = $_POST['blockDown'];
-
-
-if(System::saveConfig($Config)){
-echo '<div class="msg">Настройки успешно сохранены</div>';
-System::notification('Изменены настройки шаблона', 'g');
-}else{
-echo'<div class="msg">Ошибка при сохранении настроек</div>';
-System::notification('Ошибка при сохранении настроек шаблона', 'r');
-}
-		
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=sps-expert&act=dop\';', 3000);
-</script>
-<?php
-}
-
-}
-?>
+<?php if ($notice!==''): ?><p role="status"><?=$h($notice)?></p><?php endif; ?>
+<section class="content"><form method="post" action="<?=$h($url)?>" data-sps-catalog-editor class="settings-fields">
+<?=sps_admin_csrf_input()?><input type="hidden" name="act" value="<?=$group==='advanced'?'adddop':'settings'?>">
+<input type="hidden" name="theme_revision" value="<?=$h(sps_theme_settings_revision($Config,$group))?>">
+<div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="setting.php">Основные настройки сайта</a></div>
+<?php if ($group==='main'): ?>
+<h2>Фирменное оформление</h2>
+<?=$image('linkLogo','Логотип','logo',3)?>
+<?=$image('linkFavicon1','Первый значок сайта','favicon-svg',1)?>
+<?=$image('linkFavicon2','Второй значок сайта','favicon-png',2)?>
+<h2>Главная страница</h2><div class="settings-grid">
+<?=$input('headerBanner','Заголовок баннера')?>
+<?=$textarea('titrBanner','Подзаголовок')?>
+<?=$input('txtBtn','Текст кнопки консультации')?>
+</div>
+<?=$image('imgBanner1','Баннер для широкого экрана','banner',4)?>
+<?=$image('imgBanner2','Баннер для мобильного экрана','banner',5)?>
+<p class="comment">При автоматическом выборе используются иллюстрации из библиотеки главной. Можно явно выбрать одну из них или собственную фотографию.</p>
+<h2>Контакты</h2><div class="settings-grid">
+<?=$input('address','Адрес')?>
+<?=$input('numberPhone','Телефон','tel')?>
+<?=$input('emailAddress','Email','email')?>
+<?=$input('txtBtn2','Текст кнопки обращения')?>
+</div>
+<details class="settings-advanced"><summary>Проверка сайта и интеграция карты</summary>
+<p class="comment">HTML доверенных интеграций. Код выводится на публичном сайте.</p>
+<?=$textarea('metaY','Метка проверки сайта')?>
+<?=$textarea('mapsAPI','HTML карты',6)?>
+</details>
+<?php else: ?>
+<h2>Дополнительные HTML-вставки</h2>
+<p>Служебный код добавляется на публичные страницы. Используйте только проверенные интеграции; вставки могут выполнять JavaScript.</p>
+<?=$textarea('blockUp','Внутри head',8)?>
+<?=$textarea('blockDown','Перед закрывающим body',8)?>
+<?php endif; ?>
+<div class="page-editor-toolbar"><button type="submit">Сохранить</button></div>
+</form></section><script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
