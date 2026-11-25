@@ -4,10 +4,10 @@ require_once DR.'/modules/sps-expert/sections.php';
 if (isset($URI[2])) {http_response_code(404);require DR.'/templates/404.html';exit;}
 $group=$_GET['group'] ?? 'all';
 if ($group==='all' || $group==='company') {
-    $html='<div class="sps-doc-groups"><section><h2>Документы организации</h2>'.sps_site_documents('company').'</section>';
+    $links=[];
     foreach (['company'=>'Документы НТС, презентация и отзывы','laboratory'=>'Документы лаборатории','expertise'=>'Документы негосэкспертизы'] as $section=>$label)
-        if ($link=sps_site_tab_link($section,'documents')) $html.='<p><a href="'.sps_site_h($link).'">'.sps_site_h($label).' →</a></p>';
-    return $html.'</div>';
+        if ($link=sps_site_tab_link($section,'documents')) $links[]=['url'=>$link,'label'=>$label];
+    return '<div class="sps-doc-groups"><section><h2>Документы организации</h2>'.sps_site_documents('company',$links).'</section></div>';
 }
 $owners=['council'=>'company','laboratory'=>'laboratory','expertise'=>'expertise'];
 $owner=is_string($group)?($owners[$group] ?? ''):'';

@@ -154,7 +154,12 @@ def workflows(site, port, password):
     _, notice, _ = request('/modules/sps-expert.contacts/send.php',dict(browser_form='1',topic='laboratory',your_name=''),accept='text/html')
     assert 'Введите имя.' in notice and '/contacts?topic=laboratory' in notice
 
-    global_docs=request('/documents')[0].links
+    doc_page,doc_html,_=request('/documents')
+    global_docs=doc_page.links
+    assert doc_html.count('class="sps-doc-section-link"') == 3
+    assert doc_html.count('class="sps-documents"') == 1
+    for dest in ('company','laboratory','expertise'):
+        assert '/'+dest+'?tab=documents' in global_docs
     assert '/files/documents/statute.pdf' in global_docs
     assert '/files/documents/lnk_pas.pdf' not in global_docs and '/files/documents/reg.pdf' not in global_docs
     presentation='/files/documents/presentation.pdf'

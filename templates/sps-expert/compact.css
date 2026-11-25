@@ -343,3 +343,8 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-job-more{font-size:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.19em}
 .sps-job-card:is(:hover,:focus-visible) .sps-job-more{color:#315d93}
 .sps-inner .sps-file-link small{font-size:inherit;font-weight:600}
+
+/* Section destinations use the same document row, not a separate text-link block. */
+.sps-inner .sps-documents .sps-doc-section-link>a[href]{grid-column:1/-1;display:flex;align-items:baseline;gap:.3rem;padding:.35rem 0;color:var(--sps-ink);font-size:inherit;font-weight:600;line-height:inherit;text-decoration:none}
+.sps-doc-section-link>a::before{content:"";display:inline-block;flex:none;width:0;height:0;border-block:.33em solid transparent;border-inline-start:.54em solid currentColor;align-self:center}
+.sps-inner .sps-documents .sps-doc-section-link>a[href]:is(:hover,:focus-visible){color:var(--sps-navy);text-decoration:underline}

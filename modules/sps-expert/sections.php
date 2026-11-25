@@ -79,7 +79,7 @@ function sps_site_doc_group($row) {
         default=>'company'
     };
 }
-function sps_site_documents($group) {
+function sps_site_documents($group,array $sectionLinks=[]) {
     $items='';
     foreach (sps_site_rows('documents') as $row) {
         if ($group!==sps_site_doc_group($row)) continue;
@@ -91,6 +91,9 @@ function sps_site_documents($group) {
             ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong>'.$title.'</strong>';
         $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
         $items.='<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
+    }
+    foreach ($sectionLinks as $link) {
+        $items.='<li class="sps-doc-section-link"><a href="'.sps_site_h($link['url']).'">'.sps_site_h($link['label']).'</a></li>';
     }
     return $items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>';
 }
