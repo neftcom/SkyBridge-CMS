@@ -3,6 +3,8 @@ if (PHP_SAPI!=='cli') exit;
 define('DR',sys_get_temp_dir().'/sps-usage-'.bin2hex(random_bytes(8)));
 require dirname(__DIR__).'/system/storage/media-trash.php';
 require dirname(__DIR__).'/system/content-backup.php';
+require dirname(__DIR__).'/system/content-trash.php';
+require dirname(__DIR__).'/system/classes/System.dat';
 $count=0;
 function usage_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function usage_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){usage_check(true,'Rejected operation');return;}throw new LogicException('Unsafe operation accepted');}
@@ -24,6 +26,22 @@ try {
     usage_put('data/history/page/old.dat',json_encode(['source_html'=>'<a href="/files/news/past.pdf">old</a>']));
     usage_put('data/modules/newstape/media-aliases.json',json_encode(['schema'=>'sps.media.aliases','version'=>1,'aliases'=>['news/news_1.pdf'=>substr($alias,strlen(DR.'/data/media/'))]]));
     usage_put('data/pages/page_old.dat','<a href="/files/news/news_1.pdf">legacy link</a>');
+    $deleted=usage_put('data/media/documents/deleted.pdf','deleted fixture');
+    $section=DR.'/data/modules/documents';
+    usage_put('data/modules/documents/txt-deleted.dat','<a href="/files/documents/deleted.pdf">deleted</a>');
+    $token=sps_content_trash_capture('documents',$section,'deleted^Deleted^^company^',0);
+    unlink($section.'/txt-deleted.dat');
+    $snapshot=$section.'/trash/'.$token.'.json';
+    $scan=sps_usage_references(DR,['documents/deleted.pdf']);
+    usage_check($scan['errors']===[]&&$scan['references']['documents/deleted.pdf']===['data/modules/documents/trash/'.$token.'.json'],'Deleted article protects attachment');
+    usage_reject(fn()=>sps_trash_move([$deleted]));
+    usage_check(in_array('data/modules/documents/trash/'.$token.'.json',iterator_to_array(sps_backup_files(),false),true),'Deleted article included in backup');
+    $raw=file_get_contents($snapshot);$bad=json_decode($raw,true);
+    $bad['files']['txt-deleted.dat']['sha256']=str_repeat('0',64);
+    file_put_contents($snapshot,json_encode($bad,JSON_THROW_ON_ERROR));
+    usage_reject(fn()=>sps_trash_move([$deleted]));
+    usage_check(is_file($deleted),'Corrupt snapshot fails closed');
+    unlink($snapshot);unlink($deleted);
     $r=sps_usage_report(DR);
     usage_check($r['errors']===[],'Complete scan');
     usage_check($r['files']===8&&$r['referenced']===5,'Live/hidden/draft/history/alias references');

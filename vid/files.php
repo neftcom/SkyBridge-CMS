@@ -19,8 +19,17 @@ $redirect=static function(string $url,string $message): void {
 try {
     if ($act==='trash_restore') {
         if (!is_string($_POST['trash_id'] ?? null)) throw new InvalidArgumentException('Выберите запись корзины.');
-        $restored=sps_trash_restore($_POST['trash_id']);
-        System::notification('Восстановлен файл: '.$restored,'g');
+        if (isset($_POST['trash_kind'])) {
+            $kind=$_POST['trash_kind'];
+            if (!in_array($kind,sps_content_trash_kinds(),true)) throw new InvalidArgumentException('Неизвестный раздел материалов.');
+            $section=sps_module_data($kind);$lock=sps_storage_lock($section.'/write.lock',true);
+            try {$restored=sps_content_trash_restore($kind,$section,$_POST['trash_id'],$_POST['revision']??null);}
+            finally {fclose($lock);}
+            System::notification('Восстановлен материал: '.$kind.'/'.$restored,'g');
+        } else {
+            $restored=sps_trash_restore($_POST['trash_id']);
+            System::notification('Восстановлен файл: '.$restored,'g');
+        }
         $redirect('files.php?act=trash','Объект восстановлен.');
     }
     $dir=sps_admin_media_resolve($_POST['dir'] ?? $_GET['dir'] ?? $dir,'dir');

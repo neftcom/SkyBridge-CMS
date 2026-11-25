@@ -44,7 +44,7 @@ function sps_admin_catalog_list(string $kind): void {
     <input type="hidden" name="module" value="<?=$h($kind)?>">
     <input type="search" name="q" aria-label="Поиск карточек" placeholder="Поиск по названию или ID" value="<?=$h($query)?>">
     <button type="submit">Найти</button><?php if ($query!==''): ?><a href="<?=$h(sps_admin_module_url($kind))?>">Сбросить</a><?php endif; ?></form></div>
-    <p><a href="content-trash.php?module=<?=$h($kind)?>">Корзина раздела</a></p>
+    <p><a href="files.php?act=trash">Корзина</a></p>
     <table class="tables"><thead><tr><th>Материал</th><th class="sps-action-cell">Действия</th></tr></thead><tbody>
     <?php foreach ($rows as $position=>$line):
         $row=explode('^',$line);$id=$row[0];$title=sps_text($row[1] ?? '');

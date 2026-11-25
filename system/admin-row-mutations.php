@@ -44,8 +44,7 @@ function sps_admin_row_plan(string $kind,string $dir,string $act,array $rows,arr
 function sps_admin_row_apply(string $kind,string $dir,string $act,array $post): void {
     $index=$dir.'/list.dat';[$raw,$rows]=sps_content_index_read($index,$kind==='events');
     $plan=sps_admin_row_plan($kind,$dir,$act,$rows,$post);
-    $token=null;
-    if ($act==='dell') $token=sps_content_trash_capture($kind,$dir,$rows[(int)$post['row']],(int)$post['row']);
+    if ($act==='dell') sps_content_trash_capture($kind,$dir,$rows[(int)$post['row']],(int)$post['row']);
     // Keep the snapshot even on an interrupted write; restore refuses occupied IDs.
     sps_storage_write_batch([$index=>sps_content_index_bytes($plan['rows'])],[$index=>$raw]);
     foreach ($plan['files'] as $name) {

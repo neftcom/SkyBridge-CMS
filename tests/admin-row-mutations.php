@@ -55,8 +55,39 @@ try {
             foreach ($names as $name) row_check(!file_exists($dir.'/'.$name),'body cleanup');
             $entries=glob($dir.'/trash/*.json');row_check(count($entries)===1,'snapshot');
             $entry=sps_content_trash_read($kind,$dir,basename($entries[0],'.json'));
+            $json=file_get_contents($entries[0]);$data=json_decode($json,true,64,JSON_THROW_ON_ERROR);
+            row_check(!isset($data['references']),'no second copy of body');
+            $data['token']='wrong';$data['path']='/outside';$data['revision']='wrong';$data['references']='legacy field';
+            $legacy=json_encode($data,JSON_THROW_ON_ERROR);
+            $decoded=sps_content_trash_decode($kind,$entry['token'],$legacy);
+            row_check($decoded['token']===$entry['token']&&$decoded['revision']===hash('sha256',$legacy)&&!isset($decoded['path']),'legacy and untrusted metadata');
+            row_check(count(sps_content_trash_entries($kind,$dir)['entries'])===1,'shared list');
             row_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],'stale'));
+            if ($names) {
+                $path=$dir.'/'.$names[0];file_put_contents($path,'occupied');
+                row_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],$entry['revision']));
+                row_check(file_get_contents($path)==='occupied','no overwrite');
+                // Simulate interruption after index removal but before body cleanup.
+                file_put_contents($path,'original');
+                $bad=$data;$bad['files'][$names[0]]['sha256']=str_repeat('0',64);
+                row_reject(fn()=>sps_content_trash_decode($kind,$entry['token'],json_encode($bad,JSON_THROW_ON_ERROR)));
+            }
+            if ($kind==='newstape') {
+                $saved=array_pad(explode('^',$entry['row']),16,'');
+                $saved[14]=str_repeat('a',32);$saved[15]=str_repeat('b',64);
+                $news=$data;$news['row']=implode('^',$saved);
+                file_put_contents($entries[0],json_encode($news,JSON_THROW_ON_ERROR));
+                $newsEntry=sps_content_trash_read($kind,$dir,$entry['token']);
+                $live=$saved;$live[0]='different';
+                file_put_contents($index,sps_content_index_bytes(array_merge($remaining,[implode('^',$live)])));
+                row_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],$newsEntry['revision']));
+                $live[14]=str_repeat('c',32);
+                file_put_contents($index,sps_content_index_bytes(array_merge($remaining,[implode('^',$live)])));
+                row_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],$newsEntry['revision']));
+                file_put_contents($entries[0],$json);file_put_contents($index,sps_content_index_bytes($remaining));
+            }
             row_check(sps_content_trash_restore($kind,$dir,$entry['token'],$entry['revision'])==='b','restore');
+            row_check(sps_content_trash_entries($kind,$dir)['entries']===[],'snapshot removed');
             [, $restored]=sps_content_index_read($index,$kind==='events');
             row_check($restored===$ordered,'original order');
             foreach($names as $name) row_check(file_get_contents($dir.'/'.$name)==='original','exact body restore');

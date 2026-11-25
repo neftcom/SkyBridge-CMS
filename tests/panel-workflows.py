@@ -173,6 +173,17 @@ def test(site, port, password):
         assert key not in [r.split(b'^',1)[0] for r in index.read_bytes().splitlines()],kind
         if body:
             assert not target.exists(),kind
+        trash='/vid/files.php?act=trash'
+        entries=list((directory/'trash').glob('*.json'))
+        token=next(p.stem for p in entries if json.loads(p.read_text())['id']==identifier)
+        restore=next(f for f in panel(trash).form_fields if f.get('trash_kind')==kind and f.get('trash_id')==token)
+        assert req('/vid/files.php',{**restore,'csrf':'bad'})[0]==403,kind
+        assert req('/vid/files.php',{**restore,'revision':'stale'})[0]==409,kind
+        assert req('/vid/files.php',restore)[0]==303,kind
+        assert key in [r.split(b'^',1)[0] for r in index.read_bytes().splitlines()],kind
+        if body:
+            assert target.read_bytes()==original,kind
+        assert not (directory/'trash'/(token+'.json')).exists(),kind
 
     login_status, _, login_html = req('/vid/index.php')
     assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
