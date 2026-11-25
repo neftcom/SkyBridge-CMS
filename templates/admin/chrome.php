@@ -62,7 +62,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
-    $html='<div class="panel-context"><div class="panel-context-title">'.sps_panel_h($context['title']).'</div>'
+    $html='<div class="panel-context"><h1 class="panel-context-title">'.sps_panel_h($context['title']).'</h1>'
         .'<nav class="panel-tabs" aria-label="Вкладки раздела">';
     foreach ($context['tabs'] as $id=>[$label,$url])
         $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';

@@ -26,7 +26,7 @@ $state=sps_storage_json_read($policyPath);
 $limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
 $folders=['config','pages','navigation','modules','media','users','history','logs','private','backups','temp','cache'];
 ?>
-<div class="header"><h1>Хранилище данных</h1></div>
+<div class="header"><h2>Хранилище данных</h2></div>
 <p><a href="files.php">Открыть файлы сайта</a></p>
 <div class="content">
 <?php if ($notice!==''): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif; ?>

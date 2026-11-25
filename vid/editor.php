@@ -24,7 +24,7 @@ if($status=='admin'){
 				$cfg_page['template'] = 'def/template';
 				$editor = '<p></p>';
 				$id_page = uniqid();
-				echo'<div class="header"><h1>Создание новой страницы</h1></div>';
+				echo'<div class="header"><h2>Создание новой страницы</h2></div>';
 			}else{
 				$obj = new Page($page, $Config);
 				$cfg_page['name'] = $obj->name;
@@ -40,9 +40,9 @@ if($status=='admin'){
 				$editor = htmlspecialchars($editor);
 				$id_page = $dub==1?uniqid():$page;
 				if($dub == 1){
-					echo'<div class="header"><h1>Создание дубликата страницы</h1></div>';
+					echo'<div class="header"><h2>Создание дубликата страницы</h2></div>';
 				}else{
-					echo'<div class="header"><h1>Редактирование страницы</h1></div>';
+					echo'<div class="header"><h2>Редактирование страницы</h2></div>';
 				}
 				
 			}

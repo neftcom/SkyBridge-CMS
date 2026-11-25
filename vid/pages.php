@@ -118,7 +118,7 @@ if($status=='admin'){
         $pattern='#'.preg_quote($q,'#').'#iu';
 
 			echo'<div class="header">
-				<h1>Поиск по страницам</h1>
+				<h2>Поиск по страницам</h2>
 			</div>
 			
 			
@@ -162,7 +162,7 @@ if($status=='admin'){
 					}
 
 					
-					$pSearchResult = array_merge($pSearchName, $pSearchTitle, $pSearchKeywords, $pSearchDescription, $pSearchID);
+					$pSearchResult = array_column(array_merge($pSearchName, $pSearchTitle, $pSearchKeywords, $pSearchDescription, $pSearchID),null,'id');
 					echo'<div class="listrez">';
 					$i = 0; // Счетчик показов
 					foreach($pSearchResult as $value){

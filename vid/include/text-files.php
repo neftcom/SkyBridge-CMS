@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     }
 }
 ?>
-<div class="header"><h1>Служебные файлы сайта</h1></div>
+<div class="header"><h2>Служебные файлы сайта</h2></div>
 <nav class="panel-subtabs" aria-label="Служебные файлы"><?php foreach ($routes as $path=>$name): ?>
 <a href="setting.php?act=text-files&amp;file=<?=rawurlencode($path)?>" <?=$route===$path?'aria-current="page"':''?>><?=sps_panel_h($name)?></a>
 <?php endforeach;?></nav><div class="content">

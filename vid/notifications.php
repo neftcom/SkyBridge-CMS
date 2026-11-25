@@ -4,7 +4,7 @@ require(DR.'/templates/admin/start.php');
 if($status=='admin'){
 	if($act=='index'){?>
 		<div class="header">
-			<h1>Уведомления системы</h1>
+			<h2>Уведомления системы</h2>
 		</div>
 		
 		<div class="content">

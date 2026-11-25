@@ -33,7 +33,7 @@ try {
 }
 $h='sps_news_h';
 ?>
-<div class="header"><h1>Подключение ИИ</h1></div>
+<div class="header"><h2>Подключение ИИ</h2></div>
 
 <div class="content">
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
