@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "300890f41fd3c4a7cafaace5e932f283924f86d7",
+  "base_code_commit": "323b11c05d2d6e7ac514d542e12c8acd58881373",
   "files": [
     {
       "path": ".gitignore",
@@ -1501,8 +1501,8 @@
     },
     {
       "path": "data/navigation/links_gorizont.dat",
-      "bytes": 279,
-      "git_blob_sha1": "b0de16d1d29dacd853a939ae1a2179138552486c"
+      "bytes": 282,
+      "git_blob_sha1": "1d1152f1c636b0d94393b60b5b845261cd181719"
     },
     {
       "path": "data/pages/cfg_company.dat",
@@ -1710,6 +1710,11 @@
       "git_blob_sha1": "e29089ffa043d0c1f8065ced31cabacb5e72f315"
     },
     {
+      "path": "docs/home-hero-menu.md",
+      "bytes": 1714,
+      "git_blob_sha1": "fa3405e92d4a77db3266baa114fc98e90be8d01e"
+    },
+    {
       "path": "docs/jobs-topics.md",
       "bytes": 5483,
       "git_blob_sha1": "a8897a66f13eae90dd65cf4d012a491c028879b4"
@@ -1718,6 +1723,11 @@
       "path": "docs/legacy-license.txt",
       "bytes": 4237,
       "git_blob_sha1": "7f0604d0779fd745affa7a12c5e83b5b2ff1a31a"
+    },
+    {
+      "path": "docs/news-cover-design.md",
+      "bytes": 2977,
+      "git_blob_sha1": "b1d760868aef649ab8b12fa2cad1d77210ae1a97"
     },
     {
       "path": "docs/news-media-migration.json",
@@ -2225,6 +2235,11 @@
       "git_blob_sha1": "e4d0ed051802c8f7367437ad514ab300cac7442f"
     },
     {
+      "path": "modules/newstape/cover-types.php",
+      "bytes": 3176,
+      "git_blob_sha1": "6d6ccd93339657bca2434fd7c21e43f584ba1b57"
+    },
+    {
       "path": "modules/newstape/default.jpg",
       "bytes": 2828,
       "git_blob_sha1": "da4453c86dad136a29b4f7394f7bfef53ca4bcb8"
@@ -2241,13 +2256,13 @@
     },
     {
       "path": "modules/newstape/media-form.js",
-      "bytes": 5378,
-      "git_blob_sha1": "e5efa4a147286702bc1c3070dd9b749a6b9322c4"
+      "bytes": 5736,
+      "git_blob_sha1": "984b1c019db27250e124870221f036471e84c188"
     },
     {
       "path": "modules/newstape/media-form.php",
-      "bytes": 2781,
-      "git_blob_sha1": "67e8b7a1467445661d5dddbac2c851ba292226e1"
+      "bytes": 3000,
+      "git_blob_sha1": "e0b331902e96566a6e8d53f3d5e693069a50cb19"
     },
     {
       "path": "modules/newstape/media.js",
@@ -2316,8 +2331,8 @@
     },
     {
       "path": "modules/publication/covers.php",
-      "bytes": 3144,
-      "git_blob_sha1": "a2601a37ed8587e016f71122013a6ccfd118cb89"
+      "bytes": 3983,
+      "git_blob_sha1": "188f8ed89e4134521b90d36a5a6c8b5a6b19224a"
     },
     {
       "path": "modules/publication/info.ini",
@@ -2471,13 +2486,13 @@
     },
     {
       "path": "modules/site-editor/preview-dialog.js",
-      "bytes": 10336,
-      "git_blob_sha1": "4bde13e3dc8cd6d6830acc71af6124927f1c1ce1"
+      "bytes": 10576,
+      "git_blob_sha1": "8823d15199e10d0acbf3dc92f7b6a18bbc63367b"
     },
     {
       "path": "modules/site-editor/preview-record.php",
-      "bytes": 6408,
-      "git_blob_sha1": "3e497687b984578c576b3f5362ec22e8a8a5a0d1"
+      "bytes": 6673,
+      "git_blob_sha1": "07248bdb4d3b16edc3756f1c9571cd2213b508d4"
     },
     {
       "path": "modules/site-editor/prompts-panel.php",
@@ -2555,6 +2570,11 @@
       "git_blob_sha1": "4ac39da5f17b4c8d7cd21161b3c95991ca24ce14"
     },
     {
+      "path": "modules/sps-expert/hero-images.php",
+      "bytes": 1664,
+      "git_blob_sha1": "4df5d0b9598d8cee35d9bd74329f507e009e7d84"
+    },
+    {
       "path": "modules/sps-expert/icon.png",
       "bytes": 6897,
       "git_blob_sha1": "2dd148486e017998ef36ae33241ef5fc05a8e3fd"
@@ -2586,8 +2606,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 14962,
-      "git_blob_sha1": "5a7a9bdae55ba76ef198e0345497952f424a4e87"
+      "bytes": 15432,
+      "git_blob_sha1": "a4b890be2041f687ae64439144645c33f6b659a5"
     },
     {
       "path": "modules/sps-expert/template.php",
@@ -2716,8 +2736,8 @@
     },
     {
       "path": "system/cli/refresh-navigation.php",
-      "bytes": 4696,
-      "git_blob_sha1": "0c00ca91aff418ffe879a3bce7ad867e422070cb"
+      "bytes": 4976,
+      "git_blob_sha1": "fac077b361082e4fa48a94c3f41d33cd5b9f9ff2"
     },
     {
       "path": "system/cli/search-pdf.php",
@@ -3275,6 +3295,86 @@
       "git_blob_sha1": "5b58d84556ade7676c10868f487a26580bfc8629"
     },
     {
+      "path": "templates/sps-expert/assets/images/news/decree.svg",
+      "bytes": 1275,
+      "git_blob_sha1": "37471be8f8ac2c41ac2967b384086a034211b2c5"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/general.svg",
+      "bytes": 1370,
+      "git_blob_sha1": "ad6884aa834c9dff471e6e9839225f182461e26d"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/gost.svg",
+      "bytes": 1213,
+      "git_blob_sha1": "ede07f957d8f2439063b616332c2db7c4a42ff0a"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/government.svg",
+      "bytes": 1245,
+      "git_blob_sha1": "4298affec71d303e4a9e113af8641eac5df4da53"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/law.svg",
+      "bytes": 1225,
+      "git_blob_sha1": "00d12215cd01d5da40ddc8257cb4302b4af05a15"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/letter-mchs.svg",
+      "bytes": 1177,
+      "git_blob_sha1": "71ea58212f9d82a386d117bec6aff434f984963f"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/letter-minstroy.svg",
+      "bytes": 1197,
+      "git_blob_sha1": "3c239f343a86b325e291468d95f72ced3e552bf9"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/letter.svg",
+      "bytes": 1265,
+      "git_blob_sha1": "e25c6c245ce03755b9807c6d894357572797f579"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/order-minprirody.svg",
+      "bytes": 1205,
+      "git_blob_sha1": "c2f8342f529798f2b5f70fef9ea314f6cbe32b3a"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/order-minstroy.svg",
+      "bytes": 1197,
+      "git_blob_sha1": "e624e348f77efb74b4b96ad610d1cb123bf11e2e"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/order-rtn.svg",
+      "bytes": 1213,
+      "git_blob_sha1": "20855001d7df5bca1654a0f49f4ab61d97ccd18c"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/order.svg",
+      "bytes": 1247,
+      "git_blob_sha1": "83b62d1c61bf935c6496c46e00be54120aaa271d"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/pnst.svg",
+      "bytes": 1251,
+      "git_blob_sha1": "2cd385140efb744498df214f922b9d0fbc7db8b3"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/project.svg",
+      "bytes": 1368,
+      "git_blob_sha1": "5db3cf9f6fedf9c8c256a3896fb921f0daddbfea"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/sp.svg",
+      "bytes": 1277,
+      "git_blob_sha1": "7030e3ed88715562a278d98211909dd677ff2a38"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/news/xml.svg",
+      "bytes": 1150,
+      "git_blob_sha1": "3277015a5d832cb8d43c2e3946b9c6b6dda36210"
+    },
+    {
       "path": "templates/sps-expert/assets/images/quarry.webp",
       "bytes": 78046,
       "git_blob_sha1": "7039a85fd1b18ce7185940d79184e97696d0c115"
@@ -3356,8 +3456,8 @@
     },
     {
       "path": "templates/sps-expert/home.php",
-      "bytes": 5730,
-      "git_blob_sha1": "4176f9a0e86eaabb4ecfbbebe43df09528840ed8"
+      "bytes": 5715,
+      "git_blob_sha1": "b8af418b8b7dd91c4317017cf15884470029d9bc"
     },
     {
       "path": "templates/sps-expert/legacy-contacts/main.js",
@@ -3431,8 +3531,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 4898,
-      "git_blob_sha1": "215087dd8aa7367be666c65dbdc9b66272da0d13"
+      "bytes": 4966,
+      "git_blob_sha1": "49f5d47e580cc93b3e5d34fb467cf8e5319e3aa1"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3476,8 +3576,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 40749,
-      "git_blob_sha1": "3075f12b0a5a349cd87379d352dcdaedced2bd8e"
+      "bytes": 41100,
+      "git_blob_sha1": "16bf7a1412cc705c567b623ee95605af5e961148"
     },
     {
       "path": "tests/competencies.php",
@@ -3516,8 +3616,8 @@
     },
     {
       "path": "tests/editor-preview.mjs",
-      "bytes": 1776,
-      "git_blob_sha1": "d1d4992bd6287cbe77d3daf9a677059b9fdd1041"
+      "bytes": 1961,
+      "git_blob_sha1": "84fc65cc76cc997c905756d57de9b343dee5fa41"
     },
     {
       "path": "tests/editor-preview.php",
@@ -3538,6 +3638,11 @@
       "path": "tests/event-history.php",
       "bytes": 4900,
       "git_blob_sha1": "38a46f34e7eab12e04e65a71f157c7e74c5ffce2"
+    },
+    {
+      "path": "tests/home-hero.php",
+      "bytes": 1175,
+      "git_blob_sha1": "a5e0827ee03649e5928b0177ca325804752ef654"
     },
     {
       "path": "tests/image-variants.php",
@@ -3588,6 +3693,11 @@
       "path": "tests/modules.php",
       "bytes": 4994,
       "git_blob_sha1": "fda1dcde0ff07de8311b3466e875923c18da9c72"
+    },
+    {
+      "path": "tests/news-covers.php",
+      "bytes": 3512,
+      "git_blob_sha1": "ba45e71d0d2b0f15c85b0d85749360729ab31f1b"
     },
     {
       "path": "tests/news-media-migration.py",
