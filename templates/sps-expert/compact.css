@@ -348,3 +348,12 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-inner .sps-documents .sps-doc-section-link>a[href]{grid-column:1/-1;display:flex;align-items:baseline;gap:.3rem;padding:.35rem 0;color:var(--sps-ink);font-size:inherit;font-weight:600;line-height:inherit;text-decoration:none}
 .sps-doc-section-link>a::before{content:"";display:inline-block;flex:none;width:0;height:0;border-block:.33em solid transparent;border-inline-start:.54em solid currentColor;align-self:center}
 .sps-inner .sps-documents .sps-doc-section-link>a[href]:is(:hover,:focus-visible){color:var(--sps-navy);text-decoration:underline}
+
+/* Standalone customer reviews use the shared review renderer. */
+.sps-reviews-archive{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.sps-reviews-archive .sps-review{min-width:0;align-items:center;padding:1rem;gap:1.15rem;border:1px solid var(--sps-rule);border-radius:.38rem;background:#fff}
+.sps-reviews-archive .sps-review img{display:block;width:clamp(5rem,12vw,9rem);max-width:none;max-height:13rem;height:auto;object-fit:contain;box-shadow:0 2px 7px #17203626}
+.sps-reviews-archive .sps-review h3{color:var(--sps-navy);font-size:1.15rem;line-height:1.3;overflow-wrap:anywhere}
+.sps-reviews-archive .sps-review-copy{min-width:0}
+@media(max-width:50rem){.sps-reviews-archive{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:25rem){.sps-reviews-archive .sps-review{gap:.65rem;padding:.65rem}.sps-reviews-archive .sps-review img{width:4.25rem}}

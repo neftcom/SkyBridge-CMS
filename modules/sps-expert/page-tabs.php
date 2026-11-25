@@ -47,7 +47,7 @@ function sps_site_tab_link($id,$tab,$anchor='') {
         if ($entry['id']!==$tab) continue;
         $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
         if ($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$entry['html'])) $path.='#'.rawurlencode($anchor);
-        elseif ($anchor==='reviews' && $id==='company' && $tab==='about' && sps_site_reviews()!=='') $path.='#reviews';
+
         return $path;
     }
     return '';

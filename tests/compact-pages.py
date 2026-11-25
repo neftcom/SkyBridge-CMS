@@ -170,8 +170,14 @@ def workflows(site, port, password):
     assert 'Лицензии и разрешительные документы' not in company_html
     assert not any(url.startswith('/files/gratitude/') for url in company_docs.links)
     assert '/files/documents/statute.pdf' not in request('/company?tab=about')[0].links
-    assert '/company?tab=about#reviews' in home.links
-    assert '/files/gratitude/gratitude_004.pdf' in request('/company?tab=about')[0].links
+    assert '/reviews' in home.links
+    reviews_page,reviews_html,_=request('/reviews',guest=True)
+    assert 'sps-reviews-archive' in reviews_html and reviews_html.count('<article class="sps-review">')==4
+    for number in ('001','002','003','004'):
+        assert '/files/gratitude/gratitude_'+number+'.pdf' in reviews_page.links
+    assert not any(url.startswith('/files/gratitude/') for url in request('/company?tab=about')[0].links)
+    assert '/reviews' in request('/sitemap.xml')[1]
+    request('/reviews/invalid',status=404,guest=True)
     assert reference in request('/publications?tab=jobs')[0].links and reference in request('/jobs')[0].links
     assert reference not in global_docs and reference not in request('/publications?tab=scientific')[0].links
     assert '/contacts?view=requisites' in request('/contacts')[0].links

@@ -222,10 +222,6 @@ function sps_site_tab_extra($id,$tab) {
                 ['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании']
             ]);
         }
-        if ($tab==='about') {
-            $reviews=sps_site_reviews();
-            return $reviews?'<details id="reviews" class="sps-fold"><summary>Отзывы заказчиков</summary>'.$reviews.'</details>':'';
-        }
     }
     if (in_array($id,['laboratory','expertise'],true)) {
         if ($tab==='documents') return sps_site_documents($id);
@@ -250,9 +246,11 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
     } elseif ($id==='laboratory' && $active['id']==='overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
         $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
     } else $body.=$extra;
-    return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
+    $reviewRedirect=$id==='company' && in_array($active['id'],['about','documents'],true)
+        && sps_site_page_public('reviews')?' data-reviews-url="/reviews"':'';
+    return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel"'.$reviewRedirect.' data-section="'.sps_site_h($id)
         .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body
-        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=2" defer></script>';
+        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=3" defer></script>';
 }
 function sps_site_requisite_values($state) {
     return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];

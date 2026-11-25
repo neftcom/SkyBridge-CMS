@@ -96,7 +96,7 @@ function sps_media_access(string $site,string $relative): array {
     foreach (['newstape'=>[3,5,6], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
         $visible=match($module) {
             'advantages'=>sps_media_page_public($site,'index'),
-            'gratitude'=>sps_media_page_public($site,'index') || sps_media_page_public($site,'company'),
+            'gratitude'=>sps_media_page_public($site,'index') || isset($modules['gratitude']),
             default=>isset($modules[$module])
         };
         foreach (sps_media_rows($site,$module) as $line) {
