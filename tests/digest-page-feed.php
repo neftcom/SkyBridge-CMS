@@ -6,6 +6,8 @@ page_check(sps_digest_page_url('/docs/123','https://www.minstroyrf.gov.ru/docs/'
 page_check(sps_digest_page_url('https://evil.example/docs/123','https://www.minstroyrf.gov.ru/docs/')==='','foreign host rejected');
 page_check(sps_digest_page_date('2026-11-26T10:00:00+03:00')==='2026-11-26','explicit event date');
 page_check(sps_digest_page_date('26 ноября')==='','unknown year not invented');
+page_check(sps_digest_page_date('26 ноября 2026 г.')==='2026-11-26','explicit Russian date');
+page_check(sps_digest_page_date('31 февраля 2026')==='','invalid Russian date');
 page_check(sps_digest_page_date('2026-02-30')==='','invalid date');
 page_check(sps_digest_document_identity('https://publication.pravo.gov.ru/document/0001202503180008')==='pravo:0001202503180008' && sps_digest_document_identity('http://publication.pravo.gov.ru/file/pdf?eoNumber=0001202503180008')==='pravo:0001202503180008','same official act identity');
 page_check(sps_digest_document_identity('https://www.minstroyrf.gov.ru/docs/')==='','list is not a publication identity');

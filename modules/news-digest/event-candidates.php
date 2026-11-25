@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__.'/model.php';
 require_once dirname(__DIR__).'/events/record.php';
-function sps_digest_event_key(string $url): string {
-    return rtrim(explode('#',trim(html_entity_decode($url,ENT_QUOTES|ENT_HTML5,'UTF-8')),2)[0],'/');
-}
 function sps_digest_event_published(): array {
     $dir=sps_module_data('events');$out=[];
     foreach (is_file($dir.'/list.dat')?(file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[] as $id) {
@@ -20,8 +17,7 @@ function sps_digest_event_candidates(?array $state=null): array {
     $out=[];
     foreach ($state['items'] as $id=>$item) {
         if (($item['kind'] ?? '')!=='event' || !empty($item['dismissed']) || isset($published[sps_digest_event_key($item['url'])])) continue;
-        $date=$item['event_date'] ?? '';
-        if ($date!=='' && $date<$today) continue;
+        if (sps_digest_event_inactive($item,$today)) continue;
         $out[$id]=$item;
     }
     return $out;

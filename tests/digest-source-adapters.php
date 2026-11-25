@@ -52,9 +52,11 @@ adapter_check(count($events)===1 && reset($events)['event_date']==='2026-12-03',
 foreach ([
     array_replace($event,['url'=>'https://evil.test/webinars/shaft_test']),
     array_replace($event,['url'=>'/products/test']),
-    array_replace($event,['startDate'=>'3 декабря']),
-    array_replace($event,['eventStatus'=>'https://schema.org/EventCancelled'])
+    array_replace($event,['startDate'=>'3 декабря'])
 ] as $bad) adapter_check(sps_digest_event_metadata(json_encode($bad),'https://nelin.ru/','https://nelin.ru/')===[],'unsafe or unverified event skipped');
+$cancelled=sps_digest_event_metadata(json_encode(array_replace($event,['eventStatus'=>'https://schema.org/EventCancelled','startDate'=>''])), 'https://nelin.ru/','https://nelin.ru/');
+adapter_check(count($cancelled)===1 && reset($cancelled)['event_status']==='cancelled','explicit cancellation retained for existing event');
+adapter_check(sps_digest_event_url_allowed('https://nelin.ru/webinars/constr%26mech','https://nelin.ru/'),'encoded webinar slug');
 adapter_check(sps_digest_event_metadata('{bad','https://nelin.ru/','https://nelin.ru/')===[],'invalid metadata');
 if (class_exists('DOMDocument')) {
     $html='<html><body><a href="/webinars/shaft_test"><h3>Инженерные расчеты крепи</h3><time datetime="2026-12-03">3 декабря</time></a></body></html>';

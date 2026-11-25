@@ -23,17 +23,16 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_doc
     $selected=sps_digest_scan_select(sps_digest_merge_listings($lists),$limit);
     $entries=$selected['entries'];$events=sps_digest_event_published();$published=sps_digest_published_news();
     $oldLinks=sps_digest_legacy_document_links();
-    $add=[];$seenPublished=0;$past=0;
-    $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
+    $add=[];$seenPublished=0;
     foreach ($entries as $entry) {
         $id=hash('sha256',$entry['url']);
         if (isset($published[$id]) || isset($oldLinks[sps_digest_document_identity($entry['url'])]) || (($entry['kind'] ?? '')==='event' && isset($events[sps_digest_event_key($entry['url'])]))) {++$seenPublished;continue;}
-        if (($entry['kind'] ?? '')==='event' && ($entry['event_date'] ?? '')!=='' && $entry['event_date']<$today) {++$past;continue;}
         $add[]=$entry;
     }
-    $import=$add?sps_digest_import_result($add):['added'=>0,'ids'=>[],'published'=>0];
+    $import=$add?sps_digest_import_result($add):['added'=>0,'updated'=>0,'inactive'=>0,'ids'=>[],'known'=>0,'published'=>0];
     return ['found'=>$selected['found'],'selected'=>count($entries),'added'=>$import['added'],
-        'known'=>count($import['ids'])-$import['added'],'published'=>$seenPublished+$import['published'],'past'=>$past,'ids'=>$import['ids'],
+        'known'=>$import['known'],'updated'=>$import['updated'],
+        'published'=>$seenPublished+$import['published'],'past'=>$import['inactive'],'ids'=>$import['ids'],
         'order'=>$selected['order'],'errors'=>$errors,'warnings'=>$read['warnings'],'fallback'=>$read['fallback'],'type'=>$type];
 }
 function sps_digest_scan_telegram(?int $limit): array {
@@ -53,7 +52,10 @@ function sps_digest_scan_telegram(?int $limit): array {
 function sps_digest_scan_item_status(string $id): array {
     $s=sps_digest_read();$item=$s['items'][$id] ?? null;
     if (!$item) return ['status'=>'missing'];
-    if (($item['kind'] ?? '')==='event') return ['status'=>'event'];
+    if (($item['kind'] ?? '')==='event') {
+        $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
+        return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];
+    }
     if (isset(sps_digest_published_news()[$id]) || !empty($item['published'])) return ['status'=>'published'];
     if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];

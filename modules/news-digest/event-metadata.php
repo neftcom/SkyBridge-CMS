@@ -3,7 +3,7 @@
 function sps_digest_event_url_allowed(string $url,string $page): bool {
     $host=strtolower(parse_url($page,PHP_URL_HOST) ?? '');
     if (in_array($host,['nelin.ru','www.nelin.ru'],true))
-        return preg_match('~^/webinars/[a-zA-Z0-9_-]+/?$~D',parse_url($url,PHP_URL_PATH) ?? '')===1;
+        return preg_match('~^/webinars/[a-zA-Z0-9_&-]+/?$~D',rawurldecode(parse_url($url,PHP_URL_PATH) ?? ''))===1;
     return true;
 }
 function sps_digest_event_metadata(string $json,string $page,string $source): array {
@@ -21,12 +21,14 @@ function sps_digest_event_metadata(string $json,string $page,string $source): ar
             $url=is_string($raw)?sps_digest_page_url($raw,$page):'';
             $title=sps_digest_text($node['name'] ?? '',500);
             $status=$node['eventStatus'] ?? '';
+            $status=is_string($status)?preg_replace('~^https?://schema\.org/~','',$status):'';
+            $state=match($status) {'EventCancelled'=>'cancelled','EventPostponed'=>'postponed','EventScheduled','EventRescheduled'=>'scheduled',default=>''};
             $date=is_string($node['startDate'] ?? null)?sps_digest_page_date($node['startDate']):'';
-            if ($url!=='' && sps_digest_event_url_allowed($url,$page) && $title!=='' && $date!==''
-                && !in_array($status,['EventCancelled','EventPostponed','https://schema.org/EventCancelled','https://schema.org/EventPostponed','http://schema.org/EventCancelled','http://schema.org/EventPostponed'],true)) {
+            if ($url!=='' && sps_digest_event_url_allowed($url,$page) && $title!=='' && ($date!=='' || in_array($state,['cancelled','postponed'],true))) {
                 $text=sps_digest_text($node['description'] ?? '',12000);
                 $out[$url]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>'','event_date'=>$date,
                     'kind'=>'event','excerpt'=>sps_digest_text($text,2400),'source_text'=>$text,'retrieval'=>'json-ld'];
+                if ($state!=='') $out[$url]['event_status']=$state;
             }
         }
         foreach (['@graph','itemListElement','item','mainEntity'] as $key)

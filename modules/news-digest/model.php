@@ -4,6 +4,7 @@ require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
 require_once __DIR__.'/journal-source.php';
+require_once __DIR__.'/source-revisions.php';
 
 function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
@@ -47,11 +48,13 @@ function sps_digest_import_keys(array $entry): array {
     $keys=sps_digest_journal_keys($entry);
     $stable=sps_digest_document_identity($entry['url'] ?? '');
     if ($stable!=='') $keys[]=$stable;
+    if (($entry['kind'] ?? '')==='event' && !empty($entry['url'])) $keys[]='event:'.sps_digest_event_key($entry['url']);
     return array_values(array_unique($keys));
 }
 function sps_digest_import_result(array $entries): array {
     return sps_digest_change(static function (&$data) use($entries) {
-        $new=0;$ids=[];$aliases=[];$skipped=0;
+        $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];
+        $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         $published=sps_digest_published_news();$oldLinks=sps_digest_legacy_document_links();
         foreach ($data['items'] as $key=>$item) foreach (sps_digest_import_keys($item) as $alias) {
             if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
@@ -72,12 +75,18 @@ function sps_digest_import_result(array $entries): array {
                 if ($matches) $id=array_key_first($matches);
             }
             if (isset($published[$id])) {++$skipped;continue;}
+            $inactiveEntry=sps_digest_event_inactive($entry,$today);
+            if (!isset($data['items'][$id]) && $inactiveEntry) {++$inactive;continue;}
             if (!isset($data['items'][$id])) {
                 if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
                 $data['items'][$id]=$entry+['added'=>time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>0];
-                ++$new;
+                ++$new;$newIds[$id]=true;
+            } else {
+                $before=$data['items'][$id];
+                $after=sps_digest_source_refresh($before,$entry,time());
+                if ($before!==$after) {++$updated;$data['items'][$id]=$after;}
             }
-            // Enrich identity only, not content/review of existing items.
+            // Additional identity information does not invalidate an unchanged review.
             if (empty($data['items'][$id]['doi']) && isset($entry['doi']) && sps_digest_doi_key($entry['doi'])!=='')
                 $data['items'][$id]['doi']=$entry['doi'];
             if (empty($data['items'][$id]['publisher_url']) && ($publisher=sps_digest_mdpi_article_key($entry['url']))!=='')
@@ -86,9 +95,10 @@ function sps_digest_import_result(array $entries): array {
                 if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$id;
                 elseif ($aliases[$alias]!==$id) $aliases[$alias]=null;
             }
+            if ($inactiveEntry || sps_digest_event_inactive($data['items'][$id],$today)) {unset($ids[$id]);++$inactive;continue;}
             $ids[$id]=true;
         }
-        return ['added'=>$new,'ids'=>array_keys($ids),'published'=>$skipped];
+        return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'published'=>$skipped];
     });
 }
 function sps_digest_import($entries) {

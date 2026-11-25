@@ -98,6 +98,7 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <article class="digest-entry"><h3><?php if ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
 <p><?=$h(strtoupper($i['kind'] ?? 'rss'))?> · <?=$h(parse_url($i['url'],PHP_URL_HOST))?> · <?=$h($i['date'])?></p><p><?=$h($i['excerpt'])?></p>
 <?php if (($i['retrieval'] ?? '')==='crossref'): ?><p class="comment">Метаданные Crossref. <?=($i['source_text'] ?? '')!==''?'Доступна аннотация; полный текст не получен.':'Аннотация отсутствует; доступен заголовок.'?></p><?php endif; ?>
+<?php if (!empty($i['source_changed_at'])): ?><p class="comment">Источник обновлен <?= $h(date('d.m.Y H:i',(int)$i['source_changed_at'])) ?>. При изменении содержания требуется новая оценка.</p><?php endif; ?>
 <?php if($i['review']): ?>
 <?php if (($i['review']['profile'] ?? '')!==$scoreProfile): ?><p class="comment">Прежняя оценка устарела. Требуется повторный тематический отбор.</p>
 <?php else: ?><p><b>Оценка ИИ.</b> <?=$h($i['review']['summary'])?></p>
@@ -120,4 +121,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div></div><script src="/modules/news-digest/admin.js?v=6" type="module"></script>
+</div></div><script src="/modules/news-digest/admin.js?v=7" type="module"></script>

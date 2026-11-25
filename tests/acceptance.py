@@ -100,6 +100,7 @@ run([php,'tests/digest-source-catalog.php'])
 run([php,'tests/digest-page-feed.php'])
 run([php,'tests/digest-source-adapters.php'])
 run([php,'tests/digest-source-network.php'])
+run([php,'tests/digest-source-revisions.php'])
 run([php,'tests/home-hero.php'])
 run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']

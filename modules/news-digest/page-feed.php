@@ -23,6 +23,10 @@ function sps_digest_page_date(string $raw): string {
         return checkdate((int)$m[2],(int)$m[3],(int)$m[1])?$m[1].'-'.$m[2].'-'.$m[3]:'';
     if (preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/D',trim($raw),$m) && checkdate((int)$m[2],(int)$m[1],(int)$m[3]))
         return $m[3].'-'.$m[2].'-'.$m[1];
+    if (preg_match('/^(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})(?:\s*г\.?)?$/iuD',trim($raw),$m)) {
+        $month=array_search($m[2],['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],true);
+        if ($month!==false && checkdate($month+1,(int)$m[1],(int)$m[3])) return sprintf('%04d-%02d-%02d',(int)$m[3],$month+1,(int)$m[1]);
+    }
     return '';
 }
 function sps_digest_page_parse(string $body,string $page,string $source,bool $events=false): array {
@@ -39,9 +43,11 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
     foreach (iterator_to_array($xp->query('//nav|//header|//footer|//aside|//script|//style|//form|//template|//iframe|//*[@hidden]|//*[@aria-hidden="true"]')) as $node)
         if ($node->parentNode) $node->parentNode->removeChild($node);
     $host=strtolower(parse_url($page,PHP_URL_HOST) ?? '');
+    $eventKeys=[];
+    if ($events) foreach ($found as $entry) $eventKeys[sps_digest_event_key($entry['url'])]=true;
     foreach ($xp->query('//a[@href]') as $link) {
         $url=sps_digest_page_url($link->getAttribute('href'),$page);
-        if ($url==='' || isset($found[$url]) || $url===$page) continue;
+        if ($url==='' || isset($found[$url]) || $url===$page || ($events && isset($eventKeys[sps_digest_event_key($url)]))) continue;
         $path=parse_url($url,PHP_URL_PATH) ?? '';
         $title=sps_digest_text($link->textContent,500);
         $container=null;
@@ -79,6 +85,8 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         if ($container) {
             $time=$xp->query('.//time[@datetime]',$container)->item(0);
             if ($time) $date=sps_digest_page_date($time->getAttribute('datetime'));
+            if ($events && $date==='' && ($explicit=$xp->query('.//time[not(@datetime)]',$container)->item(0)))
+                $date=sps_digest_page_date(trim($explicit->textContent));
             if ($events && $date==='') {
                 $start=$xp->query('.//*[@itemprop="startDate"]/@content | .//*[@itemprop="startDate"]/@datetime',$container)->item(0);
                 if ($start) $date=sps_digest_page_date($start->nodeValue);
@@ -88,7 +96,7 @@ function sps_digest_page_parse(string $body,string $page,string $source,bool $ev
         $excerpt=sps_digest_text($text,2400);
         $found[$url]=['url'=>$url,'title'=>$title,'source'=>$source,'date'=>$events?'':$date,
             'kind'=>$events?'event':'page','excerpt'=>$excerpt,'source_text'=>$events?$text:$excerpt];
-        if ($events) $found[$url]['event_date']=$date;
+        if ($events) {$found[$url]['event_date']=$date;$eventKeys[sps_digest_event_key($url)]=true;}
     }
     if (!$found) {
         $visible=sps_digest_text($doc->textContent,100000);

@@ -15,7 +15,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     if(busy)return;busy=true;
     stopping=false;stop.hidden=false;stop.disabled=false;fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=true;
     report.replaceChildren();reportPanel.hidden=false;reportPanel.open=false;
-    let imported=0,reviewed=0,drafted=0,ready=0,rejected=0,events=0,errors=0;
+    let imported=0,updatedSources=0,reviewed=0,drafted=0,ready=0,rejected=0,events=0,errors=0;
     const seen=new Set();
     async function process(ids) {
       for(const target of ids) {
@@ -40,8 +40,8 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     async function source(label,fields){
       try{
         status.textContent='Чтение '+label;
-        const r=await post(fields);imported+=r.added;
-        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', опубликовано '+r.published+(r.past?', прошедших '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
+        const r=await post(fields);imported+=r.added;updatedSources+=r.updated||0;
+        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', изменено '+(r.updated||0)+', опубликовано '+r.published+(r.past?', прошедших / отмененных / перенесенных '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
         if(r.fallback)note('Резервный источник: '+r.fallback+(r.fallback==='Crossref'?'. Получены метаданные, не полный текст статей.':'. Получены записи официальной ленты, не полный текст документов.'));
         for(const w of r.warnings||[])note('Предупреждение: '+w.source+': '+w.error);
         for(const e of r.errors||[]){errors++;note(e.source+': '+e.error);}
@@ -65,7 +65,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     }catch(e){errors++;note(e.message);}
     finally{
       stop.hidden=true;
-      const summary=(stopping?'Проверка остановлена. ':'Проверка завершена. ')+'Новых '+imported+', оценено '+reviewed+', создано черновиков '+drafted
+      const summary=(stopping?'Проверка остановлена. ':'Проверка завершена. ')+'Новых '+imported+', обновлено '+updatedSources+', оценено '+reviewed+', создано черновиков '+drafted
         +(mode==='scan'?', готовых из выбранных '+ready+', не по теме '+rejected:'')+', анонсов на проверку '+events+', ошибок '+errors+'. ';
       reportPanel.querySelector('summary').textContent='Отчет по источникам'+(errors?' · ошибок '+errors:'');
       reportPanel.hidden=!report.childElementCount;
