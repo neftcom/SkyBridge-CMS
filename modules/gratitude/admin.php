@@ -21,7 +21,7 @@ if($act=='index'){
     if ($featured==='' || !in_array($featured,array_map('strval',$reviewIds),true)) $featured=(string)end($reviewIds);
 
  
-	echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
+	echo'
 	
     <div class="content">
 	
@@ -54,7 +54,7 @@ if($act=='index'){
 
 if($act=='add_block'){
 	
-	echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление отзыва</h2>
@@ -129,7 +129,7 @@ $cfg_file = explode('^',$arr_file[$str]);
 
 $check = ($cfg_file[8] == 1)?' checked':'';
 
-echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Редактирование отзыва <br>"'.$cfg_file[1].'"</h2>
@@ -197,7 +197,7 @@ extract(sps_module_settings('gratitude'));
 
 $check = ($show_section == 1)?' checked':'';	
 	
-echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Настройки</h2>

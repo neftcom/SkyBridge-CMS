@@ -37,7 +37,7 @@ var iframefiles5 = '<div class="a"><iframe src="iframefiles.php?id=inputimg5" wi
 // =========================================== Общие настройки
 if($act=='index'){
 		
-echo'<div class="header"><h1>Настройки шаблона</h1></div>
+echo'
 
 <div class="content">
 <h2>Общие настройки</h2>
@@ -187,7 +187,7 @@ setTimeout('window.location.href = \'module.php?module=sps-expert\';', 3000);
 
 if($act=='dop'){
 
-echo'<div class="header"><h1>Настройки шаблона</h1></div>
+echo'
 
 <div class="content">
 <h2>Дополнительные настройки</h2>

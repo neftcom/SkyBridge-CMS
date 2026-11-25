@@ -20,7 +20,7 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 
 if($act=='index'){
  
-	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+	echo'
 	
     <div class="content">
 
@@ -61,7 +61,7 @@ if($act=='index'){
 
 if($act=='add_block'){
 	
-	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление события</h2>
@@ -208,7 +208,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='cfg'){
 		
-echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Настройки</h2>
@@ -278,7 +278,7 @@ if (!System::validPath($nom_file)) {http_response_code(400); return;}
 extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 
 
-	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Редактирование события "'.$name_event.'"</h2>
@@ -423,14 +423,14 @@ $nom = count($arr_file);
 
 if($nom == 0){
 	
-	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+	echo'
 	
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>
 		<p>Сейчас не создано ни одного события, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
-	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
+	echo'
 	
 	<div class="content">
 	    <h2>Информация о RSS-ленте</h2>

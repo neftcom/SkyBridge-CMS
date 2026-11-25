@@ -18,7 +18,7 @@ require_once __DIR__.'/media-form.php';
 if($act=='index'){
 	
 
-    echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
+    echo'
 	
     <div class="content">
 
@@ -74,7 +74,7 @@ if($act=='add_block'){
     }
 
 	
-	echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление новости</h2>
@@ -197,7 +197,7 @@ $cfg_file = explode('^',$arr_file[$str]);
     $cfg_file[4]=sps_article_video_field($cfg_file[4] ?? '') ?? '';
     $article=sps_article_read(sps_data_root().'/modules/newstape/txt-'.$cfg_file[0].'.dat');
 
-echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Редактирование новости "'.$cfg_file[1].'"</h2>
@@ -300,7 +300,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='cfg'){
 		
-echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Настройки</h2>
@@ -368,14 +368,14 @@ $nom = count($arr_file);
 
 if($nom == 0){
 	
-	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
+	echo'
 	
 	<div class="content">
 	    <h2>Ленты RSS и JSON</h2>
 		<p>Сейчас не создано ни одной новости, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
-	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
+	echo'
 	
 	<div class="content">
 	    <h2>Ленты RSS и JSON</h2>

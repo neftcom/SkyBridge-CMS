@@ -17,7 +17,7 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 
 if($act=='index'){
  
-	echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
+	echo'
 	
     <div class="content">
 	
@@ -51,7 +51,7 @@ if($act=='index'){
 
 if($act=='add_block'){
 	
-	echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление компетенции</h2>
@@ -121,7 +121,7 @@ if(isset($_GET['str'])){$str = $_GET['str'];}
 $arr_file = file(sps_data_root().'/modules/advantages/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
 
-echo'<div class="header"><h1>Управление модулем "Наши компетенции"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Редактирование компетенции "'.strip_tags($cfg_file[1]).'"</h2>

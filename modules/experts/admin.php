@@ -17,7 +17,7 @@ if ($act==='addblock' || $act==='edblock') {
 
 if($act=='index'){
  
-	echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
+	echo'
 	
     <div class="content">
 	
@@ -52,7 +52,7 @@ if($act=='index'){
 
 if($act=='settings'){
 	
-   echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
+   echo'
 	
     <div class="content">
 	
@@ -114,7 +114,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='add_block'){
 	
-	echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление специалиста</h2>
@@ -194,7 +194,7 @@ if (!$profileRow) {http_response_code(404);return;}
 $check1 = ($cfg_file[10] == 1)?' checked':'';
 $check2 = ($cfg_file[8] == 1)?' checked':'';
 
-echo'<div class="header"><h1>Управление модулем "Специалисты"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Редактирование информации о специалисте <br>"'.$cfg_file[1].'"</h2>

@@ -14,7 +14,7 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 
 if($act=='index'){
  
-	echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
+	echo'
 	
     <div class="content">
 	
@@ -49,7 +49,7 @@ if($act=='index'){
 
 if($act=='add_block'){
 	
-	echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
+	echo'
 	
     <div class="content">
 	<h2>Добавление документа</h2>
@@ -116,7 +116,7 @@ $arr_file=file(sps_module_data('documents').'/list.dat');
 if ($str===false || !isset($arr_file[$str])) {http_response_code(404);return;}
 $cfg_file=explode('^',$arr_file[$str]);
 
-echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
+echo'
 	
     <div class="content">
 	<h2>Редактирование документа "'.$cfg_file[1].'"</h2>

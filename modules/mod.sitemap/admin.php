@@ -8,7 +8,7 @@ if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') {$protocol = 'https:/
 extract(sps_module_settings('mod.sitemap'));
 
 if($act=='index'){
-echo'<div class="header"><h1>Генератор карты сайта</h1></div>
+echo'
 
 <div class="content">';
 	
@@ -19,7 +19,7 @@ if($act=='cfg'){
 	
 $checkedx = ($show_style == 1)?'checked':'';
 
-echo'<div class="header"><h1>Генератор карты сайта</h1></div>
+echo'
 
 <div class="content">
 
@@ -80,7 +80,7 @@ var info = '<div class="a"><p style="padding-bottom:5px;">Перенос ссы�
 </script>
 <?php	
 
-echo'<div class="header"><h1>Генератор карты сайта</h1></div>
+echo'
 
 <div class="content">
 

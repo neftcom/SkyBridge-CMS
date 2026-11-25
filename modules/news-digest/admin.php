@@ -23,7 +23,7 @@ $items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>i
 $best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
 uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
 ?>
-<div class="header"><h1>Подбор новостей</h1></div><div class="content" id="news-digest">
+<div class="header"><h2>Подбор новостей</h2></div><div class="content" id="news-digest">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <details><summary>Темы и источники</summary>
 <form method="post"><?=$csrf?><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>

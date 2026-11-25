@@ -11,7 +11,7 @@ if (in_array($act,['edit2','add2'],true)) sps_admin_post(); // Запрет пр
 
 if($act=='index'){
 	if (isset($snippets)){
-		echo'<div class="header"><h1>Сниппеты</h1></div>
+		echo'<div class="header"><h2>Сниппеты</h2></div>
 		
 		<div class="content">
 		<p class="row">Сниппеты  - это фрагменты текста, заключенные в специальные переменные или хештеги движка, чтобы удобно использовать шаблонах вывода. 
@@ -76,7 +76,7 @@ if ($act == 'edit'){
 	}elseif(!isset($snippets[$key]['id'])){
 		echo'<div class="msg">Ошибка данных</div>';
 	}else{
-		echo'<div class="header"><h1>Редактирование сниппета</h1></div>
+		echo'<div class="header"><h2>Редактирование сниппета</h2></div>
 		
 		<div class="content">
 		<form name="forma" action="module.php?module='.$MODULE.'" method="post">
@@ -221,7 +221,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if ($act == 'add'){
 	$uniqid = uniqid('s');
-	echo'<div class="header"><h1>Добавление нового сниппета</h1></div>
+	echo'<div class="header"><h2>Добавление нового сниппета</h2></div>
 	
 	<div class="content">
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
