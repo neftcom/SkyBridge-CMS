@@ -58,11 +58,13 @@
   });
   mode.form.addEventListener('sps-restore-tabs',event=>{
     const data=event.detail,titles=data['tab_title[]']||[];
+    // A draft created before tab UIDs were introduced can match unchanged slugs.
+    const oldUids=new Map(Array.from(rows.children,row=>[row.querySelector('[name="tab_id[]"]').value,row.querySelector('[name="tab_uid[]"]').value]));
     rows.replaceChildren();
     for(let i=0;i<titles.length;i++){
       const row=tabs.querySelector('template').content.firstElementChild.cloneNode(true);
       for(const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]']){
-        row.querySelector('[name="'+name+'"]').value=data[name]?.[i] ?? '';
+        row.querySelector('[name="'+name+'"]').value=name==='tab_uid[]'&&!data[name]?(oldUids.get(data['tab_id[]'][i])||''):(data[name]?.[i] ?? '');
       }
       rows.append(row);
       document.dispatchEvent(new CustomEvent('sps-init-editors',{detail:row}));
