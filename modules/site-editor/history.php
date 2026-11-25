@@ -140,7 +140,8 @@ function sps_history_current($kind,$id) {
     }
     $raw=sps_editor_revision_file($body);$article=sps_article_decode($raw);
     $history=isset($article['history_id'])?sps_history_path($kind,$article['history_id']):null;
-    $revision=sps_editor_revision_hash($kind,$id,$row,$raw);
+    // Keep the established page-draft base token compatible across upgrades.
+    $revision=$kind==='page'?hash('sha256',sps_article_bytes([$row,$article])):sps_editor_revision_hash($kind,$id,$row,$raw);
     return compact('dir','row','article','history','revision','lines','edit');
 }
 function sps_history_load($current,$version) {

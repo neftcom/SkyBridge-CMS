@@ -25,6 +25,8 @@ class Page(HTMLParser):
         self.nav = self.main = self.active = 0
         self.csrf = ''
         self.forms = []
+        self.form_fields = []
+        self.current_form = None
         self.inputs = {}
         self.links = []
         self.in_panel_nav = False
@@ -61,14 +63,20 @@ class Page(HTMLParser):
             self.links.append(a['href'])
         if tag == 'form':
             self.forms.append([a.get('method', 'get').lower(), []])
+            self.current_form = {}
+            self.form_fields.append(self.current_form)
         if tag == 'input' and a.get('name'):
             self.inputs[a['name']] = a.get('value', '')
+            if self.current_form is not None:
+                self.current_form[a['name']] = a.get('value', '')
         if tag == 'input' and a.get('name') == 'csrf':
             self.csrf = a.get('value', '')
             if self.forms:
                 self.forms[-1][1].append(self.csrf)
 
     def handle_endtag(self, tag):
+        if tag == 'form':
+            self.current_form = None
         if tag == 'nav':
             self.in_panel_nav = False
             self.in_section_tabs = False
@@ -128,6 +136,43 @@ def test(site, port, password):
         assert (p.nav, p.main, p.active) == (1, 1, 1), path
         assert all(tokens for method, tokens in p.forms if method == 'post'), ('Unprotected form', path)
         return p
+
+
+    def check_row_deletion(kind, identifier):
+        # Only disposable records created by this test are affected.
+        url = '/vid/module.php?module='+kind
+        directory = site/'data/modules'/kind
+        index = directory/'list.dat'
+        rows = index.read_bytes().splitlines()
+        key = identifier.encode()
+        position = next(i for i, row in enumerate(rows) if row.split(b'^',1)[0] == key)
+        def form():
+            return next(f for f in panel(url).form_fields if f.get('act')=='dell' and f.get('row')==str(position))
+        old = form()
+        # For events the index contains just the ID. Editing a body, biography
+        # or metadata must invalidate a delete even when that line is unchanged.
+        body = {
+            'events':'content_'+identifier+'.dat', 'experts':'prev-'+identifier+'.dat',
+            'newstape':'txt-'+identifier+'.dat', 'jobs':'txt-'+identifier+'.dat',
+            'scientific':'txt-'+identifier+'.dat', 'documents':'txt-'+identifier+'.dat',
+        }.get(kind)
+        target = directory/body if body else index
+        original = target.read_bytes()
+        try:
+            if body:
+                changed = original+b'\\n'
+            else:
+                changed = original.replace(key+b'^',key+b'^Changed ',1)
+            assert changed!=original,kind
+            target.write_bytes(changed)
+            assert req(url,old)[0]==409,kind
+            assert target.read_bytes()==changed,kind
+        finally:
+            target.write_bytes(original)
+        assert req(url,form())[0]==303,kind
+        assert key not in [r.split(b'^',1)[0] for r in index.read_bytes().splitlines()],kind
+        if body:
+            assert not target.exists(),kind
 
     login_status, _, login_html = req('/vid/index.php')
     assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
@@ -303,6 +348,7 @@ def test(site, port, password):
         assert req(url,revised)[0]==409,kind
         search=panel(url+'&q='+fixture)
         assert any(fixture+'-renamed' in href for href in search.links),kind
+        check_row_deletion(kind,fixture+'-renamed')
 
     # Card revisions protect all four catalog editors, including requests
     # from forms with older field layouts.
@@ -349,6 +395,7 @@ def test(site, port, password):
         assert panel(url+'&act=editor&id='+identifier).inputs[title]=='Catalog fixture revised',kind
         assert req(url,revised)[0]==409,kind
         assert any(identifier in href for href in panel(url+'&q=Catalog+fixture+revised').links),kind
+        check_row_deletion(kind,identifier)
 
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:

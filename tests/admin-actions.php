@@ -2,10 +2,14 @@
 require dirname(__DIR__).'/system/admin-session.php';
 $_SESSION=['csrf'=>'fixture-token'];
 class System {public static function validPath($id) {return is_string($id)&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;}}
-$fixture=sys_get_temp_dir().'/sps-actions-'.bin2hex(random_bytes(8));mkdir($fixture,0700);
-function sps_module_data($module) {global $fixture;return $fixture;}
-file_put_contents($fixture.'/txt-42.dat','body');
-register_shutdown_function(static function() use($fixture) {unlink($fixture.'/txt-42.dat');rmdir($fixture);});
+define('DR',sys_get_temp_dir().'/sps-actions-'.bin2hex(random_bytes(8)));
+$fixture=DR.'/data/modules/documents';mkdir($fixture,0700,true);
+mkdir(DR.'/data/modules/jobs');mkdir(DR.'/data/modules/advantages');
+file_put_contents($fixture.'/txt-42.dat','body');file_put_contents(DR.'/data/modules/jobs/txt-42.dat','body');
+register_shutdown_function(static function() use($fixture) {
+    unlink($fixture.'/txt-42.dat');unlink(DR.'/data/modules/jobs/txt-42.dat');
+    foreach ([$fixture,DR.'/data/modules/jobs',DR.'/data/modules/advantages',DR.'/data/modules',DR.'/data',DR] as $dir) rmdir($dir);
+});
 $docRows=['42^Document^','43^Other^'];
 function action_check(bool $ok,string $message): void {if (!$ok) throw new RuntimeException($message);}
 $html=sps_admin_content_actions('documents',0,$docRows,'module.php?module=documents&act=editor&str=0');
