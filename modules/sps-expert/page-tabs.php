@@ -7,6 +7,10 @@ function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }
 function sps_site_tabs($id,$record) {
+    if (array_key_exists('composition_version',$record)) {
+        sps_page_composition_check($record);
+        return $record['page_view']==='tabs'?$record['page_tabs']:[];
+    }
     if (isset($record['page_view'])) {
         if ($record['page_view']!=='tabs') return [];
         $tabs=$record['page_tabs'] ?? [];
@@ -98,5 +102,23 @@ function sps_site_page_form_record($record,$post,$pageId='') {
         }
     }
     $record['page_view']=$mode;
+    $record['composition_version']=1;
+    $record['page_blocks'] ??= [];
+    sps_page_composition_check($record);
+    return $record;
+}
+// Explicit one-time conversion. Keep original source_html, SEO, layout, and history lineage.
+function sps_site_migrate_page_record(string $id,array $record): array {
+    if (array_key_exists('composition_version',$record)) {
+        sps_page_composition_check($record);
+        return $record;
+    }
+    $tabs=sps_site_tabs($id,$record);
+    $record['page_view']=$tabs?'tabs':'simple';
+    if ($tabs) $record['page_tabs']=$tabs;
+    elseif (!empty($record['page_tabs'])) $record['page_tabs']=sps_page_tab_composition($id,$record['page_tabs']);
+    $record['page_blocks'] ??= [];
+    $record['composition_version']=1;
+    sps_page_composition_check($record);
     return $record;
 }

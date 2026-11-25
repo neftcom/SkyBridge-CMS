@@ -249,11 +249,12 @@ function sps_site_tab_nav($id,$tabs,$active) {
     return $html.'</nav>';
 }
 function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
-    $extra=sps_site_render_blocks($active['blocks'] ?? sps_page_legacy_blocks($id,$active['id']));
+    $extra=sps_site_render_blocks($active['blocks'] ?? []);
+    $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
     $body='<div class="sps-prose">'.$active['html'].'</div>';
-    if ($id==='company' && $active['id']==='specialists') {
+    if ($appearance==='people-first') {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
-    } elseif ($id==='laboratory' && $active['id']==='overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
+    } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {
         $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/ultrasonic-testing.webp" alt="Иллюстрация ультразвукового контроля металла"></div>';
     } else $body.=$extra;
     $reviewRedirect=$id==='company' && in_array($active['id'],['about','documents'],true)

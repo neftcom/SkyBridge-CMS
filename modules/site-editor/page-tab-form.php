@@ -31,6 +31,10 @@ function sps_page_tab_fields($id,$article) {
         <details><summary>Адрес вкладки</summary><input aria-label="Адрес вкладки" name="tab_id[]" value="<?=sps_site_h($tab['id'])?>"></details>
         <label>Содержимое<textarea class="editor" name="tab_html[]" rows="6"><?=sps_site_h($tab['html'])?></textarea></label>
         <?php sps_page_block_fields('tab_blocks[]',$tab['blocks'] ?? []);?>
+        <label>Оформление <select name="tab_appearance[]">
+        <?php foreach (sps_page_tab_appearances() as $key=>$label): ?>
+        <option value="<?=sps_site_h($key)?>" <?=($tab['appearance'] ?? 'standard')===$key?'selected':''?>><?=sps_site_h($label)?></option>
+        <?php endforeach;?></select></label>
         <div class="sps-row-actions" role="group" aria-label="Действия с вкладкой">
         <button type="button" data-move="-1"<?=sps_admin_icon_attrs('up','Выше')?>><?=sps_admin_icon_svg('up')?></button>
         <button type="button" data-move="1"<?=sps_admin_icon_attrs('down','Ниже')?>><?=sps_admin_icon_svg('down')?></button>

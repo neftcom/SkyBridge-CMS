@@ -84,6 +84,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
     <?php elseif ($about!==''): ?>
     <details class="sps-home-more"><summary>О компании</summary><div class="sps-prose"><?=$about?></div></details>
     <?php endif; ?>
+    <?php if (!$active) echo sps_site_render_blocks($record['page_blocks'] ?? []); ?>
 </main>
 <?php sps_site_footer($page); $page->get_endhtml(); echo $Config->blockDown; ?>
 </body></html>

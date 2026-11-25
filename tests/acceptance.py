@@ -36,6 +36,7 @@ run([php,'tests/media-access.php'])
 run([php,'tests/news-media-names.php'])
 run([php,'tests/jobs-topics.php'])
 run([php,'tests/admin-actions.php'])
+run([php,'tests/page-composition.php'])
 run([sys.executable,'tests/news-media-migration.py'])
 required = ['dom','curl','simplexml','zip','fileinfo']
 extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strtolower",get_loaded_extensions()));'],env=env,text=True).split(',')
