@@ -44,7 +44,7 @@ function sps_site_tab_link($id,$tab,$anchor='') {
     static $lookup=[];
     if (!array_key_exists($id,$lookup)) {
         $lookup[$id]=[];
-        if (Page::exists($id) && (new Page($id))->show==='1') {
+        if (Page::find($id)?->show==='1') {
             $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
             $lookup[$id]=sps_site_tabs($id,$record);
         }

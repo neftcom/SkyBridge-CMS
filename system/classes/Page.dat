@@ -28,13 +28,13 @@ class Page
 
 
 
-	public function __construct($id, $Config = false)
+	public function __construct($id, $Config = false, ?array $routes=null)
 	{
-		if(self::exists($id)){
-			$configRow=file_get_contents(sps_data_root().'/pages/cfg_'.$id.'.dat');
-            $array=explode('<||>',$configRow);
+        $meta=sps_page_read_metadata($id,null,$routes);
+        if ($meta!==null) {
+            $array=$meta['fields'];
 			$this->id = $id;
-            $this->uid=sps_page_uid($id,$configRow);
+            $this->uid=$meta['uid'];
 			$this->name = $array[0];
 			$this->title = $array[1];
 			$this->keywords = $array[2];
@@ -75,11 +75,14 @@ class Page
         return $this->show==='1' || ($this->show==='2' && ($user->authorized ?? false) && ($user->preferences ?? 0)>0);
     }
 
-    public static function menuPageVisible($id) {
+    public static function find($id,$Config=false,?array $routes=null): ?self {
+        $page=new self($id,$Config,$routes);
+        return $page->id===null?null:$page;
+    }
+
+    public static function menuPageVisible($id,?array $routes=null) {
         global $User;
-        if (!self::exists($id)) return false;
-        $page=new self($id);
-        return $page->visibleTo($User);
+        return self::find($id,false,$routes)?->visibleTo($User) ?? false;
     }
 
     public static function menuHttpUrl($target) {
@@ -99,7 +102,7 @@ class Page
         return htmlspecialchars(html_entity_decode((string)$target,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     }
 
-    public static function menuTargetId($type,$target) {
+    public static function menuTargetId($type,$target,?array $routes=null) {
         if ($type==='page') return sps_page_slug_valid($target)?$target:null;
         if ($type!=='http') return null;
         $safe=self::menuHttpUrl($target);
@@ -113,19 +116,20 @@ class Page
         $path=trim($url['path'] ?? '', '/');
         global $Config;
         $id=$path===''?$Config->indexPage:rawurldecode(explode('/',$path,2)[0]);
-        return self::exists($id)?$id:null;
+        return in_array($id,$routes??sps_page_route_list(),true)?$id:null;
     }
 
     public function get_menu($teg='li')
 	{
-		$link_data = file(sps_data_root().'/navigation/links_gorizont.dat');
+		$link_data = @file(sps_data_path('navigation/links_gorizont.dat')) ?: [];
+        $routes=sps_page_route_list();
 		$nom = count($link_data);
 		if($nom == 0){echo'<'.$teg.'>Ссылки еще не созданы</'.$teg.'>';}
 		for($q = 0; $q < $nom; ++$q){
 			$link_cfg = explode("<||>",$link_data[$q]);
-			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
-			if ($target!==null && !self::menuPageVisible($target)) continue;
-			if($link_cfg[0] == "page" && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
+			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '',$routes);
+			if ($target!==null && !self::menuPageVisible($target,$routes)) continue;
+			if($link_cfg[0] == "page" && $target!==null){//если ссылка имеет тип На страницу движка
 				$current=$this->id===$link_cfg[1]?'page':'';
                 if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
                     || ($link_cfg[1]==='company' && in_array($this->id,['services','experts'],true)))) $current='location';
@@ -140,7 +144,8 @@ class Page
 	
 	public function get_column($lr, $template_blok = '<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>')
 	{
-		$blok_data = file(sps_data_root().'/navigation/'.$lr.'_bloks.dat');
+		$blok_data = @file(sps_data_root().'/navigation/'.$lr.'_bloks.dat') ?: [];
+        $routes=sps_page_route_list();
 		$bnom = count($blok_data);
 		for($bi = 0; $bi < $bnom; ++$bi){
 			$blok_cfg = explode('<||>',$blok_data[$bi]);
@@ -151,9 +156,9 @@ class Page
 					$nom_0067 = count($link_data);
 					for($q = 0; $q < $nom_0067; ++$q){
 						$link_cfg = explode("<||>",$link_data[$q]);
-						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '');
-						if ($target!==null && !self::menuPageVisible($target)) continue;
-						if($link_cfg[0] == 'page' && System::validPath($link_cfg[1] ?? '') && self::exists($link_cfg[1])){//если ссылка имеет тип На страницу движка
+						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '',$routes);
+						if ($target!==null && !self::menuPageVisible($target,$routes)) continue;
+						if($link_cfg[0] == 'page' && $target!==null){//если ссылка имеет тип На страницу движка
 							$tmp_url = $link_cfg[1]!=$this->indexPage?rawurlencode($link_cfg[1]):'';
 							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
 						}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
@@ -218,9 +223,7 @@ class Page
 	
 	public static function exists($page)
     {
-        if (!sps_page_slug_valid($page) || !in_array($page,sps_page_route_list(),true)) return false;
-        $cfg=sps_data_path('pages/cfg_'.$page.'.dat');$body=sps_data_path('pages/page_'.$page.'.dat');
-        return is_file($cfg) && is_file($body);
+        return sps_page_read_metadata($page)!==null;
     }
 
     // The caller holds the pages write lock.

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/paths.php';
+require_once dirname(__DIR__).'/page-routes.php';
 require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/competencies.php';
@@ -25,20 +25,15 @@ function sps_media_ref_path($url): string {
     return preg_match('~^/files/(?!\.)(?!.*(?:/\.|//|[\x00-\x1f\x7f\\\\:%?#<>"]))[^/].*$~D',$path)?substr($path,7):'';
 }
 function sps_media_public_pages(string $site): array {
-    $out=[];
-    foreach (sps_storage_json_read(sps_data_path('pages/list.dat',$site)) as $id) {
-        if (!is_string($id) || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
-        $file=sps_data_path('pages/cfg_'.$id.'.dat',$site);
-        if (!is_file($file) || !is_file(sps_data_path('pages/page_'.$id.'.dat',$site))) continue;
-        $raw=file_get_contents($file);
-        if ($raw===false) throw new RuntimeException('Не удалось прочитать параметры страницы.');
-        $row=explode('<||>',$raw);
-        if (($row[4] ?? '')==='1' && trim($row[9] ?? '')!=='hidden') $out[$id]=$row[5] ?? '';
+    $out=[];$routes=sps_page_route_list($site);
+    foreach ($routes as $id) {
+        $meta=sps_page_read_metadata($id,$site,$routes);
+        if ($meta!==null && $meta['public']) $out[$id]=$meta['fields'][5];
     }
     return $out;
 }
 function sps_media_page_public(string $site,string $id): bool {
-    return isset(sps_media_public_pages($site)[$id]);
+    return sps_page_read_metadata($id,$site)['public']??false;
 }
 function sps_media_rows(string $site,string $module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat',$site);

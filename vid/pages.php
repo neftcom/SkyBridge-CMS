@@ -36,10 +36,11 @@ $query=sps_admin_page_query($_GET['q'] ?? '');
 $items=[];$lock=null;
 try {
     $lock=sps_history_lock(sps_data_root().'/pages',false);
-    foreach (array_reverse(sps_page_route_list()) as $id) {
+    $routes=sps_page_route_list();
+    foreach (array_reverse($routes) as $id) {
         try {
-            if (!Page::exists($id)) throw new RuntimeException('Страница отсутствует.');
-            $page=new Page($id,$Config);
+            $page=Page::find($id,$Config,$routes);
+            if ($page===null) throw new RuntimeException('Страница отсутствует.');
             if (!sps_admin_page_match($page,$query)) continue;
             $items[]=['id'=>$id,'page'=>$page,'error'=>''];
         } catch (Throwable $error) {

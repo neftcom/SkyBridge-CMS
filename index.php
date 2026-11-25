@@ -55,8 +55,7 @@ if(strlen($URI[$last_key_URI]) == 0){
 
 
 //Обработка страниц
-if(Page::exists($URI[1])){
-	$Page = new Page($URI[1], $Config);
+if($Page = Page::find($URI[1], $Config)){
 	$page = $Page;// Склонировали для совместимости со старыми расширениями
 	
 	if($Page->visibleTo($User) || $status==='admin'){

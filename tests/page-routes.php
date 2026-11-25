@@ -39,4 +39,34 @@ route_check($result['source_html']===$expected&&$result['page_tabs'][0]['html']=
 route_check($result['page_tabs_source_hash']===sps_article_hash($expected),'Source hash maintained');
 $menu="page<||>alpha<||>A<||>\r\nhttp<||>/alpha?tab=a<||>B<||>\npage<||>alphabet<||>C";
 route_check(sps_page_relink_menu($menu,'alpha','beta',$origin)==="page<||>beta<||>A<||>\r\nhttp<||>/beta?tab=a<||>B<||>\npage<||>alphabet<||>C",'Menu format preserved');
-echo "PASS: $count simplified page identity and link checks.\n";
+$root=sys_get_temp_dir().'/sps-page-read-'.bin2hex(random_bytes(8));
+mkdir($root.'/data/pages',0700,true);$dir=$root.'/data/pages';
+try {
+    file_put_contents($dir.'/list.dat','["alpha","beta"]');
+    file_put_contents($dir.'/cfg_alpha.dat',$row);file_put_contents($dir.'/page_alpha.dat','body');
+    $routes=sps_page_route_list($root);
+    $meta=sps_page_read_metadata('alpha',$root,$routes);
+    route_check($meta['public']&&$meta['uid']===$uid&&$meta['fields'][5]==='no/module','Legacy public metadata');
+    route_check(sps_page_read_metadata('beta',$root,$routes)===null,'Missing page is not public');
+    route_check(sps_page_read_metadata('../alpha',$root,$routes)===null,'Invalid address denied');
+    file_put_contents($dir.'/cfg_alpha.dat',$row.'<||>hidden');
+    route_check(sps_page_read_metadata('alpha',$root,$routes)['public']===false,'Visibility change immediately reflected');
+    file_put_contents($dir.'/cfg_alpha.dat',str_replace('<||>1<||>no/module','<||>2<||>no/module',$row));
+    route_check(sps_page_read_metadata('alpha',$root,$routes)['public']===false,'Restricted access');
+    file_put_contents($dir.'/cfg_alpha.dat','broken');
+    route_check(sps_page_read_metadata('alpha',$root,$routes)===null,'Truncated metadata');
+    file_put_contents($dir.'/cfg_alpha.dat',$row.'<||><||>bad-uid');
+    route_check(sps_page_read_metadata('alpha',$root,$routes)===null,'Invalid UID');
+    file_put_contents($dir.'/cfg_alpha.dat',$row);
+    unlink($dir.'/page_alpha.dat');symlink($dir.'/cfg_alpha.dat',$dir.'/page_alpha.dat');
+    route_check(sps_page_read_metadata('alpha',$root,$routes)===null,'Symlink body denied');
+    unlink($dir.'/page_alpha.dat');file_put_contents($dir.'/page_alpha.dat','body');
+    file_put_contents($dir.'/list.dat','["beta"]');
+    route_check(sps_page_read_metadata('alpha',$root)===null,'Removed route immediately absent');
+    file_put_contents($dir.'/list.dat','["alpha","alpha"]');
+    route_reject(fn()=>sps_page_read_metadata('alpha',$root));
+} finally {
+    foreach(glob($dir.'/*')?:[] as $file) unlink($file);
+    rmdir($dir);rmdir($root.'/data');rmdir($root);
+}
+echo "PASS: $count simplified page identity, link and metadata checks.\n";

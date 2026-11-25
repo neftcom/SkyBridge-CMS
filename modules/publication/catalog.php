@@ -16,10 +16,10 @@ function sps_xml($value) {
 function sps_sections() {
     global $Config;
     $sections=[];
-    foreach (System::listPages() as $id) {
-        if (!Page::exists($id)) continue;
-        $page = new Page($id,$Config);
-        if ($page->show === '1') $sections[$id] = $page;
+    $routes=sps_page_route_list();
+    foreach ($routes as $id) {
+        $page=Page::find($id,$Config,$routes);
+        if ($page?->show === '1') $sections[$id]=$page;
     }
     return $sections;
 }
@@ -29,10 +29,8 @@ function sps_feed_modules() {
 function sps_feed_section($module,$cfg=null) {
     global $Config;
     $cfg ??= sps_module_feed_config($module);
-    if (Page::exists($cfg['page'])) {
-        $primary=new Page($cfg['page'],$Config);
-        if ($primary->show==='1' && $primary->module===$module) return $primary;
-    }
+    $primary=Page::find($cfg['page'],$Config);
+    if ($primary?->show==='1' && $primary->module===$module) return $primary;
     foreach (sps_sections() as $page) if ($page->module === $module) return $page;
     return null;
 }
@@ -46,7 +44,7 @@ function sps_records($page, $withBody=false, $latest=null) {
     $queries=['newstape'=>'id-news','jobs'=>'id-jobs','scientific'=>'id-scientific'];
     if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
     $dir=sps_data_root().'/modules/'.$module;
-    $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
+    $rows=@file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
     if ($latest !== null) $rows=array_reverse($rows);
     $count=0;
     foreach ($rows as $row) {
@@ -58,6 +56,7 @@ function sps_records($page, $withBody=false, $latest=null) {
         $path=isset($queries[$module]) ? $base.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
+            if (!is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
             $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
             $title=$event['name_event'] ?? ''; $date=strtotime(($event['data_for_rss'] ?? '').' '.($event['time_for_rss'] ?? '')) ?: 0;
             $modified=(int)($event['last_edit_date'] ?? 0);

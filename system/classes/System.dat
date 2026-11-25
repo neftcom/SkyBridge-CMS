@@ -182,7 +182,8 @@ class System
 	
 	public static function listPages()
 	{
-		return json_decode(file_get_contents(sps_data_root().'/pages/list.dat'), true);
+		require_once dirname(__DIR__).'/page-routes.php';
+		return sps_page_route_list();
 	}
 
 

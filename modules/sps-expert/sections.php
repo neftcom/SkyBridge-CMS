@@ -126,12 +126,13 @@ function sps_site_reviews($featured=false) {
     return $html;
 }
 function sps_site_page_public($id) {
-    return Page::exists($id) && (new Page($id))->show==='1';
+    return Page::find($id)?->show==='1';
 }
 function sps_site_people($pageId=null,$rows=null,$preview=false) {
     require_once dirname(__DIR__).'/experts/profile.php';
     $pageId ??= sps_module_settings('experts')['id_page'];
-    if (!sps_site_page_public($pageId) || (new Page($pageId))->module!=='experts') return '';
+    $page=Page::find($pageId);
+    if ($page?->show!=='1' || $page->module!=='experts') return '';
     $html='<ul class="sps-people">';
     foreach ($rows ?? sps_site_rows('experts') as $row) {
         $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);

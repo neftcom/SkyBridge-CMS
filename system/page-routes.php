@@ -26,6 +26,23 @@ function sps_page_route_list(?string $site=null): array {
     }
     return $list;
 }
+// One metadata reader for rendered pages, navigation, feeds and media access.
+// A caller enumerating pages may pass its validated list snapshot. No
+// persistent or request-wide cache: subsequent edits are visible immediately.
+function sps_page_read_metadata($id,?string $site=null,?array $routes=null): ?array {
+    if (!sps_page_slug_valid($id) || !in_array($id,$routes??sps_page_route_list($site),true)) return null;
+    try {
+        $config=sps_data_path('pages/cfg_'.$id.'.dat',$site);
+        $body=sps_data_path('pages/page_'.$id.'.dat',$site);
+        if (!is_file($config)||!is_file($body)) return null;
+        $raw=@file_get_contents($config);
+        if ($raw===false) return null;
+        $fields=explode('<||>',$raw);
+        if (count($fields)<7||!in_array($fields[4],['0','1','2'],true)) return null;
+        $uid=sps_page_uid($id,$raw);
+        return ['fields'=>$fields,'uid'=>$uid,'public'=>($fields[4]==='1' && trim($fields[9]??'')!=='hidden')];
+    } catch (RuntimeException $error) {return null;}
+}
 function sps_page_protected_address(string $slug,string $index='index'): bool {
     return $slug===$index || in_array(strtolower($slug),[
         'index','company','services','experts','jobs','documents','scientific','news','contacts','events',
