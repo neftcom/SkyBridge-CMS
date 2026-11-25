@@ -16,13 +16,14 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
                 sps_digest_manual_draft($id);
                 header('Location: module.php?module=newstape&act=add_block&candidate='.rawurlencode($id),true,303);exit;
             } catch(Throwable $e) {
+                http_response_code(422);
                 $message='Источник сохранен. Проект пока не подготовлен: '.$e->getMessage();
             }
         }
         elseif($act==='index' && in_array($action,['publish','dismiss','return'],true))sps_digest_moderate($_POST['id'],$action,$_POST['chosen'] ?? [],$_POST['note'] ?? '');
         else throw new RuntimeException('Неизвестное действие.');
         if ($message==='') {header('Location: '.sps_admin_module_url('news-digest',$settingsView?'cfg':'index'),true,303);exit;}
-    } catch(Throwable $e){$message=$e->getMessage();}
+    } catch(Throwable $e){http_response_code($e instanceof InvalidArgumentException?422:409);$message=$e->getMessage();}
 }
 $s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 if ($settingsView): ?>

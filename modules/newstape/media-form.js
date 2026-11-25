@@ -14,7 +14,14 @@ if (root) {
   const noteId=()=>{if(lastUploadId && newsId()!==lastUploadId)status.textContent='Адрес новости изменен. Имена ранее загруженных файлов сохранятся.';};
   idField.addEventListener('change',noteId);
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
-  const update=()=>{theme.value=themeValues.has(cover.value)?cover.value:'';preview.hidden=false;preview.src=previewUrl(cover.value||'/templates/sps-expert/assets/images/quarry.webp');};
+  const update=()=>{
+    const raw=cover.value.trim();theme.value=themeValues.has(raw)?raw:'';
+    let image='/templates/sps-expert/assets/images/quarry.webp';
+    if(raw.startsWith('/files/')) image=previewUrl(raw);
+    else if(raw && themeValues.has(raw)) image=raw;
+    else if(/^https?:\/\//i.test(raw)){try{const u=new URL(raw);if(!u.username&&!u.password)image=u.href;}catch(_){}}
+    preview.hidden=false;preview.src=image;
+  };
   update();
   cover.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
