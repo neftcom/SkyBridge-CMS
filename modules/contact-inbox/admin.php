@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
-if (($status ?? '')!=='admin') {http_response_code(403);exit;}
+require_once dirname(__DIR__).'/sps-expert/sections.php';
 require_once __DIR__.'/delivery.php';
 $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $labels=['mail'=>'Почта','max'=>'MAX','telegram'=>'Telegram'];
@@ -10,7 +10,12 @@ $message='';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
     try {
-        if (isset($_POST['settings'])) {
+        if (isset($_POST['requisites'])) {
+            $values=[];
+            foreach (['inn','kpp','ogrn'] as $key) $values[$key]=$_POST[$key] ?? '';
+            sps_site_write_picks($values,$_POST['revision'] ?? '');
+            $message='Реквизиты сохранены.';
+        } elseif (isset($_POST['settings'])) {
             sps_contact_configure($_POST,$Config->emailAddress);
             $message='Настройки доставки сохранены.';
         } else {
@@ -20,12 +25,19 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         }
     } catch (Throwable $e) {$message=$e->getMessage();}
 }
+$state=sps_site_picks();
+$values=sps_site_requisite_values($state);
 $cfg=sps_contact_settings();
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 $hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
 ?>
 <div class="header"><h1>Обращения с сайта</h1></div><div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
+<details><summary>Реквизиты на странице контактов</summary>
+<form method="post"><?=$csrf?><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
+<?php foreach (['inn'=>'ИНН','kpp'=>'КПП','ogrn'=>'ОГРН'] as $key=>$name): ?>
+<p><label><?=$name?> <input name="<?=$key?>" inputmode="numeric" value="<?=$h($values[$key])?>"></label></p>
+<?php endforeach; ?><button name="requisites">Сохранить реквизиты</button></form></details>
 <details><summary>Куда отправлять обращения</summary>
 <form method="post"><?=$csrf?>
 <?php foreach ($labels as $key=>$name): ?><p>

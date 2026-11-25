@@ -1,0 +1,193 @@
+<?php
+require_once __DIR__.'/page-tabs.php';
+require_once dirname(__DIR__).'/publication/catalog.php';
+require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+
+function sps_site_rows($module) {
+    $dir=DR.'/data/storage/module.'.$module;
+    if (!is_file($dir.'/list.dat')) return [];
+    $rows=[];
+    foreach (file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line) {
+        $row=explode('^',rtrim($line));
+        if (System::validPath($row[0])) $rows[$row[0]]=$row;
+    }
+    return $rows;
+}
+function sps_site_picks() {
+    $file=DR.'/data/storage/module-settings/showcase.dat';
+    if (is_link(dirname($file)) || is_link($file)) throw new RuntimeException('Недоступен каталог подборок.');
+    if (!is_file($file)) return [];
+    return json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+}
+function sps_site_write_picks($values,$revision=null) {
+    $dir=DR.'/data/storage/module-settings';
+    if (is_link($dir) || is_link($dir.'/write.lock')) throw new RuntimeException('Недоступен каталог подборок.');
+    if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог недоступен.');
+    require_once dirname(__DIR__).'/site-editor/history.php';
+    $lock=sps_history_lock($dir);
+    try {
+        $state=sps_site_picks();
+        if ($revision!==null && !hash_equals(hash('sha256',json_encode($state)),(string)$revision))
+            throw new RuntimeException('Подборка уже изменена. Откройте страницу заново.');
+        foreach ($values as $key=>$value) {
+            if (isset(['inn'=>1,'kpp'=>1,'ogrn'=>1][$key])) {
+                $length=['inn'=>10,'kpp'=>9,'ogrn'=>13][$key];
+                if (!is_string($value) || ($value!=='' && (strlen($value)!==$length || !ctype_digit($value))))
+                    throw new RuntimeException('Проверьте реквизиты организации.');
+                $state[$key]=$value;continue;
+            }
+            if (!in_array($key,['jobs','scientific','gratitude'],true) || !is_string($value)
+                || ($value!=='' && !isset(sps_site_rows($key)[$value]))) throw new RuntimeException('Материал больше недоступен.');
+            $state[$key]=$value;
+        }
+        sps_storage_atomic($dir.'/showcase.dat',json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
+    } finally {fclose($lock);}
+}
+function sps_site_file_url($value) {
+    $value=trim(html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if (str_starts_with($value,'files/')) $value='/'.$value;
+    if ($value==='' || preg_match('~[\x00-\x1f"<>\\\\]~',$value)) return '';
+    if (str_starts_with($value,'/files/') && !in_array('..',explode('/',rawurldecode($value)),true)) return str_replace(' ','%20',$value);
+    return filter_var($value,FILTER_VALIDATE_URL) && in_array(parse_url($value,PHP_URL_SCHEME),['https','http'],true)?$value:'';
+}
+function sps_site_doc_groups() {
+    return ['company'=>'Компания','laboratory'=>'Лаборатория','expertise'=>'Негосэкспертиза'];
+}
+function sps_site_doc_group($row) {
+    if (isset(sps_site_doc_groups()[trim($row[3] ?? '')])) return trim($row[3]);
+    return match ((string)$row[0]) {
+        '1719339521','1767037550'=>'laboratory',
+        '1708754737','1708754825'=>'expertise',
+        default=>'company'
+    };
+}
+function sps_site_documents($group='all',$filters=false) {
+    $html='';
+    if (!sps_site_page_public('documents')) return '';
+    if ($filters) {
+        $html='<nav class="sps-filter" aria-label="Категории документов">';
+        foreach (['all'=>'Все']+sps_site_doc_groups() as $k=>$label)
+            $html.='<a href="/documents'.($k==='all'?'':'?group='.$k).'"'.($k===$group?' aria-current="page"':'').'>'.$label.'</a>';
+        $html.='</nav>';
+    }
+    $items='';
+    foreach (sps_site_rows('documents') as $row) {
+        if ($group!=='all' && $group!==sps_site_doc_group($row)) continue;
+        $file=DR.'/data/storage/module.documents/txt-'.$row[0].'.dat';
+        $body=is_file($file)?trim(file_get_contents($file)):'';
+        $url=sps_site_file_url($row[2] ?? '');
+        $items.='<li><details><summary>'.sps_site_h(sps_text($row[1])).'</summary>'.$body
+            .($url?'<p><a href="'.sps_site_h($url).'">Открыть документ</a></p>':'').'</details></li>';
+    }
+    return $html.($items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>');
+}
+function sps_site_reviews($featured=false) {
+    $rows=sps_site_rows('gratitude');
+    if (!$rows || ($featured && sps_module_settings('gratitude')['show_section']!=='1')) return '';
+    if ($featured) {
+        $id=sps_site_picks()['gratitude'] ?? '';
+        $rows=[($rows[$id] ?? end($rows))];
+    }
+    $html='';
+    foreach ($rows as $row) {
+        $url=sps_site_file_url($row[3] ?? '');$image=sps_site_file_url($row[2] ?? '');
+        $html.='<article class="sps-review">'.($image?'<img src="'.sps_site_h($image).'" alt="" loading="lazy">':'')
+            .'<div><h3>'.sps_site_h(sps_text($row[1])).'</h3>'
+            .($url?'<a href="'.sps_site_h($url).'">Открыть письмо (PDF)</a>':'').'</div></article>';
+    }
+    return $html;
+}
+function sps_site_page_public($id) {
+    return Page::exists($id) && (new Page($id))->show==='1';
+}
+function sps_site_people() {
+    if (!sps_site_page_public('experts')) return '';
+    $html='<ul class="sps-people">';
+    foreach (sps_site_rows('experts') as $row) {
+        $img=sps_site_file_url($row[3] ?? '');
+        $html.='<li><a href="/experts/'.rawurlencode($row[0]).'">'.($img?'<img loading="lazy" src="'.sps_site_h($img).'" alt="">':'')
+            .'<span><strong>'.sps_site_h(sps_text($row[1])).'</strong><br>'.sps_site_h(sps_text($row[2])).'</span></a></li>';
+    }
+    return $html.'</ul>';
+}
+function sps_site_pub_choices() {
+    return ['news'=>['новость','Все новости'],'jobs'=>['работу','Все работы'],
+        'scientific'=>['материал','Все научные материалы'],'events'=>['анонс','Все анонсы']];
+}
+function sps_site_chosen_record($page,$tab,$today) {
+    $pin=in_array($tab,['jobs','scientific'],true)?(sps_site_picks()[$tab] ?? ''):'';
+    $chosen=null;$best=null;
+    foreach (sps_records($page) as $item) {
+        if ($item['id']===$pin) return $item;
+        $rank=$item['date'] ?: $item['modified'];
+        if ($tab==='events') {
+            $fields=sps_event_fields(DR.'/data/storage/module.events/cfg_'.$item['id'].'.dat');
+            $date=DateTimeImmutable::createFromFormat('!d.m.Y',trim($fields['data_event'] ?? ''),$today->getTimezone());
+            if (!$date || $date->format('d.m.Y')!==trim($fields['data_event'] ?? '') || $date<$today) continue;
+            $rank=-$date->getTimestamp();$item['event_date']=$date->format('d.m.Y');
+        }
+        if ($best===null || $rank>=$best) {$best=$rank;$chosen=$item;}
+    }
+    return $chosen;
+}
+function sps_site_publication($tab) {
+    $module=sps_feed_modules()[$tab] ?? null;
+    if (!$module || !($page=sps_feed_section($module))) return '<p>Раздел пока недоступен.</p>';
+    $today=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
+    $record=sps_site_chosen_record($page,$tab,$today);
+    [$one,$all]=sps_site_pub_choices()[$tab];
+    $html='<article class="sps-feature">';
+    if ($record) {
+        $path=substr($record['url'],strlen(sps_origin()));
+        $dir=DR.'/data/storage/module.'.$module;
+        if ($tab==='events') $summary=sps_article_plain(file_get_contents($dir.'/content_'.$record['id'].'.dat'));
+        else $summary=sps_article_teaser(sps_article_read($dir.'/txt-'.$record['id'].'.dat'));
+        if (preg_match('/^(.{1,280})\s+.+$/us',$summary,$m)) $summary=$m[1].'…';
+        $html.='<div>'.(isset($record['event_date'])?'<p>'.$record['event_date'].'</p>':'')
+            .'<h2><a href="'.sps_site_h($path).'">'.sps_site_h($record['title']).'</a></h2><p>'.sps_site_h($summary).'</p>'
+            .'<a class="sps-action" href="'.sps_site_h($path).'">Открыть '.$one.'</a></div>';
+        if (isset($record['attachment'])) $html.='<img alt="" src="'.sps_site_h(substr($record['attachment']['url'],strlen(sps_origin()))).'">';
+    } else $html.='<p>'.($tab==='events'?'Предстоящих событий пока нет. Прошедшие события доступны в архиве.':'Материалы пока не опубликованы.').'</p>';
+    return $html.'</article><p class="sps-actions"><a href="/'.rawurlencode($page->id).'">'.$all.'</a> · <a href="/'.$tab.'-rss.xml">RSS</a> · <a href="/'.$tab.'-feed.json">JSON</a></p>';
+}
+function sps_site_tab_extra($id,$tab) {
+    if ($id==='publications' && isset(sps_site_pub_choices()[$tab])) return sps_site_publication($tab);
+    if ($id==='company') {
+        if ($tab==='about') {
+            $reviews=sps_site_reviews();
+            return $reviews?'<section id="reviews"><h2>Отзывы заказчиков</h2>'.$reviews.'</section>':'';
+        }
+        if ($tab==='specialists') return sps_site_people();
+    }
+    if (in_array($id,['laboratory','expertise'],true)) {
+        if ($tab==='documents') return sps_site_documents($id);
+        if ($tab==='overview') return '<p><a class="sps-action" href="/contacts?topic='.$id.'">'
+            .($id==='laboratory'?'Обратиться в лабораторию':'Обратиться по экспертизе').'</a></p>';
+    }
+    return '';
+}
+function sps_site_tab_nav($id,$tabs,$active) {
+    $html='<nav class="sps-tabs" aria-label="Разделы страницы">';
+    foreach ($tabs as $tab) {
+        $html.='<a data-page-tab="'.sps_site_h($tab['id']).'" href="'.sps_site_page_path($id).'?tab='.rawurlencode($tab['id']).'"'
+            .($tab['id']===$active?' aria-current="page"':'').'>'.sps_site_h($tab['title']).'</a>';
+    }
+    return $html.'</nav>';
+}
+function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
+    return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
+        .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'"><div class="sps-prose">'
+        .$active['html'].'</div>'.sps_site_tab_extra($id,$active['id']).($active['id']===$tabs[0]['id']?$moduleHtml:'')
+        .'</section><script src="/modules/sps-expert/tab-links.js" defer></script>';
+}
+function sps_site_requisite_values($state) {
+    return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];
+}
+function sps_site_requisites() {
+    $settings=sps_site_requisite_values(sps_site_picks());
+    $html='';
+    foreach (['inn'=>'ИНН','kpp'=>'КПП','ogrn'=>'ОГРН'] as $key=>$label) {
+        if (!empty($settings[$key])) $html.='<dt>'.$label.'</dt><dd>'.sps_site_h($settings[$key]).'</dd>';
+    }
+    return $html?'<dl>'.$html.'</dl>':'';
+}

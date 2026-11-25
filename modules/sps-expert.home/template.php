@@ -1,287 +1,81 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
+require_once DR.'/modules/sps-expert/chrome.php';
+require_once DR.'/modules/sps-expert/sections.php';
 
-$uri_pg = $Config->protocol.'://'.SERVER.'/';
+$record=sps_article_read(DR.'/data/pages/page_'.$page->id.'.dat');
+$tabs=sps_site_tabs($page->id,$record);
+$active=sps_site_selected_tab($tabs);
+if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
+$canonical=sps_origin().sps_site_page_path($page->id);
+$title=sps_text($page->title ?: $page->name);
+if ($active && $active['id']!==$tabs[0]['id']) {
+    $canonical.='?tab='.rawurlencode($active['id']);
+    $title=$active['title'].' · '.$title;
+}
+$head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
+$hero=sps_chrome_image($Config->imgBanner1) ?: '/modules/sps-expert/images/bg1.webp';
+$mobileHero=sps_chrome_image($Config->imgBanner2) ?: $hero;
+$subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+$advantages=file(DR.'/data/storage/module.advantages/list.dat',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+// These six service anchors belong to the original competencies, independently of their display order.
+$serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
+$reviewCard=sps_site_reviews(true);
+ob_start();
+$page->get_content();
+// The original homepage starts its editable introduction with an H1.
+$about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
 ?>
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="<?php $page->get_description();?>">
-    <meta name="keywords" content="<?php $page->get_keywords();?>">
-	<?php if(trim($Config->metaY)){echo $Config->metaY;}?>
-	
-    <title><?php $page->get_title();?></title>
-	
-	<meta property="og:locale" content="ru_RU">
-	<meta property="og:type" content="website">
-	<meta property="og:title" content="<?php $page->get_title();?>">
-	<meta property="og:url" content="<?php echo $uri_pg;?>">
-	<meta property="og:site_name" content="<?php $page->get_header();?>">
-	
-	<link rel="icon" href="<?php echo $Config->linkFavicon1;?>" type="image/svg+xml">
-	<link rel="icon" href="<?php echo $Config->linkFavicon2;?>"  type="image/png">
-	<link rel="apple-touch-icon" href="<?php echo $Config->linkFavicon2;?>">
-	<meta name="msapplication-TileImage" content="<?php echo $Config->linkFavicon2;?>">
-	
-<?php 
-$page->get_headhtml();?>
-<link href="/modules/gratitude/owl.carousel.css" rel="stylesheet">	
-<style><?php require('style.min.css');?></style>
-<?php 
-echo $Config->blockUp;
-?>	
-</head>
-<body>
-
-        <header class="header_body">
-
-            <div class="container">
-    
-                <div class="header">
-    
-                    <a href="/" class="logo">
-                        <img src="<?php echo $Config->linkLogo;?>" alt="">
-                    </a>
-            
-                    <nav id="nav">
-					
-					<div class="hbr_menu">
-                        <a href="#" id="open-menu"><img src="/modules/sps-expert/images/menu.svg" alt=""></a>
-                    </div>
-                    <div id="menu">
-					<div class="cls-menu">&times;</div>	
-                        <ul>							
-						<?php 
-							$page->get_menu('li');
-						?>							
-						</ul>
-                     </div>  
-                    </nav>
-
-                </div>
-    
-            </div>
-    
-        </header>
-		
-		<div class="header_banner">
-
-            <div class="container">
-
-                <div class="header-banner_content">
-
-                    <p class="hc_title"><?php echo $Config->headerBanner;?></p>
-                    <p class="hc_text"><?php echo $Config->titrBanner;?></p>
-                    <a class="hc_btn modal-link" href="javascript: void(0);" data-modal-id="1"><?php echo $Config->txtBtn;?></a>
-					<p class="hc_rss">
-					    <a href="/news-rss.xml" title="RSS-лента Новости" target="_blank"><i class="rss-icon"></i>Новости</a>
-						<a href="/jobs-rss.xml" title="RSS-лента Работа" target="_blank"><i class="rss-icon"></i>Работа</a>
-						<a href="/scientific-rss.xml" title="RSS-лента НТД" target="_blank"><i class="rss-icon"></i>НТД</a>
-					</p>
-                    
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="specialty">
-
-            <div class="container">
-								       
-		            <?php $page->get_content();?>
-				
-			</div>
-			
-		</div>
-
-		<div class="our-advantages">
-
-            <div class="row">
-			
-			<h2>Наши компетенции</h2>
-
-                <div class="list">
-				
-				<?php 
-				$arr_file = file(DR.'/data/storage/module.advantages/list.dat');
-                $nom = count($arr_file);
-				
-				for($i=0;$i<$nom ;$i++){
-                $cfg_file = explode('^',$arr_file[$i]);
-				?>
-				
-				<div class="item">
-
-                    <div class="item-circle">
-                        <img src="<?php echo $cfg_file[2];?>" alt="">  
-                    </div>
-
-                    <div class="item-text">
-						<p class="advantage_title">
-						<?php echo $cfg_file[1];?>
-						</p>
-					</div>
-
-                </div>
-				
-                <?php }?>				
-
-                </div>
-
-            </div>
-
-        </div>
-		
-	<?php 
-	extract(sps_module_settings('gratitude'));
-	
-	if($amt_reviews >= 2){$num = 2;}else{$num = 1;}
-	
-	if($show_section == 1){
-	?>
-	
-	<div class="reviews">
-	<div class="container">
-    <h2><?php echo $name_section;?></h2>	
-    <div class="owl-box">
-	<div class="owl-carousel owl-theme">
-	<?php 
-	$arr_file = file(DR.'/data/storage/module.gratitude/list.dat');
-    $nom = count($arr_file);
-	
-	for($i=0;$i<$nom ;$i++){
-    $cfg_file = explode('^',$arr_file[$i]);
-	?>
-	
-	<div class="item">
-		<div class="skrin">
-		    <a href="<?php echo $cfg_file[3];?>" title="Читать весь отзыв" target="_blank"><img src="<?php echo $cfg_file[2];?>" alt=""></a>
-		</div>
-
-        <h3><?php echo $cfg_file[1];?></h3>
-		
-	</div>
-		
-	<?php }?>
-	
-	</div>
-</div>
-</div>		
-</div>		
-	<?php }?>	
-		
-
-		<footer class="footer_body">
-
-            <p><?php $page->get_header();?> © <script>document.write("2021-" + new Date().getFullYear())</script></p>
-            
-        </footer>
-
-		<div class="modal-overlay" data-modal-id="1">
-         <div class="modal-table">
-             <div class="modal-table-cell">
-                 <div class="modal">
-                    <div class="modal__close"></div>
-
-                    <div class="request__form">
-
-					<p class="modal_title">Заявка на консультацию</p>					
-					
-                    
-                        <?php require_once DR.'/modules/contact-inbox/public.php'; echo sps_contact_public_links(); ?>
-                        <div class="request">
-	                        <div class="request_input">
-		                        <p><input size="40" id="your_name" placeholder="Ваше имя" value="" type="text" name="your_name"></p>
-	                        </div>
-	                        <div class="request_input">
-		                        <p><input class="phone" type="text" value="" name="your_number" id="your_number" size="40" placeholder="Телефон"></p>
-	                        </div>
-	                        <div class="request_input">
-		                        <p><input size="40" id="your_email" placeholder="e-mail" value="" type="email" name="your_email"></p>
-	                        </div>
-	                        <div class="request_input">
-		                        <p><textarea cols="40" rows="10" id="your_comment" placeholder="Комментарий..." name="your_comment"></textarea></p>
-	                        </div>
-                        </div>
-                        <div class="request__flex">
-	                        <p class="request__policy">Нажимая кнопку «Отправить», Вы соглашаетесь с <a href="/fz152" target="_blank">условиями обработки и хранения персональных данных </a><a class="modal-close modal-link2" href="javascript: void(0);" data-modal-id="2"> компанией</a></p>
-                        </div>
-                        <div class="request__send">
-	                        <p><input id="btn-form" type="submit" value="Отправить"></p>
-                        </div>
-                    
-
-                    </div>					
-                                    
-                </div>
-            </div>
-        </div>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?=sps_chrome_text($title)?></title><link rel="canonical" href="<?=sps_site_h($canonical)?>">
+<meta name="description" content="<?=sps_chrome_text($page->description)?>">
+<meta name="keywords" content="<?=sps_chrome_text($page->keywords)?>">
+<meta property="og:locale" content="ru_RU"><meta property="og:type" content="website">
+<meta property="og:title" content="<?=sps_chrome_text($title)?>">
+<meta property="og:site_name" content="<?=sps_chrome_text($page->header)?>">
+<meta property="og:url" content="<?=sps_site_h($canonical)?>">
+<link rel="icon" href="<?=sps_chrome_text(sps_chrome_image($Config->linkFavicon1))?>">
+<link rel="icon" href="<?=sps_chrome_text(sps_chrome_image($Config->linkFavicon2))?>">
+<?php echo $Config->metaY; echo $head; sps_site_head_assets(); echo $Config->blockUp; ?>
+</head><body class="sps-home">
+<?php sps_site_header($page,$Config); ?>
+<main class="sps-home-main">
+    <section class="sps-hero" aria-labelledby="home-hero-title">
+        <div class="sps-hero-copy"><div>
+            <h1 id="home-hero-title"><?=sps_chrome_text(strip_tags($Config->headerBanner))?></h1>
+            <p><?=sps_chrome_text(strip_tags($subtitle))?></p>
+            <a class="sps-button" href="/contacts?topic=consultation"><?=sps_chrome_text(strip_tags($Config->txtBtn))?></a>
+        </div></div>
+        <picture><source media="(max-width: 700px)" srcset="<?=sps_chrome_text(str_replace(' ','%20',$mobileHero))?>"><img src="<?=sps_chrome_text($hero)?>" alt="" fetchpriority="high"></picture>
+    </section>
+    <div class="sps-home-panels">
+        <section aria-labelledby="sps-skills"><h2 id="sps-skills">Наши компетенции</h2>
+            <ul class="sps-skills">
+            <?php foreach ($advantages as $row):
+                [$id, $title, $icon]=array_pad(explode('^',$row),3,'');
+                $icon=sps_chrome_image($icon);
+                if (trim($title)==='') continue;
+            ?>
+                <li><a href="/company?tab=services<?=isset($serviceLinks[$id])?'#service-'.$serviceLinks[$id]:''?>">
+                    <?php if ($icon): ?><img src="<?=sps_chrome_text($icon)?>" width="44" height="44" alt=""><?php endif; ?>
+                    <span><?=sps_chrome_text(strip_tags($title))?></span>
+                </a></li>
+            <?php endforeach; ?>
+            </ul>
+        </section>
+        <?php if ($reviewCard!==''): ?>
+        <section class="sps-home-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading">
+            <h2 id="sps-reviews">Отзывы заказчиков</h2><a href="/company?tab=about#reviews">Все отзывы</a>
+        </div><?=$reviewCard?></section>
+        <?php endif; ?>
     </div>
-	
-	<div class="modal-overlay2" data-modal-id="2">
-         <div class="modal-table2">
-             <div class="modal-table-cell2">
-                 <div class="modal2">
-                    <div class="modal__close2 modal-link" data-modal-id="1"></div>
-		
-                <div class="policy_content">
-
-                <p class="modal_title">ООО «СПС-ЭКСПЕРТИЗА»</p>
-    
-                <div class="policy__content">
-    
-                <?php include(DR.'/data/pages/page_includes.dat');?>
-				
-                </div>
-				
-				<div class="modal__close3 modal-link" data-modal-id="1">Закрыть</div>
-
-            </div>
-
-                </div>
-            </div>
-        </div>
-    </div>			
-
-<script src="/modules/sps-expert/jquery-3.6.0.min.js"></script>
-<script src="/modules/sps-expert.home/jquery.maskedinput.js"></script>
-<script src="/modules/sps-expert.home/main.js"></script>
-
-<script src="/modules/gratitude/owl.carousel.js"></script>
-<script>
-setTimeout(function(){
-$('.owl-box').addClass('visible');
-}, 300);
-
-$(document).ready(function() {
-var owl = $('.owl-carousel');
-owl.owlCarousel({
-margin: 10,
-nav: true,
-loop: true,
-responsive: {
-0: {
-items: 1
-},
-600: {
-items: <?php echo $num;?>
-},
-1000: {
-items: <?php echo $amt_reviews;?>
-}
-}
-})
-})
-</script>
-<?php 
-$page->get_endhtml();
-?>
-<?php 
-echo $Config->blockDown;
-?> 
-</body>
-</html>
+    <?php if ($active): ?>
+    <?=sps_site_tab_panel($page->id,$tabs,$active,$page->content)?>
+    <?php elseif ($about!==''): ?>
+    <details class="sps-home-more"><summary>О компании</summary><div class="sps-prose"><?=$about?></div></details>
+    <?php endif; ?>
+</main>
+<?php sps_site_footer($page); $page->get_endhtml(); echo $Config->blockDown; ?>
+</body></html>

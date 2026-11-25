@@ -1,0 +1,8 @@
+// Old bookmarks can use #methods, while ordinary tab links work without JavaScript.
+function openTabBookmark() {
+  if (location.search || !location.hash) return;
+  const tab = [...document.querySelectorAll('[data-page-tab]')].find(link => '#' + link.dataset.pageTab === location.hash);
+  if (tab) location.replace(tab.href);
+}
+openTabBookmark();
+window.addEventListener('hashchange', openTabBookmark);

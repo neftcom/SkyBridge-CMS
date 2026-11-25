@@ -1,130 +1,41 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
-
-if($URI[1] == 'index'){
-$uri_pg = $Config->protocol.'://'.SERVER.'/';
-}else{
-if(isset($URI[2])){	
-$uri_pg = $Config->protocol.'://'.SERVER.'/'.$URI[1].'/'.$URI[2].'';
-}else{
-$get = '';
-if(isset($_GET['id-news'])){$get = '?id-news='.$_GET['id-news'].'';}
-if(isset($_GET['id-jobs'])){$get = '?id-jobs='.$_GET['id-jobs'].'';}
-if(isset($_GET['id-scientific'])){$get = '?id-scientific='.$_GET['id-scientific'].'';}	
-$uri_pg = $Config->protocol.'://'.SERVER.'/'.$URI[1].''.$get.'';
+require_once __DIR__.'/chrome.php';
+require_once __DIR__.'/sections.php';
+$id=$page->id;
+$record=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
+$tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
+$active=sps_site_selected_tab($tabs);
+if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
+$group=$_GET['group'] ?? 'all';
+if ($id==='documents' && $group!=='all' && (!is_string($group) || !isset(sps_site_doc_groups()[$group]))) {
+    http_response_code(404);require DR.'/pages/404.html';return;
 }
-if($URI[1] == 'fz152'){$class1 = '<h1 class="fz152">';}else{$class1 = '<h1>';}
-}
+$url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');
+foreach (['id-news','id-jobs','id-scientific'] as $q) if (isset($_GET[$q]) && System::validPath($_GET[$q])) $url.='?'.$q.'='.rawurlencode($_GET[$q]);
+if ($active && $active['id']!==$tabs[0]['id']) $url.='?tab='.rawurlencode($active['id']);
+if ($id==='documents' && $group!=='all') $url.='?group='.$group;
+$title=sps_text($page->title ?: $page->name);
+if ($active && $active['id']!==$tabs[0]['id']) $title=$active['title'].' · '.$title;
+$head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 ?>
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<meta name="description" content="<?php $page->get_description();?>">
-    <meta name="keywords" content="<?php $page->get_keywords();?>">
-	<?php if(trim($Config->metaY)){echo $Config->metaY;}?>
-
-    <title><?php $page->get_title();?></title>
-	
-	<meta property="og:locale" content="ru_RU">
-	<meta property="og:type" content="website">
-	<meta property="og:title" content="<?php $page->get_title();?>">
-	<meta property="og:url" content="<?php echo $uri_pg;?>">
-	<meta property="og:site_name" content="<?php $page->get_header();?>">
-	
-	<link rel="icon" href="<?php echo $Config->linkFavicon1;?>" type="image/svg+xml">
-	<link rel="icon" href="<?php echo $Config->linkFavicon2;?>"  type="image/png">
-	<link rel="apple-touch-icon" href="<?php echo $Config->linkFavicon2;?>">
-	<meta name="msapplication-TileImage" content="<?php echo $Config->linkFavicon2;?>">
-	
-<style>
-<?php require('style.min.css');?>
-</style>
-<?php 
-$page->get_headhtml();
-?>
-<?php 
-echo $Config->blockUp;
-?>	
-</head>
-<body>
-
-        <header class="header_body">
-
-            <div class="container">
-    
-                <div class="header">
-    
-                    <a href="/" class="logo">
-                        <img src="<?php echo $Config->linkLogo;?>" alt="">
-                    </a>
-            
-                    <nav id="nav">
-					
-					<div class="hbr_menu">
-                        <a href="#" id="open-menu"><img src="/modules/sps-expert/images/menu.svg" alt=""></a>
-                    </div>
-                    <div id="menu">
-					<div class="cls-menu">&times;</div>	
-                        <ul>							
-						<?php 
-							$page->get_menu('li');
-						?>							
-						</ul>
-                     </div>  
-                    </nav>
-
-                </div>
-    
-            </div>
-    
-        </header>
-
-        <main class="page-body">
-
-            <div class="container">
-			
-			    <?php echo $class1;?><?php $page->get_name();?></h1>
-        
-		            <?php $page->get_content();?>
-					
-					<?php if($URI[1] == 'services'){echo '<div class="referens-list"><a href="'.$Snippet->presentation.'" target="_blanr">Презентация</a></div>';};?>
-				
-			</div>
-			
-		</main>
-
-
-
-		<footer class="footer_body">
-
-            <p><?php $page->get_header();?> © <script>document.write("2021-" + new Date().getFullYear())</script></p>
-            
-        </footer>
-
-	
-
-<script src="/modules/sps-expert/jquery-3.6.0.min.js"></script>
-<script>
-$(document).ready(function () {
-  var menuBlock = $('#menu');
-  $(document).on('click', '#open-menu', function () {
-    menuBlock.slideToggle();
-    return false;
-  });
-  $(document).on('click', '.cls-menu', function () {
-    menuBlock.slideToggle();
-    return false;
-  });
-})
-</script>
-<?php 
-$page->get_endhtml();
-?>
-<?php 
-echo $Config->blockDown;
-?> 
-</body>
-</html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?=sps_site_h($title)?></title><meta name="description" content="<?=sps_site_h(sps_text($page->description))?>">
+<meta name="keywords" content="<?=sps_site_h(sps_text($page->keywords))?>"><link rel="canonical" href="<?=sps_site_h($url)?>">
+<meta property="og:title" content="<?=sps_site_h($title)?>"><meta property="og:url" content="<?=sps_site_h($url)?>">
+<link rel="icon" href="/favicon.svg"><?= $Config->metaY ?? '' ?>
+<link rel="stylesheet" href="/modules/sps-expert/style.min.css">
+<?= $head ?><?php sps_site_head_assets(); echo $Config->blockUp; ?></head><body>
+<?php sps_site_header($page,$Config); ?>
+<main class="sps-inner" id="main">
+<h1 class="sps-heading"><?=sps_site_h(sps_text($page->name))?></h1>
+<?php if ($active): ?>
+<?=sps_site_tab_panel($id,$tabs,$active,$page->content)?>
+<?php elseif (($record['page_view'] ?? '')==='simple' && !$page->clear && $MODULE_URI==='/'): ?>
+<div class="sps-prose"><?=sps_article_html($record)?></div><?= $page->content ?>
+<?php else: ?><div class="sps-prose"><?php $page->get_content(); ?></div><?php endif; ?>
+<?php if ($id==='services' && !empty($Snippet->presentation)): ?><p><a href="<?=sps_site_h($Snippet->presentation)?>">Презентация</a></p><?php endif;?>
+</main>
+<?php sps_site_footer($page); ?>
+<?php if ($page->module!=='no/module'): ?><script src="/modules/sps-expert/jquery-3.6.0.min.js"></script><?php endif; ?>
+<?php $page->get_endhtml(); echo $Config->blockDown; ?></body></html>

@@ -1,6 +1,7 @@
 <?php
 require('../system/global.dat');
 require_once DR.'/modules/site-editor/article-form.php';
+require_once DR.'/modules/site-editor/page-tab-form.php';
 require('./include/start.dat');
 
 if($status=='admin'){
@@ -58,10 +59,11 @@ if($status=='admin'){
 			<INPUT TYPE="hidden" NAME="page" VALUE="'.$page.'">';
 			if($new_page=='on') echo'<INPUT TYPE="hidden" NAME="new_page" VALUE="on">';
 			if($dub == 1) echo'<INPUT TYPE="hidden" NAME="dub" VALUE="1">';
+            sps_page_tab_fields($new_page==='on'?'':$page,$article ?? null);
 			echo'
 			
 			
-			<div style="margin-bottom: 10px;">
+			<div id="plain-page-body" style="margin-bottom: 10px;">
 				<div class="comment">Содержимое страницы</div>
 				<div>
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
@@ -150,7 +152,7 @@ if($status=='admin'){
 			
 			<tr>
 				<td class="tdleft">&nbsp;</td>
-				<td><button type="button" onClick="submit();">Сохранить</button> &nbsp; <a href="pages.php">Вернуться назад без сохранения</a></td>
+				<td><button type="submit">Сохранить</button> &nbsp; <a href="pages.php">Вернуться назад без сохранения</a></td>
 			</tr>
 			</table>
 			</form>
@@ -184,8 +186,9 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
             $previous=$new_page==='on'?null:sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
+            $article=sps_site_page_form_record($article,$_POST);
             unset($article['history_id'],$article['history_version']);
-            $body=$article['layout']?sps_article_bytes($article):$article['source_html'];
+            $body=($article['layout'] || isset($article['page_view']))?sps_article_bytes($article):$article['source_html'];
 
             if ($create) {
                 if (!System::validPath($target) || Page::exists($target)) {

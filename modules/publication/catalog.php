@@ -131,6 +131,13 @@ function sps_sitemap_rows() {
     foreach (sps_sections() as $id=>$page) {
         if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
         yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
+        if (in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
+            require_once dirname(__DIR__).'/sps-expert/page-tabs.php';
+            $record=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
+            foreach (array_slice(sps_site_tabs($id,$record),1) as $tab)
+                yield ['url'=>sps_origin().sps_site_page_path($id).'?tab='.rawurlencode($tab['id']),
+                    'modified'=>(int)$page->time,'title'=>$tab['title'].' · '.sps_text($page->name),'child'=>true];
+        }
         if ($page->module==='newstape') {
             require_once dirname(__DIR__).'/news-digest/model.php';
             $state=sps_digest_read();$groups=sps_digest_catalogs($state);

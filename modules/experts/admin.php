@@ -1,6 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
+require_once __DIR__.'/publications.php';
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 extract(sps_module_settings('experts'));
@@ -128,6 +129,7 @@ if($act=='add_block'){
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 
+    '.sps_expert_publications_field().'
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
 	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;"></TEXTAREA>
@@ -233,7 +235,8 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
-	$inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^';
+	try {$materialRefs=sps_expert_publications_value($id);} catch (RuntimeException $e) {http_response_code(422);echo sps_site_h($e->getMessage());return;}
+    $inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^'.$materialRefs.'^';
 	
 	filefputs(DR.'/data/storage/module.experts/list.dat', $inset1."\n", 'a+');
 	
@@ -282,6 +285,7 @@ echo'<div class="header"><h1>Управление модулем "Специал
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="id" value="'.$id.'">
 
+    '.sps_expert_publications_field($id).'
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
 	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.experts/prev-'.$id.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
@@ -367,19 +371,20 @@ if($act=='edblock'){
 	$show_data = isset($_POST['show_data']) && $_POST['show_data'] == 'y'?'1':'0';
 	$last_edit_date = time();
 	
-	$inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^';
+	try {$materialRefs=sps_expert_publications_value($id);} catch (RuntimeException $e) {http_response_code(422);echo sps_site_h($e->getMessage());return;}
+    $inset1 = $id.'^'.$name_experts.'^'.$speciality.'^'.$link_img.'^'.$last_edit_date.'^'.$show_content.'^'.$materialRefs.'^';
 		
-	$fopen=file(DR.'/data/storage/module.experts/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
-    array_splice($fopen, $key, 1, $inset1."\n"); // заменили
+	$listPath=DR.'/data/storage/module.experts/list.dat';
+    $rows=file($listPath,FILE_IGNORE_NEW_LINES);
+    $found=false;
+    foreach ($rows as $key=>$line) {
+        if (explode('^',$line,2)[0]!==$id) continue;
+        $rows[$key]=$inset1;
+        $found=true;
+        break;
     }
-    $f=fopen(DR.'/data/storage/module.experts/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
+    if (!$found) {http_response_code(409);echo 'Запись больше недоступна.';return;}
+    sps_storage_atomic($listPath,implode("\n",$rows)."\n");
 	
 $inset2 = '<?php
 $cfg_file[1] = \''.$name_experts.'\';

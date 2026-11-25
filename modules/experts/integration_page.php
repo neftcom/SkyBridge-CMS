@@ -29,7 +29,7 @@ if (!hidden[n]){btn.style.display = \'none\'; }
 }
 });
 }
-</script> -->';
+</script>';
 
 $return = '';
 
@@ -97,20 +97,11 @@ $page->keywords = $cfg_file[1];
 
 $txt = file_get_contents(DR.'/data/storage/module.experts/prev-'.$URI[2].'.dat');
 	
-	$return .= '<div class="box">
-	<div class="item1">
-		<div class="avatar">
-		    <img src="'.$cfg_file[3].'" alt="">
-		</div>
-	</div>
-
-    <div class="item2">	
-		<div class="experts_item">
-            <div class="experts_name">
-                <h2>'.$cfg_file[1].'</h2>
-				<h3>'.$cfg_file[2].'</h3>
-            </div>
-			';
+    require_once __DIR__.'/publications.php';
+    $portrait=sps_site_file_url($cfg_file[3] ?? '');
+    $return .= '<article class="sps-profile"><div>'
+        .($portrait?'<img class="sps-portrait" src="'.sps_site_h($portrait).'" alt="">':'')
+        .'<p class="sps-position">'.sps_site_h(sps_text($cfg_file[2])).'</p>'.$txt;
             if($cfg_file[8] == 1){
 			$return .= '<div class="experts_data">';
 				if(trim($cfg_file[4])){			
@@ -152,17 +143,8 @@ $txt = file_get_contents(DR.'/data/storage/module.experts/prev-'.$URI[2].'.dat')
 			';
 			}
 		
-		$return .= '</div>
-		
-	</div>';
-	
-	
-	
-	$return .= '</div>
-	';
-
-if(trim($txt)){$return .= '<div class="txt-page">'.$txt.'</div>';}
-$return .= '<p><a href="/'.$URI[1].'">Вернуться назад</a></p>';	
+    $return .= sps_expert_publications_html($URI[2]).'</div></article>';
+    $return .= '<p><a href="/company?tab=specialists">Все специалисты</a></p>';
 }
 
 if(isset($URI[3]) || (isset($URI[2]) && !System::validPath($URI[2]))){

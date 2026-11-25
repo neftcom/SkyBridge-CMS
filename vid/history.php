@@ -20,6 +20,10 @@ function history_fields($kind,$record,$index) {
         if ($kind==='page' && $i===8) $value=($row[$i] ?? '1')==='1'?'Включена':'Выключена';
         $values[$label]=$value;
     }
+    if ($kind==='page') {
+        $values['Вид страницы']=$a['page_view'] ?? 'По исходному шаблону';
+        $values['Вкладки']=implode("\n",array_map(static fn($t)=>$t['title'].' ['.$t['id'].']'."\n".$t['html'],$a['page_tabs'] ?? []));
+    }
     if ($kind==='newstape') {
         $values['Вложения']=implode("\n",array_map('rawurldecode',sps_news_attachments_from_row($row)));
         $links=[];

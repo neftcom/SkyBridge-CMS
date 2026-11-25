@@ -1,0 +1,58 @@
+(() => {
+  const mode = document.getElementById('page-view');
+  const tabs = document.getElementById('page-tabs-editor');
+  const plain = document.getElementById('plain-page-body');
+  const rows = tabs.querySelector('[data-tab-rows]');
+  const body = plain.querySelector('textarea');
+  const rowEditor = row => row.querySelector('textarea');
+  let merged = body.value;
+  function add(title = '', html = '') {
+    const row = tabs.querySelector('template').content.firstElementChild.cloneNode(true);
+    row.querySelector('[name="tab_title[]"]').value = title;
+    rowEditor(row).value = html;
+    rows.append(row);
+    document.dispatchEvent(new CustomEvent('sps-init-editors', {detail: row}));
+    return row;
+  }
+  function switchView(userChange) {
+    const useTabs = mode.value === 'tabs';
+    if (useTabs && userChange && body.value !== merged) rows.replaceChildren();
+    if (useTabs && !rows.children.length) add('Обзор', body.value);
+    if (!useTabs && userChange && rows.children.length) {
+      const box = document.createElement('div');
+      for (const row of rows.children) {
+        const name = row.querySelector('[name="tab_title[]"]').value;
+        const h = document.createElement('h2');
+        h.textContent = name;
+        if (rows.children.length > 1) box.append(h);
+        const content = document.createElement('template');
+        content.innerHTML = rowEditor(row).value;
+        box.append(content.content);
+      }
+      body.value = box.innerHTML;
+      body.dispatchEvent(new Event('sps-reload-editor'));
+      body.dispatchEvent(new Event('article-input'));
+      merged = body.value;
+    }
+    tabs.hidden = !useTabs;
+    plain.hidden = useTabs;
+  }
+  tabs.querySelector('[data-add]').onclick = () => add().querySelector('input').focus();
+  rows.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const row = button.closest('[data-tab-row]');
+    if (button.hasAttribute('data-remove') && row && confirm('Удалить эту вкладку со страницы?')) row.remove();
+    if (!button.dataset.move || !row) return;
+    const prev = row.previousElementSibling, next = row.nextElementSibling;
+    if (button.dataset.move === '-1' && prev) rows.insertBefore(row,prev);
+    if (button.dataset.move === '1' && next) rows.insertBefore(next,row);
+    // Reparenting iframes discards their documents in some browsers.
+    for (const field of rows.querySelectorAll('textarea')) field.dispatchEvent(new Event('sps-reload-editor'));
+  });
+  mode.form.addEventListener('submit', () => {
+    if (mode.value === 'simple' && merged !== body.value) rows.replaceChildren();
+  });
+  mode.onchange = () => switchView(true);
+  switchView(false);
+})();

@@ -1,7 +1,20 @@
 <?php
 // Called by both public forms after the CMS is initialized.
-header('Content-Type: application/json; charset=UTF-8');
-function contact_reply($code) { echo json_encode(['ok'=>$code]); exit; }
+require_once __DIR__.'/contact-topics.php';
+function contact_reply($code) {
+    if (($_POST['browser_form'] ?? '')==='1' && str_contains($_SERVER['HTTP_ACCEPT'] ?? '','text/html')) {
+        header('Content-Type: text/html; charset=UTF-8');
+        $topic=$_POST['topic'] ?? '';
+        $back=is_string($topic) && isset(sps_contact_topics()[$topic])?'/contacts?topic='.rawurlencode($topic):'/contacts';
+        echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            .'<title>Обращение</title><link rel="stylesheet" href="/modules/sps-expert/compact.css"><main class="sps-inner"><h1>'
+            .sps_contact_messages()[$code].'</h1><a href="'.$back.'">Вернуться в контакты</a></main></html>';
+    } else {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['ok'=>$code]);
+    }
+    exit;
+}
 Module::guardHttp($contactEndpoint,$status,static fn()=>contact_reply('M'));
 $field = static function ($name) { $v = $_POST[$name] ?? ''; return is_string($v) ? trim($v) : ''; };
 $name=$field('your_name'); $email=$field('your_email'); $phone=$field('your_number'); $comment=$field('your_comment');
@@ -18,7 +31,8 @@ require_once __DIR__.'/contact-limit.php';
 if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');
 require_once DR.'/modules/contact-inbox/delivery.php';
 $id=bin2hex(random_bytes(16));
-$body="Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";
+$topic=sps_contact_topics()[$field('topic')] ?? '';
+$body=($topic!==''?'Тема: '.$topic."\n":'')."Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";
 if (!preg_match('//u',$body)) contact_reply('G');
 try {
     $record=sps_contact_record($body,$email,sps_contact_settings(),$Config->emailAddress);

@@ -92,10 +92,9 @@ $return = '
 
 		
 	$return .= '
-	<div class="news_item">
-		<h2>'.$cfg_file[1].'</h2>
+	<div class="news_item sps-news-detail">
 		<p class="data">'.$cfg_file[2].'</p>
-		<p>'.$content.'</p>
+		<div class="sps-news-text">'.$content.'</div>
 		';
 		if(trim($cfg_file[4]) && trim($cfg_file[5]) && $cfg_file[5] !== '/modules/newstape/default.jpg'){$return .= '<p class="link-video"><a data-fancybox href="'.$cfg_file[4].'"><img src="'.$cfg_file[5].'" alt=""><span></span></a></p>
 		';}
@@ -109,6 +108,7 @@ $return = '
 		';}
 	$return .= '</div>
 	';
+    $return .= '<p><a href="/'.rawurlencode($page->id).'">Все новости</a></p>';
     $ERROR = 0;	
 	}	
 		

@@ -14,7 +14,18 @@ var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" widt
 </script>
 <?php
 
+require_once DR.'/modules/sps-expert/sections.php';
+if ($act==='feature') {
+    try {
+        sps_site_write_picks(['gratitude'=>$_POST['pick'] ?? null],$_POST['revision'] ?? '');
+        header('Location: module.php?module=gratitude',true,303);exit;
+    } catch (Throwable $e) {http_response_code(409);echo sps_site_h($e->getMessage());return;}
+}
 if($act=='index'){
+    $picks=sps_site_picks();$reviewIds=array_keys(sps_site_rows('gratitude'));
+    $featured=(string)($picks['gratitude'] ?? '');
+    if ($featured==='' || !in_array($featured,array_map('strval',$reviewIds),true)) $featured=(string)end($reviewIds);
+
  
 	echo'<div class="header"><h1>Управление модулем "Отзывы"</h1></div>
 	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a></div>
@@ -37,7 +48,8 @@ if($act=='index'){
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
-    <td>'.$cfg_file[1].'</td>
+    <td>'.$cfg_file[1].' '.($featured===$cfg_file[0]?' · На главной':sps_admin_button('module.php?module=gratitude',
+        ['act'=>'feature','pick'=>$cfg_file[0],'revision'=>hash('sha256',json_encode($picks))],'На главную')).'</td>
 	<td>
     <a href="module.php?module='.$MODULE.'&act=editor&str='.$i.'">Редактировать</a> &nbsp;
     '.sps_admin_row_button($MODULE,'dell',$i,$arr_file[$i],'Удалить').'

@@ -1,6 +1,12 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
+require_once DR.'/modules/sps-expert/sections.php';
+function sps_doc_select($value) {
+    $out='<select name="doc_group">';
+    foreach (sps_site_doc_groups() as $k=>$label) $out.='<option value="'.$k.'"'.($k===$value?' selected':'').'>'.$label.'</option>';
+    return $out.'</select>';
+}
 if (!class_exists('System')) exit; // Запрет прямого доступа
 
 ?>
@@ -58,7 +64,7 @@ if($act=='add_block'){
 
     <table class="tblform">
     <tr>
-    <td>Заголовок документа:</td>
+    <td>Раздел</td><td>'.sps_doc_select('company').'</td></tr><tr><td>Заголовок документа:</td>
     <td><input type="text" name="name_doc" value=""></td>
     </tr>
 	<tr>
@@ -108,7 +114,10 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
-	$inset = $id.'^'.$name_doc.'^'.$link_doc.'^';
+	$group=$_POST['doc_group'] ?? null;
+    if ($group===null) $group=sps_site_doc_group(sps_site_rows('documents')[$id] ?? [$id]);
+    if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
+    $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
 	
 	filefputs(DR.'/data/storage/module.documents/list.dat', $inset."\n", 'a+');
 	filefputs(DR.'/data/storage/module.documents/txt-'.$id.'.dat', $content, 'w+');
@@ -143,7 +152,7 @@ echo'<div class="header"><h1>Управление модулем "Докумен
 
     <table class="tblform">
     <tr>
-    <td>Заголовок документа:</td>
+    <td>Раздел</td><td>'.sps_doc_select(sps_site_doc_group($cfg_file)).'</td></tr><tr><td>Заголовок документа:</td>
     <td><input type="text" name="name_doc" value="'.$cfg_file[1].'"></td>
     </tr>
 	<tr>
@@ -182,19 +191,22 @@ if($act=='edblock'){
 	$content = $_POST['content'];
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
 	
-	$inset = $id.'^'.$name_doc.'^'.$link_doc.'^';
+	$group=$_POST['doc_group'] ?? null;
+    if ($group===null) $group=sps_site_doc_group(sps_site_rows('documents')[$id] ?? [$id]);
+    if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
+    $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
 		
-	$fopen=file(DR.'/data/storage/module.documents/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
-    array_splice($fopen, $key, 1, $inset."\n"); // заменили
+	$listPath=DR.'/data/storage/module.documents/list.dat';
+    $rows=file($listPath,FILE_IGNORE_NEW_LINES);
+    $found=false;
+    foreach ($rows as $key=>$line) {
+        if (explode('^',$line,2)[0]!==$id) continue;
+        $rows[$key]=$inset;
+        $found=true;
+        break;
     }
-    $f=fopen(DR.'/data/storage/module.documents/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
+    if (!$found) {http_response_code(409);echo 'Запись больше недоступна.';return;}
+    sps_storage_atomic($listPath,implode("\n",$rows)."\n");
 	
 	filefputs(DR.'/data/storage/module.documents/txt-'.$id.'.dat', $content, 'w+');
 

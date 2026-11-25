@@ -123,7 +123,8 @@
     doc.body.dispatchEvent(new Event('input', {bubbles:true}));
   }
   const fields = 'textarea.editor, textarea#editor, textarea[name=content], textarea[name=prev_content]';
-  for (const source of document.querySelectorAll(fields)) {
+  function initializeEditors(root) {
+  for (const source of root.querySelectorAll(fields)) {
     if (source.dataset.spsEditor) continue;
     source.dataset.spsEditor = '1';
 
@@ -297,8 +298,14 @@
     mode.textContent = 'Визуальное редактирование';
     toolbar.hidden = true;
     mode.addEventListener('click', toggle);
+    source.addEventListener('sps-reload-editor', () => {
+      if (!frame.hidden) { changed = false; frame.hidden = true; toggle(); }
+    });
     source.form?.addEventListener('submit', sync);
     // Keep embedded templates in source mode. Ordinary editorial text opens for typing.
     if (!/<(?:script|style|html)\b|<\?/i.test(source.value)) toggle();
   }
+  }
+  initializeEditors(document);
+  document.addEventListener('sps-init-editors', event => initializeEditors(event.detail));
 })();
