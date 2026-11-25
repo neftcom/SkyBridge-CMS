@@ -1,0 +1,58 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/public-search.php';
+require dirname(__DIR__).'/system/storage/pdf-search.php';
+$count=0;
+function search_check($ok,$message) {global $count;if(!$ok)throw new LogicException($message);$count++;}
+function search_reject(callable $fn) {try{$fn();}catch(InvalidArgumentException $e){search_check(true,'rejected');return;}throw new LogicException('Invalid query accepted');}
+search_check(sps_search_terms('ГЕОМЕХАНИКА, расчЁты геомеханика')===['геомеханика','расчеты'],'Cyrillic case and yo');
+search_check(sps_search_terms('PDF 2026')===['pdf','2026'],'Latin and numbers');
+foreach ([[],str_repeat('я',121),"test\ntext",'a b c d e f g h i'] as $q)search_reject(fn()=>sps_search_terms($q));
+search_check(sps_search_terms('***')===[],'Empty tokens');
+search_check(sps_search_plain('<p>Первый</p><p>Второй</p><!-- secret --><script>private</script>')==='Первый Второй','Visible plain text');
+$items=[
+    ['kind'=>'page','url'=>'/services','title'=>'Методы расчета','text'=>'Геомеханика и расчеты'],
+    ['kind'=>'jobs','url'=>'/jobs?id-jobs=a','title'=>'Геомеханика','summary'=>'Расчеты','text'=>'Работа'],
+    ['kind'=>'document','url'=>'/files/a.pdf','title'=>'Документ','text'=>'Геомеханика в расчетах','pdf_text'=>true],
+    ['kind'=>'page','url'=>'/other','title'=>'Геомеханика','text'=>'Нет второй части'],
+    ['kind'=>'page','url'=>'/services','title'=>'Other','text'=>'геомеханика расчеты']
+];
+$terms=sps_search_terms('геомеханика расчет');
+$result=sps_search_results($items,$terms);
+search_check(count($result)===3&&$result[0]['kind']==='jobs','All terms and title ranking; unique URLs');
+search_check(count(sps_search_results($items,$terms,'document'))===1,'Type filter');
+search_check(sps_search_results($items,[])===[],'Empty query does not scan');
+search_reject(fn()=>sps_search_results($items,$terms,'unknown'));
+$snippet=sps_search_excerpt(str_repeat('А',1000).' Геомеханика '.str_repeat('Б',200),['геомеханика']);
+search_check(str_contains($snippet,'Геомеханика')&&preg_match('//u',$snippet),'UTF-8 excerpt near match');
+$root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/data/media/documents',0700,true);
+function clean_search($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())clean_search($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
+try {
+    $relative='documents/fixture.pdf';$file=$root.'/data/media/'.$relative;
+    // Real text PDF generated without a third-party PHP dependency.
+    $stream='BT /F1 12 Tf 20 60 Td (Public search fixture) Tj ET';
+    $objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '.strlen($stream)." >>\nstream\n".$stream."\nendstream"];
+    $pdf="%PDF-1.4\n";$offsets=[];
+    foreach($objects as $i=>$object) {$offsets[]=strlen($pdf);$pdf.=($i+1)." 0 obj\n".$object."\nendobj\n";}
+    $xref=strlen($pdf);$pdf.="xref\n0 6\n0000000000 65535 f \n";
+    foreach($offsets as $offset)$pdf.=sprintf("%010d 00000 n \n",$offset);
+    $pdf.="trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";file_put_contents($file,$pdf);
+    search_check(sps_pdf_search_read($root,$relative)==='','Missing cache');
+    $source=sps_pdf_search_source($root,$relative);
+    search_check($source!==null,'PDF identity');
+    $binary=sps_pdf_search_binary();
+    if ($binary && function_exists('proc_open')) {
+        search_check(sps_pdf_search_prepare($root,$relative,$binary)==='created','Real PDF extraction');
+        search_check(str_contains(sps_pdf_search_read($root,$relative),'Public search fixture'),'Extracted text');
+        search_check(sps_pdf_search_prepare($root,$relative,$binary)==='ready','Cache reuse');
+    } else {
+        $cache=sps_pdf_search_dir($root,true).'/'.$source['key'].'.txt';file_put_contents($cache,'Public search fixture');
+        echo "SKIP: real extraction requires pdftotext.\n";
+    }
+    rename($file,$file.'.old');file_put_contents($file,$pdf.'updated');
+    search_check(sps_pdf_search_read($root,$relative)==='','Changed PDF invalidates cache');
+    search_check(file_get_contents($file)===$pdf.'updated','Original unchanged');
+} finally {clean_search($root);}
+echo "PASS: $count search ranking, input, excerpt and PDF cache checks.\n";
