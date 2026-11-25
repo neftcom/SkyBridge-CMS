@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "d803828079ba46c6b4c37629aa0d5e75334e308d",
+  "base_code_commit": "a9c413387bcf6c68c0f96db1108d5e41a032965f",
   "files": [
     {
       "path": ".gitignore",
@@ -11,8 +11,8 @@
     },
     {
       "path": ".htaccess",
-      "bytes": 3417,
-      "git_blob_sha1": "83138d8fd219f710201bd1140c13e2228b556304"
+      "bytes": 8298,
+      "git_blob_sha1": "880af8e30b19db1f9bd6987d8a8d7f452405cf4c"
     },
     {
       "path": "data/.htaccess",
@@ -310,6 +310,11 @@
       "git_blob_sha1": "87ec44ba1abbd97ad9a73f681bbc03dc1e2a4f57"
     },
     {
+      "path": "data/media/events/nelin-constr-stad-20261126.webp",
+      "bytes": 331812,
+      "git_blob_sha1": "e0b0ad4b21280895b2fae60dbc0056f81aa29417"
+    },
+    {
       "path": "data/media/experts/Kirienko.png",
       "bytes": 81071,
       "git_blob_sha1": "0a8efb264a4ca926f4f1f0aaf692c75b85bf3664"
@@ -601,8 +606,8 @@
     },
     {
       "path": "data/modules/events/cfg_nelin-constr-stad-20261126.dat",
-      "bytes": 534,
-      "git_blob_sha1": "00db23d8b943e046cc6c192a54bba44bd522d627"
+      "bytes": 594,
+      "git_blob_sha1": "2510819ee8206799cdf342b702e9a7ad81c0ee99"
     },
     {
       "path": "data/modules/events/cfg_onlajn-konferenciya-nelinejnost.dat",
@@ -1716,8 +1721,8 @@
     },
     {
       "path": "docs/event-nelin-20261126.md",
-      "bytes": 908,
-      "git_blob_sha1": "e80bc583ff59c8842fab0ea7481532e9f9df2c02"
+      "bytes": 1299,
+      "git_blob_sha1": "30a115fc37b897ebf947f9dedc1518c65448a84e"
     },
     {
       "path": "docs/full-audit-20261125.md",
@@ -1731,8 +1736,8 @@
     },
     {
       "path": "docs/illustration-deployment.md",
-      "bytes": 1501,
-      "git_blob_sha1": "23b4f1209818a4b9689f3dc8b4809ebb6f945a58"
+      "bytes": 1779,
+      "git_blob_sha1": "7fed3bdead4c6600a3e971361b81216e90b7097a"
     },
     {
       "path": "docs/jobs-topics.md",
@@ -1776,8 +1781,8 @@
     },
     {
       "path": "docs/publication-illustrations.md",
-      "bytes": 2568,
-      "git_blob_sha1": "c316915ed66f8905fd5b87cb3974838f20c1e9ff"
+      "bytes": 1548,
+      "git_blob_sha1": "5487760458e29e91ed433a6919072f544956270a"
     },
     {
       "path": "docs/restore-original-publication-texts.md",
@@ -2391,8 +2396,8 @@
     },
     {
       "path": "modules/publication/covers.php",
-      "bytes": 4505,
-      "git_blob_sha1": "0f287e1682dc004722a4fabdb31bcbf7f1b836b1"
+      "bytes": 5265,
+      "git_blob_sha1": "d5c4b928ad59670e0bb505cc86221ad9adb8d09c"
     },
     {
       "path": "modules/publication/info.ini",
@@ -2421,8 +2426,8 @@
     },
     {
       "path": "modules/scientific/cover-types.php",
-      "bytes": 2721,
-      "git_blob_sha1": "131ff7f771b9cbd5d0ce6547c0e35f5d8ea2f39b"
+      "bytes": 4795,
+      "git_blob_sha1": "a77f2cbd9e5343528f510cf98612dfa1e3ee0d36"
     },
     {
       "path": "modules/scientific/default.jpg",
@@ -2556,8 +2561,8 @@
     },
     {
       "path": "modules/site-editor/preview-record.php",
-      "bytes": 7267,
-      "git_blob_sha1": "cc60256b8e1f066e504a658d65c8e5f4054f804a"
+      "bytes": 7381,
+      "git_blob_sha1": "80d738681c7b38a43e98cd4912e499a5f1ffbca2"
     },
     {
       "path": "modules/site-editor/prompts-panel.php",
@@ -2736,8 +2741,8 @@
     },
     {
       "path": "system/ai/illustrations.php",
-      "bytes": 2625,
-      "git_blob_sha1": "4835e0566e9bdedf4971216b05ea337e4ae7d3fc"
+      "bytes": 3271,
+      "git_blob_sha1": "e6d050ec5ae9a8f58252d5f93239ccd8a9daf58f"
     },
     {
       "path": "system/ai/prompts.php",
@@ -2746,8 +2751,8 @@
     },
     {
       "path": "system/ai/publication-illustrations.json",
-      "bytes": 29596,
-      "git_blob_sha1": "de9f0cdf70fe3b5628427ace774b5cc4fe688ede"
+      "bytes": 24448,
+      "git_blob_sha1": "f1164ae2ea41e58a1e782e25d09c23e2f05516ff"
     },
     {
       "path": "system/backup-validation.php",
@@ -3331,8 +3336,8 @@
     },
     {
       "path": "templates/sps-expert/assets/images/bg1.webp",
-      "bytes": 64230,
-      "git_blob_sha1": "bd25d59ffa34e74a8bff079e4fad748d21b9379a"
+      "bytes": 410812,
+      "git_blob_sha1": "8ad22a84dc8a2faca0c21db989bbaef43cb6ea5a"
     },
     {
       "path": "templates/sps-expert/assets/images/bg11.webp",
@@ -3340,34 +3345,54 @@
       "git_blob_sha1": "a652e6c76563ff022c03063246bd64b0c71b69ef"
     },
     {
+      "path": "templates/sps-expert/assets/images/expertise.webp",
+      "bytes": 153420,
+      "git_blob_sha1": "6f1312867dfaf7f3f2dbc90454966a9299348aa7"
+    },
+    {
       "path": "templates/sps-expert/assets/images/favicon.svg",
       "bytes": 3205,
       "git_blob_sha1": "98fbc020fa47867505baa318792c5d184f95e768"
     },
     {
+      "path": "templates/sps-expert/assets/images/home/inspection.webp",
+      "bytes": 264742,
+      "git_blob_sha1": "6c0dcddcc08587d3da84e3ebcbe9d9f3b4c9c946"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/home/underground.webp",
+      "bytes": 375124,
+      "git_blob_sha1": "a8416ab216c7f17348650d656853c4a7c4d87a5c"
+    },
+    {
       "path": "templates/sps-expert/assets/images/jobs/industry.webp",
-      "bytes": 2946,
-      "git_blob_sha1": "5ae9c51f52de17fb1480cbc89d61c322260d456c"
+      "bytes": 316494,
+      "git_blob_sha1": "52fb30ec57901e46dd1cfce649005baa2162f9cb"
     },
     {
       "path": "templates/sps-expert/assets/images/jobs/mines.webp",
-      "bytes": 2300,
-      "git_blob_sha1": "587942a7c9878a3fa5dfdaca59fbef2bbc08014f"
+      "bytes": 371068,
+      "git_blob_sha1": "ce79cd3bbfa0930c890ac612bab328c311c4d35c"
     },
     {
       "path": "templates/sps-expert/assets/images/jobs/other.webp",
-      "bytes": 1844,
-      "git_blob_sha1": "b0cd90dd073094ed7dd1fbc659ffac1dc67b0385"
+      "bytes": 240564,
+      "git_blob_sha1": "d5e1a3eca1eef3e48ec90d6705902d86557cca72"
     },
     {
       "path": "templates/sps-expert/assets/images/jobs/shafts.webp",
-      "bytes": 2726,
-      "git_blob_sha1": "18aec87133ea36ce4559b39240a24f896deb4bff"
+      "bytes": 268984,
+      "git_blob_sha1": "ddf12cef768b1e6fcaad8ba6b894ba82a0c14d0e"
     },
     {
       "path": "templates/sps-expert/assets/images/jobs/tailings.webp",
-      "bytes": 2104,
-      "git_blob_sha1": "88e86e2590349a452e19b03a9765f02b6991a676"
+      "bytes": 358238,
+      "git_blob_sha1": "6dcc9a27a5919b5890b342da7574c198373230e8"
+    },
+    {
+      "path": "templates/sps-expert/assets/images/laboratory.webp",
+      "bytes": 147590,
+      "git_blob_sha1": "5303bacfcd76aebcfeb08379232a3dd00415aa55"
     },
     {
       "path": "templates/sps-expert/assets/images/linesd.svg",
@@ -3461,8 +3486,8 @@
     },
     {
       "path": "templates/sps-expert/assets/images/quarry.webp",
-      "bytes": 78046,
-      "git_blob_sha1": "7039a85fd1b18ce7185940d79184e97696d0c115"
+      "bytes": 464934,
+      "git_blob_sha1": "6588d87d27a08279959a15fb23b02e5e4313dd65"
     },
     {
       "path": "templates/sps-expert/assets/images/rss-icon.svg",
@@ -3470,39 +3495,39 @@
       "git_blob_sha1": "6fe60bbefb2b01ea17cd6203098c8ff6ef56ebe0"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/creep.svg",
-      "bytes": 4852,
-      "git_blob_sha1": "8a88274a37f2a8ec36c10a408f275c960f7446bd"
+      "path": "templates/sps-expert/assets/images/scientific/building-natural-v4.webp",
+      "bytes": 302680,
+      "git_blob_sha1": "530d6582eab9257f081b00e5bb8ec29766bdf13d"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/geomechanics.svg",
-      "bytes": 33354,
-      "git_blob_sha1": "ddd3f40c1b1ef8ee20082e109453dea0d3fc47e3"
+      "path": "templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp",
+      "bytes": 316830,
+      "git_blob_sha1": "72ca300c3e87be4b39f9ef4fe758c6358023675a"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/junction.svg",
-      "bytes": 33326,
-      "git_blob_sha1": "fc810801da49f2ac81fc610ff48887f8610be167"
+      "path": "templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp",
+      "bytes": 386278,
+      "git_blob_sha1": "1be0b4d8d188d9f6b4e4848101c0fa18100c4dbb"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/monitoring.svg",
-      "bytes": 5926,
-      "git_blob_sha1": "733214816f1c1d261d039507b6ad6c2c2f69f5a1"
+      "path": "templates/sps-expert/assets/images/scientific/patent-natural-v4.webp",
+      "bytes": 287166,
+      "git_blob_sha1": "52bce39b84b93c4f6830bfe3f74796905bc819bb"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/patent.svg",
-      "bytes": 3814,
-      "git_blob_sha1": "4083b8cb851ed1ab1520d38d91d366cd5fe486f8"
+      "path": "templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp",
+      "bytes": 498598,
+      "git_blob_sha1": "360dde1b75b4f19b2ed882cf89b7df7d1717595a"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/shaft.svg",
-      "bytes": 33391,
-      "git_blob_sha1": "fd4fe4c7caf1eff396a7f820edb20a85b9c968ce"
+      "path": "templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp",
+      "bytes": 422238,
+      "git_blob_sha1": "a40f14da25461b8c282538dc6df98c9f5230e8c9"
     },
     {
-      "path": "templates/sps-expert/assets/images/scientific/tunnel.svg",
-      "bytes": 33333,
-      "git_blob_sha1": "5b98aeb8c5344f32ebedef976c57fd8f84d4be37"
+      "path": "templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp",
+      "bytes": 432078,
+      "git_blob_sha1": "17c45e087e4afab22b8788e6ce3f978e62b0334a"
     },
     {
       "path": "templates/sps-expert/assets/images/shaft-section.webp",
@@ -3521,8 +3546,8 @@
     },
     {
       "path": "templates/sps-expert/assets/images/ultrasonic-testing.webp",
-      "bytes": 41748,
-      "git_blob_sha1": "6896308678c70e5662f6b92b256ff173d260da11"
+      "bytes": 194282,
+      "git_blob_sha1": "95e017108edc88b9b6a0cd786f5055f56e4c4a9a"
     },
     {
       "path": "templates/sps-expert/assets/jquery-3.6.0.min.js",
@@ -3701,8 +3726,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 41506,
-      "git_blob_sha1": "4c334e5b94d402a483c9e44156f07fdb459b0aa1"
+      "bytes": 41554,
+      "git_blob_sha1": "e4814fc8734aa5cb03af4ab6eeb976153359beb2"
     },
     {
       "path": "tests/competencies.php",
@@ -3756,13 +3781,13 @@
     },
     {
       "path": "tests/editor-preview.mjs",
-      "bytes": 2156,
-      "git_blob_sha1": "9f4f564fb30583e7671974630fde62d997f59092"
+      "bytes": 2305,
+      "git_blob_sha1": "9996cbee20ef46a9e8aba8ee34655882f5980a57"
     },
     {
       "path": "tests/editor-preview.php",
-      "bytes": 4747,
-      "git_blob_sha1": "3821b59ada57f7d6070bdb333c1b1147c37d6494"
+      "bytes": 5411,
+      "git_blob_sha1": "ebfa5ad8a0a00217227f5996c2bdfb65ee8b3cef"
     },
     {
       "path": "tests/editor-revision.php",
@@ -3886,13 +3911,13 @@
     },
     {
       "path": "tests/publication-covers.php",
-      "bytes": 1140,
-      "git_blob_sha1": "813e787a809296f64e393cf1cb51ecda328a5e32"
+      "bytes": 1290,
+      "git_blob_sha1": "884844e3c4629719326aae07beaa095f9857168e"
     },
     {
       "path": "tests/publication-illustrations.php",
-      "bytes": 2278,
-      "git_blob_sha1": "a5fbc38ff815b342ea51eef3ac0be5534e8255e8"
+      "bytes": 2256,
+      "git_blob_sha1": "f4dd9ae99a093e2b43ee627bdfff9a3cfc1fc53a"
     },
     {
       "path": "tests/publication-links.php",
@@ -3921,8 +3946,8 @@
     },
     {
       "path": "tests/scientific-covers.php",
-      "bytes": 2505,
-      "git_blob_sha1": "7f2848ea8bdff4d69735510da2eea0642beb2b82"
+      "bytes": 4880,
+      "git_blob_sha1": "44be4a1805ba0bd4fcd38d9cea2d3b79a1103313"
     },
     {
       "path": "tests/storage-migration.py",

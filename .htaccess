@@ -38,6 +38,39 @@ ErrorDocument 500 /templates/500.html
 # Ссылки 
 RewriteEngine on
 RewriteBase /
+# Scientific illustration compatibility; seven canonical images, no duplicate assets.
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/(?:tunnel|shaft|junction|creep|geomechanics)(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/(?:tunnel|shaft|junction|creep|geomechanics)-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/quarry(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/quarry-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/tailings(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/tailings-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/building-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/building(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/building-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/building-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/building-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/building-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/monitoring(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/monitoring-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/laboratory(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/laboratory-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/patent-natural-v4.webp -f
+RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/patent(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/patent-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/patent-natural-v4.webp -f
+RewriteRule ^modules/sps-expert/images/scientific/patent-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/patent-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
+RewriteRule ^templates/sps-expert/assets/images/scientific/(?:shaft|junction|creep|geomechanics)-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
+RewriteRule ^modules/scientific/default\.jpg$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]

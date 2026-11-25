@@ -19,6 +19,11 @@ try {
         preview_reject(fn()=>sps_preview_from_request(json_encode($context),json_encode($data),1));
         preview_reject(fn()=>sps_preview_post($context,$data+['csrf'=>['secret']]));
     }
+    $science=preview_context('scientific');
+    $oldCover=sps_preview_model($science,['name_development'=>'Расчет крепи ствола','content'=>'','link_prev'=>'/templates/sps-expert/assets/images/scientific/junction.svg'],null);
+    preview_check($oldCover['cover']==='/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp','Scientific legacy cover normalized in preview');
+    $custom=sps_preview_model($science,['name_development'=>'Расчет крепи ствола','content'=>'','link_prev'=>'/files/custom/photo.jpg'],null);
+    preview_check($custom['cover']==='/files/custom/photo.jpg','Scientific custom photo preserved');
     $context=preview_context('newstape');
     $html='<p>First.</p><p>Second.</p>';
     $previous=sps_article_empty($html);

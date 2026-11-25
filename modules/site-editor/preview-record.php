@@ -67,9 +67,11 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
                 require_once dirname(__DIR__).'/newstape/cover-types.php';
                 $model['cover']=sps_news_cover_auto($title);
             }
-            if ($kind==='scientific' && in_array(trim($model['cover']),['','/modules/scientific/default.jpg'],true)) {
+            if ($kind==='scientific') {
                 require_once dirname(__DIR__).'/scientific/cover-types.php';
-                $model['cover']=sps_science_cover_auto($title);
+                $cover=trim($model['cover']);
+                $model['cover']=in_array($cover,['','/modules/scientific/default.jpg','modules/scientific/default.jpg'],true)
+                    ?sps_science_cover_auto($title):sps_science_cover_saved($cover);
             }
             if ($kind==='jobs' && in_array(trim($model['cover']),['','/modules/jobs/default.jpg'],true)) {
                 require_once dirname(__DIR__).'/jobs/topics.php';

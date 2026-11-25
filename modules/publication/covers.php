@@ -1,4 +1,5 @@
 <?php
+function sps_pub_cover_revision(): string {return 'science-natural-v6-20261125';}
 require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/newstape/cover-types.php';
 require_once dirname(__DIR__).'/scientific/cover-types.php';
@@ -6,9 +7,11 @@ function sps_pub_cover_options(?string $module=null): array {
     return match($module) {'newstape'=>sps_news_cover_catalog(),'scientific'=>sps_science_cover_catalog(),default=>sps_job_topics()};
 }
 function sps_pub_cover_theme(string $url): bool {
+    $url=sps_science_cover_normalize($url);
     return in_array($url,array_column(sps_job_topics(),'image'),true) || in_array($url,array_column(sps_news_cover_catalog(),'image'),true) || in_array($url,array_column(sps_science_cover_catalog(),'image'),true);
 }
 function sps_pub_cover_allowed(string $module,string $url): bool {
+    if ($module==='scientific') $url=sps_science_cover_saved($url);
     // Retain explicitly selected legacy photography; new document graphics belong to news only.
     return in_array($url,array_column(sps_job_topics(),'image'),true) ||
         (in_array($module,['newstape','scientific'],true) && in_array($url,array_column(sps_pub_cover_options($module),'image'),true));
@@ -16,6 +19,10 @@ function sps_pub_cover_allowed(string $module,string $url): bool {
 function sps_pub_cover_url(string $module,string $photo,string $title,array $row=[]): string {
     if ($module==='jobs') return sps_job_picture($row)['url'];
     $photo=trim(html_entity_decode($photo,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if ($module==='scientific') {
+        if (in_array($photo,['','/modules/scientific/default.jpg','modules/scientific/default.jpg'],true)) return sps_science_cover_auto($title);
+        $photo=sps_science_cover_saved($photo);
+    }
     if (sps_pub_cover_allowed($module,$photo)) return $photo;
     $url=sps_site_file_url($photo);
     if ($url!=='' && in_array(strtolower(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION)),['jpg','jpeg','png','webp','gif'],true)) return $url;
@@ -29,13 +36,15 @@ function sps_pub_cover_url(string $module,string $photo,string $title,array $row
 function sps_pub_cover_field($value,string $module): string {
     if (!is_string($value)) throw new InvalidArgumentException('Выберите обложку.');
     $url=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($url==='' || $url==='/modules/'.$module.'/default.jpg') return '';
+    if ($module==='scientific') $url=sps_science_cover_saved($url);
+    if ($url==='' || $url==='/modules/'.$module.'/default.jpg' || ($module==='scientific' && $url==='modules/scientific/default.jpg')) return '';
     if (sps_pub_cover_allowed($module,$url)) return $url;
     return sps_job_photo_field($url);
 }
 function sps_pub_cover_selector(string $value,?string $module=null): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if ($module==='scientific') $value=sps_science_cover_saved($value);
     $options=sps_pub_cover_options($module);
     if (in_array($module,['newstape','scientific'],true) && !in_array($value,array_column($options,'image'),true)) {
         foreach (sps_job_topics() as $item) if ($value===$item['image']) $options['legacy']=$item;
@@ -48,7 +57,8 @@ function sps_pub_cover_selector(string $value,?string $module=null): string {
 function sps_pub_cover_form(string $module,string $field,string $value=''): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($value==='/modules/'.$module.'/default.jpg') $value='';
+    if ($module==='scientific') $value=sps_science_cover_saved($value);
+    if (in_array($value,['/modules/'.$module.'/default.jpg','modules/'.$module.'/default.jpg'],true)) $value='';
     $fallback=$module==='scientific'?sps_science_cover_auto(''):sps_pub_cover_options()['industry']['image'];
     $rules=$module==='scientific'?array_values(sps_science_cover_catalog()):[];
     return '<tr><td>Обложка</td><td><div data-publication-cover data-fallback="'.$h($fallback).'" data-cover-rules="'.$h(json_encode($rules,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'">'
