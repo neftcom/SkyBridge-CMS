@@ -4,6 +4,7 @@ require_once DR.'/modules/site-editor/article-form.php';
 require_once DR.'/modules/site-editor/page-tab-form.php';
 require_once DR.'/modules/site-editor/history.php';
 require_once DR.'/system/editor-revision.php';
+require_once DR.'/system/editor-drafts.php';
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -163,7 +164,7 @@ if($status=='admin'){
 			</tr>
 			</table></section>
             <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="pages.php">Вернуться к списку</a></div>
-			</form><script src="/modules/site-editor/page-editor.js" defer></script><script src="/modules/site-editor/editor-guard.js" defer></script>
+			</form><script src="/modules/site-editor/page-editor.js" defer></script><script src="/modules/site-editor/editor-guard.js" defer></script>'.sps_editor_draft_script('page').'
 			</div>';
 		}else{
 			if($page == '')$page = 'НЕИЗВЕСТНО';
@@ -220,6 +221,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             echo '<p role="alert">'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
             require DR.'/templates/admin/end.php';return;
         }
+        sps_editor_draft_after_publish('page',$_POST);
         System::notification($note.' /'.$target,'g');
         setcookie('lastEditPage',$target,time()+32000000,'/');
         $_SESSION['page_saved']=['id'=>$target,'message'=>$note];

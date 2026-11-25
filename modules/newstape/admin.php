@@ -171,6 +171,7 @@ exit();
 	try {
         sps_news_save(null,$id,$inset,$content,$_POST['related_json'] ?? null,$_POST['rss_candidate'] ?? null,$_POST);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('newstape',$_POST);
     flock($selectedRow['lock'],LOCK_UN);
     require_once DR.'/modules/telegram/client.php';
     try {
@@ -285,6 +286,7 @@ if($act=='edblock'){
 	try {
         sps_news_save($id_old,$id,$inset,$content,$_POST['related_json'] ?? null,null,$_POST);
     } catch (RuntimeException $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('newstape',$_POST);
     if($id != $id_old){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм: '.$id.'</div>';
 }else{

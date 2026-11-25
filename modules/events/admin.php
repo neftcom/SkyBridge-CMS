@@ -163,6 +163,7 @@ $inset=sps_event_record_encode(array_map('strval',compact(...sps_event_field_nam
 require_once __DIR__.'/save.php';
 try {sps_event_save(null,$id_event,$inset,$content);}
 catch (Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
+sps_editor_draft_after_publish('events',$_POST);
 
     echo'<div class="msg">Событие успешно добавлено</div>';	
 
@@ -348,6 +349,7 @@ $inset=sps_event_record_encode(array_map('strval',compact(...sps_event_field_nam
 require_once __DIR__.'/save.php';
 try {sps_event_save($nom_file,$id_event,$inset,$content);}
 catch (Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';return;}
+sps_editor_draft_after_publish('events',$_POST);
 
 if($nom_file != $id_event){
     echo'<div class="msg">Изменения сохранены с новым идентификаторм страницы: '.$id_event.'</div>';

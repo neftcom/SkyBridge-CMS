@@ -146,6 +146,7 @@ exit();
 	
 	try { sps_article_save_row(sps_data_root().'/modules/scientific',$id,null,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('scientific',$_POST);
 	
 
 
@@ -253,6 +254,7 @@ if($act=='edblock'){
 		
 	try { sps_article_save_row(sps_data_root().'/modules/scientific',$id,$id_old,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('scientific',$_POST);
 	
 
 

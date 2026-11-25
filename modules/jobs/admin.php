@@ -135,6 +135,7 @@ exit();
 	
 	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,null,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('jobs',$_POST);
 
 
 
@@ -239,6 +240,7 @@ if($act=='edblock'){
 		
 	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,$id_old,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
+    sps_editor_draft_after_publish('jobs',$_POST);
 
 
 
