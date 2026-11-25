@@ -306,8 +306,8 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 }
 
 /* Final home-page composition: real review scan, matched competency cards and compact lower row. */
-.sps-home .sps-hero{margin:.5rem auto 0;width:calc(100% - 2rem);max-width:calc(var(--sps-width) + 4rem);border-radius:.5rem;overflow:hidden;background:#edf3f9}
-.sps-home .sps-hero-copy{padding-inline-start:clamp(1rem,3.5vw,3.2rem);background-image:linear-gradient(115deg,#e9f1fa66,#cddff188),linear-gradient(#18226309 1px,transparent 1px),linear-gradient(90deg,#18226309 1px,transparent 1px);background-size:auto,1.4rem 1.4rem,1.4rem 1.4rem}
+.sps-home .sps-hero{margin:.5rem auto 0;width:calc(100% - 2rem);max-width:calc(var(--sps-width) + 4rem);border-radius:.5rem;overflow:hidden;background-color:#edf3f9;background-image:linear-gradient(115deg,#e9f1fa66,#cddff188),linear-gradient(#18226309 1px,transparent 1px),linear-gradient(90deg,#18226309 1px,transparent 1px);background-size:auto,1.4rem 1.4rem,1.4rem 1.4rem}
+.sps-home .sps-hero-copy{padding-inline-start:clamp(1rem,3.5vw,3.2rem);background:transparent}
 .sps-home .sps-button,.sps-home .sps-skills :is(a,.sps-skill-label),.sps-home-reviews .sps-review{border-radius:.38rem}
 .sps-review-scan{display:block;flex:none;line-height:0}
 .sps-review-copy{min-width:0;overflow-wrap:anywhere}
@@ -331,3 +331,15 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-home .sps-hero{width:100%;margin:0;border-radius:0}
 }
 @media print{.sps-story-photo{max-width:45%}.sps-job-filters{display:none}}
+
+/* Unified public text links. Navigation, image-only links, cards and CTA retain their own layout. */
+:is(.sps-home-main,.sps-inner) a[href]:not(:where(.sps-button,.sps-action,.sps-job-card,.sps-review-scan,.sps-person-photo,.sps-skills a,.sps-tabs a,.sps-filter a,.sps-title-band nav a,:has(>img:only-child))){
+    color:var(--sps-navy);font-weight:600;text-decoration-line:underline;text-decoration-thickness:from-font;text-underline-offset:.19em;text-decoration-skip-ink:auto;overflow-wrap:anywhere
+}
+:is(.sps-home-main,.sps-inner) a[href]:not(:where(.sps-button,.sps-action,.sps-job-card,.sps-review-scan,.sps-person-photo,.sps-skills a,.sps-tabs a,.sps-filter a,.sps-title-band nav a,:has(>img:only-child))):is(:hover,:focus-visible){
+    color:#315d93;text-decoration-line:underline
+}
+.sps-inner .sps-doc-open{font-size:inherit;font-weight:600}
+.sps-job-more{font-size:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.19em}
+.sps-job-card:is(:hover,:focus-visible) .sps-job-more{color:#315d93}
+.sps-inner .sps-file-link small{font-size:inherit;font-weight:600}
