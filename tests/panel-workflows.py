@@ -179,7 +179,7 @@ if __name__ == '__main__':
         site = temp/'site'
         shutil.copytree(SOURCE, site, ignore=shutil.ignore_patterns('.git'))
         password = secrets.token_urlsafe(32)
-        subprocess.run([PHP, str(site/'bin/admin-password.php')], input=password.encode(), check=True)
+        subprocess.run([PHP, str(site/'system/cli/admin-password.php')], input=password.encode(), check=True)
         cfgfile = site/'data/cfg/config.dat'
         cfg = json.loads(cfgfile.read_bytes())
         cfg.update(httpsRule=0, wwwRule=0)

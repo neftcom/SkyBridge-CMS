@@ -1,14 +1,14 @@
 <?php
 // Run from a clean release against a staged installation's existing data tree.
 if (PHP_SAPI !== 'cli') {http_response_code(404); exit;}
-$usage = "php bin/refresh-navigation.php /путь/к/сайту/data [--menu]\n";
+$usage = "php system/cli/refresh-navigation.php /путь/к/сайту/data [--menu]\n";
 $setMenu = in_array('--menu', $argv, true);
 $paths = array_values(array_filter(array_slice($argv, 1), static fn($arg) => $arg !== '--menu'));
 if (count($paths) !== 1 || in_array('--help', $argv, true)) {
     fwrite(STDERR, $usage);
     exit(in_array('--help', $argv, true) ? 0 : 2);
 }
-require_once dirname(__DIR__).'/system/storage-atomic.php';
+require_once dirname(__DIR__).'/storage-atomic.php';
 
 function nav_checked_dir($root, $name) {
     $dir = $root.'/'.$name;
@@ -35,7 +35,7 @@ try {
     $pages = nav_checked_dir($target, 'pages');
     $storage = nav_checked_dir($target, 'storage');
     $blocks = nav_checked_dir($target, 'bloks');
-    $source = dirname(__DIR__).'/data';
+    $source = dirname(__DIR__, 2).'/data';
     $gate = fopen(nav_checked_file($storage.'/content-backup.lock'), 'c');
     if (!$gate || !flock($gate, LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись материалов.');
     $listPath = $pages.'/list.dat';

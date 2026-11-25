@@ -33,6 +33,8 @@ RewriteRule ^modules/sps-expert\.(?:home|contacts)/jquery\.maskedinput\.js$ temp
 RewriteRule ^modules/sps-expert\.(home|contacts)/((?:style(?:\.min)?\.css|main\.js))$ templates/sps-expert/legacy-$1/$2 [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
+# CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
+RewriteRule ^system/cli(?:/|$) - [F,END,NC]
 RewriteRule ^(?:system/|vid/include/).*\.(?:php|dat)$ - [F,END,NC]
 RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/run|newstape/(?:search|upload-media)|site-editor/format|file_manager/(?:index|upload)|publication/serve)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]

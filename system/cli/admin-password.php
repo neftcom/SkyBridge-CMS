@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-define('DR', dirname(__DIR__));
+define('DR', dirname(__DIR__, 2));
 define('JSON_FLAGS', JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 require DR.'/system/function.dat';
 require DR.'/system/classes/System.dat';

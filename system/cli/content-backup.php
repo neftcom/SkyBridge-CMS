@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
-define('DR',dirname(__DIR__));
+define('DR',dirname(__DIR__, 2));
 require DR.'/system/content-backup.php';
 try {
     $timezone=json_decode(file_get_contents(DR.'/data/cfg/config.dat'),true)['timeZone'] ?? 'default';
