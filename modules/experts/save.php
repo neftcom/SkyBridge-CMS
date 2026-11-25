@@ -10,7 +10,7 @@ function sps_expert_slug($s) {
   return trim(preg_replace('/[^a-z0-9]+/','-',$s),'-'); // возвращаем результат
 }
 
-function sps_expert_save($create) {
+function sps_expert_save($create): string {
     $dir=sps_data_root().'/modules/experts';
     $clean=static function($key) {
         $value=$_POST[$key] ?? '';
@@ -51,6 +51,5 @@ function sps_expert_save($create) {
     if ($bio!==$beforeBio) {require_once dirname(__DIR__,2).'/system/editor-html.php';sps_editor_html_validate($bio);}
     sps_storage_write_batch([$cfgPath=>$cfg,$bioPath=>$bio,$listPath=>sps_content_index_bytes($lines)],
         [$cfgPath=>$beforeCfg,$bioPath=>$beforeBio,$listPath=>$beforeIndex]);
-    header('Location: module.php?module=experts&act=editor&id='.rawurlencode($id),true,303);
-    exit;
+    return $id;
 }

@@ -318,6 +318,38 @@ def test(site, port, password):
         assert req(url,fields)[0]==409,kind
         assert req(url,{**fields,revision_name:'0'*64})[0]==409,kind
 
+    # Catalog cards use one editor and stable identifiers. The old str bookmark
+    # is accepted for reads only; writes do not depend on the list position.
+    catalog_cases={
+        'documents':{'name_doc':'Catalog fixture & document','link_doc':'','doc_group':'company','content':'<p>Fixture</p>','content_visibility':'hidden'},
+        'advantages':{'txt_content':'Catalog fixture & competence','link_img':'','content_visibility':'hidden'},
+        'gratitude':{'name_company':'Catalog fixture & review','link_img':'','link_file':''},
+        'experts':{'name_experts':'Catalog Fixture Expert','speciality':'Fixture','qualification':'','job_title':'','area_activity':'','prev_content':'<p>Fixture</p>','show_data':'y','link_img':''},
+    }
+    for kind,fields in catalog_cases.items():
+        url='/vid/module.php?module='+kind
+        listing=panel(url)
+        links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
+        assert links and all('id' in parse_qs(urlsplit(href).query) for href in links),kind
+        assert req(url+'&act=editor&str=0')[0]==200,kind
+        assert req(url+'&act=editor&id=../bad')[0]==422,kind
+        assert 'data-sps-catalog-editor' in req(url+'&act=add_block')[2]
+        status,headers,body=req(url,dict(act='addblock',csrf=csrf,**fields))
+        assert status==303,(kind,status,body[-1000:])
+        identifier=parse_qs(urlsplit(headers['Location']).query)['id'][0]
+        edit=panel(url+'&act=editor&id='+identifier)
+        token='profile_revision' if kind=='experts' else 'content_revision'
+        assert edit.inputs['id']==identifier and edit.inputs[token],kind
+        title=next(iter(fields))
+        assert edit.inputs[title]==fields[title],kind
+        revised=dict(act='edblock',csrf=csrf,id=identifier,**fields)
+        revised[token]=edit.inputs[token];revised[title]='Catalog fixture revised'
+        status,headers,body=req(url,revised)
+        assert status==303,(kind,status,body[-1000:])
+        assert panel(url+'&act=editor&id='+identifier).inputs[title]=='Catalog fixture revised',kind
+        assert req(url,revised)[0]==409,kind
+        assert any(identifier in href for href in panel(url+'&q=Catalog+fixture+revised').links),kind
+
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)

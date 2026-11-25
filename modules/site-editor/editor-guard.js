@@ -12,7 +12,7 @@
     }));
   }
   function init() {
-    const form=document.querySelector('form[data-sps-editor]');
+    const form=document.querySelector('form[data-sps-editor]') || document.querySelector('form[data-sps-catalog-editor]');
     if (!form) return;
     const initial=snapshot(form);
     let submitting=false;

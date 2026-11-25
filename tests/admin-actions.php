@@ -30,9 +30,11 @@ foreach (['newstape','jobs','scientific','events'] as $module) {
     action_check(str_contains($body,"sps_admin_publication_screen('".$module."'"),$module.' shared editor');
     action_check(!str_contains($body,'sps_admin_content_actions(') && !str_contains($body,'sps_admin_row_button('),$module.' no duplicate row actions');
 }
+$shared=file_get_contents(dirname(__DIR__).'/system/admin-catalog-editor.php');
+action_check(substr_count($shared,'sps_admin_content_actions(')===1,'one catalog row action renderer');
 foreach (['documents','experts','advantages','gratitude'] as $module) {
     $body=file_get_contents($root.$module.'/admin.php');
-    action_check(substr_count($body,'sps_admin_content_actions(')===1,$module);
-    action_check(!str_contains($body,"sps_admin_row_button("),$module.' old row buttons');
+    action_check(str_contains($body,"sps_admin_catalog_screen('".$module."'"),$module.' shared catalog editor');
+    action_check(!str_contains($body,'sps_admin_content_actions(') && !str_contains($body,'sps_admin_row_button('),$module.' no duplicate row actions');
 }
 echo "OK: shared row actions, eight content modules, POST/CSRF, revisions, confirmation and accessible labels.\n";

@@ -362,7 +362,7 @@ def workflows(site, port, password):
         request(adv,{**fields,'revision':hashlib.sha256(row.encode()).hexdigest(),'content_visibility':'public'},303)
         assert anchor in request('/company?tab=services',guest=True)[0].ids
     add_form=request(adv+'&act=add_block')[0].inputs
-    request(adv,dict(act='addblock',csrf=add_form['csrf'],txt_content='Проверочная компетенция',link_img='',content_visibility='hidden'))
+    request(adv,dict(act='addblock',csrf=add_form['csrf'],txt_content='Проверочная компетенция',link_img='',content_visibility='hidden'),303)
     rows=adv_path.read_text().splitlines()
     new=rows[-1];new_id=new.split('^')[0]
     assert '^hidden^' in new
@@ -580,12 +580,12 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
     docs='/vid/module.php?module=documents'
     form=request(docs+'&act=editor&str=0')[0].inputs
     form.update(act='edblock',doc_group='expertise',content='Проверка категории')
-    request(docs,form)
+    request(docs,form,303)
     assert 'Проверка категории' in request('/expertise?tab=documents')[1]
     assert 'Проверка категории' not in request('/laboratory?tab=documents')[1]
     request(docs,{**form,'doc_group':'council'},409)
     form=request(docs+'&act=editor&str=0')[0].inputs
-    request(docs,{**form,'act':'edblock','doc_group':'council','content':'Проверка категории'})
+    request(docs,{**form,'act':'edblock','doc_group':'council','content':'Проверка категории'},303)
     assert 'Проверка категории' in request('/company?tab=documents')[1]
     assert 'Проверка категории' not in request('/expertise?tab=documents')[1]
 

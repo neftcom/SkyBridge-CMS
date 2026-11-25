@@ -20,7 +20,7 @@ function sps_expert_document_fields($row=[],$cfg=[]) {
     <div data-document-rows><?php foreach ($docs as $doc) $render($doc);?></div>
     <button type="button" data-add-document>Добавить документ</button>
     <template><?php $render(['title'=>'','number'=>'','period'=>'','file'=>'','visible'=>false]);?></template>
-    </details><script type="module" src="/modules/experts/editor.js?v=20261126-2"></script>
+    </details><script type="module" src="/modules/experts/editor.js?v=20261126-3"></script>
     <?php return ob_get_clean();
 }
 

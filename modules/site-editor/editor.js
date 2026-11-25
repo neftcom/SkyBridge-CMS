@@ -244,7 +244,7 @@
         }
         body.addEventListener('input', () => { changed = true; sync(); });
         doc.addEventListener('keydown',event=>{
-          if (!source.form?.hasAttribute('data-sps-editor') || !(event.ctrlKey||event.metaKey)
+          if (!(source.form?.hasAttribute('data-sps-editor') || source.form?.hasAttribute('data-sps-catalog-editor')) || !(event.ctrlKey||event.metaKey)
               || event.altKey || event.key.toLowerCase()!=='s') return;
           event.preventDefault();
           if (event.repeat || event.isComposing) return;

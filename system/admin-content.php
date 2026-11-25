@@ -108,7 +108,7 @@ function sps_content_index_read(string $path): array {
     }
     unset($row);return [$bytes,$rows];
 }
-function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null): void {
+function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null): string {
     if (!in_array($module,['advantages','gratitude'],true)) throw new InvalidArgumentException('Неизвестный раздел.');
     $path=sps_module_data($module).'/list.dat';[$before,$rows]=sps_content_index_read($path);
     if (count($fields)!==($module==='advantages'?2:3) || !is_string($fields[0] ?? null) || trim($fields[0])==='')
@@ -129,9 +129,10 @@ function sps_content_simple_save(string $module,?string $id,array $fields,$visib
         $rows[$position]=implode('^',array_merge([$id],$fields,$tail));
     }
     sps_storage_write_batch([$path=>sps_content_index_bytes($rows)],[$path=>$before]);
+    return $id;
 }
 
-function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content,$visibility=null): void {
+function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content,$visibility=null): string {
     if ($name==='' || !in_array($group,['company','council','laboratory','expertise'],true))
         throw new InvalidArgumentException('Проверьте название и раздел документа.');
     foreach ([$name,$link,$group] as $value) if (preg_match('/[\r\n^]/',$value))
@@ -156,4 +157,5 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
     $marker=sps_content_visibility_marker('documents',isset($rows[$position])?explode('^',$rows[$position]):[],$visibility);
     $rows[$position]=implode('^',$marker==='hidden'?[$id,$name,$link,$group,'hidden','']:[$id,$name,$link,$group,'']);
     sps_storage_write_batch([$body=>$content,$index=>sps_content_index_bytes($rows)],[$body=>$old,$index=>$before]);
+    return $id;
 }

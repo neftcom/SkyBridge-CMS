@@ -14,21 +14,10 @@ editor.addEventListener('click', async event => {
   } else if (button.hasAttribute('data-pick-document')) {
     const row = button.closest('fieldset');
     const selected = await pickFile('file');
-    if (selected) row.querySelector('[name="credential_file[]"]').value = selected.path;
+    if (selected && row.isConnected) {
+      const field=row.querySelector('[name="credential_file[]"]');
+      field.value=selected.path;field.dispatchEvent(new Event('input',{bubbles:true}));
+    }
   }
   editor.querySelector('summary').textContent = 'Документы специалиста (' + rows.children.length + ')';
 });
-const photo = document.querySelector('[name="link_img"]');
-const preview = document.querySelector('#img');
-function updatePhoto() {
-  preview.hidden = !photo.value || photo.value === '/modules/experts/avatar.png';
-  if (preview.hidden) preview.removeAttribute('src');
-  else preview.src = photo.value;
-}
-document.querySelector('[data-pick-portrait]').onclick = async () => {
-  const file = await pickFile('image','portrait');
-  if (file) { photo.value = file.path; updatePhoto(); }
-};
-document.querySelector('[data-clear-portrait]').onclick = () => {photo.value = ''; updatePhoto();};
-photo.addEventListener('input',updatePhoto);
-updatePhoto();
