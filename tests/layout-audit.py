@@ -34,6 +34,22 @@ aliases = json.loads(subprocess.check_output(
      str(ROOT / "system/public-routes.php")]))
 for path in aliases.values():
     assert (ROOT / path).is_file(), path
+# Only the WOFF copy of each face is shipped. Both old font URL families
+# resolve through the same compatibility table, preserving MIME correctness.
+font_root = ROOT / 'templates/sps-expert/assets/font'
+weights = ('Black', 'Bold', 'ExtraBold', 'Medium', 'Regular', 'SemiBold')
+assert {p.name for p in font_root.iterdir() if p.is_file()} == {f'Gilroy-{w}.woff' for w in weights}
+for weight in weights:
+    target = f'templates/sps-expert/assets/font/Gilroy-{weight}.woff'
+    for prefix in ('/templates/sps-expert/assets', '/modules/sps-expert'):
+        for ext in ('eot', 'ttf'):
+            assert aliases[f'{prefix}/font/Gilroy-{weight}.{ext}'] == target
+for style in (ROOT / 'templates/sps-expert').rglob('*.css'):
+    css = style.read_text(encoding='utf-8')
+    assert '.eot' not in css and '.ttf' not in css, style
+for path in ('modules/jobs/default.jpg','modules/scientific/default.jpg',
+             'modules/jobs/youtube.png','modules/scientific/youtube.png'):
+    assert not (ROOT / path).exists() and '/'+path in aliases, path
 for base in ("modules", "system", "templates", "vid"):
     for file in (ROOT / base).rglob("*"):
         if not file.is_file() or file.suffix not in {".php", ".dat"}:
@@ -81,7 +97,14 @@ http_response_code(404);
             for url, file in aliases.items():
                 status, headers, body = request(url)
                 assert status == 200 and body == (ROOT / file).read_bytes(), url
-                assert request(url, "HEAD")[2] == b"", url
+                head_status, head_headers, head_body = request(url, "HEAD")
+                assert head_status == 200 and head_body == b"", url
+                if file.endswith('.woff'):
+                    assert headers['Content-Type'] == 'font/woff', url
+                    assert head_headers['Content-Length'] == str((ROOT / file).stat().st_size), url
+                if url.startswith('/modules/') and file.endswith(('.jpg','.png','.webp')):
+                    assert headers['Content-Type'] == {'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[Path(file).suffix], url
+                assert request(url, "POST")[0] == 405, url
             for slug, target in state["routes"].items():
                 for tail in ("", "/", "/index.php"):
                     status, headers, _ = request("/expert/" + slug + tail)

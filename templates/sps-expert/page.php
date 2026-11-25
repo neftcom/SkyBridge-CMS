@@ -28,7 +28,7 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <meta name="keywords" content="<?=sps_site_h(sps_text($page->keywords))?>"><link rel="canonical" href="<?=sps_site_h($url)?>">
 <meta property="og:title" content="<?=sps_site_h($title)?>"><meta property="og:url" content="<?=sps_site_h($url)?>">
 <?=sps_site_favicon_links($Config)?><?= $Config->metaY ?? '' ?>
-<link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css">
+<link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css?v=20261126-2">
 <?= $head ?><?php sps_site_head_assets(); echo $Config->blockUp; ?></head><body class="sps-layout">
 <?php sps_site_header($page,$Config); ?>
 <main class="sps-inner" id="main">

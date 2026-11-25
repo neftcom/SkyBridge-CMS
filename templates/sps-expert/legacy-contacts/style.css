@@ -1,60 +1,42 @@
 @font-face {
 font-family: 'Gilroy-ExtraBold';
-src: url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.eot');
 src: local('Gilroy ExtraBold'), local('Gilroy-ExtraBold'),
-url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-ExtraBold.woff') format('woff');
 font-weight: 800;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Bold';
-src: url('/templates/sps-expert/assets/font/Gilroy-Bold.eot');
 src: local('Gilroy Bold'), local('Gilroy-Bold'),
-url('/templates/sps-expert/assets/font/Gilroy-Bold.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-Bold.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-Bold.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-Bold.woff') format('woff');
 font-weight: bold;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Medium';
-src: url('/templates/sps-expert/assets/font/Gilroy-Medium.eot');
 src: local('Gilroy Medium'), local('Gilroy-Medium'),
-url('/templates/sps-expert/assets/font/Gilroy-Medium.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-Medium.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-Medium.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-Medium.woff') format('woff');
 font-weight: 500;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Regular';
-src: url('/templates/sps-expert/assets/font/Gilroy-Regular.eot');
 src: local('Gilroy Regular'), local('Gilroy-Regular'),
-url('/templates/sps-expert/assets/font/Gilroy-Regular.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-Regular.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-Regular.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-Regular.woff') format('woff');
 font-weight: normal;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-Black';
-src: url('/templates/sps-expert/assets/font/Gilroy-Black.eot');
 src: local('Gilroy Black'), local('Gilroy-Black'),
-url('/templates/sps-expert/assets/font/Gilroy-Black.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-Black.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-Black.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-Black.woff') format('woff');
 font-weight: 900;
 font-style: normal;
 }
 @font-face {
 font-family: 'Gilroy-SemiBold';
-src: url('/templates/sps-expert/assets/font/Gilroy-SemiBold.eot');
 src: local('/modules/sps-expert/font/Gilroy-SemiBold'), local('Gilroy-SemiBold'),
-url('/templates/sps-expert/assets/font/Gilroy-SemiBold.eot?#iefix') format('embedded-opentype'),
-url('/templates/sps-expert/assets/font/Gilroy-SemiBold.woff') format('woff'),
-url('/templates/sps-expert/assets/font/Gilroy-SemiBold.ttf') format('truetype');
+url('/templates/sps-expert/assets/font/Gilroy-SemiBold.woff') format('woff');
 font-weight: normal;
 font-style: normal;
 }

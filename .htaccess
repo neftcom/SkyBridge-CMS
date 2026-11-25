@@ -71,6 +71,9 @@ RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunne
 RewriteRule ^templates/sps-expert/assets/images/scientific/(?:shaft|junction|creep|geomechanics)-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
 RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
 RewriteRule ^modules/scientific/default\.jpg$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
+# Shared static assets and retired font encodings use the same exact aliases as PHP.
+RewriteRule ^modules/(?:jobs/default\.jpg|(?:jobs|scientific)/youtube\.png)$ index.php [END]
+RewriteRule ^(?:templates/sps-expert/assets|modules/sps-expert)/font/Gilroy-(?:Black|Bold|ExtraBold|Medium|Regular|SemiBold)\.(?:eot|ttf)$ index.php [END]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]

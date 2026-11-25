@@ -16,6 +16,21 @@ function sps_public_asset_aliases(): array {
         'menu/home.svg','menu/pages.svg','menu/public.svg','menu/setting.svg','menu/users.svg','menu/web.svg'] as $asset) {
         $aliases['/vid/include/'.$asset]='templates/admin/assets/'.$asset;
     }
+    // Share identical legacy publication images without changing saved URLs.
+    $aliases['/modules/jobs/default.jpg']='modules/newstape/default.jpg';
+    $aliases['/modules/scientific/default.jpg']='templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp';
+    foreach (['jobs','scientific'] as $module)
+        $aliases['/modules/'.$module.'/youtube.png']='modules/newstape/youtube.png';
+    // WOFF retains all six existing faces. Old font URLs still resolve to a
+    // real font with the correct MIME type, not a renamed TTF or EOT payload.
+    foreach (['Black','Bold','ExtraBold','Medium','Regular','SemiBold'] as $weight) {
+        $font='font/Gilroy-'.$weight;$target='templates/sps-expert/assets/'.$font.'.woff';
+        foreach (['eot','ttf'] as $extension) {
+            $aliases['/templates/sps-expert/assets/'.$font.'.'.$extension]=$target;
+            $aliases['/modules/sps-expert/'.$font.'.'.$extension]=$target;
+        }
+        $aliases['/modules/sps-expert/'.$font.'.woff']=$target;
+    }
     return $aliases;
 }
 function sps_public_legacy_route(string $root,string $path): bool {
@@ -42,7 +57,8 @@ function sps_public_legacy_route(string $root,string $path): bool {
     if (!$allowed) {header('Allow: GET, HEAD');http_response_code(405);return true;}
     if (!is_file($file) || is_link($file) || realpath($file)!==$file) {http_response_code(404);return true;}
     $types=['html'=>'text/html; charset=utf-8','svg'=>'image/svg+xml','png'=>'image/png',
-        'ico'=>'image/x-icon','css'=>'text/css; charset=utf-8','js'=>'application/javascript; charset=utf-8'];
+        'ico'=>'image/x-icon','jpg'=>'image/jpeg','webp'=>'image/webp','woff'=>'font/woff',
+        'css'=>'text/css; charset=utf-8','js'=>'application/javascript; charset=utf-8'];
     $type=$types[strtolower(pathinfo($file,PATHINFO_EXTENSION))] ?? 'application/octet-stream';
     header('Content-Type: '.$type);header('X-Content-Type-Options: nosniff');
     if ($verification) {
