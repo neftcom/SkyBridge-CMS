@@ -22,14 +22,12 @@ function sps_expert_save($create) {
     $id=$create?sps_expert_slug($name):($_POST['id'] ?? '');
     if (!System::validPath($id)) throw new InvalidArgumentException('Не удалось определить адрес карточки.');
     $listPath=$dir.'/list.dat';$cfgPath=$dir.'/cfg-'.$id.'.dat';$bioPath=$dir.'/prev-'.$id.'.dat';
-    $lines=file($listPath,FILE_IGNORE_NEW_LINES);
+    [$beforeIndex,$lines]=sps_content_index_read($listPath);
     $position=array_search($id,array_map(static fn($line)=>explode('^',$line,2)[0],$lines),true);
     if ($create && ($position!==false || file_exists($cfgPath) || file_exists($bioPath))) throw new RuntimeException('Специалист с таким адресом уже есть.');
     if (!$create && ($position===false || !is_file($cfgPath) || !is_file($bioPath))) throw new RuntimeException('Карточка больше недоступна.');
     $row=$create?[]:explode('^',rtrim($lines[$position]));
-    if (!$create && isset($_POST['expert_documents_form']) &&
-        (!is_string($_POST['profile_revision'] ?? null) || !hash_equals(sps_expert_revision($id,$row),$_POST['profile_revision'])))
-        throw new RuntimeException('Карточка уже изменена. Откройте ее заново.');
+    if (!$create) sps_editor_revision_require(sps_expert_revision($id,$row),$_POST['profile_revision'] ?? null);
     $previous=$create?[]:(sps_fields($cfgPath,['cfg_file'])['cfg_file'] ?? []);
     $portrait=$clean('link_img');
     if ($portrait==='/modules/experts/avatar.png') $portrait='';
@@ -49,20 +47,10 @@ function sps_expert_save($create) {
     if (!is_string($bio)) throw new InvalidArgumentException('Проверьте описание специалиста.');
     $cfg="<?php\n";
     foreach ($fields as $n=>$value) $cfg.='$cfg_file['.$n.'] = '.var_export($value,true).";\n";
-    $beforeCfg=$create?null:file_get_contents($cfgPath);$beforeBio=$create?null:file_get_contents($bioPath);
+    $beforeCfg=$create?null:sps_editor_revision_file($cfgPath);$beforeBio=$create?null:sps_editor_revision_file($bioPath);
     if ($bio!==$beforeBio) {require_once dirname(__DIR__,2).'/system/editor-html.php';sps_editor_html_validate($bio);}
-    sps_storage_atomic($cfgPath,$cfg);
-    try {
-        sps_storage_atomic($bioPath,$bio);
-        try { sps_storage_atomic($listPath,implode("\n",$lines)."\n"); }
-        catch (Throwable $error) {
-            if ($create) unlink($bioPath); else sps_storage_atomic($bioPath,$beforeBio);
-            throw $error;
-        }
-    } catch (Throwable $error) {
-        if ($create) unlink($cfgPath); else sps_storage_atomic($cfgPath,$beforeCfg);
-        throw $error;
-    }
+    sps_storage_write_batch([$cfgPath=>$cfg,$bioPath=>$bio,$listPath=>sps_content_index_bytes($lines)],
+        [$cfgPath=>$beforeCfg,$bioPath=>$beforeBio,$listPath=>$beforeIndex]);
     header('Location: module.php?module=experts&act=editor&id='.rawurlencode($id),true,303);
     exit;
 }

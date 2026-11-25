@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/content-visibility.php';
+require_once __DIR__.'/storage-atomic.php';
 
 // Hold a shared lock while an edit form reads its metadata, body and revision.
 function sps_admin_content_read($module,$act) {
-    if ($act!=='editor' || !in_array($module,['newstape','jobs','scientific','events','advantages','documents'],true)) return null;
-    $lock=fopen(sps_data_root().'/modules/'.$module.'/write.lock','c');
-    if (!$lock || !flock($lock,LOCK_SH)) {http_response_code(503);exit('Раздел временно недоступен.');}
-    return $lock;
+    if (!in_array($act,['index','editor'],true) || !in_array($module,['newstape','jobs','scientific','events','advantages','documents','experts','gratitude'],true)) return null;
+    try {return sps_storage_lock(sps_module_data($module).'/write.lock',false);}
+    catch (RuntimeException $error) {http_response_code(503);exit('Раздел временно недоступен.');}
 }
 
 // All eight legacy content modules enter here before executing a write.
@@ -15,9 +15,9 @@ function sps_admin_content_write($module,$act) {
     if (!in_array($module,['newstape','scientific','jobs','events','experts','documents','advantages','gratitude'],true)
         || !in_array($act,['dell','up_link','down_link','addblock','edblock','addsettings','addcfg','visibility'],true)) return;
     sps_admin_post();
-    $dir=sps_data_root().'/modules/'.$module;
-    $lock=fopen($dir.'/write.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) {http_response_code(503);exit('Не удалось открыть раздел для записи.');}
+    $dir=sps_module_data($module);
+    try {$lock=sps_storage_lock($dir.'/write.lock',true);}
+    catch (RuntimeException $error) {http_response_code(503);exit('Не удалось открыть раздел для записи.');}
     if ($act==='edblock' && in_array($module,['newstape','jobs','scientific','events'],true)) {
         try {
             $id=$_POST[$module==='events'?'nom_file':'id_old'] ?? null;
@@ -27,10 +27,10 @@ function sps_admin_content_write($module,$act) {
             exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
         }
     }
-    if ($act==='edblock' && in_array($module,['advantages','documents'],true)
-        && (array_key_exists('content_visibility',$_POST) || array_key_exists('content_revision',$_POST))) {
+    if ($act==='edblock' && in_array($module,['advantages','documents','gratitude','experts'],true)) {
         try {
-            sps_editor_revision_require(sps_editor_card_revision($module,$_POST['id'] ?? null),$_POST['content_revision'] ?? null);
+            $token=$module==='experts'?'profile_revision':'content_revision';
+            sps_editor_revision_require(sps_editor_card_revision($module,$_POST['id'] ?? null),$_POST[$token] ?? null);
         } catch (RuntimeException $error) {http_response_code(409);exit(htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));}
     }
     if (!in_array($act,['dell','up_link','down_link','visibility'],true)) return ['lock'=>$lock];
@@ -81,23 +81,39 @@ function sps_admin_content_write($module,$act) {
 }
 
 // Write a complete line index rather than exposing a truncated list to readers.
-function sps_content_index_write(string $path,array $rows): void {
-    require_once __DIR__.'/storage-atomic.php';
-    $parent=realpath(dirname($path));
-    if ($parent===false || !str_starts_with($parent,sps_data_root().'/')) throw new RuntimeException('Недопустимый каталог индекса.');
-    $path=$parent.'/'.basename($path);
+function sps_content_index_bytes(array $rows): string {
     foreach ($rows as &$row) {
         if (!is_string($row)) throw new InvalidArgumentException('Некорректная запись.');
         $row=rtrim($row,"\r\n");
         if (str_contains($row,"\n") || str_contains($row,"\r")) throw new InvalidArgumentException('Недопустимый перенос строки.');
     }
     unset($row);
-    sps_storage_atomic($path,$rows?implode("\n",$rows)."\n":'');
+    return $rows?implode("\n",$rows)."\n":'';
+}
+function sps_content_index_write(string $path,array $rows): void {
+    $parent=realpath(dirname($path));
+    if ($parent!==dirname($path) || !str_starts_with($parent,sps_data_root().'/'))
+        throw new RuntimeException('Недопустимый каталог индекса.');
+    sps_storage_atomic($path,sps_content_index_bytes($rows));
+}
+function sps_content_index_read(string $path): array {
+    $bytes=sps_editor_revision_file($path);$rows=[];
+    if ($bytes==='') return [$bytes,$rows];
+    $rows=explode("\n",rtrim($bytes,"\n"));
+    $used=[];
+    foreach ($rows as &$row) {
+        $row=rtrim($row,"\r");$id=explode('^',$row,2)[0];
+        if (!System::validPath($id) || isset($used[$id])) throw new RuntimeException('Поврежден список карточек.');
+        $used[$id]=true;
+    }
+    unset($row);return [$bytes,$rows];
 }
 function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null): void {
     if (!in_array($module,['advantages','gratitude'],true)) throw new InvalidArgumentException('Неизвестный раздел.');
-    $path=sps_module_data($module).'/list.dat';$rows=file($path,FILE_IGNORE_NEW_LINES) ?: [];
-    foreach ($fields as $field) if (!is_string($field) || preg_match('/[\r\n^]/',$field)) throw new InvalidArgumentException('Проверьте поля карточки.');
+    $path=sps_module_data($module).'/list.dat';[$before,$rows]=sps_content_index_read($path);
+    if (count($fields)!==($module==='advantages'?2:3) || !is_string($fields[0] ?? null) || trim($fields[0])==='')
+        throw new InvalidArgumentException('Укажите название карточки.');
+    foreach ($fields as $field) if (!is_string($field) || preg_match('/[\r\n\x00^]/',$field)) throw new InvalidArgumentException('Проверьте поля карточки.');
     $position=false;$used=[];
     foreach ($rows as $i=>$line) {
         $key=explode('^',$line,2)[0];$used[$key]=true;if ($id!==null && $key===$id) $position=$i;
@@ -112,7 +128,7 @@ function sps_content_simple_save(string $module,?string $id,array $fields,$visib
         $tail=$module==='advantages' && sps_content_visibility_marker($module,explode('^',$rows[$position]),$visibility)==='hidden'?['hidden','']:[''];
         $rows[$position]=implode('^',array_merge([$id],$fields,$tail));
     }
-    sps_content_index_write($path,$rows);
+    sps_storage_write_batch([$path=>sps_content_index_bytes($rows)],[$path=>$before]);
 }
 
 function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content,$visibility=null): void {
@@ -122,7 +138,7 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
         throw new InvalidArgumentException('Недопустимый разделитель в карточке документа.');
     require_once __DIR__.'/storage-atomic.php';
     $dir=sps_module_data('documents');$index=$dir.'/list.dat';
-    $rows=file($index,FILE_IGNORE_NEW_LINES) ?: [];
+    [$before,$rows]=sps_content_index_read($index);
     $position=false;$used=[];
     foreach ($rows as $i=>$line) {
         $key=explode('^',$line,2)[0];$used[$key]=true;
@@ -139,10 +155,5 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
     if ($old===false) throw new RuntimeException('Не удалось прочитать документ.');
     $marker=sps_content_visibility_marker('documents',isset($rows[$position])?explode('^',$rows[$position]):[],$visibility);
     $rows[$position]=implode('^',$marker==='hidden'?[$id,$name,$link,$group,'hidden','']:[$id,$name,$link,$group,'']);
-    sps_storage_atomic($body,$content);
-    try {sps_content_index_write($index,$rows);}
-    catch (Throwable $error) {
-        if ($old===null) unlink($body); else sps_storage_atomic($body,$old);
-        throw $error;
-    }
+    sps_storage_write_batch([$body=>$content,$index=>sps_content_index_bytes($rows)],[$body=>$old,$index=>$before]);
 }

@@ -69,10 +69,7 @@ function sps_history_write_pair($body,$bytes,$index,$indexBytes,$before,$snapsho
     sps_history_install([$body=>$bytes,$index=>$indexBytes],[$body=>$before],$snapshot);
 }
 function sps_history_lock($dir,$exclusive=true) {
-    if (is_link($dir) || is_link($dir.'/write.lock') || realpath($dir)!==$dir) throw new RuntimeException('Недоступен каталог истории.');
-    $lock=fopen($dir.'/write.lock','c');
-    if (!$lock || !flock($lock,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Раздел временно недоступен.');
-    return $lock;
+    return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);
 }
 function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     require_once dirname(__DIR__,2).'/system/page-routes.php';

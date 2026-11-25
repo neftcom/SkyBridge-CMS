@@ -120,7 +120,7 @@ $cfg_file=explode('^',$arr_file[$str]);
 echo'
 	
     <div class="content">
-	<h2>Редактирование документа "'.$cfg_file[1].'"</h2>
+	<h2>Редактирование документа "'.htmlspecialchars(html_entity_decode($cfg_file[1] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_card_revision_input('documents',$cfg_file[0]).'
@@ -131,7 +131,7 @@ echo'
     <tr><td>Видимость:</td><td>'.sps_content_visibility_select('documents',$cfg_file).'</td></tr>
     <tr>
     <td>Раздел</td><td>'.sps_doc_select(sps_site_doc_group($cfg_file)).'</td></tr><tr><td>Заголовок документа:</td>
-    <td><input type="text" name="name_doc" value="'.$cfg_file[1].'"></td>
+    <td><input type="text" name="name_doc" value="'.htmlspecialchars(html_entity_decode($cfg_file[1] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"></td>
     </tr>
 	<tr>
     <td>Описание документа:</td>
@@ -143,7 +143,7 @@ echo'
     </tr>
 	<tr>
     <td>Ссылка на документ:</td>
-    <td><input type="text" name="link_doc" value="'.$cfg_file[2].'"></td>
+    <td><input type="text" name="link_doc" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"></td>
     </tr>
 	<tr>
     <td>&nbsp;</td>
@@ -168,7 +168,7 @@ if($act=='edblock'){
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$name_doc = htmlspecialchars(specfilter($_POST['name_doc']));
 	$content = $_POST['content'];
-    try {require_once DR.'/system/editor-html.php';sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
+    try {require_once DR.'/system/editor-html.php';if ($content!==sps_editor_revision_file(sps_module_data('documents').'/txt-'.$id.'.dat')) sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
 	
 	$group=$_POST['doc_group'] ?? null;

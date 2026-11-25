@@ -33,11 +33,12 @@ try {
         rejected(fn()=>sps_editor_publication_revision($kind,'../outside'));
         file_put_contents($dir.'/list.dat',$row."\n");unlink($body);rejected(fn()=>sps_editor_publication_revision($kind,'first'));
     }
-    foreach (['advantages','documents'] as $kind) {
+    foreach (['advantages','documents','gratitude','experts'] as $kind) {
         $dir=$root.'/modules/'.$kind;mkdir($dir);
-        $row=$kind==='advantages'?'first^Title^image^':'first^Title^file^company^';
+        $row=$kind==='documents'?'first^Title^file^company^':'first^Title^image^';
         file_put_contents($dir.'/list.dat',$row."\nsecond^Other^\n");
         if ($kind==='documents') file_put_contents($dir.'/txt-first.dat','body');
+        if ($kind==='experts') {file_put_contents($dir.'/cfg-first.dat','profile');file_put_contents($dir.'/prev-first.dat','bio');}
         $token=sps_editor_card_revision($kind,'first');
         check(str_contains(sps_editor_card_revision_input($kind,'first'),$token));
         file_put_contents($dir.'/list.dat',"second^Other^\n".$row."\n");
@@ -50,9 +51,15 @@ try {
             file_put_contents($dir.'/txt-first.dat','changed body');
             check(sps_editor_card_revision($kind,'first')!==$new);
         }
+        if ($kind==='experts') {
+            file_put_contents($dir.'/prev-first.dat','changed bio');
+            check(sps_editor_card_revision($kind,'first')!==$new);
+            unlink($dir.'/cfg-first.dat');
+            rejected(fn()=>sps_editor_card_revision($kind,'first'));
+        }
         file_put_contents($dir.'/list.dat',"second^Other^\n");
         rejected(fn()=>sps_editor_card_revision($kind,'first'));
     }
     rejected(fn()=>sps_editor_publication_revision('unknown','first'));
-    echo "PASS: framed hash, four publication types and two catalog types, metadata/body conflicts, missing/invalid tokens, reordering, deletion and duplicate IDs.\n";
+    echo "PASS: framed hash, four publication types and four catalog types, metadata/body conflicts, missing/invalid tokens, reordering, deletion and duplicate IDs.\n";
 } finally {cleanup($root);}

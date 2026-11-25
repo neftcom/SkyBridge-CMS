@@ -119,20 +119,18 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='editor'){
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
-
-$arr_file = file(sps_data_root().'/modules/gratitude/list.dat');	
-$cfg_file = explode('^',$arr_file[$str]);
-
-$check = ($cfg_file[8] == 1)?' checked':'';
+$str=filter_var($_GET['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+$arr_file=file(sps_module_data('gratitude').'/list.dat');
+if ($str===false || !isset($arr_file[$str])) {http_response_code(404);return;}
+$cfg_file=explode('^',$arr_file[$str]);
 
 echo'
 	
     <div class="content">
-	<h2>Редактирование отзыва <br>"'.$cfg_file[1].'"</h2>
+	<h2>Редактирование отзыва <br>"'.htmlspecialchars(html_entity_decode($cfg_file[1] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"</h2>
 	
 	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
-    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().'
+    <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_card_revision_input('gratitude',$cfg_file[0]).'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 
@@ -140,21 +138,21 @@ echo'
 	<tr>
     <td>Ссылка на скрин:</td>
     <td>
-    <input type="text" name="link_img" value="'.$cfg_file[2].'" id="inputimg"> 
+    <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg"> 
     <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
     </td>
     </tr>
     <tr>
     <td>Фото скрина (297x420):</td>
-    <td><img src="'.$cfg_file[2].'" alt="" id="img" style="width: 297px;"></td>
+    <td><img src="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" alt="" id="img" style="width: 297px;"></td>
     </tr>
     <tr>
     <td>Название компании:</td>
-    <td><input type="text" name="name_company" value="'.$cfg_file[1].'"></td>
+    <td><input type="text" name="name_company" value="'.htmlspecialchars(html_entity_decode($cfg_file[1] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"></td>
     </tr>
 	<tr>
     <td>Ссылка на файл:</td>
-    <td><input type="text" name="link_file" value="'.$cfg_file[3].'"></td>
+    <td><input type="text" name="link_file" value="'.htmlspecialchars(html_entity_decode($cfg_file[3] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"></td>
     </tr>
 	<tr>
     <td>&nbsp;</td>
@@ -169,7 +167,8 @@ echo'
 
 if($act=='edblock'){
 	
-    $str = $_POST['str'];
+    $str=filter_var($_POST['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+    if ($str===false) {http_response_code(400);return;}
 	$id = $_POST['id'];
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$link_img = htmlspecialchars(specfilter($_POST['link_img']));

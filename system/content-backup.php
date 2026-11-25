@@ -1,20 +1,10 @@
 <?php
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/backup-validation.php';
+require_once __DIR__.'/storage-atomic.php';
 
-function sps_backup_regular_lock(string $path,bool $exclusive) {
-    if (is_link($path) || realpath(dirname($path))!==dirname($path) || (file_exists($path) && !is_file($path)))
-        throw new RuntimeException('Недопустимый файл блокировки.');
-    $file=@fopen($path,'c');
-    if (!$file) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
-    $stat=fstat($file);
-    if (!$stat || ($stat['mode']&0170000)!==0100000 || !flock($file,$exclusive?LOCK_EX:LOCK_SH)) {
-        fclose($file);throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
-    }
-    return $file;
-}
 function sps_backup_lock($exclusive) {
-    return sps_backup_regular_lock(sps_data_path('temp/content-backup.lock'),(bool)$exclusive);
+    return sps_storage_lock(sps_data_path('temp/content-backup.lock'),(bool)$exclusive);
 }
 function sps_backup_folders() {
     $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
@@ -120,7 +110,7 @@ function sps_backup_create($force=false) {
     $dir=sps_private_area('backups');$day=date('Y-m-d');$final=$dir.'/'.$day.'.zip';
     if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
     if (!$force && is_file($final)) return $day;
-    $mutex=sps_backup_regular_lock($dir.'/backup.lock',true);
+    $mutex=sps_storage_lock($dir.'/backup.lock',true);
     $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$stage=sps_private_mkdir(sps_data_path('temp/restore')).'/.check-'.bin2hex(random_bytes(12));
     try {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');

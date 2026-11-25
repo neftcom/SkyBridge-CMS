@@ -57,3 +57,16 @@ function sps_storage_write_batch(array $files,array $expected=[]): void {
         throw $error;
     }
 }
+
+// Shared file lock for existing backup and section lock paths.
+function sps_storage_lock(string $path,bool $exclusive) {
+    if (is_link($path) || realpath(dirname($path))!==dirname($path) || (file_exists($path) && !is_file($path)))
+        throw new RuntimeException('Недопустимый файл блокировки.');
+    $file=@fopen($path,'c');
+    if (!$file) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+    $stat=fstat($file);
+    if (!$stat || ($stat['mode']&0170000)!==0100000 || !flock($file,$exclusive?LOCK_EX:LOCK_SH)) {
+        fclose($file);throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+    }
+    return $file;
+}

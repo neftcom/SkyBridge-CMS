@@ -40,7 +40,7 @@ function sps_editor_publication_revision_input(string $kind,$id): string {
 // Complete revisions for catalog cards; visibility is part of their index row.
 // Used under the same lock as the publication edit forms.
 function sps_editor_card_revision(string $module,$id): string {
-    if (!in_array($module,['advantages','documents'],true) || !System::validPath($id))
+    if (!in_array($module,['advantages','documents','gratitude','experts'],true) || !System::validPath($id))
         throw new RuntimeException('Карточка не найдена.');
     $dir=sps_data_root().'/modules/'.$module;
     $matches=[];
@@ -51,6 +51,10 @@ function sps_editor_card_revision(string $module,$id): string {
     if (count($matches)!==1) throw new RuntimeException('Карточка удалена или изменена.');
     $parts=[$module,$id,$matches[0]];
     if ($module==='documents') $parts[]=sps_editor_revision_file($dir.'/txt-'.$id.'.dat');
+    if ($module==='experts') {
+        $parts[]=sps_editor_revision_file($dir.'/cfg-'.$id.'.dat');
+        $parts[]=sps_editor_revision_file($dir.'/prev-'.$id.'.dat');
+    }
     return sps_editor_revision_hash(...$parts);
 }
 function sps_editor_card_revision_input(string $module,$id): string {

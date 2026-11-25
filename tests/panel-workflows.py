@@ -239,6 +239,20 @@ def test(site, port, password):
         finally:
             metadata.write_bytes(original)
 
+    # Card revisions protect all four catalog editors, including requests
+    # from forms with older field layouts.
+    for kind in ('advantages','documents','gratitude','experts'):
+        url='/vid/module.php?module='+kind
+        listing=panel(url)
+        links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
+        assert links,kind
+        edit=panel(urljoin('/vid/',links[0]))
+        revision_name='profile_revision' if kind=='experts' else 'content_revision'
+        assert edit.inputs.get(revision_name) and edit.inputs.get('id'),kind
+        fields={'act':'edblock','id':edit.inputs['id'],'csrf':csrf}
+        assert req(url,fields)[0]==409,kind
+        assert req(url,{**fields,revision_name:'0'*64})[0]==409,kind
+
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)

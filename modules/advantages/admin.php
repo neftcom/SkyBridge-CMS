@@ -95,8 +95,9 @@ if($act=='add_block'){
 
 if($act=='addblock'){
 	
-    $txt_content = htmlspecialchars(trim((string)($_POST['txt_content'] ?? '')),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-	$link_img = $_POST['link_img'];
+    $txt_content = is_string($_POST['txt_content'] ?? null)?htmlspecialchars(trim($_POST['txt_content']),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'):'';
+	if (!is_string($_POST['link_img'] ?? null) || !is_string($_POST['txt_content'] ?? null)) {http_response_code(422);return;}
+    $link_img=htmlspecialchars(trim($_POST['link_img']),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 	
 	if(!trim($_POST['txt_content'])){
 
@@ -142,13 +143,13 @@ echo'
     <tr><td>Видимость:</td><td>'.sps_content_visibility_select('advantages',$cfg_file).'</td></tr>
     <tr>
     <td>Текст:</td>
-    <td><TEXTAREA NAME="txt_content" ROWS="20" COLS="100" style="width: 780px;height:60px;">'.$cfg_file[1].'</TEXTAREA><br>
+    <td><TEXTAREA NAME="txt_content" ROWS="20" COLS="100" style="width: 780px;height:60px;">'.htmlspecialchars(html_entity_decode($cfg_file[1] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</TEXTAREA><br>
 	<span class="comment">Текст вводится в одну строку без преносов.</span></td>
     </tr>
 	<tr>
     <td>Ссылка на фото:</td>
     <td>
-    <input type="text" name="link_img" value="'.$cfg_file[2].'" id="inputimg"> 
+    <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg"> 
     <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
     </td>
     </tr>
@@ -170,11 +171,13 @@ echo'
 
 if($act=='edblock'){
 	
-    $str = $_POST['str'];
+    $str=filter_var($_POST['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+    if ($str===false) {http_response_code(400);return;}
 	$id = $_POST['id'];
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
-	$txt_content = htmlspecialchars(trim((string)($_POST['txt_content'] ?? '')),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-	$link_img = $_POST['link_img'];
+	$txt_content = is_string($_POST['txt_content'] ?? null)?htmlspecialchars(trim($_POST['txt_content']),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'):'';
+	if (!is_string($_POST['link_img'] ?? null) || !is_string($_POST['txt_content'] ?? null)) {http_response_code(422);return;}
+    $link_img=htmlspecialchars(trim($_POST['link_img']),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 	
 	try {sps_content_simple_save('advantages',$id,[$txt_content,$link_img],$_POST['content_visibility'] ?? null);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Изменения сохранены</div>';	
