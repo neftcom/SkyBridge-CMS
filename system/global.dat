@@ -152,7 +152,7 @@ if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
     && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
         ['/vid/module.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
          '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php','/modules/file_manager/index.php','/modules/file_manager/upload.php',
-         '/modules/newstape/upload-media.php'],true)) {
+         '/modules/newstape/upload-media.php','/modules/site-editor/upload.php'],true)) {
     require_once DR.'/system/content-backup.php';
     $contentBackupGate=sps_backup_lock(false);
 }

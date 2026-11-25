@@ -68,7 +68,7 @@ foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 $registry['file_manager']['http']=['index.php'=>['admin','GET','POST'],'upload.php'=>['admin','POST']];
 $registry['newstape']['http']=['search.php'=>['admin','GET'],'upload-media.php'=>['admin','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
-$registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST']];
+$registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST'],'upload.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['sps-expert.home']['http']=['send.php'=>['public','POST']];
 $registry['sps-expert.contacts']['http']=['send.php'=>['public','POST']];

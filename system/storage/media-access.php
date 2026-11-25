@@ -61,7 +61,7 @@ function sps_media_body_refs(string $file,string $relative,?string $site=null): 
 
 function sps_media_access(string $site,string $relative): array {
     $folder=explode('/',$relative,2)[0];
-    $bound=in_array($folder,['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages'],true);
+    $bound=in_array($folder,['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
     $modules=sps_media_public_modules($site);
     $public=false;$hidden=false;
     // Check exact expert references, including hidden credentials outside the experts directory.
