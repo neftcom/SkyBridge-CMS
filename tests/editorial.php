@@ -8,9 +8,18 @@ require_once $source.'/modules/contact-inbox/delivery.php';
 $feed='https://journal.example.org/rss';
 $article='https://journal.example.org/paper';
 $slug='quality';
-sps_digest_settings(['sources'=>$feed,'topics'=>[
+$settings=['sources'=>$feed,'topics'=>[
     ['id'=>$slug,'name'=>'Качество','criteria'=>'Контроль качества материалов'],
-    ['id'=>'monitoring','name'=>'Мониторинг','criteria'=>'Мониторинг объектов']]]);
+    ['id'=>'monitoring','name'=>'Мониторинг','criteria'=>'Мониторинг объектов']]];
+check(sps_digest_read()['sort_order']==='relevance','legacy queue preference defaults to relevance');
+sps_digest_settings($settings+['sort_order'=>'oldest']);
+check(sps_digest_read()['sort_order']==='oldest','queue preference saved');
+sps_digest_settings($settings);
+check(sps_digest_read()['sort_order']==='oldest','legacy form preserves preference');
+try {sps_digest_settings($settings+['sort_order'=>[]]);throw new LogicException('invalid sorting accepted');}
+catch (InvalidArgumentException $expected) {}
+check(sps_digest_read()['sort_order']==='oldest','invalid preference leaves state unchanged');
+sps_digest_settings($settings+['sort_order'=>'relevance']);
 $rss='<rss><channel><item><link>'.$article.'#section</link><title>Новый метод контроля</title><description>Полевое исследование.</description></item></channel></rss>';
 $atom='<feed xmlns="http://www.w3.org/2005/Atom"><entry><link rel="alternate" href="'.$article.'"/><title>Заметка</title></entry></feed>';
 $rdf='<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/"><item><title>Заметка</title><link>'.$article.'</link></item></rdf:RDF>';

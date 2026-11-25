@@ -1,17 +1,19 @@
 <?php
 require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
+require_once __DIR__.'/queue-order.php';
 
 function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
         'topics'=>['ai-geomechanics'=>['name'=>'ИИ в геомеханике','criteria'=>'Применение ИИ и машинного обучения для геомеханических моделей, прогноза деформаций и мониторинга массива.'],
                    'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],
-        'items'=>[],'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
+        'items'=>[],'sort_order'=>'relevance','source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
 function sps_digest_read() {
     $file=sps_digest_dir().'/catalog.dat';
     $state=is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]]):sps_digest_defaults();
+    $state['sort_order']=sps_digest_sort_order($state['sort_order'] ?? null);
     sps_digest_telegram_purge($state);
     return $state;
 }

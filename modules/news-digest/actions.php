@@ -26,6 +26,7 @@ function sps_digest_permissions($raw): array {
     return $out;
 }
 function sps_digest_settings($post) {
+    $sort=array_key_exists('sort_order',$post)?sps_digest_sort_input($post['sort_order']):null;
     $raw=$post['sources'] ?? '';
     if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте список источников.');
     $sources=[];$types=[];$channels=[];$groups=[];$editors=[];
@@ -54,10 +55,11 @@ function sps_digest_settings($post) {
     }
     $permissions=array_key_exists('telegram_ai_permissions',$post)?sps_digest_permissions($post['telegram_ai_permissions']):null;
     $confirmed=($post['telegram_ai_confirmed'] ?? '')==='1';
-    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed) {
+    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed,$sort) {
         $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
         $state['telegram_channels']=array_values(array_unique($channels));
         $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));$state['topics']=$topics;
+        if ($sort!==null) $state['sort_order']=$sort;
         if ($permissions!==null) {
             $previous=$state['telegram_ai_permissions'] ?? [];
             foreach ($permissions as $key=>&$permission) {

@@ -144,6 +144,14 @@ def test(site, port, password):
     cookie = headers['Set-Cookie'].split(';')[0]
     dashboard = panel('/vid/index.php')
     csrf = dashboard.csrf
+    ready_url='module.php?module=news-digest&filter=ready'
+    sort_url='module.php?module=news-digest&act=cfg#digest-sorting'
+    assert ready_url in dashboard.links and sort_url in dashboard.links
+    panel('/vid/'+ready_url)
+    assert 'aria-current="page">На согласовании</a>' in req('/vid/'+ready_url)[2]
+    panel('/vid/'+sort_url.split('#')[0])
+    sort_html=req('/vid/'+sort_url.split('#')[0])[2]
+    assert 'id="digest-sorting"' in sort_html and 'name="sort_order"' in sort_html
     # Draft API does not touch the published index. All actions require authentication.
     draft_url='/modules/site-editor/draft.php'
     ctx=json.dumps(dict(kind='jobs',mode='new',id='',base=''))

@@ -34,6 +34,12 @@ if ($settingsView): ?>
 <p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>
 <p>Укажите числовой ID исходного канала и конкретного чата-сборщика (или channel для прямого приема), дату окончания разрешения и его основание. Удаление строки отзывает разрешение. После изменения разрешения повторно перешлите материал.</p>
 <label><input type="checkbox" name="telegram_ai_confirmed" value="1"> Подтверждаю, что для указанных источников и контекстов получены необходимые разрешения на обработку, включая передачу текста подключенной модели.</label>
+<h3 id="digest-sorting">Тематический отбор и сортировка</h3>
+<p><label>Порядок материалов в редакционной очереди <select name="sort_order">
+<?php foreach (sps_digest_sort_options() as $value=>$label): ?>
+<option value="<?=$h($value)?>" <?=$s['sort_order']===$value?'selected':''?>><?=$h($label)?></option>
+<?php endforeach; ?></select></label></p>
+<p>Порядок влияет только на отображение списка. Темы и критерии ниже определяют отбор материалов ИИ.</p>
 <table><thead><tr><th>Адрес каталога</th><th>Тема</th><th>Критерии для ИИ</th><th></th></tr></thead><tbody>
 <?php $topics=$s['topics'];$topics['']=['name'=>'','criteria'=>''];$n=0;foreach($topics as $id=>$t): ?>
 <tr><td><input name="topics[<?=$n?>][id]" value="<?=$h($id)?>" <?=($id!==''?'readonly':'placeholder="novaya-tema"')?>></td>
@@ -49,8 +55,7 @@ if (!in_array($filter,['pending','ready','published','dismissed'],true)) $filter
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
 $items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && (sps_digest_manual($i) || ($i['review']['profile'] ?? '')===$scoreProfile),default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
-$best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
-uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
+$items=sps_digest_sort_queue($items,$s['sort_order']);
 ?>
 <div class="content" id="news-digest" data-sources="<?=$h(json_encode(sps_digest_source_lines($s),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
@@ -67,7 +72,7 @@ uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['ad
 
 <p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
 <div role="status" id="digest-progress"></div>
-<p><a href="module.php?module=news-digest&amp;act=cfg">Настройки тем и источников</a></p>
+<p><a href="module.php?module=news-digest&amp;act=cfg#digest-sorting">Настройки отбора и сортировки</a></p>
 <nav class="panel-subtabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>

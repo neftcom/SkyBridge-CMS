@@ -7,7 +7,11 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 }
 ?>
 <div class="menu_page"><a class="button" href="module.php?module=newstape&amp;act=add_block">Добавить новость</a>
-<a href="editor.php?new_page=on">Создать страницу</a></div>
+<a href="editor.php?new_page=on">Создать страницу</a>
+<?php if (Module::isAdminPage('news-digest')): ?>
+<a class="button" href="<?=sps_panel_h(sps_admin_module_url('news-digest').'&filter=ready')?>">Сформированные ИИ новости</a>
+<a href="<?=sps_panel_h(sps_admin_module_url('news-digest','cfg').'#digest-sorting')?>">Настройки отбора и сортировки</a>
+<?php endif; ?></div>
 <div class="content">
 <?php if (is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
 <?php if (!is_writable(sps_data_root().'/config/config.dat') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
