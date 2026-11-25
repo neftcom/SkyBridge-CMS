@@ -1,16 +1,16 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><title>Проверка фотографий новостей</title>
 <h1>Фотографии новостей</h1><p id="status">Проверка…</p><ul id="cases"></ul>
 <script type="module">
-import {editPhoto} from '../modules/newstape/media.js';
+import {editPhoto,upload} from '../modules/newstape/media.js';
 const status=document.getElementById('status'), cases=document.getElementById('cases');
 const fixture=document.createElement('canvas'); fixture.width=400; fixture.height=200;
 const ctx=fixture.getContext('2d'); ctx.fillStyle='red'; ctx.fillRect(0,0,200,200); ctx.fillStyle='blue'; ctx.fillRect(200,0,200,200);
 const input=new File([await new Promise(r=>fixture.toBlob(r,'image/png'))],'Объект.png',{type:'image/png'});
 const originalFetch=window.fetch;
-let captured;
+let captured,capturedNewsId;
 window.fetch=async(url,options)=>{
   if (url!=='/modules/newstape/upload-media.php') return originalFetch(url,options);
-  captured=options.body.get('file');
+  captured=options.body.get('file'); capturedNewsId=options.body.get('news_id');
   return Response.json({path:'/files/news/photo.png',name:captured.name});
 };
 function check(condition,label) {if(!condition) throw Error(label);}
@@ -19,7 +19,7 @@ async function until(check) {
   throw Error('Форма не готова.');
 }
 async function run(label,mode,w,h,ow,oh,focus,type,edge) {
-  const result=editPhoto({cover:true,token:'test'}), dialog=document.querySelector('dialog');
+  const result=editPhoto({cover:true,token:'test',newsId:'test-news'}), dialog=document.querySelector('dialog');
   const get=key=>dialog.querySelector('[data-'+key+']');
   const files=new DataTransfer(); files.items.add(input); get('local').files=files.files; get('local').dispatchEvent(new Event('change'));
   await until(()=>!get('apply').disabled);
@@ -27,6 +27,7 @@ async function run(label,mode,w,h,ow,oh,focus,type,edge) {
   get('mode').value=mode; get('width').value=w; get('height').value=h; get('x').value=focus; get('format').value=type;
   get('mode').dispatchEvent(new Event('input',{bubbles:true}));
   get('apply').click(); await until(()=>!dialog.open); check((await result).path==='/files/news/photo.png','Возврат обложки');
+  check(capturedNewsId==='test-news',label+' — ID новости');
   const img=await createImageBitmap(captured); check(img.width===ow&&img.height===oh,label+' — размеры');
   if(mode==='original') check(await input.text()===await captured.text()&&input.size===captured.size,'Исходные байты');
   else check(captured.type===type,'Тип изображения');
@@ -47,6 +48,8 @@ try {
   await run('Пропорциональное увеличение','fit',600,600,600,300,50,'image/png');
   await run('Растягивание','stretch',71,147,71,147,50,'image/jpeg');
   const result=editPhoto({token:'test'}); document.querySelector('[data-cancel]').click(); check(await result===null,'Отмена');
-  status.textContent='Все семь проверок пройдены';
+  await upload(input,'file','test','multi-file-news'); check(capturedNewsId==='multi-file-news','ID при загрузке вложения');
+  let rejected=false; try {await upload(input,'file','test','');} catch {rejected=true;} check(rejected,'Загрузка без ID запрещена');
+  status.textContent='Все девять проверок пройдены';
 } catch(error) {status.textContent='Ошибка — '+error.message;} finally {window.fetch=originalFetch;}
 </script></html>

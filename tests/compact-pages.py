@@ -195,6 +195,38 @@ def workflows(site, port, password):
             assert response.status==want,(response.status,body[:120])
             return json.loads(body) if want==200 else None
         finally: conn.close()
+    def send_news_file(news_id,filename,content,mime,kind='file',want=201):
+        boundary=secrets.token_hex(14)
+        pieces=[]
+        for key,value in {'kind':kind,'csrf':fields['csrf'],'news_id':news_id}.items():
+            pieces.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n').encode())
+        pieces.extend([(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n').encode(),content,b'\r\n'])
+        pieces.append(f'--{boundary}--\r\n'.encode())
+        conn=HTTPConnection('127.0.0.1',port)
+        try:
+            conn.request('POST','/modules/newstape/upload-media.php',b''.join(pieces),{
+                'Content-Type':'multipart/form-data; boundary='+boundary,'Cookie':cookie,'Origin':origin})
+            response=conn.getresponse()
+            body=response.read()
+            assert response.status==want,(response.status,body[:200])
+            return json.loads(body)
+        finally: conn.close()
+    news_id='upload-naming'
+    pdf=(site/'data/media/documents/order_nts.pdf').read_bytes()
+    first=send_news_file(news_id,'Письмо № 1.pdf',pdf,'application/pdf')
+    assert first['path']=='/files/news/news_upload-naming.pdf' and first['name']=='Письмо № 1.pdf'
+    second=send_news_file(news_id,'notes.txt',b'News attachment\n','text/plain')
+    assert second['path']=='/files/news/news_upload-naming_2.txt'
+    third=send_news_file(news_id,'another.pdf',pdf+b'\n% second version','application/pdf')
+    assert third['path']=='/files/news/news_upload-naming_3.pdf'
+    again=send_news_file(news_id,'renamed.pdf',pdf,'application/pdf',want=200)
+    assert again['path']==first['path']
+    image=send_news_file(news_id,'cover.jpg',(site/'modules/newstape/default.jpg').read_bytes(),'image/jpeg',kind='image')
+    assert image['path']=='/files/news/news_upload-naming_4.jpg'
+    assert (site/'data/media/news/news_upload-naming.pdf').read_bytes()==pdf
+    assert (site/'data/media/news/news_upload-naming_2.txt').read_bytes()==b'News attachment\n'
+    invalid=send_news_file(news_id+'/../other','invalid.pdf',pdf,'application/pdf',want=422)
+    assert 'ID новости' in invalid['error'] and not (site/'data/media/news/other.pdf').exists()
     block=262144
     data=('Engineering log 12345.\n'*30000).encode()
     chunks=[data[i:i+block] for i in range(0,len(data),block)]
@@ -449,4 +481,4 @@ if ($url==='/sitemap.xml') require 'modules/publication/serve.php';
 else require 'index.php';
 """)
         with panel.server(site,temp,router) as port: workflows(site,port,password)
-    print('OK: text file editing, interrupted and resumed multipart upload, whole-page hide/restore, restricted access, council documents, section tabs, public archives, document placement, staff photos and credentials, requisites, contact topic, picks, nearest event and CMS tab editing.')
+    print('OK: news media naming and batches, text file editing, interrupted and resumed multipart upload, whole-page hide/restore, restricted access, council documents, section tabs, public archives, document placement, staff photos and credentials, requisites, contact topic, picks, nearest event and CMS tab editing.')
