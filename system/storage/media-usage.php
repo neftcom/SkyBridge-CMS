@@ -102,6 +102,11 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
             if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
             $total+=$size;
             $text=sps_usage_text($raw);
+            if (preg_match('~/modules/[^/]+/trash/[a-f0-9]{32}\.json$~D',$label)) {
+                $record=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+                if (($record['schema'] ?? '')!=='sps.content-trash' || !is_string($record['references'] ?? null)) throw new RuntimeException('Повреждена запись корзины материалов.');
+                $text.="\n".sps_usage_text($record['references']);
+            }
             if ($checkMissing && str_starts_with($label,'data/')) {
                 foreach(sps_usage_missing_links($site,$text) as $relative) {
                     $missing[$relative][$label]=true;

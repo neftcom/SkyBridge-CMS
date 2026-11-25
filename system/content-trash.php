@@ -17,6 +17,7 @@ function sps_content_trash_capture(string $kind,string $dir,string $row,int $pos
         $files[$name]=['bytes'=>base64_encode($raw),'sha256'=>hash('sha256',$raw)];
         $references.="\n".$raw;
     }
+    if (!preg_match('//u',$row)) throw new RuntimeException('Некорректная кодировка индекса.');
     $token=bin2hex(random_bytes(16));$path=sps_content_trash_root($dir).'/'.$token.'.json';
     $record=['schema'=>'sps.content-trash','version'=>1,'kind'=>$kind,'id'=>$id,'row'=>$row,'position'=>$position,'removed'=>time(),'files'=>$files,'references'=>$references];
     sps_storage_atomic($path,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR));
