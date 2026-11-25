@@ -26,7 +26,7 @@ if ($MODULE_URI==='/') {
     $documents=$MODULE_URI==='/'.$id.'/documents';
     $row=System::validPath($id)?(sps_site_rows('experts')[$id] ?? []):[];
     $dir=sps_data_root().'/modules/experts/';
-    if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !is_file($dir.'cfg-'.$id.'.dat')) {
+    if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !is_file($dir.'cfg-'.$id.'.dat') || !is_file($dir.'prev-'.$id.'.dat')) {
         http_response_code(404);require DR.'/templates/404.html';exit;
     }
     $cfg=sps_fields($dir.'cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];

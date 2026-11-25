@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/paths.php';
+require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/competencies.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
@@ -18,7 +19,8 @@ function sps_media_ref_path($url): string {
     }
     if (str_starts_with($url,'files/')) $url='/'.$url;
     if (!str_starts_with($url,'/files/')) return '';
-    $path=rawurldecode($url);
+    // A query or fragment describes a view of the same file, not its name.
+    $path=rawurldecode(substr($url,0,strcspn($url,'?#')));
     return preg_match('~^/files/(?!\.)(?!.*(?:/\.|//|[\x00-\x1f\x7f\\\\:%?#<>"]))[^/].*$~D',$path)?substr($path,7):'';
 }
 function sps_media_public_pages(string $site): array {
@@ -92,21 +94,40 @@ function sps_media_body_refs(string $file,string $relative,?string $site=null): 
 // Section-owned media is private until a live public reference exists.
 // Generic legacy media remains public unless explicitly bound to a restricted record.
 
+function sps_media_record_exists(string $site,string $module,string $id): bool {
+    if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) return false;
+    $files=match($module) {
+        'events'=>['cfg_'.$id.'.dat','content_'.$id.'.dat'],
+        'experts'=>['cfg-'.$id.'.dat','prev-'.$id.'.dat'],
+        'newstape','jobs','scientific'=>['txt-'.$id.'.dat'],
+        default=>[]
+    };
+    foreach ($files as $file) if (!is_file(sps_data_path('modules/'.$module.'/'.$file,$site))) return false;
+    return true;
+}
 function sps_media_access_many(string $site,array $relatives): array {
-    $state=[];
+    $state=[];$requested=[];$resolved=[];
+    // Existing migration aliases are identities of the same resource, not
+    // independent permissions. Use a request-local memo, never a stored ACL.
+    $resolve=static function(string $relative) use($site,&$resolved): string {
+        return $resolved[$relative] ??= sps_media_alias_target($site,$relative);
+    };
     foreach ($relatives as $relative) {
         if (!is_string($relative) || $relative==='') throw new InvalidArgumentException('Некорректный путь файла.');
-        $bound=in_array(explode('/',$relative,2)[0],['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
-        $state[$relative]=['bound'=>$bound,'public'=>false,'hidden'=>false];
+        $canonical=$resolve($relative);$requested[$relative]=$canonical;
+        $bound=in_array(explode('/',$canonical,2)[0],['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
+        $state[$canonical]=['bound'=>$bound,'public'=>false,'hidden'=>false];
     }
     if (!$state) return [];
     $pages=sps_media_public_pages($site);
     $modules=array_fill_keys(array_values($pages),true);
     $pagePublic=static fn($id)=>isset($pages[$id]);
-    $mark=static function(array $refs,bool $visible) use(&$state) {
+    $mark=static function(array $refs,bool $visible) use(&$state,$resolve) {
         foreach($refs as $ref) {
             $relative=sps_media_ref_path($ref);
-            if ($relative==='' || !isset($state[$relative])) continue;
+            if ($relative==='') continue;
+            $relative=$resolve($relative);
+            if (!isset($state[$relative])) continue;
             $state[$relative]['bound']=true;
             $state[$relative][$visible?'public':'hidden']=true;
         }
@@ -115,11 +136,12 @@ function sps_media_access_many(string $site,array $relatives): array {
     $expertPage=isset($modules['experts']);
     foreach (sps_media_rows($site,'experts') as $line) {
         $row=explode('^',$line);
-        $mark([$row[3] ?? ''],$expertPage);
+        $visible=$expertPage && sps_media_record_exists($site,'experts',$row[0]);
+        $mark([$row[3] ?? ''],$visible);
         if (trim($row[7] ?? '')==='') continue;
         $docs=json_decode(rawurldecode($row[7]),true,32,JSON_THROW_ON_ERROR);
         if (!is_array($docs)) throw new RuntimeException('Некорректные данные документов специалиста.');
-        foreach ($docs as $doc) $mark([$doc['file'] ?? ''],$expertPage && ($doc['visible'] ?? false)===true);
+        foreach ($docs as $doc) $mark([$doc['file'] ?? ''],$visible && ($doc['visible'] ?? false)===true);
     }
     // Corporate documents belong to the corresponding public section; shared public references are allowed.
     foreach (sps_media_rows($site,'documents') as $line) {
@@ -139,7 +161,7 @@ function sps_media_access_many(string $site,array $relatives): array {
                 $extra=json_decode(rawurldecode($row[12]),true,32,JSON_THROW_ON_ERROR);
                 if (is_array($extra)) $refs=array_merge($refs,$extra);
             }
-            $mark($refs,$visible && sps_content_row_public($module,$row));
+            $mark($refs,$visible && sps_media_record_exists($site,$module,$row[0]) && sps_content_row_public($module,$row));
         }
     }
     require_once dirname(__DIR__).'/record-fields.php';
@@ -147,7 +169,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         $id=trim(explode('^',$line,2)[0]);
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
         $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file']);
-        $mark(array_values($event),isset($modules['events']));
+        $mark(array_values($event),isset($modules['events']) && sps_media_record_exists($site,'events',$id));
     }
     // Snippet links are rendered only by these specific public sections.
     $snippets=sps_storage_json_read(sps_data_path('modules/snippets/snippets.dat',$site));
@@ -164,8 +186,10 @@ function sps_media_access_many(string $site,array $relatives): array {
     $pending=[];
     foreach ($state as $relative=>$entry)
         if ($entry['bound'] && !$entry['public'] && !$entry['hidden']) $pending[$relative]=true;
-    $body=static function(string $file) use(&$pending,&$state,$site) {
-        foreach (sps_media_body_paths($file,$site) as $relative) if (isset($pending[$relative])) {
+    $body=static function(string $file) use(&$pending,&$state,$site,$resolve) {
+        foreach (sps_media_body_paths($file,$site) as $relative) {
+            $relative=$resolve($relative);
+            if (!isset($pending[$relative])) continue;
             $state[$relative]['public']=true;unset($pending[$relative]);
         }
     };
@@ -179,13 +203,15 @@ function sps_media_access_many(string $site,array $relatives): array {
         foreach (sps_media_rows($site,$module) as $line) {
             if (!$pending) break;
             $id=explode('^',$line,2)[0];
-            if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
+            if (!sps_media_record_exists($site,$module,$id)) continue;
             $body(sps_data_path('modules/'.$module.'/'.$prefix.$id.'.dat',$site));
         }
     }
     $out=[];
-    foreach ($state as $relative=>$entry)
+    foreach ($requested as $relative=>$canonical) {
+        $entry=$state[$canonical];
         $out[$relative]=['allowed'=>!$entry['bound'] || $entry['public'],'controlled'=>$entry['bound'] || $entry['hidden']];
+    }
     return $out;
 }
 function sps_media_access(string $site,string $relative): array {
