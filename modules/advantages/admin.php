@@ -92,7 +92,7 @@ if($act=='add_block'){
 
 if($act=='addblock'){
 	
-    $txt_content = $_POST['txt_content'];
+    $txt_content = htmlspecialchars(trim((string)($_POST['txt_content'] ?? '')),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 	$link_img = $_POST['link_img'];
 	
 	if(!trim($_POST['txt_content'])){
@@ -107,10 +107,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
-	$inset = time().'^'.$txt_content.'^'.$link_img.'^';
-	
-	filefputs(sps_data_root().'/modules/advantages/list.dat', $inset."\n", 'a+');
-
+	try {sps_content_simple_save('advantages',null,[$txt_content,$link_img]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Компетенция успешно добавлена</div>';	
 
 ?>
@@ -171,23 +168,10 @@ if($act=='edblock'){
     $str = $_POST['str'];
 	$id = $_POST['id'];
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
-	$txt_content = $_POST['txt_content'];
+	$txt_content = htmlspecialchars(trim((string)($_POST['txt_content'] ?? '')),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 	$link_img = $_POST['link_img'];
 	
-	$inset = $id.'^'.$txt_content.'^'.$link_img.'^';
-		
-	$fopen=file(sps_data_root().'/modules/advantages/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
-    array_splice($fopen, $key, 1, $inset."\n"); // заменили
-    }
-    $f=fopen(sps_data_root().'/modules/advantages/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
-
+	try {sps_content_simple_save('advantages',$id,[$txt_content,$link_img]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Изменения сохранены</div>';	
 
 ?>
@@ -197,41 +181,15 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-
-
-   $file_list = file(sps_data_root().'/modules/advantages/list.dat');
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(sps_data_root().'/modules/advantages/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
-	
-
-	echo'<div class="msg">Компетенция удалена</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
-
+// Deletion is handled atomically in system/admin-content.php.
 ?>
 <script>
 var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
+if(inputimg){var lastinputimg = inputimg.value;
 setInterval(function(){
 	if (inputimg.value != lastinputimg) {
 		document.getElementById('img').src = inputimg.value;
 		lastinputimg = inputimg.value;
 	}
-}, 500);
+}, 500);}
 </script>

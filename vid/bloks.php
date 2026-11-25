@@ -2,6 +2,7 @@
 $ACTIVMENU = 'bloks';
 require('../system/global.dat');
 require(DR.'/templates/admin/start.php');
+require_once DR.'/system/admin-content.php';
 
 function sps_menu_row_button($act,$position,$group,$row,$label) {
     $link=str_contains($act,'link');
@@ -189,6 +190,7 @@ if($status=='admin'){
 		$type_blok = htmlspecialchars(specfilter($_POST['type_blok']));
 		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		$editor = $_POST['editor'];
+        if (($_POST['type_blok'] ?? '')==='html') {require_once DR.'/system/editor-html.php';sps_editor_html_validate($editor);}
 		
 		if($name_blok != '' && $type_blok != '' && ($l_o_r == 'left' || $l_o_r == 'right')){
 			if($type_blok == 'links'){
@@ -276,13 +278,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 			if($cfg_blok[1] == 'html'){ unlink('../data/navigation/html_'.$cfg_blok[0].'.dat'); }
 			//Удаляем из списка
 			$nom = count($bloks_list);
-			$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str_blok != $i){
-					fputs($f,$bloks_list[$i]);
-				}
-			}
-			fclose($f);
+			sps_content_index_write('../data/navigation/'.$l_o_r.'_bloks.dat',array_diff_key($bloks_list,[(int)$str_blok=>true]));
 			echo'<div class="msg">Блок успешно удален</div>';
 		}else{
 			echo'<div class="msg">Ошибка</div>';
@@ -379,6 +375,7 @@ document.getElementById('ed').style.display = (document.getElementById('sel').se
 		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
         $type_blok = htmlspecialchars(specfilter($_POST['type_blok']));
         $editor = $_POST['editor'];
+        if (($_POST['type_blok'] ?? '')==='html') {require_once DR.'/system/editor-html.php';sps_editor_html_validate($editor);}
 		//if(get_magic_quotes_gpc()){$editor = stripslashes ($editor);}//Удаляем слеши сами если magic_quotes включены
 		
 		if($name_blok != '' && $type_blok != '' && ($l_o_r == 'left' || $l_o_r == 'right')){
@@ -417,11 +414,7 @@ document.getElementById('ed').style.display = (document.getElementById('sel').se
 			
 			//перезаписываем файл
 			$nom = count($bloks_list);
-			$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				fputs($f,$bloks_list[$i]);
-			}
-			fclose($f);
+			sps_content_index_write('../data/navigation/'.$l_o_r.'_bloks.dat',$bloks_list);
 			
 			echo'<div class="msg">Блок успешно изменен</div>';
 		}else{
@@ -443,13 +436,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 			//Удаляем блок из списка
 			$bloks_list = file('../data/navigation/'.$from_l_o_r.'_bloks.dat');
 			$nom = count($bloks_list);
-			$f = fopen('../data/navigation/'.$from_l_o_r.'_bloks.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str_blok != $i){
-					fputs($f,$bloks_list[$i]);
-				}
-			}
-			fclose($f);
+			sps_content_index_write('../data/navigation/'.$from_l_o_r.'_bloks.dat',array_diff_key($bloks_list,[(int)$str_blok=>true]));
 			//Записываем новый блок в список
 			filefputs('../data/navigation/'.$l_o_r.'_bloks.dat', $bloks_list[$str_blok], 'a+');
 			echo'<div class="msg">Блок успешно перенесен</div>';
@@ -480,11 +467,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 				$bloks_list[$str_blok] = $tmp_str;//нижнюю заменяем на верхнюю, которая была сохранена
 				
 				//перезаписываем файл
-				$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
-				for($i = 0; $i < $nom; ++$i){
-					fputs($f,$bloks_list[$i]);
-				}
-				fclose($f);
+				sps_content_index_write('../data/navigation/'.$l_o_r.'_bloks.dat',$bloks_list);
 				echo'<div class="msg">Блок успешно перенесен</div>';
 			}else{
 				echo'<div class="msg">Ошибка, выше переносить нельзя</div>';
@@ -517,11 +500,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 				$bloks_list[$str_blok] = $tmp_str;//верхнюю заменяем на нижнюю которая была сохранена
 				
 				//перезаписываем файл
-				$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
-				for($i = 0; $i < $nom; ++$i){
-					fputs($f,$bloks_list[$i]);
-				}
-				fclose($f);
+				sps_content_index_write('../data/navigation/'.$l_o_r.'_bloks.dat',$bloks_list);
 				echo'<div class="msg">Блок успешно перенесен</div>';
 			}else{
 				echo'<div class="msg">Ошибка, ниже переносить нельзя</div>';
@@ -649,13 +628,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$nom = count($links_list);
-			$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str_link != $i){
-					fputs($f,$links_list[$i]);
-				}
-			}
-			fclose($f);
+			sps_content_index_write('../data/navigation/links_'.$link_file.'.dat',array_diff_key($links_list,[(int)$str_link=>true]));
 			echo'<div class="msg">Ссылка успешно удалена</div>';
 		}else{
 			echo'<div class="msg">Ошибка</div>';
@@ -772,12 +745,7 @@ document.getElementById('http').style.display = '';
 			$links_list[$str_link] = str_replace($links_list[$str_link], $inset."\n", $links_list[$str_link]);
 			//перезаписываем файл
 			$nom = count($links_list);
-			$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i)
-			{
-				fputs($f,$links_list[$i]);
-			}
-			fclose($f);
+			sps_content_index_write('../data/navigation/links_'.$link_file.'.dat',$links_list);
 			echo'<div class="msg">Ссылка успешно изменена</div>';
 		}else{
 			echo'<div class="msg">Ошибка</div>';
@@ -803,11 +771,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 				$links_list[$up_str_link] = $links_list[$str_link];//Верхнюю строку заменяем на нижнюю
 				$links_list[$str_link] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
 				//перезаписываем файл
-				$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
-				for($i = 0; $i < $nom; ++$i){
-					fputs($f,$links_list[$i]);
-				}
-				fclose($f);
+				sps_content_index_write('../data/navigation/links_'.$link_file.'.dat',$links_list);
 				echo'<div class="msg">Ссылка успешно перенесена</div>';
 			}else{
 				echo'<div class="msg">Ошибка</div>';
@@ -834,11 +798,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 				$links_list[$down_str_link] = $links_list[$str_link];//Нижнюю строку заменяем на верхнюю
 				$links_list[$str_link] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
 				//перезаписываем файл
-				$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
-				for($i = 0; $i < $nom; ++$i){
-					fputs($f,$links_list[$i]);
-				}
-				fclose($f);
+				sps_content_index_write('../data/navigation/links_'.$link_file.'.dat',$links_list);
 				echo'<div class="msg">Ссылка успешно перенесена</div>';
 			}else{
 				echo'<div class="msg">Ошибка</div>';

@@ -282,41 +282,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-
-
-   $file_list = file(sps_data_root().'/modules/jobs/list.dat');
-
-   $file_cfg = explode('^',$file_list[$str]);
-
-	if(file_exists('../data/modules/jobs/txt-'.$file_cfg[0].'.dat')){
-		unlink('../data/modules/jobs/txt-'.$file_cfg[0].'.dat');
-	}
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(sps_data_root().'/modules/jobs/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
-
-
-
-	
-
-	echo'<div class="msg">Работа удалена</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
+// Deletion is handled atomically in system/admin-content.php.
 
 if($act=='cfg'){
 	

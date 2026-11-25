@@ -101,27 +101,9 @@ if($act=='addblock'){
 	$content = $_POST['content'];
     try {require_once DR.'/system/editor-html.php';sps_editor_html_validate($content);} catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 	$link_doc = htmlspecialchars(specfilter($_POST['link_doc']));
-	$id = time();
-	
-	if(!trim($_POST['name_doc'])){
-
-	echo'<div class="msg">Ошибка! Не все поля заполнены.</div>';
-	
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act=add_block\';', 3000);
-</script>
-<?php
-exit();
-}
-	
-	$group=$_POST['doc_group'] ?? null;
-    if ($group===null) $group=sps_site_doc_group(sps_site_rows('documents')[$id] ?? [$id]);
-    if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
-    $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
-	
-	filefputs(sps_data_root().'/modules/documents/list.dat', $inset."\n", 'a+');
-	filefputs(sps_data_root().'/modules/documents/txt-'.$id.'.dat', $content, 'w+');
+    $group=$_POST['doc_group'] ?? 'company';
+    try {sps_content_document_save(null,$name_doc,$link_doc,$group,$content);}
+    catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 
     echo'<div class="msg">Документ успешно добавлен</div>';	
 
@@ -134,12 +116,10 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 if($act=='editor'){
 	
-if(isset($_GET['str'])){$str = $_GET['str'];}
-
-$arr_file = file(sps_data_root().'/modules/documents/list.dat');	
-$cfg_file = explode('^',$arr_file[$str]);
-
-$check = ($cfg_file[8] == 1)?' checked':'';
+$str=filter_var($_GET['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+$arr_file=file(sps_module_data('documents').'/list.dat');
+if ($str===false || !isset($arr_file[$str])) {http_response_code(404);return;}
+$cfg_file=explode('^',$arr_file[$str]);
 
 echo'<div class="header"><h1>Управление модулем "Документы"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -185,7 +165,8 @@ if($Config->wysiwyg){
 
 if($act=='edblock'){
 	
-    $str = $_POST['str'];
+    $str=filter_var($_POST['str'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+    if ($str===false) {http_response_code(400);return;}
 	$id = $_POST['id'];
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 	$name_doc = htmlspecialchars(specfilter($_POST['name_doc']));
@@ -196,21 +177,8 @@ if($act=='edblock'){
 	$group=$_POST['doc_group'] ?? null;
     if ($group===null) $group=sps_site_doc_group(sps_site_rows('documents')[$id] ?? [$id]);
     if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
-    $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
-		
-	$listPath=sps_data_root().'/modules/documents/list.dat';
-    $rows=file($listPath,FILE_IGNORE_NEW_LINES);
-    $found=false;
-    foreach ($rows as $key=>$line) {
-        if (explode('^',$line,2)[0]!==$id) continue;
-        $rows[$key]=$inset;
-        $found=true;
-        break;
-    }
-    if (!$found) {http_response_code(409);echo 'Запись больше недоступна.';return;}
-    sps_storage_atomic($listPath,implode("\n",$rows)."\n");
-	
-	filefputs(sps_data_root().'/modules/documents/txt-'.$id.'.dat', $content, 'w+');
+    try {sps_content_document_save($id,$name_doc,$link_doc,$group,$content);}
+    catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 
     echo'<div class="msg">Изменения сохранены</div>';	
 
@@ -221,36 +189,5 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-
-
-   $file_list = file(sps_data_root().'/modules/documents/list.dat');
-
-   $file_cfg = explode('^',$file_list[$str]);
-
-	if(file_exists('../data/modules/documents/txt-'.$file_cfg[0].'.dat')){
-		unlink('../data/modules/documents/txt-'.$file_cfg[0].'.dat');
-	}
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(sps_data_root().'/modules/documents/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
-	
-
-	echo'<div class="msg">Документ удален</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
+// Deletion is handled atomically in system/admin-content.php.
 ?>

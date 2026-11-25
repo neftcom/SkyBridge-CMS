@@ -65,7 +65,7 @@ export function editPhoto({current='',cover=false,token}) {
         let blob=source.file;
         if(!blob) {
           if(!libraryPath(source.path)) throw Error('Выберите фото из папки файлов сайта.');
-          const res=await fetch(source.path,{redirect:'error'});
+          const res=await fetch('/vid/media-preview.php?path='+encodeURIComponent(source.path),{redirect:'error'});
           if(!res.ok) throw Error('Не удалось открыть файл.');
           blob=await res.blob();
         }

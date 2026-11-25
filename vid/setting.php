@@ -255,8 +255,8 @@ function random(n)
 			<td>Отображение PHP ошибок:</td>
 			<td>
 				<SELECT NAME="errorReporting">
-					<OPTION VALUE="0" '.($Config->errorReporting == '0'?'selected':'').'>Не отображать PHP ошибки (Рекомендуется)
-					<OPTION VALUE="1" '.($Config->errorReporting == '1'?'selected':'').'>Отображать все PHP ошибки (Только для отладки)
+					<OPTION VALUE="0" '.($Config->errorReporting == '0'?'selected':'').'>Обычный журнал ошибок (рекомендуется)
+					<OPTION VALUE="1" '.($Config->errorReporting == '1'?'selected':'').'>Подробный журнал PHP (без вывода посетителю)
 				</SELECT><br><span class="comment">Включение вывода PHP ошибок может потребоваться для разработки модулей или поиска ошибок.</span>
 			</td>
 		</tr>

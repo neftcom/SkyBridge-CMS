@@ -55,7 +55,14 @@ function sps_site_file_url($value) {
     $value=trim(html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     if (str_starts_with($value,'files/')) $value='/'.$value;
     if ($value==='' || preg_match('~[\x00-\x1f"<>\\\\]~',$value)) return '';
-    if (str_starts_with($value,'/files/') && !in_array('..',explode('/',rawurldecode($value)),true)) return str_replace(' ','%20',$value);
+    if (str_starts_with($value,'/files/')) {
+        require_once DR.'/system/storage/media-access.php';
+        $relative=sps_media_ref_path($value);
+        if ($relative==='') return '';
+        try {$file=sps_data_path('media/'.$relative);if (!is_file($file) || realpath($file)!==$file) return '';}
+        catch (Throwable $error) {return '';}
+        return '/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+    }
     return filter_var($value,FILTER_VALIDATE_URL) && in_array(parse_url($value,PHP_URL_SCHEME),['https','http'],true)?$value:'';
 }
 function sps_site_doc_groups() {

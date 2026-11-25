@@ -85,7 +85,13 @@ function sps_publication_page($page,$uri,$moduleUri) {
 function sps_publication_archive($page,$base,$key) {
     $setting=['news'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'][$key];
     $size=max(1,(int)(sps_module_settings($page->module)[$setting] ?? 3));
-    $rows=array_reverse(sps_site_rows($page->module),true);
+    $dir=sps_module_data($page->module);
+    $rows=array_filter(array_reverse(sps_site_rows($page->module),true),static function($row) use($dir,$key) {
+        $id=$row[0] ?? '';
+        return System::validPath($id) && ($key==='events'?
+            is_file($dir.'/cfg_'.$id.'.dat') && is_file($dir.'/content_'.$id.'.dat'):
+            is_file($dir.'/txt-'.$id.'.dat'));
+    });
     $total=max(1,(int)ceil(count($rows)/$size));
     $number=filter_var($_GET['archive-page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>$total]]);
     if ($number===false) sps_publication_missing();

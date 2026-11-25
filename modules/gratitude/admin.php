@@ -120,10 +120,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 exit();
 }
 	
-	$inset = time().'^'.$name_company.'^'.$link_img.'^'.$link_file.'^';
-	
-	filefputs(sps_data_root().'/modules/gratitude/list.dat', $inset."\n", 'a+');
-
+	try {sps_content_simple_save('gratitude',null,[$name_company,$link_img,$link_file]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Отзыв успешно добавлен</div>';	
 
 ?>
@@ -192,20 +189,7 @@ if($act=='edblock'){
 	$name_company = htmlspecialchars(specfilter($_POST['name_company']));
 	$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 	
-	$inset = time().'^'.$name_company.'^'.$link_img.'^'.$link_file.'^';
-		
-	$fopen=file(sps_data_root().'/modules/gratitude/list.dat');//открываем файл
-    foreach($fopen as $key=>$value){
-    if(explode('^',rtrim($value),2)[0]===$id){// если нашли
-    array_splice($fopen, $key, 1, $inset."\n"); // заменили
-    }
-    $f=fopen(sps_data_root().'/modules/gratitude/list.dat', 'w'); // переписали файл
-    for($i=0;$i<count($fopen);$i++){
-    fwrite($f,$fopen[$i]);
-    }
-    fclose($f);
-    }
-
+	try {sps_content_simple_save('gratitude',$id,[$name_company,$link_img,$link_file]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Изменения сохранены</div>';	
 
 ?>
@@ -215,32 +199,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-
-
-   $file_list = file(sps_data_root().'/modules/gratitude/list.dat');
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(sps_data_root().'/modules/gratitude/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
-	
-
-	echo'<div class="msg">Отзыв удален</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
+// Deletion is handled atomically in system/admin-content.php.
 
 if($act=='cfg'){
 	
@@ -300,11 +259,11 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 ?>
 <script>
 var inputimg = document.getElementById('inputimg');
-var lastinputimg = inputimg.value;
+if(inputimg){var lastinputimg = inputimg.value;
 setInterval(function(){
 	if (inputimg.value != lastinputimg) {
 		document.getElementById('img').src = inputimg.value;
 		lastinputimg = inputimg.value;
 	}
-}, 500);
+}, 500);}
 </script>

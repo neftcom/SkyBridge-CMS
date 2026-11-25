@@ -1,0 +1,48 @@
+"""Offline acceptance gate. Run from a complete checkout, never the production document root."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--load', action='store_true')
+args = parser.parse_args()
+php = shutil.which('php')
+node = shutil.which('node')
+if not php or not node:
+    raise SystemExit('Required: PHP CLI and Node.js')
+env = {key: value for key, value in os.environ.items() if not key.startswith('SPS_')}
+def run(command, **kw):
+    print('>', ' '.join(str(x) for x in command), flush=True)
+    subprocess.run(command, cwd=root, env=env, check=True, **kw)
+
+# Syntax checks do not execute the PHP files.
+php_files = [root/'index.php']
+for folder in ('system', 'modules', 'templates', 'vid', 'tests'):
+    php_files.extend(p for p in (root/folder).rglob('*') if p.is_file() and
+                     (p.suffix == '.php' or (folder=='system' and p.suffix=='.dat')))
+for p in php_files:
+    run([php, '-l', str(p.relative_to(root))], stdout=subprocess.DEVNULL)
+js = [p for folder in ('modules','templates','vid') for p in (root/folder).rglob('*.js') if p.is_file()]
+for p in js:
+    run([node,'--input-type=module','--check'],input=p.read_bytes(),stdout=subprocess.DEVNULL)
+for p in (root/'tests').glob('*.py'):
+    compile(p.read_text(encoding='utf-8'), str(p), 'exec')
+print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=True)
+run([php,'tests/media-access.php'])
+required = ['dom','curl','simplexml','zip','fileinfo']
+extensions = subprocess.check_output([php,'-r','echo implode(",",array_map("strtolower",get_loaded_extensions()));'],env=env,text=True).split(',')
+missing = sorted(set(required)-set(extensions))
+if missing:
+    raise SystemExit('BLOCKED: missing PHP extensions: '+', '.join(missing))
+for name in ('publication','editorial','article-format','ai-prompts','admin-ai','digest-sources','modules','maintenance'):
+    run([php, 'tests/'+name+'.php'])
+for name in ('layout-audit','storage-migration','panel-workflows','compact-pages'):
+    run([sys.executable, 'tests/'+name+'.py'])
+run([sys.executable,'tests/public-site.py','--require-downloads'])
+if args.load:
+    run([sys.executable,'tests/load-public.py',str(root),php])
+print('PASS: offline acceptance completed; live providers and production web-server still require verification.')

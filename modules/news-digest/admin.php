@@ -16,16 +16,20 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
 }
 $s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 $filter=$_GET['filter'] ?? 'pending';
+if (!in_array($filter,['pending','ready','published','dismissed'],true)) $filter='pending';
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
-$items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i) && ($i['review']['profile'] ?? '')===$scoreProfile,default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
+$items=array_filter($s['items'],static fn($i,$id)=>match($filter){'published'=>isset($published[$id]) || (bool)$i['published'],'dismissed'=>$i['dismissed'],'ready'=>!isset($published[$id]) && !$i['dismissed'] && !$i['published'] && sps_digest_draft_current($i,$s) && ($i['review']['profile'] ?? '')===$scoreProfile,default=>!isset($published[$id]) && !$i['published']&&!$i['dismissed']},ARRAY_FILTER_USE_BOTH);
 $best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
 uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
 ?>
-<div class="header"><h1>Подбор новостей</h1></div><div class="content" id="news-digest">
+<div class="header"><h1>Подбор новостей</h1></div><div class="menu_page"><a href="module.php?module=newstape">Опубликованные новости</a><a href="setting.php?act=ai#ai-prompts">ИИ и промты</a></div><div class="content" id="news-digest">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <details><summary>Темы и источники</summary>
-<form method="post"><?=$csrf?><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Текст сообщений не сохраняется и не передается в ИИ. Автоматический ИИ-анализ — только для независимых разрешенных RSS/JSON-источников.</p>
+<form method="post"><?=$csrf?><p><label>Источники: rss URL, json URL, auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
+<p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>
+<p>Укажите числовой ID исходного канала и конкретного чата-сборщика (или channel для прямого приема), дату окончания разрешения и его основание. Удаление строки отзывает разрешение. После изменения разрешения повторно перешлите материал.</p>
+<label><input type="checkbox" name="telegram_ai_confirmed" value="1"> Подтверждаю, что для указанных источников и контекстов получены необходимые разрешения на обработку, включая передачу текста подключенной модели.</label>
 <table><thead><tr><th>Адрес каталога</th><th>Тема</th><th>Критерии для ИИ</th><th></th></tr></thead><tbody>
 <?php $topics=$s['topics'];$topics['']=['name'=>'','criteria'=>''];$n=0;foreach($topics as $id=>$t): ?>
 <tr><td><input name="topics[<?=$n?>][id]" value="<?=$h($id)?>" <?=($id!==''?'readonly':'placeholder="novaya-tema"')?>></td>
@@ -36,10 +40,10 @@ uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['ad
 <p><button type="button" id="digest-fetch">Обновить источники</button> <button type="button" id="digest-ai">Отобрать и подготовить черновики</button> <button type="button" id="digest-stop" hidden>Остановить</button></p>
 <div role="status" id="digest-progress"></div>
 <p><a href="setting.php?act=ai">Настройки подключения ИИ</a> · <a href="setting.php?act=ai#ai-prompts">Промты</a></p>
-<nav><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>"><?=$label?></a><?php endforeach; ?></nav>
+<nav class="digest-tabs" aria-label="Состояние материалов"><?php foreach(['pending'=>'Входящие','ready'=>'На согласовании','published'=>'Опубликованные / каталоги','dismissed'=>'Отложенные'] as $key=>$label): ?> <a href="?module=news-digest&amp;filter=<?=$key?>" <?=$filter===$key?'aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav>
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
-<article><h3><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a></h3>
+<article class="digest-entry"><h3><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a></h3>
 <p><?=$h(strtoupper($i['kind'] ?? 'rss'))?> · <?=$h(parse_url($i['url'],PHP_URL_HOST))?> · <?=$h($i['date'])?></p><p><?=$h($i['excerpt'])?></p>
 <?php if($i['review']): ?><p><b>Оценка ИИ.</b> <?=$h($i['review']['summary'])?></p>
 <?php foreach($i['review']['matches'] as $t=>$m): if(!isset($s['topics'][$t]))continue; ?><p><?=$h($s['topics'][$t]['name'])?> · <?=$m['score']?>/100 · <?=$h($m['reason'])?></p><?php endforeach;endif; ?>
@@ -49,10 +53,10 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <?php if(isset($published[$id])): ?><button name="action" value="publish">Сохранить в выбранных каталогах</button><?php endif; ?>
 <?php if($i['dismissed']||$i['published']): ?><button name="action" value="return">Вернуть на рассмотрение</button><?php else: ?><button name="action" value="dismiss">Отложить</button><?php endif; ?>
 <?php if(isset($published[$id])): ?><a href="?module=newstape">Новость опубликована</a>
-<?php elseif(!$i['dismissed'] && sps_digest_draft_current($i) && ($i['review']['profile'] ?? '')===$scoreProfile): ?>
+<?php elseif(!$i['dismissed'] && sps_digest_draft_current($i,$s) && ($i['review']['profile'] ?? '')===$scoreProfile): ?>
 <details><summary>Черновик ИИ: <?=$h($i['draft']['title'])?></summary><p><?=$h($i['draft']['summary'])?></p><?php foreach ($i['draft']['paragraphs'] as $paragraph): ?><p><?=$h($paragraph)?></p><?php endforeach; ?></details>
 <p><a class="button" href="?module=newstape&amp;act=add_block&amp;candidate=<?=$h($id)?>">Проверить, исправить и согласовать</a></p>
-<?php elseif(!sps_digest_ai_allowed($i)): ?><p>Ссылка для ручного ознакомления. Автоматическая обработка ИИ отключена.</p><?php elseif(empty($i['review'])): ?><p>Ожидает оценки ИИ.</p><?php elseif(empty($i['review']['matches'])): ?><p>Не отобрано по заданным темам.</p><?php else: ?><p>Ожидает подготовки актуального черновика.</p><?php endif; ?>
+<?php elseif(!sps_digest_ai_allowed($i,$s)): ?><p>Ссылка для ручного ознакомления. Нет действующего разрешения на обработку текста или требуется повторная пересылка.</p><?php elseif(empty($i['review'])): ?><p>Ожидает оценки ИИ.</p><?php elseif(empty($i['review']['matches'])): ?><p>Не отобрано по заданным темам.</p><?php else: ?><p>Ожидает подготовки актуального черновика.</p><?php endif; ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>

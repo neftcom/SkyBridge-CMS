@@ -26,5 +26,85 @@ function sps_admin_content_write($module,$act) {
     }
     $id=explode('^',$rows[$position],2)[0];
     if (!System::validPath($id)) {http_response_code(400);exit('Некорректный ID записи.');}
-    return ['lock'=>$lock,'row'=>$position,'id'=>$id];
+    // Remove the index entry first; readers never see an index pointing at a deleted body.
+    // The same lock is held for every module. A failed cleanup leaves an unreachable body,
+    // not a published record with a missing body.
+    unset($rows[$position]);
+    require_once __DIR__.'/storage-atomic.php';
+    sps_storage_atomic($dir.'/list.dat',$rows?implode("\n",$rows)."\n":'');
+    $files=match($module) {
+        'newstape','scientific','jobs','documents'=>['txt-'.$id.'.dat'],
+        'events'=>['cfg_'.$id.'.dat','content_'.$id.'.dat'],
+        'experts'=>['cfg-'.$id.'.dat','prev-'.$id.'.dat'],
+        default=>[]
+    };
+    foreach ($files as $name) {
+        $file=$dir.'/'.$name;
+        if ((is_file($file) || is_link($file)) && !@unlink($file)) error_log('SPS: deferred cleanup of removed record in '.$module);
+    }
+    header('Location: module.php?module='.$module,true,303);exit;
+}
+
+// Write a complete line index rather than exposing a truncated list to readers.
+function sps_content_index_write(string $path,array $rows): void {
+    require_once __DIR__.'/storage-atomic.php';
+    $parent=realpath(dirname($path));
+    if ($parent===false || !str_starts_with($parent,sps_data_root().'/')) throw new RuntimeException('Недопустимый каталог индекса.');
+    $path=$parent.'/'.basename($path);
+    foreach ($rows as &$row) {
+        if (!is_string($row)) throw new InvalidArgumentException('Некорректная запись.');
+        $row=rtrim($row,"\r\n");
+        if (str_contains($row,"\n") || str_contains($row,"\r")) throw new InvalidArgumentException('Недопустимый перенос строки.');
+    }
+    unset($row);
+    sps_storage_atomic($path,$rows?implode("\n",$rows)."\n":'');
+}
+function sps_content_simple_save(string $module,?string $id,array $fields): void {
+    if (!in_array($module,['advantages','gratitude'],true)) throw new InvalidArgumentException('Неизвестный раздел.');
+    $path=sps_module_data($module).'/list.dat';$rows=file($path,FILE_IGNORE_NEW_LINES) ?: [];
+    foreach ($fields as $field) if (!is_string($field) || preg_match('/[\r\n^]/',$field)) throw new InvalidArgumentException('Проверьте поля карточки.');
+    $position=false;$used=[];
+    foreach ($rows as $i=>$line) {
+        $key=explode('^',$line,2)[0];$used[$key]=true;if ($id!==null && $key===$id) $position=$i;
+    }
+    if ($id===null) {
+        $id=(string)time();
+        while (isset($used[$id])) $id=(string)((int)$id+1);
+        $rows[]=implode('^',array_merge([$id],$fields,['']));
+    } else {
+        if (!System::validPath($id) || $position===false) throw new RuntimeException('Карточка больше недоступна.');
+        $rows[$position]=implode('^',array_merge([$id],$fields,['']));
+    }
+    sps_content_index_write($path,$rows);
+}
+
+function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content): void {
+    if ($name==='' || !in_array($group,['company','council','laboratory','expertise'],true))
+        throw new InvalidArgumentException('Проверьте название и раздел документа.');
+    foreach ([$name,$link,$group] as $value) if (preg_match('/[\r\n^]/',$value))
+        throw new InvalidArgumentException('Недопустимый разделитель в карточке документа.');
+    require_once __DIR__.'/storage-atomic.php';
+    $dir=sps_module_data('documents');$index=$dir.'/list.dat';
+    $rows=file($index,FILE_IGNORE_NEW_LINES) ?: [];
+    $position=false;$used=[];
+    foreach ($rows as $i=>$line) {
+        $key=explode('^',$line,2)[0];$used[$key]=true;
+        if ($id!==null && $key===$id) $position=$i;
+    }
+    if ($id===null) {
+        $id=(string)time();
+        while (isset($used[$id]) || file_exists($dir.'/txt-'.$id.'.dat')) $id=(string)((int)$id+1);
+        $position=count($rows);
+    } elseif (!System::validPath($id) || $position===false) throw new RuntimeException('Документ больше недоступен.');
+    $body=$dir.'/txt-'.$id.'.dat';
+    if (is_link($body)) throw new RuntimeException('Недопустимый файл документа.');
+    $old=is_file($body)?file_get_contents($body):null;
+    if ($old===false) throw new RuntimeException('Не удалось прочитать документ.');
+    $rows[$position]=implode('^',[$id,$name,$link,$group,'']);
+    sps_storage_atomic($body,$content);
+    try {sps_content_index_write($index,$rows);}
+    catch (Throwable $error) {
+        if ($old===null) unlink($body); else sps_storage_atomic($body,$old);
+        throw $error;
+    }
 }

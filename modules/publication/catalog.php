@@ -46,11 +46,13 @@ function sps_records($page, $withBody=false, $latest=null) {
     if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
     $dir=sps_data_root().'/modules/'.$module;
     $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
-    if ($latest !== null) $rows=array_slice(array_reverse($rows),0,$latest);
+    if ($latest !== null) $rows=array_reverse($rows);
+    $count=0;
     foreach ($rows as $row) {
         $f=explode('^',$row);
         $id=trim($f[0]);
         if (!System::validPath($id)) continue;
+        if ($latest!==null && $count>=$latest) break;
         $base='/'.rawurlencode($page->id);
         $path=isset($queries[$module]) ? $base.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
@@ -70,8 +72,9 @@ function sps_records($page, $withBody=false, $latest=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
+        if (!is_file($file) || ($module==='events' && !is_file($dir.'/cfg_'.$id.'.dat')) || ($module==='experts' && !is_file($dir.'/cfg-'.$id.'.dat'))) continue;
         $summary='';
-        if ($withBody && is_file($file)) {
+        if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
                 $body=sps_text(sps_article_html($article));$summary=$article['summary'];
@@ -84,6 +87,7 @@ function sps_records($page, $withBody=false, $latest=null) {
         if (str_starts_with($image,'/files/') && $size>0 && str_starts_with($type,'image/')) {
             $record['attachment']=['url'=>sps_origin().str_replace(' ','%20',$image),'mime_type'=>$type,'size_in_bytes'=>$size];
         }
+        ++$count;
         yield $record;
     }
 }

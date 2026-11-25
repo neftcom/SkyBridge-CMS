@@ -25,17 +25,17 @@ function previewHtml(kind,title,body) {
       for (const name of ['colspan','rowspan','start']) if (/^\d+$/.test(node.getAttribute(name)||'')) target.setAttribute(name,node.getAttribute(name));
       if (node.localName==='img') {
         const path=node.getAttribute('src') || '';
-        if (path.startsWith('/files/') && !path.includes('\\')) target.setAttribute('src',path);
+        if (path.startsWith('/files/') && !path.includes('\\')) target.setAttribute('src','/vid/media-preview.php?path='+encodeURIComponent(path));
         target.alt=node.getAttribute('alt') || '';
       }
     }
     for (const child of node.childNodes) copy(child,target);
   }
   const heading=element('h2',title);
-  clean.className=({newstape:'news_item',jobs:'job_item',scientific:'development_item'})[kind] || '';
+  clean.className='sps-inner sps-prose';
   clean.append(heading);
   for (const child of template.content.childNodes) copy(child,clean);
-  const css=kind==='page'?'':'<link rel="stylesheet" href="/modules/'+kind+'/style.css">';
+  const css='<link rel="stylesheet" href="/templates/sps-expert/compact.css">';
   return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; font-src \'self\'; base-uri \'none\'; form-action \'none\'">'+css+'<style>body{font:16px/1.5 sans-serif;margin:1rem}img{max-width:100%}table{border-collapse:collapse}td,th{padding:.25em;border:1px solid #ccc}</style>'+clean.outerHTML+'</html>';
 }
 

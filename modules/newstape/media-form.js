@@ -5,7 +5,9 @@ if (root) {
   const cover=form.elements.link_prev, status=document.getElementById('news-media-status');
   const files=document.getElementById('news-files'), list=document.getElementById('news-attachments');
   let busy=false;
-  const update=()=>{preview.hidden=!cover.value; if(cover.value) preview.src=cover.value; else preview.removeAttribute('src');};
+  const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
+  const update=()=>{preview.hidden=!cover.value; if(cover.value) preview.src=previewUrl(cover.value); else preview.removeAttribute('src');};
+  update();
   cover.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
     const result=await editPhoto({current:cover.value,cover:true,token});
@@ -16,7 +18,7 @@ if (root) {
     if([...list.querySelectorAll('input')].some(input=>input.value===result.path)) return;
     const li=document.createElement('li'), input=document.createElement('input'), link=document.createElement('a'), remove=document.createElement('button');
     input.type='hidden'; input.name='news_attachments[]'; input.value=result.path;
-    link.href=result.path; link.target='_blank'; link.rel='noopener'; link.textContent=result.name;
+    link.href=previewUrl(result.path); link.target='_blank'; link.rel='noopener'; link.textContent=result.name;
     remove.type='button'; remove.textContent='Убрать из новости';
     li.append(input,link,' ',remove); list.append(li);
   }

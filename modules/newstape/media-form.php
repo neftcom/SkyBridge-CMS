@@ -20,7 +20,7 @@ function sps_news_media_form($row=[]) {
       <button type="button" id="news-library">Из файлов сайта</button></div>
       <input type="hidden" name="news_media_form" value="1">
       <ul id="news-attachments">
-      <?php foreach($extras as $path): ?><li><input type="hidden" name="news_attachments[]" value="<?=$h($path)?>"><a target="_blank" rel="noopener" href="<?=$h($path)?>"><?=$h(rawurldecode(basename($path)))?></a> <button type="button">Убрать из новости</button></li><?php endforeach; ?>
+      <?php foreach($extras as $path): ?><li><input type="hidden" name="news_attachments[]" value="<?=$h($path)?>"><a target="_blank" rel="noopener" href="<?=$h('/vid/media-preview.php?path='.rawurlencode($path))?>"><?=$h(rawurldecode(basename($path)))?></a> <button type="button">Убрать из новости</button></li><?php endforeach; ?>
       </ul><div id="news-media-status" role="status"></div>
     </td></tr>
     <script type="module" src="/modules/newstape/media-form.js"></script>

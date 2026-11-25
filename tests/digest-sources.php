@@ -39,4 +39,36 @@ check(sps_digest_score_next($mock)===$entry['title'] && sps_digest_score_next($m
 $draft=static fn()=>'{"title":"Расчет","summary":"Испытания","paragraphs":["Описаны испытания."],"phrase":"расчет","seo_title":"Расчет","description":"Испытания"}';
 check(sps_digest_draft_next($draft)===$entry['title'] && sps_digest_draft_next($draft)===null,'draft only independent source');
 check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
-echo "OK: JSON, deduplication, authorized forwarded references, privacy, AI isolation and draft gate.\n";
+// Exact source/context authorization enables the same scoring and draft pipeline.
+// Use dynamically dated permission, independent of the test machine's clock.
+$grant='-1001111111111 | -1001234567890 | '.gmdate('Y-m-d',time()+86400).' | fixture: affirmative source and context authorization';
+$settings=['sources'=>"json ".$feed."\ntelegram @engineering\ntelegram-group -1001234567890\ntelegram-editor 12345",
+    'topics'=>[['id'=>'engineering','name'=>'Инженерия','criteria'=>'Методы расчетов']],
+    'telegram_ai_permissions'=>$grant];
+try {sps_digest_settings($settings);throw new LogicException('Unconfirmed authorization accepted');}
+catch (InvalidArgumentException $e) {check(str_contains($e->getMessage(),'Подтвердите'),'confirmation required');}
+sps_digest_settings($settings+['telegram_ai_confirmed'=>'1']);
+$tgId=hash('sha256','https://t.me/engineering/7');
+check(!sps_digest_ai_allowed(sps_digest_read()['items'][$tgId]),'reference requires reforward');
+$forward['message']['text']='Инженерные испытания. Результат опубликован.';
+check(sps_digest_telegram_update($forward)===1,'reference upgraded from authorized reforward');
+check(sps_digest_telegram_update($forward)===0,'authorized duplicate ignored');
+$tg=sps_digest_read()['items'][$tgId];
+check($tg['kind']==='telegram-news' && sps_digest_ai_allowed($tg) && $tg['source_text']===$forward['message']['text'],'authorized source text');
+$tgScore=static function($m) {
+    check(str_contains($m[1]['content'],'Инженерные испытания') || str_contains($m[1]['content'],'\u0418\u043d\u0436\u0435\u043d\u0435\u0440\u043d\u044b\u0435'),'authorized excerpt only');
+    return '{"summary":"Испытания","matches":[{"topic":"engineering","score":92,"reason":"Расчеты"}]}';
+};
+check(sps_digest_score_next($tgScore)===$tg['title'],'same scoring for Telegram');
+check(sps_digest_draft_next($draft)===$tg['title'],'same draft preparation for Telegram');
+check(sps_digest_draft_current(sps_digest_read()['items'][$tgId]),'draft ready for moderator');
+$old=sps_digest_read()['items'][$tgId];
+$bad=$forward;$bad['message']['forward_origin']['chat']['id']=-1009999999999;$bad['message']['forward_origin']['message_id']=9;
+check(sps_digest_telegram_update($bad)===1,'unapproved channel yields reference');
+check(!sps_digest_ai_allowed(sps_digest_read()['items'][hash('sha256','https://t.me/engineering/9')]),'approval cannot be reused by another channel');
+$settings['telegram_ai_permissions']='';sps_digest_settings($settings);
+$revoked=sps_digest_read()['items'][$tgId];
+check($revoked['kind']==='telegram-reference' && !isset($revoked['source_text'],$revoked['draft']) &&
+    !sps_digest_ai_allowed($old) && !sps_digest_draft_current($old),'revocation blocks stale draft and purges source');
+check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
+echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation and draft gate.\n";

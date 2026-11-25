@@ -6,12 +6,14 @@ function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
         'topics'=>['ai-geomechanics'=>['name'=>'ИИ в геомеханике','criteria'=>'Применение ИИ и машинного обучения для геомеханических моделей, прогноза деформаций и мониторинга массива.'],
                    'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],
-        'items'=>[],'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[]];
+        'items'=>[],'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
 function sps_digest_read() {
     $file=sps_digest_dir().'/catalog.dat';
-    return is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[]]):sps_digest_defaults();
+    $state=is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]]):sps_digest_defaults();
+    sps_digest_telegram_purge($state);
+    return $state;
 }
 function sps_digest_prepare() {
     $dir=sps_digest_dir();
@@ -83,14 +85,57 @@ function sps_digest_published_news(): array {
     }
     return $out;
 }
-function sps_digest_ai_allowed(array $item): bool {
-    if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) return false;
+// Permissions are scoped to a stable source channel ID and delivery context.
+// These are the administrator's recorded confirmations, not evidence that Telegram granted an exception.
+function sps_digest_telegram_permission(array $state,string $channel,string $context): ?array {
+    if (!preg_match('/^-100[0-9]{4,16}$/D',$channel) ||
+        ($context!=='channel' && !preg_match('/^-[1-9][0-9]{0,18}$/D',$context))) return null;
+    $permission=$state['telegram_ai_permissions'][$channel.'|'.$context] ?? null;
+    if (!is_array($permission) || !is_string($permission['basis'] ?? null) || trim($permission['basis'])==='' ||
+        !is_string($permission['until'] ?? null) || $permission['until']<gmdate('Y-m-d') ||
+        !is_string($permission['revision'] ?? null)) return null;
+    if ($context!=='channel' && !in_array($context,$state['telegram_groups'] ?? [],true)) return null;
+    if ($context==='channel' && !in_array($channel,$state['telegram_channels'] ?? [],true)) return null;
+    return $permission;
+}
+function sps_digest_ai_allowed(array $item,?array $state=null): bool {
+    if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) {
+        if (($item['kind'] ?? '')!=='telegram-news' || !is_string($item['source_text'] ?? null) || trim($item['source_text'])==='') return false;
+        $state ??= sps_digest_read();
+        $channel=$item['telegram_channel_id'] ?? '';$context=$item['telegram_context'] ?? '';
+        if (!is_string($channel) || !is_string($context)) return false;
+        $permission=sps_digest_telegram_permission($state,$channel,$context);
+        return $permission!==null && is_string($item['permission_revision'] ?? null) &&
+            hash_equals($permission['revision'],$item['permission_revision']);
+    }
     foreach (['url','source'] as $field) {
         $host=strtolower((string)parse_url($item[$field] ?? '',PHP_URL_HOST));
         if (in_array($host,['t.me','telegram.me','telegram.org','telegram.dog'],true) ||
             str_ends_with($host,'.telegram.org') || str_ends_with($host,'.t.me')) return false;
     }
     return true;
+}
+// Keep the reference and any already published news, but remove imported text and AI drafts
+// when permission is withdrawn, expires or changes scope. Never delete a published article silently.
+function sps_digest_telegram_purge(array &$state): int {
+    $count=0;
+    foreach ($state['items'] as &$item) {
+        if (($item['kind'] ?? '')!=='telegram-news' || sps_digest_ai_allowed($item,$state)) continue;
+        $item['kind']='telegram-reference';
+        $item['title']='Публикация @'.basename((string)($item['source'] ?? 'telegram'));
+        $item['excerpt']='Ссылка для ручного ознакомления редактора.';
+        unset($item['source_text'],$item['permission_revision'],$item['review'],$item['draft']);
+        $item['review']=null;
+        $item['edited']=time();++$count;
+    }
+    unset($item);
+    return $count;
+}
+function sps_digest_telegram_permissions_text(array $state): string {
+    $lines=[];
+    foreach ($state['telegram_ai_permissions'] ?? [] as $permission)
+        $lines[]=implode(' | ',[$permission['channel'],$permission['context'],$permission['until'],$permission['basis']]);
+    return implode("\n",$lines);
 }
 function sps_digest_source_lines(array $s): array {
     $lines=[];

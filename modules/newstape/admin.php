@@ -19,7 +19,7 @@ if($act=='index'){
 	
 
     echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
-	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module=news-digest">Подбор из RSS</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Информация о RSS-ленте</a></div>
+	<div class="menu_page"><a class="link" href="index.php">&#8592; Вернуться назад</a><a class="link" href="module.php?module=news-digest">Подбор новостей и согласование</a><a class="link" href="module.php?module='.$MODULE.'&act=cfg">Настройки</a><a class="link" href="module.php?module='.$MODULE.'&act=info">Ленты RSS и JSON</a></div>
     <div class="content">
 
 	<table class="tables">
@@ -301,34 +301,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 <?php	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-
-
-   $file_list = file(sps_data_root().'/modules/newstape/list.dat');
-
-   $file_cfg = explode('^',$file_list[$str]);
-
-	if (!isset($file_list[$str]) || !System::validPath($file_cfg[0])) { http_response_code(404); return; }
-    unset($file_list[$str]);
-    sps_news_atomic(sps_data_root().'/modules/newstape/list.dat',implode('',$file_list));
-    $bodyFile=sps_data_root().'/modules/newstape/txt-'.$file_cfg[0].'.dat';
-    if (is_file($bodyFile)) unlink($bodyFile);
-    
-	
-
-
-
-
-	echo'<div class="msg">Новость удалена</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
+// Deletion is handled atomically in system/admin-content.php.
 
 if($act=='cfg'){
 		
@@ -400,17 +373,17 @@ $nom = count($arr_file);
 
 if($nom == 0){
 	
-	echo'<div id="header" class="header"><h1>Управление модулем "Новости""</h1></div>
+	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
 	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
-	    <h2>Информация о RSS-ленте</h2>
+	    <h2>Ленты RSS и JSON</h2>
 		<p>Сейчас не создано ни одной новости, ленты RSS и JSON пока пусты.</p>
 	</div>';
 	}else{
 	echo'<div id="header" class="header"><h1>Управление модулем "Новости"</h1></div>
 	<div id="menu_page" class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
 	<div class="content">
-	    <h2>Информация о RSS-ленте</h2>
+	    <h2>Ленты RSS и JSON</h2>
 		<p>RSS-лента: <b>'.$name_rss.'</b></p>
 		<p>RSS-лента находится по адресу <a href="'.$protocol.''.SERVER.'/news-rss.xml" target="_blank">'.$protocol.''.SERVER.'/news-rss.xml</a></p>
 	</div>';		

@@ -269,37 +269,5 @@ if($Config->wysiwyg){
 	
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-    $id=$selectedRow['id'];
-	
-
-
-
-   $file_list = file(sps_data_root().'/modules/experts/list.dat');
-		
-			//Удаляем из списка
-			$nom = count($file_list);
-			$f = fopen(sps_data_root().'/modules/experts/list.dat', 'w+');
-			for($i = 0; $i < $nom; ++$i){
-				if($str != $i){
-					fputs($f,$file_list[$i]);
-				}
-			}
-			fclose($f);
-			
-			unlink(sps_data_root().'/modules/experts/cfg-'.$id.'.dat');
-			unlink(sps_data_root().'/modules/experts/prev-'.$id.'.dat');
-			
-	
-
-	echo'<div class="msg">Специалист удален</div>';
-
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php
-}
-
+// Deletion is handled atomically in system/admin-content.php.
 ?>

@@ -14,6 +14,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!isset($types[$ext])) {http_response_code(404);return;}
     try {
         $path=sps_data_path('media/'.$rel,$site);
+        if (!is_file($path) || realpath($path)!==$path) {http_response_code(404);return;}
         $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel);
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}

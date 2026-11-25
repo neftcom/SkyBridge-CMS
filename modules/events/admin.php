@@ -209,45 +209,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';'
 
 }
 
-if($act=='dell'){
-    $str=$selectedRow['row'];
-	
-$nom_file=$selectedRow['id'];
-if (!System::validPath($nom_file)) {http_response_code(400);return;}
-
-    if(file_exists(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat')){extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));}
-
-    if(file_exists(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat')){unlink(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat');}
-    if(file_exists(sps_data_root().'/modules/events/content_'.$nom_file.'.dat')){unlink(sps_data_root().'/modules/events/content_'.$nom_file.'.dat');}
-			
-	//Удаляем из списка
-	$file_list = file(sps_data_root().'/modules/events/list.dat');		
-	$nom = count($file_list);
-	$f = fopen(sps_data_root().'/modules/events/list.dat', 'w+');
-		for($i = 0; $i < $nom; ++$i){
-			if($str != $i){
-				fputs($f,$file_list[$i]);
-			}
-		}
-	fclose($f);
-	
-	$arr_file = file(sps_data_root().'/modules/events/list.dat');
-	$arr_file = array_reverse($arr_file);
-    $nom = count($arr_file);
-	
-
-
-
-
-echo'<div class="msg">Событие успешно удалено</div>';
-
-?>
-<script>
-setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>\';', 3000);
-</script>
-<?php			
-			
-}
+// Deletion is handled atomically in system/admin-content.php.
 
 if($act=='cfg'){
 		

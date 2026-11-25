@@ -2,6 +2,28 @@
 require_once __DIR__.'/feeds.php';
 require_once __DIR__.'/ai.php';
 require_once __DIR__.'/drafts.php';
+// One grant per original channel and chat. Empty input revokes the respective grants.
+function sps_digest_permissions($raw): array {
+    if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте разрешения источников.');
+    $out=[];
+    foreach (preg_split('/\R/u',$raw) as $line) {
+        if (trim($line)==='') continue;
+        $parts=array_map('trim',explode('|',$line,4));
+        if (count($parts)!==4) throw new InvalidArgumentException('Формат: ID канала | ID группы или channel | ГГГГ-ММ-ДД | основание.');
+        [$channel,$context,$until,$basis]=$parts;
+        $date=DateTimeImmutable::createFromFormat('!Y-m-d',$until,new DateTimeZone('UTC'));
+        if (!preg_match('/^-100[0-9]{4,16}$/D',$channel) ||
+            ($context!=='channel' && !preg_match('/^-[1-9][0-9]{0,18}$/D',$context)) ||
+            !$date || $date->format('Y-m-d')!==$until ||
+            $basis==='' || strlen($basis)>1500 || preg_match('/[\x00-\x1f\x7f]/',$basis) || count($out)>=100)
+            throw new InvalidArgumentException('Некорректное разрешение Telegram.');
+        $key=$channel.'|'.$context;
+        if (isset($out[$key])) throw new InvalidArgumentException('Повтор разрешения для канала и чата.');
+        $out[$key]=['channel'=>$channel,'context'=>$context,'until'=>$until,'basis'=>$basis,
+            'revision'=>hash('sha256',json_encode([$channel,$context,$until,$basis],JSON_THROW_ON_ERROR))];
+    }
+    return $out;
+}
 function sps_digest_settings($post) {
     $raw=$post['sources'] ?? '';
     if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте список источников.');
@@ -29,11 +51,31 @@ function sps_digest_settings($post) {
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$id) || !$name || !$criteria || isset($topics[$id])) throw new RuntimeException('Для каждой темы укажите уникальный адрес, название и критерии.');
         $topics[$id]=['name'=>$name,'criteria'=>$criteria];
     }
-    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors) {
+    $permissions=array_key_exists('telegram_ai_permissions',$post)?sps_digest_permissions($post['telegram_ai_permissions']):null;
+    $confirmed=($post['telegram_ai_confirmed'] ?? '')==='1';
+    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed) {
         $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
         $state['telegram_channels']=array_values(array_unique($channels));
         $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));$state['topics']=$topics;
+        if ($permissions!==null) {
+            $previous=$state['telegram_ai_permissions'] ?? [];
+            foreach ($permissions as $key=>&$permission) {
+                $old=$previous[$key] ?? [];
+                $fields=['channel','context','until','basis'];
+                $same=true;
+                foreach ($fields as $field) if (($old[$field] ?? null)!==$permission[$field]) {$same=false;break;}
+                if ($same && is_string($old['revision'] ?? null)) $permission['revision']=$old['revision'];
+                else {
+                    if (!$confirmed) throw new InvalidArgumentException('Подтвердите наличие необходимых разрешений.');
+                    $permission['revision']=bin2hex(random_bytes(32));
+                }
+            }
+            unset($permission);
+            $state['telegram_ai_permissions']=$permissions;
+        }
         foreach($state['items'] as &$item)$item['published']=array_values(array_intersect($item['published'],array_keys($topics)));
+        unset($item);
+        sps_digest_telegram_purge($state);
     });
 }
 function sps_digest_refresh($source,$fetch='sps_digest_fetch') {
@@ -47,13 +89,13 @@ function sps_digest_score_next($transport=null) {
     try {
         $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
-            if(!sps_digest_ai_allowed($item) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
+            if(!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
             $evidence=sps_digest_evidence($item);
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence) {
                 if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
                 if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published'] || isset(sps_digest_published_news()[$id])) return;
-                if (sps_digest_evidence($now['items'][$id])!==$evidence) throw new RuntimeException('Источник изменился. Повторите оценку.');
+                if (!sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence) throw new RuntimeException('Источник изменился. Повторите оценку.');
                 if(isset($now['items'][$id])) {$now['items'][$id]['review']=$review;unset($now['items'][$id]['draft']);}
             });
             return $item['title'];

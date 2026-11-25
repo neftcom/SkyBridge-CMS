@@ -69,7 +69,7 @@ def crawl(site, port, require_downloads):
             assets += 1
             file = (site / ('data/media/' + path[7:] if path.startswith('/files/') else path.lstrip('/'))).resolve()
             assert file.is_relative_to(site), path
-            if path.startswith('/files/') and file.is_file():
+            if file.is_file():
                 assert get(target) == file.read_bytes(), target
             if not file.is_file():
                 if require_downloads or file.suffix.lower() != '.pdf' or not path.startswith('/files/'):
@@ -94,10 +94,15 @@ if __name__ == '__main__':
         shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns('.git', '__pycache__'))
         router = temp / 'public-router.php'
         router.write_text(r"""<?php
-chdir($_SERVER['DOCUMENT_ROOT']);
+$root=$_SERVER['DOCUMENT_ROOT'];
+chdir($root);
 $_SERVER['HTTPS']='on';
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
-if (preg_match('~^/(?:sitemap\\.xml|(?:news|jobs|events|scientific)-(?:feed\\.json|rss\\.xml))$~D',$path))
+$decoded=rawurldecode($path);
+if (preg_match('~^/(?:data|system|tests|docs)(?:/|$)~i',$decoded)) {http_response_code(403);return;}
+if (!str_starts_with($decoded,'/files/') && preg_match('~\.(?:jpg|jpeg|png|svg|webp|ico|gif|js|css|woff|woff2|ttf|eot)$~iD',$decoded)
+    && is_file($root.$decoded) && str_starts_with(realpath($root.$decoded),$root.'/')) return false;
+if (preg_match('~^/(?:sitemap\.xml|(?:news|jobs|events|scientific)-(?:feed\.json|rss\.xml))$~D',$path))
     require 'modules/publication/serve.php';
 else require 'index.php';
 """)

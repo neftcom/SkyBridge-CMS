@@ -14,6 +14,8 @@ $run=fopen(sps_digest_prepare().'/cli.lock','c');
 if (!$run || !flock($run,LOCK_EX|LOCK_NB)) {fwrite(STDERR,"Подбор уже выполняется.\n");exit(1);}
 $failed=false;
 try {
+    // Persist expiration cleanup even when there are no new entries.
+    sps_digest_change(static function (&$state) {});
     foreach (sps_digest_read()['sources'] as $source) {
         try {echo 'Импортировано: '.sps_digest_refresh($source).PHP_EOL;}
         catch (Throwable $e) {$failed=true;fwrite(STDERR,"Источник недоступен или неверен.\n");}

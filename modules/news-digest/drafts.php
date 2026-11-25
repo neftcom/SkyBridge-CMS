@@ -2,7 +2,7 @@
 require_once __DIR__.'/ai.php';
 
 function sps_digest_evidence(array $item): string {
-    return hash('sha256',json_encode([$item['url'],$item['title'],$item['excerpt'],$item['source_text'] ?? '',$item['date'] ?? '',$item['review'] ?? null],JSON_THROW_ON_ERROR));
+    return hash('sha256',json_encode([$item['url'],$item['title'],$item['excerpt'],$item['source_text'] ?? '',$item['date'] ?? '',$item['review'] ?? null,$item['permission_revision'] ?? ''],JSON_THROW_ON_ERROR));
 }
 function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
@@ -26,8 +26,8 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $draft['prompt_revision']=$prompt['revision'];
     return $draft;
 }
-function sps_digest_draft_current(array $item): bool {
-    return sps_digest_ai_allowed($item) && !empty($item['draft']) && !empty($item['review']['matches'])
+function sps_digest_draft_current(array $item,?array $state=null): bool {
+    return sps_digest_ai_allowed($item,$state) && !empty($item['draft']) && !empty($item['review']['matches'])
         && hash_equals($item['draft']['evidence'] ?? '',sps_digest_evidence($item))
         && ($item['draft']['prompt_revision'] ?? '')===sps_ai_prompt('digest-draft')['revision'];
 }
@@ -42,14 +42,14 @@ function sps_digest_draft_next($transport=null): ?string {
         $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
         $prompt=sps_ai_prompt('digest-draft');
         foreach ($s['items'] as $id=>$item) {
-            if (!sps_digest_ai_allowed($item) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
+            if (!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
                 empty($item['review']['matches']) || ($item['review']['profile'] ?? '')!==$scoreProfile ||
-                sps_digest_draft_current($item)) continue;
+                sps_digest_draft_current($item,$s)) continue;
             $draft=sps_digest_draft_ai($item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile) {
                 $item=$now['items'][$id] ?? null;
                 if (!$item || $item['dismissed'] || $item['published'] || isset(sps_digest_published_news()[$id])) return;
-                if ($draft['evidence']!==sps_digest_evidence($item) ||
+                if (!sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item) ||
                     sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$scoreProfile ||
                     sps_ai_prompt('digest-draft')['revision']!==$draft['prompt_revision'])
                     throw new RuntimeException('Источник, темы или промт изменились. Повторите обработку.');
@@ -64,7 +64,7 @@ function sps_digest_ready_candidate($id,$state=null): array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) throw new RuntimeException('Неизвестный материал.');
     $state ??= sps_digest_read();
     $item=$state['items'][$id] ?? null;
-    if (!$item || $item['dismissed'] || !sps_digest_draft_current($item) ||
+    if (!$item || $item['dismissed'] || !sps_digest_draft_current($item,$state) ||
         ($item['review']['profile'] ?? '')!==sps_digest_profile($state['topics'],sps_ai_prompt('digest')))
         throw new RuntimeException('Черновик отсутствует или устарел. Подготовьте его заново.');
     return $item;

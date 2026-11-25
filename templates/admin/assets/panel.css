@@ -29,3 +29,7 @@
 
 .panel-top .panel-brand{display:inline-flex;gap:.5rem;align-items:center;border:1px solid currentColor;border-radius:.35rem;padding:.28rem .65rem;text-decoration:none;white-space:nowrap}
 form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:anywhere}
+
+/* Compact, responsive source and moderation workspace. */
+#news-digest{overflow-wrap:anywhere}#news-digest textarea{width:min(100%,60rem);box-sizing:border-box;min-width:0}#news-digest .digest-tabs{display:flex;flex-wrap:wrap;gap:.5rem;border-bottom:1px solid var(--line);padding-bottom:.6rem;margin:1rem 0}#news-digest .digest-tabs a{padding:.5rem .65rem;text-decoration:none;border-bottom:2px solid transparent}#news-digest .digest-tabs a[aria-current=page]{border-color:var(--brand);font-weight:650}#news-digest .digest-entry{padding:1rem 0;border-bottom:1px solid var(--line)}#news-digest .digest-entry h3{margin:0 0 .5rem}#news-digest .digest-entry form{display:block}#news-digest .digest-entry details{margin:.75rem 0}#news-digest table{width:100%;table-layout:fixed}#news-digest table :is(input,textarea){max-width:100%;width:100%;box-sizing:border-box}
+@media(max-width:760px){#news-digest table,#news-digest tbody,#news-digest tr,#news-digest td{display:block;width:100%}#news-digest thead{display:none}#news-digest td:empty{display:none}}

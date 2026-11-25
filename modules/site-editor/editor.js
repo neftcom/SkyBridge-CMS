@@ -142,9 +142,25 @@
     source.after(frame);
     let changed = false;
     let savedRange = null;
+    function previewImages(body) {
+      for (const img of body.querySelectorAll('img[src]')) {
+        const path = img.getAttribute('src');
+        if (path.startsWith('/files/')) img.setAttribute('src','/vid/media-preview.php?path='+encodeURIComponent(path));
+      }
+    }
     function sync() {
-      if (!frame.hidden && changed && frame.contentDocument.body && source.value!==frame.contentDocument.body.innerHTML) {
-        source.value=frame.contentDocument.body.innerHTML;
+      const body=frame.contentDocument?.body;
+      if (frame.hidden || !changed || !body) return;
+      previewImages(body);
+      const copy=body.cloneNode(true);
+      for (const img of copy.querySelectorAll('img[src]')) {
+        const src=img.getAttribute('src');
+        if (!src.startsWith('/vid/media-preview.php?path=')) continue;
+        const path=new URL(src,location.origin).searchParams.get('path');
+        if (path?.startsWith('/files/')) img.setAttribute('src',path);
+      }
+      if (source.value!==copy.innerHTML) {
+        source.value=copy.innerHTML;
         source.dispatchEvent(new Event('article-input'));
       }
     }
@@ -161,6 +177,7 @@
       frame.onload = () => {
         const doc = frame.contentDocument;
         const body = doc.body;
+        previewImages(body);
         body.contentEditable = 'true';
         body.addEventListener('paste', event => pasteAtSelection(event, doc));
         body.addEventListener('input', () => { changed = true; sync(); });
@@ -180,7 +197,7 @@
       try {
         const url = new URL(value.trim(), location.origin);
         if (image) return url.origin === location.origin && url.pathname.startsWith('/files/') ? url.pathname + url.search : null;
-        if (['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) return url.href;
+        if (['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) return url.origin===location.origin ? url.pathname+url.search+url.hash : url.href;
       } catch {}
       return null;
     }
