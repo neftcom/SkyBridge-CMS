@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/section-seeds.php';
+require_once dirname(__DIR__,2).'/system/page-composition.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -18,16 +19,16 @@ function sps_site_tabs($id,$record) {
                 $entry['html']=sps_site_without_legacy_licenses($entry['html']);
         }
         unset($entry);
-        return $tabs;
+        return sps_page_tab_composition($id,$tabs);
     }
     if ($id==='publications') {
         $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
         $rows=[];
         foreach ($labels as $key=>$label) $rows[]=['id'=>$key,'title'=>$label,'html'=>''];
-        return $rows;
+        return sps_page_tab_composition($id,$rows);
     }
     if (!in_array($id,['company','laboratory','expertise'],true)) return [];
-    return sps_site_section_seed($id,sps_article_html($record));
+    return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
 }
 function sps_site_page_path($id) {
     global $Config;
@@ -76,18 +77,21 @@ function sps_site_tab_records($titles,$ids,$bodies) {
     }
     return $tabs;
 }
-function sps_site_page_form_record($record,$post) {
+function sps_site_page_form_record($record,$post,$pageId='') {
     if (!isset($post['page_view'])) return $record;
+    $prior=sps_site_tabs($pageId,$record);
+    if (!$prior && isset($record['page_tabs'])) $prior=sps_page_tab_composition($pageId,$record['page_tabs']);
+    if (array_key_exists('page_blocks',$post)) $record['page_blocks']=sps_page_blocks_validate($post['page_blocks']);
     $mode=$post['page_view'];
     if (!in_array($mode,['simple','tabs'],true)) throw new RuntimeException('Выберите вид страницы.');
     if ($mode==='tabs') {
         $tabs=sps_site_tab_records($post['tab_title'] ?? [],$post['tab_id'] ?? [],$post['tab_html'] ?? []);
         if (!$tabs) throw new RuntimeException('Добавьте хотя бы одну вкладку.');
-        $record['page_tabs']=$tabs;
+        $record['page_tabs']=sps_page_blocks_from_form($post,$tabs,$prior);
         unset($record['page_tabs_source_hash']);
     } else {
         if (!empty($post['tab_title'])) {
-            $record['page_tabs']=sps_site_tab_records($post['tab_title'],$post['tab_id'] ?? [],$post['tab_html'] ?? []);
+            $record['page_tabs']=sps_page_blocks_from_form($post,sps_site_tab_records($post['tab_title'],$post['tab_id'] ?? [],$post['tab_html'] ?? []),$prior);
             $record['page_tabs_source_hash']=sps_article_hash($record['source_html']);
         } else {
             unset($record['page_tabs'],$record['page_tabs_source_hash']);

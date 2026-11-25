@@ -33,7 +33,7 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <?php if ($active): ?>
 <?=sps_site_tab_panel($id,$tabs,$active,$page->content)?>
 <?php elseif (($record['page_view'] ?? '')==='simple' && !$page->clear && $MODULE_URI==='/'): ?>
-<div class="sps-prose"><?=sps_article_html($record)?></div><?= $page->content ?>
+<div class="sps-prose"><?=sps_article_html($record)?></div><?=sps_site_render_blocks($record['page_blocks'] ?? [])?><?= $page->content ?>
 <?php elseif ($page->module!=='no/module'): ?>
 <?php if (!$page->clear): ?><div class="sps-prose"><?=Page::contentDat($id)?></div><?php endif; ?>
 <?= $page->content ?>

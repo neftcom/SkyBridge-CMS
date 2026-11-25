@@ -36,6 +36,8 @@
     }
     tabs.hidden = !useTabs;
     plain.hidden = useTabs;
+    const blocks=document.getElementById('plain-page-blocks');
+    if(blocks)blocks.hidden=useTabs;
   }
   tabs.querySelector('[data-add]').onclick = () => add().querySelector('input').focus();
   rows.addEventListener('click', event => {

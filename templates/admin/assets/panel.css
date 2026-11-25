@@ -72,3 +72,10 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-context-subtabs a[aria-current=page]{background:#edf1f8;border-bottom-color:var(--brand)}
 .sps-panel .storage-file-select{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.6rem;margin:0 0 1rem}
 .sps-panel .storage-file-select label{display:grid;gap:.3rem;max-width:100%}
+
+/* Composition controls remain in the editor, not in module configuration. */
+.page-block-picker{border:1px solid var(--line);padding:.65rem;margin:.65rem 0;border-radius:.35rem}
+.page-block-picker>label{display:block;font-weight:600;margin-bottom:.35rem}
+.block-picker-add{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.page-block-picker ol{padding:0;margin:.5rem 0 0;list-style:none}
+.page-block-picker li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;border-top:1px solid var(--line);padding:.35rem 0;overflow-wrap:anywhere}

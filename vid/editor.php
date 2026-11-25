@@ -187,7 +187,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
             $previous=$new_page==='on'?null:sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
-            $article=sps_site_page_form_record($article,$_POST);
+            $article=sps_site_page_form_record($article,$_POST,$new_page==='on'?'':$page);
             if ($target==='company' && isset($_POST['page_view'])) $article['company_documents_configured']=true;
             unset($article['history_id'],$article['history_version']);
             $body=($article['layout'] || isset($article['page_view']))?sps_article_bytes($article):$article['source_html'];
