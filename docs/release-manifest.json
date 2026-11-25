@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "3076a2c628d1c2be354807998452dc20a7ce602c",
+  "base_code_commit": "22170e6d707d67accdf3368e51e0bda8d1f8365b",
   "files": [
     {
       "path": ".gitignore",
@@ -871,13 +871,13 @@
     },
     {
       "path": "data/modules/news-digest/prompts/digest-draft.txt",
-      "bytes": 3256,
-      "git_blob_sha1": "b32b967a8128354582dfbdcd53beca8338dc6ae9"
+      "bytes": 4158,
+      "git_blob_sha1": "492ebf4d3e6066e8946cd6e9691322a9b0c29bd6"
     },
     {
       "path": "data/modules/news-digest/prompts/digest.txt",
-      "bytes": 4223,
-      "git_blob_sha1": "44dcce2673e17d911bf860a0013167d5bef746b9"
+      "bytes": 7212,
+      "git_blob_sha1": "89b38b7e5c98f73259b0ac03d78984d5c39b39dd"
     },
     {
       "path": "data/modules/newstape/defaults.json",
@@ -1795,6 +1795,11 @@
       "git_blob_sha1": "6231e07c018e6f80f93984fe8cf946aa5fed9fff"
     },
     {
+      "path": "docs/news-digest-strict-selection-20261126.md",
+      "bytes": 3624,
+      "git_blob_sha1": "c3d361ca7ab2914e97dd4f8dde38723380d33abc"
+    },
+    {
       "path": "docs/news-link-audit-20261125.md",
       "bytes": 2555,
       "git_blob_sha1": "d018e0e0d3a2dc8ee3b74067dbf5d4126bc39e18"
@@ -2261,18 +2266,18 @@
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 14136,
-      "git_blob_sha1": "3b71a8756cd0504bfb5fd8a484642e9df2bb1075"
+      "bytes": 14990,
+      "git_blob_sha1": "70c13b29a40714a3ae1e3b8be3c686200ad771d3"
     },
     {
       "path": "modules/news-digest/ai.php",
-      "bytes": 2242,
-      "git_blob_sha1": "6c23c6049aa95887bbf5cacc3b3998ff482ebbe4"
+      "bytes": 2867,
+      "git_blob_sha1": "891e42d60b985b0b538317c60a8ae048e1872e80"
     },
     {
       "path": "modules/news-digest/drafts.php",
-      "bytes": 6750,
-      "git_blob_sha1": "f7637dfab076df23563709d8ee9337326557f4d2"
+      "bytes": 7005,
+      "git_blob_sha1": "9f5a180caa3559cdb6d08d4ad6f53573f886f861"
     },
     {
       "path": "modules/news-digest/event-candidates.php",
@@ -2315,6 +2320,11 @@
       "git_blob_sha1": "2d13ccd215c9f45f2c1b29a92bf878b57ae9e21c"
     },
     {
+      "path": "modules/news-digest/relevance.php",
+      "bytes": 1427,
+      "git_blob_sha1": "462785981654903a40d814ceb275e3f57c42b3a0"
+    },
+    {
       "path": "modules/news-digest/run.php",
       "bytes": 1365,
       "git_blob_sha1": "b2267ed13513de06739cb3e404b42605404dc898"
@@ -2326,8 +2336,8 @@
     },
     {
       "path": "modules/news-digest/source-scan.php",
-      "bytes": 3991,
-      "git_blob_sha1": "34b1a260e414a617ddd81bf36100c089eaa338ae"
+      "bytes": 3993,
+      "git_blob_sha1": "c28daedcbc464169fccf10a434294d7c864b25c7"
     },
     {
       "path": "modules/news-digest/telegram-hook.php",
@@ -2866,8 +2876,8 @@
     },
     {
       "path": "system/ai/prompts.php",
-      "bytes": 12600,
-      "git_blob_sha1": "e2e517a3fd800f95a0ec39ab7c6323dbe4fa0cb7"
+      "bytes": 15088,
+      "git_blob_sha1": "eb8da29332f826423cec23d40f708a7cef07a016"
     },
     {
       "path": "system/ai/publication-illustrations.json",
@@ -3806,8 +3816,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 5584,
-      "git_blob_sha1": "424cf2a3a49b03002c2139e67a9134d39fbf83f0"
+      "bytes": 5624,
+      "git_blob_sha1": "b92d285e003d1c763aefe52ac8fcb28fb1447c28"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3861,8 +3871,8 @@
     },
     {
       "path": "tests/ai-prompts.php",
-      "bytes": 7621,
-      "git_blob_sha1": "7b4b7e25806a35f5f1fadc1a56de19b81a2fe851"
+      "bytes": 9391,
+      "git_blob_sha1": "34bf62aae4dd203a31c994645ef5c55bfcc2237a"
     },
     {
       "path": "tests/article-format.php",
@@ -3905,14 +3915,19 @@
       "git_blob_sha1": "c884facda7e4c742479f7750828900ae987fae83"
     },
     {
+      "path": "tests/digest-relevance.php",
+      "bytes": 2661,
+      "git_blob_sha1": "008dc733fd262c9a6f837184fea2b2df35605636"
+    },
+    {
       "path": "tests/digest-source-catalog.php",
       "bytes": 2763,
       "git_blob_sha1": "e6529cadef58cae19ef3341b5212051b91131b51"
     },
     {
       "path": "tests/digest-sources.php",
-      "bytes": 6743,
-      "git_blob_sha1": "59237e0a39f37ced5f2e807a737d10a6de8a2d10"
+      "bytes": 6973,
+      "git_blob_sha1": "ebb707ede07c1f6033e49cda95dd0e9a1eeb731b"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -3956,8 +3971,8 @@
     },
     {
       "path": "tests/editorial.php",
-      "bytes": 9739,
-      "git_blob_sha1": "3af99478b49aeef641d551578b6c502096376459"
+      "bytes": 9802,
+      "git_blob_sha1": "83bac36267d5138458b666e509829deb28c40030"
     },
     {
       "path": "tests/event-history.php",

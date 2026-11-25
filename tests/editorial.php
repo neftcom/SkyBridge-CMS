@@ -30,7 +30,7 @@ check(sps_digest_catalogs(sps_digest_read())===[],'pending item hidden');
 $score=static function($messages) use($slug) {
     $request=json_decode($messages[1]['content'],true);
     check(isset($request['topics'][$slug]) && $request['excerpt']==='Полевое исследование.','configured criteria and excerpt');
-    return json_encode(['summary'=>'Описание для редактора','matches'=>[['topic'=>$slug,'score'=>94,'reason'=>'Есть данные испытаний.']]]);
+    return json_encode(['summary'=>'Описание для редактора','matches'=>[['topic'=>$slug,'score'=>94,'reason'=>'Есть полевое исследование.','evidence'=>'Полевое исследование.']]]);
 };
 check(sps_digest_score_next($score)==='Новый метод контроля' && sps_digest_score_next($score)===null,'rate once');
 check(!in_array('https://example.test/news/topics',urls(),true),'rating alone does not publish');

@@ -16,7 +16,7 @@ foreach (['digest','digest-draft'] as $profile) {
 $feed='https://example.test/feed';
 sps_digest_settings(['sources'=>"json ".$feed."\ntelegram @engineering\ntelegram-group -1001234567890\ntelegram-editor 12345",
     'topics'=>[['id'=>'engineering','name'=>'Инженерия','criteria'=>'Методы расчетов']]]);
-$entry=['url'=>'https://example.test/article','title'=>'Новый расчет','content_text'=>'Испытания','date_published'=>'2026-11-24T10:00:00Z'];
+$entry=['url'=>'https://example.test/article','title'=>'Новый расчет крепи ствола','content_text'=>'Инженерные испытания крепи ствола','date_published'=>'2026-11-24T10:00:00Z'];
 $payload=json_encode(['items'=>[$entry]],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 check(sps_digest_refresh($feed,fn()=>$payload)===1,'JSON import');
 check(sps_digest_refresh($feed,fn()=>$payload)===0,'deduplication');
@@ -34,7 +34,7 @@ $bad=$forward;unset($bad['message']['forward_origin']);check(sps_digest_telegram
 $tg=sps_digest_read()['items'][hash('sha256','https://t.me/engineering/7')];
 check(!isset($tg['source_text']) && !str_contains(json_encode($tg),'must never') && !sps_digest_ai_allowed($tg),'reference only');
 check(sps_digest_telegram_authorized(str_repeat('a',32),str_repeat('a',32))&&!sps_digest_telegram_authorized('',''),'webhook authentication');
-$mock=static function($m) {check(!str_contains($m[1]['content'],'t.me'),'AI cannot see Telegram references');return '{"summary":"Описание","matches":[{"topic":"engineering","score":90,"reason":"Расчеты"}]}';};
+$mock=static function($m) {check(!str_contains($m[1]['content'],'t.me'),'AI cannot see Telegram references');return '{"summary":"Описание","matches":[{"topic":"engineering","score":90,"reason":"Расчет крепи ствола","evidence":"Новый расчет крепи ствола"}]}';};
 check(sps_digest_score_next($mock)===$entry['title'] && sps_digest_score_next($mock)===null,'score only independent source');
 $draft=static fn()=>'{"title":"Расчет","summary":"Испытания","paragraphs":["Описаны испытания."],"phrase":"расчет","seo_title":"Расчет","description":"Испытания"}';
 check(sps_digest_draft_next($draft)===$entry['title'] && sps_digest_draft_next($draft)===null,'draft only independent source');
@@ -57,7 +57,7 @@ $tg=sps_digest_read()['items'][$tgId];
 check($tg['kind']==='telegram-news' && sps_digest_ai_allowed($tg) && $tg['source_text']===$forward['message']['text'],'authorized source text');
 $tgScore=static function($m) {
     check(str_contains($m[1]['content'],'Инженерные испытания') || str_contains($m[1]['content'],'\u0418\u043d\u0436\u0435\u043d\u0435\u0440\u043d\u044b\u0435'),'authorized excerpt only');
-    return '{"summary":"Испытания","matches":[{"topic":"engineering","score":92,"reason":"Расчеты"}]}';
+    return '{"summary":"Испытания","matches":[{"topic":"engineering","score":92,"reason":"Инженерные испытания","evidence":"Инженерные испытания"}]}';
 };
 check(sps_digest_score_next($tgScore)===$tg['title'],'same scoring for Telegram');
 check(sps_digest_draft_next($draft)===$tg['title'],'same draft preparation for Telegram');

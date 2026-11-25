@@ -71,19 +71,35 @@ $result=sps_article_suggest($sourceHtml,'Материал','jobs',fn()=>json_enc
 $record=sps_article_from_form($sourceHtml,['article_layout'=>json_encode(['hash'=>$result['hash'],'ops'=>$result['ops']],JSON_THROW_ON_ERROR)]);
 check($record['source_html']===$sourceHtml && str_contains(sps_article_html($record),'<h3>Методика</h3>') && str_contains(sps_article_html($record),'<table><tr><td>15,4</td></tr></table>'),'preserved source');
 $topics=['one'=>['name'=>'Первая тема','criteria'=>'Крепь'],'two'=>['name'=>'Вторая тема','criteria'=>'Расчеты']];
-$item=['url'=>'https://example.org/a','title'=>'Крепь','excerpt'=>'Результат измерений.'];
-$good=['summary'=>'Описаны измерения.','matches'=>[['topic'=>'one','score'=>76,'reason'=>'Крепь'],['topic'=>'two','score'=>90,'reason'=>'Расчеты']]];
+$item=['url'=>'https://example.org/a','title'=>'Расчет крепи шахтного ствола','excerpt'=>'Расчет устойчивости крепи методом конечных элементов.','source_text'=>'Предложен метод расчета крепи шахтных стволов.'];
+$good=['summary'=>'Описаны расчеты крепи.','matches'=>[
+    ['topic'=>'one','score'=>85,'reason'=>'Крепь шахтного ствола','evidence'=>'Расчет крепи шахтного ствола'],
+    ['topic'=>'two','score'=>94,'reason'=>'Расчет методом конечных элементов','evidence'=>'Расчет устойчивости крепи методом конечных элементов.']
+]];
 $transport=fn()=>json_encode($good,JSON_THROW_ON_ERROR);
 $d=sps_digest_ai($topics,$item,$transport);
 check(array_keys($d['matches'])===['two','one'],'ranked result');
 foreach ([
-    [['topic'=>'unknown','score'=>90,'reason'=>'Нет']],
-    [['topic'=>'one','score'=>59,'reason'=>'Слабое совпадение']],
-    [['topic'=>'one','score'=>'90','reason'=>'Неверный тип']],
-    [['topic'=>'one','score'=>90,'reason'=>'']],
-    [['topic'=>'one','score'=>90,'reason'=>'A'],['topic'=>'one','score'=>85,'reason'=>'B']]
+    [['topic'=>'unknown','score'=>90,'reason'=>'Нет','evidence'=>$item['title']]],
+    [['topic'=>'one','score'=>59,'reason'=>'Слабое совпадение','evidence'=>$item['title']]],
+    [['topic'=>'one','score'=>'90','reason'=>'Неверный тип','evidence'=>$item['title']]],
+    [['topic'=>'one','score'=>90,'reason'=>'','evidence'=>$item['title']]],
+    [['topic'=>'one','score'=>90,'reason'=>'Нет подтверждения']],
+    [['topic'=>'one','score'=>90,'reason'=>'A','evidence'=>$item['title']],['topic'=>'one','score'=>85,'reason'=>'B','evidence'=>$item['title']]]
 ] as $bad) reject(fn()=>sps_digest_ai($topics,$item,fn()=>json_encode(['summary'=>'Анонс','matches'=>$bad],JSON_THROW_ON_ERROR)),'invalid digest match');
 check(sps_digest_ai($topics,$item,fn()=>'{"summary":"Недостаточно сведений.","matches":[]}')['matches']===[],'no match is valid');
+$low=$good;$low['matches'][0]['score']=84;
+$filtered=sps_digest_ai($topics,$item,fn()=>json_encode($low,JSON_THROW_ON_ERROR));
+check(array_keys($filtered['matches'])===['two'] && isset($filtered['excluded']['one']),'weak score filtered in PHP');
+$invented=$good;$invented['matches'][0]['evidence']='Несуществующая цитата про устойчивость карьера';
+$filtered=sps_digest_ai($topics,$item,fn()=>json_encode($invented,JSON_THROW_ON_ERROR));
+check(array_keys($filtered['matches'])===['two'] && isset($filtered['excluded']['one']),'invented evidence filtered in PHP');
+$sourceOnly=$good;$sourceOnly['matches'][0]['evidence']=$item['source_text'];
+$filtered=sps_digest_ai($topics,$item,function($messages) use($sourceOnly,$item) {
+    check(json_decode($messages[1]['content'],true)['source_text']===$item['source_text'],'available source passed to scoring');
+    return json_encode($sourceOnly,JSON_THROW_ON_ERROR);
+});
+check(isset($filtered['matches']['one']),'evidence from available source text');
 $id=hash('sha256',$item['url']);
 sps_digest_change(static function(&$state) use($topics,$item,$id) {
     $state['topics']=$topics;

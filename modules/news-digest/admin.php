@@ -41,7 +41,7 @@ if ($settingsView): ?>
 <?php foreach (sps_digest_sort_options() as $value=>$label): ?>
 <option value="<?=$h($value)?>" <?=$s['sort_order']===$value?'selected':''?>><?=$h($label)?></option>
 <?php endforeach; ?></select></label></p>
-<p>Порядок влияет только на отображение списка. Темы и критерии ниже определяют отбор материалов ИИ.</p>
+<p>Порядок влияет только на отображение списка. Темы и критерии ниже определяют отбор материалов ИИ. Автоматически допускаются только прямые профильные совпадения от 85/100 с дословным подтверждением в источнике.</p>
 <table><thead><tr><th>Адрес каталога</th><th>Тема</th><th>Критерии для ИИ</th><th></th></tr></thead><tbody>
 <?php $topics=$s['topics'];$topics['']=['name'=>'','criteria'=>''];$n=0;foreach($topics as $id=>$t): ?>
 <tr><td><input name="topics[<?=$n?>][id]" value="<?=$h($id)?>" <?=($id!==''?'readonly':'placeholder="novaya-tema"')?>></td>
@@ -86,8 +86,12 @@ $description=match($filter) {
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <article class="digest-entry"><h3><?php if ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
 <p><?=$h(strtoupper($i['kind'] ?? 'rss'))?> · <?=$h(parse_url($i['url'],PHP_URL_HOST))?> · <?=$h($i['date'])?></p><p><?=$h($i['excerpt'])?></p>
-<?php if($i['review']): ?><p><b>Оценка ИИ.</b> <?=$h($i['review']['summary'])?></p>
-<?php foreach($i['review']['matches'] as $t=>$m): if(!isset($s['topics'][$t]))continue; ?><p><?=$h($s['topics'][$t]['name'])?> · <?=$m['score']?>/100 · <?=$h($m['reason'])?></p><?php endforeach;endif; ?>
+<?php if($i['review']): ?>
+<?php if (($i['review']['profile'] ?? '')!==$scoreProfile): ?><p class="comment">Прежняя оценка устарела. Требуется повторный тематический отбор.</p>
+<?php else: ?><p><b>Оценка ИИ.</b> <?=$h($i['review']['summary'])?></p>
+<?php foreach($i['review']['matches'] as $t=>$m): if(!isset($s['topics'][$t]))continue; ?><p><?=$h($s['topics'][$t]['name'])?> · <?=$h($m['score'])?>/100 · <?=$h($m['reason'])?><br><small>Подтверждение: <?=$h($m['evidence'] ?? '')?></small></p><?php endforeach; ?>
+<?php foreach(($i['review']['excluded'] ?? []) as $t=>$reason): if(!isset($s['topics'][$t]))continue; ?><p class="comment"><?=$h($s['topics'][$t]['name'])?>: <?=$h($reason)?></p><?php endforeach; ?>
+<?php endif; endif; ?>
 <form method="post"><?=$csrf?><input type="hidden" name="id" value="<?=$h($id)?>">
 <?php foreach($s['topics'] as $t=>$topic): ?><label><input type="checkbox" name="chosen[]" value="<?=$h($t)?>" <?=in_array($t,$i['published'],true)?'checked':''?>> <?=$h($topic['name'])?></label> <?php endforeach; ?>
 <p><label>Заметка для каталога<br><textarea name="note" rows="2" cols="68"><?=$h($i['note'] ?? $i['review']['summary'] ?? '')?></textarea></label></p>
@@ -100,7 +104,7 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
 <details><summary>Черновик ИИ: <?=$h($i['draft']['title'])?></summary><p><?=$h($i['draft']['summary'])?></p><?php foreach ($i['draft']['paragraphs'] as $paragraph): ?><p><?=$h($paragraph)?></p><?php endforeach; ?></details>
 <p><a class="button" href="?module=newstape&amp;act=add_block&amp;candidate=<?=$h($id)?>">Проверить, исправить и согласовать</a></p>
 <?php elseif(!$i['dismissed'] && sps_digest_manual($i)): ?><p>Материал редактора. Тематический отбор не требуется.</p><button name="action" value="manual-draft">Подготовить проект новости</button>
-<?php elseif(!sps_digest_ai_allowed($i,$s)): ?><p>Ссылка для ручного ознакомления. Нет действующего разрешения на обработку текста или требуется повторная пересылка.</p><?php elseif(empty($i['review'])): ?><p>Ожидает оценки ИИ.</p><?php elseif(empty($i['review']['matches'])): ?><p>Не отобрано по заданным темам.</p><?php else: ?><p>Ожидает подготовки актуального черновика.</p><?php endif; ?>
+<?php elseif(!sps_digest_ai_allowed($i,$s)): ?><p>Ссылка для ручного ознакомления. Нет действующего разрешения на обработку текста или требуется повторная пересылка.</p><?php elseif(empty($i['review']) || ($i['review']['profile'] ?? '')!==$scoreProfile): ?><p>Ожидает актуальной оценки ИИ.</p><?php elseif(!sps_digest_review_supported($i)): ?><p>Не отобрано: нет достаточной подтвержденной профильной связи.</p><?php else: ?><p>Ожидает подготовки актуального черновика.</p><?php endif; ?>
 </form></article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>

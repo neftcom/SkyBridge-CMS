@@ -57,6 +57,6 @@ function sps_digest_scan_item_status(string $id): array {
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];
     $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];
-    if (!sps_digest_manual($item) && empty($item['review']['matches'])) return ['status'=>'rejected'];
+    if (!sps_digest_manual($item) && !sps_digest_review_supported($item)) return ['status'=>'rejected'];
     return ['status'=>sps_digest_draft_current($item,$s)?'ready':'draft'];
 }

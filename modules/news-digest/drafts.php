@@ -7,9 +7,11 @@ function sps_digest_evidence(array $item): string {
 }
 function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
+    $manual=sps_digest_manual($item);
+    if (!$manual && !sps_digest_review_supported($item)) throw new RuntimeException('Материал не прошел строгий тематический отбор.');
     $prompt ??= sps_ai_prompt('digest-draft');
     $input=['title'=>$item['title'],'excerpt'=>$item['excerpt'],'source_text'=>$item['source_text'] ?? '',
-        'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$item['review']['matches'] ?? []];
+        'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual];
     $options=sps_ai_illustrations('newstape');
     if ($options) $input['illustrations']=sps_ai_illustration_input($options);
     $raw=($transport ?? 'sps_editor_model')([['role'=>'system','content'=>$prompt['text']],
@@ -33,7 +35,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     return $draft;
 }
 function sps_digest_draft_current(array $item,?array $state=null): bool {
-    return sps_digest_ai_allowed($item,$state) && !empty($item['draft']) && (sps_digest_manual($item) || !empty($item['review']['matches']))
+    return sps_digest_ai_allowed($item,$state) && !empty($item['draft']) && (sps_digest_manual($item) || sps_digest_review_supported($item))
         && hash_equals($item['draft']['evidence'] ?? '',sps_digest_evidence($item))
         && ($item['draft']['prompt_revision'] ?? '')===sps_ai_prompt('digest-draft')['revision'];
 }
@@ -50,7 +52,7 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
         foreach ($s['items'] as $id=>$item) {
             if ($target!==null && $target!==$id) continue;
             if (!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
-                (!sps_digest_manual($item) && (empty($item['review']['matches']) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
+                (!sps_digest_manual($item) && (!sps_digest_review_supported($item) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
                 sps_digest_draft_current($item,$s)) continue;
             $draft=sps_digest_draft_ai($item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile) {
