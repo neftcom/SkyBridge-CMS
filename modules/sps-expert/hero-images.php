@@ -35,10 +35,13 @@ function sps_home_hero_choose(string $site,string $configured='',?callable $draw
     if (sps_home_hero_custom($configured)) return $configured;
     $pool=sps_home_hero_candidates($site);
     if (!$pool) return sps_home_hero_catalog()[0];
+    // An explicit picker choice differs from the legacy default, which rotates.
+    foreach ($pool as $url) if ($configured===$url.'?preset=1') return $url;
     $index=$draw===null?random_int(0,count($pool)-1):$draw(count($pool));
     if (!is_int($index) || !isset($pool[$index])) throw new InvalidArgumentException('Invalid homepage image index.');
     return $pool[$index];
 }
 function sps_home_hero_mobile(string $hero,string $configured=''): string {
+    foreach (sps_home_hero_candidates(dirname(__DIR__,2)) as $url) if ($configured===$url.'?preset=1') return $url;
     return sps_home_hero_custom($configured)?$configured:$hero;
 }

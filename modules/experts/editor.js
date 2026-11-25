@@ -1,4 +1,4 @@
-import {pickFile} from '/modules/file_manager/choose.js';
+import {pickFile} from '/modules/file_manager/choose.js?v=20261126-1';
 
 const editor = document.querySelector('.expert-doc-editor');
 const rows = editor.querySelector('[data-document-rows]');
@@ -26,7 +26,7 @@ function updatePhoto() {
   else preview.src = photo.value;
 }
 document.querySelector('[data-pick-portrait]').onclick = async () => {
-  const file = await pickFile('image');
+  const file = await pickFile('image','portrait');
   if (file) { photo.value = file.path; updatePhoto(); }
 };
 document.querySelector('[data-clear-portrait]').onclick = () => {photo.value = ''; updatePhoto();};

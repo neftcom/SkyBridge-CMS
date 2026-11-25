@@ -18,6 +18,17 @@ try {
         check($url==='https://api.deepseek.com/models','non-generative connection check');
         return ['data'=>[['id'=>$config['model']]]];
     });
+    sps_ai_verify_saved(static function($candidate) {});
+    check(sps_ai_connection()['verified'],'verified state persisted');
+    sps_ai_toggle(false);
+    check(!sps_ai_connection()['enabled'] && sps_ai_connection()['verified'],'disabled preserves verification');
+    try {sps_ai_save_settings(['model'=>'deepseek-flash','api_key'=>'bad-replacement'],static function($candidate) {throw new RuntimeException('provider rejected');});throw new LogicException('failed replacement saved');}
+    catch(RuntimeException $e) {}
+    check(sps_ai_connection()['key']===$entry['api_key'] && sps_ai_connection()['verified'],'failed replacement preserves existing key');
+    sps_ai_replace_key('fixture-new-key',static function($c) {check($c['key']==='fixture-new-key','candidate key');});
+    check(sps_ai_connection()['key']==='fixture-new-key' && !sps_ai_connection()['enabled'] && sps_ai_connection()['verified'],'key edit preserves disabled state');
+    sps_ai_toggle(true);
+    check(sps_ai_connection()['ready'],'enabled restored');
     putenv('SPS_NEWS_AI_URL=http://127.0.0.1:1234/v1/chat/completions');
     putenv('SPS_NEWS_AI_MODEL=other');
     check(sps_ai_connection()['key']==='', 'DeepSeek key bound to DeepSeek');

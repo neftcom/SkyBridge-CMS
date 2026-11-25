@@ -131,6 +131,9 @@ def test(site, port, password):
 
     login_status, _, login_html = req('/vid/index.php')
     assert login_status == 200 and 'name="password_form"' in login_html, ('login',login_status,login_html[:140])
+    assert 'newpassword.php' in login_html
+    assert req('/vid/newpassword.php')[0] == 200
+    assert req('/vid/newpassword.php',{'action':'reset','recovery':'invalid','password':'test','confirm':'test'},origin_header='https://invalid.example')[0] == 403
     assert req('/vid/modules.php')[0] == 403
     assert req('/modules/site-editor/draft.php',{'action':'read'})[0] == 403
     assert req('/modules/site-editor/format.php',{'action':'preview-record'})[0] == 403
@@ -388,8 +391,27 @@ def test(site, port, password):
     for name, module in registry.items():
         for hook in module['hooks']:
             assert req(f'/modules/{name}/{hook}.php')[0] in (403, 404), (name,hook)
+    assert 'sps-preset-catalog' in req('/vid/module.php?module=scientific&act=add_block')[2]
+    assert 'id="ai-connections"' in req('/vid/setting.php?act=ai')[2]
+    assert req('/vid/newpassword.php',{'action':'issue','password':password,'csrf':'bad'})[0] == 403
+    status,_,body=req('/vid/newpassword.php',{'action':'issue','password':password,'csrf':csrf})
+    assert status==200
+    import re
+    match=re.search(r'[0-9A-F]{8}(?:-[0-9A-F]{8}){5}',body)
+    assert match,'missing recovery code'
+    recovery=match.group()
+    assert recovery not in (site/'data/config/config.dat').read_text()
     assert req('/vid/out.php', {'csrf':csrf})[0] == 303
-    assert req('/vid/modules.php')[0] == 403
+    cookie=''
+    new_password=secrets.token_urlsafe(32)
+    reset=dict(action='reset',recovery=recovery,password=new_password,confirm=new_password)
+    assert req('/vid/newpassword.php',reset)[0]==200
+    assert req('/vid/newpassword.php',reset)[0]==403
+    assert req('/vid/in.php',{'password_form':password})[0]==403
+    status,headers,_=req('/vid/in.php',{'password_form':new_password})
+    assert status==303
+    cookie=headers['Set-Cookie'].split(';')[0]
+    assert req('/vid/modules.php')[0]==200
     print(f'OK: {len(registry)} module descriptions, {count} module screens, 12 administrative views, settings, switches and access checks.')
 
 

@@ -78,9 +78,14 @@ function urlRusLat(str) {
 }
 </script>
 <?php
-if ($status==='admin') echo $ADMIN_HEAD_HTML;
+if ($status==='admin') {
+    echo $ADMIN_HEAD_HTML;
+    require_once DR.'/system/admin-presets.php';
+    echo '<script type="application/json" id="sps-preset-catalog">'.sps_admin_preset_json().'</script>';
+    echo '<script type="module" src="/templates/admin/assets/preset-fields.js?v=1"></script>';
+}
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=10">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=11">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {

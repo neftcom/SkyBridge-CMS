@@ -61,10 +61,10 @@ function sps_pub_cover_form(string $module,string $field,string $value=''): stri
     if (in_array($value,['/modules/'.$module.'/default.jpg','modules/'.$module.'/default.jpg'],true)) $value='';
     $fallback=$module==='scientific'?sps_science_cover_auto(''):sps_pub_cover_options()['industry']['image'];
     $rules=$module==='scientific'?array_values(sps_science_cover_catalog()):[];
-    return '<tr><td>Обложка</td><td><div data-publication-cover data-fallback="'.$h($fallback).'" data-cover-rules="'.$h(json_encode($rules,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'">'
+    return '<tr><td>Обложка</td><td><div data-publication-cover data-cover-kind="'.$h($module).'" data-fallback="'.$h($fallback).'" data-cover-rules="'.$h(json_encode($rules,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'">'
         .'<label>Адрес фотографии <input name="'.$h($field).'" id="inputimg" value="'.$h($value).'"></label>'
         .sps_pub_cover_selector($value,$module).'<div class="page-editor-toolbar"><button type="button" data-cover-pick>Выбрать фотографию</button>'
         .'<button type="button" data-cover-auto>Автоматическая обложка</button></div>'
         .'<img data-cover-preview src="'.$h($fallback).'" alt="Предпросмотр обложки" width="360"></div>'
-        .'<script type="module" src="/modules/publication/cover-form.js?v=20261125-3"></script></td></tr>';
+        .'<script type="module" src="/modules/publication/cover-form.js?v=20261126-1"></script></td></tr>';
 }

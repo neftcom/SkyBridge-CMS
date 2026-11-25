@@ -7,6 +7,7 @@ function hero_check($ok,$msg) {if (!$ok) throw new LogicException($msg);}
 hero_check(count($all)===3 && count(array_unique($all))===3,'unique catalog');
 hero_check(count($pool)>0,'at least one qualifying hero image');
 foreach ($pool as $i=>$path) hero_check(sps_home_hero_choose($root,'',fn($n)=>$i)===$path,'every valid banner is reachable');
+foreach ($pool as $path) {hero_check(sps_home_hero_choose($root,$path.'?preset=1')===$path,'explicit preset');hero_check(sps_home_hero_mobile($all[0],$path.'?preset=1')===$path,'mobile preset');}
 for ($i=0;$i<50;$i++) hero_check(in_array(sps_home_hero_choose($root),$pool,true),'random result inside pool');
 hero_check(sps_home_hero_choose($root,'/files/custom/banner.webp')==='/files/custom/banner.webp','explicit custom override');
 hero_check(!sps_home_hero_custom('/templates/sps-expert/assets/images/jobs/shafts.webp'),'publication image not homepage override');

@@ -52,7 +52,7 @@ echo'
 </tr>
 <tr>
 <td>Ссылка на Favicon (svg):</td>
-<td><input type="text" style="width:320px;" name="linkFavicon1" value="'.$Config->linkFavicon1.'" id="inputimg1" size="50">
+<td><input type="text" style="width:320px;" name="linkFavicon1" value="'.$Config->linkFavicon1.'" id="inputimg1" data-preset-scope="favicon-svg" size="50">
 <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles1);">Выбрать файл</button>
 </td>
 </tr>
@@ -64,7 +64,7 @@ echo'
 </tr>
 <tr>
 <td>Ссылка на Favicon (png):</td>
-<td><input type="text" style="width:225px;" name="linkFavicon2" value="'.$Config->linkFavicon2.'" id="inputimg2" size="50">
+<td><input type="text" style="width:225px;" name="linkFavicon2" value="'.$Config->linkFavicon2.'" id="inputimg2" data-preset-scope="favicon-png" size="50">
 <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles2);">Выбрать файл</button>
 </td>
 </tr>
@@ -76,7 +76,7 @@ echo'
 </tr>
 <tr>
 <td>Ссылка на изображение логотипа:</td>
-<td><input type="text" style="width:225px;" name="linkLogo" value="'.$Config->linkLogo.'" id="inputimg3" size="50">
+<td><input type="text" style="width:225px;" name="linkLogo" value="'.$Config->linkLogo.'" id="inputimg3" data-preset-scope="logo" size="50">
 <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles3);">Выбрать файл</button>
 </td>
 </tr>
@@ -100,7 +100,7 @@ echo'
 </tr>
 <tr>
 <td>Ссылка на изображение баннера 1:</td>
-<td><input type="text" style="width:320px;" name="imgBanner1" value="'.$Config->imgBanner1.'" id="inputimg4" size="50">
+<td><input type="text" style="width:320px;" name="imgBanner1" value="'.$Config->imgBanner1.'" id="inputimg4" data-preset-scope="banner" size="50">
 <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles4);">Выбрать файл</button>
 </td>
 </tr>
@@ -112,7 +112,7 @@ echo'
 </tr>
 <tr>
 <td>Ссылка на изображение баннера 2:</td>
-<td><input type="text" style="width:320px;" name="imgBanner2" value="'.$Config->imgBanner2.'" id="inputimg5" size="50">
+<td><input type="text" style="width:320px;" name="imgBanner2" value="'.$Config->imgBanner2.'" id="inputimg5" data-preset-scope="banner" size="50">
 <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles5);">Выбрать файл</button>
 </td>
 </tr>

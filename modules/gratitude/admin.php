@@ -63,7 +63,7 @@ if($act=='add_block'){
 	<tr>
     <td>Ссылка на скрин:</td>
     <td>
-    <input type="text" name="link_img" value="/modules/'.$MODULE.'/skr.jpg" id="inputimg"> 
+    <input type="text" name="link_img" value="/modules/'.$MODULE.'/skr.jpg" id="inputimg" data-preset-scope="gratitude"> 
     <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
     </td>
     </tr>
@@ -138,7 +138,7 @@ echo'
 	<tr>
     <td>Ссылка на скрин:</td>
     <td>
-    <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg"> 
+    <input type="text" name="link_img" value="'.htmlspecialchars(html_entity_decode($cfg_file[2] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" id="inputimg" data-preset-scope="gratitude"> 
     <button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button>
     </td>
     </tr>

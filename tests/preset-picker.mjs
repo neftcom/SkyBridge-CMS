@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {presetGroups,presetPreview} from '../modules/site-editor/preset-picker.js';
+const item={path:'/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp',label:'Выработки'};
+const catalog={scientific:{label:'Наука',items:[item,{path:'https://elsewhere.test/x',label:'bad'}]},jobs:{label:'Работы',items:[{path:'/templates/sps-expert/assets/images/jobs/mines.webp',label:'Рудники'}]}};
+assert.deepEqual(presetGroups('scientific',catalog)[0].items,[item]);
+assert.equal(presetGroups('body',catalog).length,2);
+assert.deepEqual(presetGroups('unknown',catalog),[]);
+assert.equal(presetPreview(item.path),item.path);
+assert.equal(presetPreview('/files/advantages/icon1.webp'),'/vid/media-preview.php?path=%2Ffiles%2Fadvantages%2Ficon1.webp');
+console.log('PASS: preset scoping, stable URLs, private thumbnail path.');

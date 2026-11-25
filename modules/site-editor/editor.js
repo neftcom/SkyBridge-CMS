@@ -278,19 +278,19 @@
       try {
         let selected;
         if (kind === 'img' && uploadEnabled) {
-          const {editPhoto}=await import('/modules/site-editor/media-dialog.js');
+          const {editPhoto}=await import('/modules/site-editor/media-dialog.js?v=20261126-1');
           const {withMediaLock,uploadForEditor}=await import('/modules/site-editor/media-client.js');
           const form=source.form;
-          selected=await withMediaLock(form,()=>editPhoto({send:(file,type)=>uploadForEditor(form,file,type)}));
+          selected=await withMediaLock(form,()=>editPhoto({presetScope:'body',send:(file,type)=>uploadForEditor(form,file,type)}));
         } else {
-          const {pickFile} = await import('/modules/file_manager/choose.js');
-          selected = await pickFile(kind === 'img' ? 'image' : 'file');
+          const {pickFile} = await import('/modules/file_manager/choose.js?v=20261126-1');
+          selected = await pickFile(kind === 'img' ? 'image' : 'file',kind==='img'?'body':null);
         }
         if (!selected) return;
         if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error('Редактор изменился. Выбранный файл доступен в библиотеке.');
         const node = doc.createElement(kind);
         if (kind === 'img') {
-          const alt = window.prompt('Описание изображения',range.toString());
+          const alt = window.prompt('Описание изображения',range.toString()||(selected.preset?selected.name:''));
           if (alt === null) return;
           node.src = selected.path; node.alt = alt;
         } else {

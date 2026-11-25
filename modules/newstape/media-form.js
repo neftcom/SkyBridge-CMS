@@ -1,4 +1,4 @@
-import {editPhoto,pickFile,upload} from './media.js';
+import {editPhoto,pickFile,upload} from './media.js?v=20261126-1';
 import {withMediaLock,uploadQueue} from '../site-editor/media-client.js';
 const root=document.getElementById('news-media');
 if (root) {
@@ -36,7 +36,7 @@ if (root) {
     if(form.hasAttribute('data-uploading'))return;
     const id=newsId();
     try {const result=await withMediaLock(form,()=>editPhoto({current:cover.value,cover:true,token,newsId:id,owner:owner()}));
-      if(result) {lastUploadId=id;cover.value=result.path;update();status.textContent='Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
+      if(result) {if(!result.preset)lastUploadId=id;cover.value=result.path;update();status.textContent=result.preset?'Выбрана иллюстрация: '+result.name:'Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
     } catch(error){status.textContent=error.message||'Не удалось подготовить обложку.';}
   };
   const changeCover=value=>{cover.value=value;cover.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('sps-draft-change'));};

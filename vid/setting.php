@@ -291,6 +291,7 @@ function random(n)
 		</tr>
 		</table>
 		</form>
+        <p><a href="newpassword.php">Создать резервный код восстановления пароля</a> — для восстановления без доступа к серверу.</p>
 		</div>
 		';
 		
@@ -333,6 +334,7 @@ setTimeout('window.location.href = \'setting.php?\';', 3000);
 			echo'<div class="msg">Пароль должен содержать от 1 до 72 байт без нулевых символов.</div>';
 		}else{
 			$Config->adminPassword = password_hash($_POST['new_cfg_password'], PASSWORD_DEFAULT);
+            $Config->adminRecoveryHash='';
 			if(System::saveConfig($Config)){
                 System::notification('Изменен пароль от панели управления IP '.IP.'', 'g');
 				sps_admin_login($Config);

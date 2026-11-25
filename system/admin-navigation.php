@@ -35,7 +35,10 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         $active=$details?'details':'technical-'.$view;
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
     }
-    return ['title'=>'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null];
+    $quick=[];
+    if ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
+        $quick[]=['К материалам раздела',sps_admin_module_url($id)];
+    return ['title'=>'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
 }
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];
@@ -70,7 +73,9 @@ function sps_admin_workspace_context(string $id,string $act): array {
             $subactive=sps_admin_view_for_action($act)===$add?'add':'list';
         }
     }
-    return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Действия рабочего раздела'];
+    $quick=[];
+    if ($settings=sps_admin_module_settings_url($id)) $quick[]=['Настройки раздела',$settings];
+    return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Действия рабочего раздела','quick'=>$quick];
 }
 // Accept pre-upgrade forms without relocating a work action into the settings view.
 function sps_admin_legacy_module_action($id,string $act,array $post): string {

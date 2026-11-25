@@ -6,8 +6,13 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
     register_shutdown_function('sps_backup_dashboard');
 }
 ?>
-<div class="menu_page"><a class="button" href="module.php?module=newstape&amp;act=add_block">Добавить новость</a>
-<a href="editor.php?new_page=on">Создать страницу</a>
+<div class="menu_page panel-quick-create" aria-label="Быстрое создание">
+<?php foreach (['newstape'=>'Новость','jobs'=>'Работа','scientific'=>'Научный материал','events'=>'Анонс'] as $id=>$label): if (!Module::isAdminPage($id)) continue; ?>
+<a class="button" href="<?=sps_panel_h(sps_admin_module_url($id,'add_block'))?>">+ <?=sps_panel_h($label)?></a>
+<?php endforeach; ?>
+<a class="button" href="editor.php?new_page=on">+ Страница</a>
+</div>
+<div class="menu_page panel-quick-service">
 <?php if (Module::isAdminPage('news-digest')): ?>
 <a class="button" href="<?=sps_panel_h(sps_admin_module_url('news-digest').'&filter=ready')?>">Сформированные ИИ новости</a>
 <a href="<?=sps_panel_h(sps_admin_module_url('news-digest','cfg').'#digest-sorting')?>">Настройки отбора и сортировки</a>
@@ -18,17 +23,22 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
 <section><h2>Публикации</h2><ul class="panel-list">
-<?php foreach (['news-digest','jobs','scientific','events'] as $id): if (!Module::isAdminPage($id)) continue; ?>
+<?php foreach (['newstape','news-digest','jobs','scientific','events'] as $id): if (!Module::isAdminPage($id)) continue; ?>
 <li><a href="<?=sps_panel_h(sps_admin_module_url($id))?>"><?=sps_panel_h(Module::registry()[$id]['title'])?></a></li>
 <?php endforeach;?></ul></section>
 <section><h2>Работа с сайтом</h2><ul class="panel-list">
 <li><a href="module.php?module=documents">Материалы сайта</a></li>
 <li><a href="module.php?module=contact-inbox">Обращения</a></li>
 <li><a href="module.php?module=publication">Выбор материалов для витрины</a></li>
+<li><a href="pages.php">Страницы и редактор</a></li>
+<li><a href="files.php">Файлы сайта</a></li>
 </ul></section>
 <section><h2>Обслуживание</h2><ul class="panel-list">
 <li><a href="modules.php">Состояние модулей</a></li>
 <li><a href="setting.php?act=storage">Хранилище</a></li>
+<li><a href="setting.php?act=ai">Подключение ИИ</a></li>
+<li><a href="setting.php?act=pass">Пароль и восстановление</a></li>
+<li><a href="notifications.php">Журнал событий</a></li>
 </ul></section>
 </div></div>
 <?php foreach (System::listModules() as $id) if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');

@@ -83,8 +83,13 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
-    $html='<div class="panel-context"><h1 class="panel-context-title">'.sps_panel_h($context['title']).'</h1>'
-        .'<nav class="panel-tabs" aria-label="Вкладки раздела">';
+    $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title">'.sps_panel_h($context['title']).'</h1>';
+    if (!empty($context['quick'])) {
+        $html.='<div class="panel-context-quick">';
+        foreach ($context['quick'] as [$label,$url]) $html.='<a href="'.sps_panel_h($url).'">'.sps_panel_h($label).'</a>';
+        $html.='</div>';
+    }
+    $html.='</div><nav class="panel-tabs" aria-label="Вкладки раздела">';
     foreach ($context['tabs'] as $id=>[$label,$url])
         $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
     $html.='</nav>';
@@ -102,5 +107,5 @@ function sps_panel_login($notice='') { ?>
 <?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <label>Пароль администратора<input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>
-<button type="submit">Войти</button><a href="/">На сайт</a></form></main>
+<button type="submit">Войти</button><a href="newpassword.php">Забыли пароль?</a><a href="/">На сайт</a></form></main>
 <?php }

@@ -94,9 +94,9 @@ function sps_job_editor_fields(array $row=[]): string {
         .($id===$topic?' selected':'').'>'.$h($entry['label']).'</option>';
     return '<tr><td>Тематика работы:</td><td><select name="job_topic" id="job-topic" required>'.$options.'</select></td></tr>'
         .'<tr><td>Фотография объекта:</td><td><input type="text" name="link_prev" id="inputimg" value="'.$h($photo).'" placeholder="Тематическая иллюстрация автоматически">'
-        .'<button type="button" id="job-photo-pick">Выбрать файл</button> <button type="button" id="job-photo-default">Использовать иллюстрацию</button></td></tr>'
+        .'<button type="button" id="job-photo-pick">Выбрать файл</button> <button type="button" id="job-photo-default">Выбрать иллюстрацию</button></td></tr>'
         .'<tr><td>Предпросмотр:</td><td><img id="job-photo-preview" src="'.$h($picture).'" alt="" style="width:360px;max-width:100%;aspect-ratio:16/9;object-fit:contain">'
-        .'<p id="job-photo-note" role="status">'.$h($previewNote).'</p><script type="module" src="/modules/jobs/topics-form.js"></script></td></tr>';
+        .'<p id="job-photo-note" role="status">'.$h($previewNote).'</p><script type="module" src="/modules/jobs/topics-form.js?v=20261126-1"></script></td></tr>';
 }
 function sps_job_archive_url(string $base,string $topic='',int $number=1): string {
     $query=[];

@@ -1,8 +1,9 @@
 import {geometry,paint,encode} from './photo.js';
-import {libraryPath,pickFile} from '../file_manager/choose.js';
+import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-1';
+import {pickPreset,hasPresets} from './preset-picker.js?v=1';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';
-export function editPhoto({current='',cover=false,send}) {
+export function editPhoto({current='',cover=false,send,presetScope=null}) {
   return new Promise(resolve => {
     const opener=document.activeElement;
     const dialog=document.createElement('dialog');
@@ -12,6 +13,7 @@ export function editPhoto({current='',cover=false,send}) {
       <h2>Фотография</h2>
       <label>С устройства <input type="file" data-local accept="image/jpeg,image/png,image/webp,image/gif"></label>
       <button type="button" data-library>Из файлов сайта</button>
+      <button type="button" data-preset hidden>Предустановленные иллюстрации</button>
       <fieldset hidden><legend>Обработка</legend>
       <label>Режим <select data-mode>
         <option value="original">Без обработки</option><option value="crop">Обрезать под размер</option>
@@ -65,7 +67,7 @@ export function editPhoto({current='',cover=false,send}) {
         if(seq!==request || !dialog.open) return;
         URL.revokeObjectURL(objectURL); objectURL=url; url='';
         image=img; input={...source,blob};
-        mode.value=cover?'crop':'original'; width.value=cover?720:img.naturalWidth; height.value=cover?405:img.naturalHeight;
+        mode.value=cover?'fit':'original'; width.value=cover?Math.min(1440,img.naturalWidth):img.naturalWidth; height.value=cover?Math.min(810,img.naturalHeight):img.naturalHeight;
         format.value=formats[blob.type]?blob.type:'image/png'; x.value=y.value=50;
         q('fieldset').hidden=false; refresh();
       } catch(error) { if(seq===request) status.textContent=error.message || 'Фото не удалось открыть.'; }
@@ -73,10 +75,16 @@ export function editPhoto({current='',cover=false,send}) {
     }
     field('local').onchange=e=>{const file=e.target.files[0]; if(file) load({file,name:file.name}); e.target.value='';};
     field('library').onclick=async()=>{const found=await pickFile('image'); if(found && dialog.open) load(found);};
+    field('preset').hidden=!presetScope||!hasPresets(presetScope);
+    field('preset').onclick=async()=>{
+      if(busy)return;
+      const found=await pickPreset(presetScope,{current});
+      if(found&&dialog.open){selection={...found,summary:'Предустановленная иллюстрация · '+found.name};dialog.close();}
+    };
     q('fieldset').oninput=refresh;
     apply.onclick=async()=>{
       if(busy || !image || !g) return;
-      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('library').disabled=field('local').disabled=field('cancel').disabled=true;
+      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=true;
       status.textContent='Подготовка фотографии…';
       let canvas=null;
       try {
@@ -107,7 +115,7 @@ export function editPhoto({current='',cover=false,send}) {
       } catch(error) { status.textContent=error.message; }
       finally {
         if(canvas) canvas.width=canvas.height=1;
-        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('library').disabled=field('local').disabled=field('cancel').disabled=false;
+        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=false;
       }
     };
     field('cancel').onclick=()=>dialog.close();

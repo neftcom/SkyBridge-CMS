@@ -1,4 +1,4 @@
-import {editPhoto} from '../site-editor/media-dialog.js';
+import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-1';
 import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
 for(const root of document.querySelectorAll('[data-publication-cover]')) {
   const field=root.querySelector('#inputimg'),select=root.querySelector('[data-cover-theme]'),preview=root.querySelector('[data-cover-preview]');
@@ -26,7 +26,7 @@ for(const root of document.querySelectorAll('[data-publication-cover]')) {
     pick.disabled=true;
     try{
       const form=field.form;
-      const result=await withMediaLock(form,()=>editPhoto({current:field.value,cover:true,send:(file,kind)=>uploadForEditor(form,file,kind)}));
+      const result=await withMediaLock(form,()=>editPhoto({current:field.value,cover:true,presetScope:root.dataset.coverKind,send:(file,kind)=>uploadForEditor(form,file,kind)}));
       if(result){change(result.path);status.textContent=result.summary||'Фотография подготовлена.';}
     }catch(error){status.textContent=error.message||'Не удалось подготовить фотографию.';}
     finally{pick.disabled=false;}

@@ -110,7 +110,7 @@ if ($act == 'edit'){
 					<td>Адрес картинки:</td>
 					<td>
 						<p>
-							<input type="text" name="snippet" id="inputimg" value="'.$snippets[$key]['snippet'].'"> 
+							<input type="text" name="snippet" id="inputimg" data-preset-scope="body" value="'.$snippets[$key]['snippet'].'"> 
 							<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button><br>
 						</p>
 						<p><img src="'.$snippets[$key]['snippet'].'" alt="" id="img" style="width: 380px;"></p>
@@ -138,7 +138,7 @@ if ($act == 'edit'){
 // Работа вставки картинки
 var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
 '<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/news/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
+'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/newstape/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 var inputimg = document.getElementById('inputimg');
@@ -262,10 +262,10 @@ if ($act == 'add'){
 			<td>Адрес картинки:</td>
 			<td>
 				<p>
-					<input type="text" name="snippet_i" id="inputimg" value="/modules/news/default.jpg"> 
+					<input type="text" name="snippet_i" id="inputimg" data-preset-scope="body" value="/modules/newstape/default.jpg"> 
 					<button type="button" onClick="openwindow(\'window\', 750, \'auto\', iframefiles);">Выбрать файл</button><br>
 				</p>
-				<p><img src="/modules/news/default.jpg" alt="" id="img" style="width: 380px;"></p>
+				<p><img src="/modules/newstape/default.jpg" alt="" id="img" style="width: 380px;"></p>
 			</td>
 		</tr>
 		<tr id="color" style="display: none;">
@@ -299,7 +299,7 @@ function sel() {
 // Работа вставки картинки
 var iframefiles = '<div class="a"><iframe src="iframefiles.php?id=inputimg" width="100%" height="300" style="border:0;">Ваш браузер не поддерживает плавающие фреймы!</iframe></div>'+
 '<div class="b">'+
-'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/news/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
+'<button type="button" onclick="document.getElementById(\'inputimg\').value = \'/modules/newstape/default.jpg\';closewindow(\'window\');">Вставить фото по умолчанию</button> '+
 '<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 '</div>';
 var inputimg = document.getElementById('inputimg');
