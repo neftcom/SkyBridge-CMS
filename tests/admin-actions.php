@@ -32,19 +32,19 @@ action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')
     && strpos($html,'data-icon="edit"')<strpos($html,'data-icon="delete"'),'Stable button order');
 $link=sps_admin_icon_link('editor.php?page=abc&dub=1','copy','A " B');
 action_check(str_contains($link,'&amp;dub=1') && str_contains($link,'A &quot; B'),'Escaped URL and tooltip');
-$root=dirname(__DIR__).'/modules/';
-$shared=file_get_contents($root.'publication/admin-editor.php');
+$root=dirname(__DIR__);$registry=require $root.'/system/module-registry.php';
+$shared=file_get_contents($root.'/modules/publication/admin-editor.php');
 action_check(substr_count($shared,'sps_admin_content_actions(')===1,'one publication row action renderer');
-foreach (['newstape','jobs','scientific','events'] as $module) {
-    $body=file_get_contents($root.$module.'/admin.php');
-    action_check(str_contains($body,"sps_admin_publication_screen('".$module."'"),$module.' shared editor');
-    action_check(!str_contains($body,'sps_admin_content_actions(') && !str_contains($body,'sps_admin_row_button('),$module.' no duplicate row actions');
-}
-$shared=file_get_contents(dirname(__DIR__).'/system/admin-catalog-editor.php');
+$entry=file_get_contents($root.'/modules/publication/admin.php');
+action_check(str_contains($entry,'sps_admin_publication_screen($kind,')&&str_contains($entry,'$selectedRow ?? null'),'shared publication dispatch and lock');
+foreach (['newstape','jobs','scientific','events'] as $module)
+    action_check($registry[$module]['hook_files']['admin']==='modules/publication/admin.php'
+        && !is_file($root.'/modules/'.$module.'/admin.php'),$module.' shared editor');
+$shared=file_get_contents($root.'/system/admin-catalog-editor.php');
 action_check(substr_count($shared,'sps_admin_content_actions(')===1,'one catalog row action renderer');
-foreach (['documents','experts','advantages','gratitude'] as $module) {
-    $body=file_get_contents($root.$module.'/admin.php');
-    action_check(str_contains($body,"sps_admin_catalog_screen('".$module."'"),$module.' shared catalog editor');
-    action_check(!str_contains($body,'sps_admin_content_actions(') && !str_contains($body,'sps_admin_row_button('),$module.' no duplicate row actions');
-}
+$entry=file_get_contents($root.'/system/admin-catalog.php');
+action_check(str_contains($entry,'sps_admin_catalog_screen($kind,')&&str_contains($entry,'$selectedRow ?? null'),'shared catalog dispatch and lock');
+foreach (['documents','experts','advantages','gratitude'] as $module)
+    action_check($registry[$module]['hook_files']['admin']==='system/admin-catalog.php'
+        && !is_file($root.'/modules/'.$module.'/admin.php'),$module.' shared catalog editor');
 echo "OK: shared row actions, eight content modules, POST/CSRF, revisions, confirmation and accessible labels.\n";

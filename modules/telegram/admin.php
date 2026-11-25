@@ -1,10 +1,12 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
-if (($status ?? '') !== 'admin') { http_response_code(403); exit; }
+$service=$MODULE ?? 'telegram';
+if (!in_array($service,['telegram','max'],true)) {http_response_code(404);exit;}
+$max=$service==='max';
 require_once __DIR__.'/client.php';
+if ($max) require_once dirname(__DIR__).'/max/client.php';
 require_once dirname(__DIR__).'/contact-inbox/public.php';
-$service=($MODULE ?? '')==='max'?'max':'telegram';$max=$service==='max';
 $label=$max?'MAX':'Telegram';$env=$max?'SPS_MAX_BOT_TOKEN':'SPS_TELEGRAM_BOT_TOKEN';
 function tg_h($s) { return htmlspecialchars((string)$s, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
 $settingsView=in_array($act,['cfg','addcfg'],true);

@@ -30,6 +30,13 @@ $registry=[
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[]],
 ];
 
+// Shared include-only hooks. Public HTTP endpoints remain module-specific.
+foreach (['newstape','jobs','scientific','events'] as $id)
+    $registry[$id]['hook_files']=['admin'=>'modules/publication/admin.php','integration_page'=>'modules/publication/integration_page.php'];
+foreach (['documents','experts','advantages','gratitude'] as $id)
+    $registry[$id]['hook_files']=['admin'=>'system/admin-catalog.php'];
+$registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
+
 // A theme is a family of page layouts, not a list of template hooks.
 // The legacy IDs remain valid layout/handler identifiers in existing page records.
 $registry['sps-expert']['theme']=[

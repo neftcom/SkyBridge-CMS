@@ -60,13 +60,27 @@ class Module {
             self::$state=$state;
         } finally {fclose($lock);}
     }
+    // Only deployment-owned mappings may share include-only hooks. Never use
+    // request parameters as file paths or grant a role that was not declared.
+    public static function hookFile($id,$hook) {
+        if (!System::validPath($id) || !in_array($hook,self::HOOKS,true)) return false;
+        $def=self::registry()[$id] ?? null;
+        if (!$def || !in_array($hook,$def['hooks'],true)) return false;
+        return $def['hook_files'][$hook] ?? 'modules/'.$id.'/'.$hook.'.php';
+    }
+    private static function hookPath($id,$hook) {
+        $relative=self::hookFile($id,$hook);
+        if ($relative===false || !self::dir($id)) return false;
+        $path=DR.'/'.$relative;
+        return realpath($path)===$path && is_file($path)?$path:false;
+    }
     public static function has($id,$hook) {
-        return in_array($hook,self::HOOKS,true) && self::enabled($id)
-            && in_array($hook,self::registry()[$id]['hooks'],true) && self::asset($id,$hook.'.php')!==false;
+        return self::enabled($id) && self::hookPath($id,$hook)!==false;
     }
     public static function pathRun($id,$hook) {
-        if (!self::has($id,$hook)) throw new RuntimeException('Обработчик модуля недоступен.');
-        return self::asset($id,$hook.'.php');
+        $path=self::enabled($id)?self::hookPath($id,$hook):false;
+        if ($path===false) throw new RuntimeException('Обработчик модуля недоступен.');
+        return $path;
     }
     public static function runList() {
         $list=(object)['system'=>[],'pages'=>[],'end'=>[]];
@@ -79,9 +93,12 @@ class Module {
         return $list;
     }
     public static function missingHandlers($id) {
-        $def=self::registry()[$id];
-        $handlers=array_merge(array_map(static fn($hook)=>$hook.'.php',$def['hooks']),array_keys($def['http'] ?? []));
-        return array_values(array_filter($handlers,static fn($file)=>!self::asset($id,$file)));
+        $def=self::registry()[$id];$missing=[];
+        foreach ($def['hooks'] as $hook) if (!self::hookPath($id,$hook))
+            $missing[]=self::hookFile($id,$hook);
+        foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))
+            $missing[]='modules/'.$id.'/'.$file;
+        return $missing;
     }
     public static function guardHttp($file,$status,?callable $onDenied=null) {
         $id=basename(dirname($file));$name=basename($file);$rule=self::registry()[$id]['http'][$name] ?? null;

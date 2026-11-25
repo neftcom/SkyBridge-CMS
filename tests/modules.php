@@ -18,8 +18,11 @@ foreach ($registry as $id=>$def) {
     if (!is_dir($dir)) mkdir($dir);
     check(!is_file($source.'/modules/'.$id.'/info.ini'),'no redundant INI '.$id);
     foreach ($def['hooks'] as $hook) {
-        check(is_file($source.'/modules/'.$id.'/'.$hook.'.php'),$id.' declares a shipped hook');
-        file_put_contents($dir.'/'.$hook.'.php',"<?php return true;");
+        $path=Module::hookFile($id,$hook);
+        check(is_string($path)&&is_file($source.'/'.$path),$id.' declares a shipped hook');
+        $target=DR.'/'.$path;
+        if (!is_dir(dirname($target))) mkdir(dirname($target),0700,true);
+        file_put_contents($target,"<?php return true;");
     }
     foreach (array_keys($def['http'] ?? []) as $endpoint) {
         check(is_file($source.'/modules/'.$id.'/'.$endpoint),$id.' declares a shipped endpoint');
@@ -52,9 +55,24 @@ unlink($dir);rename($dir.'-real',$dir);
 check(Module::exists('jobs')&&Module::isAdminPage('jobs'),'normal directory restored');
 file_put_contents(DR.'/modules/indexnow/template.php','<?php return true;');
 check(!Module::isTemlate('indexnow'),'ignore undeclared role in registered module');
-$dir=DR.'/modules/newstape';rename($dir.'/admin.php',$dir.'/other.php');symlink($dir.'/other.php',$dir.'/admin.php');
-check(!Module::isAdminPage('newstape') && in_array('admin.php',Module::missingHandlers('newstape'),true),'refuse linked handler');
-unlink($dir.'/admin.php');rename($dir.'/other.php',$dir.'/admin.php');
+foreach (['newstape','jobs','scientific','events'] as $id) {
+    check(Module::pathRun($id,'admin')===DR.'/modules/publication/admin.php','shared publication admin '.$id);
+    check(Module::pathRun($id,'integration_page')===DR.'/modules/publication/integration_page.php','shared publication page '.$id);
+    check(!is_file($source.'/modules/'.$id.'/admin.php')&&!is_file($source.'/modules/'.$id.'/integration_page.php'),'obsolete publication adapters removed '.$id);
+}
+foreach (['documents','experts','advantages','gratitude'] as $id)
+    check(Module::pathRun($id,'admin')===DR.'/system/admin-catalog.php'&&!is_file($source.'/modules/'.$id.'/admin.php'),'shared catalog admin '.$id);
+check(Module::pathRun('max','admin')===Module::pathRun('telegram','admin')&&!is_file($source.'/modules/max/admin.php'),'shared channels');
+check(Module::hookFile('advantages','integration_page')===false && Module::hookFile('../bad','admin')===false
+    && Module::hookFile('news-digest','../admin')===false,'no undeclared or arbitrary hook');
+$path=DR.'/modules/publication/admin.php';
+rename($path,$path.'.old');symlink($path.'.old',$path);
+// An obsolete local wrapper cannot override the deployment mapping.
+file_put_contents(DR.'/modules/newstape/admin.php','<?php return false;');
+foreach (['newstape','jobs','scientific','events','publication'] as $id)
+    check(!Module::isAdminPage($id) && in_array('modules/publication/admin.php',Module::missingHandlers($id),true),'refuse linked shared handler '.$id);
+check(Module::isAdminPage('documents')&&Module::isIntegrationPage('newstape'),'unrelated hooks remain available');
+unlink(DR.'/modules/newstape/admin.php');unlink($path);rename($path.'.old',$path);
 check(Module::adminRequest('newstape','editor','GET')===200 && Module::adminRequest('snippets','add','GET')===200
     && Module::adminRequest('indexnow','add','GET')===403 && Module::adminRequest('sps-expert','settings','GET')===403
     && Module::adminRequest('telegram','index','POST')===200 && Module::adminRequest('newstape','other','GET')===404,'module-specific method policy');
