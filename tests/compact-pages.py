@@ -85,7 +85,7 @@ def workflows(site, port, password):
     # Walk every archive over ordinary HTTP, including the last page and its return link.
     for key,module in [('news','newstape'),('jobs','jobs'),('scientific','scientific'),('events','events')]:
         base='/'+key
-        ids=[row.split('^')[0] for row in (site/'data/storage'/('module.'+module)/'list.dat').read_text().splitlines() if row]
+        ids=[row.split('^')[0] for row in (site/'data/modules'/module/'list.dat').read_text().splitlines() if row]
         prefix=base+('/' if key=='events' else '?id-'+key+'=')
         expected=[prefix+item for item in reversed(ids)]
         current=base
@@ -131,7 +131,7 @@ def workflows(site, port, password):
     _, reply, _ = request('/modules/sps-expert.contacts/send.php',dict(topic='expertise',your_name='Тест',your_email='a@example.test',your_number='123456',your_comment='Проверка'))
     assert json.loads(reply)['ok'] == 'S'
     assert any('Тема: Негосударственная' in json.dumps(json.loads(p.read_text()),ensure_ascii=False)
-               for p in (site/'data/storage/contact-pending').glob('*.dat') if p.stem != 'settings')
+               for p in (site/'data/modules/contact-inbox').glob('*.dat') if p.stem != 'settings')
 
     _, notice, _ = request('/modules/sps-expert.contacts/send.php',dict(browser_form='1',topic='laboratory',your_name=''),accept='text/html')
     assert 'Введите имя.' in notice and '/contacts?topic=laboratory' in notice
@@ -159,7 +159,7 @@ def workflows(site, port, password):
     cookie = hdr['Set-Cookie'].split(';')[0]
     text_form='/vid/setting.php?act=text-files&file=%2Frobots.txt'
     fields=request(text_form)[0].inputs
-    original=(site/'robots.txt').read_text()
+    original=(site/'data/config/site-files/robots.txt').read_text()
     robots='User-agent: *\nAllow: /\nDisallow: /vid/\n'
     request(text_form,{**fields,'body':robots},303)
     assert request('/robots.txt',guest=True)[1]==robots
@@ -172,7 +172,7 @@ def workflows(site, port, password):
         request(url,{**request(url)[0].inputs,'body':value},303)
         assert request(path,guest=True)[1]==value
     request(text_form,{**request(text_form)[0].inputs,'body':original},303)
-    assert (site/'robots.txt').read_text()==original
+    assert (site/'data/config/site-files/robots.txt').read_text()==original
     upload='/modules/file_manager/upload.php'
     assert 'data-resume-folder=' in request('/vid/files.php')[1]
     assert 'data-resume-folder=' in request('/vid/iframefiles.php?pick=file')[1]
@@ -200,7 +200,7 @@ def workflows(site, port, password):
     spec={'csrf':fields['csrf'],'name':'sample.txt','folder':'experts','size':len(data),'signature':signature}
     def resume(mode,offset=0,chunk=None,**kwargs):
         return send_chunk({**spec,'resume':mode,'offset':offset},chunk,**kwargs)
-    dest=site/'files/experts/sample.txt'
+    dest=site/'data/media/experts/sample.txt'
     resume('status',auth=False,want=403)
     assert resume('status')['offset']==0
     assert resume('append',0,chunks[0])['offset']==block
@@ -213,14 +213,14 @@ def workflows(site, port, password):
         reply=resume('append',i*block,c)
     assert reply=={'offset':len(data),'done':True} and dest.read_bytes()==data
     assert resume('append',(len(chunks)-1)*block,chunks[-1])['done']
-    assert not list((site.parent/'private/partial-uploads').glob('*.part'))
+    assert not list((site/'data/temp/partial-uploads').glob('*.part'))
     def visibility(section):
         page,_,_=request('/vid/pages.php')
         return next(f for f in page.forms if f.get('act')=='visibility' and f.get('page')==section)
 
     admin_pages='/vid/pages.php'
     assert 'pages.php#page-visibility' in request('/vid/index.php')[0].links
-    with (site/'data/bloks/links_gorizont.dat').open('a') as f:
+    with (site/'data/navigation/links_gorizont.dat').open('a') as f:
         f.write('\nhttp<||>/expertise?tab=documents<||>Документы экспертизы<||>\n')
     toggle=visibility('expertise')
     assert toggle['display']=='hide'
@@ -317,8 +317,8 @@ def workflows(site, port, password):
 
     show='/vid/module.php?module=publication'
     info=request(show)[0].inputs
-    jobs=(site/'data/storage/module.jobs/list.dat').read_text().splitlines()[0].split('^')[0]
-    reviews=(site/'data/storage/module.gratitude/list.dat').read_text().splitlines()[0].split('^')
+    jobs=(site/'data/modules/jobs/list.dat').read_text().splitlines()[0].split('^')[0]
+    reviews=(site/'data/modules/gratitude/list.dat').read_text().splitlines()[0].split('^')
     picks=dict(act='showcase',jobs=jobs,scientific='',gratitude=reviews[0],inn='9729305247',kpp='',ogrn='1217700072402',
                csrf=info['csrf'],revision=info['revision'])
     request(show,picks,303)
@@ -332,7 +332,7 @@ def workflows(site, port, password):
     assert '123456789' in request('/contacts')[1] and reviews[3] in request('/')[0].links
 
     experts='/vid/module.php?module=experts'
-    people=site/'data/storage/module.experts'
+    people=site/'data/modules/experts'
     person=(people/'list.dat').read_text().splitlines()[0].split('^')[0]
     def expert_form():
         fields=request(experts+'&act=editor&id='+person)[0].inputs
@@ -342,8 +342,8 @@ def workflows(site, port, password):
     base='/experts/'+person
     form=expert_form()
     assert 'МС-Э-22-23-13903' in request(base+'/documents')[1]
-    scans=site/'files/experts'
-    shutil.copyfile(site/'files/documents/order_nts.pdf',scans/'test-scan.pdf')
+    scans=site/'data/media/experts'
+    shutil.copyfile(site/'data/media/documents/order_nts.pdf',scans/'test-scan.pdf')
     scan='/files/experts/test-scan.pdf'
     details={'credential_title[]':['Учебная запись','Черновик'], 'credential_number[]':['T-123','D-124'],
              'credential_period[]':['2024–2027',''], 'credential_file[]':[scan,''], 'credential_visible[]':['1','0']}
@@ -407,7 +407,7 @@ def workflows(site, port, password):
     assert request('/company',guest=True)[0].tabs==['team']
     request('/company?tab=documents',status=404,guest=True)
     # Insert two future events in the test copy with publication times opposite to their occurrence order.
-    edir=site/'data/storage/module.events'
+    edir=site/'data/modules/events'
     first=(edir/'list.dat').read_text().splitlines()[0]
     from datetime import datetime,timedelta,timezone
     tomorrow=datetime.now(timezone.utc).date()+timedelta(days=2)
@@ -431,13 +431,14 @@ if __name__ == '__main__':
         shutil.copytree(ROOT,site,ignore=shutil.ignore_patterns('.git','__pycache__'))
         password=secrets.token_urlsafe(32)
         subprocess.run([panel.PHP,str(site/'system/cli/admin-password.php')],input=password.encode(),check=True)
-        cfgfile=site/'data/cfg/config.dat'
+        cfgfile=site/'data/config/config.dat'
         cfg=json.loads(cfgfile.read_bytes())
         cfg.update(httpsRule=0,wwwRule=0)
         cfgfile.write_text(json.dumps(cfg))
         router=temp/'router.php'
         router.write_text("""<?php
 $root=$_SERVER['DOCUMENT_ROOT'];$url=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if (preg_match('~^/(?:data(?:/|$)|\\.sps-migration-)~i',rawurldecode($url))) {http_response_code(403);return;}
 if (!in_array($url,['/','/robots.txt','/ads.txt','/.well-known/security.txt'],true) && is_file($root.$url)) return false;
 chdir($root);
 if ($url==='/sitemap.xml') require 'modules/publication/serve.php';

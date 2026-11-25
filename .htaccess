@@ -24,6 +24,9 @@ ErrorDocument 500 /pages/500.html
 # Ссылки 
 RewriteEngine on
 RewriteBase /
+# Deny every direct data route; only the media handler exposes allowed files.
+RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
+RewriteRule ^files(?:/|$) index.php [END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
 RewriteRule ^modules/sps-expert/(compact\.css|tab-links\.js)$ templates/sps-expert/$1 [END]
 RewriteRule ^modules/sps-expert\.contacts/form\.js$ templates/sps-expert/contact-form.js [END]

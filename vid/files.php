@@ -24,7 +24,7 @@ if($status=='admin'){
 	
 	
 	require_once DR.'/system/media-scope.php';
-    $dir=$dir ?? '../files';
+    $dir=$dir ?? '../data/media';
     $dir=sps_media_path($dir,$act!=='renamedir');
     if (!is_dir($dir)) sps_media_denied();
     if (isset($file)) $file=sps_media_path($file,false);
@@ -39,7 +39,7 @@ if($status=='admin'){
     if ($act==='renamefile' && strtolower(pathinfo($file,PATHINFO_EXTENSION))!==strtolower(pathinfo($_POST['new_name_file'],PATHINFO_EXTENSION))) sps_media_denied();
     if (!in_array($act,['index','editor'],true)) sps_admin_post();
     if($act=='index'){
-		if(empty($dir)){ $dir='../files'; }
+		if(empty($dir)){ $dir='../data/media'; }
 ?>
 <script type="text/javascript">
 var newfileform = '<form name="renamedirform" action="files.php?" method="post"><div class="a">'+
@@ -71,22 +71,23 @@ var renamedirform = '<form name="renamedirform" action="files.php?" method="post
 	'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';	
 </script><script src="/modules/file_manager/resume.js" defer></script><script>
-var uploadform = '<form data-resume-folder="<?php echo htmlspecialchars(ltrim(substr($dir,strlen('../files')),'/'),ENT_QUOTES);?>" data-block="<?php echo sps_resume_block_size();?>" data-limit="<?php echo sps_media_limits()[0];?>" name="uploadform" enctype="multipart/form-data" action="files.php?" method="post"><div class="a">'+
+var uploadform = '<form data-resume-folder="<?php echo htmlspecialchars(ltrim(substr($dir,strlen('../data/media')),'/'),ENT_QUOTES);?>" data-block="<?php echo sps_resume_block_size();?>" data-limit="<?php echo sps_media_total_limit();?>" name="uploadform" enctype="multipart/form-data" action="files.php?" method="post"><div class="a">'+
 	'<INPUT TYPE="hidden" NAME="act" VALUE="upload"><input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf']);?>">'+
 	'<INPUT TYPE="hidden" NAME="dir" VALUE="<?php echo $dir;?>">'+
 	'<INPUT TYPE="file" NAME="userfile[]" multiple></div>'+
 	'<div class="b"><input type="submit" name="" value="Загрузить"> <button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 	'</div></form>';
 function infofile(file){
-var imge = is_img(file)?'<div style="height: 150px; background-color:#000; padding: 20px; text-align: center;"><img style="max-width: 100%; max-height: 150px;"  src="'+file+'" alt=""></div>': ''; 
+var publicUrl = file.replace(/^\.\.\/data\/media/,'/files');
+var imge = is_img(file)?'<div style="height: 150px; background-color:#000; padding: 20px; text-align: center;"><img style="max-width: 100%; max-height: 150px;"  src="'+encodeURI(publicUrl)+'" alt=""></div>': ''; 
 var style = is_img(file)?' style=" background-color:#000; color:#aaa; text-align: center;"': ''; 
 return '<div class="a"'+ style +'>'+ imge +
 	'Путь к файлу: ' +
-	'<a href="'+file+'">'+ file.substr(2, file.length)+'</a><br>' +
+	'<a href="'+encodeURI(publicUrl)+'">'+ publicUrl+'</a><br>' +
 	'</div>' +
 	'<div class="b">'+
 	
-	'<button type="button" onClick="window.open(\''+encodeURI(file)+'\', \'_blank\', \'noopener\');">Скачать</button> '+
+	'<button type="button" onClick="window.open(\''+encodeURI(publicUrl)+'\', \'_blank\', \'noopener\');">Скачать</button> '+
 	(/\.txt$/i.test(file) ? '<button type="button" onClick="window.location.href = \'files.php?act=editor&amp;dir=<?php echo rawurlencode($dir);?>&amp;file='+encodeURIComponent(file)+'\';">Править</button> ' : '') +
 	
 	'<button type="button" onClick=" openwindow(\'window1\', 650, \'auto\', renamefileform(\''+file+'\'));">Переим.</button> '+
@@ -134,8 +135,8 @@ return r;
 		
 		<div class="menu_page"><a href="/modules/file_manager/index.php?dir='.rawurlencode($dir).'" target="_blank" rel="noopener">Выбрать файл или скопировать ссылку</a>
 		<span>Директория:</span> <a href="files.php">Файлы</a> / ';
-		$new_dir_url='..';
-		$new_dir_url_arr = explode('/', $dir);
+		$new_dir_url='../data/media';
+		$new_dir_url_arr = explode('/', ltrim(substr($dir,strlen('../data/media')),'/'));
 		foreach($new_dir_url_arr as $value){
 			if($value == '..') continue;
 			$new_dir_url = $new_dir_url.'/'.$value;
@@ -319,8 +320,8 @@ return r;
 				</div>
 				<div class="menu_page">
 				<span>Директория:</span> <a href="files.php">Файлы</a> / ';
-				$new_dir_url='..';
-				$new_dir_url_arr = explode('/', $dir);
+				$new_dir_url='../data/media';
+				$new_dir_url_arr = explode('/', ltrim(substr($dir,strlen('../data/media')),'/'));
 				foreach($new_dir_url_arr as $value){
 					if($value == '..') continue;
 					$new_dir_url = $new_dir_url.'/'.$value;
@@ -520,14 +521,7 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 	if($act=='renamedir'){
 		$new_name_dir = $_POST['new_name_dir'];
 		
-		$new_dir_url="..";
-		$new_dir_url_arr = explode('/', $dir);
-		
-		$var = count($new_dir_url_arr)-1;
-		for($i = 1; $i < $var; ++$i)
-		{
-				$new_dir_url.= '/'.$new_dir_url_arr[$i];
-		}
+		$new_dir_url=dirname($dir);
 		$new_dir_url = $new_dir_url.'/'.$new_name_dir;
 		
 		

@@ -18,7 +18,7 @@ function sps_history_columns($kind,$row) {
 function sps_history_path($kind,$lineage) {
     if (!in_array($kind,['newstape','jobs','scientific','page'],true) || !is_string($lineage)
         || !preg_match('/^[a-f0-9]{32}$/D',$lineage)) throw new RuntimeException('Не удалось открыть историю материала.');
-    return DR.'/data/storage/article-history/'.$kind.'/'.$lineage;
+    return sps_data_root().'/history/'.$kind.'/'.$lineage;
 }
 function sps_history_versions($dir) {
     $files=glob($dir.'/*.dat') ?: [];
@@ -64,7 +64,7 @@ function sps_history_lock($dir,$exclusive=true) {
     return $lock;
 }
 function sps_history_page_write($id,$row,$bytes) {
-    $dir=DR.'/data/pages';$body=$dir.'/page_'.$id.'.dat';$cfg=$dir.'/cfg_'.$id.'.dat';
+    $dir=sps_data_root().'/pages';$body=$dir.'/page_'.$id.'.dat';$cfg=$dir.'/cfg_'.$id.'.dat';
     $before=Page::exists($id)?file_get_contents($body):null;
     $snapshot=null;
     if ($before!==null) $bytes=sps_history_prepare('page',file_get_contents($cfg),$row,sps_article_decode($before),$bytes,$snapshot);
@@ -74,10 +74,10 @@ function sps_history_current($kind,$id) {
     if (!in_array($kind,['newstape','scientific','jobs','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
     if ($kind==='page') {
         if (!Page::exists($id)) throw new RuntimeException('Страница не найдена.');
-        $dir=DR.'/data/pages';$row=file_get_contents($dir.'/cfg_'.$id.'.dat');
+        $dir=sps_data_root().'/pages';$row=file_get_contents($dir.'/cfg_'.$id.'.dat');
         $body=$dir.'/page_'.$id.'.dat';$edit='editor.php?page='.rawurlencode($id);$lines=[];
     } else {
-        $dir=DR.'/data/storage/module.'.$kind;$lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
+        $dir=sps_data_root().'/modules/'.$kind;$lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
         $pos=array_search($id,array_map(static fn($s)=>explode('^',$s,2)[0],$lines),true);
         if ($pos===false) throw new RuntimeException('Публикация не найдена.');
         $row=$lines[$pos];$body=$dir.'/txt-'.$id.'.dat';$edit='module.php?module='.$kind.'&act=editor&str='.$pos;

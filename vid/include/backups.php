@@ -8,7 +8,7 @@ try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
         $action=$_POST['action'] ?? '';
-        if ($action==='create') {sps_backup_create(true);if (is_file(DR.'/data/storage/backup-retry.dat')) unlink(DR.'/data/storage/backup-retry.dat');header('Location: setting.php?act=backups&created=1',true,303);exit;}
+        if ($action==='create') {sps_backup_create(true);if (is_file(sps_data_root().'/logs/backup-retry.dat')) unlink(sps_data_root().'/logs/backup-retry.dat');header('Location: setting.php?act=backups&created=1',true,303);exit;}
         if ($action!=='check') throw new RuntimeException('Неизвестное действие.');
         $day=sps_backup_day($_POST['day'] ?? '');
         $stage=$dir.'/.verify-'.bin2hex(random_bytes(12));
@@ -22,7 +22,7 @@ try {
 <div class="content"><?php if ($notice): ?><p role="status"><?=htmlspecialchars($notice,ENT_QUOTES,'UTF-8')?></p><?php endif; ?>
 <p><?=!$dates?'Сохраненных копий пока нет.':'Последняя проверенная копия — '.htmlspecialchars(date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip')))?></p>
 <p>Страницы, публикации, история правок, меню, служебные тексты и загруженные файлы. Хранятся семь последних дней с копиями.</p>
-<details><summary>Когда создаются копии</summary><p>При первом посещении главной панели администратором за день. Для работы в дни без входов добавьте в планировщик хостинга ежедневную команду <code>php <?=htmlspecialchars(DR.'/bin/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>.</p></details>
+<details><summary>Когда создаются копии</summary><p>При первом посещении главной панели администратором за день. Для работы в дни без входов добавьте в планировщик хостинга ежедневную команду <code>php <?=htmlspecialchars(DR.'/system/cli/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>.</p></details>
 <?=sps_admin_button('setting.php?act=backups',['action'=>'create'],'Создать копию сейчас')?>
 <?php if ($dates): ?><ul><?php foreach ($dates as $day): ?><li><?=htmlspecialchars($day)?> · <a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
 <?=sps_admin_button('setting.php?act=backups',['action'=>'check','day'=>$day],'Проверить восстановление')?></li><?php endforeach;?></ul><?php endif;?></div>

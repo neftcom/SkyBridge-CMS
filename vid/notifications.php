@@ -12,7 +12,7 @@ if($status=='admin'){
 		
 		<div class="slog" id="scroll" style="">
 		<?php
-			$file = file('../data/cfg/notifications.dat');
+			$file = file('../data/logs/notifications.dat');
 			foreach($file as $key => $value){
 				$arr = explode('|',trim($value),3);
                 if (count($arr)!==3) continue;
@@ -34,7 +34,7 @@ if($status=='admin'){
 	}
 	if($act=='clear'){
         sps_admin_post();
-		filefputs('../data/cfg/notifications.dat', '', 'w+');
+		filefputs('../data/logs/notifications.dat', '', 'w+');
 		System::notification('Выполнена полная очистка уведомлений', 'y');
 		echo'<div class="msg">Уведомления успешно очищены</div>';
 		?>

@@ -26,12 +26,12 @@ if ($external) {
         if (count($items)>12) break;
     }
 } else {
-    $rows=sps_news_index(array_reverse(file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []));
+    $rows=sps_news_index(array_reverse(file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []));
     foreach ($rows as $ref=>$row) {
         if ($ref===($_GET['self'] ?? '')) continue;
         $text=$row['title'].' '.$row['date'];
         if ($terms) {
-            $path=DR.'/data/storage/module.newstape/txt-'.$row['id'].'.dat';
+            $path=sps_data_root().'/modules/newstape/txt-'.$row['id'].'.dat';
             if (is_file($path)) {
                 $article=sps_article_read($path);
                 $text.=' '.sps_article_plain($article['source_html']).' '.$article['summary'].' '.$article['seo']['phrase'];

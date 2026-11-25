@@ -6,11 +6,11 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: text/html; charset=utf-8');
-$root = realpath(DR.'/files');
+$root = realpath(sps_media_root());
 $input = $_GET['folder'] ?? $_POST['folder'] ?? '';
 if (isset($_GET['dir']) || isset($_POST['dir'])) {
     $legacy = $_GET['dir'] ?? $_POST['dir'];
-    if (!is_string($legacy) || !preg_match('~^(?:\.\./){1,2}files(?:/(.*))?$~D',$legacy,$parts)) sps_media_denied();
+    if (!is_string($legacy) || !preg_match('~^(?:\.\./){1,2}(?:files|data/media)(?:/(.*))?$~D',$legacy,$parts)) sps_media_denied();
     $input = $parts[1] ?? '';
 }
 if (!is_string($input) || !$root) sps_media_denied();
@@ -67,11 +67,11 @@ foreach (scandir($dir) ?: [] as $name) {
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>
  / <a href="<?=picker_h(picker_url(implode('/',$parts)))?>"><?=picker_h($segment)?></a>
 <?php endforeach; ?>
-<?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../files'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener">Управление папкой</a><?php endif; ?></nav>
-<form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=$perFile?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
+<?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../data/media'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener">Управление папкой</a><?php endif; ?></nav>
+<form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="<?=picker_h($_SESSION['csrf'])?>">
 <input type="file" name="userfile[]" aria-label="Выбрать файлы" required multiple>
-<button>Загрузить</button><small><?php if ($perFile): ?>На файл <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form>
+<button>Загрузить</button><small>На файл с дозагрузкой <?=picker_h(convert_size(sps_media_total_limit()))?>. <?php if ($perFile): ?>Обычная загрузка <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form>
 <?php foreach ($notices as $notice): ?><p role="status"><?=picker_h($notice)?></p><?php endforeach; ?>
 <input id="filter" type="search" aria-label="Найти в папке" placeholder="Найти в этой папке">
 <ul id="entries">

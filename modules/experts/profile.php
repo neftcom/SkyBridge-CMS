@@ -36,7 +36,7 @@ function sps_expert_document_list($docs) {
 }
 
 function sps_expert_revision($id,$row) {
-    $dir=DR.'/data/storage/module.experts/';
+    $dir=sps_data_root().'/modules/experts/';
     return hash('sha256',json_encode([$row,hash_file('sha256',$dir.'cfg-'.$id.'.dat'),
         hash_file('sha256',$dir.'prev-'.$id.'.dat')],JSON_THROW_ON_ERROR));
 }

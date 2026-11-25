@@ -68,7 +68,7 @@ class User
 	public function save()
 	{
 		if($this->authorized){
-			$return = filefputs(DR.'/data/users/user_'.$this->login.'.dat', json_encode($this, JSON_FLAGS), 'w+');
+			$return = filefputs(sps_data_root().'/users/user_'.$this->login.'.dat', json_encode($this, JSON_FLAGS), 'w+');
 		}else{$return = false;}
 		return $return;
 	}
@@ -103,8 +103,8 @@ class User
 						$listUsers = System::listUsers(); // Получили список пользователей ввиде массива
 						array_push($listUsers, $login); // Добавили новый элемент массива в конец
 						
-						if(filefputs(DR.'/data/users/user_'.$login.'.dat', $json, 'w+') &&
-							filefputs(DR.'/data/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+')){
+						if(filefputs(sps_data_root().'/users/user_'.$login.'.dat', $json, 'w+') &&
+							filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+')){
 							
 							$return = 0;
 						}else{
@@ -127,18 +127,18 @@ class User
 	public static function exists($login, $similar = false)
 	{
 		if($similar){
-			if (file_exists(DR.'/data/users/user_'.strtolower($login).'.dat') || // нижний регистр
-				file_exists(DR.'/data/users/user_'.strtoupper($login).'.dat') || // верхний регистр
-				file_exists(DR.'/data/users/user_'.lcfirst($login).'.dat') || // первый символ нижний регистр
-				file_exists(DR.'/data/users/user_'.ucfirst($login).'.dat') || // первый символ верхний регистр
-				file_exists(DR.'/data/users/user_'.$login.'.dat')){ // без преобразований
+			if (file_exists(sps_data_root().'/users/user_'.strtolower($login).'.dat') || // нижний регистр
+				file_exists(sps_data_root().'/users/user_'.strtoupper($login).'.dat') || // верхний регистр
+				file_exists(sps_data_root().'/users/user_'.lcfirst($login).'.dat') || // первый символ нижний регистр
+				file_exists(sps_data_root().'/users/user_'.ucfirst($login).'.dat') || // первый символ верхний регистр
+				file_exists(sps_data_root().'/users/user_'.$login.'.dat')){ // без преобразований
 				$return = true;
 			}else{
 				$return = false;
 			}
 
 		}else{
-			$return = file_exists(DR.'/data/users/user_'.$login.'.dat');
+			$return = file_exists(sps_data_root().'/users/user_'.$login.'.dat');
 		}
 		return $return;
 	}
@@ -148,12 +148,12 @@ class User
 		global $Config;
 		$return = false;
 		if(($CUser = User::getConfig($login)) !== false){
-			if(unlink(DR.'/data/users/user_'.$CUser->login.'.dat')){
+			if(unlink(sps_data_root().'/users/user_'.$CUser->login.'.dat')){
 				$return = true;
 
 				// Удаление аватара
-				if(file_exists(DR.'/'.$Config->userAvatarDir.'/'.$CUser->login.'.jpg')){
-					unlink(DR.'/'.$Config->userAvatarDir.'/'.$CUser->login.'.jpg');
+				if(file_exists(sps_media_root().'/avatars/'.$CUser->login.'.jpg')){
+					unlink(sps_media_root().'/avatars/'.$CUser->login.'.jpg');
 				}
 
 				// Удаляем из списка
@@ -162,7 +162,7 @@ class User
 					unset($listUsers[$key]); // Удалили найденый элемент массива
 				}
 				$listUsers = array_values($listUsers); // Переиндексировали числовые индексы 
-				filefputs(DR.'/data/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
+				filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
 
 				if ($dellEmail){
 					// Удаляем емайл из списка
@@ -183,8 +183,8 @@ class User
 	public static function getConfig($login)
 	{
 		$return = false;
-		if (System::validPath($login) && file_exists(DR.'/data/users/user_'.$login.'.dat')){
-			if(($User = json_decode(file_get_contents(DR.'/data/users/user_'.$login.'.dat'))) != false ){
+		if (System::validPath($login) && file_exists(sps_data_root().'/users/user_'.$login.'.dat')){
+			if(($User = json_decode(file_get_contents(sps_data_root().'/users/user_'.$login.'.dat'))) != false ){
 				$User->authorized = false;
 
 				// // 5.1.8
@@ -207,8 +207,8 @@ class User
 			if($login !== $config->login){// если был изменен логин
 				if(self::exists($config->login) == false && System::validPath($config->login)){
 					
-					rename(DR.'/data/users/user_'.$login.'.dat',
-								DR.'/data/users/user_'.$config->login.'.dat');
+					rename(sps_data_root().'/users/user_'.$login.'.dat',
+								sps_data_root().'/users/user_'.$config->login.'.dat');
 					
 					// Замена страницы в списке
 					$listUsers = System::listUsers(); // Получили список пользователей ввиде массива
@@ -216,7 +216,7 @@ class User
 						$listUsers[$key] = $config->login;
 					}
 					//$listUsers = array_values($listUsers); // Переиндексировали числовые индексы 
-					filefputs(DR.'/data/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
+					filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
 					
 					$login = $config->login;
 					
@@ -228,7 +228,7 @@ class User
 			if(isset($config->email)) $config->email = strtolower($config->email); // Всегда приводим емайл к нижнему регистру
 
 			$json = json_encode($config, JSON_FLAGS);
-			$return = filefputs(DR.'/data/users/user_'.$login.'.dat', $json, 'w+');
+			$return = filefputs(sps_data_root().'/users/user_'.$login.'.dat', $json, 'w+');
 			
 		}else{ $return = false; }
 		return $return;

@@ -27,7 +27,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.experts/list.dat');
+	$arr_file = file(sps_data_root().'/modules/experts/list.dat');
     $nom = count($arr_file);
 		
 	if($nom == 0){
@@ -192,7 +192,7 @@ if($act=='editor'){
 if(isset($_GET['id'])){$id = $_GET['id'];}
     if (!System::validPath($id ?? null)) {http_response_code(400); return;}
 
-$cfg_file=sps_fields(DR.'/data/storage/module.experts/cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
+$cfg_file=sps_fields(sps_data_root().'/modules/experts/cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
 
 $profileRow=sps_site_rows('experts')[$id] ?? [];
 if (!$profileRow) {http_response_code(404);return;}
@@ -211,7 +211,7 @@ echo'<div class="header"><h1>Управление модулем "Специал
     '.sps_expert_document_fields($profileRow,$cfg_file).sps_expert_publications_field($id).'
     <div style="margin-bottom:5px;">Краткое описание:</div>
 	<div style="max-width:800px;margin-bottom:15px;">
-	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.experts/prev-'.$id.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
+	<TEXTAREA NAME="prev_content" ROWS="20" COLS="100" style="height:150px;">'.htmlspecialchars(file_get_contents(sps_data_root().'/modules/experts/prev-'.$id.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>';    	
 if($Config->wysiwyg){
 	if(Module::isWysiwyg($Config->wysiwyg)){
@@ -276,11 +276,11 @@ if($act=='dell'){
 
 
 
-   $file_list = file(DR.'/data/storage/module.experts/list.dat');
+   $file_list = file(sps_data_root().'/modules/experts/list.dat');
 		
 			//Удаляем из списка
 			$nom = count($file_list);
-			$f = fopen(DR.'/data/storage/module.experts/list.dat', 'w+');
+			$f = fopen(sps_data_root().'/modules/experts/list.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str != $i){
 					fputs($f,$file_list[$i]);
@@ -288,8 +288,8 @@ if($act=='dell'){
 			}
 			fclose($f);
 			
-			unlink(DR.'/data/storage/module.experts/cfg-'.$id.'.dat');
-			unlink(DR.'/data/storage/module.experts/prev-'.$id.'.dat');
+			unlink(sps_data_root().'/modules/experts/cfg-'.$id.'.dat');
+			unlink(sps_data_root().'/modules/experts/prev-'.$id.'.dat');
 			
 	
 

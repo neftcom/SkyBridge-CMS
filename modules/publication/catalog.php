@@ -44,7 +44,7 @@ function sps_records($page, $withBody=false, $latest=null) {
     $module=$page->module;
     $queries=['newstape'=>'id-news','jobs'=>'id-jobs','scientific'=>'id-scientific'];
     if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
-    $dir=DR.'/data/storage/module.'.$module;
+    $dir=sps_data_root().'/modules/'.$module;
     $rows=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
     if ($latest !== null) $rows=array_slice(array_reverse($rows),0,$latest);
     foreach ($rows as $row) {
@@ -133,7 +133,7 @@ function sps_sitemap_rows() {
         yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
         if (in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
             require_once dirname(__DIR__).'/sps-expert/page-tabs.php';
-            $record=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
+            $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
             foreach (array_slice(sps_site_tabs($id,$record),1) as $tab)
                 yield ['url'=>sps_origin().sps_site_page_path($id).'?tab='.rawurlencode($tab['id']),
                     'modified'=>(int)$page->time,'title'=>$tab['title'].' · '.sps_text($page->name),'child'=>true];
@@ -152,7 +152,7 @@ function sps_sitemap_rows() {
         foreach (sps_records($page) as $r) {
             yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
             if ($page->module==='experts') {
-                $cfg=sps_fields(DR.'/data/storage/module.experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];
+                $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];
                 if (sps_expert_public_documents($people[$r['id']] ?? [],$cfg))
                     yield ['url'=>$r['url'].'/documents','modified'=>$r['modified'],'title'=>'Документы · '.$r['title'],'child'=>true];
             }

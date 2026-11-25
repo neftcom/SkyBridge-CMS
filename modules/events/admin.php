@@ -30,7 +30,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.events/list.dat');
+	$arr_file = file(sps_data_root().'/modules/events/list.dat');
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
 		
@@ -44,7 +44,7 @@ if($act=='index'){
     $num = $nom-$i-1;	
 		
     $nom_file = trim($arr_file[$i]);
-    extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
+    extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 	
 	echo'<tr>
     <td><b>'.$name_event.'</b><br><span style="font-size:12px;">URL: <a href="//'.SERVER.'/'.$idPage.'/'.$nom_file.'" target="_blank">'.SERVER.'/'.$idPage.'/'.$nom_file.'</a></td>
@@ -175,7 +175,7 @@ $keywords_event = htmlspecialchars(specfilter($_POST['keywords_event']));
 $description_event = htmlspecialchars(specfilter($_POST['description_event']));	
 $id_event = $_POST['id_event'] ?? null;
 if (!System::validPath($id_event)) {http_response_code(400); return;}
-if (($nom_file ?? null)!==$id_event && is_file(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
+if (($nom_file ?? null)!==$id_event && is_file(sps_data_root().'/modules/events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
 
 require_once dirname(__DIR__).'/newstape/attachments.php';
 [$imagetype,$length]=sps_news_cover_info(html_entity_decode($link_img,ENT_QUOTES,'UTF-8'));
@@ -215,15 +215,15 @@ if($act=='dell'){
 $nom_file=$selectedRow['id'];
 if (!System::validPath($nom_file)) {http_response_code(400);return;}
 
-    if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));}
+    if(file_exists(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat')){extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));}
 
-    if(file_exists(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat');}
-    if(file_exists(DR.'/data/storage/module.events/content_'.$nom_file.'.dat')){unlink(DR.'/data/storage/module.events/content_'.$nom_file.'.dat');}
+    if(file_exists(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat')){unlink(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat');}
+    if(file_exists(sps_data_root().'/modules/events/content_'.$nom_file.'.dat')){unlink(sps_data_root().'/modules/events/content_'.$nom_file.'.dat');}
 			
 	//Удаляем из списка
-	$file_list = file(DR.'/data/storage/module.events/list.dat');		
+	$file_list = file(sps_data_root().'/modules/events/list.dat');		
 	$nom = count($file_list);
-	$f = fopen(DR.'/data/storage/module.events/list.dat', 'w+');
+	$f = fopen(sps_data_root().'/modules/events/list.dat', 'w+');
 		for($i = 0; $i < $nom; ++$i){
 			if($str != $i){
 				fputs($f,$file_list[$i]);
@@ -231,7 +231,7 @@ if (!System::validPath($nom_file)) {http_response_code(400);return;}
 		}
 	fclose($f);
 	
-	$arr_file = file(DR.'/data/storage/module.events/list.dat');
+	$arr_file = file(sps_data_root().'/modules/events/list.dat');
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
 	
@@ -318,7 +318,7 @@ if($act=='editor'){
 $nom_file=$_GET['nom_file'] ?? null;
 if (!System::validPath($nom_file)) {http_response_code(400); return;}
 
-extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
+extract(sps_fields(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat',['name_event','link_img','imagetype','length','link_file','link_source','data_for_rss','time_for_rss','data_event','last_edit_date','title_event','keywords_event','description_event']));
 
 
 	echo'<div class="header"><h1>Управление модулем "События"</h1></div>
@@ -343,7 +343,7 @@ extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name
     <td>Содержание события:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.events/content_'.$nom_file.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>';
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(sps_data_root().'/modules/events/content_'.$nom_file.'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>';
 	if($Config->wysiwyg){
 	    if(Module::isWysiwyg($Config->wysiwyg)){
 		    require Module::pathRun($Config->wysiwyg, 'wysiwyg');
@@ -406,10 +406,10 @@ extract(sps_fields(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat',['name
 if($act=='edblock'){
 	
 $nom_file=$_POST['nom_file'] ?? null;
-if (!System::validPath($nom_file) || !is_file(DR.'/data/storage/module.events/cfg_'.$nom_file.'.dat')) {http_response_code(400); return;}
+if (!System::validPath($nom_file) || !is_file(sps_data_root().'/modules/events/cfg_'.$nom_file.'.dat')) {http_response_code(400); return;}
 $id_event = $_POST['id_event'] ?? null;
 if (!System::validPath($id_event)) {http_response_code(400); return;}
-if (($nom_file ?? null)!==$id_event && is_file(DR.'/data/storage/module.events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
+if (($nom_file ?? null)!==$id_event && is_file(sps_data_root().'/modules/events/cfg_'.$id_event.'.dat')) {http_response_code(409);echo 'Этот ID уже занят.'; return;}
 $name_event = htmlspecialchars(specfilter($_POST['name_event']));
 $content = $_POST['content'];
 $link_img = htmlspecialchars(specfilter($_POST['link_img']));
@@ -461,7 +461,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='info'){
 	
-$arr_file = file(DR.'/data/storage/module.events/list.dat');
+$arr_file = file(sps_data_root().'/modules/events/list.dat');
 $nom = count($arr_file);
 
 if($nom == 0){

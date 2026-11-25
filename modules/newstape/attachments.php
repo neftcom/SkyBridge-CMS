@@ -17,7 +17,7 @@ function sps_news_attachment_column($post,$oldId=null) {
     $paths=sps_news_attachment_paths($post['news_attachments'] ?? []);
     if ($oldId!==null && !array_key_exists('news_media_form',$post) && !array_key_exists('news_attachments',$post)) {
         // A pre-upgrade form did not display attachments and cannot remove them.
-        foreach (file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+        foreach (file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [] as $line) {
             $row=explode('^',$line);
             if ($row[0]===$oldId) { $paths=sps_news_attachments_from_row($row); break; }
         }
@@ -35,7 +35,7 @@ function sps_news_attachment_links($row) {
 function sps_news_cover_info($url) {
     $paths=sps_news_attachment_paths([$url]);
     if (!$paths) return ['',0];
-    $root=realpath(DR.'/files'); $path=realpath(DR.rawurldecode($paths[0]));
+    $root=realpath(sps_media_root()); $path=realpath(DR.rawurldecode($paths[0]));
     if (!$root || !$path || !str_starts_with($path,$root.'/') || !is_file($path)) return ['',0];
     return [mime_content_type($path),filesize($path)];
 }

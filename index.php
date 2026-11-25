@@ -1,6 +1,11 @@
 <?php
 require_once __DIR__.'/system/site-text.php';
 $publicPath=parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
+if (is_string($publicPath) && ($publicPath==='/files' || str_starts_with($publicPath,'/files/'))) {
+    require_once __DIR__.'/system/storage/media-http.php';
+    sps_serve_media(__DIR__,$publicPath); return;
+}
+if (is_string($publicPath) && preg_match('~^/data(?:/|$)~i',rawurldecode($publicPath))) {http_response_code(403);return;}
 if (is_string($publicPath) && isset(sps_site_text_files()[$publicPath])) {
     sps_site_text_serve(__DIR__,$publicPath);
     return;

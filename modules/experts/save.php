@@ -11,7 +11,7 @@ function sps_expert_slug($s) {
 }
 
 function sps_expert_save($create) {
-    $dir=DR.'/data/storage/module.experts';
+    $dir=sps_data_root().'/modules/experts';
     $clean=static function($key) {
         $value=$_POST[$key] ?? '';
         if (!is_string($value)) throw new InvalidArgumentException('Некорректное поле карточки.');

@@ -3,7 +3,7 @@ require_once dirname(__DIR__).'/max/client.php';
 require_once __DIR__.'/public.php';
 
 function sps_contact_dir() {
-    $dir = DR.'/data/storage/contact-pending';
+    $dir = sps_data_root().'/modules/contact-inbox';
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Хранилище обращений недоступно.');
     return $dir;
 }

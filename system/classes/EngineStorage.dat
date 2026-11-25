@@ -6,11 +6,12 @@ class EngineStorage {
 
     public function __construct($storage) {
         if (!System::validPath($storage)) throw new InvalidArgumentException('Некорректное имя хранилища.');
-        $this->storageDir=DR.'/data/storage';
+        $this->storageDir=sps_data_path('modules');
         $this->storage=$storage;
     }
     private function directory() {
-        $dir=$this->storageDir.'/'.$this->storage;
+        $name=str_starts_with($this->storage,'module.')?substr($this->storage,7):$this->storage;
+        $dir=sps_module_data($name);
         if (realpath($this->storageDir)!==$this->storageDir || is_link($dir) || (file_exists($dir) && !is_dir($dir)))
             throw new RuntimeException('Недоступный каталог данных модуля.');
         return $dir;

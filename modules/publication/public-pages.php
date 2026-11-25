@@ -32,7 +32,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
     if ($id===null) return $topics.sps_publication_archive($page,$base,$key);
     if (!System::validPath($id) || isset($_GET['archive-page'])) sps_publication_missing();
 
-    $dir=DR.'/data/storage/module.'.$module;
+    $dir=sps_data_root().'/modules/'.$module;
     $page->clear();
     $related='';$files=[];$video='';$source='';$teaser='';
     if ($module==='events') {
@@ -93,7 +93,7 @@ function sps_publication_archive($page,$base,$key) {
     foreach (array_slice($rows,($number-1)*$size,$size) as $row) {
         $id=$row[0];
         if ($key==='events') {
-            $event=sps_event_fields(DR.'/data/storage/module.events/cfg_'.$id.'.dat');
+            $event=sps_event_fields(sps_data_root().'/modules/events/cfg_'.$id.'.dat');
             $title=$event['name_event'];$date=$event['data_event'];$href=$base.'/'.rawurlencode($id);
         } else {
             $title=$row[1];$date=$key==='jobs'?'':($row[2] ?? '');

@@ -5,7 +5,7 @@ require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_site_rows($module) {
-    $dir=DR.'/data/storage/module.'.$module;
+    $dir=sps_data_root().'/modules/'.$module;
     if (!is_file($dir.'/list.dat')) return [];
     $rows=[];
     foreach (file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line) {
@@ -15,13 +15,13 @@ function sps_site_rows($module) {
     return $rows;
 }
 function sps_site_picks() {
-    $file=DR.'/data/storage/module-settings/showcase.dat';
+    $file=sps_data_root().'/modules/sps-expert/showcase.dat';
     if (is_link(dirname($file)) || is_link($file)) throw new RuntimeException('Недоступен каталог подборок.');
     if (!is_file($file)) return [];
     return json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
 }
 function sps_site_write_picks($values,$revision=null) {
-    $dir=DR.'/data/storage/module-settings';
+    $dir=sps_module_data('sps-expert');
     if (is_link($dir) || is_link($dir.'/write.lock')) throw new RuntimeException('Недоступен каталог подборок.');
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог недоступен.');
     require_once dirname(__DIR__).'/site-editor/history.php';
@@ -74,7 +74,7 @@ function sps_site_documents($group) {
     $items='';
     foreach (sps_site_rows('documents') as $row) {
         if ($group!==sps_site_doc_group($row)) continue;
-        $file=DR.'/data/storage/module.documents/txt-'.$row[0].'.dat';
+        $file=sps_data_root().'/modules/documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
         $title=sps_site_h(sps_text($row[1]));
@@ -112,13 +112,13 @@ function sps_site_people($pageId=null,$rows=null,$preview=false) {
     foreach ($rows ?? sps_site_rows('experts') as $row) {
         $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);
         $name=sps_text($row[1]);
-        $cfg=sps_fields(DR.'/data/storage/module.experts/cfg-'.$row[0].'.dat',['cfg_file'])['cfg_file'] ?? [];
+        $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$row[0].'.dat',['cfg_file'])['cfg_file'] ?? [];
         $photo=sps_expert_photo($row[3] ?? '',$name,'sps-list-portrait');
         $html.='<li>'.($photo?'<a class="sps-person-photo" href="'.$profile.'">'.$photo.'</a>':'').'<div><a class="sps-person-name" href="'.$profile.'"><strong>'.sps_site_h($name).'</strong></a>'
             .'<span>'.sps_site_h(sps_text($row[2])).'</span>';
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
         if ($preview && ($row[5] ?? '')==='1') {
-            $bio=file_get_contents(DR.'/data/storage/module.experts/prev-'.$row[0].'.dat');
+            $bio=file_get_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
             if (trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.$bio.'</details>';
         }
         $html.='</div></li>';
@@ -136,7 +136,7 @@ function sps_site_chosen_record($page,$tab,$today) {
         if ($item['id']===$pin) return $item;
         $rank=$item['date'] ?: $item['modified'];
         if ($tab==='events') {
-            $fields=sps_event_fields(DR.'/data/storage/module.events/cfg_'.$item['id'].'.dat');
+            $fields=sps_event_fields(sps_data_root().'/modules/events/cfg_'.$item['id'].'.dat');
             $date=DateTimeImmutable::createFromFormat('!d.m.Y',trim($fields['data_event'] ?? ''),$today->getTimezone());
             if (!$date || $date->format('d.m.Y')!==trim($fields['data_event'] ?? '') || $date<$today) continue;
             $rank=-$date->getTimestamp();$item['event_date']=$date->format('d.m.Y');
@@ -154,7 +154,7 @@ function sps_site_publication($tab) {
     $html='<article class="sps-feature">';
     if ($record) {
         $path=substr($record['url'],strlen(sps_origin()));
-        $dir=DR.'/data/storage/module.'.$module;
+        $dir=sps_data_root().'/modules/'.$module;
         if ($tab==='events') $summary=sps_article_plain(file_get_contents($dir.'/content_'.$record['id'].'.dat'));
         else $summary=sps_article_teaser(sps_article_read($dir.'/txt-'.$record['id'].'.dat'));
         if (preg_match('/^(.{1,280})\s+.+$/us',$summary,$m)) $summary=$m[1].'…';

@@ -1,7 +1,0 @@
-<?php
-$idPage="scientific";
-$amt_development="3";
-$name_rss="Научно-техническая деятельность";
-$description_rss="Научно-техническая деятельность";
-$amt_rss="20";
-?>

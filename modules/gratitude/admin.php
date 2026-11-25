@@ -37,7 +37,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.gratitude/list.dat');
+	$arr_file = file(sps_data_root().'/modules/gratitude/list.dat');
     $nom = count($arr_file);
 		
 	if($nom == 0){
@@ -122,7 +122,7 @@ exit();
 	
 	$inset = time().'^'.$name_company.'^'.$link_img.'^'.$link_file.'^';
 	
-	filefputs(DR.'/data/storage/module.gratitude/list.dat', $inset."\n", 'a+');
+	filefputs(sps_data_root().'/modules/gratitude/list.dat', $inset."\n", 'a+');
 
     echo'<div class="msg">Отзыв успешно добавлен</div>';	
 
@@ -137,7 +137,7 @@ if($act=='editor'){
 	
 if(isset($_GET['str'])){$str = $_GET['str'];}
 
-$arr_file = file(DR.'/data/storage/module.gratitude/list.dat');	
+$arr_file = file(sps_data_root().'/modules/gratitude/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
 
 $check = ($cfg_file[8] == 1)?' checked':'';
@@ -194,12 +194,12 @@ if($act=='edblock'){
 	
 	$inset = time().'^'.$name_company.'^'.$link_img.'^'.$link_file.'^';
 		
-	$fopen=file(DR.'/data/storage/module.gratitude/list.dat');//открываем файл
+	$fopen=file(sps_data_root().'/modules/gratitude/list.dat');//открываем файл
     foreach($fopen as $key=>$value){
     if(explode('^',rtrim($value),2)[0]===$id){// если нашли
     array_splice($fopen, $key, 1, $inset."\n"); // заменили
     }
-    $f=fopen(DR.'/data/storage/module.gratitude/list.dat', 'w'); // переписали файл
+    $f=fopen(sps_data_root().'/modules/gratitude/list.dat', 'w'); // переписали файл
     for($i=0;$i<count($fopen);$i++){
     fwrite($f,$fopen[$i]);
     }
@@ -220,11 +220,11 @@ if($act=='dell'){
 	
 
 
-   $file_list = file(DR.'/data/storage/module.gratitude/list.dat');
+   $file_list = file(sps_data_root().'/modules/gratitude/list.dat');
 		
 			//Удаляем из списка
 			$nom = count($file_list);
-			$f = fopen(DR.'/data/storage/module.gratitude/list.dat', 'w+');
+			$f = fopen(sps_data_root().'/modules/gratitude/list.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str != $i){
 					fputs($f,$file_list[$i]);

@@ -28,11 +28,11 @@ function sps_resume_receive($form,$upload) {
     $signature=$form['signature'] ?? null;
     $size=filter_var($form['size'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     $block=sps_resume_block_size();
-    [$limit]=sps_media_limits();
+    $limit=sps_media_total_limit();
     if (!in_array($action,['status','append'],true) || !$size || !$block || ($limit && $size>$limit)
         || !is_string($signature) || !preg_match('/^[a-f0-9]{64}$/D',$signature) || !is_string($folder)
         || !sps_media_upload_name($name)) throw new InvalidArgumentException('Проверьте имя, тип и размер файла.');
-    $destination=DR.'/files'.($folder===''?'':'/'.$folder);
+    $destination=sps_media_root().($folder===''?'':'/'.$folder);
     if (!sps_media_upload_directory($destination) || str_contains($folder,'\\') || !sps_media_listable('/'.$folder))
         throw new InvalidArgumentException('Папка недоступна.');
     $dir=sps_private_area('partial-uploads');

@@ -3,7 +3,7 @@ if (!defined('DR')) {http_response_code(403);exit;}
 require_once DR.'/templates/sps-expert/chrome.php';
 require_once DR.'/modules/sps-expert/sections.php';
 
-$record=sps_article_read(DR.'/data/pages/page_'.$page->id.'.dat');
+$record=sps_article_read(sps_data_root().'/pages/page_'.$page->id.'.dat');
 $tabs=sps_site_tabs($page->id,$record);
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}
@@ -20,7 +20,7 @@ if ($hero==='' || $hero===$images.'bg1.webp') $hero=$images.'quarry.webp';
 $mobileHero=sps_chrome_image($Config->imgBanner2);
 if ($mobileHero==='' || $mobileHero===$images.'bg11.webp') $mobileHero=$hero;
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-$advantages=file(DR.'/data/storage/module.advantages/list.dat',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+$advantages=file(sps_data_root().'/modules/advantages/list.dat',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
 // These six service anchors belong to the original competencies, independently of their display order.
 $serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
 $reviewCard=sps_site_reviews(true);

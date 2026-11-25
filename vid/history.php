@@ -46,7 +46,7 @@ try {
     if (!in_array($kind,['newstape','scientific','jobs','page'],true) || !System::validPath($id)) throw new RuntimeException('Материал не найден.');
     $post=$_SERVER['REQUEST_METHOD']==='POST';
     if ($post) sps_admin_post();
-    $dir=$kind==='page'?DR.'/data/pages':DR.'/data/storage/module.'.$kind;
+    $dir=$kind==='page'?sps_data_root().'/pages':sps_data_root().'/modules/'.$kind;
     $lock=sps_history_lock($dir,$post);
     $current=sps_history_current($kind,$id);
     $url='history.php?'.http_build_query(['kind'=>$kind,'id'=>$id]);

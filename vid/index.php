@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <div class="menu_page"><a class="button" href="module.php?module=newstape&amp;act=add_block">Добавить новость</a>
 <a href="editor.php?new_page=on">Создать страницу</a></div>
 <div class="content">
-<?php if (is_file(DR.'/data/storage/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
-<?php if (!is_writable(DR.'/data/cfg/config.dat') || !is_writable(DR.'/data/storage')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
+<?php if (is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
+<?php if (!is_writable(sps_data_root().'/config/config.dat') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
 <?php foreach (['Материалы','Каналы и сервисы','Устройство сайта'] as $group): ?>

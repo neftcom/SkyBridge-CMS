@@ -3,7 +3,7 @@ require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 // The module dispatcher serializes event edits. Publish the index after both files.
 function sps_event_save($previous,$id,$record,$content) {
-    $dir=DR.'/data/storage/module.events/';
+    $dir=sps_data_root().'/modules/events/';
     $index=$dir.'list.dat';
     $rows=file($index,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
     if ($rows===false) throw new RuntimeException('Не удалось прочитать список событий.');

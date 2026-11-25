@@ -20,13 +20,10 @@ function check($truth,$msg) { if (!$truth) throw new RuntimeException($msg); }
 mkdir(DR,0700);
 register_shutdown_function(static function () { cleanTree(DR); });
 treeCopy($source.'/data/pages', DR.'/data/pages');
-mkdir(DR.'/data/storage');
-foreach (['newstape','jobs','scientific','events','experts'] as $mod)
-    treeCopy($source.'/data/storage/module.'.$mod,DR.'/data/storage/module.'.$mod);
-foreach (['newstape','jobs','scientific','events','mod.sitemap'] as $mod) {
-    mkdir(DR.'/modules/'.$mod,0700,true);
-    copy($source.'/modules/'.$mod.'/cfg.dat',DR.'/modules/'.$mod.'/cfg.dat');
-}
+foreach (['modules','logs','temp','history','navigation'] as $folder) mkdir(DR.'/data/'.$folder);
+mkdir(DR.'/modules');
+foreach (['newstape','jobs','scientific','events','experts','gratitude','mod.sitemap'] as $mod)
+    treeCopy($source.'/data/modules/'.$mod,DR.'/data/modules/'.$mod);
 require $source.'/system/function.dat';
 require $source.'/system/record-fields.php';
 require $source.'/system/classes/System.dat';

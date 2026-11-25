@@ -13,7 +13,7 @@ class System
     private static $diskRecord='{}';
     public static function saveConfig($config) {
         require_once __DIR__.'/../storage-atomic.php';
-        $path=DR.'/data/cfg/config.dat';
+        $path=sps_data_root().'/config/config.dat';
         $lock=fopen($path.'.lock','c');
         if (!$lock || !flock($lock,LOCK_EX)) return false;
         try {
@@ -36,7 +36,7 @@ class System
     }
 	public static function getConfig()
 	{
-		self::$diskRecord=file_get_contents(DR.'/data/cfg/config.dat');
+		self::$diskRecord=file_get_contents(sps_data_root().'/config/config.dat');
 		$Config = json_decode(self::$diskRecord)
 			or exit('CONFIG ERROR');
 		// Настройки поумолчанию
@@ -89,7 +89,7 @@ class System
 	
 	public static function getTimeZones()
 	{
-		return file(DR.'/data/cfg/time_zones.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		return file(sps_data_root().'/config/time_zones.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 	}
 	
 	
@@ -98,7 +98,7 @@ class System
 		if($color=='g')$color='#009900';
 		if($color=='r')$color='#ff0000';
 		if($color=='y')$color='#cc9900';
-        $path=DR.'/data/cfg/notifications.dat';
+        $path=sps_data_root().'/logs/notifications.dat';
         $entry=$color.'|'.date('d.m.Y H:i').'|'.htmlspecialchars(specfilter(substr($text,0,5000)))."\n";
         $lock=fopen($path.'.lock','c');
         if (!$lock || !flock($lock,LOCK_EX)) return false;
@@ -123,7 +123,7 @@ class System
 
 	public static function listEmailsUsers()
 	{
-		$array = json_decode(file_get_contents(DR.'/data/cfg/emails.dat'), true);
+		$array = json_decode(file_get_contents(sps_data_root().'/config/emails.dat'), true);
 		if(!$array){
 			$array = array();
 		}
@@ -135,14 +135,14 @@ class System
 	{
 		$arr = array_map('strtolower', $arr);
 		$arr = array_values($arr); // Переиндексировали числовые индексы 
-		return filefputs(DR.'/data/cfg/emails.dat', json_encode($arr, JSON_FLAGS), 'w+'); // Записали
+		return filefputs(sps_data_root().'/config/emails.dat', json_encode($arr, JSON_FLAGS), 'w+'); // Записали
 	}
 	
 
 	public static function isBadMailDomain($email)
 	{
 		$domain = stristr(strtolower($email), '@');
-		return in_array($domain, file(DR.'/data/cfg/bad_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+		return in_array($domain, file(sps_data_root().'/config/bad_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
 	}
 
 
@@ -150,7 +150,7 @@ class System
 	{
 		$return = false;
 		$domain = stristr(strtolower($email), '@');
-		if(!file_exists(DR.'/data/cfg/good_mail_domains.dat')){
+		if(!file_exists(sps_data_root().'/config/good_mail_domains.dat')){
 			$text = '@mail.ru'."\r\n".
 					'@inbox.ru'."\r\n".
 					'@list.ru'."\r\n".
@@ -164,15 +164,15 @@ class System
 					'@hotmail.com'."\r\n".
 					'@outlook.com'."\r\n".
 					'@gmail.com'."\r\n";
-			filefputs(DR.'/data/cfg/good_mail_domains.dat', $text, 'w+'); // Записали
+			filefputs(sps_data_root().'/config/good_mail_domains.dat', $text, 'w+'); // Записали
 		}
-		return in_array($domain, file(DR.'/data/cfg/good_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+		return in_array($domain, file(sps_data_root().'/config/good_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
 	}
 	
 
 	public static function listUsers()
 	{
-		$return = json_decode(file_get_contents(DR.'/data/users/list.dat'), true);
+		$return = json_decode(file_get_contents(sps_data_root().'/users/list.dat'), true);
 		if(!$return){
 			$return = array();
 		}
@@ -182,7 +182,7 @@ class System
 	
 	public static function listPages()
 	{
-		return json_decode(file_get_contents(DR.'/data/pages/list.dat'), true);
+		return json_decode(file_get_contents(sps_data_root().'/pages/list.dat'), true);
 	}
 
 

@@ -1,5 +1,7 @@
 <?php
 function sps_storage_atomic($path,$body,$keepAccess=false) {
+    if (!is_string($path) || is_link($path) || (file_exists($path) && !is_file($path)) || !is_dir(dirname($path)))
+        throw new RuntimeException('Недопустимый файл хранилища.');
     $tmp=tempnam(dirname($path),'.sps-');
     if (!$tmp) throw new RuntimeException('Не удалось создать временный файл.');
     try {

@@ -18,7 +18,7 @@ if($status=='admin'){
         http_response_code(400);exit('Некорректное меню.');
     }
     if ($writeMenu) {
-        $menuLock=fopen(DR.'/data/bloks/write.lock','c');
+        $menuLock=fopen(sps_data_root().'/navigation/write.lock','c');
         if (!$menuLock || !flock($menuLock,LOCK_EX)) {http_response_code(503);exit('Меню занято.');}
         if (in_array($act,['dell_link','dell_blok','up_link','down_link','go_to_blok','up_blok','down_blok','editor_blok2','editor_link2'],true)) {
             $link=str_contains($act,'link');
@@ -26,7 +26,7 @@ if($status=='admin'){
             if ($act==='go_to_blok') $side=$side==='left'?'right':'left';
             $name=$link ? 'links_'.($params['link_file'] ?? '') : $side.'_bloks';
             $position=filter_var($params[$link?'str_link':'str_blok'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
-            $rows=@file(DR.'/data/bloks/'.$name.'.dat',FILE_IGNORE_NEW_LINES);
+            $rows=@file(sps_data_root().'/navigation/'.$name.'.dat',FILE_IGNORE_NEW_LINES);
             if ($position===false || !isset($rows[$position]) || !is_string($params['revision'] ?? null)
                 || !hash_equals(hash('sha256',$rows[$position]),$params['revision'])) {http_response_code(409);exit('Меню изменилось. Обновите страницу.');}
         }
@@ -55,8 +55,8 @@ if($status=='admin'){
 				<td class="tables_head" colspan="2">Главное меню</td>
 				<td class="tables_head" style="text-align: right;"><a href="bloks.php?act=new_link&link_file=gorizont" class="button addlink" title="Добавить ссылку">Добавить</a></td>
 			</tr>';
-			if(file_exists('../data/bloks/links_gorizont.dat')){
-				$link_data = file('../data/bloks/links_gorizont.dat');
+			if(file_exists('../data/navigation/links_gorizont.dat')){
+				$link_data = file('../data/navigation/links_gorizont.dat');
 				$nom = count($link_data);
 				if($nom == 0){
 					echo'<tr><td class="img"><img src="include/link.svg" alt=""></td><td>Ссылки еще не созданы</td><td>---</td></tr>';
@@ -84,8 +84,8 @@ if($status=='admin'){
 				<td class="tables_head" colspan="2">Левая колонка</td>
 				<td class="tables_head"><a href="bloks.php?act=new_blok&amp;l_o_r=left" class="button addlink" title="Добавить новый блок">Добавить</a></td>
 			</tr>';
-			if(file_exists('../data/bloks/left_bloks.dat')){
-				$blok_data = file('../data/bloks/left_bloks.dat');
+			if(file_exists('../data/navigation/left_bloks.dat')){
+				$blok_data = file('../data/navigation/left_bloks.dat');
 				$nom = count($blok_data);
 				if($nom == 0){
 					echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
@@ -99,8 +99,8 @@ if($status=='admin'){
 							'.sps_menu_row_button('dell_blok',$i,'left',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=left" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
-						if(file_exists('../data/bloks/links_'.$blok_cfg[0].'.dat')){
-							$link_data = file('../data/bloks/links_'.$blok_cfg[0].'.dat');
+						if(file_exists('../data/navigation/links_'.$blok_cfg[0].'.dat')){
+							$link_data = file('../data/navigation/links_'.$blok_cfg[0].'.dat');
 							$nom_0067 = count($link_data);
 							if($nom_0067 == 0){
 								echo'<tr><td class="img">&nbsp;</td><td><img src="include/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td>---</td></tr>';
@@ -136,8 +136,8 @@ if($status=='admin'){
 				<td class="tables_head"  colspan="2">Правая колонка</td>
 				<td class="tables_head"><a href="bloks.php?act=new_blok&amp;l_o_r=right" class="button addlink" title="Добавить новый блок">Добавить</a></td>
 			</tr>';
-			if(file_exists('../data/bloks/right_bloks.dat')){
-				$blok_data = file('../data/bloks/right_bloks.dat');
+			if(file_exists('../data/navigation/right_bloks.dat')){
+				$blok_data = file('../data/navigation/right_bloks.dat');
 				$nom = count($blok_data);
 				if($nom == 0){
 					echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td>Блоки ещё не созданы</td><td style="text-align: right;">---</td></tr>';
@@ -151,8 +151,8 @@ if($status=='admin'){
 							'.sps_menu_row_button('dell_blok',$i,'right',$blok_data[$i],'Удалить').'';
 					if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
 						echo'<tr><td class="img"><img src="include/blok.svg" alt=""></td><td><b>'.$blok_cfg[2].'</b></td><td style="text-align: right;">'.$lin.' &nbsp; <a href="bloks.php?act=new_link&amp;link_file='.$blok_cfg[0].'&amp;rkt=right" class="button addlink" title="Добавить ссылку в этот блок">Добавить</a></td></tr>';
-						if(file_exists('../data/bloks/links_'.$blok_cfg[0].'.dat')){
-							$link_data = file('../data/bloks/links_'.$blok_cfg[0].'.dat');
+						if(file_exists('../data/navigation/links_'.$blok_cfg[0].'.dat')){
+							$link_data = file('../data/navigation/links_'.$blok_cfg[0].'.dat');
 							$nom_0067 = count($link_data);
 							if($nom_0067 == 0){
 								echo'<tr><td  class="img">&nbsp;</td><td ><img src="include/link.svg" alt=""> &nbsp; Ссылки еще не созданы</td><td style="text-align: right;">---</td></tr>';
@@ -194,17 +194,17 @@ if($status=='admin'){
 			if($type_blok == 'links'){
 				$new_id = time();
 				$kod=''.$new_id.'<||>links<||>'.$name_blok.'<||>';
-				filefputs('../data/bloks/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
-				filefputs('../data/bloks/links_'.$new_id.'.dat', '', 'w+');
+				filefputs('../data/navigation/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
+				filefputs('../data/navigation/links_'.$new_id.'.dat', '', 'w+');
 			}elseif($type_blok == 'html'){
 				//if(get_magic_quotes_gpc()){$editor = stripslashes ($editor);}//Удаляем слеши сами если magic_quotes включены
 				$new_id = time();
 				$kod=''.$new_id.'<||>html<||>'.$name_blok.'<||>';
-				filefputs('../data/bloks/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
-				filefputs('../data/bloks/html_'.$new_id.'.dat', $editor, 'w+');
+				filefputs('../data/navigation/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
+				filefputs('../data/navigation/html_'.$new_id.'.dat', $editor, 'w+');
 			}else{
 				$kod=''.$type_blok.'<||>module<||>'.$name_blok.'<||>';
-				filefputs('../data/bloks/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
+				filefputs('../data/navigation/'.$l_o_r.'_bloks.dat', $kod."\n", 'a+');
 			}
 			echo'<div class="msg">Блок успешно добавлен</div>';
 		}else{
@@ -270,13 +270,13 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		$l_o_r = htmlspecialchars(specfilter($_POST['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
-			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$cfg_blok = explode('<||>',$bloks_list[$str_blok]);
-			if($cfg_blok[1] == 'links'){ unlink('../data/bloks/links_'.$cfg_blok[0].'.dat'); }
-			if($cfg_blok[1] == 'html'){ unlink('../data/bloks/html_'.$cfg_blok[0].'.dat'); }
+			if($cfg_blok[1] == 'links'){ unlink('../data/navigation/links_'.$cfg_blok[0].'.dat'); }
+			if($cfg_blok[1] == 'html'){ unlink('../data/navigation/html_'.$cfg_blok[0].'.dat'); }
 			//Удаляем из списка
 			$nom = count($bloks_list);
-			$f = fopen('../data/bloks/'.$l_o_r.'_bloks.dat', 'w+');
+			$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str_blok != $i){
 					fputs($f,$bloks_list[$i]);
@@ -300,7 +300,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		$l_o_r = htmlspecialchars(specfilter($_GET['l_o_r']));
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
-			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$cfg_blok = explode('<||>',$bloks_list[$str_blok]);
 			echo'<div class="header"><h1>Редактирование блока</h1></div>
 			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
@@ -349,7 +349,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 			</tr>';
 			
 			if($cfg_blok[1] == 'html'){
-				$blok_content = (file_exists('../data/bloks/html_'.$cfg_blok[0].'.dat'))?htmlspecialchars(file_get_contents('../data/bloks/html_'.$cfg_blok[0].'.dat')):'';
+				$blok_content = (file_exists('../data/navigation/html_'.$cfg_blok[0].'.dat'))?htmlspecialchars(file_get_contents('../data/navigation/html_'.$cfg_blok[0].'.dat')):'';
 			}else{$blok_content = '';}
 			echo'<tr id="ed" style="display: none;">
 				<td>&nbsp;</td>
@@ -382,33 +382,33 @@ document.getElementById('ed').style.display = (document.getElementById('sel').se
 		//if(get_magic_quotes_gpc()){$editor = stripslashes ($editor);}//Удаляем слеши сами если magic_quotes включены
 		
 		if($name_blok != '' && $type_blok != '' && ($l_o_r == 'left' || $l_o_r == 'right')){
-			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$cfg_blok = explode('<||>',$bloks_list[$str_blok]);
 			
 			//$new_id = ($cfg_blok[1] == 'module')?time():$cfg_blok[0];
 			
 			if($type_blok == 'links'){
-				if(file_exists('../data/bloks/html_'.$cfg_blok[0].'.dat')){ unlink('../data/bloks/html_'.$cfg_blok[0].'.dat');}
-				if(file_exists('../data/bloks/links_'.$cfg_blok[0].'.dat')){
+				if(file_exists('../data/navigation/html_'.$cfg_blok[0].'.dat')){ unlink('../data/navigation/html_'.$cfg_blok[0].'.dat');}
+				if(file_exists('../data/navigation/links_'.$cfg_blok[0].'.dat')){
 					$inset = $cfg_blok[0].'<||>links<||>'.$name_blok.'<||>';
 				}else{
 					$new_id = time();
-					filefputs('../data/bloks/links_'.$new_id.'.dat', '', 'w+');
+					filefputs('../data/navigation/links_'.$new_id.'.dat', '', 'w+');
 					$inset = $new_id.'<||>links<||>'.$name_blok.'<||>';
 				}
 			}elseif($type_blok == 'html'){
-				if(file_exists('../data/bloks/links_'.$cfg_blok[0].'.dat')){ unlink('../data/bloks/links_'.$cfg_blok[0].'.dat');}
-				if(file_exists('../data/bloks/html_'.$cfg_blok[0].'.dat')){
-					filefputs('../data/bloks/html_'.$cfg_blok[0].'.dat', $editor, 'w+');
+				if(file_exists('../data/navigation/links_'.$cfg_blok[0].'.dat')){ unlink('../data/navigation/links_'.$cfg_blok[0].'.dat');}
+				if(file_exists('../data/navigation/html_'.$cfg_blok[0].'.dat')){
+					filefputs('../data/navigation/html_'.$cfg_blok[0].'.dat', $editor, 'w+');
 					$inset = $cfg_blok[0].'<||>html<||>'.$name_blok.'<||>';
 				}else{
 					$new_id = time();
-					filefputs('../data/bloks/html_'.$new_id.'.dat', $editor, 'w+');
+					filefputs('../data/navigation/html_'.$new_id.'.dat', $editor, 'w+');
 					$inset = $new_id.'<||>html<||>'.$name_blok.'<||>';
 				}
 			}else{
-				if(file_exists('../data/bloks/html_'.$cfg_blok[0].'.dat')){ unlink('../data/bloks/html_'.$cfg_blok[0].'.dat');}
-				if(file_exists('../data/bloks/links_'.$cfg_blok[0].'.dat')){ unlink('../data/bloks/links_'.$cfg_blok[0].'.dat');}
+				if(file_exists('../data/navigation/html_'.$cfg_blok[0].'.dat')){ unlink('../data/navigation/html_'.$cfg_blok[0].'.dat');}
+				if(file_exists('../data/navigation/links_'.$cfg_blok[0].'.dat')){ unlink('../data/navigation/links_'.$cfg_blok[0].'.dat');}
 				$inset = $type_blok.'<||>module<||>'.$name_blok.'<||>';
 			}
 				
@@ -417,7 +417,7 @@ document.getElementById('ed').style.display = (document.getElementById('sel').se
 			
 			//перезаписываем файл
 			$nom = count($bloks_list);
-			$f = fopen('../data/bloks/'.$l_o_r.'_bloks.dat', 'w+');
+			$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				fputs($f,$bloks_list[$i]);
 			}
@@ -441,9 +441,9 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			$from_l_o_r = ($l_o_r == 'right')?'left':'right';
 			//Удаляем блок из списка
-			$bloks_list = file('../data/bloks/'.$from_l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$from_l_o_r.'_bloks.dat');
 			$nom = count($bloks_list);
-			$f = fopen('../data/bloks/'.$from_l_o_r.'_bloks.dat', 'w+');
+			$f = fopen('../data/navigation/'.$from_l_o_r.'_bloks.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str_blok != $i){
 					fputs($f,$bloks_list[$i]);
@@ -451,7 +451,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 			}
 			fclose($f);
 			//Записываем новый блок в список
-			filefputs('../data/bloks/'.$l_o_r.'_bloks.dat', $bloks_list[$str_blok], 'a+');
+			filefputs('../data/navigation/'.$l_o_r.'_bloks.dat', $bloks_list[$str_blok], 'a+');
 			echo'<div class="msg">Блок успешно перенесен</div>';
 		}else{
 			echo'<div class="msg">Ошибка</div>';
@@ -469,7 +469,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			
-			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$nom = count($bloks_list);
 			
 			if($str_blok > 0){
@@ -480,7 +480,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 				$bloks_list[$str_blok] = $tmp_str;//нижнюю заменяем на верхнюю, которая была сохранена
 				
 				//перезаписываем файл
-				$f = fopen('../data/bloks/'.$l_o_r.'_bloks.dat', 'w+');
+				$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
 				for($i = 0; $i < $nom; ++$i){
 					fputs($f,$bloks_list[$i]);
 				}
@@ -506,7 +506,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 		
 		if(is_numeric($str_blok) && ($l_o_r == 'left' || $l_o_r == 'right')){
 			
-			$bloks_list = file('../data/bloks/'.$l_o_r.'_bloks.dat');
+			$bloks_list = file('../data/navigation/'.$l_o_r.'_bloks.dat');
 			$nom = count($bloks_list);
 			
 			if($str_blok < ($nom - 1)){
@@ -517,7 +517,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 				$bloks_list[$str_blok] = $tmp_str;//верхнюю заменяем на нижнюю которая была сохранена
 				
 				//перезаписываем файл
-				$f = fopen('../data/bloks/'.$l_o_r.'_bloks.dat', 'w+');
+				$f = fopen('../data/navigation/'.$l_o_r.'_bloks.dat', 'w+');
 				for($i = 0; $i < $nom; ++$i){
 					fputs($f,$bloks_list[$i]);
 				}
@@ -541,7 +541,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
      
 	if($act=='new_link'){
 		$link_file = htmlspecialchars(specfilter($_GET['link_file']));
-		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
+		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 ?>
 <script type="text/javascript">
 function sethttp(){
@@ -614,18 +614,18 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		$page_link = htmlspecialchars(specfilter($_POST['page_link']));
 		$url_link = htmlspecialchars(specfilter($_POST['url_link']));
 		
-		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
+		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 			if($type_link == 'page'){
 				if(file_exists('../data/pages/cfg_'.$page_link.'.dat') && file_exists('../data/pages/page_'.$page_link.'.dat')){
 					$inset = 'page<||>'.$page_link.'<||>'.$name_link.'<||>';
-					filefputs('../data/bloks/links_'.$link_file.'.dat', $inset."\n", 'a+');
+					filefputs('../data/navigation/links_'.$link_file.'.dat', $inset."\n", 'a+');
 					echo'<div class="msg">Ссылка успешно создана</div>';
 				}else{
 					echo'<div class="msg">Ошибка</div>';
 				}
 			}elseif($type_link == 'http'){
 				$inset = 'http<||>'.$url_link.'<||>'.$name_link.'<||>';
-				filefputs('../data/bloks/links_'.$link_file.'.dat', $inset."\n", 'a+');
+				filefputs('../data/navigation/links_'.$link_file.'.dat', $inset."\n", 'a+');
 				echo'<div class="msg">Ссылка успешно создана</div>';
 			}else{
 				echo'<div class="msg">Ошибка</div>';
@@ -644,10 +644,10 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	if($act=='dell_link'){
 		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
-		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
-			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
+		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
+			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$nom = count($links_list);
-			$f = fopen('../data/bloks/links_'.$link_file.'.dat', 'w+');
+			$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str_link != $i){
 					fputs($f,$links_list[$i]);
@@ -669,7 +669,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 	if($act=='editor_link'){
 		$link_file = htmlspecialchars(specfilter($_GET['link_file']));
 		$str_link = htmlspecialchars(specfilter($_GET['str_link']));
-		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
+		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
 ?>
 <script type="text/javascript">
 function sethttp(){
@@ -684,7 +684,7 @@ document.getElementById('type_link').value = 'page';
 }
 </script>
 <?php
-			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
+			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$cfg_link = explode('<||>',$links_list[$str_link]);
 			echo'<div class="header"><h1>Редактирование ссылки</h1></div>
 			<div class="menu_page"><a href="bloks.php">&#8592; Вернуться назад</a></div>
@@ -756,8 +756,8 @@ document.getElementById('http').style.display = '';
 		$page_link = htmlspecialchars(specfilter($_POST['page_link']));
 		$url_link = htmlspecialchars(specfilter($_POST['url_link']));
 		
-		if(file_exists('../data/bloks/links_'.$link_file.'.dat')){
-			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
+		if(file_exists('../data/navigation/links_'.$link_file.'.dat')){
+			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$cfg_link = explode('<||>',$links_list[$str_link]);
 			if($type_link == 'page'){
 				$inset = 'page<||>'.$page_link.'<||>'.$name_link.'<||>';
@@ -768,7 +768,7 @@ document.getElementById('http').style.display = '';
 			$links_list[$str_link] = str_replace($links_list[$str_link], $inset."\n", $links_list[$str_link]);
 			//перезаписываем файл
 			$nom = count($links_list);
-			$f = fopen('../data/bloks/links_'.$link_file.'.dat', 'w+');
+			$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i)
 			{
 				fputs($f,$links_list[$i]);
@@ -791,7 +791,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
 		if(is_numeric($str_link)){
-			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
+			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$nom = count($links_list);
 			if($str_link > 0){
 				$up_str_link = $str_link - 1;
@@ -799,7 +799,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 3000);
 				$links_list[$up_str_link] = $links_list[$str_link];//Верхнюю строку заменяем на нижнюю
 				$links_list[$str_link] = $tmp_str;//нижнюю заменяем на верхнюю которая была сохранена
 				//перезаписываем файл
-				$f = fopen('../data/bloks/links_'.$link_file.'.dat', 'w+');
+				$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
 				for($i = 0; $i < $nom; ++$i){
 					fputs($f,$links_list[$i]);
 				}
@@ -822,7 +822,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 		$link_file = htmlspecialchars(specfilter($_POST['link_file']));
 		$str_link = htmlspecialchars(specfilter($_POST['str_link']));
 		if(is_numeric($str_link)){
-			$links_list = file('../data/bloks/links_'.$link_file.'.dat');
+			$links_list = file('../data/navigation/links_'.$link_file.'.dat');
 			$nom = count($links_list);
 			if($str_link < ($nom - 1)){
 				$down_str_link = $str_link + 1;
@@ -830,7 +830,7 @@ setTimeout('window.location.href = \'bloks.php?\';', 2000);
 				$links_list[$down_str_link] = $links_list[$str_link];//Нижнюю строку заменяем на верхнюю
 				$links_list[$str_link] = $tmp_str;//верхнюю заменяем на нижнюю, которая была сохранена
 				//перезаписываем файл
-				$f = fopen('../data/bloks/links_'.$link_file.'.dat', 'w+');
+				$f = fopen('../data/navigation/links_'.$link_file.'.dat', 'w+');
 				for($i = 0; $i < $nom; ++$i){
 					fputs($f,$links_list[$i]);
 				}

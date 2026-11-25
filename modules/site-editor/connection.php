@@ -4,7 +4,7 @@ const SPS_DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 
 function sps_ai_settings_dir($forWrite = true) {
     require_once dirname(__DIR__,2).'/system/private-storage.php';
-    return sps_site_private_path(getenv('SPS_AI_PRIVATE_DIR') ?: getenv('SPS_SITE_PRIVATE_DIR'),$forWrite);
+    return $forWrite?sps_private_area('ai'):sps_data_path('private/ai');
 }
 function sps_ai_saved() {
     $dir = sps_ai_settings_dir(false);
@@ -34,7 +34,7 @@ function sps_ai_connection($saved = null) {
 function sps_ai_save_settings($post) {
     $dir = sps_ai_settings_dir();
     if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) {
-        throw new RuntimeException('PHP требуется право записи в закрытый каталог SPS_AI_PRIVATE_DIR.');
+        throw new RuntimeException('PHP требуется право записи в закрытый каталог data/private/ai.');
     }
     if ((fileperms($dir) & 0077) !== 0) throw new RuntimeException('Установите для закрытого каталога права 0700.');
     $lock = @fopen($dir.'/write.lock','c');

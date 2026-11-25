@@ -67,8 +67,10 @@ def crawl(site, port, require_downloads):
         path = unquote(urlsplit(target).path)
         if Path(path).suffix.lower() in {'.jpg','.jpeg','.png','.svg','.webp','.ico','.gif','.js','.css','.pdf','.doc','.docx','.zip','.woff','.woff2'}:
             assets += 1
-            file = (site / path.lstrip('/')).resolve()
+            file = (site / ('data/media/' + path[7:] if path.startswith('/files/') else path.lstrip('/'))).resolve()
             assert file.is_relative_to(site), path
+            if path.startswith('/files/') and file.is_file():
+                assert get(target) == file.read_bytes(), target
             if not file.is_file():
                 if require_downloads or file.suffix.lower() != '.pdf' or not path.startswith('/files/'):
                     raise AssertionError((target, sorted(links[target])))

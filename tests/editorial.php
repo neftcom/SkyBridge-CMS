@@ -31,7 +31,7 @@ check(in_array('https://example.test/news/topics/quality',urls(),true),'catalog 
 sps_digest_moderate($cid,'return');
 check(!in_array('https://example.test/news/topics/quality',urls(),true),'withdraw catalog');
 
-$file=DR.'/data/storage/module.newstape/list.dat';
+$file=DR.'/data/modules/newstape/list.dat';
 $rows=static fn()=>file($file,FILE_IGNORE_NEW_LINES);
 $target=explode('^',$rows()[0]);$ref=sps_news_ref($target);
 $links=json_encode([['ref'=>$ref],['url'=>$article,'title'=>'Журнал'],['ref'=>$ref]]);

@@ -1,0 +1,46 @@
+<?php
+require_once __DIR__.'/paths.php';
+// Stable /files/ URLs. No PHP session or application bootstrap for static media.
+function sps_serve_media(string $site,string $url): void {
+    $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
+    if (!str_starts_with($url,'/files/')) {http_response_code(404);return;}
+    $rel=rawurldecode(substr($url,7));
+    if ($rel==='' || preg_match('~(?:^|/)\.|//|[\x00-\x1f\x7f\\\\:%?#<>"]~',$rel)) {http_response_code(404);return;}
+    $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
+        'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
+    $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
+    if (!isset($types[$ext])) {http_response_code(404);return;}
+    try {$path=sps_data_path('media/'.$rel,$site);}catch(Throwable $e){http_response_code(404);return;}
+    if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
+    try {
+        $stat=fstat($in);
+        if (!$stat || ($stat['mode']&0170000)!==0100000) {http_response_code(404);return;}
+        $size=$stat['size'];$mtime=$stat['mtime'];
+        $tag='W/"'.dechex($mtime).'-'.dechex($size).'"';
+        header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
+        header('Accept-Ranges: bytes');header('Cache-Control: public, max-age=3600');
+        header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');
+        if (in_array($ext,['zip','txt'],true)) header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode(basename($rel)));
+        if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && ($_SERVER['HTTP_IF_NONE_MATCH']==='*' || in_array($tag,array_map('trim',explode(',',$_SERVER['HTTP_IF_NONE_MATCH'])),true))) {http_response_code(304);return;}
+        $start=0;$end=$size-1;
+        $range=$_SERVER['HTTP_RANGE'] ?? '';
+        if ($range!=='' && !isset($_SERVER['HTTP_IF_RANGE'])) {
+            if ($size===0 || !preg_match('/^bytes=(\d*)-(\d*)$/D',$range,$m) || ($m[1]==='' && $m[2]==='')) {
+                header('Content-Range: bytes */'.$size);http_response_code(416);return;
+            }
+            if ($m[1]==='') $start=max(0,$size-(int)$m[2]);
+            else {$start=(int)$m[1];if ($m[2]!=='') $end=min($end,(int)$m[2]);}
+            if ($start>$end || $start>=$size) {header('Content-Range: bytes */'.$size);http_response_code(416);return;}
+            http_response_code(206);header("Content-Range: bytes $start-$end/$size");
+        }
+        $left=max(0,$end-$start+1);header('Content-Length: '.$left);
+        if ($method==='HEAD' || !$left) return;
+        if (fseek($in,$start)!==0) return;
+        while ($left>0 && !feof($in) && !connection_aborted()) {
+            $bytes=fread($in,min(65536,$left));
+            if ($bytes===false || $bytes==='') break;
+            echo $bytes;$left-=strlen($bytes);
+        }
+    }finally{fclose($in);}
+}

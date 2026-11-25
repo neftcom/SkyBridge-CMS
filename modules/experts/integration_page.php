@@ -25,7 +25,7 @@ if ($MODULE_URI==='/') {
     $base='/'.rawurlencode($page->id).'/'.rawurlencode($id);
     $documents=$MODULE_URI==='/'.$id.'/documents';
     $row=System::validPath($id)?(sps_site_rows('experts')[$id] ?? []):[];
-    $dir=DR.'/data/storage/module.experts/';
+    $dir=sps_data_root().'/modules/experts/';
     if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !is_file($dir.'cfg-'.$id.'.dat')) {
         http_response_code(404);require DR.'/pages/404.html';exit;
     }

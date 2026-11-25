@@ -21,7 +21,7 @@ function sps_page_visibility_panel() {
     <ul>
     <?php
     $listed=[];
-    foreach (file(DR.'/data/bloks/links_gorizont.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [] as $row) {
+    foreach (file(sps_data_root().'/navigation/links_gorizont.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [] as $row) {
         [$type,$id,$title]=array_pad(explode('<||>',$row),3,'');
         $id=Page::menuTargetId($type,$id);
         if ($id===null || isset($listed[$id]) || !Page::exists($id)) continue;
@@ -43,7 +43,7 @@ function sps_page_update_visibility() {
     if (!System::validPath($id) || !in_array($display,['hide','show'],true) || !is_string($_POST['revision'] ?? null)) {
         http_response_code(400);exit('Некорректные параметры вывода страницы.');
     }
-    $dir=DR.'/data/pages';
+    $dir=sps_data_root().'/pages';
     $lock=sps_history_lock($dir);
     try {
         if (!Page::exists($id)) {http_response_code(404);exit('Страница больше недоступна.');}

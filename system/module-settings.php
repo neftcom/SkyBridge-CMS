@@ -1,5 +1,6 @@
 <?php
-// Legacy files are read as literal fields until the editor first saves an override.
+require_once __DIR__.'/storage/paths.php';
+// Shipped JSON defaults and the independently stored JSON override share one module data directory.
 function sps_module_settings_fields($id) {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
     if (isset($counts[$id])) return ['idPage',$counts[$id],'name_rss','description_rss','amt_rss'];
@@ -23,16 +24,16 @@ function sps_module_value($key,$value) {
     return htmlspecialchars(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }
 function sps_module_settings_path($id) {
-    $dir=DR.'/data/storage/module-settings';
-    $file=$dir.'/'.$id.'.dat';
+    $dir=sps_module_data($id);
+    $file=$dir.'/config.json';
     if (realpath(dirname($dir))!==dirname($dir) || is_link($dir) || (file_exists($dir) && !is_dir($dir)) || is_link($file))
         throw new RuntimeException('Недоступно хранилище настроек.');
     return $file;
 }
 function sps_module_settings($id) {
     $keys=sps_module_settings_fields($id);$file=sps_module_settings_path($id);
-    $legacy=DR.'/modules/'.$id.'/'.($id==='experts'?'config.dat':'cfg.dat');
-    $data=is_file($file)?json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR):sps_fields($legacy,$keys);
+    $defaults=sps_storage_json_read(sps_module_data($id).'/defaults.json');
+    $data=array_replace($defaults,sps_storage_json_read($file));
     $out=[];
     foreach ($keys as $key) {
         $v=sps_module_value($key,$data[$key] ?? null);
@@ -50,5 +51,5 @@ function sps_module_settings_save($id,$input) {
     $file=sps_module_settings_path($id);$dir=dirname($file);
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог настроек недоступен.');
     require_once __DIR__.'/storage-atomic.php';
-    sps_storage_atomic($file,json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
+    sps_storage_json_write($file,$data);
 }

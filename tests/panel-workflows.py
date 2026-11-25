@@ -52,7 +52,15 @@ def server(site, temp, router=None):
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     env = {k: v for k, v in os.environ.items() if not k.startswith('SPS_')}
-    env['SPS_SITE_PRIVATE_DIR'] = str(temp / 'private')
+    if router is None:
+        router = temp / 'panel-router.php'
+        router.write_text("""<?php
+$root=$_SERVER['DOCUMENT_ROOT'];$url=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if (preg_match('~^/(?:data(?:/|$)|\\.sps-migration-)~i',rawurldecode($url))) {http_response_code(403);return;}
+if (is_file($root.$url)) return false;
+chdir($root);
+require 'index.php';
+""")
     with (temp / 'http.log').open('w') as log:
         p = subprocess.Popen([PHP, '-d', 'sendmail_path=/bin/false', '-d', 'session.save_path='+str(temp),
                               '-S', f'127.0.0.1:{port}', '-t', str(site)] + ([str(router)] if router else []), stdout=log, stderr=log, env=env)
@@ -124,13 +132,13 @@ def test(site, port, password):
             count += 1
 
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
-                 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php', 'license.php']:
+                 'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php', 'license.php']:
         panel('/vid/'+path)
 
     find_pages = req('/vid/pages.php?'+urlencode({'act':'search','q':'кОнТаКт'}))
     assert find_pages[0] == 200 and 'editor.php?page=contacts' in find_pages[2]
 
-    media = site/'files'/'panel-permissions.txt'
+    media = site/'data/media'/'panel-permissions.txt'
     media.write_text('Тест')
     media.chmod(0o600)
     assert req('/vid/files.php',{'act':'chmod','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
@@ -139,12 +147,12 @@ def test(site, port, password):
     assert not media.exists()
 
     settings_url = '/vid/module.php?module=newstape'
-    defaults = site/'modules/newstape/cfg.dat'
+    defaults = site/'data/modules/newstape/defaults.json'
     old_hash = hashlib.sha256(defaults.read_bytes()).hexdigest()
     fields = dict(act='addcfg', idPage='news', amt_news='3', name_rss='Тест ленты',
                   description_rss='Проверка', amt_rss='2', csrf=csrf)
     assert req(settings_url, fields)[0] == 200
-    cfg = site/'data/storage/module-settings/newstape.dat'
+    cfg = site/'data/modules/newstape/config.json'
     assert json.loads(cfg.read_bytes())['amt_rss'] == '2' and hashlib.sha256(defaults.read_bytes()).hexdigest() == old_hash
     for fields_bad, expected in [({**fields,'amt_rss':'wrong'},422),({**fields,'csrf':''},403)]:
         assert req(settings_url, fields_bad)[0] == expected
@@ -170,7 +178,7 @@ def test(site, port, password):
             assert req(f'/modules/{name}/{hook}.php')[0] in (403, 404), (name,hook)
     assert req('/vid/out.php', {'csrf':csrf})[0] == 303
     assert req('/vid/modules.php')[0] == 403
-    print(f'OK: {len(registry)} module descriptions, {count} module screens, 11 administrative views, settings, switches and access checks.')
+    print(f'OK: {len(registry)} module descriptions, {count} module screens, 12 administrative views, settings, switches and access checks.')
 
 
 if __name__ == '__main__':
@@ -180,7 +188,7 @@ if __name__ == '__main__':
         shutil.copytree(SOURCE, site, ignore=shutil.ignore_patterns('.git'))
         password = secrets.token_urlsafe(32)
         subprocess.run([PHP, str(site/'system/cli/admin-password.php')], input=password.encode(), check=True)
-        cfgfile = site/'data/cfg/config.dat'
+        cfgfile = site/'data/config/config.dat'
         cfg = json.loads(cfgfile.read_bytes())
         cfg.update(httpsRule=0, wwwRule=0)
         cfgfile.write_text(json.dumps(cfg))

@@ -5,7 +5,7 @@ require_once DR.'/modules/sps-expert/sections.php';
 require_once DR.'/modules/contact-inbox/public.php';
 require_once DR.'/system/contact-topics.php';
 if (($_GET['view'] ?? '')==='requisites') {require __DIR__.'/requisites.php';return;}
-$record=sps_article_read(DR.'/data/pages/page_'.$page->id.'.dat');
+$record=sps_article_read(sps_data_root().'/pages/page_'.$page->id.'.dat');
 $tabs=sps_site_tabs($page->id,$record);
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}

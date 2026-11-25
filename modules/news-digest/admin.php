@@ -20,7 +20,7 @@ $items=array_filter($s['items'],static fn($i)=>match($filter){'published'=>(bool
 $best=static fn($i)=>max(array_merge([0],array_column($i['review']['matches'] ?? [],'score')));
 uasort($items,static fn($a,$b)=>($best($b)<=>$best($a)) ?: ($b['added']<=>$a['added']));
 $published=[];
-foreach(file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [] as $line){$r=explode('^',$line);if(!empty($r[15]))$published[$r[15]]=$r[0];}
+foreach(file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [] as $line){$r=explode('^',$line);if(!empty($r[15]))$published[$r[15]]=$r[0];}
 ?>
 <div class="header"><h1>Подбор новостей</h1></div><div class="content" id="news-digest">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>

@@ -20,7 +20,7 @@ if (isset($_POST['resume'])) {
 }
 $folder = $_POST['act'] ?? 'files';
 if (!is_string($folder)) {http_response_code(422);exit;}
-$dir=DR.'/files'.($folder==='files'?'':'/'.$folder);
+$dir=sps_media_root().($folder==='files'?'':'/'.$folder);
 if (!sps_media_upload_directory($dir)) {http_response_code(422);exit('Папка недоступна.');}
 [, $limit] = sps_media_limits();
 if (!$_FILES || ($limit && array_sum(array_column($_FILES, 'size')) > $limit)) {

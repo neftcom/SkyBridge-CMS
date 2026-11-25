@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/modules/publication/catalog.php';
-$dir=DR.'/data/storage/module.indexnow';
+$dir=sps_data_root().'/modules/indexnow';
 if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог IndexNow недоступен.');
 $store=new EngineStorage('module.indexnow');
 $key=(string)$store->get('key');

@@ -23,7 +23,7 @@ class Module {
         return (bool)(self::asset($id,'info.ini') ?: self::asset($id,'config.ini'));
     }
     private static function configPath($name) {
-        $dir=DR.'/data/cfg';$path=$dir.'/'.$name;
+        $dir=sps_data_root().'/config';$path=$dir.'/'.$name;
         if (realpath($dir)!==$dir || is_link($path)) throw new RuntimeException('Недоступен каталог настроек модулей.');
         return $path;
     }

@@ -3,8 +3,7 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/publication.php';
 require_once $source.'/modules/site-editor/model-client.php';
 require_once $source.'/system/login-limit.php';
-$private=dirname(DR).'/ai-test-'.bin2hex(random_bytes(6));
-putenv('SPS_AI_PRIVATE_DIR='.$private);
+$private=DR.'/data/private/ai';
 foreach (['SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY','SPS_NEWS_AI_URL'] as $v) putenv($v);
 try {
     $c=sps_ai_connection();
@@ -27,11 +26,11 @@ try {
     putenv('SPS_NEWS_AI_URL');putenv('SPS_NEWS_AI_MODEL');putenv('SPS_NEWS_AI_KEY');
     sps_ai_save_settings(['model'=>'deepseek-flash','remove_key'=>'1']);
     check(!sps_ai_connection()['enabled'] && sps_ai_connection()['key']==='', 'disable and remove');
-    putenv('SPS_AI_PRIVATE_DIR='.DR.'/public-secret-test');
-    try {sps_ai_save_settings($entry);throw new LogicException('public storage accepted');} catch(RuntimeException $e) {}
+    require_once $source.'/system/private-storage.php';
+    try {sps_site_private_path(DR.'/public-secret-test');throw new LogicException('public storage accepted');} catch(RuntimeException $e) {}
     check(!file_exists(DR.'/public-secret-test'),'reject public storage');
 
-    $dir=DR.'/data/storage/admin-login';
+    $dir=DR.'/data/temp/admin-login';
     for ($i=0;$i<8;$i++) check(sps_login_window($dir,'192.0.2.1',1000)===0,'allowed window');
     check(sps_login_window($dir,'192.0.2.1',1001)===599,'bounded retry');
     check(sps_login_window($dir,'192.0.2.2',1001)===0,'independent clients');

@@ -31,7 +31,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.jobs/list.dat');
+	$arr_file = file(sps_data_root().'/modules/jobs/list.dat');
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
 		
@@ -155,7 +155,7 @@ exit();
     }
 	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
 	
-	try { sps_article_save_row(DR.'/data/storage/module.jobs',$id,null,$inset,$content); }
+	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,null,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 
 
@@ -175,10 +175,10 @@ if($act=='editor'){
 	
 if(isset($_GET['str'])){$str = $_GET['str'];}
 
-$arr_file = file(DR.'/data/storage/module.jobs/list.dat');	
+$arr_file = file(sps_data_root().'/modules/jobs/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
     $cfg_file[2]=sps_article_video_field($cfg_file[2] ?? '') ?? '';
-    $article=sps_article_read(DR.'/data/storage/module.jobs/txt-'.$cfg_file[0].'.dat');
+    $article=sps_article_read(sps_data_root().'/modules/jobs/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Работа"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -247,7 +247,7 @@ if($act=='edblock'){
 	$id = htmlspecialchars(specfilter($_POST['id_jobs']));
 	$name_jobs = htmlspecialchars(specfilter($_POST['name_jobs']));
 	if (!System::validPath($id) || !System::validPath($id_old)) { echo '<p>Некорректный ID.</p>'; return; }
-    try { $content=sps_article_bytes(sps_article_from_form($_POST['content'],$_POST,sps_article_read(DR.'/data/storage/module.jobs/txt-'.$id_old.'.dat'))); }
+    try { $content=sps_article_bytes(sps_article_from_form($_POST['content'],$_POST,sps_article_read(sps_data_root().'/modules/jobs/txt-'.$id_old.'.dat'))); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 	$data_for_rss = htmlspecialchars(specfilter($_POST['data_for_rss']));
 	$time_for_rss = htmlspecialchars(specfilter($_POST['time_for_rss']));
@@ -261,7 +261,7 @@ if($act=='edblock'){
     }
 	$inset = $id.'^'.$name_jobs.'^'.$link_video.'^'.$link_prev.'^'.$data_for_rss.'^'.$time_for_rss.'^'.$last_edit_date.'^';
 		
-	try { sps_article_save_row(DR.'/data/storage/module.jobs',$id,$id_old,$inset,$content); }
+	try { sps_article_save_row(sps_data_root().'/modules/jobs',$id,$id_old,$inset,$content); }
     catch (Throwable $error) { echo htmlspecialchars($error->getMessage()); return; }
 
 
@@ -287,17 +287,17 @@ if($act=='dell'){
 	
 
 
-   $file_list = file(DR.'/data/storage/module.jobs/list.dat');
+   $file_list = file(sps_data_root().'/modules/jobs/list.dat');
 
    $file_cfg = explode('^',$file_list[$str]);
 
-	if(file_exists('../data/storage/module.jobs/txt-'.$file_cfg[0].'.dat')){
-		unlink('../data/storage/module.jobs/txt-'.$file_cfg[0].'.dat');
+	if(file_exists('../data/modules/jobs/txt-'.$file_cfg[0].'.dat')){
+		unlink('../data/modules/jobs/txt-'.$file_cfg[0].'.dat');
 	}
 		
 			//Удаляем из списка
 			$nom = count($file_list);
-			$f = fopen(DR.'/data/storage/module.jobs/list.dat', 'w+');
+			$f = fopen(sps_data_root().'/modules/jobs/list.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str != $i){
 					fputs($f,$file_list[$i]);
@@ -382,7 +382,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='info'){
 	
-$arr_file = file(DR.'/data/storage/module.newstape/list.dat');
+$arr_file = file(sps_data_root().'/modules/newstape/list.dat');
 $nom = count($arr_file);
 
 if($nom == 0){

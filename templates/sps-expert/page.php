@@ -3,7 +3,7 @@ if (!defined('DR')) {http_response_code(403);exit;}
 require_once __DIR__.'/chrome.php';
 require_once DR.'/modules/sps-expert/sections.php';
 $id=$page->id;
-$record=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
+$record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
 $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/pages/404.html';return;}

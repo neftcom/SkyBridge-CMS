@@ -24,7 +24,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.documents/list.dat');
+	$arr_file = file(sps_data_root().'/modules/documents/list.dat');
     $nom = count($arr_file);
 		
 	if($nom == 0){
@@ -119,8 +119,8 @@ exit();
     if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
     $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
 	
-	filefputs(DR.'/data/storage/module.documents/list.dat', $inset."\n", 'a+');
-	filefputs(DR.'/data/storage/module.documents/txt-'.$id.'.dat', $content, 'w+');
+	filefputs(sps_data_root().'/modules/documents/list.dat', $inset."\n", 'a+');
+	filefputs(sps_data_root().'/modules/documents/txt-'.$id.'.dat', $content, 'w+');
 
     echo'<div class="msg">Документ успешно добавлен</div>';	
 
@@ -135,7 +135,7 @@ if($act=='editor'){
 	
 if(isset($_GET['str'])){$str = $_GET['str'];}
 
-$arr_file = file(DR.'/data/storage/module.documents/list.dat');	
+$arr_file = file(sps_data_root().'/modules/documents/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
 
 $check = ($cfg_file[8] == 1)?' checked':'';
@@ -159,7 +159,7 @@ echo'<div class="header"><h1>Управление модулем "Докумен
     <td>Описание документа:</td>
     <td>
 	<div style="width:800px;">
-	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(DR.'/data/storage/module.documents/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
+	<TEXTAREA NAME="content" ROWS="20" COLS="100" style="height:250px;">'.htmlspecialchars(file_get_contents(sps_data_root().'/modules/documents/txt-'.$cfg_file[0].'.dat'), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</TEXTAREA>
 	</div>
 	</td>
     </tr>
@@ -196,7 +196,7 @@ if($act=='edblock'){
     if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
     $inset = $id.'^'.$name_doc.'^'.$link_doc.'^'.$group.'^';
 		
-	$listPath=DR.'/data/storage/module.documents/list.dat';
+	$listPath=sps_data_root().'/modules/documents/list.dat';
     $rows=file($listPath,FILE_IGNORE_NEW_LINES);
     $found=false;
     foreach ($rows as $key=>$line) {
@@ -208,7 +208,7 @@ if($act=='edblock'){
     if (!$found) {http_response_code(409);echo 'Запись больше недоступна.';return;}
     sps_storage_atomic($listPath,implode("\n",$rows)."\n");
 	
-	filefputs(DR.'/data/storage/module.documents/txt-'.$id.'.dat', $content, 'w+');
+	filefputs(sps_data_root().'/modules/documents/txt-'.$id.'.dat', $content, 'w+');
 
     echo'<div class="msg">Изменения сохранены</div>';	
 
@@ -224,17 +224,17 @@ if($act=='dell'){
 	
 
 
-   $file_list = file(DR.'/data/storage/module.documents/list.dat');
+   $file_list = file(sps_data_root().'/modules/documents/list.dat');
 
    $file_cfg = explode('^',$file_list[$str]);
 
-	if(file_exists('../data/storage/module.documents/txt-'.$file_cfg[0].'.dat')){
-		unlink('../data/storage/module.documents/txt-'.$file_cfg[0].'.dat');
+	if(file_exists('../data/modules/documents/txt-'.$file_cfg[0].'.dat')){
+		unlink('../data/modules/documents/txt-'.$file_cfg[0].'.dat');
 	}
 		
 			//Удаляем из списка
 			$nom = count($file_list);
-			$f = fopen(DR.'/data/storage/module.documents/list.dat', 'w+');
+			$f = fopen(sps_data_root().'/modules/documents/list.dat', 'w+');
 			for($i = 0; $i < $nom; ++$i){
 				if($str != $i){
 					fputs($f,$file_list[$i]);

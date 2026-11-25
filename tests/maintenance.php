@@ -8,15 +8,13 @@ require_once $source.'/modules/site-editor/history.php';
 check(sps_article_video_field('https://example.test/watch?a=1&b=2')==='https://example.test/watch?a=1&amp;b=2'
     && sps_article_video_field('/files/Расчет.mp4')==='/files/Расчет.mp4' && sps_article_video_field('file:///tmp/video')===null,
     'compatible and validated video URLs');
-$priv=DR.'-private';
-putenv('SPS_SITE_PRIVATE_DIR='.$priv);
-register_shutdown_function(static function() use($priv) {if (is_dir($priv)) cleanTree($priv);});
-mkdir(DR.'/data/cfg');
+$priv=DR.'/data/private';
+if (!is_dir(DR.'/data/config')) mkdir(DR.'/data/config');
 check(sps_factor_code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',1,8)==='94287082','RFC 6238 vector at 59 seconds');
 $secret=sps_factor_secret();$step=intdiv(time(),30);
 [$marker,$recovery]=sps_factor_enable('',$secret,sps_factor_code($secret,$step));
 check(sps_factor_marker()===$marker && count(array_unique($recovery))===8,'confirmed enrollment');
-unlink(DR.'/data/cfg/admin-factor.dat');
+unlink(DR.'/data/config/admin-factor.dat');
 check(sps_factor_marker()===$marker,'private factor survives a missing deployment marker');
 check(sps_factor_auth(sps_factor_code($secret,$step))===false && sps_factor_auth('')===false,'used or missing time code');
 check(sps_factor_auth($recovery[0])===$marker && sps_factor_auth($recovery[0])===false,'consume recovery code exactly once');
@@ -24,7 +22,7 @@ check(sps_factor_auth(sps_factor_code($secret,$step+1))===$marker,'next time cod
 $off=sps_factor_auth($recovery[1],true,$marker);
 check(str_starts_with($off,'off-') && sps_factor_auth('')===$off && !is_file($priv.'/login/'.$marker.'.json'),'disable rotates generation');
 
-$dir=DR.'/data/storage/module.newstape';
+$dir=DR.'/data/modules/newstape';
 $base=array_fill(0,16,'');$base[0]='revision-test';$base[1]='Первый вариант';$base[9]='123';
 $base[12]=rawurlencode(json_encode(['/files/отчет.pdf']));$base[13]=rawurlencode(json_encode([['title'=>'Источник','url'=>'https://example.test/source']]));
 $base[14]='stable-test-reference';
@@ -53,21 +51,21 @@ $page=sps_history_current('page','page-history');$version=basename(sps_history_v
 sps_history_restore('page','page-history',$page,$version,$page['revision']);
 check(Page::contentDat('page-history')==='<p>До</p>' && (new Page('page-history'))->inSitemap,'restore page metadata, sitemap visibility and HTML');
 
-if (!is_dir(DR.'/files')) mkdir(DR.'/files');
-file_put_contents(DR.'/files/отчет.pdf',random_bytes(1500));
+if (!is_dir(DR.'/data/media')) mkdir(DR.'/data/media');
+file_put_contents(DR.'/data/media/отчет.pdf',random_bytes(1500));
 require_once $source.'/system/site-text.php';
 sps_site_text_save(DR,'/robots.txt',"User-agent: *\n",sps_site_text_revision(null));
-file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Company','adminPassword'=>'test-hash','ipBan'=>'']));
-chmod(DR.'/data/cfg/config.dat',0640);
+file_put_contents(DR.'/data/config/config.dat',json_encode(['header'=>'Company','adminPassword'=>'test-hash','ipBan'=>'']));
+chmod(DR.'/data/config/config.dat',0640);
 $config=System::getConfig();
 check($config->ipBan===[],'normalize old empty IP list');
-file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Company','adminPassword'=>'rotated','ipBan'=>'']));
+file_put_contents(DR.'/data/config/config.dat',json_encode(['header'=>'Company','adminPassword'=>'rotated','ipBan'=>'']));
 $config->header='New company';
-check(System::saveConfig($config) && json_decode(file_get_contents(DR.'/data/cfg/config.dat'))->adminPassword==='rotated','independent setting changes merge');
+check(System::saveConfig($config) && json_decode(file_get_contents(DR.'/data/config/config.dat'))->adminPassword==='rotated','independent setting changes merge');
 clearstatcache();
-check((fileperms(DR.'/data/cfg/config.dat')&0777)===0640,'CLI save preserves configuration permissions');
+check((fileperms(DR.'/data/config/config.dat')&0777)===0640,'CLI save preserves configuration permissions');
 $config=System::getConfig();
-file_put_contents(DR.'/data/cfg/config.dat',json_encode(['header'=>'Parallel edit','adminPassword'=>'rotated','ipBan'=>'']));
+file_put_contents(DR.'/data/config/config.dat',json_encode(['header'=>'Parallel edit','adminPassword'=>'rotated','ipBan'=>'']));
 $config->header='Stale edit';
 check(!System::saveConfig($config),'concurrent edit of the same setting conflicts');
 $page=new Page('page-history');
@@ -78,13 +76,13 @@ check(!$page->visibleTo((object)['authorized'=>false,'preferences'=>1])
 require_once $source.'/modules/events/save.php';
 sps_event_save(null,'sample-a','sample record','sample body');
 sps_event_save('sample-a','sample-b','new record','new body');
-$eventDir=DR.'/data/storage/module.events/';
+$eventDir=DR.'/data/modules/events/';
 check(!file_exists($eventDir.'cfg_sample-a.dat') && file_get_contents($eventDir.'content_sample-b.dat')==='new body'
     && in_array('sample-b',file($eventDir.'list.dat',FILE_IGNORE_NEW_LINES),true),'atomic event index rename');
-file_put_contents(DR.'/data/cfg/config.dat','private fixture');
-mkdir(DR.'/data/storage/contact-pending');file_put_contents(DR.'/data/storage/contact-pending/queue.dat','private fixture');
-if (!is_dir(DR.'/data/storage/module.telegram')) mkdir(DR.'/data/storage/module.telegram');
-file_put_contents(DR.'/data/storage/module.telegram/telegram.dat','private fixture');
+file_put_contents(DR.'/data/config/config.dat','private fixture');
+mkdir(DR.'/data/modules/contact-inbox');file_put_contents(DR.'/data/modules/contact-inbox/queue.dat','private fixture');
+if (!is_dir(DR.'/data/modules/telegram')) mkdir(DR.'/data/modules/telegram');
+file_put_contents(DR.'/data/modules/telegram/telegram.dat','private fixture');
 for ($i=0;$i<23;$i++) Page::add('page-history','Правка '.$i,'До','','','1','no/module','def/template','<p>До</p>',true);
 $page=sps_history_current('page','page-history');
 check(count(sps_history_versions($page['history']))===20,'cap page history and preserve a separate version for metadata-only changes');
@@ -95,14 +93,14 @@ check(count(sps_backup_list($backupDir))===7,'seven daily archives');
 $restored=$priv.'/verified';$manifest=sps_backup_unpack($zip,$restored);
 foreach (sps_backup_files() as $name) if (!str_ends_with($name,'/'))
     check(hash_file('sha256',DR.'/'.$name)===hash_file('sha256',$restored.'/'.$name),'staged roundtrip '.$name);
-foreach (['data/cfg','data/storage/contact-pending','data/storage/module.telegram','login'] as $excluded)
+foreach (['data/config','data/modules/contact-inbox','data/modules/telegram','login'] as $excluded)
     check(!file_exists($restored.'/'.$excluded),'excluded protected state');
-$hash=hash_file('sha256',$zip);file_put_contents(DR.'/files/отчет.pdf','updated');
+$hash=hash_file('sha256',$zip);file_put_contents(DR.'/data/media/отчет.pdf','updated');
 check(sps_backup_create()===$day && hash_file('sha256',$zip)===$hash,'daily run is idempotent');
 sps_backup_create(true);
 check(hash_file('sha256',$zip)!==$hash,'manual refresh captures new content');
 $broken=$priv.'/broken.zip';copy($zip,$broken);$z=new ZipArchive();$z->open($broken);
-$z->addFromString('files/отчет.pdf','different');$z->close();
+$z->addFromString('data/media/отчет.pdf','different');$z->close();
 try {sps_backup_unpack($broken,$priv.'/broken-stage');throw new LogicException('corrupt content accepted');}
 catch (RuntimeException $e) {check(!is_dir($priv.'/broken-stage') && str_contains($e->getMessage(),'SHA-256'),'discard corrupt restore');}
 echo "OK: 2FA, recovery, article/page history, backup retention and verified restoration.\n";

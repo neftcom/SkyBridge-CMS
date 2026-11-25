@@ -45,7 +45,7 @@ def local_site(source, php):
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
         env = {k: v for k, v in os.environ.items() if not k.startswith('SPS_')}
-        env.update(PHP_CLI_SERVER_WORKERS='4', SPS_SITE_PRIVATE_DIR=str(tmp/'private'))
+        env.update(PHP_CLI_SERVER_WORKERS='4')
         with (tmp/'php.log').open('w+') as log:
             process = subprocess.Popen([php, '-d', 'sendmail_path=/bin/false', '-d', 'allow_url_fopen=0',
                                         '-d', 'session.save_path='+str(tmp), '-S', f'127.0.0.1:{port}',

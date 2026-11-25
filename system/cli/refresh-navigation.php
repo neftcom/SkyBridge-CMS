@@ -31,10 +31,11 @@ function nav_menu_rows($text) {
 }
 try {
     $target = realpath($paths[0]);
+    if ($target && !is_file($target.'/layout.json')) throw new RuntimeException('Сначала выполните миграцию хранилища.');
     if ($target === false) throw new RuntimeException('Укажите существующий каталог data.');
     $pages = nav_checked_dir($target, 'pages');
-    $storage = nav_checked_dir($target, 'storage');
-    $blocks = nav_checked_dir($target, 'bloks');
+    $storage = nav_checked_dir($target, 'temp');
+    $blocks = nav_checked_dir($target, 'navigation');
     $source = dirname(__DIR__, 2).'/data';
     $gate = fopen(nav_checked_file($storage.'/content-backup.lock'), 'c');
     if (!$gate || !flock($gate, LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись материалов.');
@@ -59,7 +60,7 @@ try {
     $replaceMenu = false;
     if ($setMenu) {
         $menu = nav_read($menuPath);
-        $newMenu = nav_read($source.'/bloks/links_gorizont.dat');
+        $newMenu = nav_read($source.'/navigation/links_gorizont.dat');
         $original = [];
         foreach (['services'=>'Услуги','laboratory'=>'ЛНК','experts'=>'Специалисты','jobs'=>'Работа',
             'documents'=>'Документы','scientific'=>'НТД','news'=>'Новости','events'=>'Анонс','contacts'=>'Контакты'] as $id=>$label) {

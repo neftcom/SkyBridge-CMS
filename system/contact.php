@@ -25,7 +25,7 @@ if (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL)) contact_rep
 if ($phone==='') contact_reply('D');
 if (!preg_match('/^[(+)0-9 -]{4,40}$/D',$phone)) contact_reply('F');
 if ($comment==='' || strlen($comment)>32000) contact_reply('G');
-$dir=DR.'/data/storage/contact-pending';
+$dir=sps_data_root().'/modules/contact-inbox';
 if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) contact_reply('M');
 require_once __DIR__.'/contact-limit.php';
 if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');

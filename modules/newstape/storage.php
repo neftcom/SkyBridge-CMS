@@ -4,7 +4,7 @@ require_once __DIR__.'/related.php';
 function sps_news_atomic($path,$body) { sps_article_atomic($path,$body); }
 function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,$post=[]) {
     if (!System::validPath($id) || ($old!==null && !System::validPath($old))) throw new RuntimeException('Некорректный идентификатор.');
-    $dir=DR.'/data/storage/module.newstape';
+    $dir=sps_data_root().'/modules/newstape';
     $lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
     $ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
     if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Идентификатор уже занят.');

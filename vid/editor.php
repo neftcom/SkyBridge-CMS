@@ -35,7 +35,7 @@ if($status=='admin'){
 				$cfg_page['show'] = $obj->access;
 				$inSitemap = $obj->inSitemap;
 				$cfg_page['template'] = $obj->template;
-				$article=sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
+				$article=sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat');
                 $editor=$article['source_html'];
 				$editor = htmlspecialchars($editor);
 				$id_page = $dub==1?uniqid():$page;
@@ -179,13 +179,13 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
         $renamed=false;
         try {
             require_once DR.'/modules/site-editor/history.php';
-            $pageLock=sps_history_lock(DR.'/data/pages');
+            $pageLock=sps_history_lock(sps_data_root().'/pages');
             if (($_POST['new_cfg_module'] ?? '')!=='no/module' && !Module::isIntegrationPage($_POST['new_cfg_module'] ?? null))
                 throw new RuntimeException('Выберите подключенный модуль страницы.');
             if (($_POST['new_cfg_template'] ?? '')!=='def/template' && !Module::isTemlate($_POST['new_cfg_template'] ?? null))
                 throw new RuntimeException('Выберите доступный шаблон.');
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
-            $previous=$new_page==='on'?null:sps_article_read(DR.'/data/pages/page_'.$page.'.dat');
+            $previous=$new_page==='on'?null:sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat');
             $article=sps_article_from_form($_POST['editor'],$_POST,$previous);
             $article=sps_site_page_form_record($article,$_POST);
             if ($target==='company' && isset($_POST['page_view'])) $article['company_documents_configured']=true;

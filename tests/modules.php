@@ -7,12 +7,12 @@ require_once $source.'/system/content-backup.php';
 require_once $source.'/system/classes/EngineStorage.dat';
 $store=new EngineStorage('module.sample');
 check($store->set('entry','one') && $store->set('entry',' two','a+') && $store->get('entry')==='one two','atomic and append storage');
-symlink(DR.'/data/pages/list.dat',DR.'/data/storage/module.sample/linked.dat');
+symlink(DR.'/data/pages/list.dat',DR.'/data/modules/sample/linked.dat');
 check($store->scan()===['entry'],'links are excluded from module data');
 try {$store->get('linked');throw new LogicException('linked value accepted');} catch (RuntimeException $expected) {}
 $registry=Module::registry();
-if (!is_dir(DR.'/data/cfg')) mkdir(DR.'/data/cfg');
-copy($source.'/data/cfg/modules.dat',DR.'/data/cfg/modules.dat');
+if (!is_dir(DR.'/data/config')) mkdir(DR.'/data/config');
+copy($source.'/data/config/modules.dat',DR.'/data/config/modules.dat');
 foreach ($registry as $id=>$def) {
     $dir=DR.'/modules/'.$id;
     if (!is_dir($dir)) mkdir($dir);
@@ -46,10 +46,9 @@ try {Module::setEnabled('indexnow',false,true);throw new LogicException('stale s
 try {Module::setEnabled('newstape',false,true);throw new LogicException('required module disabled');} catch (RuntimeException $expected) {}
 Module::setEnabled('indexnow',true,false);check(Module::enabled('indexnow'),'reenable');
 foreach(['newstape','jobs','scientific','events','experts','gratitude','mod.sitemap'] as $id) {
-    $filename=$id==='experts'?'config.dat':'cfg.dat';$legacy=DR.'/modules/'.$id.'/'.$filename;
-    copy($source.'/modules/'.$id.'/'.$filename,$legacy);$hash=hash_file('sha256',$legacy);
+    $defaults=DR.'/data/modules/'.$id.'/defaults.json';$hash=hash_file('sha256',$defaults);
     $settings=sps_module_settings($id);sps_module_settings_save($id,$settings);
-    check(sps_module_settings($id)===$settings && hash_file('sha256',$legacy)===$hash,'settings migrate without writing code '.$id);
+    check(sps_module_settings($id)===$settings && hash_file('sha256',$defaults)===$hash && is_file(DR.'/data/modules/'.$id.'/config.json'),'settings saved independently of defaults and code '.$id);
 }
 $settings=sps_module_settings('newstape');$settings['amt_rss']='1';$settings['name_rss']='Редактор &amp; RSS';
 sps_module_settings_save('newstape',$settings);
@@ -57,7 +56,7 @@ $feed=json_decode(sps_feed('news','json'),true);
 check(count($feed['items'])===1 && $feed['title']==='Редактор & RSS','normal public feed reads saved settings');
 try {sps_module_settings_save('newstape',array_merge($settings,['amt_rss'=>'invalid']));throw new LogicException('invalid count');}catch (InvalidArgumentException $expected) {}
 check(sps_module_settings('newstape')===$settings,'invalid settings do not replace working values');
-$other=DR.'/data/storage/module-settings/other.dat';$config=DR.'/data/storage/module-settings/newstape.dat';
+$other=DR.'/data/modules/newstape/other.dat';$config=DR.'/data/modules/newstape/config.json';
 rename($config,$other);symlink($other,$config);
 try {sps_module_settings_save('newstape',$settings);throw new LogicException('linked settings accepted');}catch (RuntimeException $expected) {}
 unlink($config);rename($other,$config);

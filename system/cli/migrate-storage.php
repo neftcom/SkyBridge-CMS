@@ -1,0 +1,192 @@
+<?php
+// Run as the site account against a NEW release, never against the live source.
+if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
+define('DR',dirname(__DIR__,2));
+require_once DR.'/system/storage/paths.php';
+require_once DR.'/system/record-fields.php';
+require_once DR.'/system/storage-atomic.php';
+
+function migration_remove($dir) {
+    if (!is_dir($dir) || is_link($dir)) return;
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $entry) {
+        $path=$entry->getPathname();
+        if ($entry->isDir() && !$entry->isLink()) rmdir($path);else unlink($path);
+    }
+    rmdir($dir);
+}
+function migration_dir($dir) {
+    if (is_link($dir) || (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)))
+        throw new RuntimeException('Не удалось создать каталог: '.basename($dir));
+}
+function migration_copy($source,$target,&$receipt,$relative='',$skipControls=false) {
+    if (is_link($source) || (file_exists($source) && realpath($source)!==$source)) throw new RuntimeException('Символическая ссылка в исходном хранилище: '.$relative);
+    if (!file_exists($source)) return;
+    if (is_dir($source)) {
+        if (file_exists($target) && !is_dir($target)) throw new RuntimeException('Конфликт типа: '.$relative);
+        migration_dir($target);
+        foreach (new FilesystemIterator($source,FilesystemIterator::SKIP_DOTS) as $entry) {
+            $name=$entry->getFilename();
+            if ($skipControls && (in_array($name,['.htaccess','.gitignore','.gitkeep'],true) || str_ends_with($name,'.lock'))) continue;
+            migration_copy($entry->getPathname(),$target.'/'.$name,$receipt,ltrim($relative.'/'.$name,'/'),$skipControls);
+        }
+        return;
+    }
+    if (!is_file($source) || is_link($target) || is_dir($target)) throw new RuntimeException('Недопустимый объект: '.$relative);
+    migration_dir(dirname($target));
+    $tmp=tempnam(dirname($target),'.migrate-');
+    if (!$tmp || dirname($tmp)!==dirname($target)) throw new RuntimeException('Не удалось создать временный файл.');
+    try {
+        $digest=hash_file('sha256',$source);
+        if (isset($receipt[$relative]) && $receipt[$relative]!==$digest) throw new RuntimeException('Конфликт двух источников: '.$relative);
+        if ($digest===false || !copy($source,$tmp) || !hash_equals($digest,(string)hash_file('sha256',$tmp))
+            || !hash_equals($digest,(string)hash_file('sha256',$source)) || !chmod($tmp,0600) || !rename($tmp,$target))
+            throw new RuntimeException('Файл изменился или не прошел проверку: '.$relative);
+        if ($relative!=='') $receipt[$relative]=$digest;
+    }finally{if (is_file($tmp)) unlink($tmp);}
+}
+function migration_json($path,$data) {
+    migration_dir(dirname($path));
+    sps_storage_atomic($path,json_encode($data,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)."\n");
+}
+function migration_legacy_private($source,$stage,&$receipt) {
+    if (!$source) return;
+    if (!is_dir($source) || is_link($source) || realpath($source)!==$source) throw new RuntimeException('Некорректный путь прежнего закрытого каталога.');
+    foreach (new FilesystemIterator($source,FilesystemIterator::SKIP_DOTS) as $entry) {
+        $name=$entry->getFilename();
+        if (in_array($name,['.gitkeep','.htaccess','.gitignore'],true) || str_ends_with($name,'.lock')) continue;
+        $dest=match($name) {
+            'connection.json'=>'private/ai/connection.json',
+            'login'=>'private/login',
+            'backups'=>'backups',
+            'partial-uploads'=>'temp/partial-uploads',
+            default=>'private/legacy/'.$name
+        };
+        migration_copy($entry->getPathname(),$stage.'/'.$dest,$receipt,$dest,true);
+    }
+}
+$usage="php system/cli/migrate-storage.php /путь/к/СТАРОМУ/сайту [--private-dir=/старый/закрытый] [--ai-dir=/старый/ии] [--dry-run]\n";
+$stage=null;$saved=null;$activated=false;$exitCode=0;
+try {
+    $source=realpath($argv[1] ?? '');
+    if (in_array('--help',$argv,true)) {echo $usage;exit;}
+    if (!$source || !is_dir($source.'/data') || $source===DR || str_starts_with(DR.'/', $source.'/') || str_starts_with($source.'/',DR.'/'))
+        throw new RuntimeException('Укажите отдельную старую установку. Новая распаковка и старый сайт не должны пересекаться.');
+    sps_storage_assert_layout();
+    if (is_file(sps_data_path('logs/migration.json')) || !empty(sps_storage_json_read(sps_data_path('config/config.dat'))['adminPassword']))
+        throw new RuntimeException('Целевая установка уже настроена. Используйте новую распаковку, не перезаписывайте данные действующей установки.');
+    if (realpath($source.'/data')!==$source.'/data' || realpath($source.'/data/cfg')!==$source.'/data/cfg' || realpath($source.'/data/storage')!==$source.'/data/storage' || !is_file($source.'/data/cfg/config.dat') || !is_dir($source.'/data/pages') || !is_dir($source.'/data/storage'))
+        throw new RuntimeException('Не найдена исходная структура данных.');
+    $private=null;$ai=null;$dry=false;
+    foreach (array_slice($argv,2) as $arg) {
+        if ($arg==='--dry-run') $dry=true;
+        elseif (str_starts_with($arg,'--private-dir=')) $private=substr($arg,14);
+        elseif (str_starts_with($arg,'--ai-dir=')) $ai=substr($arg,9);
+        else throw new RuntimeException('Неизвестный параметр.');
+    }
+    $default=dirname($source).'/.sps-ai-'.substr(hash('sha256',$source),0,12);
+    $private=$private ?? (getenv('SPS_SITE_PRIVATE_DIR') ?: (is_dir($default)?$default:null));
+    $ai=$ai ?? (getenv('SPS_AI_PRIVATE_DIR') ?: null);
+    $stage=DR.'/.sps-migration-'.bin2hex(random_bytes(12));
+    migration_dir($stage);
+    $seed=[];migration_copy(sps_data_root(),$stage,$seed);
+    $receipt=[];
+    foreach (['cfg'=>'config','pages'=>'pages','bloks'=>'navigation','users'=>'users'] as $old=>$new) {
+        $from=$source.'/data/'.$old;
+        if ($old==='cfg') {
+            foreach (new FilesystemIterator($from,FilesystemIterator::SKIP_DOTS) as $entry) {
+                $name=$entry->getFilename();
+                if (in_array($name,['.htaccess','.gitignore','.gitkeep'],true) || str_ends_with($name,'.lock')) continue;
+                $dest=$name==='notifications.dat'?'logs/notifications.dat':'config/'.$name;
+                migration_copy($entry->getPathname(),$stage.'/'.$dest,$receipt,$dest,true);
+            }
+        }else migration_copy($from,$stage.'/'.$new,$receipt,$new,true);
+    }
+    if (is_dir($source.'/files')) {
+        migration_remove($stage.'/media');
+        migration_copy($source.'/files',$stage.'/media',$receipt,'media',true);
+        foreach (['.htaccess','.gitignore'] as $control) migration_copy(sps_data_path('media').'/'.$control,$stage.'/media/'.$control,$seed);
+    }
+    foreach (new FilesystemIterator($source.'/data/storage',FilesystemIterator::SKIP_DOTS) as $entry) {
+        $name=$entry->getFilename();
+        if ($name[0]==='.' || str_ends_with($name,'.lock')) continue;
+        if ($entry->isLink()) throw new RuntimeException('Символическая ссылка в исходном хранилище.');
+        if ($name==='module-settings') {
+            foreach (new FilesystemIterator($entry->getPathname(),FilesystemIterator::SKIP_DOTS) as $setting) {
+                $file=$setting->getFilename();
+                if ($file[0]==='.' || str_ends_with($file,'.lock')) continue;
+                if ($file==='showcase.dat') $dest='modules/sps-expert/showcase.dat';
+                elseif (preg_match('/^([a-z0-9][a-z0-9._-]*)\.dat$/D',$file,$m) && !str_contains($m[1],'..')) $dest='modules/'.$m[1].'/config.json';
+                else $dest='private/legacy-settings/'.$file;
+                migration_copy($setting->getPathname(),$stage.'/'.$dest,$receipt,$dest,true);
+            }
+            continue;
+        }
+        if (preg_match('/^module\.([a-z0-9][a-z0-9._-]*)$/D',$name,$m) && !str_contains($m[1],'..')) $dest='modules/'.$m[1];
+        else $dest=match($name) {
+            'article-history'=>'history','site-files'=>'config/site-files','contact-pending'=>'modules/contact-inbox',
+            'admin-login'=>'temp/admin-login','backup-retry.dat'=>'logs/backup-retry.dat',
+            default=>'private/legacy-storage/'.$name
+        };
+        migration_copy($entry->getPathname(),$stage.'/'.$dest,$receipt,$dest,true);
+    }
+    foreach (new FilesystemIterator($source.'/data',FilesystemIterator::SKIP_DOTS) as $entry) {
+        $name=$entry->getFilename();
+        if ($name[0]==='.' || in_array($name,['cfg','pages','bloks','users','storage'],true)) continue;
+        migration_copy($entry->getPathname(),$stage.'/private/legacy-data/'.$name,$receipt,'private/legacy-data/'.$name,true);
+    }
+    foreach (['/robots.txt'=>'robots.txt','/ads.txt'=>'ads.txt','/.well-known/security.txt'=>'security.txt'] as $route=>$name) {
+        $dest='config/site-files/'.$name;
+        if (!isset($receipt[$dest])) migration_copy($source.$route,$stage.'/'.$dest,$receipt,$dest);
+    }
+    foreach (['newstape','jobs','scientific','events','gratitude','mod.sitemap','experts'] as $id) {
+        $dest='modules/'.$id.'/config.json';
+        $file=$source.'/modules/'.$id.'/'.($id==='experts'?'config.dat':'cfg.dat');
+        if (!is_file($stage.'/'.$dest) && is_file($file)) {
+            if (is_link($file)) throw new RuntimeException('Недопустимая ссылка настроек модуля.');
+            $settings=sps_fields($file,sps_module_settings_fields($id));
+            if ($settings) migration_json($stage.'/'.$dest,$settings);
+        }
+        if (is_file($stage.'/'.$dest)) sps_storage_json_read($stage.'/'.$dest);
+    }
+    $info=$source.'/modules/file_manager/info.ini';
+    if (is_file($info) && !is_link($info)) {
+        $policy=parse_ini_file($info,false,INI_SCANNER_RAW);
+        $limit=(int)($policy['file_size'] ?? 0);
+        if ($limit>0 && !is_file($stage.'/modules/file_manager/config.json'))
+            migration_json($stage.'/modules/file_manager/config.json',['max_file_bytes'=>$limit*1000000]);
+    }
+    foreach (array_unique(array_filter([$private,$ai])) as $dir) migration_legacy_private(rtrim($dir,'/'),$stage,$receipt);
+    $markerPath=$stage.'/config/admin-factor.dat';
+    if (is_file($markerPath)) {
+        $marker=file_get_contents($markerPath);
+        if (str_starts_with($marker,'on-') && (!preg_match('/^on-[a-f0-9]{32}$/D',$marker) || !is_file($stage.'/private/login/'.$marker.'.json')))
+            throw new RuntimeException('Не найдены данные второго фактора. Укажите прежний закрытый каталог.');
+    }
+    foreach (['private','backups','temp','cache','logs','history','modules','media','navigation','pages','users','config'] as $dir)
+        migration_dir($stage.'/'.$dir);
+    foreach (['private','backups','temp'] as $dir) if (!chmod($stage.'/'.$dir,0700)) throw new RuntimeException('Не удалось закрыть каталог.');
+    // Recheck every copied source byte after all overlays. The source remains untouched.
+    foreach ($receipt as $relative=>$digest) {
+        if (!hash_equals($digest,(string)hash_file('sha256',$stage.'/'.$relative)))
+            throw new RuntimeException('Конфликт переноса: '.$relative);
+    }
+    migration_json($stage.'/logs/migration.json',['schema'=>'sps.migration','version'=>1,'created'=>date(DATE_ATOM),'files'=>$receipt]);
+    if ($dry) {echo 'Проверено файлов: '.count($receipt).". Исходная и целевая установки не изменены.\n";}
+    else {
+    $saved=DR.'/.sps-migration-old-'.bin2hex(random_bytes(12));
+    if (!rename(sps_data_root(),$saved)) throw new RuntimeException('Не удалось сохранить исходное состояние новой распаковки.');
+    if (!rename($stage,sps_data_root())) {
+        if (!rename($saved,sps_data_root())) throw new RuntimeException('Не удалось активировать и вернуть данные; исходный сайт не изменен.');
+        $saved=null;throw new RuntimeException('Не удалось активировать новое хранилище.');
+    }
+    $stage=null;$activated=true;
+    echo 'Перенесено файлов: '.count($receipt).". Старый сайт не изменен.\n";
+    }
+}catch(Throwable $e){fwrite(STDERR,$e->getMessage()."\n".$usage);$exitCode=1;}
+finally{
+    if ($stage!==null && is_dir($stage)) migration_remove($stage);
+    if ($activated && $saved!==null && is_dir($saved)) migration_remove($saved);
+}
+
+exit($exitCode);

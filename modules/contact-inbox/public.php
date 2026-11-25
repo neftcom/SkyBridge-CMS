@@ -10,7 +10,7 @@ function sps_contact_public_url($service,$url) {
 }
 
 function sps_contact_public_links() {
-    $file=DR.'/data/storage/contact-pending/settings.dat';
+    $file=sps_data_root().'/modules/contact-inbox/settings.dat';
     if (!is_file($file)) return '';
     $settings=json_decode(file_get_contents($file),true);
     $links=[];

@@ -18,7 +18,7 @@ function sps_tg_api($method, $params) {
 }
 function sps_tg_dir($service='telegram') {
     if(!in_array($service,['telegram','max'],true)) throw new InvalidArgumentException('Неизвестный сервис.');
-    $dir=DR.'/data/storage/module.'.$service;
+    $dir=sps_data_root().'/modules/'.$service;
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Нет доступа к хранилищу публикаций.');
     return $dir;
 }
@@ -49,7 +49,7 @@ function sps_tg_connected($channel,$api='sps_tg_api') {
     return $id;
 }
 function sps_messenger_receipt_path($service,$channel,$id) {
-    $rows=file(DR.'/data/storage/module.newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [];
+    $rows=file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [];
     $ref=hash('sha256','legacy:'.$id);
     foreach ($rows as $line) {
         $fields=explode('^',$line);

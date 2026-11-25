@@ -29,7 +29,7 @@ class Page
 	public function __construct($id, $Config = false)
 	{
 		if(self::exists($id)){
-			$configRow=file_get_contents(DR.'/data/pages/cfg_'.$id.'.dat');
+			$configRow=file_get_contents(sps_data_root().'/pages/cfg_'.$id.'.dat');
             $array=explode('<||>',$configRow);
 			$this->id = $id;
 			$this->name = $array[0];
@@ -96,7 +96,7 @@ class Page
 
     public function get_menu($teg='li')
 	{
-		$link_data = file(DR.'/data/bloks/links_gorizont.dat');
+		$link_data = file(sps_data_root().'/navigation/links_gorizont.dat');
 		$nom = count($link_data);
 		if($nom == 0){echo'<'.$teg.'>Ссылки еще не созданы</'.$teg.'>';}
 		for($q = 0; $q < $nom; ++$q){
@@ -117,14 +117,14 @@ class Page
 	
 	public function get_column($lr, $template_blok = '<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>')
 	{
-		$blok_data = file(DR.'/data/bloks/'.$lr.'_bloks.dat');
+		$blok_data = file(sps_data_root().'/navigation/'.$lr.'_bloks.dat');
 		$bnom = count($blok_data);
 		for($bi = 0; $bi < $bnom; ++$bi){
 			$blok_cfg = explode('<||>',$blok_data[$bi]);
 			$content = '';
 			if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
-				if(file_exists(DR.'/data/bloks/links_'.$blok_cfg[0].'.dat')){
-					$link_data = file(DR.'/data/bloks/links_'.$blok_cfg[0].'.dat');
+				if(file_exists(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat')){
+					$link_data = file(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat');
 					$nom_0067 = count($link_data);
 					for($q = 0; $q < $nom_0067; ++$q){
 						$link_cfg = explode("<||>",$link_data[$q]);
@@ -141,8 +141,8 @@ class Page
 					$content = $this->error;
 				}
 			}elseif($blok_cfg[1] == 'html'){//если блок имеет тип HTML 
-				if(file_exists(DR.'/data/bloks/html_'.$blok_cfg[0].'.dat')){
-					$content = file_get_contents(DR.'/data/bloks/html_'.$blok_cfg[0].'.dat');
+				if(file_exists(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat')){
+					$content = file_get_contents(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat');
 				}else{
 					$content = $this->error;
 				}
@@ -187,13 +187,13 @@ class Page
 	
 	public static function contentDat($page)
 	{
-		return sps_article_html(sps_article_read(DR.'/data/pages/page_'.$page.'.dat'));
+		return sps_article_html(sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat'));
 	}
 	
 	
 	public static function exists($page)
 	{
-		if(System::validPath($page) && file_exists(DR.'/data/pages/cfg_'.$page.'.dat') && file_exists(DR.'/data/pages/page_'.$page.'.dat')){
+		if(System::validPath($page) && file_exists(sps_data_root().'/pages/cfg_'.$page.'.dat') && file_exists(sps_data_root().'/pages/page_'.$page.'.dat')){
 			$rezult = true;
 		}else{
 			$rezult = false;
@@ -207,8 +207,8 @@ class Page
 		if(self::exists($page)){
 			$rezult = true;
 			
-			unlink(DR.'/data/pages/cfg_'.$page.'.dat');//Удалили конфигурационный файл
-			unlink(DR.'/data/pages/page_'.$page.'.dat');//Удалили содержимое страницы
+			unlink(sps_data_root().'/pages/cfg_'.$page.'.dat');//Удалили конфигурационный файл
+			unlink(sps_data_root().'/pages/page_'.$page.'.dat');//Удалили содержимое страницы
 			
 			//Удаляем страницу из списка
 			$listPages = System::listPages(); // Получили список страниц ввиде массива
@@ -216,7 +216,7 @@ class Page
 				unset($listPages[$key]); // Удалили найденый элемент массива
 			}
 			$listPages = array_values($listPages); // Переиндексировали числовые индексы 
-			filefputs(DR.'/data/pages/list.dat', json_encode($listPages, JSON_FLAGS), 'w+'); // Записали
+			filefputs(sps_data_root().'/pages/list.dat', json_encode($listPages, JSON_FLAGS), 'w+'); // Записали
 			
 		}else{
 			$rezult = false;
@@ -249,9 +249,9 @@ class Page
 			if($new) {
 				$listPages = System::listPages(); // Получили список страниц ввиде массива
 				array_push($listPages, $id); // Добавили новый элемент массива в конец
-				try {sps_article_atomic(DR.'/data/pages/list.dat',json_encode($listPages, JSON_FLAGS|JSON_THROW_ON_ERROR));}
+				try {sps_article_atomic(sps_data_root().'/pages/list.dat',json_encode($listPages, JSON_FLAGS|JSON_THROW_ON_ERROR));}
 				catch (Throwable $e) {
-					unlink(DR.'/data/pages/cfg_'.$id.'.dat');unlink(DR.'/data/pages/page_'.$id.'.dat');throw $e;
+					unlink(sps_data_root().'/pages/cfg_'.$id.'.dat');unlink(sps_data_root().'/pages/page_'.$id.'.dat');throw $e;
 				}
 			}
 		}else{
@@ -264,7 +264,7 @@ class Page
 	public static function rename($id, $nid)
 	{
 		if (!self::exists($id) || !System::validPath($nid) || $id===$nid || self::exists($nid)) return false;
-		$dir=DR.'/data/pages';$list=System::listPages();$key=array_search($id,$list,true);
+		$dir=sps_data_root().'/pages';$list=System::listPages();$key=array_search($id,$list,true);
 		if ($key===false) return false;
 		$cfg=$dir.'/cfg_';$body=$dir.'/page_';$old=$id.'.dat';$new=$nid.'.dat';
 		if (file_exists($cfg.$new) || file_exists($body.$new) || !rename($cfg.$old,$cfg.$new)) return false;

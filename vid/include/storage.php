@@ -1,0 +1,45 @@
+<?php
+if (($status ?? '')!=='admin') {http_response_code(403);exit;}
+require_once DR.'/system/media-resume.php';
+$notice='';$policyPath=sps_module_data('file_manager').'/config.json';
+try {
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        sps_admin_post();
+        $mb=filter_var($_POST['max_file_mib'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4096]]);
+        if ($mb===false) throw new InvalidArgumentException('Укажите предел от 1 до 4096 МиБ.');
+        $lock=fopen(sps_module_data('file_manager').'/write.lock','c');
+        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Настройки временно недоступны.');
+        try {
+            $state=sps_storage_json_read($policyPath);
+            $revision=hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
+            if (!is_string($_POST['revision'] ?? null) || !hash_equals($revision,$_POST['revision'])) {
+                http_response_code(409);throw new DomainException('Настройки изменились. Проверьте новые значения.');
+            }
+            $state['max_file_bytes']=$mb*1048576;
+            sps_storage_json_write($policyPath,$state);
+        } finally {fclose($lock);}
+        header('Location: setting.php?act=storage&saved=1',true,303);exit;
+    }
+} catch(Throwable $e) {$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():'Не удалось сохранить настройки.';}
+if (isset($_GET['saved'])) $notice='Настройки сохранены.';
+$state=sps_storage_json_read($policyPath);
+$limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
+$folders=['config','pages','navigation','modules','media','users','history','logs','private','backups','temp','cache'];
+?>
+<div class="header"><h1>Хранилище данных</h1></div>
+<div class="menu_page"><a href="setting.php">Настройки</a><a href="files.php">Файлы сайта</a><a href="setting.php?act=backups">Резервные копии</a></div>
+<div class="content">
+<?php if ($notice!==''): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif; ?>
+<p>Единый корневой каталог: <strong>data/</strong>. Публичные ссылки на вложения: /files/…</p>
+<table class="tables"><thead><tr><th>Область</th><th>Состояние</th></tr></thead><tbody>
+<?php foreach ($folders as $folder): $path=sps_data_path($folder); ?>
+<tr><td>data/<?=sps_panel_h($folder)?>/</td><td><?=is_dir($path)?(is_writable($path)?'Доступна для записи':'Только чтение'):'Создается по необходимости'?></td></tr>
+<?php endforeach; ?></tbody></table>
+<h2>Загрузка файлов</h2>
+<form method="post" action="setting.php?act=storage">
+<?=sps_admin_csrf_input()?>
+<input type="hidden" name="revision" value="<?=sps_panel_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
+<label>Максимальный размер файла с дозагрузкой, МиБ <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
+<p>Обычная загрузка: <?=sps_panel_h(convert_size($single))?>. Размер запроса: <?=sps_panel_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=sps_panel_h(convert_size(sps_resume_block_size()))?>.</p>
+<button type="submit">Сохранить</button>
+</form></div>

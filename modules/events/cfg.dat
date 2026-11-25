@@ -1,7 +1,0 @@
-<?php
-$idPage="events";
-$amt_events="3";
-$name_rss="События";
-$description_rss="RSS-лента событий";
-$amt_rss="20";
-?>

@@ -44,6 +44,9 @@ function autoloader($class) {
 	}
 }
 spl_autoload_register('autoloader');
+try {sps_storage_assert_layout();} catch (Throwable $error) {
+    error_log('SPS: storage layout is not ready'); http_response_code(503); exit('Хранилище требует обновления.');
+}
 
 
 

@@ -6,8 +6,15 @@ function sps_media_ini_bytes($name) {
     $power = [''=>0, 'K'=>1, 'M'=>2, 'G'=>3][strtoupper($m[2])];
     return (int)$m[1] * (1024 ** $power);
 }
+function sps_media_total_limit() {
+    $dir=sps_module_data('file_manager');
+    $policy=sps_storage_json_read(is_file($dir.'/config.json')?$dir.'/config.json':$dir.'/defaults.json',['max_file_bytes'=>268435456]);
+    $limit=$policy['max_file_bytes'] ?? null;
+    if (!is_int($limit) || $limit<1) throw new RuntimeException('Некорректный предел размера файла.');
+    return $limit;
+}
 function sps_media_limits() {
-    $site = (int)(Module::info('file_manager')['file_size'] ?? 0) * 1000000;
+    $site = sps_media_total_limit();
     $limits = array_filter([$site,sps_media_ini_bytes('post_max_size')], static fn($n)=>$n>0);
     $batch = $limits ? min($limits) : 0;
     $limits = array_filter([$batch,sps_media_ini_bytes('upload_max_filesize')], static fn($n)=>$n>0);
@@ -25,7 +32,7 @@ function sps_media_type_matches($ext,$tmp) {
     return isset($types[$ext]) && (new finfo(FILEINFO_MIME_TYPE))->file($tmp)===$types[$ext];
 }
 function sps_media_upload_directory($dir) {
-    $root=DR.'/files';
+    $root=sps_media_root();
     return is_string($dir) && realpath($dir)===$dir && is_dir($dir) && sps_media_listable(substr($dir,strlen($root))) &&
         ($dir===$root || str_starts_with($dir,$root.'/'));
 }

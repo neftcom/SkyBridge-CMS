@@ -2,10 +2,10 @@
 require_once __DIR__.'/private-storage.php';
 
 function sps_factor_marker() {
-    $file=DR.'/data/cfg/admin-factor.dat';
+    $file=sps_data_root().'/config/admin-factor.dat';
     if (!file_exists($file)) {
         // A content-only restore or a new release may omit the local marker.
-        $dir=sps_site_private_path(getenv('SPS_SITE_PRIVATE_DIR') ?: getenv('SPS_AI_PRIVATE_DIR'),false);
+        $dir=sps_site_private_path(null,false);
         $states=$dir!==null && is_dir($dir.'/login')?glob($dir.'/login/on-*.json'):[];
         if ($states===false || count($states)>1) throw new RuntimeException('Проверьте состояние защиты входа.');
         if (!$states) return '';
@@ -16,7 +16,7 @@ function sps_factor_marker() {
 }
 function sps_factor_lock() {
     require_once dirname(__DIR__).'/modules/site-editor/article.php';
-    $lock=fopen(DR.'/data/cfg/admin-factor.lock','c');
+    $lock=fopen(sps_data_root().'/config/admin-factor.lock','c');
     if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Защита входа временно недоступна.');
     return $lock;
 }
@@ -59,7 +59,7 @@ function sps_factor_enable($expected,$secret,$code) {
         }
         $marker='on-'.bin2hex(random_bytes(16));$path=sps_private_area('login').'/'.$marker.'.json';
         sps_article_atomic($path,json_encode(['secret'=>$secret,'last'=>$step,'codes'=>$hashes],JSON_THROW_ON_ERROR));
-        try { sps_article_atomic(DR.'/data/cfg/admin-factor.dat',$marker); }
+        try { sps_article_atomic(sps_data_root().'/config/admin-factor.dat',$marker); }
         catch (Throwable $e) {unlink($path);throw $e;}
         return [$marker,$codes];
     } finally {fclose($lock);}
@@ -86,7 +86,7 @@ function sps_factor_auth($code,$disable=false,$expected=null) {
         }
         if ($disable) {
             $marker='off-'.bin2hex(random_bytes(16));
-            sps_article_atomic(DR.'/data/cfg/admin-factor.dat',$marker);
+            sps_article_atomic(sps_data_root().'/config/admin-factor.dat',$marker);
             unlink($path);
         } else sps_article_atomic($path,json_encode($state,JSON_THROW_ON_ERROR));
         return $marker;

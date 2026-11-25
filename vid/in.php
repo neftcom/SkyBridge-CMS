@@ -9,7 +9,7 @@ function sps_login_notice($code,$loginNotice) {
     require __DIR__.'/include/start.dat';exit;
 }
 require_once DR.'/system/login-limit.php';
-$rateDir=DR.'/data/storage/admin-login';
+$rateDir=sps_data_root().'/temp/admin-login';
 try { $retry=sps_login_window($rateDir,IP,time()); }
 catch (Throwable $e) {http_response_code(503);exit('Вход временно недоступен.');}
 if ($retry) {header('Retry-After: '.$retry);sps_login_notice(429,'Слишком много попыток. Повторите вход через '.ceil($retry/60).' мин.');}

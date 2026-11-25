@@ -1,14 +1,14 @@
 <?php
+require_once __DIR__.'/storage/paths.php';
 // Keys are public routes. Storage names are deployment-owned constants.
 function sps_site_text_files() {
     return ['/robots.txt'=>'robots.txt','/ads.txt'=>'ads.txt','/.well-known/security.txt'=>'security.txt'];
 }
 function sps_site_text_read($root,$route) {
     $name=sps_site_text_files()[$route];
-    $dir=$root.'/data/storage/site-files';
+    $dir=sps_data_path('config/site-files',$root);
     $path=$dir.'/'.$name;
     if (is_link($dir) || is_link($path)) throw new RuntimeException('Недоступен каталог служебных файлов.');
-    if (!is_file($path)) $path=$root.$route;
     if (!is_file($path)) return null;
     if (realpath($path)!==$path || ($value=file_get_contents($path))===false) throw new RuntimeException('Не удалось прочитать файл.');
     return $value;
@@ -20,7 +20,7 @@ function sps_site_text_save($root,$route,$value,$revision) {
     if (!isset(sps_site_text_files()[$route]) || !is_string($value) || strlen($value)>512000
         || !preg_match('//u',$value) || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f]/',$value))
         throw new InvalidArgumentException('Требуется текст UTF-8 размером до 500 КиБ.');
-    $dir=$root.'/data/storage/site-files';
+    $dir=sps_data_path('config/site-files',$root);
     if ((!is_dir($dir) && !@mkdir($dir,0750) && !is_dir($dir)) || realpath($dir)!==$dir)
         throw new RuntimeException('Каталог служебных файлов недоступен.');
     $lock=fopen($dir.'/edit.lock','c');

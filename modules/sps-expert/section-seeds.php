@@ -29,7 +29,7 @@ function sps_site_seed_council_links($html) {
     $pageId = $settings['id_page'];
     if (!Page::exists($pageId)) return $html;
     $page = new Page($pageId);
-    $dir = DR.'/data/storage/module.experts';
+    $dir = sps_data_root().'/modules/experts';
     if ($page->show !== '1' || $page->module !== 'experts' || !is_file($dir.'/list.dat')) return $html;
     $profiles = [];
     foreach (file($dir.'/list.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $row) {

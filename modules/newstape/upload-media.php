@@ -27,8 +27,8 @@ if (!sps_media_type_matches($ext,$file['tmp_name'])) news_upload_reply(422,['err
 if ($kind==='image' && (!in_array($ext,['png','jpg','jpeg','webp','gif'],true) || !getimagesize($file['tmp_name']))) {
     news_upload_reply(422,['error'=>'Выберите изображение JPEG, PNG, WebP или GIF.']);
 }
-$dir=DR.'/files/news';
-$lock=fopen(DR.'/data/storage/module.newstape/media.lock','c');
+$dir=sps_media_root().'/news';
+$lock=fopen(sps_data_root().'/modules/newstape/media.lock','c');
 if (!$lock || !flock($lock,LOCK_EX)) news_upload_reply(503,['error'=>'Папка занята. Повторите загрузку.']);
 if (is_link($dir) || (!is_dir($dir) && !mkdir($dir,0755) && !is_dir($dir))) news_upload_reply(500,['error'=>'Не удалось открыть папку новостей.']);
 $digest=hash_file('sha256',$file['tmp_name']);

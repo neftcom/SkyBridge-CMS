@@ -28,7 +28,7 @@ if($act=='index'){
     <td class="tables_head" style="text-align: right;"><a href="module.php?module='.$MODULE.'&act=add_block" class="button">Добавить</a></td>
     </tr>';
 	
-	$arr_file = file(DR.'/data/storage/module.newstape/list.dat');
+	$arr_file = file(sps_data_root().'/modules/newstape/list.dat');
 	$arr_file = array_reverse($arr_file);
     $nom = count($arr_file);
 		
@@ -188,10 +188,10 @@ if($act=='editor'){
 	
 if(isset($_GET['str'])){$str = $_GET['str'];}
 
-$arr_file = file(DR.'/data/storage/module.newstape/list.dat');	
+$arr_file = file(sps_data_root().'/modules/newstape/list.dat');	
 $cfg_file = explode('^',$arr_file[$str]);
     $cfg_file[4]=sps_article_video_field($cfg_file[4] ?? '') ?? '';
-    $article=sps_article_read(DR.'/data/storage/module.newstape/txt-'.$cfg_file[0].'.dat');
+    $article=sps_article_read(sps_data_root().'/modules/newstape/txt-'.$cfg_file[0].'.dat');
 
 echo'<div class="header"><h1>Управление модулем "Новости"</h1></div>
 	<div class="menu_page"><a class="link" href="module.php?module='.$MODULE.'">&#8592; Вернуться назад</a></div>
@@ -297,14 +297,14 @@ if($act=='dell'){
 	
 
 
-   $file_list = file(DR.'/data/storage/module.newstape/list.dat');
+   $file_list = file(sps_data_root().'/modules/newstape/list.dat');
 
    $file_cfg = explode('^',$file_list[$str]);
 
 	if (!isset($file_list[$str]) || !System::validPath($file_cfg[0])) { http_response_code(404); return; }
     unset($file_list[$str]);
-    sps_news_atomic(DR.'/data/storage/module.newstape/list.dat',implode('',$file_list));
-    $bodyFile=DR.'/data/storage/module.newstape/txt-'.$file_cfg[0].'.dat';
+    sps_news_atomic(sps_data_root().'/modules/newstape/list.dat',implode('',$file_list));
+    $bodyFile=sps_data_root().'/modules/newstape/txt-'.$file_cfg[0].'.dat';
     if (is_file($bodyFile)) unlink($bodyFile);
     
 	
@@ -386,7 +386,7 @@ setTimeout('window.location.href = \'module.php?module=<?php echo $MODULE;?>&act
 
 if($act=='info'){
 	
-$arr_file = file(DR.'/data/storage/module.newstape/list.dat');
+$arr_file = file(sps_data_root().'/modules/newstape/list.dat');
 $nom = count($arr_file);
 
 if($nom == 0){

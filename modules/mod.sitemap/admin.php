@@ -132,7 +132,7 @@ if (!$from || !$to || $from < 2 || $to < 2 || $from > count($listPages) || $to >
 } else {
     $moved = array_splice($listPages, $from - 1, 1);
     array_splice($listPages, $to - 1, 0, $moved);
-    $saved = filefputs(DR.'/data/pages/list.dat', json_encode(array_values($listPages), JSON_FLAGS), 'w+');
+    $saved = filefputs(sps_data_root().'/pages/list.dat', json_encode(array_values($listPages), JSON_FLAGS), 'w+');
     echo '<div class="msg">'.($saved ? 'Строка успешно перенесена' : 'Ошибка сохранения порядка').'</div>';
 }
 

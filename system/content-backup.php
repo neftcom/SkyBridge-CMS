@@ -2,14 +2,14 @@
 require_once __DIR__.'/private-storage.php';
 
 function sps_backup_lock($exclusive) {
-    $file=fopen(DR.'/data/storage/content-backup.lock','c');
+    $file=fopen(DR.'/data/temp/content-backup.lock','c');
     if (!$file || !flock($file,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
     return $file;
 }
 function sps_backup_folders() {
-    $folders=['files','data/pages','data/bloks','data/storage/article-history','data/storage/module-settings','data/storage/site-files'];
-    foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets'] as $module)
-        $folders[]='data/storage/module.'.$module;
+    $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager'];
+    foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets','mod.sitemap'] as $module)
+        $folders[]='data/modules/'.$module;
     return $folders;
 }
 function sps_backup_walk($relative) {
@@ -54,6 +54,9 @@ function sps_backup_unpack($archive,$dest) {
         if (($manifest['version'] ?? null)!==1 || !is_array($manifest['files'] ?? null) || !$manifest['files']
             || $zip->numFiles!==count($manifest['files'])+1) throw new RuntimeException('Состав копии не совпадает с описью.');
         $roots=sps_backup_folders();
+        // Version 1 archives from earlier installations remain restorable into staging.
+        $roots=array_merge($roots,['files','data/bloks','data/storage/article-history','data/storage/module-settings','data/storage/site-files']);
+        foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets'] as $id) $roots[]='data/storage/module.'.$id;
         foreach ($manifest['files'] as $name=>$digest) {
             if (!is_string($name)) throw new RuntimeException('Недопустимое имя в копии.');
             $path=rtrim($name,'/');
@@ -79,7 +82,7 @@ function sps_backup_create($force=false) {
     if (!$force && is_file($final)) return $day;
     $mutex=fopen($dir.'/backup.lock','c');
     if (!$mutex || !flock($mutex,LOCK_EX)) throw new RuntimeException('Копирование временно недоступно.');
-    $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$stage=$tmp.'-check';
+    $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$stage=sps_private_mkdir(sps_data_path('temp/restore')).'/.check-'.bin2hex(random_bytes(12));
     try {
         if (!$force && is_file($final)) return $day;
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
@@ -108,7 +111,7 @@ function sps_backup_create($force=false) {
 
 // On a hosting account without cron, the first administrator visit each day is sufficient.
 function sps_backup_dashboard() {
-    $retry=DR.'/data/storage/backup-retry.dat';
+    $retry=DR.'/data/logs/backup-retry.dat';
     if (is_file($retry) && filemtime($retry)>time()-3600) return;
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();

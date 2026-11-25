@@ -8,7 +8,7 @@ function sps_digest_defaults() {
                    'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],
         'items'=>[]];
 }
-function sps_digest_dir() {return DR.'/data/storage/module.news-digest';}
+function sps_digest_dir() {return sps_data_root().'/modules/news-digest';}
 function sps_digest_read() {
     $file=sps_digest_dir().'/catalog.dat';
     return is_file($file)?json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR):sps_digest_defaults();

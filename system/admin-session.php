@@ -4,6 +4,8 @@ require_once __DIR__.'/admin-factor.php';
 function sps_session_start() {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         ini_set('session.use_strict_mode', '1');
+        require_once __DIR__.'/private-storage.php';
+        session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')));
         session_name('sps_admin');
         session_set_cookie_params(['path'=>'/', 'secure'=>HTTPS, 'httponly'=>true, 'samesite'=>'Strict']);
         session_start();

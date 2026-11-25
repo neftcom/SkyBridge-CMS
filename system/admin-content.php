@@ -4,7 +4,7 @@ function sps_admin_content_write($module,$act) {
     if (!in_array($module,['newstape','scientific','jobs','events','experts','documents','advantages','gratitude'],true)
         || !in_array($act,['dell','up_link','down_link','addblock','edblock','addsettings','addcfg'],true)) return;
     sps_admin_post();
-    $dir=DR.'/data/storage/module.'.$module;
+    $dir=sps_data_root().'/modules/'.$module;
     $lock=fopen($dir.'/write.lock','c');
     if (!$lock || !flock($lock,LOCK_EX)) {http_response_code(503);exit('Не удалось открыть раздел для записи.');}
     if (!in_array($act,['dell','up_link','down_link'],true)) return ['lock'=>$lock];

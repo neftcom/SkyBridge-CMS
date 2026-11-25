@@ -3,6 +3,7 @@ require('../system/global.dat');
 require('./include/start.dat');
 
 if($status=='admin'){
+    if ($act==='storage') require DR.'/vid/include/storage.php';
     if ($act==='text-files') require DR.'/vid/include/text-files.php';
     if ($act==='backups') require DR.'/vid/include/backups.php';
     if ($act==='factor') require DR.'/vid/include/factor.php';
@@ -56,6 +57,7 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=storage">Хранилище</a>
 			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
 			<a class="link" href="setting.php?act=backups">Резервные копии</a>
 			<a class="link" href="setting.php?act=factor">Защита входа</a>
@@ -276,6 +278,7 @@ function random(n)
 		</div>
 		<div class="menu_page">
 			<a class="link" href="setting.php?">Основные настройки системы</a>
+			<a class="link" href="setting.php?act=storage">Хранилище</a>
 			<a class="link" href="setting.php?act=text-files">Служебные файлы сайта</a>
 			<a class="link" href="setting.php?act=backups">Резервные копии</a>
 			<a class="link" href="setting.php?act=factor">Защита входа</a>

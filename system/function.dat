@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/storage/paths.php';
 
 // ФУНКЦИИ PHP
 
@@ -62,12 +63,17 @@ function specfilter($txt){
 
 // функция записи строки в файл
 function filefputs($file, $str, $q){
-	if(file_put_contents($file, $str, $q=='a+'?FILE_APPEND|LOCK_EX:LOCK_EX) !== false){
-		$rezult = true;
-	}else{
-		$rezult = false;
-	}
-	return $rezult;
+    // Compatibility adapter: legacy modules cannot write source or template files.
+    if (!is_string($file) || !is_string($str) || is_link($file)) return false;
+    $parent=realpath(dirname($file));$root=sps_data_root();
+    if (!$parent || ($parent!==$root && !str_starts_with($parent,$root.'/'))) return false;
+    $path=$parent.'/'.basename($file);
+    if (is_link($path) || (file_exists($path) && !is_file($path))) return false;
+    try {
+        if ($q==='a+') return file_put_contents($path,$str,FILE_APPEND|LOCK_EX)===strlen($str);
+        require_once __DIR__.'/storage-atomic.php';
+        sps_storage_atomic($path,$str,true);return true;
+    } catch (Throwable $error) {return false;}
 }
 
 

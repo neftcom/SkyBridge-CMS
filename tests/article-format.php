@@ -21,7 +21,7 @@ $partial=$plan;$partial['ops']=[$ops[0]];
 check(sps_article_html(sps_article_from_form($body,['article_layout'=>json_encode($partial)]))==='<h3>Задача</h3>'.$body,'accept only one suggestion');
 try {sps_article_from_form($body.' дополнение',$post);throw new LogicException('stale plan accepted');}
 catch (RuntimeException $e) {check(str_contains($e->getMessage(),'изменился'),'stale source validation');}
-$dir=DR.'/data/storage/module.jobs';
+$dir=DR.'/data/modules/jobs';
 $legacy=$dir.'/txt-legacy-test.dat';file_put_contents($legacy,$body);
 check(sps_article_read($legacy)===sps_article_empty($body),'legacy article body');
 sps_article_atomic($legacy,sps_article_bytes($doc));
