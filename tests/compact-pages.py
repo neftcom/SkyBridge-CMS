@@ -538,7 +538,9 @@ def workflows(site, port, password):
     request(docs,form)
     assert 'Проверка категории' in request('/expertise?tab=documents')[1]
     assert 'Проверка категории' not in request('/laboratory?tab=documents')[1]
-    request(docs,{**form,'doc_group':'council'})
+    request(docs,{**form,'doc_group':'council'},409)
+    form=request(docs+'&act=editor&str=0')[0].inputs
+    request(docs,{**form,'act':'edblock','doc_group':'council','content':'Проверка категории'})
     assert 'Проверка категории' in request('/company?tab=documents')[1]
     assert 'Проверка категории' not in request('/expertise?tab=documents')[1]
 
