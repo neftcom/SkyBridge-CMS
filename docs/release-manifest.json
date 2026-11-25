@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "1c12194faaac011bca55ca9d1c1c953d6526ffc4",
+  "base_code_commit": "a6e5d9df6d7aabcdf632889f8f89851db2116da9",
   "files": [
     {
       "path": ".gitignore",
@@ -1705,6 +1705,11 @@
       "git_blob_sha1": "5b795a20d49c5e9edfb207689b27631593d05aa2"
     },
     {
+      "path": "docs/admin-ux-profiles-20261126.md",
+      "bytes": 1573,
+      "git_blob_sha1": "de07d37d22907c40e78f51b819a5455ec68c3536"
+    },
+    {
       "path": "docs/ai-prompts.md",
       "bytes": 4331,
       "git_blob_sha1": "a28cd7f7ca78a1299069bc667dcf085105f9a861"
@@ -2531,8 +2536,8 @@
     },
     {
       "path": "modules/site-editor/model-client.php",
-      "bytes": 3769,
-      "git_blob_sha1": "874b445c12e35c082bca9a27a5c1b1397684f8b8"
+      "bytes": 3834,
+      "git_blob_sha1": "151def1f1aa795467d2363623d45744aee610d60"
     },
     {
       "path": "modules/site-editor/page-blocks.js",
@@ -2575,14 +2580,24 @@
       "git_blob_sha1": "80d738681c7b38a43e98cd4912e499a5f1ffbca2"
     },
     {
+      "path": "modules/site-editor/profiles-panel.php",
+      "bytes": 4182,
+      "git_blob_sha1": "5c7857143575a5975576906580b65d3426dad1b6"
+    },
+    {
+      "path": "modules/site-editor/profiles.php",
+      "bytes": 6394,
+      "git_blob_sha1": "824adc53e241bb21ba72092caa6485a892bd81b3"
+    },
+    {
       "path": "modules/site-editor/prompts-panel.php",
       "bytes": 2129,
       "git_blob_sha1": "fc61991b7c2e219e2d9d66d1e8846d9ea25751d0"
     },
     {
       "path": "modules/site-editor/settings.php",
-      "bytes": 7276,
-      "git_blob_sha1": "6650b56a2a72f6efe18cef6a820e33f4a1b07a81"
+      "bytes": 7635,
+      "git_blob_sha1": "a4cbb717d5a28fbd2b46c30135687d970068317f"
     },
     {
       "path": "modules/site-editor/upload.php",
@@ -3701,8 +3716,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 5376,
-      "git_blob_sha1": "b5a0c097cf62d255e95dcd0674737407d33a85c4"
+      "bytes": 5411,
+      "git_blob_sha1": "fb1e2eef78990d910d76187bb9d5850c880b985c"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3738,6 +3753,11 @@
       "path": "tests/admin-storage.php",
       "bytes": 5749,
       "git_blob_sha1": "62ec5dbdaca92e8ccb897c8016e97d29ac1e8bcb"
+    },
+    {
+      "path": "tests/ai-profiles.php",
+      "bytes": 3458,
+      "git_blob_sha1": "758edd8056cf9da94ed783f6581ea7b8df37e0f5"
     },
     {
       "path": "tests/ai-prompts.php",

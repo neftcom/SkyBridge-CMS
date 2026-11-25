@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/newstape/related.php';
-require_once __DIR__.'/connection.php';
+require_once __DIR__.'/profiles.php';
 
 function sps_ai_request($connection,$url,$payload=null) {
     if (!function_exists('curl_init')) throw new RuntimeException('Для подключения модели требуется расширение PHP cURL.');
@@ -42,8 +42,8 @@ function sps_ai_check($c,$request='sps_ai_request') {
     if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException('Выбранной модели нет в списке доступных для ключа.');
 }
 function sps_editor_model($messages) {
-    $c=sps_ai_connection();
-    if (!$c['enabled']) throw new RuntimeException('ИИ выключен в настройках сайта.');
+    $c=sps_ai_active_connection();
+    if (!$c['enabled']) throw new RuntimeException('Выбранное ИИ выключено или не назначено. Проверьте подключения.');
     if (!$c['ready']) throw new RuntimeException('Настройте подключение в разделе «Настройки → Подключение ИИ».');
     $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
     if ($c['deepseek']) $payload['thinking']=['type'=>'disabled'];
