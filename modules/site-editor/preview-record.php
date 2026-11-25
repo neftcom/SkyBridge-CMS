@@ -53,13 +53,15 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
                 require_once dirname(__DIR__,2).'/system/editor-html.php';
                 sps_editor_html_validate($source);
             }
-            $model['html']=$source;
+            require_once dirname(__DIR__,2).'/system/competencies.php';
+            $model['html']=sps_competence_public_html($source);
             $model['subtitle']=$post['data_event'] ?? '';
             $model['cover']=$post['link_img'] ?? '';
         } else {
             $record=sps_article_from_form($source,$post,$previous);
-            $model['html']=sps_article_html($record);
-            $model['summary']=sps_article_teaser($record);
+            $view=sps_article_public_view($record);
+            $model['html']=$view['html'];
+            $model['summary']=$view['teaser'];
             $model['cover']=$post['link_prev'] ?? '';
             $model['subtitle']=$post[$kind==='newstape'?'data_news':'data_development'] ?? '';
         }

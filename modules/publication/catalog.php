@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/competencies.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
@@ -77,8 +78,9 @@ function sps_records($page, $withBody=false, $latest=null) {
         if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
-                $body=sps_text(sps_article_html($article));$summary=$article['summary'];
-            } else $body=sps_text(file_get_contents($file));
+                $view=sps_article_public_view($article);
+                $body=sps_text($view['html']);$summary=$view['summary'];
+            } else $body=sps_text(sps_competence_public_html(file_get_contents($file)));
         }
         $url=sps_origin().$path;
         $guid=isset($queries[$module]) ? sps_origin().$base.'?id='.rawurlencode($id) : $url;

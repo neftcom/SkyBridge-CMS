@@ -43,7 +43,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $page->description=$event['description_event'];
         $page->keywords=$event['keywords_event'];
         $date=$event['data_event'];
-        $body=file_get_contents($dir.'/content_'.$id.'.dat');
+        $body=sps_competence_public_html(file_get_contents($dir.'/content_'.$id.'.dat'));
         $photo=$event['link_img'];$files[]=$event['link_file'];$source=$event['link_source'];
     } else {
         $rows=sps_site_rows($module);
@@ -52,10 +52,11 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $article=sps_article_read($dir.'/txt-'.$id.'.dat');
         $page->name=$row[1];
         $page->title=$article['seo']['title']!==''?sps_site_h($article['seo']['title']):$page->name;
-        $page->description=sps_site_h($article['seo']['description'] ?: sps_article_teaser($article));
+        $view=sps_article_public_view($article);
+        $page->description=sps_site_h($article['seo']['description'] ?: $view['teaser']);
         $page->keywords=sps_site_h($article['seo']['phrase']);
-        $body=sps_article_html($article);
-        $teaser=sps_article_teaser($article);
+        $body=$view['html'];
+        $teaser=$view['teaser'];
         $date=$module==='jobs'?'':($row[2] ?? '');
         $photo=$row[$module==='jobs'?3:5] ?? '';
         $video=sps_article_video_field($row[$module==='jobs'?2:4] ?? '') ?? '';

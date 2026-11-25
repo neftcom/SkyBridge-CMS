@@ -13,11 +13,11 @@ function sps_pub_card($page,array $record,array $row): array {
     if ($module==='events') {
         $fields=sps_event_fields($dir.'/cfg_'.$id.'.dat');
         $date=sps_text($fields['data_event'] ?? '');
-        $body=sps_article_plain(file_get_contents($dir.'/content_'.$id.'.dat'));
+        $body=sps_article_plain(sps_competence_public_html(file_get_contents($dir.'/content_'.$id.'.dat')));
         $photo=$fields['link_img'] ?? '';
     } else {
         $date=$module==='jobs'?'':sps_text($row[2] ?? '');
-        $body=sps_article_teaser(sps_article_read($dir.'/txt-'.$id.'.dat'));
+        $body=sps_article_public_view(sps_article_read($dir.'/txt-'.$id.'.dat'))['teaser'];
         $photo=$row[$module==='jobs'?3:5] ?? '';
     }
     $body=trim(preg_replace('/\s+/u',' ',$body) ?? '');

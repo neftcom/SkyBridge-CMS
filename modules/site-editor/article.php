@@ -174,6 +174,17 @@ function sps_article_teaser($record) {
     return rtrim($cut ?: $m[1]).'…';
 }
 
+// A public view is derived from the original article and never persisted.
+// Explicit competence bindings apply in detail views, cards, feeds, search,
+// and the publication preview; unrelated historical text is not keyword-filtered.
+function sps_article_public_view(array $record,?string $site=null): array {
+    require_once dirname(__DIR__,2).'/system/competencies.php';
+    $rendered=sps_article_html($record);
+    $html=sps_competence_public_html($rendered,false,$site);
+    $teaserRecord=$html===$rendered?$record:array_replace($record,['source_html'=>$html]);
+    return ['html'=>$html,'summary'=>$record['summary'],'teaser'=>sps_article_teaser($teaserRecord)];
+}
+
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
 

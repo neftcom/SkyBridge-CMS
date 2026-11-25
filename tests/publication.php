@@ -62,6 +62,16 @@ sps_news_save(null,$id,implode('^',$fields),'<p>Первый текст</p>');
 check(json_decode(sps_feed('news','json'),true)['items'][0]['title']==='Тест & пример','news create and XML escaping');
 sps_news_save($id,$id,implode('^',$fields),'<p>Второй текст</p>');
 check(json_decode(sps_feed('news','json'),true)['items'][0]['content_text']==='Второй текст','news edit');
+$competenceDir=DR.'/data/modules/advantages';
+if (!is_dir($competenceDir)) mkdir($competenceDir);
+file_put_contents($competenceDir.'/list.dat',"visible^Visible^^\nhidden^Hidden^^hidden^\n");
+$bound='<ul><li data-competence="visible">Public marker</li><li data-competence="hidden">Private marker</li></ul>';
+sps_news_save($id,$id,implode('^',$fields),$bound);
+foreach (['json','rss'] as $format) {
+    $feed=sps_feed('news',$format);
+    check(str_contains($feed,'Public marker')&&!str_contains($feed,'Private marker'),'Competence visibility in '.$format);
+}
+sps_news_save($id,$id,implode('^',$fields),'<p>Второй текст</p>');
 $documents=['/files/news/report.pdf','/files/news/photo%201.png'];
 $column=sps_news_attachment_column(['news_attachments'=>$documents]);
 $fields[12]=$column;

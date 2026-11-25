@@ -90,11 +90,12 @@ function sps_search_public_items(string $kind='all'): iterable {
                         sps_search_add_document($docs,$doc['file'] ?? '',sps_text($doc['title'] ?? ''),$title.' · '.sps_text($doc['number'] ?? ''),true);
             } else {
                 $article=sps_article_read($dir.'/txt-'.$recordId.'.dat');
-                $html=sps_article_html($article);$summary=$article['summary'];
+                $view=sps_article_public_view($article);$html=$view['html'];$summary=$view['summary'];
                 if ($type!=='jobs') $refs[]=$row[3] ?? '';
                 if ($type==='news') $refs=array_merge($refs,[$row[6] ?? ''],sps_news_attachments_from_row($row));
             }
             if (!is_string($html)) continue;
+            $html=sps_competence_public_html($html);
             if ($wantDocs) {
                 sps_search_html_documents($docs,$html,$title);
                 foreach($refs as $reference) sps_search_add_document($docs,$reference,'',$title);
