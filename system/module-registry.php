@@ -24,12 +24,48 @@ $registry=[
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Шаблон сайта','group'=>'Устройство сайта','hooks'=>['integration_system','template','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
-    'sps-expert.home'=>['title'=>'Главная страница','group'=>'Устройство сайта','hooks'=>['template','integration_page']],
-    'sps-expert.contacts'=>['title'=>'Контакты','group'=>'Устройство сайта','hooks'=>['template']],
+    'sps-expert.home'=>['title'=>'Макет главной страницы','group'=>'Устройство сайта','hooks'=>['template','integration_page']],
+    'sps-expert.contacts'=>['title'=>'Макет контактов','group'=>'Устройство сайта','hooks'=>['template']],
     'site-editor'=>['title'=>'Редактор текста','group'=>'Устройство сайта','hooks'=>['wysiwyg']],
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[]],
 ];
 
+// A theme is a family of page layouts, not a list of template hooks.
+// The legacy IDs remain valid layout/handler identifiers in existing page records.
+$registry['sps-expert']['theme']=[
+    'label'=>'СПС-Экспертиза',
+    'directory'=>'templates/sps-expert',
+    'layouts'=>[
+        'sps-expert.home'=>'Главная страница',
+        'sps-expert.contacts'=>'Контакты'
+    ]
+];
+$registry['sps-expert.home']['internal']=true;
+$registry['sps-expert.contacts']['internal']=true;
+$descriptions=[
+    'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
+    'jobs'=>'Каталог выполненных работ, тематики и фотографии объектов.',
+    'scientific'=>'Научные публикации, тематические иллюстрации и архив.',
+    'events'=>'Анонсы мероприятий, публикации и ленты.',
+    'documents'=>'Документы сайта, категории и управление доступностью.',
+    'experts'=>'Карточки специалистов и подтверждающие документы.',
+    'advantages'=>'Компетенции компании и их вывод на сайте.',
+    'gratitude'=>'Отзывы и благодарственные письма.',
+    'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
+    'contact-inbox'=>'Обращения, каналы доставки и реквизиты.',
+    'telegram'=>'Подключение канала Telegram и публикация материалов.',
+    'max'=>'Подключение канала MAX и публикация материалов.',
+    'publication'=>'Витрина публикаций, RSS и JSON.',
+    'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
+    'mod.sitemap'=>'Построение карты сайта по доступным страницам и материалам.',
+    'snippets'=>'Управляемые текстовые и графические фрагменты.',
+    'sps-expert'=>'Единый шаблон сайта, фирменное оформление и параметры вывода.',
+    'sps-expert.home'=>'Специализированный макет главной страницы единого шаблона.',
+    'sps-expert.contacts'=>'Специализированный макет контактов и формы обращений.',
+    'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
+    'file_manager'=>'Файлы сайта, загрузка, выбор изображений и управление хранилищем.'
+];
+foreach ($descriptions as $id=>$description) $registry[$id]['description']=$description;
 // Administrative ownership is independent of the module's physical directory.
 $workspaces=[
     'newstape'=>['publications','news','Новости'],

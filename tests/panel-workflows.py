@@ -283,6 +283,20 @@ def test(site, port, password):
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)
 
+    _,_,settings_html=req('/vid/setting.php')
+    import re
+    select=re.search(r'<select name="template">(.*?)</select>',settings_html,re.S)
+    assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert']
+    assert 'Выбрать шаблон' not in settings_html and 'name="name_template"' not in settings_html
+    assert 'value="apply-template"' in settings_html and 'Применить' in settings_html
+    revision=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',settings_html).group(1)
+    form=dict(act='apply-template',settings_revision=revision,csrf=csrf,template='sps-expert.home')
+    assert req('/vid/setting.php',form)[0]==422
+    assert req('/vid/setting.php',{**form,'template':'sps-expert','csrf':'bad'})[0]==403
+    assert req('/vid/setting.php',{**form,'template':'sps-expert'})[0]==303
+    assert req('/vid/setting.php?act=apply-template')[0]==405
+    assert 'Разработчик' not in req('/vid/modules.php?act=info&module=newstape')[2]
+    assert '3shaga.ru' not in req('/vid/modules.php?act=info&module=file_manager')[2]
     setting_views = ['index','storage','text-files','backups','factor','ai','pass']
     settings_tabs = None
     for view in setting_views:

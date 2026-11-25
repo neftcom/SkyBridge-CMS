@@ -109,8 +109,14 @@ class Module {
         if (!isset(self::$info[$id])) {
             $file=self::asset($id,'config.ini') ?: self::asset($id,'info.ini');
             $info=parse_ini_file($file,false,INI_SCANNER_RAW) ?: [];
-            self::$info[$id]=$info+['name'=>$id,'indexname'=>$info['name'] ?? $id,'version'=>'','developer'=>'',
-                'site'=>'','gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'description'=>'','delete'=>0,'version_history'=>0,'storage'=>''];
+            $def=self::registry()[$id];
+            // INI is retained for legacy menu capabilities only. Presentation
+            // metadata is owned by the current registry, not historical vendors.
+            unset($info['developer'],$info['site'],$info['version_history']);
+            $info['name']=$def['title'];$info['indexname']=$def['title'];
+            $info['description']=$def['description'] ?? '';
+            $info['version']='';
+            self::$info[$id]=$info+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
         }
         return self::$info[$id];
     }

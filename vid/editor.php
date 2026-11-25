@@ -6,6 +6,7 @@ require_once DR.'/modules/site-editor/history.php';
 require_once DR.'/system/editor-revision.php';
 require_once DR.'/system/editor-drafts.php';
 require_once DR.'/system/page-routes.php';
+require_once DR.'/system/site-templates.php';
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -136,22 +137,15 @@ if($status=='admin'){
 				<td class="tdleft">Карта сайта:</td>
                 <td><label><input type="checkbox" name="in_sitemap" value="1" '.($inSitemap?'checked':'').'> Включить страницу и ее карточки</label></td>
             </tr><tr>
-                <td class="tdleft">Шаблон для вывода:</td>
-				<td>
-					<SELECT NAME="new_cfg_template">
-					<OPTION VALUE="def/template"'.($cfg_page['template'] == 'def/template'?' selected':'').'>Шаблон по умолчанию';
-					$listModules = System::listModules();
-					foreach($listModules as $value){
-							if(Module::isTemlate($value)){
-								$info = Module::info($value);
-								echo'<OPTION VALUE="'.$value.'"'.($cfg_page['template'] == $value?' selected':'').'>'.$info['name'];
-							}
-					}
-					echo'</SELECT>
-				</td>
-			</tr>
-			<tr>
-				<td class="tdleft">Идентификатор (исп. для URL):</td>
+                <td class="tdleft">Макет страницы:</td>
+                <td><select name="new_cfg_template">';
+                $theme=sps_site_template_current($Config->template);
+                $stored=$cfg_page['template']===$theme?'def/template':$cfg_page['template'];
+                foreach (sps_site_layout_options($theme) as $value=>$label)
+                    echo '<option value="'.sps_panel_h($value).'"'.($stored===$value?' selected':'').'>'.sps_panel_h($label).'</option>';
+                echo '</select><br><span class="comment">Макеты используют общий шаблон сайта.</span></td>
+            </tr><tr>
+                <td class="tdleft">Идентификатор (исп. для URL):</td>
 				<td>
 					<input type="text" name="new_cfg_id_page" id="id" value="'.$id_page.'"'.($new_page!=='on' && $dub!=1 && sps_page_protected_address($page,$Config->indexPage)?' readonly':'').'>
 					'.($new_page!=='on' && $dub!=1 && sps_page_protected_address($page,$Config->indexPage)?'<br><span class="comment">Системный адрес закреплен за разделом сайта.</span>':'').' 
@@ -190,8 +184,8 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             $pageLock=sps_history_lock(sps_data_root().'/pages');
             if (($_POST['new_cfg_module'] ?? '')!=='no/module' && !Module::isIntegrationPage($_POST['new_cfg_module'] ?? null))
                 throw new RuntimeException('Выберите подключенный модуль страницы.');
-            if (($_POST['new_cfg_template'] ?? '')!=='def/template' && !Module::isTemlate($_POST['new_cfg_template'] ?? null))
-                throw new RuntimeException('Выберите доступный шаблон.');
+            if (!sps_site_layout_valid($_POST['new_cfg_template'] ?? null,sps_site_template_current($Config->template)))
+                throw new RuntimeException('Выберите доступный макет страницы.');
             if ($new_page!=='on' && !Page::exists($page)) throw new RuntimeException('Страница уже удалена или переименована.');
             $current=$new_page==='on'?null:sps_history_current('page',$page);
             if ($current!==null) sps_editor_revision_require($current['revision'],$_POST['page_revision'] ?? null);

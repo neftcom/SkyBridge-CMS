@@ -89,13 +89,10 @@ if(Page::exists($URI[1])){
 		
 		// Вывод страницы по шаблону
 		header('Content-type: text/html; charset=utf-8');
-		if($Page->template != 'def/template' && Module::isTemlate($Page->template)){
-			require(Module::pathRun($Page->template, 'template'));
-		}elseif(Module::isTemlate($Config->template)){
-			require(Module::pathRun($Config->template, 'template'));
-		}else{
-			require('./templates/template_not_found.php');
-		}
+        require_once DR.'/system/site-templates.php';
+        $layout=sps_site_layout_handler($Config->template,$Page->template);
+        if ($layout!=='') require Module::pathRun($layout,'template');
+        else require DR.'/templates/template_not_found.php';
 		
 	}else{
 		header(PROTOCOL.' 404 Not Found'); require('./templates/404.html');

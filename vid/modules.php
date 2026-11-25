@@ -24,14 +24,15 @@ require DR.'/templates/admin/start.php';
 <?php if ($act==='info'): ?><div class="header"><h2><?=sps_panel_h(Module::registry()[$id]['title'])?></h2></div><?php endif;?>
 <?php if ($act==='info'): $info=Module::info($id); ?>
 <div class="content"><dl class="module-info">
-<?php foreach (['Идентификатор'=>$id,'Версия'=>$info['version'],'Разработчик'=>$info['developer'],'Назначение'=>trim(strip_tags($info['description'] ?? ''))] as $name=>$v): if ($v==='') continue; ?>
+<?php foreach (['Идентификатор'=>$id,'Назначение'=>$info['description'],'Состояние'=>Module::enabled($id)?'Подключен':'Выключен'] as $name=>$v): if ($v==='') continue; ?>
 <dt><?=sps_panel_h($name)?></dt><dd><?=sps_panel_h($v)?></dd><?php endforeach;?></dl>
 <?php if ($missing=Module::missingHandlers($id)): ?><p role="alert">Отсутствуют файлы: <?=sps_panel_h(implode(', ',$missing))?></p><?php endif;?>
+<?php if ($theme=Module::registry()[$id]['theme'] ?? null): ?><p>Каталог оформления: <code><?=sps_panel_h($theme['directory'])?></code></p><p>Макеты: обычная страница, <?=sps_panel_h(implode(', ',$theme['layouts']))?>.</p><?php endif; ?>
 <?php if (!Module::enabled($id)): ?><p>Модуль отключен. Для изменения состояния используйте список модулей.</p><?php endif;?></div>
 <?php else: ?><div class="content"><?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <?php foreach (['Материалы','Каналы и сервисы','Устройство сайта'] as $group): ?>
 <section class="module-group"><h2><?=sps_panel_h($group)?></h2><ul class="module-rows">
-<?php foreach (Module::registry() as $key=>$def): if ($def['group']!==$group) continue;
+<?php foreach (Module::registry() as $key=>$def): if ($def['group']!==$group || !empty($def['internal'])) continue;
 $installed=Module::exists($key);$active=Module::enabled($key);$missing=$installed?Module::missingHandlers($key):[];
 ?>
 <li><div><?php if ($installed): ?><a href="modules.php?act=info&amp;module=<?=rawurlencode($key)?>"><?=sps_panel_h($def['title'])?></a><?php else: ?><?=sps_panel_h($def['title'])?><?php endif;?></div>
