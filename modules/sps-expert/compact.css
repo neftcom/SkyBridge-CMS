@@ -168,14 +168,18 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-page-footer nav{gap:.1rem .65rem}
 }
 
-.sps-contact-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.25rem,5vw,4rem);padding-block:1.4rem}
+.sps-contact-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(1.25rem,4vw,3rem);padding-block:.35rem}
 .sps-contact-grid p{margin:1rem 0}.sps-contact-grid a,.sps-inner details a{color:var(--sps-navy,#182263)}
-.sps-contact-form{display:grid;grid-template-columns:1fr 1fr;gap:.65rem 1rem}.sps-contact-form label{display:grid;gap:.25rem}
+.sps-contact-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem .7rem}
+.sps-contact-form label{display:grid;min-width:0;gap:.2rem}
+.sps-contact-form h2,.sps-contact-form p{margin:0}
+.sps-contact-form output:empty{display:none}
 .sps-contact-form :is(h2,p,label:first-of-type,label:has(textarea),output){grid-column:1/-1}
-.sps-contact-form :is(input,textarea,select){width:100%;padding:.55rem .65rem;font:inherit;border:1px solid #a7afb9;background:#fff;color:#162044;border-radius:2px}
+.sps-contact-form :is(input,textarea,select){min-width:0;width:100%;padding:.55rem .65rem;font:inherit;border:1px solid #a7afb9;background:#fff;color:#162044;border-radius:2px}
 .sps-contact-form .sps-button{width:max-content;cursor:pointer}.sps-documents summary{padding:.35rem 0;cursor:pointer}
 .sps-inner .sps-action{display:inline-block;padding:.6rem 1rem;color:#fff;background:#182263;text-decoration:none}
-@media(max-width:48rem){.sps-contact-grid{grid-template-columns:1fr}.sps-contact-form{grid-template-columns:1fr}}
+@media(max-width:50rem){.sps-contact-grid{grid-template-columns:1fr}}
+@media(max-width:37rem){.sps-contact-form{grid-template-columns:1fr}}
 .sps-profile p{margin:.65rem 0;line-height:1.55}.sps-profile .sps-portrait{float:right;width:clamp(7rem,18vw,14rem);max-height:18rem;object-fit:contain;margin:0 0 1rem 1.4rem}
 .sps-profile{display:flow-root}.sps-profile .sps-position{font-size:1.25rem;color:var(--sps-navy);font-weight:600}
 .sps-news-detail .sps-news-text{max-width:75ch;line-height:1.55}
