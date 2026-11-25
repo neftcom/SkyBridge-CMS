@@ -37,8 +37,40 @@ if($status=='admin'){
     if (in_array($act,['save_file','editor'],true) && strtolower(pathinfo($file ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
     if ($act==='new_file' && strtolower(pathinfo($_POST['new_file_name'] ?? '',PATHINFO_EXTENSION))!=='txt') sps_media_denied();
     if ($act==='renamefile' && strtolower(pathinfo($file,PATHINFO_EXTENSION))!==strtolower(pathinfo($_POST['new_name_file'],PATHINFO_EXTENSION))) sps_media_denied();
-    if (!in_array($act,['index','editor'],true)) sps_admin_post();
+    if (!in_array($act,['index','editor','audit','trash'],true)) sps_admin_post();
+    require_once DR.'/modules/file_manager/maintenance.php';
+    if (in_array($act,['audit','trash'],true)) {
+        if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {http_response_code(405);exit;}
+        sps_file_maintenance_nav($act);
+        try {if ($act==='audit') sps_file_audit_view();else sps_file_trash_view();}
+        catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';}
+        require DR.'/templates/admin/end.php';return;
+    }
+    if ($act==='trash_restore') {
+        try {
+            if (!is_string($_POST['trash_id'] ?? null)) throw new InvalidArgumentException('Выберите запись корзины.');
+            $restored=sps_trash_restore($_POST['trash_id']);
+            System::notification('Восстановлен файл: '.$restored,'g');
+            header('Location: files.php?act=trash',true,303);exit;
+        } catch(Throwable $error) {
+            http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';
+            sps_file_maintenance_nav('trash');sps_file_trash_view();
+            require DR.'/templates/admin/end.php';return;
+        }
+    }
+    if (in_array($act,['renamefile','renamedir'],true)) {
+        try {
+            $object=$act==='renamefile'?($file ?? ''):$dir;
+            $absolute=is_string($object)?realpath($object):false;
+            if (!$absolute) throw new RuntimeException('Объект больше недоступен.');
+            sps_usage_assert_movable(DR,[$absolute]);
+        } catch(Throwable $error) {
+            http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';
+            require DR.'/templates/admin/end.php';return;
+        }
+    }
     if($act=='index'){
+        sps_file_maintenance_nav('index');
 		if(empty($dir)){ $dir='../data/media'; }
 ?>
 <script type="text/javascript">
@@ -161,7 +193,7 @@ return r;
 			</td>
 			<td style="text-align: right;">
 				<button type="button" onClick="SubmitFormChmod();" title="Разрешить чтение файлов сайта и проход по папкам">Восстановить права чтения</button>
-				<a href="javascript:void(0);" onClick="SubmitFormDell();">Удалить выделенное</a>
+				<a href="javascript:void(0);" onClick="SubmitFormDell();">В корзину</a>
 			</td>
 		</tr>
 		</table>
@@ -253,9 +285,9 @@ return r;
 	?>
 	<script type="text/javascript">
 	function SubmitFormDell() {
-		var c = '<div class="a">Подтвердите удаление выделенных элементов</div>' +
+		var c = '<div class="a">Переместить выделенные элементы в корзину?</div>' +
 		'<div class="b">' +
-		'<button type="button" onClick="document.form_checkbox.act.value = \'dell\'; form_checkbox.submit();">Удалить</button> '+
+		'<button type="button" onClick="document.form_checkbox.act.value = \'dell\'; form_checkbox.submit();">В корзину</button> '+
 		'<button type="button" onclick="closewindow(\'window\');">Отмена</button>'+
 		'</div>';
 		openwindow('window', 650, 'auto', c);
@@ -548,21 +580,23 @@ setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000)
 	
     if ($act==='dell') {
         $objects=$_POST['obj'] ?? [];
-        $failed=0;
-        foreach ($objects as $object) {
-            $ok=is_dir($object) ? delldir($object) : unlink($object);
-            if ($ok) System::notification('Удалено: '.str_replace('..','',$object),'g');
-            else ++$failed;
-        }
-        if ($failed) http_response_code(409);
-        echo '<div class="msg">'.(!$objects?'Нет выбранных элементов':($failed?'Не удалось удалить элементов: '.$failed:'Удаление завершено')).'</div>';
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'files.php?dir=<?php echo $dir;?>\';', 3000);
-</script>
-<?php
-	}
-	
+        try {
+            if (!$objects) throw new RuntimeException('Нет выбранных элементов.');
+            $paths=[];
+            foreach($objects as $object) {
+                $path=realpath($object);
+                if (!$path) throw new RuntimeException('Выбранный объект больше недоступен.');
+                $paths[]=$path;
+            }
+            $result=sps_trash_move($paths);
+            foreach($result['moved'] as $id) System::notification('Объект перемещен в корзину: '.sps_trash_read($id)['relative'],'g');
+            if ($result['error']!=='') http_response_code(409);
+            echo '<p role="status">Перемещено в корзину: '.count($result['moved']).'</p>';
+            if ($result['error']!=='') echo '<p role="alert">'.sps_panel_h($result['error']).'</p>';
+        } catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.sps_panel_h($error->getMessage()).'</p>';}
+        echo '<p><a href="files.php?act=trash">Открыть корзину</a> · <a href="files.php?dir='.rawurlencode($dir).'">Вернуться в папку</a></p>';
+    }
+
     if ($act==='chmod') {
         $objects=$_POST['obj'] ?? [];
         $failed=0;

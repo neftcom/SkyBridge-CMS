@@ -1,9 +1,8 @@
 <?php
 require_once __DIR__.'/paths.php';
-require_once __DIR__.'/media-aliases.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
- // hidden records, history, drafts and legacy aliases also own their files.
+// hidden records, history, drafts and legacy aliases also own their files.
 function sps_usage_relative(string $site,string $path): string {
     $root=sps_data_path('media',$site);
     if (!str_starts_with($path,$root.'/') || is_link($path) || realpath($path)!==$path)
@@ -112,15 +111,21 @@ function sps_usage_report(string $site): array {
 }
 function sps_usage_assert_movable(string $site,array $paths): void {
     $files=[];$seen=[];
-    $reserved=['news','jobs','scientific','events','documents','experts','gratitude','advantages','article','patent','editor'];
+    $reserved=['news','jobs','scientific','events','documents','experts','gratitude','advantages','article','patent','editor',
+        'editor/page','editor/jobs','editor/scientific','editor/events'];
     foreach ($paths as $path) {
         $relative=sps_usage_relative($site,$path);
         if (isset($seen[$relative])) throw new RuntimeException('Повтор выбранного объекта.');
         $seen[$relative]=true;
         if (is_dir($path)) {
-            if (!str_contains($relative,'/') && in_array($relative,$reserved,true))
+            if (in_array($relative,$reserved,true))
                 throw new RuntimeException('Системную папку нельзя перемещать: '.$relative);
-            foreach(sps_usage_tree($path) as $child) $files[]=sps_usage_relative($site,$child);
+            $files[]=$relative;
+            foreach(sps_usage_tree($path) as $child) {
+                $name=sps_usage_relative($site,$child);
+                if (preg_match('~(?:^|/)\.|\.lock$~',$name)) throw new RuntimeException('Папка содержит служебный файл.');
+                $files[]=$name;
+            }
         } elseif (is_file($path)) $files[]=$relative;
         else throw new RuntimeException('Неизвестный объект.');
     }

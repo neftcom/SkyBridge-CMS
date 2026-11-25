@@ -276,6 +276,23 @@ def test(site, port, password):
     assert media.stat().st_mode & 0o777 == 0o644
     assert req('/vid/files.php',{'act':'dell','csrf':csrf,'obj[]':'../files/'+media.name})[0] == 200
     assert not media.exists()
+    assert 'Корзина' in req('/vid/files.php?act=trash')[2]
+    audit=req('/vid/files.php?act=audit')
+    assert audit[0]==200 and 'Групп дублей' in audit[2],audit[2][-300:]
+    entries=list((site/'data/private/media-trash').glob('*/entry.json'))
+    entry=next(p for p in entries if json.loads(p.read_text())['relative']==media.name)
+    trash_id=entry.parent.name
+    assert req('/vid/files.php?act=trash_restore&trash_id='+trash_id)[0]==403
+    assert req('/vid/files.php',{'act':'trash_restore','csrf':'bad','trash_id':trash_id})[0]==403
+    assert (entry.parent/'payload').read_text()=='Тест'
+    media.write_text('occupied')
+    assert req('/vid/files.php',{'act':'trash_restore','csrf':csrf,'trash_id':trash_id})[0]==409
+    assert media.read_text()=='occupied'
+    media.unlink()
+    assert req('/vid/files.php',{'act':'trash_restore','csrf':csrf,'trash_id':trash_id})[0]==303
+    assert media.read_text()=='Тест'
+    assert req('/vid/files.php',{'act':'dell','csrf':csrf,'obj[]':'../files/documents/safety.pdf'})[0]==409
+    assert (site/'data/media/documents/safety.pdf').is_file()
 
     settings_url = '/vid/module.php?module=newstape'
     defaults = site/'data/modules/newstape/defaults.json'
