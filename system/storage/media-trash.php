@@ -18,10 +18,11 @@ function sps_trash_read(string $id): array {
     $payload=$dir.'/payload';
     if (is_link($payload) || ($record['type']==='directory'?!is_dir($payload):!is_file($payload))
         || realpath($payload)!==$payload) throw new RuntimeException('Содержимое корзины недоступно.');
-    return $record+['payload'=>$payload,'dir'=>$dir];
+    return array_replace($record,['payload'=>$payload,'dir'=>$dir]);
 }
 function sps_trash_relative_valid(string $relative): bool {
-    return !preg_match('~^/|//|(?:^|/)\.|[\\x00-\\x1f\\x7f<>\"\\x27&\\\\\\\\?#%]~',$relative);
+    return $relative!=='' && !str_ends_with($relative,'/') && !str_contains($relative,'\\')
+        && preg_match('~^/|//|(?:^|/)\.|[\x00-\x1f\x7f<>"\x27&?#%]~',$relative)===0;
 }
 function sps_trash_entries(): array {
     $root=sps_trash_dir();$out=[];$errors=[];
@@ -78,7 +79,14 @@ function sps_trash_restore(string $id): string {
     }
     if (stat($parent)['dev']!==stat($entry['payload'])['dev'])
         throw new RuntimeException('Исходный каталог находится на другом файловом устройстве.');
-    if (!rename($entry['payload'],$target)) throw new RuntimeException('Не удалось восстановить объект.');
+    if ($entry['type']==='file') {
+        // Hard-link creation is exclusive even if an external writer races us.
+        if (!@link($entry['payload'],$target)) throw new RuntimeException('Не удалось восстановить файл: имя занято или нет доступа.');
+        if (!@unlink($entry['payload'])) {
+            // Keep both copies if rollback is impossible; never lose the payload.
+            @unlink($target);throw new RuntimeException('Не удалось завершить восстановление файла.');
+        }
+    } elseif (!rename($entry['payload'],$target)) throw new RuntimeException('Не удалось восстановить папку.');
     if (!@unlink($entry['dir'].'/entry.json') || !@rmdir($entry['dir']))
         error_log('SPS: restored file; trash metadata requires cleanup');
     return $entry['relative'];

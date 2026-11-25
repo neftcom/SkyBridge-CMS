@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__.'/paths.php';
+require_once __DIR__.'/media-access.php';
+require_once __DIR__.'/media-aliases.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
@@ -47,7 +49,6 @@ function sps_usage_text(string $raw): string {
     return $raw."\n".$text;
 }
 function sps_usage_sources(string $site): iterable {
-    $root=sps_data_root($site);
     foreach (['pages','navigation','modules','history','private/editor-drafts'] as $relative) {
         $dir=sps_data_path($relative,$site);
         if (!is_dir($dir)) continue;
@@ -64,9 +65,28 @@ function sps_usage_sources(string $site): iterable {
             if (preg_match('/\.(?:php|dat|json|ini|html?|js|css)$/iD',$file)) yield $file;
     }
 }
-function sps_usage_references(string $site,array $relatives): array {
-    $refs=array_fill_keys(array_unique($relatives),[]);$errors=[];$total=0;
-    if (!$refs) return ['references'=>$refs,'errors'=>$errors];
+// Report only concrete local media links from editorial data, not dynamic
+// expressions in source code. Historical/draft links are labelled separately.
+function sps_usage_missing_links(string $site,string $text): array {
+    $pattern=<<<'REGEX'
+~(?<![\w/])(?:https?://[^\s/<>"']+)?/?files/[^<>"'\r\n^?&#\\\[\]{}]*?\.(?:pdf|jpe?g|png|webp|gif|zip|txt|mp4|svg|docx?|xlsx?|pptx?)(?=$|[\s<>"'^?&#\\\[\]{}),;])~iu
+REGEX;
+    if (!preg_match_all($pattern,$text,$matches)) return [];
+    $missing=[];
+    foreach($matches[0] as $url) {
+        $relative=sps_media_ref_path($url);
+        if ($relative==='') continue;
+        try {
+            $target=sps_media_alias_target($site,$relative);
+            $path=sps_data_path('media/'.$target,$site);
+            if (!is_file($path) || realpath($path)!==$path) $missing[$relative]=true;
+        } catch(Throwable $error) {$missing[$relative]=true;}
+    }
+    return array_keys($missing);
+}
+function sps_usage_references(string $site,array $relatives,bool $checkMissing=false): array {
+    $refs=array_fill_keys(array_unique($relatives),[]);$errors=[];$missing=[];$total=0;
+    if (!$refs && !$checkMissing) return ['references'=>$refs,'errors'=>$errors,'missing'=>$missing];
     try {
         foreach (sps_usage_sources($site) as $file) {
             $label=substr($file,strlen($site)+1);
@@ -78,6 +98,11 @@ function sps_usage_references(string $site,array $relatives): array {
             if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
             $total+=$size;
             $text=sps_usage_text($raw);
+            if ($checkMissing && str_starts_with($label,'data/')) {
+                foreach(sps_usage_missing_links($site,$text) as $relative) {
+                    $missing[$relative][$label]=true;
+                }
+            }
             foreach ($refs as $relative=>&$sources) {
                 if (str_contains($text,'files/'.$relative) || str_contains($text,'media/'.$relative)
                     || (str_contains($relative,'/') && str_contains($text,$relative))) $sources[]=$label;
@@ -85,11 +110,13 @@ function sps_usage_references(string $site,array $relatives): array {
             unset($sources);
         }
     } catch(Throwable $error) {$errors[]='Проверка источников не завершена: '.$error->getMessage();}
-    return ['references'=>$refs,'errors'=>$errors];
+    foreach($missing as &$sources) $sources=array_keys($sources);
+    unset($sources);ksort($missing,SORT_STRING);
+    return ['references'=>$refs,'errors'=>$errors,'missing'=>$missing];
 }
 function sps_usage_report(string $site): array {
     $inventory=sps_usage_inventory($site);
-    $scan=sps_usage_references($site,array_keys($inventory));
+    $scan=sps_usage_references($site,array_keys($inventory),true);
     $bySize=[];$bytes=0;$candidates=[];$used=0;
     foreach ($inventory as $relative=>$entry) {
         $bytes+=$entry['bytes'];$bySize[$entry['bytes']][]=$relative;

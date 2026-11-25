@@ -17,16 +17,22 @@ try {
     $a=usage_put('data/media/custom/a.txt','duplicate');
     $b=usage_put('data/media/custom/b.txt','duplicate');
     $c=usage_put('data/media/custom/c.txt','different');
-    usage_put('data/pages/page_demo.dat','<a href="/files/documents/live.pdf">document</a>');
+    usage_put('data/pages/page_demo.dat','<a href="/files/documents/live.pdf">document</a><a href="/files/documents/missing.pdf">missing</a><a href="https://elsewhere.example/files/remote.pdf">external</a>');
     usage_put('data/modules/documents/list.dat',"1^License^/files/documents/hidden.pdf^company^hidden^\n");
     usage_put('data/private/editor-drafts/example.json',json_encode(['content'=>[rawurlencode('/files/editor/page/черновик.pdf')]]));
     usage_put('data/history/page/old.dat',json_encode(['source_html'=>'<a href="/files/news/past.pdf">old</a>']));
-    usage_put('data/modules/newstape/media-aliases.json',json_encode(['aliases'=>['news/news_1.pdf'=>substr($alias,strlen(DR.'/data/media/'))]]));
+    usage_put('data/modules/newstape/media-aliases.json',json_encode(['schema'=>'sps.media.aliases','version'=>1,'aliases'=>['news/news_1.pdf'=>substr($alias,strlen(DR.'/data/media/'))]]));
+    usage_put('data/pages/page_old.dat','<a href="/files/news/news_1.pdf">legacy link</a>');
     $r=sps_usage_report(DR);
     usage_check($r['errors']===[],'Complete scan');
     usage_check($r['files']===8&&$r['referenced']===5,'Live/hidden/draft/history/alias references');
     usage_check(count($r['duplicates'])===1&&$r['duplicates'][0]['files']===['custom/a.txt','custom/b.txt'],'Exact duplicates, not merely equal size');
     usage_check($r['candidates']===['custom/a.txt','custom/b.txt','custom/c.txt'],'Candidates not auto-deleted');
+    usage_check(array_keys($r['missing'])===['documents/missing.pdf'],'Missing file detected; external link and working alias ignored');
+    usage_check($r['missing']['documents/missing.pdf']===['data/pages/page_demo.dat'],'Source of missing file');
+    usage_check(str_contains(sps_usage_text(json_encode('/files/editor/page/черновик.pdf')),'/files/editor/page/черновик.pdf'),'Escaped Unicode path');
+    foreach(['../secret','/absolute','a//b','a/.hidden','a\\b',"a\n.txt"] as $bad)
+        usage_check(!sps_trash_relative_valid($bad),'Invalid trash path');
     foreach([$live,$hidden,$draft,$past,$alias] as $path)usage_reject(fn()=>sps_trash_move([$path]));
     usage_reject(fn()=>sps_trash_move([dirname($live)]));
     usage_reject(fn()=>sps_trash_move([dirname($a),$a]));
@@ -37,6 +43,10 @@ try {
     $entry=sps_trash_read($id);
     usage_check(file_get_contents($entry['payload'])==='duplicate','Exact bytes retained');
     usage_check(count(sps_trash_entries()['entries'])===1,'Recoverable entry');
+    $record=sps_storage_json_read($entry['dir'].'/entry.json');
+    $record['payload']=$live;$record['dir']=dirname($live);
+    sps_storage_json_write($entry['dir'].'/entry.json',$record);
+    usage_check(sps_trash_read($id)['payload']===$entry['payload'],'Stored path cannot override actual payload');
     usage_check((fileperms(sps_trash_dir())&0077)===0,'Private directory');
     file_put_contents($a,'occupied');
     usage_reject(fn()=>sps_trash_restore($id));

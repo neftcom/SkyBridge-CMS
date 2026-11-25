@@ -14,7 +14,7 @@ function sps_file_audit_view(): void {
     finally {fclose($gate);}
     echo '<h2>Связи и дубли</h2><p>Файлов: '.$report['files'].' · Объем: '.sps_panel_h(convert_size($report['bytes']))
         .' · Найдены ссылки: '.$report['referenced'].' · Без найденных ссылок: '.count($report['candidates'])
-        .' · Групп дублей: '.count($report['duplicates']).'</p>';
+        .' · Групп дублей: '.count($report['duplicates']).' · Возможных отсутствующих файлов: '.count($report['missing']).'</p>';
     echo '<p>Проверяются текущие материалы, скрытые записи, настройки, история и черновики. Внешние закладки и динамические ссылки могут не обнаруживаться. Ничего не удаляется автоматически.</p>';
     if ($report['errors']) {
         echo '<p role="alert">Проверка неполная. Нельзя считать список кандидатов полным.</p><ul>';
@@ -26,7 +26,13 @@ function sps_file_audit_view(): void {
         $folder=dirname($relative);$url='files.php?dir='.rawurlencode('../data/media'.($folder==='.'?'':'/'.$folder));
         echo '<li><a href="'.sps_panel_h($url).'">'.sps_panel_h($relative).'</a></li>';
     }
-    echo '</ul></details><details><summary>Дубли по SHA-256</summary>';
+    echo '</ul></details><details><summary>Ссылки на отсутствующие файлы</summary>';
+    echo '<p>Проверяйте источник перед исправлением: учитываются также исторические версии и черновики.</p><dl>';
+    foreach($report['missing'] as $relative=>$sources) {
+        echo '<dt>'.sps_panel_h($relative).'</dt>';
+        foreach($sources as $source) echo '<dd>'.sps_panel_h($source).'</dd>';
+    }
+    echo '</dl></details><details><summary>Дубли по SHA-256</summary>';
     foreach($report['duplicates'] as $duplicate) {
         echo '<p>'.sps_panel_h(convert_size($duplicate['bytes'])).' · '.count($duplicate['files']).' одинаковых файла</p><ul>';
         foreach($duplicate['files'] as $relative) echo '<li>'.sps_panel_h($relative).'</li>';
