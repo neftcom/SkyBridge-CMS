@@ -85,7 +85,7 @@ if ($status==='admin') {
     echo '<script type="module" src="/templates/admin/assets/preset-fields.js?v=3"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=12">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=13">
 </head><body class="sps-panel" id="body">
 <?php
 if ($status!=='admin') {

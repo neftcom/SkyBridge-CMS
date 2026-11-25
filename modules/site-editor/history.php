@@ -136,7 +136,7 @@ function sps_history_current($kind,$id) {
         $dir=sps_data_root().'/modules/'.$kind;$lines=file($dir.'/list.dat',FILE_IGNORE_NEW_LINES);
         $pos=array_search($id,array_map(static fn($s)=>explode('^',$s,2)[0],$lines),true);
         if ($pos===false) throw new RuntimeException('Публикация не найдена.');
-        $row=$lines[$pos];$body=$dir.'/txt-'.$id.'.dat';$edit='module.php?module='.$kind.'&act=editor&str='.$pos;
+        $row=$lines[$pos];$body=$dir.'/txt-'.$id.'.dat';$edit='module.php?module='.$kind.'&act=editor&id='.rawurlencode($id);
     }
     $article=sps_article_read($body);
     $history=isset($article['history_id'])?sps_history_path($kind,$article['history_id']):null;

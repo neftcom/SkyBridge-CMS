@@ -13,7 +13,7 @@ function sps_event_history_current($id): array {
     $article=sps_article_empty(sps_editor_revision_file($dir.'/content_'.$id.'.dat'));
     $history=$lineage===null?null:sps_history_path('events',$lineage);
     $revision=sps_editor_publication_revision('events',$id);
-    $edit='module.php?module=events&act=editor&nom_file='.rawurlencode($id);
+    $edit='module.php?module=events&act=editor&id='.rawurlencode($id);
     return compact('dir','row','article','history','revision','lines','edit','lineage');
 }
 function sps_event_save($previous,$id,string $record,string $content): void {

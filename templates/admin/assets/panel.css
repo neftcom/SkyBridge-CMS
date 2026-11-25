@@ -140,3 +140,16 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .settings-advanced{margin:1.2rem 0;padding:.65rem 0;border-top:1px solid var(--line)}
 .settings-advanced summary{cursor:pointer;font-weight:600}
 .settings-advanced .settings-grid{padding-top:.8rem}
+
+/* One publication form for all four content types. */
+.sps-publication-editor .sps-publication-body{margin:1.1rem 0}
+.sps-publication-editor .sps-publication-body>textarea{box-sizing:border-box;width:100%;min-height:16rem}
+.sps-publication-editor .sps-publication-body iframe{max-width:100%;box-sizing:border-box}
+.sps-publication-editor .settings-grid>div>label{display:grid;gap:.35rem}
+.sps-publication-editor .tblform{width:100%;table-layout:fixed}
+.sps-publication-editor .tblform td:first-child{width:12rem}
+.sps-publication-editor .tblform input:not([type=checkbox],[type=radio],[type=hidden],[type=file]){max-width:100%}
+.sps-publication-title{font-weight:650}
+.sps-publication-search{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;width:100%}
+.sps-publication-search input{flex:1;min-width:min(100%,14rem)}
+@media(max-width:760px){.sps-publication-editor .tblform td:first-child{width:100%}.sps-publication-editor .tblform{table-layout:auto}}

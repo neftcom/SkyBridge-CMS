@@ -265,6 +265,45 @@ def test(site, port, password):
         finally:
             metadata.write_bytes(original)
 
+    # Shared publication editor: stable addresses, compatibility with old bookmarks,
+    # create/edit/rename and reordering independent of ID, no timed JS navigation.
+    definitions={
+        'newstape':('id_news','name_news','data_news','id_old'),
+        'jobs':('id_jobs','name_jobs',None,'id_old'),
+        'scientific':('id_development','name_development','data_development','id_old'),
+        'events':('id_event','name_event','data_event','nom_file'),
+    }
+    for kind,(id_field,title_field,date_field,old_field) in definitions.items():
+        url='/vid/module.php?module='+kind
+        listing=panel(url)
+        links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
+        assert links and all('id' in parse_qs(urlsplit(href).query) for href in links),kind
+        assert req(url+'&act=editor&str=0')[0]==200,kind
+        assert req(url+'&act=editor&id=missing-fixture-record')[0] in (404,409),kind
+        assert req(url+'&act=editor&id=../bad')[0]==422,kind
+        form=panel(url+'&act=add_block')
+        fixture='editor-fixture-'+kind
+        fields=dict(act='addblock',csrf=csrf,content='<p>Shared editor fixture</p>')
+        fields.update({id_field:fixture,title_field:'Fixture & example'})
+        if date_field: fields[date_field]='01.12.2026'
+        if kind=='newstape': fields.update(news_owner=form.inputs['news_owner'],rss_candidate='',news_media_form='1')
+        if kind=='jobs': fields['job_topic']='mines'
+        if kind=='scientific': fields['link_prev']='/templates/sps-expert/assets/images/scientific/patent-natural-v4.webp'
+        status,headers,body=req(url,fields)
+        assert status==303 and parse_qs(urlsplit(headers['Location']).query).get('id')==[fixture],(kind,status,body[-1200:])
+        edited=panel(url+'&act=editor&id='+fixture)
+        assert edited.inputs[title_field]=='Fixture & example',kind
+        assert edited.inputs[old_field]==fixture
+        revised={**fields,'act':'edblock',old_field:fixture,'publication_revision':edited.inputs['publication_revision'],id_field:fixture+'-renamed',title_field:'Fixture updated'}
+        if kind=='newstape': revised['news_owner']=edited.inputs['news_owner']
+        status,headers,body=req(url,revised)
+        assert status==303,(kind,status,body[-1200:])
+        assert req(url+'&act=editor&id='+fixture)[0] in (404,409)
+        assert panel(url+'&act=editor&id='+fixture+'-renamed').inputs[title_field]=='Fixture updated'
+        assert req(url,revised)[0]==409,kind
+        search=panel(url+'&q='+fixture)
+        assert any(fixture+'-renamed' in href for href in search.links),kind
+
     # Card revisions protect all four catalog editors, including requests
     # from forms with older field layouts.
     for kind in ('advantages','documents','gratitude','experts'):
