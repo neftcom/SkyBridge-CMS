@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "d811f632af533e199ac3d8ff4c2589159b75f9ce",
+  "base_code_commit": "a2a99c97a363499ed7209f75c8fd7537fbad991e",
   "files": [
     {
       "path": ".gitignore",
@@ -1696,8 +1696,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 66799,
-      "git_blob_sha1": "24bccf69ac23462d91831f30130c747aab69f251"
+      "bytes": 69000,
+      "git_blob_sha1": "9f07fa5332adb41f24da96afe38a623d99dc5dcf"
     },
     {
       "path": "docs/full-audit-20261125.md",
@@ -2556,8 +2556,8 @@
     },
     {
       "path": "modules/sps-expert/search.php",
-      "bytes": 8466,
-      "git_blob_sha1": "4bdfde657bab065f50f878cf0c4ed47b8034654e"
+      "bytes": 8136,
+      "git_blob_sha1": "ca56e9d218332559ccd9fd068887e3605c428471"
     },
     {
       "path": "modules/sps-expert/section-seeds.php",
@@ -2566,8 +2566,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15228,
-      "git_blob_sha1": "c1ffc71c45cb1d4499fa69026214f38dcb68cd93"
+      "bytes": 14763,
+      "git_blob_sha1": "cccc8d42ba0cd5677d9cc91750efdde7ffb5c8db"
     },
     {
       "path": "modules/sps-expert/template.php",
@@ -2721,8 +2721,8 @@
     },
     {
       "path": "system/content-visibility.php",
-      "bytes": 1939,
-      "git_blob_sha1": "ca240a83a025e54d6179538db2ed483b07cd4f23"
+      "bytes": 2614,
+      "git_blob_sha1": "120c4379f142bdac1554d5c22647b40092501c93"
     },
     {
       "path": "system/editor-drafts.php",
@@ -2836,8 +2836,8 @@
     },
     {
       "path": "system/storage/media-access.php",
-      "bytes": 9223,
-      "git_blob_sha1": "725f5956f41d0d0b4026b61488b3b181766492df"
+      "bytes": 10874,
+      "git_blob_sha1": "0afb60dec4259190d10b9c4e962473a1ba5f54cb"
     },
     {
       "path": "system/storage/media-aliases.php",
@@ -3506,8 +3506,8 @@
     },
     {
       "path": "tests/media-access.php",
-      "bytes": 6254,
-      "git_blob_sha1": "b1caa0a805026c08506feb119b72e901a9b763e1"
+      "bytes": 7900,
+      "git_blob_sha1": "99ce0ae9964e028dc6fc56ca57e1949444e93edc"
     },
     {
       "path": "tests/media-usage-trash.php",
