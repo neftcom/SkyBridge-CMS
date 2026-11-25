@@ -9,7 +9,7 @@ $data_for_rss="Sat, 11 Apr 2026";
 $time_for_rss="16:19:18 +0300";
 $data_event="22.04.2026";
 $last_edit_date="1775913558";
-$title_event="Инженерный форум PROПРОЕКТ-2026 в Москве";
-$keywords_event="Инженерный форум PROПРОЕКТ-2026 в Москве";
-$description_event="Архивный анонс Всероссийского инженерного форума PROПРОЕКТ, назначенного на 22 апреля 2026 года в Москве.";
+$title_event="";
+$keywords_event="";
+$description_event="";
 ?>

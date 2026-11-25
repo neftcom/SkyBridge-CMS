@@ -9,7 +9,7 @@ $data_for_rss="Fri, 06 Feb 2026";
 $time_for_rss="09:32:53 +0300";
 $data_event="02.02.2026";
 $last_edit_date="1770359573";
-$title_event="Неделя горняка 2026 в НИТУ МИСИС";
-$keywords_event="Неделя горняка 2026 в НИТУ МИСИС";
-$description_event="Анонс международного научного симпозиума «Неделя горняка» в НИТУ МИСИС со 2 по 6 февраля 2026 года.";
+$title_event="";
+$keywords_event="";
+$description_event="";
 ?>

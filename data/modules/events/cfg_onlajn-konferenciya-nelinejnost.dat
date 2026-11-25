@@ -9,7 +9,7 @@ $data_for_rss="Sat, 11 Apr 2026";
 $time_for_rss="16:32:56 +0300";
 $data_event="23.04.2026";
 $last_edit_date="1775914376";
-$title_event="Онлайн-конференция МИДАС «НЕЛИНЕЙНОСТЬ»";
-$keywords_event="Онлайн-конференция МИДАС «НЕЛИНЕЙНОСТЬ»";
-$description_event="Анонс онлайн-конференции компании МИДАС, назначенной на 23 апреля 2026 года.";
+$title_event="";
+$keywords_event="";
+$description_event="";
 ?>
