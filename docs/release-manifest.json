@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "d2286b70e7af85e3f6fda7bbf7343dda07732808",
+  "base_code_commit": "a681d52179ee3747ec882b56fbc65fca837f3df4",
   "files": [
     {
       "path": ".gitignore",
@@ -600,6 +600,11 @@
       "git_blob_sha1": "f69d7449ea71ca4b73451bdd48476ff4c846b8fa"
     },
     {
+      "path": "data/modules/events/cfg_nelin-constr-stad-20261126.dat",
+      "bytes": 534,
+      "git_blob_sha1": "00db23d8b943e046cc6c192a54bba44bd522d627"
+    },
+    {
       "path": "data/modules/events/cfg_onlajn-konferenciya-nelinejnost.dat",
       "bytes": 453,
       "git_blob_sha1": "4a4ecfb6bf0195dcb82eadc6a3be65993c0f9147"
@@ -645,6 +650,11 @@
       "git_blob_sha1": "5c4737d23b40896e6add9c9d59f820cc5ce39b2e"
     },
     {
+      "path": "data/modules/events/content_nelin-constr-stad-20261126.dat",
+      "bytes": 914,
+      "git_blob_sha1": "ad68217e8ec6b46a15fd462770937d00dcf179de"
+    },
+    {
       "path": "data/modules/events/content_onlajn-konferenciya-nelinejnost.dat",
       "bytes": 909,
       "git_blob_sha1": "a0d406ac181b500f73697746d306087c21635de2"
@@ -661,8 +671,8 @@
     },
     {
       "path": "data/modules/events/list.dat",
-      "bytes": 237,
-      "git_blob_sha1": "098f5e6ed1aa3d32b3a04a88319d0914b8f926b0"
+      "bytes": 264,
+      "git_blob_sha1": "6e3609548271508d73e05278b2ef785933eaa9b0"
     },
     {
       "path": "data/modules/experts/cfg-ermak-anton-aleksandrovich.dat",
@@ -1703,6 +1713,11 @@
       "path": "docs/development-plan.md",
       "bytes": 89347,
       "git_blob_sha1": "9c0b25ae231865f75215240fa5420fa8dfc9a322"
+    },
+    {
+      "path": "docs/event-nelin-20261126.md",
+      "bytes": 908,
+      "git_blob_sha1": "e80bc583ff59c8842fab0ea7481532e9f9df2c02"
     },
     {
       "path": "docs/full-audit-20261125.md",
