@@ -2,7 +2,7 @@
 // written to browser storage; hidden fields and dynamically inserted rows count.
 (() => {
   function snapshot(form) {
-    return JSON.stringify(Array.from(form.elements).filter(field=>field.name &&
+    return JSON.stringify(Array.from(form.elements).filter(field=>field.name && field.name!=='draft_revision' &&
       ['INPUT','TEXTAREA','SELECT'].includes(field.tagName) && !['submit','button','reset','image'].includes(field.type)).map(field=>{
       let value=field.value;
       if (field.type==='checkbox' || field.type==='radio') value=[field.checked,value];

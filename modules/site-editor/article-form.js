@@ -49,6 +49,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
   const reset=button('Убрать оформление',()=>{layout.value='';reset.hidden=true;status.textContent='Оформление снято. Исходный текст сохранен.';});
   panel.insertBefore(reset,status);reset.hidden=!layout.value;
   let approvedSource=body.value;
+  form.addEventListener('sps-restore-article',()=>{approvedSource=body.value;reset.hidden=!layout.value;});
   function invalidate() {
     if (layout.value && approvedSource!==body.value) {
       layout.value='';reset.hidden=true;status.textContent='Текст изменился. Для новой версии можно подобрать оформление.';

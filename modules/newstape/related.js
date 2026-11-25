@@ -49,5 +49,6 @@
     add({url:url.href,title:q('[data-title]').value.trim()||url.hostname});
     q('[data-title]').value=q('[data-url]').value='';
   };
+  box.closest('form').addEventListener('sps-restore-related',event=>{items=event.detail;render();});
   render();
 })();

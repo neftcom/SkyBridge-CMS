@@ -14,13 +14,13 @@
     document.dispatchEvent(new CustomEvent('sps-init-editors', {detail: row}));
     return row;
   }
-  function switchView(userChange) {
+  function switchView(userChange,restoring=false) {
     const useTabs = mode.value === 'tabs';
     if (useTabs && userChange && body.value !== merged && rows.children.length) {
       if (!confirm('Обычный текст изменен. Заменить прежние вкладки этим текстом?')) {mode.value='simple';return;}
       rows.replaceChildren();
     }
-    if (useTabs && !rows.children.length) add('Обзор', body.value);
+    if (useTabs && !rows.children.length && !restoring) add('Обзор', body.value);
     if (!useTabs && userChange && rows.children.length) {
       if (!confirm('Объединить тексты вкладок? Динамические блоки вкладок останутся сохраненными для возврата в режим вкладок. Для обычной страницы выберите нужные блоки отдельно.')) {mode.value='tabs';return;}
       const box = document.createElement('div');
@@ -55,6 +55,19 @@
     if (button.dataset.move === '1' && next) rows.insertBefore(next,row);
     // Reparenting iframes discards their documents in some browsers.
     for (const field of rows.querySelectorAll('textarea')) field.dispatchEvent(new Event('sps-reload-editor'));
+  });
+  mode.form.addEventListener('sps-restore-tabs',event=>{
+    const data=event.detail,titles=data['tab_title[]']||[];
+    rows.replaceChildren();
+    for(let i=0;i<titles.length;i++){
+      const row=tabs.querySelector('template').content.firstElementChild.cloneNode(true);
+      for(const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]']){
+        row.querySelector('[name="'+name+'"]').value=data[name][i];
+      }
+      rows.append(row);
+      document.dispatchEvent(new CustomEvent('sps-init-editors',{detail:row}));
+    }
+    merged=body.value;switchView(false,true);
   });
   mode.form.addEventListener('submit', () => {
     if (mode.value === 'simple' && merged !== body.value) rows.replaceChildren();

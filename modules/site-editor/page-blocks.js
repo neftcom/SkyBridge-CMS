@@ -22,6 +22,7 @@
         add.disabled=!choice.value;
       }
       function change() { draw();input.dispatchEvent(new Event('change',{bubbles:true})); }
+      input.addEventListener('sps-restore-blocks',()=>{items=JSON.parse(input.value);draw();});
       add.onclick=()=>{if(choice.value && !items.includes(choice.value)){items.push(choice.value);change();}};
       list.addEventListener('click',e=>{
         const button=e.target.closest('button'),row=button?.closest('li');

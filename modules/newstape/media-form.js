@@ -43,7 +43,7 @@ if (root) {
     li.append(input,link,' ',remove); list.append(li);form.dispatchEvent(new Event('sps-draft-change'));
   }
   list.onclick=e=>{if(e.target.matches('button')){e.target.closest('li').remove();form.dispatchEvent(new Event('sps-draft-change'));}};
-  form.addEventListener('sps-restore-attachments',event=>{list.replaceChildren();for(const path of event.detail||[])if(typeof path==='string'&&path.startsWith('/files/'))attach({path,name:decodeURIComponent(path.split('/').pop())});update();});
+  form.addEventListener('sps-restore-attachments',event=>{list.replaceChildren();for(const path of event.detail||[])if(typeof path==='string'&&path.startsWith('/files/')){let name=path.split('/').pop();try{name=decodeURIComponent(name);}catch{}attach({path,name});}update();});
   document.getElementById('news-library').onclick=async()=>{const result=await pickFile('file'); if(result)attach(result);};
   files.onchange=async()=>{
     const batch=[...files.files]; if(!batch.length) return;
