@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-25",
-  "base_code_commit": "28634d5fa0fb6cd4c4c8dde8e7626af58e3dcec7",
+  "base_code_commit": "d2286b70e7af85e3f6fda7bbf7343dda07732808",
   "files": [
     {
       "path": ".gitignore",
@@ -1741,8 +1741,8 @@
     },
     {
       "path": "docs/news-sources.md",
-      "bytes": 8267,
-      "git_blob_sha1": "5dc9baad512796c6784b298fc3ac36e283cd8ee6"
+      "bytes": 9109,
+      "git_blob_sha1": "7515859202bc0f9be7390cce0aeef2d5253dbce2"
     },
     {
       "path": "docs/preinstall-cross-audit-20261125.md",
@@ -2181,13 +2181,13 @@
     },
     {
       "path": "modules/news-digest/admin.js",
-      "bytes": 2155,
-      "git_blob_sha1": "c182e8dc49c8c9a010785bed440b40f15fb1be3b"
+      "bytes": 2191,
+      "git_blob_sha1": "7bf4a9b87820d29e4962e8a0042f3d7486bb3932"
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 12912,
-      "git_blob_sha1": "2945f5f69ed6db609f47e6e02d61544a9ab7f306"
+      "bytes": 12514,
+      "git_blob_sha1": "3f6ba2a94f236613e7c7ed42c90e812573a349d9"
     },
     {
       "path": "modules/news-digest/ai.php",
@@ -2671,8 +2671,13 @@
     },
     {
       "path": "system/admin-navigation.php",
-      "bytes": 5470,
-      "git_blob_sha1": "73335ce074b9803e55f54726a3b7d32ade68cb26"
+      "bytes": 5263,
+      "git_blob_sha1": "54c43cd4be09fa7f830be8ab7c43a804371101db"
+    },
+    {
+      "path": "system/admin-news-tabs.php",
+      "bytes": 1140,
+      "git_blob_sha1": "e1eb1bf88be18a00c5d7ed6277538d9dfe624e2e"
     },
     {
       "path": "system/admin-session.php",
@@ -3596,8 +3601,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 5098,
-      "git_blob_sha1": "ee3550078113604af50d937b09b5aaaf2e53478f"
+      "bytes": 5137,
+      "git_blob_sha1": "c586e58bc265c7e836fd1e39196fa00ca5dcddac"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3608,6 +3613,11 @@
       "path": "tests/admin-ai.php",
       "bytes": 2640,
       "git_blob_sha1": "3e166463b18c71f838373a072d872f98e2dd2234"
+    },
+    {
+      "path": "tests/admin-news-tabs.php",
+      "bytes": 1604,
+      "git_blob_sha1": "e1f1dcf0e2938aa84524aa94af671544024f95b1"
     },
     {
       "path": "tests/admin-settings-security.php",
@@ -3796,8 +3806,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 21711,
-      "git_blob_sha1": "a0eb54e582556fe0484a8ce9e675973a6126362b"
+      "bytes": 22645,
+      "git_blob_sha1": "722e4aec48aa3c10e9e79292a5375d36073d4754"
     },
     {
       "path": "tests/public-reading.mjs",
