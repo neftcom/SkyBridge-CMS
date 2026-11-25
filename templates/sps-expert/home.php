@@ -20,9 +20,7 @@ if ($hero==='' || $hero===$images.'bg1.webp') $hero=$images.'quarry.webp';
 $mobileHero=sps_chrome_image($Config->imgBanner2);
 if ($mobileHero==='' || $mobileHero===$images.'bg11.webp') $mobileHero=$hero;
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-$advantages=file(sps_data_root().'/modules/advantages/list.dat',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
-// These six service anchors belong to the original competencies, independently of their display order.
-$serviceLinks=['1708685541'=>1,'1708685878'=>2,'1708686030'=>3,'1708686079'=>4,'1708686124'=>5,'1708686158'=>6];
+$advantages=array_filter(sps_competence_catalog(),static fn($row)=>sps_content_row_public('advantages',$row));
 $reviewCard=sps_site_reviews(true);
 // Revalidate a rotating homepage rather than serving a stale card.
 if ($reviewCard!=='' && ($status ?? '')!=='admin' && !isset($_COOKIE['sps_admin']) && !isset($_COOKIE['sps_user']))
@@ -59,15 +57,13 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
         <picture><source media="(max-width: 700px)" srcset="<?=sps_chrome_text(str_replace(' ','%20',$mobileHero))?>"><img src="<?=sps_chrome_text($hero)?>" alt="" fetchpriority="high"></picture>
     </section>
     <div class="sps-home-panels">
-        <section aria-labelledby="sps-skills"><h2 id="sps-skills">Наши компетенции</h2>
+        <?php if ($advantages): ?><section aria-labelledby="sps-skills"><h2 id="sps-skills">Наши компетенции</h2>
             <ul class="sps-skills">
-            <?php foreach ($advantages as $row):
-                $fields=explode('^',$row);
-                if (!sps_content_row_public('advantages',$fields)) continue;
+            <?php foreach ($advantages as $fields):
                 [$id, $title, $icon]=array_pad($fields,3,'');
                 $icon=sps_chrome_image($icon);
                 if (trim($title)==='') continue;
-                $serviceLink=sps_site_tab_link('company','services',isset($serviceLinks[$id])?'service-'.$serviceLinks[$id]:'');
+                $serviceLink=sps_site_tab_link('company','services',sps_competence_anchor($id));
                 if (!$serviceLink && sps_site_page_public('services')) $serviceLink='/services';
                 if (!$serviceLink && $companyVisible) $serviceLink='/company';
             ?>
@@ -77,7 +73,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
                 <?php if ($serviceLink): ?></a><?php else: ?></span><?php endif;?></li>
             <?php endforeach; ?>
             </ul>
-        </section>
+        </section><?php endif;?>
         <?php if ($reviewCard!==''): ?>
         <section class="sps-home-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading">
             <h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($reviewLink): ?><a href="<?=sps_site_h($reviewLink)?>">Все отзывы</a><?php endif;?>
@@ -89,7 +85,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
     <?php elseif ($about!==''): ?>
     <details class="sps-home-more"><summary>О компании</summary><div class="sps-prose"><?=$about?></div></details>
     <?php endif; ?>
-    <?php if (!$active) echo sps_site_render_blocks($record['page_blocks'] ?? []); ?>
+    <?php if (!$active) echo sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_html']); ?>
 </main>
 <?php sps_site_footer($page); $page->get_endhtml(); echo $Config->blockDown; ?>
 </body></html>

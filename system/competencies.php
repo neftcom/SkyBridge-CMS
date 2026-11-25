@@ -1,0 +1,102 @@
+<?php
+require_once __DIR__.'/content-visibility.php';
+require_once __DIR__.'/storage/paths.php';
+
+// The catalog ID, not the position or editable title, is the link between views.
+function sps_competence_anchors(): array {
+    return ['1708685541'=>'service-1','1708685878'=>'service-2','1708686030'=>'service-3',
+        '1708686079'=>'service-4','1708686124'=>'service-5','1708686158'=>'service-6'];
+}
+function sps_competence_anchor(string $id): string {
+    return sps_competence_anchors()[$id] ?? 'competence-'.$id;
+}
+function sps_competence_id_valid($id): bool {
+    return is_string($id) && preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;
+}
+function sps_competence_catalog(?string $site=null): array {
+    $path=sps_data_path('modules/advantages/list.dat',$site);
+    if (!is_file($path)) return [];
+    $lines=file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
+    if ($lines===false) throw new RuntimeException('Каталог компетенций недоступен.');
+    $rows=[];
+    foreach ($lines as $line) {
+        $row=explode('^',$line);$id=$row[0];
+        if (!sps_competence_id_valid($id) || isset($rows[$id])) throw new RuntimeException('Поврежден каталог компетенций.');
+        $rows[$id]=$row;
+    }
+    return $rows;
+}
+function sps_competence_active(array $rows,$id): bool {
+    return isset($rows[$id]) && sps_content_row_public('advantages',$rows[$id]);
+}
+// Compatibility with legacy company/services pages, including restored older revisions.
+// Exact beginnings of existing service list items, never a global keyword blacklist.
+function sps_competence_legacy_binding(string $html): ?string {
+    $plain=trim(preg_replace('/[\s\p{Z}]+/u',' ',html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
+    $prefixes=[
+        '1708685541'=>['Научно-техническое сопровождение'],
+        '1708685878'=>['Инженерное проектирование'],
+        '1708686030'=>['Геомеханическое моделирование','Моделирование и расчеты','Теоретические и экспериментальные исследования в области геомеханики',
+            'Проектирование и расчеты крепи','Рекомендации по проходке, креплению','Анализ усточивости бортов','Анализ устойчивости бортов','Анализ и прогноз процессов сдвижения'],
+        '1708686079'=>['Экспертиза промышленной безопасности','Проведение экспертизы промышленной безопасности'],
+        '1708686124'=>['Геофизические изыскания','Изыскания и обследования'],
+        '1708686158'=>['Аудит и консалтинг']
+    ];
+    foreach ($prefixes as $id=>$labels) foreach ($labels as $prefix)
+        if (preg_match('~^'.preg_quote($prefix,'~').'(?:$|[\s,.;:])~iu',$plain)) return (string)$id;
+    return null;
+}
+// Only explicitly bound leaf list items are transformed. Other author HTML remains
+// byte-for-byte intact; malformed/nested bindings fail closed instead of leaking.
+function sps_competence_filter(string $html,array $rows,bool $legacy=false,?array &$bound=null): string {
+    $bound=[];
+    if (!$legacy && stripos($html,'data-competence')===false) return $html;
+    $pattern=<<<'REGEX'
+~<li\b((?:"[^"]*"|'[^']*'|[^<>"'])*+)>(.*?)</li\s*>~isu
+REGEX;
+    // Start only at leaf items: a parent with nested li must not consume its child.
+    $pattern= str_replace('(.*?)','((?:(?!<\/?li\b).)*+)',$pattern);
+    $result=preg_replace_callback($pattern,static function($m) use($rows,$legacy,&$bound) {
+        $attrs=$m[1];$binding=null;$anchor=null;$offset=null;$length=0;
+        $attributePattern=<<<'REGEX'
+~\s+([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?~
+REGEX;
+        preg_match_all($attributePattern,$attrs,$attributes,PREG_SET_ORDER|PREG_UNMATCHED_AS_NULL|PREG_OFFSET_CAPTURE);
+        foreach ($attributes as $a) {
+            $name=strtolower($a[1][0]);$value=$a[2][0] ?? $a[3][0] ?? $a[4][0] ?? '';
+            if ($name==='data-competence') {
+                if ($offset!==null || !sps_competence_id_valid($value)) throw new RuntimeException('Некорректная связь компетенции.');
+                $binding=$value;$offset=$a[0][1];$length=strlen($a[0][0]);
+            } elseif ($name==='id') $anchor=$value;
+        }
+        if ($binding===null && $legacy) {
+            $key=$anchor!==null?array_search($anchor,sps_competence_anchors(),true):false;
+            $binding=$key===false?sps_competence_legacy_binding($m[2]):(string)$key;
+        }
+        if ($binding===null) return $m[0];
+        $bound[$binding]=true;
+        if (!sps_competence_active($rows,$binding)) return '';
+        if ($offset===null) return $m[0];
+        return '<li'.substr_replace($attrs,'',$offset,$length).'>'.$m[2].'</li>';
+    },$html);
+    if ($result===null || preg_match('~<[^>]*\bdata-competence\s*=~i',$result))
+        throw new RuntimeException('Не удалось безопасно обработать связи компетенций.');
+    if ($result!==$html) $result=preg_replace('~<details class="sps-fold">\s*<summary>[^<]*</summary>\s*<ul>\s*</ul>\s*</details>~isu','',$result) ?? $result;
+    return $result;
+}
+function sps_competence_public_html(string $html,bool $legacy=false,?string $site=null): string {
+    if (!$legacy && stripos($html,'data-competence')===false) return $html;
+    return sps_competence_filter($html,sps_competence_catalog($site),$legacy);
+}
+// Reusable page block adds only active records not already represented by authored text.
+function sps_competence_missing_html(string $source,array $rows,bool $legacy=false): string {
+    sps_competence_filter($source,$rows,$legacy,$bound);
+    $items='';
+    foreach ($rows as $id=>$row) {
+        if (isset($bound[$id]) || !sps_competence_active($rows,$id)) continue;
+        $title=trim(html_entity_decode(strip_tags($row[1] ?? ''),ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        if ($title==='') continue;
+        $items.='<li id="'.htmlspecialchars(sps_competence_anchor((string)$id),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>';
+    }
+    return $items!==''?'<ul class="sps-competencies">'.$items.'</ul>':'';
+}

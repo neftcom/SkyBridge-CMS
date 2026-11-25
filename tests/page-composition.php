@@ -32,7 +32,9 @@ foreach ($ids as $id) {
     $current=sps_article_read(DR.'/data/pages/page_'.$id.'.dat');
     sps_page_composition_check($current);
     $recomputed=sps_site_migrate_page_record($id,sps_article_empty($current['source_html']));
-    composition_check($recomputed==$current,'Shipped composition differs from legacy migration: '.$id);
+    // Intentionally edited pages have a lineage and need not equal their legacy seed.
+    if (!isset($current['history_id'])) composition_check($recomputed==$current,'Shipped composition differs from legacy migration: '.$id);
+    else composition_check(preg_match('/^[a-f0-9]{32}$/D',$current['history_id'])===1,'Valid edited page lineage: '.$id);
     composition_check(sps_site_migrate_page_record($id,$current)===$current,'Shipped migration is idempotent: '.$id);
     $tabs+=count(sps_site_tabs($id,$current));
 }

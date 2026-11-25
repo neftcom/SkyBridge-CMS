@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/paths.php';
-require_once dirname(__DIR__).'/content-visibility.php';
+require_once dirname(__DIR__).'/competencies.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
 function sps_media_ref_path($url): string {
@@ -44,7 +44,7 @@ function sps_media_matches(string $relative,array $refs): bool {
     foreach ($refs as $ref) if (sps_media_ref_path($ref)===$relative) return true;
     return false;
 }
-function sps_media_body_refs(string $file,string $relative): bool {
+function sps_media_body_refs(string $file,string $relative,?string $site=null): bool {
     if (!is_file($file) || is_link($file) || filesize($file)>8000000) return false;
     $raw=file_get_contents($file);
     $article=json_decode($raw,true);
@@ -52,6 +52,7 @@ function sps_media_body_refs(string $file,string $relative): bool {
         $raw=($article['page_view'] ?? '')==='tabs'?
             implode("\n",array_column($article['page_tabs'] ?? [],'html')):($article['source_html'] ?? '');
     }
+    if ($site!==null) $raw=sps_competence_public_html($raw,in_array(basename($file),['page_company.dat','page_services.dat'],true),$site);
     preg_match_all('~\b(?:href|src|poster)\s*=\s*(["\x27])([^"\x27]*)\1~i',$raw,$m);
     return sps_media_matches($relative,$m[2]);
 }
@@ -141,7 +142,7 @@ function sps_media_access(string $site,string $relative): array {
     if ($bound && !$public && !$hidden) {
         foreach (sps_storage_json_read(sps_data_path('pages/list.dat',$site)) as $id) {
             if (!is_string($id) || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id) || !sps_media_page_public($site,$id)) continue;
-            if (sps_media_body_refs(sps_data_path('pages/page_'.$id.'.dat',$site),$relative)) {$public=true;break;}
+            if (sps_media_body_refs(sps_data_path('pages/page_'.$id.'.dat',$site),$relative,$site)) {$public=true;break;}
         }
         if (!$public) foreach (['newstape'=>'txt-','jobs'=>'txt-','scientific'=>'txt-','events'=>'content_'] as $module=>$prefix) {
             if (!isset($modules[$module])) continue;

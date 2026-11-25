@@ -323,6 +323,22 @@ def workflows(site, port, password):
 
     for module in ('advantages','documents'):
         assert 'Скрыто на сайте' in request('/vid/module.php?module='+module)[1]
+    # Hide/restore each existing competence using its own current row revision.
+    adv='/vid/module.php?module=advantages'
+    adv_path=site/'data/modules/advantages/list.dat'
+    for position,anchor in enumerate(('service-1','service-2','service-3','service-4','service-5','service-6')):
+        row=adv_path.read_text().splitlines()[position]
+        if '^hidden^' in row: continue
+        listing=request(adv)[0]
+        csrf=listing.inputs['csrf']
+        fields=dict(act='visibility',row=str(position),revision=hashlib.sha256(row.encode()).hexdigest(),content_visibility='hidden',csrf=csrf)
+        request(adv,fields,303)
+        assert anchor not in request('/company?tab=services',guest=True)[0].ids
+        assert '#'+anchor not in request('/',guest=True)[1]
+        request(adv,fields,409)
+        row=adv_path.read_text().splitlines()[position]
+        request(adv,{**fields,'revision':hashlib.sha256(row.encode()).hexdigest(),'content_visibility':'public'},303)
+        assert anchor in request('/company?tab=services',guest=True)[0].ids
     admin_pages='/vid/pages.php'
     assert 'pages.php#page-visibility' not in request('/vid/index.php')[0].links
     page_list,page_html,_=request(admin_pages)

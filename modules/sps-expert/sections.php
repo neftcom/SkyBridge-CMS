@@ -6,7 +6,7 @@ require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/gratitude/review-selection.php';
 require_once dirname(__DIR__).'/publication/views.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
-require_once dirname(__DIR__,2).'/system/content-visibility.php';
+require_once dirname(__DIR__,2).'/system/competencies.php';
 
 function sps_site_rows($module) {
     $dir=sps_data_root().'/modules/'.$module;
@@ -180,9 +180,10 @@ function sps_site_resource_link($key,$label) {
     $url=sps_site_file_url($Snippet->{$key} ?? '');
     return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
 }
-function sps_site_render_blocks(array $blocks): string {
+function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false): string {
     $html='';
     foreach (sps_page_blocks_validate($blocks) as $block) {
+        if ($block==='competencies') {$html.=sps_competence_missing_html($source,sps_competence_catalog(),$legacyCompetences);continue;}
         if (str_starts_with($block,'pub-')) {
             $html.=sps_site_publication(substr($block,4));continue;
         }
@@ -217,9 +218,11 @@ function sps_site_tab_nav($id,$tabs,$active) {
     return $html.'</nav>';
 }
 function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
-    $extra=sps_site_render_blocks($active['blocks'] ?? []);
+    $legacyCompetences=($id==='company' && $active['id']==='services') || $id==='services';
+    $extra=sps_site_render_blocks($active['blocks'] ?? [],$active['html'],$legacyCompetences);
+    $content=sps_competence_public_html($active['html'],$legacyCompetences);
     $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
-    $body='<div class="sps-prose">'.$active['html'].'</div>';
+    $body='<div class="sps-prose">'.$content.'</div>';
     if ($appearance==='people-first') {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
     } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])) {

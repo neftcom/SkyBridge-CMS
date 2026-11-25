@@ -34,8 +34,8 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <a href="mailto:<?=sps_site_h($Config->emailAddress)?>"><?=sps_site_h($Config->emailAddress)?></a></p>
 <?=sps_contact_public_links()?>
 <?php if ($active) echo sps_site_tab_panel($page->id,$tabs,$active,$page->content);
-else echo sps_site_render_blocks($record['page_blocks'] ?? []); ?>
-<?php $details=$active?'':sps_article_html($record);$requisites=sps_site_requisites();if(trim($details.$requisites)!==''):?>
+else echo sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_html']); ?>
+<?php $details=$active?'':sps_competence_public_html(sps_article_html($record));$requisites=sps_site_requisites();if(trim($details.$requisites)!==''):?>
 <details><summary>Реквизиты</summary><div class="sps-prose"><?=$requisites.$details?></div></details><?php endif;?>
 <?php $attachment=sps_public_media_file(sps_site_picks()['requisites_file'] ?? '',['pdf','png','jpg','jpeg','webp']); ?>
 <p><a href="<?=sps_site_h($attachment ?: sps_site_page_path($page->id).'?view=requisites')?>">Справка с реквизитами</a></p>
