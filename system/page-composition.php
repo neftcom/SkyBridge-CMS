@@ -63,6 +63,57 @@ function sps_page_tab_composition(string $id,array $tabs): array {
     unset($tab);
     return $tabs;
 }
+// Identity is local to the page and independent of the public tab slug.
+function sps_page_tab_uid_valid($uid): bool {
+    return is_string($uid) && preg_match('/^[a-f0-9]{32}$/D',$uid)===1;
+}
+function sps_page_tabs_identify(string $page,array $tabs): array {
+    $used=[];
+    foreach ($tabs as &$tab) {
+        $tab['uid'] ??= substr(hash('sha256',"sps.tab.v1\0".$page."\0".$tab['id']),0,32);
+        if (!sps_page_tab_uid_valid($tab['uid']) || isset($used[$tab['uid']]))
+            throw new RuntimeException('Поврежден идентификатор вкладки.');
+        $used[$tab['uid']]=true;
+    }
+    unset($tab);return $tabs;
+}
+function sps_page_tab_address_fixed(string $page,string $tab): bool {
+    $fixed=[
+        'company'=>['about','services','specialists','council','documents'],
+        'laboratory'=>['overview','objects','methods','activity','documents'],
+        'expertise'=>['overview','procedure','materials','documents'],
+        'publications'=>['news','jobs','scientific','events']
+    ];
+    return in_array($tab,$fixed[$page] ?? [],true);
+}
+function sps_page_tabs_assign(string $page,array $tabs,array $prior,$submitted=null): array {
+    $prior=sps_page_tabs_identify($page,$prior);
+    $byId=array_column($prior,null,'id');$byUid=array_column($prior,null,'uid');
+    if ($submitted!==null && (!is_array($submitted) || !array_is_list($submitted) || count($submitted)!==count($tabs)))
+        throw new InvalidArgumentException('Состав вкладок изменился. Откройте редактор заново.');
+    $used=[];
+    foreach ($tabs as $i=>&$tab) {
+        // Older clients preserve identity by unchanged slug. Current forms send
+        // the UID even when the tab is moved, renamed, or restored from a draft.
+        $uid=$submitted===null?($byId[$tab['id']]['uid'] ?? ''):$submitted[$i];
+        if (!is_string($uid) || ($uid!=='' && (!sps_page_tab_uid_valid($uid) || !isset($byUid[$uid]))))
+            throw new InvalidArgumentException('Неизвестная вкладка. Откройте редактор заново.');
+        if ($uid!=='' && sps_page_tab_address_fixed($page,$byUid[$uid]['id']) && $tab['id']!==$byUid[$uid]['id'])
+            throw new InvalidArgumentException('Адрес штатной вкладки закреплен за разделом.');
+        if ($uid==='' && isset($byId[$tab['id']]) && sps_page_tab_address_fixed($page,$tab['id']))
+            throw new InvalidArgumentException('Для штатной вкладки требуется исходный идентификатор.');
+        $tab['uid']=$uid!==''?$uid:bin2hex(random_bytes(16));
+        if (isset($used[$tab['uid']])) throw new InvalidArgumentException('Повтор идентификатора вкладки.');
+        $used[$tab['uid']]=true;
+    }
+    unset($tab);return $tabs;
+}
+function sps_page_tab_renames(array $previous,array $next): array {
+    $before=array_column($previous,'id','uid');$changes=[];
+    foreach ($next as $tab) if (isset($before[$tab['uid']]) && $before[$tab['uid']]!==$tab['id'])
+        $changes[$before[$tab['uid']]]=$tab['id'];
+    return $changes;
+}
 function sps_page_blocks_from_form(array $post,array $tabs,array $previousTabs): array {
     $submitted=$post['tab_blocks'] ?? null;
     if ($submitted!==null && (!is_array($submitted) || !array_is_list($submitted) || count($submitted)!==count($tabs)))
@@ -70,10 +121,11 @@ function sps_page_blocks_from_form(array $post,array $tabs,array $previousTabs):
     $appearances=$post['tab_appearance'] ?? null;
     if ($appearances!==null && (!is_array($appearances) || !array_is_list($appearances) || count($appearances)!==count($tabs)))
         throw new InvalidArgumentException('Не удалось прочитать оформление вкладок.');
-    $previous=array_column($previousTabs,null,'id');
+    $previous=array_column($previousTabs,null,'id');$previousUid=array_column($previousTabs,null,'uid');
     foreach ($tabs as $i=>&$tab) {
-        $tab['blocks']=sps_page_blocks_validate($submitted!==null?$submitted[$i]:($previous[$tab['id']]['blocks'] ?? []));
-        $tab['appearance']=sps_page_tab_appearance($appearances!==null?$appearances[$i]:($previous[$tab['id']]['appearance'] ?? 'standard'));
+        $old=isset($tab['uid'])?($previousUid[$tab['uid']] ?? []):($previous[$tab['id']] ?? []);
+        $tab['blocks']=sps_page_blocks_validate($submitted!==null?$submitted[$i]:($old['blocks'] ?? []));
+        $tab['appearance']=sps_page_tab_appearance($appearances!==null?$appearances[$i]:($old['appearance'] ?? 'standard'));
     }
     unset($tab);
     return $tabs;
@@ -87,12 +139,16 @@ function sps_page_composition_check(array $record): void {
     $tabs=$record['page_tabs'] ?? [];
     if (!is_array($tabs) || !array_is_list($tabs) || count($tabs)>100 || ($record['page_view']==='tabs' && !$tabs))
         throw new RuntimeException('Некорректные вкладки страницы.');
-    $used=[];
+    $used=[];$uids=[];
     foreach ($tabs as $tab) {
         if (!is_array($tab) || !is_string($tab['id'] ?? null) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$tab['id'])
             || isset($used[$tab['id']]) || !is_string($tab['title'] ?? null) || trim($tab['title'])==='' || !is_string($tab['html'] ?? null)
             || !array_key_exists('blocks',$tab) || !array_key_exists('appearance',$tab))
             throw new RuntimeException('Повреждена композиция вкладки.');
+        if (array_key_exists('uid',$tab)) {
+            if (!sps_page_tab_uid_valid($tab['uid']) || isset($uids[$tab['uid']])) throw new RuntimeException('Поврежден идентификатор вкладки.');
+            $uids[$tab['uid']]=true;
+        }
         sps_page_blocks_validate($tab['blocks']);sps_page_tab_appearance($tab['appearance']);$used[$tab['id']]=true;
     }
 }

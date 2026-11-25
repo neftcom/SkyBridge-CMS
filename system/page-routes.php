@@ -58,26 +58,39 @@ function sps_page_list_plan(array $list,?string $previous,?string $target,string
 
 // Change only the first segment of a local href. Preserve query, fragment,
 // encoding and the original origin. Never rewrite foreign links or plain text.
-function sps_page_relink_url(string $url,string $from,string $to,string $origin): string {
+function sps_page_relink_url(string $url,string $from,string $to,string $origin,array $tabChanges=[]): string {
     $pattern='~^(https?://[^/?#]+)?(/[^/?#]+)(.*)$~isD';
     if (!preg_match($pattern,$url,$m) || rawurldecode(substr($m[2],1))!==$from) return $url;
     if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
     if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
-    return $m[1].'/'.rawurlencode($to).$m[3];
+    $suffix=$m[3];
+    if ($tabChanges && str_starts_with($suffix,'?')) {
+        [$query,$fragment]=array_pad(explode('#',$suffix,2),2,null);
+        // Reject ambiguity rather than partially rewrite a duplicate tab parameter.
+        $pattern='~(^\?|&amp;|&#0*38;|&#x0*26;|&)tab=([^&#]*)~i';
+        if (preg_match_all($pattern,$query,$matches)>1) return $url;
+        $query=preg_replace_callback($pattern,static function($part) use($tabChanges) {
+            $id=rawurldecode($part[2]);
+            return isset($tabChanges[$id])?$part[1].'tab='.rawurlencode($tabChanges[$id]):$part[0];
+        },$query);
+        if ($query===null) throw new RuntimeException('Не удалось обновить адрес вкладки.');
+        $suffix=$query.($fragment!==null?'#'.$fragment:'');
+    }
+    return $m[1].'/'.rawurlencode($to).$suffix;
 }
-function sps_page_relink_html(string $html,string $from,string $to,string $origin): string {
+function sps_page_relink_html(string $html,string $from,string $to,string $origin,array $tabChanges=[]): string {
     $tokens=<<<'REGEX'
 ~<!--.*?-->|<(?:script|style|textarea)\b[^>]*>.*?</(?:script|style|textarea)\s*>|<(?:"[^"]*"|'[^']*'|[^'"<>])*>~is
 REGEX;
     $attributes=<<<'REGEX'
 ~\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?~
 REGEX;
-    $result=preg_replace_callback($tokens,static function($token) use($attributes,$from,$to,$origin) {
+    $result=preg_replace_callback($tokens,static function($token) use($attributes,$from,$to,$origin,$tabChanges) {
         if (!preg_match('~^<a(?=\s|>)~i',$token[0])) return $token[0];
-        return preg_replace_callback($attributes,static function($attr) use($from,$to,$origin) {
+        return preg_replace_callback($attributes,static function($attr) use($from,$to,$origin,$tabChanges) {
             if (strtolower($attr[1])!=='href') return $attr[0];
             $value=$attr[2] ?? $attr[3] ?? $attr[4] ?? '';
-            $next=sps_page_relink_url($value,$from,$to,$origin);
+            $next=sps_page_relink_url($value,$from,$to,$origin,$tabChanges);
             if ($next===$value || $value==='') return $attr[0];
             $pos=strpos($attr[0],'=');$offset=strpos($attr[0],$value,$pos+1);
             return substr_replace($attr[0],$next,$offset,strlen($value));
@@ -86,14 +99,14 @@ REGEX;
     if ($result===null) throw new RuntimeException('Не удалось обновить ссылки в тексте.');
     return $result;
 }
-function sps_page_relink_record(string $bytes,string $from,string $to,string $origin): string {
+function sps_page_relink_record(string $bytes,string $from,string $to,string $origin,array $tabChanges=[]): string {
     $record=json_decode($bytes,true);
     if (!is_array($record) || ($record['schema'] ?? '')!=='sps.article')
-        return sps_page_relink_html($bytes,$from,$to,$origin);
+        return sps_page_relink_html($bytes,$from,$to,$origin,$tabChanges);
     $record=sps_article_decode($bytes);$old=$record;
-    $record['source_html']=sps_page_relink_html($record['source_html'],$from,$to,$origin);
+    $record['source_html']=sps_page_relink_html($record['source_html'],$from,$to,$origin,$tabChanges);
     if (isset($record['page_tabs'])) foreach ($record['page_tabs'] as &$tab)
-        $tab['html']=sps_page_relink_html($tab['html'],$from,$to,$origin);
+        $tab['html']=sps_page_relink_html($tab['html'],$from,$to,$origin,$tabChanges);
     unset($tab);
     if (($old['page_tabs_source_hash'] ?? '')===sps_article_hash($old['source_html']))
         $record['page_tabs_source_hash']=sps_article_hash($record['source_html']);
@@ -101,13 +114,13 @@ function sps_page_relink_record(string $bytes,string $from,string $to,string $or
     if ($record['layout']) sps_article_checked_ops($record['layout'],sps_article_positions($record['source_html']));
     return sps_article_bytes($record);
 }
-function sps_page_relink_menu(string $bytes,string $from,string $to,string $origin): string {
+function sps_page_relink_menu(string $bytes,string $from,string $to,string $origin,array $tabChanges=[]): string {
     $lines=preg_split('/(\r\n|\n|\r)/',$bytes,-1,PREG_SPLIT_DELIM_CAPTURE);
     foreach ($lines as $i=>&$line) {
         if ($i%2) continue;
         $row=explode('<||>',$line);
         if (($row[0] ?? '')==='page' && ($row[1] ?? '')===$from) $row[1]=$to;
-        elseif (($row[0] ?? '')==='http' && isset($row[1])) $row[1]=sps_page_relink_url($row[1],$from,$to,$origin);
+        elseif (($row[0] ?? '')==='http' && isset($row[1])) $row[1]=sps_page_relink_url($row[1],$from,$to,$origin,$tabChanges);
         $line=implode('<||>',$row);
     }
     unset($line);return implode('',$lines);
@@ -115,7 +128,7 @@ function sps_page_relink_menu(string $bytes,string $from,string $to,string $orig
 // Only on rename: update exact links in the current editable materials.
 // The caller already holds the pages lock; lock the other editable sections
 // before reading their live files. No rewrite of code, backups or snapshots.
-function sps_page_relink_files(array $list,string $from,string $to,array &$locks): array {
+function sps_page_relink_files(array $list,string $from,string $to,array &$locks,array $tabChanges=[]): array {
     $root=sps_data_root();$origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
     $dirs=['navigation','modules/events','modules/jobs','modules/newstape','modules/scientific'];
     foreach ($dirs as $name) {
@@ -138,7 +151,7 @@ function sps_page_relink_files(array $list,string $from,string $to,array &$locks
     $files=[];$expected=[];
     foreach ($paths as $path=>$kind) {
         $before=sps_editor_revision_file($path);
-        $after=$kind==='menu'?sps_page_relink_menu($before,$from,$to,$origin):sps_page_relink_record($before,$from,$to,$origin);
+        $after=$kind==='menu'?sps_page_relink_menu($before,$from,$to,$origin,$tabChanges):sps_page_relink_record($before,$from,$to,$origin,$tabChanges);
         if ($after!==$before) {$files[$path]=$after;$expected[$path]=$before;}
     }
     return [$files,$expected];

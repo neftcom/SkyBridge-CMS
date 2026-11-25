@@ -61,8 +61,8 @@
     rows.replaceChildren();
     for(let i=0;i<titles.length;i++){
       const row=tabs.querySelector('template').content.firstElementChild.cloneNode(true);
-      for(const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]']){
-        row.querySelector('[name="'+name+'"]').value=data[name][i];
+      for(const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]']){
+        row.querySelector('[name="'+name+'"]').value=data[name]?.[i] ?? '';
       }
       rows.append(row);
       document.dispatchEvent(new CustomEvent('sps-init-editors',{detail:row}));

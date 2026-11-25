@@ -1,0 +1,36 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/page-composition.php';
+require dirname(__DIR__).'/system/page-routes.php';
+$count=0;
+function tab_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
+function tab_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){tab_check(true,'Rejected invalid change');return;}throw new LogicException('Invalid tab accepted');}
+$base=[['id'=>'first','title'=>'First','html'=>'<p>A</p>','blocks'=>['people'],'appearance'=>'people-first'],
+       ['id'=>'second','title'=>'Second','html'=>'<p>B</p>','blocks'=>['reviews'],'appearance'=>'standard']];
+$old=sps_page_tabs_identify('sample',$base);
+tab_check($old===sps_page_tabs_identify('sample',$base),'Deterministic old identifiers');
+tab_check($old[0]['uid']!==$old[1]['uid'],'Distinct identifiers');
+$new=sps_page_tabs_assign('sample',[['id'=>'new-second'],['id'=>'first']],$old,[$old[1]['uid'],$old[0]['uid']]);
+tab_check($new[0]['uid']===$old[1]['uid'],'Reorder and rename');
+$blocks=sps_page_blocks_from_form([],$new,$old);
+tab_check($blocks[0]['blocks']===['reviews'] && $blocks[1]['appearance']==='people-first','Blocks and appearance follow identity');
+tab_check(sps_page_tab_renames($old,$new)===['second'=>'new-second'],'Exact rename map');
+$legacy=sps_page_tabs_assign('sample',[['id'=>'first']],$old);
+tab_check($legacy[0]['uid']===$old[0]['uid'],'Old client unchanged slug');
+$fresh=sps_page_tabs_assign('sample',[['id'=>'third']],$old,['']);
+tab_check(sps_page_tab_uid_valid($fresh[0]['uid'])&&!in_array($fresh[0]['uid'],array_column($old,'uid'),true),'New tab identity');
+tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a'],['id'=>'b']],$old,[$old[0]['uid'],$old[0]['uid']]));
+tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[str_repeat('f',32)]));
+tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[]));
+$core=sps_page_tabs_identify('company',[['id'=>'services']]);
+tab_reject(fn()=>sps_page_tabs_assign('company',[['id'=>'changed']],$core,[$core[0]['uid']]));
+$origin='https://example.test';$map=['first'=>'second','second'=>'first'];
+foreach (['/sample?tab=first'=>'/sample?tab=second','/sample?x=1&amp;tab=second#anchor'=>'/sample?x=1&amp;tab=first#anchor',
+          'https://example.test/sample?tab=first&x=2'=>'https://example.test/sample?tab=second&x=2',
+          '/sample?tab=first&tab=second'=>'/sample?tab=first&tab=second',
+          '/sample?tab=other'=>'/sample?tab=other','/other?tab=first'=>'/other?tab=first',
+          'https://other.test/sample?tab=first'=>'https://other.test/sample?tab=first'] as $from=>$to)
+    tab_check(sps_page_relink_url($from,'sample','sample',$origin,$map)===$to,'Exact query link');
+tab_check(sps_page_relink_url('/sample?tab=first','sample','renamed',$origin,$map)==='/renamed?tab=second','Page and tab rename together');
+tab_check(sps_page_relink_html('<a href="/sample?tab=first">A</a>','sample','sample',$origin,$map)==='<a href="/sample?tab=second">A</a>','HTML href rewrite');
+echo "PASS: $count tab identity, fixed routes, blocks, and direct link checks.\n";

@@ -39,7 +39,7 @@ function sps_editor_draft_fields(string $kind): array {
     return match($kind) {
         'page'=>['editor','article_layout','new_cfg_name','new_cfg_title','new_cfg_keywords','new_cfg_description',
             'new_cfg_module','new_cfg_show','in_sitemap','new_cfg_template','new_cfg_id_page','page_view',
-            'page_blocks','tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]'],
+            'page_blocks','tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'],
         'newstape'=>array_merge($article,['id_news','name_news','content','data_news','link_file','link_video','link_prev',
             'link_source','related_json','news_owner','news_attachments[]']),
         'jobs'=>array_merge($article,['id_jobs','name_jobs','content','link_video','job_topic','link_prev']),
@@ -58,6 +58,8 @@ function sps_editor_draft_data(array $context,$value): array {
         foreach ($values as $v) {
             if (!is_string($v) || strlen($v)>4000000 || str_contains($v,"\0") || !preg_match('//u',$v))
                 throw new InvalidArgumentException('Некорректный текст черновика.');
+            if ($key==='tab_uid[]' && $v!=='' && !preg_match('/^[a-f0-9]{32}$/D',$v))
+                throw new InvalidArgumentException('Некорректный идентификатор вкладки.');
             if ($key==='news_owner' && !preg_match('/^[a-f0-9]{32}$/D',$v))
                 throw new InvalidArgumentException('Некорректный владелец вложений черновика.');
             if ($key==='news_attachments[]' && (!str_starts_with($v,'/files/') || strlen($v)>4096))
@@ -79,7 +81,12 @@ function sps_editor_draft_data(array $context,$value): array {
     if ($context['kind']==='page') {
         $counts=[];
         foreach (['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]'] as $key) $counts[]=count($data[$key] ?? []);
+        if (isset($data['tab_uid[]'])) $counts[]=count($data['tab_uid[]']);
         if (count(array_unique($counts))!==1) throw new InvalidArgumentException('Не совпадает состав вкладок черновика.');
+        if (isset($data['tab_uid[]'])) {
+            $ids=array_filter($data['tab_uid[]'],static fn($id)=>$id!=='');
+            if (count($ids)!==count(array_unique($ids))) throw new InvalidArgumentException('Повтор идентификатора вкладки.');
+        }
     }
     // Never silently truncate a draft. The browser can export it on quota failure.
     if (strlen(json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))>12000000)

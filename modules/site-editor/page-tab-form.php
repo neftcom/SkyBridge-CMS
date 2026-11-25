@@ -25,10 +25,12 @@ function sps_page_tab_fields($id,$article) {
     $tabs=sps_site_tabs($id,$record);
     $tabMode=(bool)$tabs;
     if (!$tabs && ($record['page_tabs_source_hash'] ?? '')===sps_article_hash($record['source_html'])) $tabs=sps_page_tab_composition($id,$record['page_tabs'] ?? []);
-    $row=static function($tab) { ?>
+    $tabs=sps_page_tabs_identify($id,$tabs);
+    $row=static function($tab) use($id) { ?>
       <fieldset data-tab-row><legend>Вкладка</legend>
+        <input type="hidden" name="tab_uid[]" value="<?=sps_site_h($tab['uid'] ?? '')?>">
         <label>Название <input name="tab_title[]" value="<?=sps_site_h($tab['title'])?>"></label>
-        <details><summary>Адрес вкладки</summary><input aria-label="Адрес вкладки" name="tab_id[]" value="<?=sps_site_h($tab['id'])?>"></details>
+        <details><summary>Адрес вкладки</summary><input aria-label="Адрес вкладки" name="tab_id[]" value="<?=sps_site_h($tab['id'])?>" <?=sps_page_tab_address_fixed($id,$tab['id'])?'readonly':''?>></details>
         <label>Содержимое<textarea class="editor" name="tab_html[]" rows="6"><?=sps_site_h($tab['html'])?></textarea></label>
         <?php sps_page_block_fields('tab_blocks[]',$tab['blocks'] ?? []);?>
         <label>Оформление <select name="tab_appearance[]">

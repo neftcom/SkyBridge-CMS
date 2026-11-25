@@ -92,17 +92,21 @@ function sps_site_page_form_record($record,$post,$pageId='') {
     if (!isset($post['page_view'])) return $record;
     $prior=sps_site_tabs($pageId,$record);
     if (!$prior && isset($record['page_tabs'])) $prior=sps_page_tab_composition($pageId,$record['page_tabs']);
+    $prior=sps_page_tabs_identify($pageId,$prior);
     if (array_key_exists('page_blocks',$post)) $record['page_blocks']=sps_page_blocks_validate($post['page_blocks']);
     $mode=$post['page_view'];
     if (!in_array($mode,['simple','tabs'],true)) throw new RuntimeException('Выберите вид страницы.');
     if ($mode==='tabs') {
         $tabs=sps_site_tab_records($post['tab_title'] ?? [],$post['tab_id'] ?? [],$post['tab_html'] ?? []);
         if (!$tabs) throw new RuntimeException('Добавьте хотя бы одну вкладку.');
+        $tabs=sps_page_tabs_assign($pageId,$tabs,$prior,$post['tab_uid'] ?? null);
         $record['page_tabs']=sps_page_blocks_from_form($post,$tabs,$prior);
         unset($record['page_tabs_source_hash']);
     } else {
         if (!empty($post['tab_title'])) {
-            $record['page_tabs']=sps_page_blocks_from_form($post,sps_site_tab_records($post['tab_title'],$post['tab_id'] ?? [],$post['tab_html'] ?? []),$prior);
+            $tabs=sps_site_tab_records($post['tab_title'],$post['tab_id'] ?? [],$post['tab_html'] ?? []);
+            $tabs=sps_page_tabs_assign($pageId,$tabs,$prior,$post['tab_uid'] ?? null);
+            $record['page_tabs']=sps_page_blocks_from_form($post,$tabs,$prior);
             $record['page_tabs_source_hash']=sps_article_hash($record['source_html']);
         } else {
             unset($record['page_tabs'],$record['page_tabs_source_hash']);

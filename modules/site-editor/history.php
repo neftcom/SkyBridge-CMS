@@ -91,15 +91,33 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     if ($moved && ((explode('<||>',$oldRow)[5] ?? 'no/module')!=='no/module' || (explode('<||>',$row)[5] ?? 'no/module')!=='no/module'))
         throw new RuntimeException('Адрес страницы с подключенным модулем закреплен за разделом.');
     $row=sps_page_with_uid($row,$previous===null?bin2hex(random_bytes(16)):sps_page_uid($previous,$oldRow));
+    require_once dirname(__DIR__,2).'/system/page-composition.php';
+    $record=sps_article_decode($bytes);$previousRecord=$before===null?null:sps_article_decode($before);
+    $tabChanges=[];
+    if (isset($previousRecord['page_tabs']))
+        $previousRecord['page_tabs']=sps_page_tabs_identify($previous,$previousRecord['page_tabs']);
+    if (isset($record['page_tabs'])) {
+        $record['page_tabs']=sps_page_tabs_identify($previous ?? $id,$record['page_tabs']);
+        if ($previous===null) {
+            // A copied page is a distinct material, including its tabs.
+            foreach ($record['page_tabs'] as &$tab) $tab['uid']=bin2hex(random_bytes(16));
+            unset($tab);
+        } else {
+            $tabChanges=sps_page_tab_renames($previousRecord['page_tabs'] ?? [],$record['page_tabs']);
+            foreach ($tabChanges as $old=>$new)
+                if (sps_page_tab_address_fixed($previous,$old)) throw new RuntimeException('Адрес штатной вкладки закреплен.');
+        }
+        $bytes=sps_article_bytes($record);
+    }
     $locks=[];$snapshot=null;
     try {
         $files=[];$expected=[];
-        if ($moved) {
+        if ($moved || $tabChanges) {
             $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
-            $bytes=sps_page_relink_record($bytes,$previous,$id,$origin);
-            [$files,$expected]=sps_page_relink_files($list,$previous,$id,$locks);
+            $bytes=sps_page_relink_record($bytes,$previous,$id,$origin,$tabChanges);
+            [$files,$expected]=sps_page_relink_files($list,$previous,$id,$locks,$tabChanges);
         }
-        if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,sps_article_decode($before),$bytes,$snapshot);
+        if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
         $files[$body]=$bytes;$files[$cfg]=$row;
         $expected[$body]=$previous===$id?$before:null;$expected[$cfg]=$previous===$id?$oldRow:null;
         if ($list!==$next) $files[$dir.'/list.dat']=json_encode($next,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
