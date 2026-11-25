@@ -5,6 +5,7 @@ require_once DR.'/modules/site-editor/page-tab-form.php';
 require_once DR.'/modules/site-editor/history.php';
 require_once DR.'/system/editor-revision.php';
 require_once DR.'/system/editor-drafts.php';
+require_once DR.'/system/page-routes.php';
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -207,7 +208,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
             $renameFrom=!$create && $target!==$page?$page:null;
             if (Page::add($target,$_POST['new_cfg_name'],$_POST['new_cfg_title'],$_POST['new_cfg_keywords'],
                 $_POST['new_cfg_description'],$_POST['new_cfg_show'],$_POST['new_cfg_module'],$_POST['new_cfg_template'],
-                $body,isset($_POST['in_sitemap']),!$copy || (new Page($page))->published,$renameFrom)) throw new RuntimeException('Не удалось сохранить страницу.');
+                $body,isset($_POST['in_sitemap']),!$copy || (new Page($page))->published,$renameFrom)===false) throw new RuntimeException('Не удалось сохранить страницу.');
         } catch (Throwable $error) {
             http_response_code(409);
             echo '<p role="alert">'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
