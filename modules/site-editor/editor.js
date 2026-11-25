@@ -181,6 +181,13 @@
         body.contentEditable = 'true';
         body.addEventListener('paste', event => pasteAtSelection(event, doc));
         body.addEventListener('input', () => { changed = true; sync(); });
+        doc.addEventListener('keydown',event=>{
+          if (!source.form?.hasAttribute('data-sps-editor') || !(event.ctrlKey||event.metaKey)
+              || event.altKey || event.key.toLowerCase()!=='s') return;
+          event.preventDefault();
+          if (event.repeat || event.isComposing) return;
+          sync();source.form.dispatchEvent(new Event('sps-editor-save'));
+        });
         doc.addEventListener('selectionchange', () => {
           const sel = doc.getSelection();
           if (sel.rangeCount && body.contains(sel.anchorNode) && body.contains(sel.focusNode))

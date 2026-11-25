@@ -55,7 +55,7 @@ if($act=='add_block'){
     <div class="content">
 	<h2>Добавление работы</h2>
 	
-	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
+	<form name="forma" data-sps-editor action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="addblock">'.sps_admin_csrf_input().'
 	<input type="hidden" name="data_for_rss" value="'.date("D, d M Y").'">
 	<input type="hidden" name="time_for_rss" value="'.date("H:i:s O").'">
@@ -163,7 +163,7 @@ echo'
     <div class="content">
 	<h2>Редактирование работы "'.$cfg_file[1].'"</h2>
 	
-	<form name="forma" action="module.php?module='.$MODULE.'" method="post">
+	<form name="forma" data-sps-editor action="module.php?module='.$MODULE.'" method="post">
     <input type="hidden" name="act" value="edblock">'.sps_admin_csrf_input().sps_editor_publication_revision_input('jobs',$cfg_file[0]).'
 	<input type="hidden" name="str" value="'.$str.'">
 	<input type="hidden" name="id_old" value="'.$cfg_file[0].'">

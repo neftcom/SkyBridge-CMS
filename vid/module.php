@@ -12,4 +12,6 @@ require_once DR.'/system/admin-content.php';
 $readLock=$_SERVER['REQUEST_METHOD']==='GET'?sps_admin_content_read($MODULE,$act):null;
 $selectedRow=sps_admin_content_write($MODULE,$act);
 require Module::pathRun($MODULE,'admin');
+if ($_SERVER['REQUEST_METHOD']==='GET' && in_array($MODULE,['newstape','jobs','scientific','events'],true)
+    && in_array($act,['add_block','editor'],true)) echo '<script src="/modules/site-editor/editor-guard.js" defer></script>';
 require DR.'/templates/admin/end.php';

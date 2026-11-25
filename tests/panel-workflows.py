@@ -168,7 +168,7 @@ def test(site, port, password):
         links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
         assert links,kind
         edit_url=urljoin('/vid/',links[0]);status,_,body=req(edit_url)
-        assert status==200,kind
+        assert status==200 and 'data-sps-editor' in body and '/modules/site-editor/editor-guard.js' in body,kind
         token=re.search(r'name="publication_revision" value="([a-f0-9]{64})"',body)
         id_field='nom_file' if kind=='events' else 'id_old'
         identifier=re.search(r'name="'+id_field+r'" value="([a-zA-Z0-9._-]+)"',body)

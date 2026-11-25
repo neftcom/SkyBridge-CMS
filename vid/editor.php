@@ -59,7 +59,7 @@ if($status=='admin'){
 			echo'
 			
 			<div class="content">
-			<form name="form_name" action="editor.php?" method="post">
+			<form name="form_name" data-sps-editor action="editor.php?" method="post">
 			<INPUT TYPE="hidden" NAME="act" VALUE="add">'.sps_admin_csrf_input().'
 			<INPUT TYPE="hidden" NAME="page" VALUE="'.$page.'">';
 			if($new_page=='on') echo'<INPUT TYPE="hidden" NAME="new_page" VALUE="on">';
@@ -163,7 +163,7 @@ if($status=='admin'){
 			</tr>
 			</table></section>
             <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="pages.php">Вернуться к списку</a></div>
-			</form><script src="/modules/site-editor/page-editor.js" defer></script>
+			</form><script src="/modules/site-editor/page-editor.js" defer></script><script src="/modules/site-editor/editor-guard.js" defer></script>
 			</div>';
 		}else{
 			if($page == '')$page = 'НЕИЗВЕСТНО';
