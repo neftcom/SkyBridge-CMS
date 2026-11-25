@@ -1,0 +1,15 @@
+<?php
+$name_event="Вебинар «Стадийные расчеты зданий в ПК „Нелинейность КОНСТРУКЦИИ“: учет этапов возведения, реологии и нелинейности»";
+$link_img="";
+$imagetype="";
+$length="0";
+$link_file="";
+$link_source="https://nelin.ru/webinars/constr_stad";
+$data_for_rss="Wed, 25 Nov 2026";
+$time_for_rss="20:38:00 +0300";
+$data_event="26.11.2026";
+$last_edit_date="1795628280";
+$title_event="";
+$keywords_event="";
+$description_event="";
+?>
