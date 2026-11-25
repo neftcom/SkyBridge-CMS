@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/paths.php';
+require_once dirname(__DIR__).'/content-visibility.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
 function sps_media_ref_path($url): string {
@@ -82,6 +83,7 @@ function sps_media_access(string $site,string $relative): array {
         $row=explode('^',$line);
         if (sps_media_ref_path($row[2] ?? '')!==$relative) continue;
         $bound=true;
+        if (!sps_content_row_public('documents',$row)) {$hidden=true;continue;}
         $group=trim($row[3] ?? '');
         if (!in_array($group,['company','council','laboratory','expertise'],true)) $group=match($row[0]) {
             '1708862384'=>'council','1719339521','1767037550'=>'laboratory','1708754737','1708754825'=>'expertise',default=>'company'
@@ -107,7 +109,7 @@ function sps_media_access(string $site,string $relative): array {
                 if (is_array($extra)) $refs=array_merge($refs,$extra);
             }
             if (!sps_media_matches($relative,$refs)) continue;
-            $bound=true;if ($visible) $public=true;else $hidden=true;
+            $bound=true;if ($visible && sps_content_row_public($module,$row)) $public=true;else $hidden=true;
         }
     }
     require_once dirname(__DIR__).'/record-fields.php';

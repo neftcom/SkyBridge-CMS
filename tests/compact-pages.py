@@ -157,7 +157,13 @@ def workflows(site, port, password):
     assert '/templates/sps-expert/assets/images/ultrasonic-testing.webp' in request('/laboratory')[1]
     assert '/templates/sps-expert/assets/images/quarry.webp' in request('/')[1]
     anchors,_,_ = request('/company?tab=services')
-    assert all('service-'+str(i) in anchors.ids for i in range(1,7))
+    assert all('service-'+str(i) in anchors.ids for i in (1,2,3,5,6)) and 'service-4' not in anchors.ids
+    for path in ('/','/company?tab=services','/services','/documents'):
+        _,public_html,_=request(path,guest=True)
+        assert '04234109' not in public_html and 'экспертизы промышленной безопасности' not in public_html.lower() and 'экспертиза промышленной безопасности' not in public_html.lower() and 'экспертизу промышленной безопасности' not in public_html.lower(),path
+    request('/files/documents/safety.pdf',status=404,guest=True)
+    assert 'Негосударственная экспертиза результатов инженерных изысканий' in request('/company?tab=services')[1]
+    assert 'Проведение неразрушающего контроля' in request('/services')[1]
     profiles,_,_ = request('/company?tab=council')
     assert '/experts/kirienko-yurij-anatolevich' in profiles.links
     request('/laboratory?tab=missing', status=404)

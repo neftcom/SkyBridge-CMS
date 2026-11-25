@@ -1,0 +1,24 @@
+<?php
+// Legacy records without a visibility flag remain public. The document group and
+// the competence icon keep their existing columns.
+function sps_content_visibility_column(string $module): ?int {
+    return match($module) {'advantages'=>3,'documents'=>4,default=>null};
+}
+function sps_content_row_public(string $module,array $row): bool {
+    $column=sps_content_visibility_column($module);
+    return $column===null || trim($row[$column] ?? '')!=='hidden';
+}
+function sps_content_visibility_marker(string $module,array $row,$value=null): string {
+    if ($value===null) return sps_content_row_public($module,$row)?'':'hidden';
+    if (!in_array($value,['public','hidden'],true) || sps_content_visibility_column($module)===null)
+        throw new InvalidArgumentException('Некорректная видимость материала.');
+    return $value==='hidden'?'hidden':'';
+}
+function sps_content_visibility_select(string $module,array $row): string {
+    $public=sps_content_row_public($module,$row);
+    return '<select name="content_visibility"><option value="public"'.($public?' selected':'').'>Выводить на сайте</option>'
+        .'<option value="hidden"'.(!$public?' selected':'').'>Не выводить на сайте</option></select>';
+}
+function sps_content_visibility_label(string $module,array $row): string {
+    return sps_content_row_public($module,$row)?'':' <small>— Скрыто на сайте</small>';
+}

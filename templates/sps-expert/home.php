@@ -62,7 +62,9 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
         <section aria-labelledby="sps-skills"><h2 id="sps-skills">Наши компетенции</h2>
             <ul class="sps-skills">
             <?php foreach ($advantages as $row):
-                [$id, $title, $icon]=array_pad(explode('^',$row),3,'');
+                $fields=explode('^',$row);
+                if (!sps_content_row_public('advantages',$fields)) continue;
+                [$id, $title, $icon]=array_pad($fields,3,'');
                 $icon=sps_chrome_image($icon);
                 if (trim($title)==='') continue;
                 $serviceLink=sps_site_tab_link('company','services',isset($serviceLinks[$id])?'service-'.$serviceLinks[$id]:'');

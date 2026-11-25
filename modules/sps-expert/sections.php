@@ -6,6 +6,7 @@ require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/gratitude/review-selection.php';
 require_once dirname(__DIR__).'/publication/views.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+require_once dirname(__DIR__,2).'/system/content-visibility.php';
 
 function sps_site_rows($module) {
     $dir=sps_data_root().'/modules/'.$module;
@@ -97,7 +98,7 @@ function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
         if ($url!=='') $items.=sps_site_document_row($resource['label'],$url);
     }
     foreach (sps_site_rows('documents') as $row) {
-        if ($group!==sps_site_doc_group($row)) continue;
+        if (!sps_content_row_public('documents',$row) || $group!==sps_site_doc_group($row)) continue;
         $file=sps_data_root().'/modules/documents/txt-'.$row[0].'.dat';
         $body=is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');

@@ -49,6 +49,16 @@ check_media(allowed_media('experts/public.pdf'),'public expert credential');
 check_media(!allowed_media('experts/secret.pdf'),'hidden credential');
 check_media(allowed_media('documents/lab.pdf'),'lab document');
 check_media(allowed_media('documents/company.pdf'),'company document');
+put_media('modules/documents/list.dat',"doc^Document^/files/documents/lab.pdf^laboratory^\norg^Company^/files/documents/company.pdf^company^\nclosed^License^/files/documents/safety.pdf^company^hidden^\n");
+put_media('modules/advantages/list.dat',"active^Active^/files/advantages/icon1.webp^\nclosed^Inactive^/files/advantages/icon4.webp^hidden^\n");
+page_media('index','sps-expert.home');
+check_media(!allowed_media('documents/safety.pdf'),'inactive document is not downloadable');
+check_media(!allowed_media('advantages/icon4.webp'),'inactive competence image is not public');
+check_media(allowed_media('advantages/icon1.webp'),'legacy active competence image remains public');
+check_media(sps_content_visibility_marker('documents',['id','name','url','company','hidden'])==='hidden','old edit cannot unhide a document');
+check_media(sps_content_visibility_marker('advantages',['id','title','image','hidden'],'public')==='','explicit reactivation');
+try {sps_content_visibility_marker('documents',[],'unknown');throw new LogicException('invalid visibility accepted');}
+catch (InvalidArgumentException $error) {check_media(true,'invalid visibility rejected');}
 page_media('news','newstape',false);
 check_media(!allowed_media('news/document.pdf'),'hidden news attachment');
 check_media(!allowed_media('news/source.pdf'),'hidden news source download');
