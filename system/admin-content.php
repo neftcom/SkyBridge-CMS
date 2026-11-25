@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/editor-revision.php';
+require_once __DIR__.'/content-visibility.php';
 
 // Hold a shared lock while an edit form reads its metadata, body and revision.
 function sps_admin_content_read($module,$act) {
@@ -78,7 +79,7 @@ function sps_content_index_write(string $path,array $rows): void {
     unset($row);
     sps_storage_atomic($path,$rows?implode("\n",$rows)."\n":'');
 }
-function sps_content_simple_save(string $module,?string $id,array $fields): void {
+function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null): void {
     if (!in_array($module,['advantages','gratitude'],true)) throw new InvalidArgumentException('Неизвестный раздел.');
     $path=sps_module_data($module).'/list.dat';$rows=file($path,FILE_IGNORE_NEW_LINES) ?: [];
     foreach ($fields as $field) if (!is_string($field) || preg_match('/[\r\n^]/',$field)) throw new InvalidArgumentException('Проверьте поля карточки.');
@@ -92,12 +93,13 @@ function sps_content_simple_save(string $module,?string $id,array $fields): void
         $rows[]=implode('^',array_merge([$id],$fields,['']));
     } else {
         if (!System::validPath($id) || $position===false) throw new RuntimeException('Карточка больше недоступна.');
-        $rows[$position]=implode('^',array_merge([$id],$fields,['']));
+        $tail=$module==='advantages' && sps_content_visibility_marker($module,explode('^',$rows[$position]),$visibility)==='hidden'?['hidden','']:[''];
+        $rows[$position]=implode('^',array_merge([$id],$fields,$tail));
     }
     sps_content_index_write($path,$rows);
 }
 
-function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content): void {
+function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content,$visibility=null): void {
     if ($name==='' || !in_array($group,['company','council','laboratory','expertise'],true))
         throw new InvalidArgumentException('Проверьте название и раздел документа.');
     foreach ([$name,$link,$group] as $value) if (preg_match('/[\r\n^]/',$value))
@@ -119,7 +121,8 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
     if (is_link($body)) throw new RuntimeException('Недопустимый файл документа.');
     $old=is_file($body)?file_get_contents($body):null;
     if ($old===false) throw new RuntimeException('Не удалось прочитать документ.');
-    $rows[$position]=implode('^',[$id,$name,$link,$group,'']);
+    $marker=sps_content_visibility_marker('documents',isset($rows[$position])?explode('^',$rows[$position]):[],$visibility);
+    $rows[$position]=implode('^',$marker==='hidden'?[$id,$name,$link,$group,'hidden','']:[$id,$name,$link,$group,'']);
     sps_storage_atomic($body,$content);
     try {sps_content_index_write($index,$rows);}
     catch (Throwable $error) {

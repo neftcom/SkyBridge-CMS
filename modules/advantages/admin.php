@@ -39,7 +39,7 @@ if($act=='index'){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
     <td style="width: 40px;"><img src="'.$cfg_file[2].'" alt="" style="width: 100%;"></td>
-    <td>'.strip_tags($cfg_file[1]).'</td>
+    <td>'.strip_tags($cfg_file[1]).sps_content_visibility_label('advantages',$cfg_file).'</td>
 	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
@@ -132,6 +132,7 @@ echo'
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 
     <table class="tblform">
+    <tr><td>Видимость:</td><td>'.sps_content_visibility_select('advantages',$cfg_file).'</td></tr>
     <tr>
     <td>Текст:</td>
     <td><TEXTAREA NAME="txt_content" ROWS="20" COLS="100" style="width: 780px;height:60px;">'.$cfg_file[1].'</TEXTAREA><br>
@@ -168,7 +169,7 @@ if($act=='edblock'){
 	$txt_content = htmlspecialchars(trim((string)($_POST['txt_content'] ?? '')),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 	$link_img = $_POST['link_img'];
 	
-	try {sps_content_simple_save('advantages',$id,[$txt_content,$link_img]);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
+	try {sps_content_simple_save('advantages',$id,[$txt_content,$link_img],$_POST['content_visibility'] ?? null);} catch (Throwable $error) {http_response_code(422);echo '<p>'.sps_panel_h($error->getMessage()).'</p>';return;}
     echo'<div class="msg">Изменения сохранены</div>';	
 
 ?>

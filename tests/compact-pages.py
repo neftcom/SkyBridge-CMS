@@ -162,6 +162,8 @@ def workflows(site, port, password):
         _,public_html,_=request(path,guest=True)
         assert '04234109' not in public_html and 'экспертизы промышленной безопасности' not in public_html.lower() and 'экспертиза промышленной безопасности' not in public_html.lower() and 'экспертизу промышленной безопасности' not in public_html.lower(),path
     request('/files/documents/safety.pdf',status=404,guest=True)
+    for module in ('advantages','documents'):
+        assert 'Скрыто на сайте' in request('/vid/module.php?module='+module)[1]
     assert 'Негосударственная экспертиза результатов инженерных изысканий' in request('/company?tab=services')[1]
     assert 'Проведение неразрушающего контроля' in request('/services')[1]
     profiles,_,_ = request('/company?tab=council')

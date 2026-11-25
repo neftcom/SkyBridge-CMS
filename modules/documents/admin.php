@@ -35,7 +35,7 @@ if($act=='index'){
 	for($i=0;$i<$nom ;$i++){
     $cfg_file = explode('^',$arr_file[$i]);			
 	echo'<tr>
-    <td>'.$cfg_file[1].'</td>
+    <td>'.$cfg_file[1].sps_content_visibility_label('documents',$cfg_file).'</td>
 	<td class="sps-action-cell">'.sps_admin_content_actions($MODULE,$i,$arr_file[$i],'module.php?module='.rawurlencode($MODULE).'&act=editor&str='.$i,$i>0,$i+1<$nom).'</td>
     </tr>';
 	}
@@ -127,6 +127,7 @@ echo'
 	<input type="hidden" name="id" value="'.$cfg_file[0].'">
 
     <table class="tblform">
+    <tr><td>Видимость:</td><td>'.sps_content_visibility_select('documents',$cfg_file).'</td></tr>
     <tr>
     <td>Раздел</td><td>'.sps_doc_select(sps_site_doc_group($cfg_file)).'</td></tr><tr><td>Заголовок документа:</td>
     <td><input type="text" name="name_doc" value="'.$cfg_file[1].'"></td>
@@ -172,7 +173,7 @@ if($act=='edblock'){
 	$group=$_POST['doc_group'] ?? null;
     if ($group===null) $group=sps_site_doc_group(sps_site_rows('documents')[$id] ?? [$id]);
     if (!is_string($group) || !isset(sps_site_doc_groups()[$group])) {http_response_code(422);return;}
-    try {sps_content_document_save($id,$name_doc,$link_doc,$group,$content);}
+    try {sps_content_document_save($id,$name_doc,$link_doc,$group,$content,$_POST['content_visibility'] ?? null);}
     catch (Throwable $error) {http_response_code(422);echo '<p>'.htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';return;}
 
     echo'<div class="msg">Изменения сохранены</div>';	
