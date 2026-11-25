@@ -57,10 +57,13 @@ function sps_site_write_picks($values,$revision=null) {
         sps_storage_atomic($dir.'/showcase.dat',json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     } finally {fclose($lock);}
 }
+require_once dirname(__DIR__,2).'/system/publication-links.php';
 function sps_site_file_url($value) {
     $value=trim(html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     if (str_starts_with($value,'files/')) $value='/'.$value;
     if ($value==='' || preg_match('~[\x00-\x1f"<>\\\\]~',$value)) return '';
+    $parts=parse_url($value);
+    if (is_array($parts) && sps_publication_legacy_media_host($parts)) $value=$parts['path'];
     if (str_starts_with($value,'/files/')) {
         require_once DR.'/system/storage/media-access.php';
         $relative=sps_media_ref_path($value);
@@ -70,7 +73,7 @@ function sps_site_file_url($value) {
         catch (Throwable $error) {return '';}
         return '/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
     }
-    return filter_var($value,FILTER_VALIDATE_URL) && in_array(parse_url($value,PHP_URL_SCHEME),['https','http'],true)?$value:'';
+    return sps_publication_external_url($value);
 }
 function sps_site_doc_groups() {
     return ['company'=>'Общий каталог','council'=>'Компания · Документы НТС','laboratory'=>'Лаборатория · Документы','expertise'=>'Негосэкспертиза · Документы'];

@@ -23,7 +23,7 @@ ob_start();
     ?>
 <a class="sps-file-link" href="<?=sps_site_h($file)?>"><span><?=sps_site_h($format ?: 'Файл')?></span> <?=sps_site_h($label)?> <small>Открыть ↗</small></a>
 <?php endforeach; ?>
-<?php if ($source!==''): ?><p><a href="<?=sps_site_h($source)?>">Источник · <?=sps_site_h(parse_url($source,PHP_URL_HOST) ?: 'Открыть')?></a></p><?php endif;?>
+<?php if ($source!==''): ?><p><a href="<?=sps_site_h($source)?>"><?=str_starts_with($source,'/files/')?'Документ к публикации':'Источник · '.sps_site_h(parse_url($source,PHP_URL_HOST) ?: 'Открыть')?></a></p><?php endif;?>
 <p class="sps-back"><a href="<?=$base?>">← <?=sps_site_h(sps_site_pub_choices()[$key][1])?></a></p>
 </div><?=$related?></article>
 <?php $html=ob_get_clean();

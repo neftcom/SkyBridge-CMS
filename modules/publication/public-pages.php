@@ -84,6 +84,11 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $photo=sps_pub_cover_url($module,$photo,sps_text($page->name));
         $jobIllustration=sps_pub_cover_theme($photo);
     }
+    // Keep source bytes intact; resolve old same-site attachment links at render time.
+    if ($module==='newstape') $body=sps_publication_render_media_links($body,static function($raw) {
+        require_once DR.'/system/storage/media-access.php';
+        return sps_media_ref_path($raw)!==''?(sps_site_file_url($raw) ?: null):null;
+    });
     $source=sps_site_file_url($source);
     require DR.'/templates/sps-expert/publication.php';
     return $html;

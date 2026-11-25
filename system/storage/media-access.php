@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-aliases.php';
+require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/competencies.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
@@ -11,10 +12,10 @@ function sps_media_ref_path($url): string {
     if (preg_match('~^https?://~i',$url)) {
         $parts=parse_url($url);
         $origin=parse_url(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com');
-        if (!$parts || !$origin || isset($parts['user'],$parts['pass']) ||
-            isset($parts['user']) || isset($parts['pass']) ||
+        if (!$parts || isset($parts['user']) || isset($parts['pass'])) return '';
+        if (!sps_publication_legacy_media_host($parts) && (!$origin ||
             strcasecmp($parts['host'] ?? '',$origin['host'] ?? '')!==0 ||
-            ($parts['port'] ?? (($parts['scheme'] ?? '')==='https'?443:80))!==($origin['port'] ?? (($origin['scheme'] ?? '')==='https'?443:80))) return '';
+            ($parts['port'] ?? (($parts['scheme'] ?? '')==='https'?443:80))!==($origin['port'] ?? (($origin['scheme'] ?? '')==='https'?443:80)))) return '';
         $url=$parts['path'] ?? '';
     }
     if (str_starts_with($url,'files/')) $url='/'.$url;
