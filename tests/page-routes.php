@@ -45,6 +45,13 @@ try {
     file_put_contents($dir.'/list.dat','["alpha","beta"]');
     file_put_contents($dir.'/cfg_alpha.dat',$row);file_put_contents($dir.'/page_alpha.dat','body');
     $routes=sps_page_route_list($root);
+    define('DR',$root);
+    require_once dirname(__DIR__).'/system/classes/Page.dat';
+    $Config=(object)['indexPage'=>'alpha','header'=>'Test','slogan'=>''];
+    $User=(object)['authorized'=>false,'preferences'=>0];
+    $page=Page::find('alpha',$Config,$routes);
+    route_check($page!==null&&$page->show==='1'&&$page->uid===$uid&&$page->isIndexPage(),'Page uses checked metadata');
+    route_check(Page::find('beta',$Config,$routes)===null&&!Page::exists('beta'),'Missing page rejected by class');
     $meta=sps_page_read_metadata('alpha',$root,$routes);
     route_check($meta['public']&&$meta['uid']===$uid&&$meta['fields'][5]==='no/module','Legacy public metadata');
     route_check(sps_page_read_metadata('beta',$root,$routes)===null,'Missing page is not public');
@@ -61,6 +68,25 @@ try {
     unlink($dir.'/page_alpha.dat');symlink($dir.'/cfg_alpha.dat',$dir.'/page_alpha.dat');
     route_check(sps_page_read_metadata('alpha',$root,$routes)===null,'Symlink body denied');
     unlink($dir.'/page_alpha.dat');file_put_contents($dir.'/page_alpha.dat','body');
+    mkdir($root.'/data/navigation');
+    $menuPath=$root.'/data/navigation/links_gorizont.dat';
+    file_put_contents($menuPath,"page<||>alpha<||>Alpha\npage<||>beta<||>Beta\nhttp<||>/beta?tab=x<||>Beta tab\nhttp<||>https://external.example/<||>External\n");
+    $render=static function() use($page) {ob_start();$page->get_menu();return ob_get_clean();};
+    try {
+        $menuHtml=$render();
+        route_check(str_contains($menuHtml,'aria-current="page"')&&str_contains($menuHtml,'External')&&!str_contains($menuHtml,'Beta'),'Missing local route not advertised');
+        file_put_contents($dir.'/page_beta.dat','body');file_put_contents($dir.'/cfg_beta.dat',$row.'<||>hidden');
+        route_check(Page::exists('beta')&&!Page::menuPageVisible('beta',$routes)&&!str_contains($render(),'Beta'),'Hidden local links omitted');
+        file_put_contents($dir.'/cfg_beta.dat',str_replace('<||>1<||>no/module','<||>2<||>no/module',$row));
+        route_check(!str_contains($render(),'Beta'),'Restricted page hidden for guest');
+        $User=(object)['authorized'=>true,'preferences'=>1];
+        route_check(str_contains($render(),'Beta tab')&&Page::menuPageVisible('beta',$routes),'Authorized user sees allowed links');
+        $User=(object)['authorized'=>false,'preferences'=>0];
+        file_put_contents($dir.'/cfg_beta.dat',$row);
+        route_check(str_contains($render(),'Beta tab'),'Public change reflected in menu');
+        file_put_contents($dir.'/cfg_beta.dat','broken');
+        route_check(Page::find('beta')===null&&!str_contains($render(),'Beta'),'Corrupt indexed route omitted');
+    } finally {unlink($menuPath);rmdir($root.'/data/navigation');}
     file_put_contents($dir.'/list.dat','["beta"]');
     route_check(sps_page_read_metadata('alpha',$root)===null,'Removed route immediately absent');
     file_put_contents($dir.'/list.dat','["alpha","alpha"]');
