@@ -125,4 +125,18 @@ page_media('experts','experts',true);
 check_media(allowed_media('experts/public.pdf'),'Complete expert record');
 unlink($site.'/data/modules/experts/prev-person.dat');
 check_media(!allowed_media('experts/public.pdf'),'Incomplete expert record cannot authorize credential');
+// Common index contract applies even without loading the System class.
+check_media(!class_exists('System',false),'No CMS bootstrap');
+$original=file_get_contents($site.'/data/modules/newstape/list.dat');
+foreach (["one^Title\none^Other\n","../bad^Title\n","one^Title\n\n"] as $broken) {
+    put_media('modules/newstape/list.dat',$broken);
+    try {allowed_media('news/document.pdf');throw new LogicException('Corrupt index accepted');}
+    catch(RuntimeException $expected) {check_media(true,'Corrupt editorial index rejected');}
+}
+put_media('modules/newstape/list.dat',$original);
+$map=null;
+check_media(sps_media_alias_target($site,$old,$map)===$canonical && is_array($map),'Alias map lazy read');
+put_media('modules/newstape/media-aliases.json','{}');
+check_media(sps_media_alias_target($site,$old,$map)===$canonical,'Explicit snapshot reused');
+check_media(sps_media_alias_target($site,$old)===$old,'Fresh call reads current aliases');
 echo "OK: $count media access checks.\n";

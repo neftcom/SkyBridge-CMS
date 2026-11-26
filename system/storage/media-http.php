@@ -53,7 +53,9 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         $stat=fstat($in);
         if (!$stat || ($stat['mode']&0170000)!==0100000) {http_response_code(404);return;}
         $size=$stat['size'];$mtime=$stat['mtime'];
-        $tag='W/"'.dechex($mtime).'-'.dechex($size).($variantKey!==''?'-'.$variantKey:'').'"';
+        // Atomic replacement can preserve size and mtime. Distinguish file
+        // identity and ctime without reading the entire file or exposing inode data.
+        $tag='W/"'.hash('sha256',implode(':',[$stat['dev'],$stat['ino'],$size,$mtime,$stat['ctime'],$variantKey])).'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
         header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, max-age=3600'));
         header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');

@@ -53,10 +53,16 @@ function sps_backup_remove_tree($dir) {
 // Restore only into a newly created private staging directory. Validate the
 // full directory, member types, lengths and free space before writing anything.
 function sps_backup_unpack($archive,$dest) {
+    if (!is_string($dest)) throw new RuntimeException('Выберите новый каталог проверки.');
+    return sps_backup_verify_archive($archive,$dest);
+}
+// The same preflight and stream checks apply to verification and restoration.
+// Verification alone never writes extracted files.
+function sps_backup_verify_archive($archive,?string $dest=null) {
     if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
     if (!is_string($archive) || is_link($archive) || !is_file($archive))
         throw new RuntimeException('Архив недоступен.');
-    if (!is_string($dest) || realpath(dirname($dest))!==dirname($dest) || file_exists($dest) || is_link($dest))
+    if ($dest!==null && (realpath(dirname($dest))!==dirname($dest) || file_exists($dest) || is_link($dest)))
         throw new RuntimeException('Выберите новый каталог проверки.');
     $zip=new ZipArchive();$opened=false;$created=false;
     try {
@@ -81,24 +87,31 @@ function sps_backup_unpack($archive,$dest) {
             $entry['encrypted']=($entry['encryption_method'] ?? 0)!==0;
             $entries[]=$entry;
         }
-        $space=disk_free_space(dirname($dest));
+        $space=$dest===null?PHP_INT_MAX:disk_free_space(dirname($dest));
         if ($space===false) throw new RuntimeException('Не удалось определить свободное место.');
         $plan=sps_backup_preflight($manifest,$entries,$roots,(int)min($space,PHP_INT_MAX));
-        if (!mkdir($dest,0700)) throw new RuntimeException('Не удалось создать каталог проверки.');
-        $created=true;
+        if ($dest!==null) {
+            if (!mkdir($dest,0700)) throw new RuntimeException('Не удалось создать каталог проверки.');
+            $created=true;
+        }
         foreach ($manifest['files'] as $name=>$digest) {
-            $target=$dest.'/'.rtrim($name,'/');$isDir=str_ends_with($name,'/');
-            $parent=$isDir?$target:dirname($target);
-            if (!is_dir($parent) && !mkdir($parent,0700,true)) throw new RuntimeException('Не удалось создать каталог восстановления.');
+            $isDir=str_ends_with($name,'/');$target=null;
+            if ($dest!==null) {
+                $target=$dest.'/'.rtrim($name,'/');
+                $parent=$isDir?$target:dirname($target);
+                if (!is_dir($parent) && !mkdir($parent,0700,true)) throw new RuntimeException('Не удалось создать каталог восстановления.');
+            }
             if ($isDir) continue;
             $in=$zip->getStream($name);
             if (!$in) throw new RuntimeException('Не удалось прочитать файл архива.');
+            $out=null;
             try {
-                $out=fopen($target,'xb');
-                if (!$out) throw new RuntimeException('Не удалось восстановить файл.');
-                try {sps_backup_copy_checked($in,$out,$plan['members'][$name],$digest);}
-                finally {fclose($out);}
-            } finally {fclose($in);}
+                if ($target!==null) {
+                    $out=fopen($target,'xb');
+                    if (!$out) throw new RuntimeException('Не удалось восстановить файл.');
+                }
+                sps_backup_copy_checked($in,$out,$plan['members'][$name],$digest);
+            } finally {if (is_resource($out)) fclose($out);fclose($in);}
         }
         return $manifest;
     } catch (Throwable $e) {
@@ -111,7 +124,7 @@ function sps_backup_create($force=false) {
     if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
     if (!$force && is_file($final)) return $day;
     $mutex=sps_storage_lock($dir.'/backup.lock',true);
-    $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$stage=sps_private_mkdir(sps_data_path('temp/restore')).'/.check-'.bin2hex(random_bytes(12));
+    $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));
     try {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
         if (!$force && is_file($final)) return $day;
@@ -132,11 +145,11 @@ function sps_backup_create($force=false) {
             if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)) || !$zip->close())
                 throw new RuntimeException('Не удалось завершить архив.');
         } finally {unset($zip);fclose($gate);}
-        sps_backup_unpack($tmp,$stage);
+        sps_backup_verify_archive($tmp);
         if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
         foreach (array_slice(sps_backup_list($dir),7) as $old) unlink($dir.'/'.$old.'.zip');
         return $day;
-    } finally {if (is_file($tmp)) unlink($tmp);sps_backup_remove_tree($stage);fclose($mutex);}
+    } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}
 }
 
 // On a hosting account without cron, the first administrator visit each day is sufficient.

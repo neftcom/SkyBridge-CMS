@@ -1,6 +1,10 @@
 <?php
 // Single line-index contract for the eight editorial sections. The caller
 // holds the section lock; the original bytes remain available for CAS writes.
+// Also used by public media reads, which deliberately do not bootstrap CMS.
+function sps_content_id_valid($id): bool {
+    return is_string($id) && preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;
+}
 function sps_content_index_decode(string $bytes,bool $events=false): array {
     if ($bytes==='') return [];
     $rows=explode("\n",$bytes);
@@ -9,7 +13,7 @@ function sps_content_index_decode(string $bytes,bool $events=false): array {
     foreach ($rows as &$row) {
         if (str_ends_with($row,"\r")) $row=substr($row,0,-1);
         $id=$events?$row:explode('^',$row,2)[0];
-        if (!System::validPath($id) || isset($used[$id]) || preg_match('/[\x00\r\n]/',$row))
+        if (!sps_content_id_valid($id) || isset($used[$id]) || preg_match('/[\x00\r\n]/',$row))
             throw new RuntimeException('Поврежден список материалов.');
         $used[$id]=true;
     }
@@ -32,7 +36,7 @@ function sps_content_record_id(string $kind,string $row): string {
     return $kind==='events'?$row:explode('^',$row,2)[0];
 }
 function sps_content_record_files(string $kind,string $id): array {
-    if (!System::validPath($id)) throw new RuntimeException('Некорректный ID записи.');
+    if (!sps_content_id_valid($id)) throw new RuntimeException('Некорректный ID записи.');
     return match($kind) {
         'newstape','scientific','jobs','documents'=>['txt-'.$id.'.dat'],
         'events'=>['cfg_'.$id.'.dat','content_'.$id.'.dat'],

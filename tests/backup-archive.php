@@ -22,7 +22,10 @@ file_put_contents(DR.'/data/media/test.pdf','original bytes');file_put_contents(
 try {
     $day=sps_backup_create();$archive=sps_data_path('backups/'.$day.'.zip');
     zip_check(is_file($archive),'Real backup created');
+    zip_check(!is_dir(DR.'/data/temp/restore'),'Daily backup does not create extracted staging copy');
+    $verified=sps_backup_verify_archive($archive);
     $stage=DR.'/verified';$manifest=sps_backup_unpack($archive,$stage);
+    zip_check($verified===$manifest,'Stream-only verification matches restore');
     zip_check(file_get_contents($stage.'/data/media/test.pdf')==='original bytes','Roundtrip');
     zip_check(!file_exists($stage.'/data/config/config.dat'),'Secrets excluded');
     zip_check($manifest['files']['data/media/test.pdf']===hash('sha256','original bytes'),'Manifest digest');
@@ -30,6 +33,7 @@ try {
     zip_check(file_get_contents($stage.'/sentinel')==='keep','Existing directory left alone');
     $bad=DR.'/bad.zip';$name='data/media/report.pdf';$target=DR.'/invalid';
     fixture_archive($bad,[$name=>'bad'],['version'=>1,'files'=>[$name=>hash('sha256','original')]]);
+    zip_reject(fn()=>sps_backup_verify_archive($bad));
     zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Corrupt restore removed');
     unlink($bad);$name='data/media/../config/config.dat';
     fixture_archive($bad,[$name=>'bad'],['version'=>1,'files'=>[$name=>hash('sha256','bad')]]);

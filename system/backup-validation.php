@@ -40,8 +40,8 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
     return ['bytes'=>$total,'members'=>$members];
 }
 
-// Check the exact byte count while writing, not only after extraction. A bad
-// stream can never write beyond the size accepted in preflight.
+// Verify exact byte count and digest, optionally streaming into a restore file.
+// Passing null verifies the ZIP member without creating an extracted copy.
 function sps_backup_copy_checked($in,$out,int $size,string $digest): void {
     $hash=hash_init('sha256');$written=0;
     while (!feof($in)) {
@@ -49,7 +49,7 @@ function sps_backup_copy_checked($in,$out,int $size,string $digest): void {
         if ($chunk===false || ($chunk==='' && !feof($in))) throw new RuntimeException('Could not read backup member.');
         $length=strlen($chunk);
         if ($length>$size-$written) throw new RuntimeException('Backup member exceeds declared size.');
-        if ($length && fwrite($out,$chunk)!==$length) throw new RuntimeException('Could not write restored member.');
+        if ($out!==null && $length && fwrite($out,$chunk)!==$length) throw new RuntimeException('Could not write restored member.');
         hash_update($hash,$chunk);$written+=$length;
     }
     if ($written!==$size || !hash_equals($digest,hash_final($hash))) throw new RuntimeException('SHA-256 or member size mismatch.');

@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/page-routes.php';
 require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/competencies.php';
+require_once dirname(__DIR__).'/editor-revision.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
 function sps_media_ref_path($url): string {
@@ -38,8 +39,7 @@ function sps_media_page_public(string $site,string $id): bool {
 function sps_media_rows(string $site,string $module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat',$site);
     if (!is_file($path)) return [];
-    $rows=file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
-    if ($rows===false) throw new RuntimeException('Не удалось прочитать список материалов.');
+    [, $rows]=sps_content_index_read($path,$module==='events');
     return $rows;
 }
 function sps_media_public_modules(string $site): array {
@@ -102,11 +102,15 @@ function sps_media_record_exists(string $site,string $module,string $id): bool {
     return true;
 }
 function sps_media_access_many(string $site,array $relatives): array {
-    $state=[];$requested=[];$resolved=[];
+    $state=[];$requested=[];$resolved=[];$aliasMap=null;$indexes=[];
+    // Reuse exactly the index read for metadata when scanning its public bodies.
+    $rowsFor=static function(string $module) use($site,&$indexes): array {
+        return $indexes[$module] ??= sps_media_rows($site,$module);
+    };
     // Existing migration aliases are identities of the same resource, not
     // independent permissions. Use a request-local memo, never a stored ACL.
-    $resolve=static function(string $relative) use($site,&$resolved): string {
-        return $resolved[$relative] ??= sps_media_alias_target($site,$relative);
+    $resolve=static function(string $relative) use($site,&$resolved,&$aliasMap): string {
+        return $resolved[$relative] ??= sps_media_alias_target($site,$relative,$aliasMap);
     };
     foreach ($relatives as $relative) {
         if (!is_string($relative) || $relative==='') throw new InvalidArgumentException('Некорректный путь файла.');
@@ -130,7 +134,7 @@ function sps_media_access_many(string $site,array $relatives): array {
     };
     // Check exact expert references, including hidden credentials outside the experts directory.
     $expertPage=isset($modules['experts']);
-    foreach (sps_media_rows($site,'experts') as $line) {
+    foreach ($rowsFor('experts') as $line) {
         $row=explode('^',$line);
         $visible=$expertPage && sps_media_record_exists($site,'experts',$row[0]);
         $mark([$row[3] ?? ''],$visible);
@@ -140,7 +144,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         foreach ($docs as $doc) $mark([$doc['file'] ?? ''],$visible && ($doc['visible'] ?? false)===true);
     }
     // Corporate documents belong to the corresponding public section; shared public references are allowed.
-    foreach (sps_media_rows($site,'documents') as $line) {
+    foreach ($rowsFor('documents') as $line) {
         $row=explode('^',$line);
         $mark([$row[2] ?? ''],sps_content_row_public('documents',$row) && sps_document_group_public(sps_document_group($row),$pagePublic));
     }
@@ -150,7 +154,7 @@ function sps_media_access_many(string $site,array $relatives): array {
             'gratitude'=>$pagePublic('index') || isset($modules['gratitude']),
             default=>isset($modules[$module])
         };
-        foreach (sps_media_rows($site,$module) as $line) {
+        foreach ($rowsFor($module) as $line) {
             $row=explode('^',$line);$refs=[];
             foreach ($columns as $column) $refs[]=$row[$column] ?? '';
             if ($module==='newstape' && trim($row[12] ?? '')!=='') {
@@ -161,7 +165,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         }
     }
     require_once dirname(__DIR__).'/record-fields.php';
-    foreach (sps_media_rows($site,'events') as $line) {
+    foreach ($rowsFor('events') as $line) {
         $id=trim(explode('^',$line,2)[0]);
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
         $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file']);
@@ -196,7 +200,7 @@ function sps_media_access_many(string $site,array $relatives): array {
     foreach (['newstape'=>'txt-','jobs'=>'txt-','scientific'=>'txt-','events'=>'content_'] as $module=>$prefix) {
         if (!$pending) break;
         if (!isset($modules[$module])) continue;
-        foreach (sps_media_rows($site,$module) as $line) {
+        foreach ($rowsFor($module) as $line) {
             if (!$pending) break;
             $id=explode('^',$line,2)[0];
             if (!sps_media_record_exists($site,$module,$id)) continue;
