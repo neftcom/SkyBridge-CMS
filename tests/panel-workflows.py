@@ -433,6 +433,8 @@ def test(site, port, password):
     assert not list((site/'data/backups').glob('*.zip'))
 
     _,_,settings_html=req('/vid/setting.php')
+    assert 'Проверка готовности к PHP 8.4' in settings_html and 'Среда PHP' in settings_html
+    assert 'Проверка готовности к PHP 8.4' not in req('/')[2]
     import re
     select=re.search(r'<select name="template">(.*?)</select>',settings_html,re.S)
     assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert','sps-expert-industrial']

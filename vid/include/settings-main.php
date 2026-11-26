@@ -1,5 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
+require_once DR.'/system/runtime-check.php';
+$runtime=sps_runtime_report();
 $h='sps_panel_h';
 $decode=static fn($value)=>html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8');
 $select=static function(string $name,array $options,$value) use ($h): string {
@@ -56,3 +58,18 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 </div></details>
 <div class="page-editor-toolbar"><button type="submit">Сохранить параметры</button></div>
 </form></section>
+
+<section class="content" aria-labelledby="runtime-heading">
+<h2 id="runtime-heading">Среда PHP</h2>
+<p><strong>PHP <?=$h($runtime['version'])?></strong> · <?=$h($runtime['sapi'])?>.
+<?=$runtime['ready']?'Основные требования выполнены.':'Требуется настройка среды.'?></p>
+<details class="settings-advanced"><summary>Проверка готовности к PHP 8.4</summary>
+<p class="comment">Проверяется среда, обслуживающая эту страницу, а не версия PHP в командной строке. Настройки сервера не меняются.</p>
+<table><thead><tr><th>Проверка</th><th>Состояние</th><th>Пояснение</th></tr></thead><tbody>
+<?php foreach ($runtime['checks'] as $check): ?>
+<tr><td><?=$h($check['label'])?></td><td><?=$h(['ok'=>'Готово','warn'=>'Проверить','error'=>'Требуется настройка'][$check['status']])?></td><td><?=$h($check['detail'])?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
+<p class="comment">Для CLI и полной приемки: <code>php system/cli/runtime-check.php --release</code>. TLS, исходящие API, почтовая доставка и права хранилища проверяются отдельно.</p>
+</details>
+</section>

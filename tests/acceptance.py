@@ -23,19 +23,7 @@ def run(command, **kw):
 
 # Release validation must not silently skip actual image generation or PDF extraction.
 if args.release:
-    capabilities = json.loads(subprocess.check_output([php, '-r',
-        'echo json_encode(["version"=>PHP_VERSION_ID,"extensions"=>array_map("strtolower",get_loaded_extensions()),'
-        '"gd_webp"=>function_exists("imagewebp") && function_exists("imagecreatefromwebp"),'
-        '"proc_open"=>function_exists("proc_open")]);'], env=env, text=True))
-    required_release = {'dom','curl','simplexml','zip','fileinfo','mbstring','gd','exif'}
-    blockers = sorted(required_release-set(capabilities['extensions']))
-    if capabilities['version'] < 80200: blockers.append('PHP >= 8.2')
-    if not capabilities['gd_webp']: blockers.append('GD WebP encoder/decoder')
-    if not capabilities['proc_open']: blockers.append('CLI proc_open')
-    if not any(os.access(p, os.X_OK) for p in ('/usr/bin/pdftotext','/usr/local/bin/pdftotext')):
-        blockers.append('pdftotext (poppler-utils)')
-    if blockers:
-        raise SystemExit('BLOCKED release environment: '+', '.join(blockers))
+    run([php,'system/cli/runtime-check.php','--release'])
     run([sys.executable,'system/cli/package-site.py',str(root),'--tree'])
 
 # Syntax checks do not execute the PHP files.
@@ -44,13 +32,20 @@ for folder in ('system', 'modules', 'templates', 'vid', 'tests'):
     php_files.extend(p for p in (root/folder).rglob('*') if p.is_file() and
                      (p.suffix == '.php' or (folder=='system' and p.suffix=='.dat')))
 for p in php_files:
-    run([php, '-l', str(p.relative_to(root))], stdout=subprocess.DEVNULL)
+    # PHP 8.4 reports some incompatible declarations as deprecations even
+    # when lint exits successfully. Treat every diagnostic as a failure.
+    result = subprocess.run([php,'-d','error_reporting=-1','-d','display_errors=stderr',
+                             '-d','log_errors=0','-l',str(p.relative_to(root))],
+                            cwd=root,env=env,capture_output=True,text=True)
+    if result.returncode or result.stderr.strip() or not result.stdout.startswith('No syntax errors detected in '):
+        raise SystemExit(f'PHP lint failed: {p.relative_to(root)}\n{result.stdout}{result.stderr}')
 js = [p for folder in ('modules','templates','vid') for p in (root/folder).rglob('*.js') if p.is_file()]
 for p in js:
     run([node,'--input-type=module','--check'],input=p.read_bytes(),stdout=subprocess.DEVNULL)
 for p in (root/'tests').glob('*.py'):
     compile(p.read_text(encoding='utf-8'), str(p), 'exec')
 print('Syntax checks:', len(php_files), 'PHP;', len(js), 'JavaScript', flush=True)
+run([php,'-d','error_reporting=-1','tests/runtime-check.php'])
 run([sys.executable,'tests/release-package.py'])
 run([php,'tests/backup-validation.php'])
 run([php,'tests/media-access.php'])

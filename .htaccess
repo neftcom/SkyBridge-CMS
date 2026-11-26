@@ -18,6 +18,12 @@ DirectoryIndex index.php
 Options -Indexes -MultiViews
 
 <IfModule mod_headers.c>
+    # Defense in depth: PHP-FPM and Apache can use different header tables.
+    Header onsuccess unset X-Powered-By
+    Header always unset X-Powered-By
+    # Initial HSTS rollout. Enable a longer age at the public TLS endpoint
+    # after verifying HTTPS and redirects. Do not trust arbitrary proxy headers.
+    Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "SAMEORIGIN"

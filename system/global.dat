@@ -1,7 +1,6 @@
 <?php
-// Минимальная версия тестов PHP: 5.2.17
-// Максимальная версия тестов PHP: 8.2.7 (Apache: 2.4)
-// Версия скрипта:
+// Целевая среда SPS-Expertise: PHP 8.4.28 и последующие исправления 8.4.
+// Номер унаследованного ядра; версия PHP проверяется отдельно в настройках.
 $version = '5.1.37';
 
 
@@ -10,13 +9,15 @@ $version = '5.1.37';
 // Выключение протоколирования ошибок для включения 0 заменить на "E_ALL ^ E_NOTICE" без кавычек
 ini_set('display_errors','0');
 ini_set('log_errors','1');
-error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
+// Keep deprecation warnings in the log; never expose them to visitors.
+error_reporting(E_ALL & ~E_NOTICE);
+if (!headers_sent()) header_remove('X-Powered-By');
 
 
 
 
 // Загрузка PHP функций 
-require 'function.dat';
+require_once __DIR__.'/function.dat';
 require_once __DIR__.'/record-fields.php';
 
 
@@ -28,13 +29,13 @@ define('REFERER',     htmlspecialchars(isset($_SERVER['HTTP_REFERER'])?$_SERVER[
 define('HOST',        htmlspecialchars($_SERVER['HTTP_HOST']));
 define('UA',          htmlspecialchars(isset($_SERVER['HTTP_USER_AGENT'])?$_SERVER['HTTP_USER_AGENT']:''));
 define('IP',          $_SERVER['REMOTE_ADDR']);
-define('DR',          dirname7(__FILE__, 2)); // Аналог dirname в php7+
+define('DR',          dirname(__DIR__));
 define('SELF',        htmlspecialchars($_SERVER['PHP_SELF']));
 define('SERVER',      $_SERVER['SERVER_NAME']);
 define('PROTOCOL',    $_SERVER['SERVER_PROTOCOL']);
-define('HTTPS',       isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' || $_SERVER['SERVER_PORT'] == 443 ? true : false);
+define('HTTPS',       strcasecmp((string)($_SERVER['HTTPS'] ?? ''),'on')===0 || (string)($_SERVER['SERVER_PORT'] ?? '')==='443');
 define('VERSION',     $version);
-define('JSON_FLAGS',  defined('JSON_UNESCAPED_UNICODE')?JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT:0);// Флаги json данных для старых версий php
+define('JSON_FLAGS',  JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
 
 
 
@@ -88,33 +89,6 @@ if($Config->wwwRule){
 
 // Включили буфер вывода
 ob_start($Config->gzip?'ob_gzhandler':null); 
-
-
-
-// Экранируем при необходимости строки в $_GET, $_POST, $_COOKIE, $_FILES
-// Магические кавычки нужны для работы на php5.2
-if(function_exists('get_magic_quotes_gpc')){
-	if(get_magic_quotes_gpc()){
-		function fix_magic_quotes_gpc($arr) {
-			foreach($arr as $k=>$v){
-				if (is_array($v)){
-					fix_magic_quotes_gpc($v);
-				}else{
-					$arr[$k] = stripslashes($v);
-				}
-			}
-			return $arr;
-		}
-		if(!empty($_POST)) $_POST = fix_magic_quotes_gpc($_POST);
-		if(!empty($_GET)) $_GET = fix_magic_quotes_gpc($_GET);
-		if(!empty($_COOKIE)) $_COOKIE = fix_magic_quotes_gpc($_COOKIE);
-		if(!empty($_FILES)){
-			foreach ($_FILES as $k => $v){
-				$_FILES[$k]['name'] = stripslashes((string) $v['name']);
-			} 
-		}
-	}
-}
 
 
 
@@ -192,5 +166,4 @@ foreach($RunModules->system as $value){
 
 
 
-// Закрывающий тег обязателен до версии php 5.3
-?>
+// Pure PHP bootstrap: no closing tag or accidental output.
