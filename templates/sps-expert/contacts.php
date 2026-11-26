@@ -52,4 +52,4 @@ else echo sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_ht
 <p>Отправляя сообщение, вы соглашаетесь с <a href="/fz152">условиями обработки персональных данных</a>.</p>
 <button type="submit" class="sps-button" <?=!$channels?'disabled':''?>>Отправить</button> <output aria-live="polite" data-messages="<?=sps_site_h(json_encode(sps_contact_messages(),JSON_UNESCAPED_UNICODE))?>"></output></form>
 </div></main><?php sps_site_footer($page);$page->get_endhtml();echo $Config->blockDown; ?>
-<script src="/templates/sps-expert/contact-form.js" defer></script></body></html>
+<script src="/templates/sps-expert/contact-form.js?v=20261126-2" defer></script></body></html>

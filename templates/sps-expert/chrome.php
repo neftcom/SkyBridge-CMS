@@ -31,7 +31,7 @@ function sps_site_favicon_links(object $config): string {
 }
 function sps_site_head_assets() {
     echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-2">'
-        .'<script type="module" src="/templates/sps-expert/reading.js?v=20261125-1"></script>';
+        .'<script type="module" src="/templates/sps-expert/reading.js?v=20261126-2"></script>';
 }
 
 function sps_site_header($page,$Config) {

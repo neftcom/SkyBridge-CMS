@@ -231,7 +231,7 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
         && sps_site_page_public('reviews')?' data-reviews-url="/reviews"':'';
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel"'.$reviewRedirect.' data-section="'.sps_site_h($id)
         .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body
-        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=3" defer></script>';
+        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=4" defer></script>';
 }
 function sps_site_requisite_values($state) {
     return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];

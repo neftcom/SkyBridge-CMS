@@ -1,6 +1,7 @@
 // Shared progressive enhancement. Ordinary links and complete server HTML
 // remain usable without JavaScript.
 export function readingLink(value, base) {
+    if (typeof value !== 'string' || !value.trim()) return '';
     try {
         const url = new URL(value, base);
         return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
@@ -46,15 +47,19 @@ function init() {
     const manual = element('textarea', undefined, 'sps-copy-fallback');
     manual.readOnly = true; manual.rows = 3; manual.hidden = true; manual.setAttribute('aria-label', 'Текст для ручного копирования');
     const feedback = element('div', undefined, 'sps-copy-feedback'); feedback.append(status,manual); feedback.hidden = true;
+    let copyRevision=0;
     async function copy(value, control) {
         if (!value) return;
+        const revision=++copyRevision;
         feedback.hidden = false; manual.hidden = true; status.textContent = '';
         // Keep fallback next to the initiating control, including on long pages.
         (control.closest('.sps-reading-actions, .sps-link-actions') || control.parentElement).after(feedback);
         try {
             if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
-            await navigator.clipboard.writeText(value); status.textContent = 'Скопировано';
+            await navigator.clipboard.writeText(value);
+            if (revision===copyRevision) status.textContent = 'Скопировано';
         } catch {
+            if (revision!==copyRevision) return;
             manual.value = value; manual.hidden = false; manual.focus(); manual.select();
             status.textContent = 'Выделенный текст можно скопировать вручную.';
         }
@@ -102,7 +107,8 @@ function init() {
     function openAnchor() {
         let target;try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
         if (!target || !main.contains(target)) return;
-        let node=target.parentElement;
+        // A fragment may address the DETAILS itself, not just its contents.
+        let node=target;
         while(node && node!==main) {if(node.tagName==='DETAILS')node.open=true;node=node.parentElement;}
         if (location.hash) target.scrollIntoView({block:'start'});
     }
@@ -138,9 +144,12 @@ function initReading(text) {
     let userChoice=false,scheduled=false;
     function fit() {
         scheduled=false;
-        if(userChoice||details.open||window.matchMedia('print').matches)return;
+        const selection=window.getSelection();
+        if(userChoice||details.open||location.hash||text.contains(document.activeElement)
+            ||(selection&&!selection.isCollapsed&&(text.contains(selection.anchorNode)||text.contains(selection.focusNode)))
+            ||window.matchMedia('print').matches)return;
         if(wrapper.isConnected)wrapper.replaceWith(text);
-        if(fullLength<=650||location.hash||document.documentElement.scrollHeight<=window.innerHeight)return;
+        if(fullLength<=650||document.documentElement.scrollHeight<=window.innerHeight)return;
         text.replaceWith(wrapper);details.append(text);
     }
     function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(fit);}}

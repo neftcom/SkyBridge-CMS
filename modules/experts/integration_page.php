@@ -57,7 +57,7 @@ if ($MODULE_URI==='/') {
     $return.='</div></article>';
     if ($documents && str_contains($return,'data-scan')) {
         $return.='<section id="expert-preview" class="sps-scan" hidden aria-label="Просмотр документа"></section>';
-        $page->endhtml.='<script defer src="/templates/sps-expert/scan.js"></script>';
+        $page->endhtml.='<script defer src="/templates/sps-expert/scan.js?v=20261126-2"></script>';
     }
     $back=sps_site_tab_link('company','specialists') ?: '/'.rawurlencode($page->id);
     $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
