@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "88bf6764289731ac1213bf66a37a97a96352a6d5",
+  "base_code_commit": "98a05c22df123ee3a730b242c3b3aa37784f9778",
   "files": [
     {
       "path": ".gitignore",
@@ -1721,8 +1721,8 @@
     },
     {
       "path": "docs/clean-install.md",
-      "bytes": 18340,
-      "git_blob_sha1": "cfa4fc4aab606da73160c09b6510b5c205854e9b"
+      "bytes": 20932,
+      "git_blob_sha1": "a6f7a3972bf45d0be2570f8c6429f1404d74128e"
     },
     {
       "path": "docs/content-trash-20261126.md",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 136022,
-      "git_blob_sha1": "7e5ee08a66cddc57f173fd6e858930882c04e096"
+      "bytes": 136798,
+      "git_blob_sha1": "f12f7643e449f9d675d908da063c8a4e39182ae3"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 124308,
-      "git_blob_sha1": "4d26da2c11ae48f550140070831a2e3fc4b5e9a9"
+      "bytes": 128107,
+      "git_blob_sha1": "5f9afd7c1d436beb96f489f314cdc795317e0bbf"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -1846,8 +1846,8 @@
     },
     {
       "path": "docs/storage-architecture.md",
-      "bytes": 9437,
-      "git_blob_sha1": "64a03115aeaade2f7b08e94ddeca0c9ce01ea03b"
+      "bytes": 11311,
+      "git_blob_sha1": "939c105418ff1db91ef40f477641c0b686dd7224"
     },
     {
       "path": "docs/template-architecture-20261126.md",
@@ -2791,13 +2791,13 @@
     },
     {
       "path": "system/cli/migrate-pages.php",
-      "bytes": 4467,
-      "git_blob_sha1": "f2105471ffffbab262fcdf9f6c60564cd8f70322"
+      "bytes": 3992,
+      "git_blob_sha1": "82661d0cf70e2fe47911940d818ccda1a2e737e8"
     },
     {
       "path": "system/cli/migrate-storage.php",
-      "bytes": 14583,
-      "git_blob_sha1": "740e3b2c2792f0b705c3ff967195af87a2ba37ff"
+      "bytes": 20021,
+      "git_blob_sha1": "ff4fae86cac1e3ae4e5546cbb6e29c483e49f065"
     },
     {
       "path": "system/cli/news-digest.php",
@@ -3971,8 +3971,8 @@
     },
     {
       "path": "tests/storage-migration.py",
-      "bytes": 7683,
-      "git_blob_sha1": "cbc629590de8518b958b647a97d2d389e27ebe9e"
+      "bytes": 12895,
+      "git_blob_sha1": "584a066cd9725a19c0532bf3fa7d077415ba68da"
     },
     {
       "path": "tests/tab-identity.php",
