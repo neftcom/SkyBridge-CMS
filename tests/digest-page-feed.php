@@ -11,6 +11,10 @@ page_check(sps_digest_page_date('31 февраля 2026')==='','invalid Russian 
 page_check(sps_digest_page_date('2026-02-30')==='','invalid date');
 page_check(sps_digest_document_identity('https://publication.pravo.gov.ru/document/0001202503180008')==='pravo:0001202503180008' && sps_digest_document_identity('http://publication.pravo.gov.ru/file/pdf?eoNumber=0001202503180008')==='pravo:0001202503180008','same official act identity');
 page_check(sps_digest_document_identity('https://www.minstroyrf.gov.ru/docs/')==='','list is not a publication identity');
+page_check(sps_digest_text('<p> А &amp; Б </p>',500)==='А & Б','normalized text');
+page_check(sps_digest_text('АБВ',2)==='АБ','multibyte truncation');
+$long=str_repeat('Я',100001);
+page_check(sps_digest_text($long,100000)===str_repeat('Я',100000),'PCRE quantifier limit must not truncate large page text');
 if (!class_exists('DOMDocument')) {echo "SKIP: page parsing requires DOM; URL/date checks passed.\n";exit;}
 $g='https://protect.gost.ru/gost/';
 $html='<table><tr><td><a href="/gost/details/18546629-c4ea-4b12-82e7-7db3b7d3b4a6">ПНСТ 1026-2025</a></td><td>Рекультивация</td><td>Принят</td></tr></table>';

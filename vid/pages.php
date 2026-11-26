@@ -3,6 +3,7 @@ require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
 require_once DR.'/templates/admin/chrome.php';
 require_once __DIR__.'/include/page-visibility.php';
+require_once DR.'/system/page-routes.php';
 require_once DR.'/system/admin-page-list.php';
 $method=$_SERVER['REQUEST_METHOD'] ?? '';
 $message='';$failed=false;

@@ -22,5 +22,9 @@ for record in manifest['records']:
     for directory in ('pages','modules','navigation','config','history','users'):
         for p in (ROOT/'data'/directory).rglob('*'):
             if p.is_file() and p.suffix in ('.dat','.json','.txt') and p.name!='media-aliases.json':
+                # Authored article HTML is immutable source. Legacy same-site links
+                # in it are resolved through media-aliases.json at render time.
+                if p.parent == ROOT/'data/modules/newstape' and p.name.startswith('txt-'):
+                    continue
                 assert Path(old).name not in p.read_text(encoding='utf-8'), (old,p)
 print('OK: 18 migrated PDF blobs, links and stable owner IDs.')
