@@ -6,6 +6,10 @@ function sps_site_template_catalog(): array {
     foreach (Module::registry() as $id=>$def) {
         $theme=$def['theme'] ?? null;
         if (!is_array($theme) || !Module::isTemlate($id)) continue;
+        if (defined('DR')) foreach ($theme['required_files'] ?? [] as $relative) {
+            $path=DR.'/'.$relative;
+            if (!is_file($path) || realpath($path)!==$path) continue 2;
+        }
         $out[$id]=$theme;
     }
     return $out;
@@ -38,5 +42,10 @@ function sps_site_layout_valid($layout,string $theme): bool {
 function sps_site_layout_handler($stored,$layout): string {
     $theme=sps_site_template_current($stored);
     if ($theme==='') return '';
-    return is_string($layout) && $layout!=='def/template' && sps_site_layout_valid($layout,$theme)?$layout:$theme;
+    // Global theme IDs in legacy page records do not pin a page to that theme.
+    return is_string($layout) && $layout!=='def/template' && isset(sps_site_layout_options($theme)[$layout])?$layout:$theme;
+}
+
+function sps_site_layout_editor_value($layout,string $theme): string {
+    return is_string($layout) && isset(sps_site_layout_options($theme)[$layout])?$layout:'def/template';
 }

@@ -140,7 +140,7 @@ if($status=='admin'){
                 <td class="tdleft">Макет страницы:</td>
                 <td><select name="new_cfg_template">';
                 $theme=sps_site_template_current($Config->template);
-                $stored=$cfg_page['template']===$theme?'def/template':$cfg_page['template'];
+                $stored=sps_site_layout_editor_value($cfg_page['template'],$theme);
                 foreach (sps_site_layout_options($theme) as $value=>$label)
                     echo '<option value="'.sps_panel_h($value).'"'.($stored===$value?' selected':'').'>'.sps_panel_h($label).'</option>';
                 echo '</select><br><span class="comment">Макеты используют общий шаблон сайта.</span></td>

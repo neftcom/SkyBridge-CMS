@@ -48,6 +48,7 @@ if (!$active) {
 </head><body class="sps-home">
 <?php sps_site_header($page,$Config); ?>
 <main class="sps-home-main">
+<?php if (sps_site_industrial_theme()): require DR.'/templates/sps-expert-industrial/home.php'; else: ?>
     <section class="sps-hero" aria-labelledby="home-hero-title">
         <div class="sps-hero-copy"><div>
             <h1 id="home-hero-title"><?=sps_chrome_text(strip_tags($Config->headerBanner))?></h1>
@@ -80,6 +81,7 @@ if (!$active) {
         </div><?=$reviewCard?></section>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
     <?php if ($active): ?>
     <?=sps_site_tab_panel($page->id,$tabs,$active,$page->content)?>
     <?php elseif ($about!==''): ?>

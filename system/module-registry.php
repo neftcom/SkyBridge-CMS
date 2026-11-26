@@ -24,6 +24,7 @@ $registry=[
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Шаблон сайта','group'=>'Устройство сайта','hooks'=>['integration_system','template','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
+    'sps-expert-industrial'=>['title'=>'Промышленный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'sps-expert.home'=>['title'=>'Макет главной страницы','group'=>'Устройство сайта','hooks'=>['template','integration_page']],
     'sps-expert.contacts'=>['title'=>'Макет контактов','group'=>'Устройство сайта','hooks'=>['template']],
     'site-editor'=>['title'=>'Редактор текста','group'=>'Устройство сайта','hooks'=>['wysiwyg']],
@@ -47,10 +48,24 @@ $registry['sps-expert']['theme']=[
         'sps-expert.contacts'=>'Контакты'
     ]
 ];
+$registry['sps-expert-industrial']['theme']=[
+    'label'=>'СПС-Экспертиза — индустриальный',
+    'directory'=>'templates/sps-expert-industrial',
+    'layouts'=>$registry['sps-expert']['theme']['layouts'],
+    'required_files'=>[
+        'templates/sps-expert-industrial/theme.css',
+        'templates/sps-expert-industrial/header.php',
+        'templates/sps-expert-industrial/home.php',
+        'templates/sps-expert-industrial/hero.js',
+        'templates/sps-expert/chrome.php',
+        'templates/sps-expert/compact.css',
+        'templates/sps-expert/page.php'
+    ]
+];
 $registry['sps-expert.home']['internal']=true;
 $registry['sps-expert.contacts']['internal']=true;
 // Retain the three legacy template menu capabilities here, not in separate INI files.
-foreach (['sps-expert','sps-expert.home','sps-expert.contacts'] as $id)
+foreach (['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
@@ -70,6 +85,7 @@ $descriptions=[
     'mod.sitemap'=>'Построение карты сайта по доступным страницам и материалам.',
     'snippets'=>'Управляемые текстовые и графические фрагменты.',
     'sps-expert'=>'Единый шаблон сайта, фирменное оформление и параметры вывода.',
+    'sps-expert-industrial'=>'Индустриальный вариант оформления с отдельной главной и общими материалами сайта.',
     'sps-expert.home'=>'Специализированный макет главной страницы единого шаблона.',
     'sps-expert.contacts'=>'Специализированный макет контактов и формы обращений.',
     'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',

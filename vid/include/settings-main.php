@@ -24,7 +24,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label>Шаблон сайта <?=$select('template',array_map(static fn($entry)=>$entry['label'],$themes),$theme)?></label>
 <button type="submit"<?=!$themes?' disabled':''?>>Применить</button>
 </form>
-<?php if (isset($themes[$theme])): ?><p class="comment">Каталог: <code><?=$h($themes[$theme]['directory'])?></code>. Главная и контакты — макеты этого шаблона, выбираемые в редакторе страниц.</p><p><a href="module.php?module=sps-expert">Логотип, баннеры и контакты</a></p><?php else: ?><p role="alert">Нет установленных шаблонов. Проверьте комплект файлов сайта.</p><?php endif; ?>
+<?php if (isset($themes[$theme])): ?><p class="comment">Каталог: <code><?=$h($themes[$theme]['directory'])?></code>. Переключение меняет оформление всех публичных страниц, но не материалы, адреса, ключи и настройки доступа. Главная и контакты сохраняют свои макеты.</p><p><a href="module.php?module=sps-expert">Логотип, баннеры и контакты</a></p><?php else: ?><p role="alert">Нет установленных шаблонов. Проверьте комплект файлов сайта.</p><?php endif; ?>
 </section>
 <section class="content" aria-labelledby="settings-main-heading">
 <h2 id="settings-main-heading">Основные параметры</h2>

@@ -29,14 +29,23 @@ function sps_site_favicon_links(object $config): string {
     foreach (array_keys($urls) as $url) $html.='<link rel="icon" href="'.sps_chrome_text($url).'">';
     return $html;
 }
+function sps_site_industrial_theme(): bool {
+    global $Config;
+    require_once DR.'/system/site-templates.php';
+    return sps_site_template_current($Config->template ?? null)==='sps-expert-industrial';
+}
 function sps_site_head_assets() {
     echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-3">'
         .'<script type="module" src="/templates/sps-expert/reading.js?v=20261126-3"></script>';
+    if (sps_site_industrial_theme())
+        echo '<link rel="stylesheet" href="/templates/sps-expert-industrial/theme.css?v=20261126-1" media="screen">';
 }
 
 function sps_site_header($page,$Config) {
     $logo=sps_chrome_image($Config->linkLogo ?? '') ?: '/templates/sps-expert/assets/images/sps-logo.webp';
-    ?>
+    if (sps_site_industrial_theme()) {
+        require DR.'/templates/sps-expert-industrial/header.php';
+    } else { ?>
     <a class="sps-skip" href="#sps-page-content">К содержанию</a>
     <header class="sps-masthead" id="sps-masthead">
         <div class="sps-bar">
@@ -47,6 +56,7 @@ function sps_site_header($page,$Config) {
         </div>
     </header>
     <div id="sps-page-content" tabindex="-1"></div>
+    <?php } ?>
     <script>
     (() => {
         const head = document.getElementById('sps-masthead');

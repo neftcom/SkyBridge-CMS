@@ -435,7 +435,7 @@ def test(site, port, password):
     _,_,settings_html=req('/vid/setting.php')
     import re
     select=re.search(r'<select name="template">(.*?)</select>',settings_html,re.S)
-    assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert']
+    assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert','sps-expert-industrial']
     assert 'Выбрать шаблон' not in settings_html and 'name="name_template"' not in settings_html
     assert 'value="apply-template"' in settings_html and 'Применить' in settings_html
     revision=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',settings_html).group(1)
@@ -444,6 +444,35 @@ def test(site, port, password):
     assert req('/vid/setting.php',{**form,'template':'sps-expert','csrf':'bad'})[0]==403
     assert req('/vid/setting.php',{**form,'template':'sps-expert'})[0]==303
     assert req('/vid/setting.php?act=apply-template')[0]==405
+    # Switching the theme changes presentation, never the shared content or layout IDs.
+    theme_css='/templates/sps-expert-industrial/theme.css'
+    public_paths=['/','/company','/laboratory','/expertise','/publications','/documents','/contacts','/search','/contacts?view=requisites']
+    for path in public_paths:
+        status,_,body=req(path)
+        assert status==200 and theme_css not in body, path
+    before={p.relative_to(site).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (site/'data/pages').glob('*.dat')}
+    def select_theme(name):
+        html=req('/vid/setting.php')[2]
+        rev=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',html).group(1)
+        assert req('/vid/setting.php',dict(act='apply-template',settings_revision=rev,csrf=csrf,template=name))[0]==303
+    select_theme('sps-expert-industrial')
+    for path in public_paths:
+        status,_,body=req(path)
+        assert status==200 and theme_css in body and 'sps-industrial-header' in body, path
+        if path!='/':
+            assert 'sps-title-band' in body and 'sps-industrial-hero' not in body, path
+    body=req('/')[2]
+    assert 'sps-industrial-hero' in body and 'sps-industrial-card-grid' in body
+    assert 'sps-industrial-facts' in body and 'sps-home-reviews' in body
+    assert req(theme_css)[0]==200
+    assert req('/templates/sps-expert-industrial/header.php')[0]==403
+    assert req('/templates/sps-expert-industrial/home.php')[0]==403
+    assert req('/modules/sps-expert-industrial/template.php')[0] in (403,404)
+    assert before=={p.relative_to(site).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in (site/'data/pages').glob('*.dat')}
+    select_theme('sps-expert')
+    assert theme_css not in req('/')[2] and 'sps-industrial-hero' not in req('/')[2]
     assert 'Разработчик' not in req('/vid/modules.php?act=info&module=newstape')[2]
     assert '3shaga.ru' not in req('/vid/modules.php?act=info&module=file_manager')[2]
     setting_views = ['index','storage','text-files','backups','factor','ai','pass']
