@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from xml.etree.ElementTree import fromstring
 import importlib.util
+import json
 import shutil
 import sys
 
@@ -31,18 +32,50 @@ class Links(HTMLParser):
 
 
 def crawl(site, port, require_downloads):
-    def get(path):
+    def get(path, method='GET', expected=200, content_type=None):
         conn = HTTPConnection('127.0.0.1', port, timeout=15)
         try:
-            conn.request('GET', quote(path, safe='/%?&=:+,.;@~-'))
+            conn.request(method, quote(path, safe='/%?&=:+,.;@~-'))
             response = conn.getresponse()
-            assert response.status == 200, (path, response.status)
-            return response.read()
+            assert response.status == expected, (path, method, response.status)
+            if content_type:
+                assert content_type in response.getheader('Content-Type', ''), (path, method)
+            body = response.read()
+            if method == 'HEAD':
+                assert not body, path
+            return body
         finally:
             conn.close()
 
     urls = [node.text for node in fromstring(get('/sitemap.xml')).findall('.//{*}loc')]
     assert urls and len(set(urls)) == len(urls), 'Empty sitemap or duplicate URL'
+    get('/sitemap.xml', 'HEAD', content_type='application/xml')
+    # Validate all public feeds as actual XML and JSON, not just HTTP 200.
+    for key in ('news', 'jobs', 'scientific', 'events'):
+        rss_path, json_path = f'/{key}-rss.xml', f'/{key}-feed.json'
+        rss = fromstring(get(rss_path, content_type='application/rss+xml'))
+        feed = json.loads(get(json_path, content_type='application/feed+json'))
+        assert rss.tag == 'rss' and feed['version'] == 'https://jsonfeed.org/version/1.1', key
+        channel = rss.find('channel')
+        assert channel.findtext('title') == feed['title'], key
+        assert channel.findtext('link') == feed['home_page_url'], key
+        entries = channel.findall('item')
+        assert len(entries) == len(feed['items']), key
+        ids = set()
+        for entry, item in zip(entries, feed['items']):
+            assert entry.findtext('link') == item['url'] and entry.findtext('guid') == item['id'], key
+            assert entry.findtext('title') == item['title'] and item['id'] not in ids, key
+            ids.add(item['id'])
+            target = urlsplit(item['url'])
+            get(target.path + ('?' + target.query if target.query else ''))
+        for path, kind in ((rss_path, 'application/rss+xml'), (json_path, 'application/feed+json')):
+            get(path, 'HEAD', content_type=kind)
+            get(path, 'POST', expected=405)
+    get('/search?q=геомеханика')
+    get('/search?q=геомеханика&kind=document')
+    get('/search?q[]=bad', expected=400)
+    get('/search?q=test&kind=unknown', expected=400)
+    get('/search?q=test&p=0', expected=400)
     hosts = {urlsplit(u).hostname for u in urls}
     assert len(hosts) == 1
     bare = next(iter(hosts)).removeprefix('www.')

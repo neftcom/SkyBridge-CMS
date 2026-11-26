@@ -23,6 +23,13 @@ search_check(count($result)===3&&$result[0]['kind']==='jobs','All terms and titl
 search_check(count(sps_search_results($items,$terms,'document'))===1,'Type filter');
 search_check(sps_search_results($items,[])===[],'Empty query does not scan');
 search_reject(fn()=>sps_search_results($items,$terms,'unknown'));
+$pdf=['url'=>'/files/a.pdf','title'=>'Документ расчет','kind'=>'document','summary'=>'Расчет','text'=>'Геомеханика грунта расчет','pdf_text'=>true];
+$match=sps_search_match($pdf,['геомеханика','расчет']);
+search_check($match['excerpt']===$pdf['text']&&!empty($match['pdf_text']),'Prefer body when it covers more terms');
+$match=sps_search_match($pdf,['расчет']);
+search_check($match['excerpt']===$pdf['summary']&&!isset($match['pdf_text']),'Summary wins tie without PDF label');
+$match=sps_search_match($pdf,['документ']);
+search_check(!isset($match['pdf_text']),'Title-only result is not a PDF text match');
 $snippet=sps_search_excerpt(str_repeat('А',1000).' Геомеханика '.str_repeat('Б',200),['геомеханика']);
 search_check(str_contains($snippet,'Геомеханика')&&preg_match('//u',$snippet),'UTF-8 excerpt near match');
 $root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/data/media/documents',0700,true);

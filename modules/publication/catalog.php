@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
+require_once dirname(__DIR__,2).'/system/public-search.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
@@ -12,7 +13,7 @@ function sps_text($html) {
     return trim(html_entity_decode(strip_tags((string)$html), ENT_QUOTES|ENT_HTML5, 'UTF-8'));
 }
 function sps_xml($value) {
-    return htmlspecialchars((string)$value, ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars((string)$value, ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED, 'UTF-8');
 }
 function sps_sections() {
     global $Config;
@@ -94,8 +95,8 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
                 $view=sps_article_public_view($article);
-                $body=sps_text($view['html']);$summary=$view['summary'];
-            } else $body=sps_text(sps_competence_public_html(file_get_contents($file)));
+                $body=sps_search_plain($view['html']);$summary=$view['summary'];
+            } else $body=sps_search_plain(sps_competence_public_html(file_get_contents($file)));
         }
         $url=$origin.$path;
         $guid=isset($queries[$module]) ? $origin.$base.'?id='.rawurlencode($id) : $url;

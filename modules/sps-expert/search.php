@@ -46,7 +46,7 @@ function sps_search_page_parts($page,array $record): iterable {
 }
 function sps_search_public_items(string $kind='all'): iterable {
     $wantDocs=in_array($kind,['all','document'],true);
-    $docs=[];$groups=[];$sections=sps_sections();$origin=sps_origin();
+    $docs=[];$groups=[];$presentation=false;$sections=sps_sections();$origin=sps_origin();
     foreach ($sections as $id=>$page) {
         if (!in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) continue;
         if ($page->module!=='no/module' && !Module::isIntegrationPage($page->module)) continue;
@@ -59,7 +59,11 @@ function sps_search_public_items(string $kind='all'): iterable {
                 if ($wantDocs) {
                     sps_search_html_documents($docs,$html,$part['title']);
                     foreach ($part['blocks'] as $block) if (str_starts_with($block,'docs-')) {
-                        $group=substr($block,5);if ($group==='presentation') $group='council';
+                        $group=substr($block,5);
+                        if ($group==='presentation') {
+                            $group='council';
+                            if (sps_site_doc_group_public($group)) $presentation=true;
+                        }
                         if (sps_site_doc_group_public($group)) $groups[$group]=true;
                     }
                 }
@@ -85,9 +89,19 @@ function sps_search_public_items(string $kind='all'): iterable {
                 $title=sps_text($cfg[1] ?? $title);$summary=sps_text($cfg[2] ?? '');
                 $html=file_get_contents($dir.'/prev-'.$recordId.'.dat');
                 if (($cfg[8] ?? '')==='1') foreach ([4,9,5] as $key) $summary.=' '.sps_text($cfg[$key] ?? '');
-                if ($wantDocs) foreach(sps_expert_public_documents($row,$cfg) as $doc)
-                    if (($doc['visible'] ?? false)===true)
-                        sps_search_add_document($docs,$doc['file'] ?? '',sps_text($doc['title'] ?? ''),$title.' · '.sps_text($doc['number'] ?? ''),true);
+                if ($wantDocs) {
+                    $credentials=[];
+                    foreach (sps_expert_public_documents($row,$cfg) as $doc) {
+                        $label=sps_text($doc['title'] ?? '');
+                        $details=trim(sps_text($doc['number'] ?? '').' '.sps_text($doc['period'] ?? ''));
+                        $credentials[]=trim($label.' '.$details);
+                        sps_search_add_document($docs,$doc['file'] ?? '',$label,trim($title.' · '.$details),true);
+                    }
+                    // The documents tab exposes the public credential metadata
+                    // even when a scan has not been uploaded.
+                    if ($credentials) yield ['kind'=>'document','url'=>substr($item['url'],strlen($origin)).'/documents',
+                        'title'=>'Документы · '.$title,'text'=>implode(' · ',$credentials)];
+                }
             } else {
                 $article=sps_article_read($dir.'/txt-'.$recordId.'.dat');
                 $view=sps_article_public_view($article);$html=$view['html'];$summary=$view['summary'];
@@ -108,11 +122,13 @@ function sps_search_public_items(string $kind='all'): iterable {
     if ($groups) foreach(sps_site_rows('documents') as $row) {
         if (!sps_content_row_public('documents',$row) || !isset($groups[sps_site_doc_group($row)])) continue;
         $path=sps_data_path('modules/documents/txt-'.$row[0].'.dat');
-        $body=is_file($path)?sps_search_plain(file_get_contents($path)):'';
+        $html=is_file($path)?sps_document_description_html(file_get_contents($path),$row[1]):'';
+        $body=sps_search_plain($html);
         sps_search_add_document($docs,$row[2] ?? '',sps_text($row[1]),$body,true);
+        sps_search_html_documents($docs,$html,sps_text($row[1]));
     }
     foreach (sps_storage_json_read(sps_data_path('modules/snippets/snippets.dat')) as $snippet) {
-        if (($snippet['id'] ?? '')==='presentation' && isset($groups['council']))
+        if (($snippet['id'] ?? '')==='presentation' && $presentation)
             sps_search_add_document($docs,$snippet['snippet'] ?? '','Презентация компании','',true);
         if (($snippet['id'] ?? '')==='referencing' && sps_feed_section('jobs'))
             sps_search_add_document($docs,$snippet['snippet'] ?? '','Референс-лист','',true);
@@ -123,7 +139,7 @@ function sps_search_public_items(string $kind='all'): iterable {
     $access=sps_media_access_many(DR,array_keys($docs));
     foreach ($docs as $relative=>$doc) {
         if (!$access[$relative]['allowed']) continue;
-        $text=sps_pdf_search_read(DR,$relative);
+        $text=strtolower(pathinfo($relative,PATHINFO_EXTENSION))==='pdf'?sps_pdf_search_read(DR,$relative):'';
         $doc['text']=$text;$doc['pdf_text']=$text!=='';
         yield $doc;
     }

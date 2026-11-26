@@ -22,13 +22,18 @@ ROUTES = {
     '/publications?tab=jobs': ('text/html', 'Наши работы'),
     '/contacts': ('text/html', 'Контакты'),
     '/sitemap.xml': ('application/xml', '<urlset'),
-    '/news-feed.json': ('application/feed+json', 'jsonfeed.org'),
+    '/search?q=%D0%B3%D0%B5%D0%BE%D0%BC%D0%B5%D1%85%D0%B0%D0%BD%D0%B8%D0%BA%D0%B0': ('text/html', 'Найдено материалов'),
+    '/search?q=PDF&kind=document': ('text/html', 'Найдено материалов'),
+    **{f'/{key}-feed.json': ('application/feed+json', 'jsonfeed.org')
+       for key in ('news', 'jobs', 'scientific', 'events')},
+    **{f'/{key}-rss.xml': ('application/rss+xml', '<rss')
+       for key in ('news', 'jobs', 'scientific', 'events')},
 }
 ROUTER = """<?php
 chdir($_SERVER['DOCUMENT_ROOT']);
 $_SERVER['HTTPS']='on';
 $path=parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-if ($path==='/sitemap.xml' || $path==='/news-feed.json') require 'modules/publication/serve.php';
+if (preg_match('~^/(?:sitemap[.]xml|(?:news|jobs|events|scientific)-(?:feed[.]json|rss[.]xml))$~D',$path)) require 'modules/publication/serve.php';
 else require 'index.php';
 """
 
@@ -119,7 +124,7 @@ if __name__ == '__main__':
     parser.add_argument('--requests',type=int,default=240)
     args = parser.parse_args()
     if args.requests < len(ROUTES):
-        parser.error('At least eight requests required.')
+        parser.error(f'At least {len(ROUTES)} requests required.')
     php = shutil.which(args.php) or str(Path(args.php).resolve())
     with local_site(args.site.resolve(), php) as port:
         for route in ROUTES:

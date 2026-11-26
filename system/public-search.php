@@ -49,10 +49,14 @@ function sps_search_match(array $item,array $terms): ?array {
         $score+=$points;
     }
     if (str_contains($folded[0],implode(' ',$terms))) $score+=10;
-    $snippet=$body!==''?$body:$summary;
-    if ($summary!=='' && array_reduce($terms,static fn($yes,$term)=>$yes||str_contains($folded[1],$term),false)) $snippet=$summary;
+    // Prefer the field that explains the most query terms. A title-only
+    // match may show context, but must not claim a match inside a PDF.
+    $coverage=static fn($text)=>count(array_filter($terms,static fn($term)=>str_contains($text,$term)));
+    $summaryHits=$coverage($folded[1]);$bodyHits=$coverage($folded[2]);
+    $fromBody=$body!=='' && ($summary==='' || $bodyHits>$summaryHits);
+    $snippet=$fromBody?$body:$summary;
     $result=['url'=>$item['url'],'kind'=>$item['kind'],'title'=>$title,'excerpt'=>sps_search_excerpt($snippet,$terms),'score'=>$score];
-    if (!empty($item['pdf_text'])) $result['pdf_text']=true;
+    if ($fromBody && $bodyHits>0 && !empty($item['pdf_text'])) $result['pdf_text']=true;
     return $result;
 }
 function sps_search_results(iterable $items,array $terms,string $kind='all'): array {

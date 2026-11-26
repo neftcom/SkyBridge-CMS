@@ -68,6 +68,7 @@ try {
     try {sps_site_rows('newstape');throw new LogicException('duplicate accepted');}
     catch(RuntimeException $expected) {}
 } finally {file_put_contents($newsIndex,$originalIndex);}
+check(sps_xml("A\x01B & C")==="A\u{FFFD}B &amp; C",'XML disallowed character replacement');
 $initial=urls();
 check(count($initial)===count(array_unique($initial)) && in_array('https://example.test/company',$initial,true),'sitemap baseline');
 foreach (sps_feed_modules() as $key=>$module) {
@@ -76,6 +77,22 @@ foreach (sps_feed_modules() as $key=>$module) {
     check($json['version']==='https://jsonfeed.org/version/1.1' && count($rss->channel->item)===count($json['items']) && count($json['items'])>0,$key.' shape');
     foreach ($json['items'] as $i=>$item) check($item['url']===(string)$rss->channel->item[$i]->link && in_array($item['url'],$initial,true) && $item['title']!=='' && $item['content_text']!=='',$key.' entries');
 }
+// Administrative feed settings are read afresh, including zero entries.
+$newsSettings=sps_module_settings('newstape');
+try {
+    sps_module_settings_save('newstape',array_replace($newsSettings,['amt_rss'=>'0','name_rss'=>'Тест ленты']));
+    $json=json_decode(sps_feed('news','json'),true,512,JSON_THROW_ON_ERROR);
+    $rss=simplexml_load_string(sps_feed('news','rss'));
+    check($json['items']===[] && count($rss->channel->item)===0 && $json['title']==='Тест ленты' && (string)$rss->channel->title===$json['title'],'zero limit and administrative title');
+    sps_module_settings_save('newstape',array_replace($newsSettings,['amt_rss'=>'1']));
+    check(count(json_decode(sps_feed('news','json'),true)['items'])===1,'changed feed limit');
+} finally {sps_module_settings_save('newstape',$newsSettings);}
+$mapSettings=sps_module_settings('mod.sitemap');
+try {
+    sps_module_settings_save('mod.sitemap',array_replace($mapSettings,['filtr_page'=>'news']));
+    check(!array_filter(urls(),static fn($url)=>str_starts_with($url,'https://example.test/news')),'sitemap excludes page and children');
+    check(sps_feed('news','json')!==null,'sitemap exclusion does not make public feed private');
+} finally {sps_module_settings_save('mod.sitemap',$mapSettings);}
 Page::add('fixture','Body','Title','','','1','no/module','def/template','<p>Body</p>',true);
 check(in_array('https://example.test/fixture',urls(),true),'create');
 check(Page::rename('fixture','renamed'),'rename action');
@@ -92,6 +109,11 @@ sps_news_save(null,$id,implode('^',$fields),'<p>Первый текст</p>');
 check(json_decode(sps_feed('news','json'),true)['items'][0]['title']==='Тест & пример','news create and XML escaping');
 sps_news_save($id,$id,implode('^',$fields),'<p>Второй текст</p>');
 check(json_decode(sps_feed('news','json'),true)['items'][0]['content_text']==='Второй текст','news edit');
+sps_news_save($id,$id,implode('^',$fields),'<p>Первый</p><p>Второй</p><!-- hidden -->');
+$json=json_decode(sps_feed('news','json'),true,512,JSON_THROW_ON_ERROR);
+$rss=simplexml_load_string(sps_feed('news','rss'));
+check($json['items'][0]['content_text']==='Первый Второй' && (string)$rss->channel->item[0]->description==='Первый Второй','feed body retains word boundaries');
+sps_news_save($id,$id,implode('^',$fields),'<p>Второй текст</p>');
 $competenceDir=DR.'/data/modules/advantages';
 if (!is_dir($competenceDir)) mkdir($competenceDir);
 file_put_contents($competenceDir.'/list.dat',"visible^Visible^^\nhidden^Hidden^^hidden^\n");
