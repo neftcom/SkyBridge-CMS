@@ -122,7 +122,7 @@ def workflows(site, port, password):
         band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
         assert band and '<a ' not in band[1] and '<nav' not in band[1], section
         assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
-        assert 'compact.css?v=20261126-5' in html, section
+        assert 'compact.css?v=20261126-6' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -272,8 +272,9 @@ def workflows(site, port, password):
     assert presentation not in request('/company?tab=about')[0].links and presentation in request('/company?tab=documents')[0].links
     company_docs,company_html,_=request('/company?tab=documents')
     assert [url for url in company_docs.links if url.startswith('/files/documents/')]==[presentation,'/files/documents/order_nts.pdf']
-    assert '<details><summary>Презентация компании</summary>' in company_html
-    assert 'Презентационные материалы ООО «СПС-Экспертиза»' in company_html
+    assert '<strong class="sps-document-title">Презентация компании</strong>' in company_html
+    assert '<summary>Презентация компании</summary>' not in company_html
+    assert 'Презентационные материалы ООО «СПС-Экспертиза»' not in company_html
     assert 'Лицензии и разрешительные документы' not in company_html
     assert not any(url.startswith('/files/gratitude/') for url in company_docs.links)
     assert '/files/documents/statute.pdf' not in request('/company?tab=about')[0].links
