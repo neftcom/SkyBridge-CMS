@@ -30,7 +30,7 @@ $page=new Page($Config->indexPage,$Config);$page->id='search';$page->module='no/
 <?=sps_site_favicon_links($Config)?>
 <link rel="stylesheet" href="/templates/sps-expert/assets/style.min.css"><?php sps_site_head_assets(); ?></head>
 <body class="sps-layout"><?php sps_site_header($page,$Config); ?>
-<main class="sps-inner" id="main"><?php sps_site_title_band($page,'Поиск по сайту'); ?>
+<main class="sps-inner" id="main"><?php sps_site_title_band($page,'Поиск'); ?>
 <form class="sps-search-form" role="search" action="/search" method="get">
 <label>Поисковый запрос<input type="search" name="q" value="<?=sps_site_h($query)?>" maxlength="120" required></label>
 <label>Материалы<select name="kind"><?php foreach(sps_search_kinds() as $value=>$label):?>

@@ -73,7 +73,7 @@ function init() {
             const text = requisitesText(main.querySelector('[data-requisite-name]')?.textContent,pairs);
             if (text) bar.append(button('Копировать реквизиты', e => copy(text,e.currentTarget)));
         }
-        bar.append(button('Печать / PDF', () => window.print())); band.after(bar);
+        bar.append(button('Печать / PDF', () => window.print())); (main.querySelector('.sps-title-detail') || band).after(bar);
     }
     // Keep the original link (including native PDF and expert scan behavior).
     const selector = '.sps-doc-open, .sps-file-link, a[data-scan], .sps-review-copy a[href], a[data-copy-document]';

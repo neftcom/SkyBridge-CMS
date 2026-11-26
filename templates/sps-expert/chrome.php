@@ -30,8 +30,8 @@ function sps_site_favicon_links(object $config): string {
     return $html;
 }
 function sps_site_head_assets() {
-    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-2">'
-        .'<script type="module" src="/templates/sps-expert/reading.js?v=20261126-2"></script>';
+    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-3">'
+        .'<script type="module" src="/templates/sps-expert/reading.js?v=20261126-3"></script>';
 }
 
 function sps_site_header($page,$Config) {
@@ -74,7 +74,8 @@ function sps_site_header($page,$Config) {
 }
 
 function sps_site_title_band($page,$title,$trail=[]) {
-    $links=$page->id==='publications'?$trail:['/'=>'Главная']+$trail;
+    $links=$trail;
+    unset($links['/']);
     $key=array_search($page->module,sps_feed_modules(),true);
     if ($key!==false) {
         $labels=['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
@@ -83,9 +84,34 @@ function sps_site_title_band($page,$title,$trail=[]) {
         if ($page->clear) $links[sps_site_page_path($page->id)]=$labels[$key];
     }
     if ($page->module==='experts' && ($staff=sps_site_tab_link('company','specialists'))) $links[$staff]='Специалисты';
-    ?><header class="sps-title-band"><?php if ($links): ?><nav aria-label="Путь по сайту"><?php foreach ($links as $url=>$label): ?>
-    <a href="<?=sps_site_h($url)?>"><?=sps_site_h($label)?></a><?php endforeach;?></nav><?php endif;?>
-    <h1 class="sps-heading"><?=sps_site_h($title)?></h1></header><?php
+    // Section labels are independent of the longer editable page/SEO titles.
+    $sections=[
+        'company'=>'О Компании',
+        'laboratory'=>'Лаборатория неразрушающего контроля',
+        'expertise'=>'Негосударственная экспертиза',
+        'publications'=>'Публикации',
+        'documents'=>'Документы',
+        'contacts'=>'Контакты',
+        'search'=>'Поиск'
+    ];
+    $parents=[
+        'services'=>'company','reviews'=>'company','experts'=>'company',
+        'news'=>'publications','jobs'=>'publications','scientific'=>'publications','events'=>'publications',
+        'osobennosti-obosnovaniya-proektnyh-reshenij'=>'publications','fz152'=>'documents'
+    ];
+    $section=$parents[$page->id] ?? $page->id;
+    if ($key!==false && !isset($sections[$page->id])) $section='publications';
+    if ($page->module==='experts' && !isset($sections[$page->id])) $section='company';
+    $label=$sections[$section] ?? $title;
+    $detail=isset($sections[$section]) && ($section!==$page->id || !empty($page->clear) || !empty($trail));
+    $custom=!isset($sections[$section]);
+    ?><header class="sps-title-band<?=$custom?' sps-title-band-custom':''?>">
+    <?php if ($detail): ?><p class="sps-heading"><?=sps_site_h($label)?></p>
+    <?php else: ?><h1 class="sps-heading"><?=sps_site_h($label)?></h1><?php endif;?>
+    </header>
+    <?php if ($links): ?><nav class="sps-title-trail" aria-label="Путь по сайту"><?php foreach ($links as $url=>$linkLabel): ?>
+    <a href="<?=sps_site_h($url)?>"><?=sps_site_h($linkLabel)?></a><?php endforeach;?></nav><?php endif;?>
+    <?php if ($detail): ?><h1 class="sps-heading sps-title-detail"><?=sps_site_h($title)?></h1><?php endif;
 }
 
 function sps_site_footer($page) {

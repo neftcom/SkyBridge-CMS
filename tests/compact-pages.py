@@ -108,6 +108,21 @@ def workflows(site, port, password):
     assert 'href="/publications"' in home_html and '>Публикации</a>' in home_html
     for dest in ('company','laboratory','expertise','publications','documents','contacts'):
         assert '/'+dest in home.links
+    # The seven main sections use the same title band and no breadcrumb link to the homepage.
+    for section, title in {
+        'company':'О Компании',
+        'laboratory':'Лаборатория неразрушающего контроля',
+        'expertise':'Негосударственная экспертиза',
+        'publications':'Публикации',
+        'documents':'Документы',
+        'contacts':'Контакты',
+        'search':'Поиск'
+    }.items():
+        _,html,_=request('/'+section,guest=True)
+        band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
+        assert band and '<a ' not in band[1] and '<nav' not in band[1], section
+        assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
+        assert 'compact.css?v=20261126-3' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -115,6 +130,8 @@ def workflows(site, port, password):
         for tab in tabs:
             page,body,_ = request('/'+section+'?tab='+tab)
             assert page.tabs == tabs and 'aria-current="page"' in body
+            band=re.search(r'<header class="sps-title-band">(.*?)</header>',body,re.S)
+            assert band and '<a ' not in band[1], (section,tab)
     # Walk every archive over ordinary HTTP, including the last page and its return link.
     for key,module in [('news','newstape'),('jobs','jobs'),('scientific','scientific'),('events','events')]:
         base='/'+key
@@ -149,6 +166,10 @@ def workflows(site, port, password):
         if expected:
             detail,html,_=request(expected[0])
             assert html.count('<h1')==1 and base in detail.links and 'sps-story' in html
+            assert '<p class="sps-heading">Публикации</p>' in html
+            assert '<h1 class="sps-heading sps-title-detail">' in html
+            band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
+            assert band and '<a ' not in band[1] and '<nav' not in band[1]
     # Jobs: topic-specific image, filter, and pagination use the same row policy.
     _,job_story,_=request('/jobs?id-jobs=1709837078')
     assert '/images/jobs/tailings.webp' in job_story and 'Тематическая иллюстрация' not in job_story
