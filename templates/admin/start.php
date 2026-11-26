@@ -16,7 +16,6 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=sps_panel_h(($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title'].' · СПС-Экспертиза':'Панель управления · СПС-Экспертиза')?></title>
 <link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
-<link rel="stylesheet" href="/templates/admin/assets/windows/windows.css"><script src="/templates/admin/assets/windows/windows.js"></script>
 <script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {

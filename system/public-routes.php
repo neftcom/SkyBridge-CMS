@@ -11,8 +11,8 @@ function sps_public_asset_aliases(): array {
         '/pages/refer.html'=>'templates/refer.html'
     ];
     foreach (['arrow.svg','blok.svg','bpage.svg','delete.svg','dir.png','dir.svg','done.svg','exit.svg','favicon.ico','file.svg',
-        'img.svg','indexmodule.svg','link.svg','mcookie_1.0.js','module.svg','noimgtemplate.png','page.svg','panel.css',
-        'style.min.css','user.svg','windows/windows.css','windows/windows.js','menu/bloks.svg','menu/extension.svg','menu/files.svg',
+        'img.svg','indexmodule.svg','link.svg','module.svg','noimgtemplate.png','page.svg','panel.css',
+        'style.min.css','user.svg','menu/bloks.svg','menu/extension.svg','menu/files.svg',
         'menu/home.svg','menu/pages.svg','menu/public.svg','menu/setting.svg','menu/users.svg','menu/web.svg'] as $asset) {
         $aliases['/vid/include/'.$asset]='templates/admin/assets/'.$asset;
     }

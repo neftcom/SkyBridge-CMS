@@ -25,6 +25,12 @@ for name in ("start.php", "end.php", "chrome.php", "assets/panel.css"):
 for file in (ROOT / "vid/include").rglob("*"):
     assert not file.is_file() or file.suffix == ".php", file
 assert not list((ROOT / "data").rglob("*.php")), "Executable PHP in data"
+# Runtime admin CSS is maintained directly. No dead modal/cookie scripts or
+# historical build toolchain in a clean deployment.
+assert not (ROOT / 'templates/admin/build').exists()
+for old in ('windows/windows.css','windows/windows.js','mcookie_1.0.js'):
+    assert not (ROOT / 'templates/admin/assets' / old).exists(), old
+    assert old not in (ROOT / 'templates/admin/start.php').read_text(), old
 assert (ROOT / "data/pages/list.dat").is_file()
 state = json.loads((ROOT / "data/modules/experts/legacy-routes.json").read_text())
 assert state["schema"] == "sps.experts.redirects" and len(state["routes"]) == 2
@@ -130,6 +136,10 @@ http_response_code(404);
             assert request("/expert/%2e%2e")[0] == 404
             assert request("/pages/ban.html")[0] == 404
             assert request("/vid/include/gulpfile.js")[0] == 404
+            for old in ('windows/windows.css','windows/windows.js','mcookie_1.0.js'):
+                assert '/vid/include/'+old not in aliases, old
+                assert request('/vid/include/'+old)[0] == 404, old
+            assert request('/templates/admin/build/gulpfile.js')[0] == 403
             assert request("/favicon.svg", "POST")[0] == 405
             assert request("/data/modules/experts/legacy-routes.json")[0] == 403
         finally:
