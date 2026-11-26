@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "e233e8ed49fa5156ea08b006fb4bf9168fc15e9b",
+  "base_code_commit": "602ad54a6da30c3181a412dbba06fa44894f48be",
   "files": [
     {
       "path": ".gitignore",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 72570,
-      "git_blob_sha1": "8a37724c9daf27a8bf18394f6552e233524f88be"
+      "bytes": 75017,
+      "git_blob_sha1": "3c22e2c696e256e01f0e6e99f07b5e97618cbc4a"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2626,8 +2626,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15068,
-      "git_blob_sha1": "72ba3644e4d532528eb1de4a0c6f5cf5c5e59255"
+      "bytes": 15083,
+      "git_blob_sha1": "9cd1212373c7166ee9ad6b1001d718b943968a40"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
@@ -2826,8 +2826,8 @@
     },
     {
       "path": "system/competencies.php",
-      "bytes": 6548,
-      "git_blob_sha1": "4961ff149a300c6b33a389faac33f3a6a8b3dd0d"
+      "bytes": 7035,
+      "git_blob_sha1": "7abf0baf62062e91ad2c00468eda8b000d935997"
     },
     {
       "path": "system/contact-limit.php",
@@ -2991,8 +2991,8 @@
     },
     {
       "path": "system/storage/media-access.php",
-      "bytes": 12125,
-      "git_blob_sha1": "4f9911bec0bb5d15ce4228d8dc32ca7938dc074c"
+      "bytes": 13253,
+      "git_blob_sha1": "bbcf1667100b320654816483d85eb6f58dded85b"
     },
     {
       "path": "system/storage/media-aliases.php",
@@ -3846,8 +3846,8 @@
     },
     {
       "path": "tests/media-access.php",
-      "bytes": 10850,
-      "git_blob_sha1": "283a4f53898cd2c87a149db61e23801fb49f3a72"
+      "bytes": 18533,
+      "git_blob_sha1": "66a5023e5cccb1da98cd264b929cc64be45b44f6"
     },
     {
       "path": "tests/media-admin.php",
