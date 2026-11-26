@@ -272,6 +272,8 @@ def workflows(site, port, password):
     assert presentation not in request('/company?tab=about')[0].links and presentation in request('/company?tab=documents')[0].links
     company_docs,company_html,_=request('/company?tab=documents')
     assert [url for url in company_docs.links if url.startswith('/files/documents/')]==[presentation,'/files/documents/order_nts.pdf']
+    assert '<details><summary>Презентация компании</summary>' in company_html
+    assert 'Презентационные материалы ООО «СПС-Экспертиза»' in company_html
     assert 'Лицензии и разрешительные документы' not in company_html
     assert not any(url.startswith('/files/gratitude/') for url in company_docs.links)
     assert '/files/documents/statute.pdf' not in request('/company?tab=about')[0].links

@@ -85,7 +85,7 @@ function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
     $items='';
     foreach ($resources as $resource) {
         $url=sps_site_file_url($resource['url'] ?? '');
-        if ($url!=='') $items.=sps_site_document_row($resource['label'],$url);
+        if ($url!=='') $items.=sps_site_document_row($resource['label'],$url,$resource['body'] ?? '');
     }
     foreach (sps_site_rows('documents') as $row) {
         if (!sps_content_row_public('documents',$row) || $group!==sps_site_doc_group($row)) continue;
@@ -206,7 +206,8 @@ function sps_site_render_blocks(array $blocks,string $source='',bool $legacyComp
             if ($group==='presentation') {
                 if (!sps_site_doc_group_public('council')) continue;
                 global $Snippet;
-                $html.=sps_site_documents('council',[],[['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании']]);
+                $html.=sps_site_documents('council',[],[['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании',
+                    'body'=>'<p>Презентационные материалы ООО «СПС-Экспертиза». Для просмотра откройте PDF по ссылке справа.</p>']]);
             } elseif (sps_site_doc_group_public($group)) $html.=sps_site_documents($group);
             continue;
         }
