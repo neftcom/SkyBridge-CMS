@@ -21,11 +21,13 @@
     }
     const fields=allowed.filter(name=>name!=='news_owner'||context.mode!=='edit');
     function capture() {
-      const data={};
+      const data={}, payload=new FormData(form);
       for(const name of fields) {
         const entries=controls(name).filter(el=>!el.disabled&&el.type!=='file');
         if(!entries.length && !name.endsWith('[]') && name!=='in_sitemap')continue;
-        data[name]=entries.filter(el=>!['checkbox','radio'].includes(el.type)||el.checked).map(el=>el.value);
+        // FormData follows actual successful controls (including disabled
+        // fieldsets) and the non-destructive page-tab submission projection.
+        data[name]=payload.getAll(name).filter(value=>typeof value==='string');
       }
       return data;
     }
@@ -88,7 +90,11 @@
     }
     function checkField(name,values) {
       const entries=controls(name);
-      if(entries.some(el=>el.type==='checkbox'||el.type==='radio'))return true;
+      if(entries.some(el=>el.type==='checkbox'||el.type==='radio')) {
+        const choices=entries.filter(el=>!el.disabled&&['checkbox','radio'].includes(el.type));
+        return new Set(values).size===values.length&&values.every(value=>choices.some(el=>el.value===value))
+          &&(!choices.some(el=>el.type==='radio')||values.length<=1);
+      }
       return entries.length===values.length&&entries.every((el,i)=>
         (!el.readOnly||el.value===values[i])&&(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===values[i])));
     }
@@ -187,9 +193,11 @@
       }
       if(fingerprint()!==persisted){
         event.preventDefault();
-        const signature=fingerprint();
+        const signature=fingerprint(),submitter=event.submitter;
         void persist().then(ok=>{
-          if(ok&&fingerprint()===signature&&!form.hasAttribute('data-uploading'))form.requestSubmit();
+          if(ok&&fingerprint()===signature&&!form.hasAttribute('data-uploading')
+            &&(!submitter||(submitter.isConnected&&submitter.form===form&&!submitter.disabled)))
+            submitter?form.requestSubmit(submitter):form.requestSubmit();
           else if(ok)render('Форма изменена во время сохранения. Проверьте ее и повторите отправку.');
         });
         return;

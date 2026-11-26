@@ -10,13 +10,18 @@ function sps_resume_block_size() {
     return max(0,min(262144,$batch?max(0,$batch-8192):PHP_INT_MAX,$php?:PHP_INT_MAX));
 }
 function sps_resume_digest($path,$blockSize) {
+    if (!is_int($blockSize) || $blockSize<1) throw new InvalidArgumentException('Некорректный размер фрагмента.');
     $input=fopen($path,'rb');
     if (!$input) throw new RuntimeException('Не удалось открыть файл.');
     $hash=hash_init('sha256');
     try {
         while (!feof($input)) {
-            $block=fread($input,$blockSize);
-            if ($block===false) throw new RuntimeException('Не удалось прочитать файл.');
+            $block='';
+            while (strlen($block)<$blockSize && !feof($input)) {
+                $chunk=fread($input,$blockSize-strlen($block));
+                if ($chunk===false || ($chunk==='' && !feof($input))) throw new RuntimeException('Не удалось прочитать файл.');
+                $block.=$chunk;
+            }
             if ($block!=='') hash_update($hash,hash('sha256',$block,true));
         }
     } finally {fclose($input);}
@@ -44,25 +49,34 @@ function sps_resume_receive($form,$upload) {
         $parts=0;$bytes=0;
         foreach (glob($dir.'/*.part') ?: [] as $old) {
             if (is_link($old) || !is_file($old)) throw new RuntimeException('Недопустимый временный файл.');
-            if (filemtime($old)<time()-172800) {unlink($old);continue;}
-            ++$parts;$bytes+=filesize($old);
+            $stat=stat($old);
+            if (!$stat) throw new RuntimeException('Недоступен временный файл.');
+            if ($stat['mtime']<time()-172800 && @unlink($old)) continue;
+            // Count expired files that could not be removed as occupied space.
+            ++$parts;$bytes+=$stat['size'];
         }
         if (is_link($part)) throw new RuntimeException('Недопустимый временный файл.');
         $policy=sps_storage_json_read(sps_module_data('file_manager').'/config.json',[]);
         $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
         if (!is_int($quota) || $quota<$limit) throw new RuntimeException('Проверьте квоту дозагрузки.');
         if (file_exists($target) || is_link($target)) {
-            if (!is_link($target) && is_file($target) && filesize($target)===$size && hash_equals($signature,sps_resume_digest($target,$block)))
+            if (!is_link($target) && is_file($target) && filesize($target)===$size && hash_equals($signature,sps_resume_digest($target,$block))) {
+                // A previous request may have published successfully but lost
+                // the response before removing its temporary copy.
+                if (is_file($part) && !@unlink($part)) error_log('SPS: completed upload cleanup deferred');
                 return ['offset'=>$size,'done'=>true];
+            }
             throw new DomainException('В этой папке уже есть файл с таким именем.');
         }
         $offset=is_file($part)?filesize($part):0;
         // A stopped PHP worker can leave the last block only partly written.
         if ($offset<$size && $offset%$block!==0) {
-            $offset-=($offset%$block);
+            $tail=$offset%$block;$offset-=$tail;
             $out=fopen($part,'r+b');
-            if (!$out || !ftruncate($out,$offset)) throw new RuntimeException('Не удалось возобновить загрузку.');
-            fclose($out);
+            if (!$out) throw new RuntimeException('Не удалось возобновить загрузку.');
+            try {if (!ftruncate($out,$offset)) throw new RuntimeException('Не удалось возобновить загрузку.');}
+            finally {fclose($out);}
+            $bytes-=$tail;clearstatcache(true,$part);
         }
         if ($offset<$size && $action==='status') return ['offset'=>$offset,'done'=>false];
         if ($action==='append' && $offset<$size) {
@@ -91,7 +105,7 @@ function sps_resume_receive($form,$upload) {
         }
         // Staging and downloads may be on different filesystems.
         if (!sps_media_publish($destination,$name,$part,false)) throw new RuntimeException('Не удалось опубликовать файл.');
-        unlink($part);
+        if (!@unlink($part)) error_log('SPS: completed upload cleanup deferred');
         return ['offset'=>$size,'done'=>true];
     } finally {fclose($gate);}
 }

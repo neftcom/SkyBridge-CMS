@@ -51,7 +51,7 @@ function sps_page_tab_fields($id,$article) {
     <button type="button" data-add>Добавить вкладку</button>
     <template><?php $row(['id'=>'','title'=>'','html'=>'']); ?></template></div>
     <div id="plain-page-blocks" <?=$tabMode?'hidden':''?>><?php sps_page_block_fields('page_blocks',$record['page_blocks'] ?? []);?></div>
-    <script src="/modules/site-editor/page-tabs.js?v=2" defer></script>
+    <script src="/modules/site-editor/page-tabs.js?v=3" defer></script>
     <script src="/modules/site-editor/page-blocks.js" defer></script>
     <?php
 }

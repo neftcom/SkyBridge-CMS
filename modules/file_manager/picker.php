@@ -71,4 +71,4 @@ foreach (sps_admin_media_children($dir) as $item) {
 <?php endforeach; ?></ul>
 <p id="empty" <?=($dirs||$files)?'hidden':''?>>В этой папке нет подходящих файлов или папок.</p>
 <p id="notice" role="status"></p><input id="manual" aria-label="Ссылка для копирования" readonly hidden>
-<script src="/modules/file_manager/resume.js?v=20261126-1" defer></script><script src="/modules/file_manager/picker.js?v=2"></script></body></html>
+<script src="/modules/file_manager/resume.js?v=20261126-2" defer></script><script src="/modules/file_manager/picker.js?v=2"></script></body></html>

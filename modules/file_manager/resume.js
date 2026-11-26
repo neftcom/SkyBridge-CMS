@@ -11,22 +11,26 @@
     return Array.from(sum, n => n.toString(16).padStart(2,'0')).join('');
   }
   document.addEventListener('submit', async event => {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const form = event.target.closest('form[data-resume-folder]');
-    if (!form || !Number(form.dataset.block)) return;
+    const block = Number(form?.dataset.block);
+    if (!form || !Number.isSafeInteger(block) || block<=0) return;
     event.preventDefault();
     if (form.dataset.busy) return;
-    const files = Array.from(form.querySelector('[type=file]').files);
+    const input = form.querySelector('[type=file]');
+    const submit = form.querySelector('[type=submit],button:not([type])');
+    if (!input || !submit || input.disabled || submit.disabled) return;
+    const files = Array.from(input.files);
     if (!files.length) return;
     form.dataset.busy = '1';
-    const submit = form.querySelector('[type=submit],button:not([type])');
-    submit.disabled = true;
+    input.disabled = submit.disabled = true;
     const controller = new AbortController();
     const pause = document.createElement('button'); pause.type = 'button'; pause.textContent = 'Пауза';
     pause.onclick = () => controller.abort();
     form.append(pause);
     let status = form.querySelector('output');
     if (!status) { status = document.createElement('output'); status.setAttribute('role','status'); form.append(status); }
-    const block = Number(form.dataset.block), limit = Number(form.dataset.limit);
+    const limit = Number(form.dataset.limit);
     try {
       for (const file of files) {
         if (!file.size || (limit && file.size > limit)) throw Error('Проверьте размер файла ' + file.name);
@@ -53,12 +57,12 @@
           status.textContent = file.name + ' · ' + Math.floor(100 * result.offset / file.size) + '%';
           const previous=result.offset;
           result = await send('append', previous);
-          if(!result.done && result.offset===previous)throw Error('Сервер не подтвердил очередной фрагмент.');
+          if(!result.done && result.offset<=previous)throw Error('Сервер не подтвердил очередной фрагмент.');
         }
       }
       location.reload();
     } catch (error) {
       status.textContent = (controller.signal.aborted ? 'Загрузка приостановлена.' : error instanceof TypeError ? 'Связь прервана.' : error.message) + ' Для продолжения нажмите «Загрузить». После закрытия страницы выберите тот же файл.';
-    } finally { pause.remove(); submit.disabled = false; delete form.dataset.busy; }
+    } finally { pause.remove(); input.disabled = submit.disabled = false; delete form.dataset.busy; }
   });
 })();

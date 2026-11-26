@@ -349,6 +349,12 @@ def workflows(site, port, password):
     assert resume('append',0,chunks[0])['offset']==block
     assert not dest.exists()
     assert resume('append',0,chunks[0])['offset']==block
+    partial=site/'data/temp/partial-uploads'
+    parts=list(partial.glob('*.part'))
+    assert len(parts)==1
+    with parts[0].open('ab') as interrupted:
+        interrupted.write(chunks[1][:31])
+    assert resume('status')['offset']==block and parts[0].stat().st_size==block
     # A fresh page and connection use the same file fingerprint to recover the confirmed offset.
     request('/vid/files.php')
     assert resume('status')['offset']==block
@@ -356,7 +362,11 @@ def workflows(site, port, password):
         reply=resume('append',i*block,c)
     assert reply=={'offset':len(data),'done':True} and dest.read_bytes()==data
     assert resume('append',(len(chunks)-1)*block,chunks[-1])['done']
-    assert not list((site/'data/temp/partial-uploads').glob('*.part'))
+    # Recover the case where publish succeeded before temporary cleanup.
+    parts[0].write_bytes(data)
+    assert resume('status')=={'offset':len(data),'done':True}
+    assert not parts[0].exists() and dest.read_bytes()==data
+    assert not list(partial.glob('*.part'))
     def visibility(section):
         page,_,_=request('/vid/pages.php')
         return next(f for f in page.forms if f.get('act')=='visibility' and f.get('page')==section)

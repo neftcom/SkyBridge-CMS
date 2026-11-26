@@ -65,5 +65,5 @@ $folderUrl=sps_admin_media_href($dir);
 <nav class="page-editor-toolbar" aria-label="Страницы списка"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]))?>">Назад</a><?php endif; ?>
 <?php if ($page<$pages): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page+1]))?>">Дальше</a><?php endif; ?></nav>
 <p role="status" data-media-copy-status></p><input type="text" readonly hidden data-media-copy-fallback aria-label="Ссылка для копирования">
-<script src="/modules/file_manager/resume.js?v=20261126-1" defer></script><script src="/modules/file_manager/admin-panel.js?v=1" defer></script>
+<script src="/modules/file_manager/resume.js?v=20261126-2" defer></script><script src="/modules/file_manager/admin-panel.js?v=1" defer></script>
 <?php endif; ?></section>

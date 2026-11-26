@@ -43,5 +43,16 @@ try {
     $dir=sps_private_area('editor-drafts');
     draft_check((fileperms($dir)&0777)===0700,'Private directory');
     foreach(glob($dir.'/*.json') ?: [] as $path) draft_check((fileperms($path)&0077)===0,'Private file');
+    // Reuse the ordinary-file lock contract; a bad lock or draft path
+    // must fail without blocking or overwriting anything.
+    $lock=$dir.'/write.lock';unlink($lock);mkdir($lock);
+    draft_reject(fn()=>sps_editor_draft_read($new));
+    rmdir($lock);
+    $missing=sps_editor_draft_context(['kind'=>'events','mode'=>'new','id'=>'','base'=>'']);
+    $bad=$dir.'/'.sps_editor_draft_key($missing).'.json';
+    mkdir($bad);
+    draft_reject(fn()=>sps_editor_draft_read($missing));
+    rmdir($bad);
+    draft_check(sps_editor_draft_read($new)['revision']===$saved['revision'],'Other draft preserved after bad lock and path');
     echo "PASS: $count draft storage, conflicts, recovery, field restrictions and cleanup checks.\n";
 } finally {draft_cleanup($root);}

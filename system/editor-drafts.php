@@ -97,15 +97,13 @@ function sps_editor_draft_key(array $context): string {
     return hash('sha256',json_encode([$context['kind'],$context['mode'],$context['id']],JSON_THROW_ON_ERROR));
 }
 function sps_editor_draft_lock(bool $exclusive,callable $run) {
-    $dir=sps_private_area('editor-drafts');$path=$dir.'/write.lock';
-    if (is_link($path)) throw new RuntimeException('Хранилище черновиков недоступно.');
-    $lock=fopen($path,'c');
-    if (!$lock || !flock($lock,$exclusive?LOCK_EX:LOCK_SH)) throw new RuntimeException('Хранилище черновиков занято.');
+    $dir=sps_private_area('editor-drafts');
+    $lock=sps_storage_lock($dir.'/write.lock',$exclusive);
     try {return $run($dir);}
     finally {fclose($lock);}
 }
 function sps_editor_draft_read_at(string $path,array $context): array {
-    if (is_link($path)) throw new RuntimeException('Недопустимый файл черновика.');
+    if (is_link($path) || (file_exists($path) && !is_file($path))) throw new RuntimeException('Недопустимый файл черновика.');
     if (!is_file($path)) return ['revision'=>'','draft'=>null];
     $size=filesize($path);
     if ($size===false || $size>12500000 || ($raw=file_get_contents($path))===false)
@@ -165,6 +163,6 @@ function sps_editor_draft_after_publish(string $kind,array $post): void {
     catch (Throwable $error) {error_log('SPS: published record retained an unremoved editor draft');}
 }
 function sps_editor_draft_script(string $kind): string {
-    return '<script src="/modules/site-editor/editor-drafts.js?v=2" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
+    return '<script src="/modules/site-editor/editor-drafts.js?v=3" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
         htmlspecialchars(json_encode(sps_editor_draft_fields($kind),JSON_THROW_ON_ERROR),ENT_QUOTES,'UTF-8').'"></script>';
 }

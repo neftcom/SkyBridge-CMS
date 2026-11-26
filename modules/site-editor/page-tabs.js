@@ -71,8 +71,14 @@
     }
     merged=body.value;switchView(false,true);
   });
-  mode.form.addEventListener('submit', () => {
-    if (mode.value === 'simple' && merged !== body.value) rows.replaceChildren();
+  // A submit may still be canceled by the draft guard or upload validation.
+  // Omit stale tab data from the outgoing payload, not from the editor DOM.
+  // Draft capture uses the same successful form controls and projection.
+  mode.form.addEventListener('formdata', event => {
+    if (mode.value === 'simple' && merged !== body.value) {
+      for (const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'])
+        event.formData.delete(name);
+    }
   });
   mode.onchange = () => switchView(true);
   switchView(false);
