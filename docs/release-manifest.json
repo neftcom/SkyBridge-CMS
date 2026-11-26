@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "57492a919f42ab75d2088cf52dcd3a77ac7b0288",
+  "base_code_commit": "d7cada116fa36b907b160bef606e6797e0223689",
   "files": [
     {
       "path": ".gitignore",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 65667,
-      "git_blob_sha1": "b3ba359db7089d3444fd4ae7a933f1b9c6b437b8"
+      "bytes": 68863,
+      "git_blob_sha1": "2829594f8208e2213773522ae7aa9894165fc141"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2681,8 +2681,8 @@
     },
     {
       "path": "system/admin-factor.php",
-      "bytes": 4907,
-      "git_blob_sha1": "f579a6677bb0365b7fe07558cf911d46f3cec4d3"
+      "bytes": 5947,
+      "git_blob_sha1": "088317bdc16947395797370f0d3e429f7eb06ee0"
     },
     {
       "path": "system/admin-module-settings.php",
@@ -2721,8 +2721,8 @@
     },
     {
       "path": "system/admin-session.php",
-      "bytes": 3197,
-      "git_blob_sha1": "80f5ea491156a6d23fcbff8d52707145138ca6ab"
+      "bytes": 4374,
+      "git_blob_sha1": "f624176e1cec77aa7ae0764498c9340e34030af9"
     },
     {
       "path": "system/admin-settings.php",
@@ -2766,8 +2766,8 @@
     },
     {
       "path": "system/classes/System.dat",
-      "bytes": 7616,
-      "git_blob_sha1": "c124d207885ba2130704c38d587151afa82cfd75"
+      "bytes": 8065,
+      "git_blob_sha1": "3aa3debeea863b95bb0d4ffe69bd5f678fc524bd"
     },
     {
       "path": "system/classes/User.dat",
@@ -2891,13 +2891,13 @@
     },
     {
       "path": "system/global.dat",
-      "bytes": 7386,
-      "git_blob_sha1": "a88eaa855c498181ff1cd756d703eeba7494209d"
+      "bytes": 7567,
+      "git_blob_sha1": "c721c64a953736571fc0fe212e22556c5d346b15"
     },
     {
       "path": "system/login-limit.php",
-      "bytes": 1462,
-      "git_blob_sha1": "a62e23e37992a4f4208f7dc1c99dec09b2ddaeb7"
+      "bytes": 1924,
+      "git_blob_sha1": "d3e3c49050cf943f34b4189c1df068ef88220cf0"
     },
     {
       "path": "system/media-admin.php",
@@ -2981,8 +2981,8 @@
     },
     {
       "path": "system/storage-atomic.php",
-      "bytes": 4637,
-      "git_blob_sha1": "ddc3bba38ab4bcce9d58260cab8b91e1fb0ca3ce"
+      "bytes": 4675,
+      "git_blob_sha1": "69246c28f5d7461185a88c49f96931b8d2d0ca37"
     },
     {
       "path": "system/storage/image-variants.php",
@@ -3641,8 +3641,8 @@
     },
     {
       "path": "tests/admin-settings-security.php",
-      "bytes": 2599,
-      "git_blob_sha1": "ce8ee0001c0cf60396a683ba8d728b770eeb9120"
+      "bytes": 11093,
+      "git_blob_sha1": "b7bad1c5ec0fb2e9f9d7d00bdc23a132ef762e64"
     },
     {
       "path": "tests/admin-storage.php",
