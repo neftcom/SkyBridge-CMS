@@ -34,4 +34,16 @@ backup_check(copy_fixture('',0,hash('sha256',''))==='','Empty file');
 backup_reject(fn()=>copy_fixture('abcd',3,$hash));
 backup_reject(fn()=>copy_fixture('ab',3,$hash));
 backup_reject(fn()=>copy_fixture('abd',3,$hash));
+function verify_fixture($body,$size,$digest) {
+    $in=fopen('php://temp','w+b');
+    try {fwrite($in,$body);rewind($in);sps_backup_copy_checked($in,null,$size,$digest);}
+    finally {fclose($in);}
+}
+foreach (['','abc',str_repeat('123456789',40000)] as $body) {
+    verify_fixture($body,strlen($body),hash('sha256',$body));
+    backup_check(true,'Stream verification without extracted output');
+}
+backup_reject(fn()=>verify_fixture('abc',2,hash('sha256','ab')));
+backup_reject(fn()=>verify_fixture('abc',4,hash('sha256','abcd')));
+backup_reject(fn()=>verify_fixture('abc',3,hash('sha256','abd')));
 echo "PASS: $count backup manifest, path, capacity and streamed digest checks.\n";

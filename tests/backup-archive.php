@@ -17,11 +17,12 @@ function fixture_archive(string $path,array $files,array $manifest,?string $syml
     if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR)) || !$zip->close())
         throw new RuntimeException('Fixture ZIP not saved');
 }
-mkdir(DR.'/data/media',0700,true);mkdir(DR.'/data/config');mkdir(DR.'/data/temp');
+mkdir(DR.'/data/media',0700,true);mkdir(DR.'/data/config');
 file_put_contents(DR.'/data/media/test.pdf','original bytes');file_put_contents(DR.'/data/config/config.dat','private fixture');
 try {
     $day=sps_backup_create();$archive=sps_data_path('backups/'.$day.'.zip');
     zip_check(is_file($archive),'Real backup created');
+    zip_check(is_file(DR.'/data/temp/content-backup.lock'),'Clean CLI creates required lock directory');
     zip_check(!is_dir(DR.'/data/temp/restore'),'Daily backup does not create extracted staging copy');
     $verified=sps_backup_verify_archive($archive);
     $stage=DR.'/verified';$manifest=sps_backup_unpack($archive,$stage);

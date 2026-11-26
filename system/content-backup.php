@@ -129,6 +129,8 @@ function sps_backup_create($force=false) {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
         if (!$force && is_file($final)) return $day;
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
+        // A clean CLI installation may not yet have its transient directory.
+        if (!is_dir(sps_data_path('temp'))) sps_private_mkdir(sps_data_path('temp'));
         $gate=sps_backup_lock(true);$zip=new ZipArchive();
         try {
             if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Не удалось создать архив.');

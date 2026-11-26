@@ -61,11 +61,11 @@ def workflows(site, port, password):
     cookie = ''
     origin = f'http://127.0.0.1:{port}'
 
-    def request(path, form=None, status=200, accept="*/*", guest=False):
+    def request(path, form=None, status=200, accept="*/*", guest=False, headers=None):
         conn = HTTPConnection('127.0.0.1', port)
         try:
             conn.request('GET' if form is None else 'POST', path, urlencode(form, doseq=True) if form is not None else None,
-                         {'Accept':accept,'Origin':origin, 'Content-Type':'application/x-www-form-urlencoded','Cookie':'' if guest else cookie})
+                         {'Accept':accept,'Origin':origin, 'Content-Type':'application/x-www-form-urlencoded','Cookie':'' if guest else cookie, **(headers or {})})
             response = conn.getresponse()
             body = response.read().decode()
             assert response.status == status and 'Fatal error' not in body, (path,response.status,body[-140:])
@@ -73,6 +73,26 @@ def workflows(site, port, password):
         finally:
             conn.close()
 
+    # Same-size atomic replacement with an unchanged mtime is a new entity.
+    fixture = site/'data/media/etag-fixture.txt'
+    replacement = fixture.with_name('etag-replacement.txt')
+    try:
+        fixture.write_bytes(b'first')
+        old_stat = fixture.stat()
+        _, body, headers = request('/files/etag-fixture.txt', guest=True)
+        assert body == 'first'
+        old_tag = headers['ETag']
+        request('/files/etag-fixture.txt', guest=True, status=304, headers={'If-None-Match':old_tag})
+        replacement.write_bytes(b'other')
+        os.utime(replacement, ns=(old_stat.st_atime_ns, old_stat.st_mtime_ns))
+        os.replace(replacement, fixture)
+        assert fixture.stat().st_size == old_stat.st_size and fixture.stat().st_mtime_ns == old_stat.st_mtime_ns
+        _, body, headers = request('/files/etag-fixture.txt', guest=True, headers={'If-None-Match':old_tag})
+        assert body == 'other' and headers['ETag'] != old_tag
+        request('/files/etag-fixture.txt', guest=True, status=304, headers={'If-None-Match':headers['ETag']})
+    finally:
+        fixture.unlink(missing_ok=True)
+        replacement.unlink(missing_ok=True)
     home,home_html,_ = request('/')
     assert 'sps-home-reviews' in home_html and 'sps-review-scan' in home_html
     review_paths={f'/files/gratitude/gratitude_{i:03d}.pdf' for i in range(1,5)}
