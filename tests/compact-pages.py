@@ -373,7 +373,11 @@ def workflows(site, port, password):
 
     for module in ('advantages','documents'):
         assert 'Скрыто на сайте' in request('/vid/module.php?module='+module)[1]
-    # Hide/restore each existing competence using its own current row revision.
+    def card_visibility(url,position,page=None):
+        page=page or request(url)[0]
+        return next(f for f in page.forms if f.get('act')=='visibility' and f.get('row')==str(position))
+
+    # Hide/restore each competence using the current signed action revision.
     adv='/vid/module.php?module=advantages'
     adv_path=site/'data/modules/advantages/list.dat'
     for position,anchor in enumerate(('service-1','service-2','service-3','service-4','service-5','service-6')):
@@ -382,14 +386,14 @@ def workflows(site, port, password):
         listing=request(adv)[0]
         stale=request(adv+'&act=editor&str='+str(position))[0].inputs
         csrf=listing.inputs['csrf']
-        fields=dict(act='visibility',row=str(position),revision=hashlib.sha256(row.encode()).hexdigest(),content_visibility='hidden',csrf=csrf)
+        fields={**card_visibility(adv,position,listing),'content_visibility':'hidden','csrf':csrf}
         request(adv,fields,303)
         assert anchor not in request('/company?tab=services',guest=True)[0].ids
         assert '#'+anchor not in request('/',guest=True)[1]
         request(adv,fields,409)
         request(adv,{**stale,'act':'edblock','content_visibility':'public'},409)
-        row=adv_path.read_text().splitlines()[position]
-        request(adv,{**fields,'revision':hashlib.sha256(row.encode()).hexdigest(),'content_visibility':'public'},303)
+        fields=card_visibility(adv,position)
+        request(adv,{**fields,'content_visibility':'public'},303)
         assert anchor in request('/company?tab=services',guest=True)[0].ids
     add_form=request(adv+'&act=add_block')[0].inputs
     request(adv,dict(act='addblock',csrf=add_form['csrf'],txt_content='Проверочная компетенция',link_img='',content_visibility='hidden'),303)
@@ -400,8 +404,8 @@ def workflows(site, port, password):
     assert 'Найдено материалов: 0' in request(query,guest=True)[1]
     for path in ('/','/company?tab=services','/services'):
         assert 'Проверочная компетенция' not in request(path,guest=True)[1]
-    fields=dict(act='visibility',row=str(len(rows)-1),revision=hashlib.sha256(new.encode()).hexdigest(),content_visibility='public',csrf=add_form['csrf'])
-    request(adv,fields,303)
+    fields=card_visibility(adv,len(rows)-1)
+    request(adv,{**fields,'content_visibility':'public'},303)
     for path in ('/','/company?tab=services','/services'):
         assert 'Проверочная компетенция' in request(path,guest=True)[1]
     assert '/company?tab=services#competence-'+new_id in request('/',guest=True)[0].links
@@ -420,13 +424,11 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
     doc_url='/vid/module.php?module=documents'
     doc_path=site/'data/modules/documents/list.dat'
     pos=next(i for i,line in enumerate(doc_path.read_text().splitlines()) if '/files/documents/ml.pdf' in line)
-    line=doc_path.read_text().splitlines()[pos]
-    csrf=request(doc_url)[0].inputs['csrf']
-    toggle=dict(act='visibility',row=str(pos),revision=hashlib.sha256(line.encode()).hexdigest(),content_visibility='hidden',csrf=csrf)
-    request(doc_url,toggle,303)
+    toggle=card_visibility(doc_url,pos)
+    request(doc_url,{**toggle,'content_visibility':'hidden'},303)
     assert 'Найдено материалов: 0' in request(pdf_query,guest=True)[1]
-    line=doc_path.read_text().splitlines()[pos]
-    request(doc_url,{**toggle,'revision':hashlib.sha256(line.encode()).hexdigest(),'content_visibility':'public'},303)
+    toggle=card_visibility(doc_url,pos)
+    request(doc_url,{**toggle,'content_visibility':'public'},303)
     assert '/files/documents/ml.pdf' in request(pdf_query,guest=True)[0].links
     admin_pages='/vid/pages.php'
     assert 'pages.php#page-visibility' not in request('/vid/index.php')[0].links
@@ -635,7 +637,12 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
     assert request('/company',guest=True)[0].tabs==['team']
     request('/company?tab=documents',status=404,guest=True)
     # Insert two future events in the test copy with publication times opposite to their occurrence order.
+    # Neutralize shipped current events so content additions cannot win this fixture.
     edir=site/'data/modules/events'
+    for existing in (edir/'list.dat').read_text().splitlines():
+        cfg=edir/('cfg_'+existing+'.dat')
+        data=re.sub(r'\$data_event="[^"]*"',lambda _: '$data_event="01.01.2020"',cfg.read_text())
+        cfg.write_text(data)
     first=(edir/'list.dat').read_text().splitlines()[0]
     from datetime import datetime,timedelta,timezone
     tomorrow=datetime.now(timezone.utc).date()+timedelta(days=2)
@@ -646,7 +653,7 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
         data=re.sub(r'\$data_event="[^"]*"',lambda _: '$data_event="'+day+'"',data)
         (edir/('cfg_'+key+'.dat')).write_text(data)
         (edir/('content_'+key+'.dat')).write_text('Анонс')
-        with (edir/'list.dat').open('a') as f: f.write('\n'+key+'\n')
+        with (edir/'list.dat').open('a') as f: f.write(key+'\n')
     assert '/events/future-1' in request('/publications?tab=events')[0].links
 
 
