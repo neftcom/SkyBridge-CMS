@@ -10,37 +10,51 @@ function sps_session_start() {
         session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')));
         session_name('sps_admin');
         session_set_cookie_params(['path'=>'/', 'secure'=>HTTPS, 'httponly'=>true, 'samesite'=>'Strict']);
-        session_start();
+        if (!session_start()) throw new RuntimeException('Не удалось открыть сессию.');
     }
 }
 function sps_admin_login($config,$factor=null) {
     $factor ??= $_SESSION['factor'] ?? '';
     sps_session_start();
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) throw new RuntimeException('Не удалось обновить сессию.');
     $_SESSION = ['credential'=>hash('sha256', $config->adminPassword), 'last'=>time(),
         'factor'=>$factor,'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
-    if (!sps_admin_transport_allowed(HTTPS,$_SERVER) || !isset($_COOKIE['sps_admin'])) return false;
-    sps_session_start();
-    if (empty($_SESSION['credential']) || empty($config->adminPassword)
-        || !hash_equals($_SESSION['credential'], hash('sha256', $config->adminPassword))
-        || ($_SESSION['factor'] ?? '')!==sps_factor_marker()
-        || time() - $_SESSION['last'] > (int)$config->timeAuth) return false;
-    $_SESSION['last'] = time();
-    return true;
+    $cookie=$_COOKIE['sps_admin'] ?? null;
+    if (!sps_admin_transport_allowed(HTTPS,$_SERVER) || !is_string($cookie)
+        || !preg_match('/^[a-zA-Z0-9,-]{1,256}$/D',$cookie)) return false;
+    try {
+        sps_session_start();
+        $now=time();$last=$_SESSION['last'] ?? null;$credential=$_SESSION['credential'] ?? null;
+        if (!is_string($credential) || !is_string($config->adminPassword ?? null) || $config->adminPassword===''
+            || !hash_equals($credential,hash('sha256',$config->adminPassword))
+            || !is_int($last) || $last>$now || $now-$last>(int)$config->timeAuth
+            || !is_string($_SESSION['csrf'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf'])
+            || ($_SESSION['factor'] ?? null)!==sps_factor_marker()) return false;
+        // Cross-site requests are rejected by the common bootstrap and must
+        // not extend the lifetime of a valid session.
+        if (!in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['cross-site','same-site'],true)
+            && (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || sps_same_origin())) $_SESSION['last']=$now;
+        return true;
+    } catch (Throwable $error) {return false;}
 }
 function sps_same_origin() {
-    $expected = (HTTPS ? 'https://' : 'http://').strtolower($_SERVER['HTTP_HOST']);
-    if (isset($_SERVER['HTTP_ORIGIN'])) return strtolower($_SERVER['HTTP_ORIGIN']) === $expected;
+    $host=$_SERVER['HTTP_HOST'] ?? '';
+    if (!is_string($host) || !preg_match('/^(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[0-9]{1,5})?$/iD',$host)) return false;
+    $expected = (HTTPS ? 'https://' : 'http://').strtolower($host);
+    if (isset($_SERVER['HTTP_ORIGIN'])) return is_string($_SERVER['HTTP_ORIGIN']) && strtolower($_SERVER['HTTP_ORIGIN']) === $expected;
     if (isset($_SERVER['HTTP_SEC_FETCH_SITE'])) return $_SERVER['HTTP_SEC_FETCH_SITE'] === 'same-origin';
-    $parts = parse_url($_SERVER['HTTP_REFERER'] ?? '');
+    $referer=$_SERVER['HTTP_REFERER'] ?? '';
+    if (!is_string($referer)) return false;
+    $parts = parse_url($referer);
     return isset($parts['scheme'], $parts['host']) && strtolower($parts['scheme'].'://'.$parts['host']
         .(isset($parts['port']) ? ':'.$parts['port'] : '')) === $expected;
 }
 function sps_admin_post() {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
-        || !is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
+        || !is_string($_SESSION['csrf']) || !is_string($_POST['csrf'] ?? null)
+        || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
         http_response_code(403); exit('Запрос отклонен.');
     }
 }

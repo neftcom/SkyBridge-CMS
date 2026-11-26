@@ -1,24 +1,27 @@
 <?php
 require_once __DIR__.'/private-storage.php';
+require_once __DIR__.'/storage-atomic.php';
 
 function sps_factor_marker() {
-    $file=sps_data_root().'/config/admin-factor.dat';
+    $file=sps_data_path('config/admin-factor.dat');
     if (!file_exists($file)) {
         // A content-only restore or a new release may omit the local marker.
-        $dir=sps_site_private_path(null,false);
-        $states=$dir!==null && is_dir($dir.'/login')?glob($dir.'/login/on-*.json'):[];
+        $dir=sps_data_path('private/login');
+        $states=is_dir($dir)?glob($dir.'/on-*.json'):[];
         if ($states===false || count($states)>1) throw new RuntimeException('Проверьте состояние защиты входа.');
         if (!$states) return '';
         $marker=basename($states[0],'.json');
-    } else $marker=(string)file_get_contents($file);
+    } else {
+        if (!is_file($file) || ($marker=@file_get_contents($file))===false)
+            throw new RuntimeException('Проверьте настройки защиты входа.');
+    }
     if (!preg_match('/^(on|off)-[0-9a-f]{32}$/D',$marker)) throw new RuntimeException('Проверьте настройки защиты входа.');
+    if (str_starts_with($marker,'on-') && !is_file(sps_data_path('private/login/'.$marker.'.json')))
+        throw new RuntimeException('Проверьте состояние защиты входа.');
     return $marker;
 }
 function sps_factor_lock() {
-    require_once dirname(__DIR__).'/modules/site-editor/article.php';
-    $lock=fopen(sps_data_root().'/config/admin-factor.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Защита входа временно недоступна.');
-    return $lock;
+    return sps_storage_lock(sps_data_path('config/admin-factor.lock'),true);
 }
 function sps_factor_secret() {
     $alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';$secret='';
@@ -50,6 +53,8 @@ function sps_factor_enable($expected,$secret,$code) {
     $lock=sps_factor_lock();
     try {
         if ($expected!==sps_factor_marker() || str_starts_with($expected,'on-')) throw new RuntimeException('Обновите страницу настроек.');
+        if (!is_string($secret) || !preg_match('/^[A-Z2-7]{32}$/D',$secret))
+            throw new RuntimeException('Некорректный ключ приложения.');
         $step=sps_factor_step($secret,$code,-1,time());
         if ($step===null) throw new RuntimeException('Код не подходит. Проверьте время и код в приложении.');
         $codes=[];$hashes=[];
@@ -58,8 +63,8 @@ function sps_factor_enable($expected,$secret,$code) {
             $codes[]=implode('-',str_split($raw,5));$hashes[]=hash('sha256',$raw);
         }
         $marker='on-'.bin2hex(random_bytes(16));$path=sps_private_area('login').'/'.$marker.'.json';
-        sps_article_atomic($path,json_encode(['secret'=>$secret,'last'=>$step,'codes'=>$hashes],JSON_THROW_ON_ERROR));
-        try { sps_article_atomic(sps_data_root().'/config/admin-factor.dat',$marker); }
+        sps_storage_atomic($path,json_encode(['secret'=>$secret,'last'=>$step,'codes'=>$hashes],JSON_THROW_ON_ERROR));
+        try { sps_storage_atomic(sps_data_path('config/admin-factor.dat'),$marker); }
         catch (Throwable $e) {unlink($path);throw $e;}
         return [$marker,$codes];
     } finally {fclose($lock);}
@@ -74,7 +79,14 @@ function sps_factor_auth($code,$disable=false,$expected=null) {
         if ($expected!==null && $marker!==$expected) return false;
         if (!str_starts_with($marker,'on-')) return $disable?false:$marker;
         $path=sps_private_area('login').'/'.$marker.'.json';
-        $state=json_decode((string)@file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+        $state=sps_storage_json_read($path);
+        if (!is_string($state['secret'] ?? null) || !preg_match('/^[A-Z2-7]{32}$/D',$state['secret'])
+            || !is_int($state['last'] ?? null) || $state['last']<0
+            || !is_array($state['codes'] ?? null) || !array_is_list($state['codes']) || count($state['codes'])>8)
+            throw new RuntimeException('Проверьте состояние защиты входа.');
+        foreach ($state['codes'] as $digest)
+            if (!is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D',$digest))
+                throw new RuntimeException('Проверьте состояние защиты входа.');
         $code=is_string($code)?strtoupper(trim($code)):'';
         $step=sps_factor_step($state['secret'],$code,$state['last'],time());
         if ($step!==null) $state['last']=$step;
@@ -86,9 +98,9 @@ function sps_factor_auth($code,$disable=false,$expected=null) {
         }
         if ($disable) {
             $marker='off-'.bin2hex(random_bytes(16));
-            sps_article_atomic(sps_data_root().'/config/admin-factor.dat',$marker);
+            sps_storage_atomic(sps_data_path('config/admin-factor.dat'),$marker);
             unlink($path);
-        } else sps_article_atomic($path,json_encode($state,JSON_THROW_ON_ERROR));
+        } else sps_storage_atomic($path,json_encode($state,JSON_THROW_ON_ERROR));
         return $marker;
     } finally {fclose($lock);}
 }

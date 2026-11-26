@@ -13,11 +13,14 @@ class System
     private static $diskRecord='{}';
     public static function saveConfig($config) {
         require_once __DIR__.'/../storage-atomic.php';
-        $path=sps_data_root().'/config/config.dat';
-        $lock=fopen($path.'.lock','c');
-        if (!$lock || !flock($lock,LOCK_EX)) return false;
+        $lock=null;
         try {
-            $current=json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+            $path=sps_data_path('config/config.dat');
+            $lock=sps_storage_lock($path.'.lock',true);
+            $raw=@file_get_contents($path);
+            if ($raw===false || !is_object(json_decode($raw,false,512,JSON_THROW_ON_ERROR))) return false;
+            $current=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+            $before=$current;
             $values=json_decode(json_encode($config,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
             $loaded=json_decode(json_encode(self::$loadedValues,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
             $disk=json_decode(self::$diskRecord,true,512,JSON_THROW_ON_ERROR);
@@ -26,19 +29,24 @@ class System
                 if (($current[$key] ?? null)!==($disk[$key] ?? null) && ($current[$key] ?? null)!==$value) return false;
                 $current[$key]=$value;
             }
-            $record=json_encode((object)$current,JSON_FLAGS|JSON_THROW_ON_ERROR);
-            sps_storage_atomic($path,$record,true);
+            $record=$raw;
+            if ($before!==$current) {
+                $record=json_encode((object)$current,JSON_FLAGS|JSON_THROW_ON_ERROR);
+                sps_storage_atomic($path,$record,true);
+            }
             self::$diskRecord=$record;
             self::$loadedValues=$values;
             return true;
         } catch (RuntimeException|JsonException $e) {return false;}
-        finally {fclose($lock);}
+        finally {if (is_resource($lock)) fclose($lock);}
     }
 	public static function getConfig()
 	{
-		self::$diskRecord=file_get_contents(sps_data_root().'/config/config.dat');
-		$Config = json_decode(self::$diskRecord)
-			or exit('CONFIG ERROR');
+        $path=sps_data_path('config/config.dat');
+        $raw=@file_get_contents($path);
+        $Config=$raw===false?null:json_decode($raw);
+        if (!is_object($Config)) throw new RuntimeException('Конфигурация сайта недоступна.');
+        self::$diskRecord=$raw;
 		// Настройки поумолчанию
 		// 5.1.0
 		if(!isset($Config->header)) $Config->header = 'Заголовок';
