@@ -41,13 +41,14 @@ function sps_news_related_entries($items,$index,$self) {
     return array_values($out);
 }
 function sps_news_related_html($fields,$index,$pageId) {
+    require_once dirname(__DIR__,2).'/system/page-routes.php';
     $items=sps_news_related_entries(sps_news_related($fields),$index,sps_news_ref($fields));
     if (!$items) return '';
     $html='<aside class="news-related"><h3>Читайте также</h3><ul>';
     foreach ($items as $item) {
         if (isset($item['ref'])) {
             $target=$index[$item['ref']]; $title=$target['title'];
-            $url='/'.rawurlencode($pageId).'?id-news='.rawurlencode($target['id']); $site='';
+            $url=sps_site_page_path($pageId).'?id-news='.rawurlencode($target['id']); $site='';
         } else {
             $url=$item['url']; $title=$item['title']; $site=' <small>'.sps_news_h(parse_url($url,PHP_URL_HOST)).'</small>';
         }

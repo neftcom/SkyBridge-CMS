@@ -28,6 +28,15 @@ require $source.'/system/function.dat';
 require $source.'/system/record-fields.php';
 require $source.'/system/classes/System.dat';
 require $source.'/system/classes/Page.dat';
+require $source.'/system/classes/Module.dat';
+// Exercise the same registered public hooks as the installed site.
+foreach (Module::registry() as $module=>$definition) if (in_array('integration_page',$definition['hooks'],true)) {
+    $dir=DR.'/modules/'.$module;
+    if (!is_dir($dir)) mkdir($dir,0700,true);
+    $handler=DR.'/'.Module::hookFile($module,'integration_page');
+    if (!is_dir(dirname($handler))) mkdir(dirname($handler),0700,true);
+    file_put_contents($handler,'<?php return "";');
+}
 require $source.'/modules/telegram/client.php';
 require $source.'/modules/newstape/storage.php';
 require $source.'/modules/newstape/attachments.php';
@@ -58,6 +67,23 @@ check(sps_pub_event_date(['event'=>['data_event'=>'28.02.2026']],$zone)?->format
 // Check that the already-read index is sufficient, and that new reads remain live.
 $newsPage=sps_feed_section('newstape');$newsRows=sps_site_rows('newstape');
 $newsRecords=iterator_to_array(sps_records($newsPage,false,null,$newsRows),false);
+$Config->indexPage='news';
+try {
+    $rootRecords=iterator_to_array(sps_records($newsPage,false,null,$newsRows),false);
+    check(count($rootRecords)===count($newsRecords),'homepage record count');
+    foreach ($rootRecords as $i=>$record) {
+        check($record['url']==='https://example.test/?id-news='.rawurlencode($record['id']),'root query URL');
+        check($record['guid']===$newsRecords[$i]['guid'],'stable feed identity');
+    }
+    $rootFeed=json_decode(sps_feed('news','json'),true,512,JSON_THROW_ON_ERROR);
+    check($rootFeed['home_page_url']==='https://example.test/','feed homepage URL');
+} finally {$Config->indexPage='index';}
+$handler=DR.'/modules/publication/integration_page.php';
+rename($handler,$handler.'.old');
+try {
+    check(sps_feed_section('newstape')===null && sps_feed('news','json')===null,'missing public handler suppresses feed');
+    check(!isset(sps_sections()['news']),'missing public handler excluded from public sections');
+} finally {rename($handler.'.old',$handler);}
 $newsIndex=sps_module_data('newstape').'/list.dat';
 $originalIndex=file_get_contents($newsIndex);
 try {

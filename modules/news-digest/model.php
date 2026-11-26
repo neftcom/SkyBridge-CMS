@@ -119,16 +119,26 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
 function sps_digest_import($entries) {
     return sps_digest_import_result($entries)['added'];
 }
-function sps_digest_catalogs($state) {
-    $catalogs=[];
-    foreach ($state['topics'] as $id=>$topic) {
-        foreach ($state['items'] as $key=>$item) if (in_array($id,$item['published'],true)) $catalogs[$id][$key]=$item;
-        if(isset($catalogs[$id])) uasort($catalogs[$id],static fn($a,$b)=>$b['edited']<=>$a['edited']);
+function sps_digest_catalogs($state,?array $published=null) {
+    // A topic flag is not a publication receipt. Deleted news and incomplete
+    // records must not keep an old public catalog entry alive.
+    $catalogs=[];$published ??= sps_digest_published_news();
+    foreach ($state['items'] as $key=>$item) {
+        if (empty($item['published']) || !isset($published[$key])) continue;
+        $file=sps_data_path('modules/newstape/txt-'.$published[$key].'.dat');
+        if (!is_file($file)) continue;
+        foreach ($item['published'] as $topic) if (isset($state['topics'][$topic])) $catalogs[$topic][$key]=$item;
     }
-    return $catalogs;
+    $ordered=[];
+    foreach ($state['topics'] as $id=>$topic) if (isset($catalogs[$id])) {
+        uasort($catalogs[$id],static fn($a,$b)=>$b['edited']<=>$a['edited']);
+        $ordered[$id]=$catalogs[$id];
+    }
+    return $ordered;
 }
 function sps_digest_catalog_html($page,$topic,$state) {
-    $groups=sps_digest_catalogs($state); $base='/'.rawurlencode($page).'/topics';
+    $published=sps_digest_published_news();
+    $groups=sps_digest_catalogs($state,$published); $base='/'.rawurlencode($page).'/topics';
     if (!$groups || ($topic!==null && !isset($groups[$topic]))) return null;
     $h='sps_news_h';
     if ($topic===null) {
@@ -137,10 +147,10 @@ function sps_digest_catalog_html($page,$topic,$state) {
         return $html.'</ul>';
     }
     $html='<p><a href="'.$base.'">Все темы</a></p><h2>'.$h($state['topics'][$topic]['name']).'</h2>';
-    $published=sps_digest_published_news();
+    require_once dirname(__DIR__,2).'/system/page-routes.php';
     foreach ($groups[$topic] as $id=>$item) {
         $url=sps_news_web_url($item['url'] ?? '');
-        if ($url==='') $url=isset($published[$id])?('/'.rawurlencode($page)).'?id-news='.rawurlencode($published[$id]):'';
+        if ($url==='') $url=isset($published[$id])?sps_site_page_path($page).'?id-news='.rawurlencode($published[$id]):'';
         $title=$h($item['title']);
         $html.='<article><h3>'.($url!==''?'<a href="'.$h($url).'">'.$title.'</a>':$title).'</h3><small>'
             .$h(parse_url($item['url'],PHP_URL_HOST) ?: 'Материал редакции').($item['date']?' · '.$h($item['date']):'').'</small>';

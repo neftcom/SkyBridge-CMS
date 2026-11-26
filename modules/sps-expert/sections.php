@@ -117,13 +117,13 @@ function sps_site_reviews($featured=false) {
     return $html;
 }
 function sps_site_page_public($id) {
-    return Page::find($id)?->show==='1';
+    return sps_site_page_available(Page::find($id));
 }
 function sps_site_people($pageId=null,$rows=null,$preview=false) {
     require_once dirname(__DIR__).'/experts/profile.php';
     $pageId ??= sps_module_settings('experts')['id_page'];
     $page=Page::find($pageId);
-    if ($page?->show!=='1' || $page->module!=='experts') return '';
+    if (!sps_site_page_available($page) || $page->module!=='experts') return '';
     $html='<ul class="sps-people">';
     foreach ($rows ?? sps_site_rows('experts') as $row) {
         $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);
@@ -135,7 +135,7 @@ function sps_site_people($pageId=null,$rows=null,$preview=false) {
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
         if ($preview && ($row[5] ?? '')==='1') {
             $bio=file_get_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
-            if (trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.$bio.'</details>';
+            if (is_string($bio) && trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.sps_competence_public_html($bio).'</details>';
         }
         $html.='</div></li>';
     }

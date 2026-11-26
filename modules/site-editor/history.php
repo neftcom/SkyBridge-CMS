@@ -92,7 +92,9 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
         if (($meta['fields'][5] ?? '')===$kind) $pages[]=$slug;
     }
     $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
-    $resolve=static fn($url)=>sps_publication_relink_url($url,$pages,$key,$old,$id,$origin);
+    global $Config;
+    $index=$Config->indexPage ?? 'index';
+    $resolve=static fn($url)=>sps_publication_relink_url($url,$pages,$key,$old,$id,$origin,$index);
     $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
     [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
     $experts=sps_module_data('experts');

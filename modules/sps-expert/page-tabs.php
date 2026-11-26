@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once __DIR__.'/section-seeds.php';
 require_once dirname(__DIR__,2).'/system/page-composition.php';
+require_once dirname(__DIR__,2).'/system/page-routes.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 
 function sps_site_h($value) {
@@ -35,10 +36,7 @@ function sps_site_tabs($id,$record) {
     if (!in_array($id,['company','laboratory','expertise'],true)) return [];
     return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
 }
-function sps_site_page_path($id) {
-    global $Config;
-    return '/'.($id===$Config->indexPage?'':rawurlencode($id));
-}
+
 // Resolve generated links against the editor's actual tab IDs and anchors.
 function sps_site_tab_link($id,$tab,$anchor='') {
     static $lookup=[];

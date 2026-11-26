@@ -25,6 +25,18 @@ route_reject(fn()=>sps_page_list_plan($list,'company',null));
 route_reject(fn()=>sps_page_list_plan($list,'index',null));
 route_reject(fn()=>sps_page_list_plan($list,'other',null,'other'));
 $origin='https://example.test';
+route_check(sps_site_page_path('news','news')==='/' && sps_site_page_path('news','index')==='/news','Canonical homepage path');
+foreach ([
+    ['/news/','index','id-news=one&x=%2B','/news?id-news=one&x=%2B'],
+    ['/news/','news','id-news=one','/?id-news=one'],
+    ['/events/one/','index','','/events/one'],
+    ['//news//','index','a=1&a=2','/news?a=1&a=2'],
+    ['/news/','index',"bad\r\nX:1",'/news'],
+    ["/\\outside.test/",'index','',null]
+] as [$path,$index,$query,$target]) route_check(sps_page_slash_target($path,$index,$query)===$target,'Safe trailing slash target');
+route_check(sps_publication_relink_url('/?id-news=old',['news'],'news','old','new',$origin,'news')==='/?id-news=new','Homepage publication rename');
+route_check(sps_publication_relink_url('/?id-news=old',['news'],'news','old','new',$origin,'index')==='/?id-news=old','Unrelated homepage untouched');
+
 foreach ([
     '/news?id-news=old'=>'/news?id-news=new',
     '/news?x=1&amp;id-news=old#anchor'=>'/news?x=1&amp;id-news=new#anchor',

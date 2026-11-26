@@ -3,6 +3,24 @@ require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/editor-revision.php';
 
+// The page assigned as the homepage has one canonical collection URL.
+// Path-based child routes keep the section slug; the root namespace contains
+// other pages, so events, expert profiles and topic catalogs cannot omit it.
+function sps_site_page_path($id,?string $index=null): string {
+    global $Config;
+    $index ??= $Config->indexPage ?? 'index';
+    return '/'.($id===$index?'':rawurlencode($id));
+}
+function sps_page_slash_target(string $path,string $index,string $query=''): ?string {
+    if (!str_starts_with($path,'/') || preg_match('~[\x00-\x20\x7f\\\\]~',$path)) return null;
+    $parts=array_filter(explode('/',$path),static fn($part)=>$part!=='');
+    $target='/'.implode('/',$parts);
+    if ($target==='/'.$index) $target='/';
+    // Preserve the original query octets, never HTML-escape or parse them.
+    if ($query!=='' && !preg_match('/[\x00-\x20\x7f]/',$query)) $target.='?'.$query;
+    return $target;
+}
+
 // Use the existing page configuration, not an additional address registry.
 function sps_page_slug_valid($id): bool {
     return is_string($id) && strlen($id)<=180 && preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;
@@ -221,12 +239,13 @@ function sps_public_content_read_locks(?string $site=null): array {
 }
 // Preserve query spelling, unrelated parameters, HTML separators and fragments.
 // Only exact, unambiguous local public record URLs may be changed.
-function sps_publication_relink_url(string $url,array $pages,string $key,string $from,string $to,string $origin): string {
+function sps_publication_relink_url(string $url,array $pages,string $key,string $from,string $to,string $origin,?string $index=null): string {
     if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(.*)$~isD',$url,$m)) return $url;
     if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0
         && !in_array(strtolower($m[1]),['https://sps-expert.com','http://sps-expert.com','https://www.sps-expert.com','http://www.sps-expert.com'],true)) return $url;
     if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
     $path=explode('/',substr($m[2],1));$page=rawurldecode($path[0] ?? '');
+    if ($page==='' && count($path)===1 && $key!=='events' && $index!==null) $page=$index;
     if (!in_array($page,$pages,true)) return $url;
     if ($key==='events') {
         if (count($path)!==2 || rawurldecode($path[1])!==$from) return $url;

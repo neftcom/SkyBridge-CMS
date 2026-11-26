@@ -31,13 +31,17 @@ class Module {
     private static function state() {
         if (self::$state!==null) return self::$state;
         $file=self::configPath('module-state.dat');
+        if (file_exists($file) && !is_file($file)) throw new RuntimeException('Недоступен файл состояния модулей.');
         if (!is_file($file)) {
             $legacy=self::configPath('modules.dat');
+            if (file_exists($legacy) && !is_file($legacy)) throw new RuntimeException('Недоступен прежний список модулей.');
             $old=is_file($legacy)?json_decode(file_get_contents($legacy),true):null;
             return self::$state=['indexnow'=>is_array($old['system'] ?? null) && in_array('indexnow',$old['system'],true)];
         }
         $state=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
         if (!is_array($state)) throw new RuntimeException('Не удалось прочитать настройки модулей.');
+        foreach ($state as $id=>$enabled) if (!is_string($id) || !is_bool($enabled))
+            throw new RuntimeException('Некорректное состояние модулей.');
         return self::$state=$state;
     }
     public static function enabled($id) {
@@ -49,13 +53,13 @@ class Module {
     public static function setEnabled($id,$enable,$expected) {
         if (!self::exists($id) || empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
         if ($enable && self::missingHandlers($id)) throw new RuntimeException('В комплекте модуля отсутствуют обработчики.');
-        $lock=fopen(self::configPath('module-state.lock'),'c');
-        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Список модулей сейчас недоступен.');
+        if (!is_bool($enable) || !is_bool($expected)) throw new InvalidArgumentException('Некорректное состояние модуля.');
+        require_once dirname(__DIR__).'/storage-atomic.php';
+        $lock=sps_storage_lock(self::configPath('module-state.lock'),true);
         try {
             self::$state=null;$state=self::state();
             if ((($state[$id] ?? false)===true)!==$expected) throw new RuntimeException('Состояние уже изменилось. Обновите список.');
             $state[$id]=$enable;
-            require_once dirname(__DIR__).'/storage-atomic.php';
             sps_storage_atomic(self::configPath('module-state.dat'),json_encode($state,JSON_THROW_ON_ERROR));
             self::$state=$state;
         } finally {fclose($lock);}

@@ -54,6 +54,13 @@ catch (RuntimeException $e) {check(str_contains($e->getMessage(),'согласо
 sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid,$approval);
 sps_digest_moderate($cid,'publish',[$slug,'monitoring'],'Заметка редактора');
 check(count(sps_digest_catalogs(sps_digest_read()))===2 && str_contains(sps_digest_catalog_html('news',$slug,sps_digest_read()),'Заметка редактора'),'moderated catalogs');
+$catalogState=sps_digest_read();
+check(sps_digest_catalogs($catalogState,[])===[],'topic flags without publication receipt are not public');
+$receipt=sps_digest_published_news();
+$articleFile=sps_data_path('modules/newstape/txt-'.$receipt[$cid].'.dat');
+rename($articleFile,$articleFile.'.old');
+try {check(sps_digest_catalogs($catalogState,$receipt)===[],'missing publication body suppresses stale catalog entry');}
+finally {rename($articleFile.'.old',$articleFile);}
 check(in_array('https://example.test/news/topics/quality',urls(),true),'catalog sitemap');
 sps_digest_moderate($cid,'return');
 check(!in_array('https://example.test/news/topics/quality',urls(),true),'withdraw catalog');

@@ -81,6 +81,18 @@ check(!Module::isAdminPage('indexnow') && !in_array('indexnow',System::listRunMo
 try {Module::setEnabled('indexnow',false,true);throw new LogicException('stale switch accepted');} catch (RuntimeException $expected) {}
 try {Module::setEnabled('newstape',false,true);throw new LogicException('required module disabled');} catch (RuntimeException $expected) {}
 Module::setEnabled('indexnow',true,false);check(Module::enabled('indexnow'),'reenable');
+$statePath=DR.'/data/config/module-state.dat';$stateBytes=file_get_contents($statePath);
+$lockPath=DR.'/data/config/module-state.lock';unlink($lockPath);mkdir($lockPath);
+try {Module::setEnabled('indexnow',false,true);throw new LogicException('directory lock accepted');}
+catch (RuntimeException $expected) {}
+check(file_get_contents($statePath)===$stateBytes,'invalid lock preserves module state');
+rmdir($lockPath);
+file_put_contents($statePath,'{"indexnow":"yes"}');
+try {Module::setEnabled('indexnow',false,true);throw new LogicException('malformed state accepted');}
+catch (RuntimeException $expected) {}
+check(!Module::enabled('indexnow'),'malformed state fails closed');
+file_put_contents($statePath,$stateBytes);
+Module::setEnabled('indexnow',true,true);
 foreach(['newstape','jobs','scientific','events','experts','gratitude','mod.sitemap'] as $id) {
     $defaults=DR.'/data/modules/'.$id.'/defaults.json';$hash=hash_file('sha256',$defaults);
     $settings=sps_module_settings($id);sps_module_settings_save($id,$settings);

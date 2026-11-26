@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
 require_once dirname(__DIR__,2).'/system/public-search.php';
+require_once dirname(__DIR__,2).'/system/page-routes.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
@@ -15,13 +16,16 @@ function sps_text($html) {
 function sps_xml($value) {
     return htmlspecialchars((string)$value, ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED, 'UTF-8');
 }
+function sps_site_page_available($page): bool {
+    return $page?->show==='1' && ($page->module==='no/module' || Module::isIntegrationPage($page->module));
+}
 function sps_sections() {
     global $Config;
     $sections=[];
     $routes=sps_page_route_list();
     foreach ($routes as $id) {
         $page=Page::find($id,$Config,$routes);
-        if ($page?->show === '1') $sections[$id]=$page;
+        if (sps_site_page_available($page)) $sections[$id]=$page;
     }
     return $sections;
 }
@@ -30,9 +34,10 @@ function sps_feed_modules() {
 }
 function sps_feed_section($module,$cfg=null) {
     global $Config;
+    if (!Module::isIntegrationPage($module)) return null;
     $cfg ??= sps_module_feed_config($module);
     $primary=Page::find($cfg['page'],$Config);
-    if ($primary?->show==='1' && $primary->module===$module) return $primary;
+    if ($primary?->module===$module && $primary->show==='1') return $primary;
     foreach (sps_sections() as $page) if ($page->module === $module) return $page;
     return null;
 }
@@ -44,6 +49,7 @@ function sps_module_feed_config($module) {
 // Reuse the editorial index contract; no persistent cache or new storage.
 function sps_site_rows($module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat');
+    if (file_exists($path) && !is_file($path)) throw new RuntimeException('Недоступен список материалов.');
     if (!is_file($path)) return [];
     [, $lines]=sps_content_index_read($path,$module==='events');
     $rows=[];
@@ -64,13 +70,13 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
     $dir=sps_module_data($module);
     $rows ??= sps_site_rows($module);
     if ($latest !== null) $rows=array_reverse($rows,true);
-    $count=0;$base='/'.rawurlencode($page->id);$origin=sps_origin();
+    $count=0;$base='/'.rawurlencode($page->id);$collection=sps_site_page_path($page->id);$origin=sps_origin();
     foreach ($rows as $f) {
         $id=$f[0];
         if (!System::validPath($id)) continue;
         if ($latest!==null && $count>=$latest) break;
         $event=null;
-        $path=isset($queries[$module]) ? $base.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
+        $path=isset($queries[$module]) ? $collection.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
             if (!is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
@@ -123,7 +129,7 @@ function sps_feed($key,$format) {
     $cfg=sps_module_feed_config($module);
     if (!($page=sps_feed_section($module,$cfg))) return null;
     $rows=sps_records($page,true,$cfg['limit']);
-    $home=sps_origin().'/'.rawurlencode($page->id);
+    $home=sps_origin().sps_site_page_path($page->id);
     if ($format==='json') {
         $items=[];
         foreach ($rows as $r) {

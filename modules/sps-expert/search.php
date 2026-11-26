@@ -49,7 +49,6 @@ function sps_search_public_items(string $kind='all'): iterable {
     $docs=[];$groups=[];$presentation=false;$sections=sps_sections();$origin=sps_origin();
     foreach ($sections as $id=>$page) {
         if (!in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) continue;
-        if ($page->module!=='no/module' && !Module::isIntegrationPage($page->module)) continue;
         if (in_array($kind,['all','page','document'],true)) {
             $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
             foreach (sps_search_page_parts($page,$record) as $part) {

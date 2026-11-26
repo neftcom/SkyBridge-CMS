@@ -45,11 +45,9 @@ $MODULE_URI = '/'.implode('/', $MODULE_URI);
 $last_key_URI = count($URI) - 1;
 if(strlen($URI[$last_key_URI]) == 0){
 	if($Config->slashRule == '1'){
-		$redirect_URI = '';
-		foreach($URI as $v){
-			if($v != '') $redirect_URI.= '/'.$v;
-		}
-		if($redirect_URI == '/'.$Config->indexPage){$redirect_URI = '/';}
+		$redirect_URI=sps_page_slash_target(is_string($publicPath)?$publicPath:implode('/',$URI),$Config->indexPage,
+            $Config->uriRule==1?(string)($_SERVER['QUERY_STRING'] ?? ''):'');
+        if ($redirect_URI===null) {http_response_code(400);exit;}
 		header(PROTOCOL.' 301 Moved Permanently');
 		header('Location: '.$redirect_URI); ob_end_flush(); exit();
 	}
@@ -70,7 +68,8 @@ if($Page = Page::find($URI[1], $Config)){
 			if(Module::isIntegrationPage($Page->module)){
 				$Page->content.= require(Module::pathRun($Page->module, 'integration_page'));
 			}else{
-				$Page->content = $Page->error;
+				http_response_code(503);header('Cache-Control: no-store');
+                $Page->content = $Page->error;
 			}
 		}else{
 			//Канонический URL для страниц без модуля

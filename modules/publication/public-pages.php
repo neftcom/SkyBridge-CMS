@@ -26,7 +26,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
             $page->title=$page->name=$topic===null?'Каталоги по темам':sps_site_h($digest['topics'][$topic]['name']);
             return '<section class="sps-prose">'.$html.'</section>';
         }
-        if (sps_digest_catalogs($digest)) $topics='<p><a href="'.$base.'/topics">Каталоги по темам</a></p>';
+        if (sps_digest_catalogs($digest)) $topics='<p><a href="/'.rawurlencode($page->id).'/topics">Каталоги по темам</a></p>';
     }
     if ($moduleUri!=='/' && ($module!=='events' || !System::validPath($id) || $moduleUri!=='/'.$id)) sps_publication_missing();
     if ($id===null) return $topics.sps_publication_archive($page,$base,$key);

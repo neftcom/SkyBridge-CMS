@@ -7,7 +7,7 @@ $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
 $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_tabs($id,$record):[];
 $active=sps_site_selected_tab($tabs);
 if ($tabs && !$active) {http_response_code(404);require DR.'/templates/404.html';return;}
-$url=sps_origin().strtok($_SERVER['REQUEST_URI'],'?');
+$url=sps_origin().($MODULE_URI==='/'?sps_site_page_path($id):'/'.rawurlencode($id).$MODULE_URI);
 $params=[];
 $publicationKey=array_search($page->module,sps_feed_modules(),true);
 if ($page->clear && $MODULE_URI==='/' && in_array($publicationKey,['news','jobs','scientific'],true)) {
