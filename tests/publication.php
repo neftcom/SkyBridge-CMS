@@ -95,6 +95,13 @@ try {
     catch(RuntimeException $expected) {}
 } finally {file_put_contents($newsIndex,$originalIndex);}
 check(sps_xml("A\x01B & C")==="A\u{FFFD}B &amp; C",'XML disallowed character replacement');
+require_once $source.'/modules/sps-expert/page-tabs.php';
+// A passed-in article snapshot yields the same public body as a fresh read.
+$companyRecord=sps_article_read(DR.'/data/pages/page_company.dat');
+check(Page::contentDat('company',$companyRecord)===Page::contentDat('company'),'reuse existing page record');
+$anchors=['service-1','service-3','absent-anchor',''];
+$anchorLinks=sps_site_tab_links('company','services',$anchors);
+foreach ($anchors as $anchor) check($anchorLinks[$anchor]===sps_site_tab_link('company','services',$anchor),'bulk anchor equals individual anchor');
 $initial=urls();
 check(count($initial)===count(array_unique($initial)) && in_array('https://example.test/company',$initial,true),'sitemap baseline');
 foreach (sps_feed_modules() as $key=>$module) {

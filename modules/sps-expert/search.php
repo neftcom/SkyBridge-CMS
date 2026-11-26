@@ -52,9 +52,10 @@ function sps_search_public_items(string $kind='all'): iterable {
         if (in_array($kind,['all','page','document'],true)) {
             $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
             foreach (sps_search_page_parts($page,$record) as $part) {
-                $html=sps_competence_public_html($part['html'],$part['legacy']);
-                if (in_array('competencies',$part['blocks'],true))
-                    $html.=sps_competence_missing_html($part['html'],sps_competence_catalog(),$part['legacy']);
+                if (in_array('competencies',$part['blocks'],true)) {
+                    $extra=sps_competence_missing_html($part['html'],sps_competence_catalog(),$part['legacy'],$html);
+                    $html.=$extra;
+                } else $html=sps_competence_public_html($part['html'],$part['legacy']);
                 if ($wantDocs) {
                     sps_search_html_documents($docs,$html,$part['title']);
                     foreach ($part['blocks'] as $block) if (str_starts_with($block,'docs-')) {
@@ -103,12 +104,12 @@ function sps_search_public_items(string $kind='all'): iterable {
                 }
             } else {
                 $article=sps_article_read($dir.'/txt-'.$recordId.'.dat');
-                $view=sps_article_public_view($article);$html=$view['html'];$summary=$view['summary'];
+                $view=sps_article_public_view($article,null,false);$html=$view['html'];$summary=$view['summary'];
                 if ($type!=='jobs') $refs[]=$row[3] ?? '';
                 if ($type==='news') $refs=array_merge($refs,[$row[6] ?? ''],sps_news_attachments_from_row($row));
             }
             if (!is_string($html)) continue;
-            $html=sps_competence_public_html($html);
+            if (in_array($type,['events','experts'],true)) $html=sps_competence_public_html($html);
             if ($wantDocs) {
                 sps_search_html_documents($docs,$html,$title);
                 foreach($refs as $reference) sps_search_add_document($docs,$reference,'',$title);

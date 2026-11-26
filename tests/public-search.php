@@ -32,6 +32,15 @@ $match=sps_search_match($pdf,['документ']);
 search_check(!isset($match['pdf_text']),'Title-only result is not a PDF text match');
 $snippet=sps_search_excerpt(str_repeat('А',1000).' Геомеханика '.str_repeat('Б',200),['геомеханика']);
 search_check(str_contains($snippet,'Геомеханика')&&preg_match('//u',$snippet),'UTF-8 excerpt near match');
+// Keep the scoring, context selection and first UTF-8 match independent of
+// the order of the terms. Exercise the long cached-PDF path as well.
+$long=['kind'=>'document','url'=>'/files/long.pdf','title'=>'Расчет','summary'=>'Контроль',
+    'text'=>str_repeat('Инженерные данные. ',5000).' Геомеханика расчет '.str_repeat('Данные ',200),'pdf_text'=>true];
+$match=sps_search_match($long,['расчет','геомеханика']);
+search_check($match['score']===10 && !empty($match['pdf_text']),'long PDF ranking');
+search_check($match['excerpt']===sps_search_excerpt($long['text'],['расчет','геомеханика']),'reuse earliest offset');
+search_check(sps_search_match($long,['геомеханика','расчет'])===$match,'term order does not change context here');
+search_check(sps_search_match($long,['расчет','absent'])===null,'missing term after match');
 $root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/data/media/documents',0700,true);
 function clean_search($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())clean_search($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 try {

@@ -32,6 +32,9 @@ function sps_search_excerpt(string $text,array $terms): string {
         $pos=strpos($fold,$term);
         if ($pos!==false && ($at===null || $pos<$at)) $at=$pos;
     }
+    return sps_search_excerpt_at($text,$at);
+}
+function sps_search_excerpt_at(string $text,?int $at): string {
     $start=max(0,($at ?? 0)-100);
     while ($start>0 && (ord($text[$start])&0xc0)===0x80) --$start;
     $tail=substr($text,$start);
@@ -41,21 +44,25 @@ function sps_search_excerpt(string $text,array $terms): string {
 function sps_search_match(array $item,array $terms): ?array {
     $title=$item['title'];$summary=$item['summary'] ?? '';$body=$item['text'] ?? '';
     $folded=[sps_search_fold($title),sps_search_fold($summary),sps_search_fold($body)];
-    $score=0;
+    $score=0;$hits=[0,0,0];$first=[null,null,null];
     foreach ($terms as $term) {
         $points=0;
-        foreach ([8,4,1] as $i=>$weight) if (str_contains($folded[$i],$term)) $points+=$weight;
+        foreach ([8,4,1] as $i=>$weight) {
+            $pos=strpos($folded[$i],$term);
+            if ($pos===false) continue;
+            $points+=$weight;++$hits[$i];
+            if ($first[$i]===null || $pos<$first[$i]) $first[$i]=$pos;
+        }
         if (!$points) return null;
         $score+=$points;
     }
     if (str_contains($folded[0],implode(' ',$terms))) $score+=10;
-    // Prefer the field that explains the most query terms. A title-only
-    // match may show context, but must not claim a match inside a PDF.
-    $coverage=static fn($text)=>count(array_filter($terms,static fn($term)=>str_contains($text,$term)));
-    $summaryHits=$coverage($folded[1]);$bodyHits=$coverage($folded[2]);
-    $fromBody=$body!=='' && ($summary==='' || $bodyHits>$summaryHits);
+    // Reuse term coverage and the first byte offset instead of scanning
+    // (and folding) the selected field again, especially for cached PDFs.
+    $fromBody=$body!=='' && ($summary==='' || $hits[2]>$hits[1]);
     $snippet=$fromBody?$body:$summary;
-    $result=['url'=>$item['url'],'kind'=>$item['kind'],'title'=>$title,'excerpt'=>sps_search_excerpt($snippet,$terms),'score'=>$score];
+    $bodyHits=$hits[2];
+    $result=['url'=>$item['url'],'kind'=>$item['kind'],'title'=>$title,'excerpt'=>sps_search_excerpt_at($snippet,$first[$fromBody?2:1]),'score'=>$score];
     if ($fromBody && $bodyHits>0 && !empty($item['pdf_text'])) $result['pdf_text']=true;
     return $result;
 }

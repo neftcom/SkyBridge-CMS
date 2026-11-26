@@ -177,12 +177,16 @@ function sps_article_teaser($record) {
 // A public view is derived from the original article and never persisted.
 // Explicit competence bindings apply in detail views, cards, feeds, search,
 // and the publication preview; unrelated historical text is not keyword-filtered.
-function sps_article_public_view(array $record,?string $site=null): array {
+function sps_article_public_view(array $record,?string $site=null,bool $withTeaser=true): array {
     require_once dirname(__DIR__,2).'/system/competencies.php';
     $rendered=sps_article_html($record);
     $html=sps_competence_public_html($rendered,false,$site);
-    $teaserRecord=$html===$rendered?$record:array_replace($record,['source_html'=>$html]);
-    return ['html'=>$html,'summary'=>$record['summary'],'teaser'=>sps_article_teaser($teaserRecord)];
+    $view=['html'=>$html,'summary'=>$record['summary']];
+    if ($withTeaser) {
+        $teaserRecord=$html===$rendered?$record:array_replace($record,['source_html'=>$html]);
+        $view['teaser']=sps_article_teaser($teaserRecord);
+    }
+    return $view;
 }
 
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';

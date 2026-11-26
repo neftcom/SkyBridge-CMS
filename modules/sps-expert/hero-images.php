@@ -52,7 +52,7 @@ function sps_home_hero_mobile(string $hero,string $configured='',?array $pool=nu
 }
 function sps_home_hero_pair(string $site,string $desktop='',string $mobile='',?callable $draw=null): array {
     // Use a single set of available template images for both displays.
-    $pool=sps_home_hero_candidates($site);
+    $pool=sps_home_hero_custom($desktop) && !str_ends_with($mobile,'?preset=1')?[]:sps_home_hero_candidates($site);
     $hero=sps_home_hero_choose($site,$desktop,$draw,$pool);
     return [$hero,sps_home_hero_mobile($hero,$mobile,$pool)];
 }

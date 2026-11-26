@@ -26,10 +26,13 @@ check_competence(!str_contains(sps_competence_filter($legacy,$rows,true),'Про
 check_competence(str_contains(sps_competence_filter($legacy,$rows,true),'Негосударственная'),'Independent expertise');
 check_competence(sps_competence_filter($legacy,$rows)===$legacy,'Legacy recognition is opt-in');
 $rows['new-item']=['new-item','New &amp; title','',''];
-$missing=sps_competence_missing_html($html,$rows);
+$missing=sps_competence_missing_html($html,$rows,false,$filtered);
+check_competence($filtered===sps_competence_filter($html,$rows),'Reuse exact filtered HTML');
+check_competence(!str_contains($filtered,'service-4'),'Hidden anchor absent in shared result');
 check_competence($missing==='<ul class="sps-competencies"><li id="competence-new-item">New &amp; title</li></ul>','New item without duplicate existing entries');
 $rows['new-item']=sps_content_row_set_visibility('advantages',$rows['new-item'],'hidden');
-check_competence(sps_competence_missing_html($html,$rows)==='','New item hidden');
+check_competence(sps_competence_missing_html($html,$rows,false,$filtered)==='','New item hidden');
+check_competence($filtered===sps_competence_filter($html,$rows),'Empty extra block still returns filtered body');
 check_competence(sps_competence_filter('<li data-competence="unknown">Orphan</li>',$rows)==='','Missing catalog record hidden');
 check_competence(sps_competence_filter('<li title="A > B" data-competence="1708685541"><strong>Keep</strong></li>',$rows)==='<li title="A > B"><strong>Keep</strong></li>','Preserve other attributes and HTML');
 reject_competence(fn()=>sps_competence_filter('<li data-competence="../x">Invalid</li>',$rows));

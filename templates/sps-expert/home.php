@@ -24,10 +24,14 @@ if (($status ?? '')!=='admin' && !isset($_COOKIE['sps_admin']) && !isset($_COOKI
     header('Cache-Control: no-cache');
 $companyVisible=sps_site_page_public('company');
 $reviewLink=sps_site_page_public('reviews')?sps_site_page_path('reviews'):'';
-ob_start();
-$page->get_content();
-// The original homepage starts its editable introduction with an H1.
-$about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
+$serviceLinks=sps_site_tab_links('company','services',array_map(static fn($row)=>sps_competence_anchor((string)$row[0]),$advantages));
+$about='';
+if (!$active) {
+    ob_start();
+    $page->get_content($record);
+    // The original homepage starts its editable introduction with an H1.
+    $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
+}
 ?>
 <!doctype html>
 <html lang="ru"><head>
@@ -59,7 +63,7 @@ $about=preg_replace('~<(/?)h1(?=[\s>])~i','<$1h2',trim(ob_get_clean()));
                 [$id, $title, $icon]=array_pad($fields,3,'');
                 $icon=sps_chrome_image($icon);
                 if (trim($title)==='') continue;
-                $serviceLink=sps_site_tab_link('company','services',sps_competence_anchor($id));
+                $serviceLink=$serviceLinks[sps_competence_anchor($id)] ?? '';
                 if (!$serviceLink && sps_site_page_public('services')) $serviceLink='/services';
                 if (!$serviceLink && $companyVisible) $serviceLink='/company';
             ?>

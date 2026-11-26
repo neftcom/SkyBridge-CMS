@@ -188,10 +188,10 @@ class Page
 	
 	public function clear(){$this->clear = true;}
 	
-	public function get_content()
+	public function get_content(?array $record=null)
 	{
 		global $Config, $Page, $Snippet;
-		if (!$this->clear) echo self::contentDat($this->id); 
+		if (!$this->clear) echo self::contentDat($this->id,$record); 
 		echo $this->content;
 	}
 	
@@ -214,11 +214,11 @@ class Page
 	
 	
 	
-	public static function contentDat($page)
+	public static function contentDat($page,?array $record=null)
 	{
 		require_once dirname(__DIR__).'/competencies.php';
         require_once dirname(__DIR__).'/publication-links.php';
-        return sps_publication_local_media_html(sps_competence_public_html(sps_article_html(sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')),in_array($page,['company','services'],true)));
+        return sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')),in_array($page,['company','services'],true)));
 	}
 	
 	

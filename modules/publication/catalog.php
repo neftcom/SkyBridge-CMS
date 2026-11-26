@@ -100,7 +100,7 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
         if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
-                $view=sps_article_public_view($article);
+                $view=sps_article_public_view($article,null,false);
                 $body=sps_search_plain($view['html']);$summary=$view['summary'];
             } else $body=sps_search_plain(sps_competence_public_html(file_get_contents($file)));
         }

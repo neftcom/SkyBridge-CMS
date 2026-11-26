@@ -19,6 +19,9 @@ foreach ($pool as $i=>$path) {
 hero_check(sps_home_hero_mobile($all[0],$all[1].'?preset=1',[$all[0]])===$all[0],'unavailable preset uses selected image');
 hero_check(sps_home_hero_mobile($all[0],'/files/custom/mobile.webp',[])==='/files/custom/mobile.webp','mobile custom override');
 hero_check(sps_home_hero_pair($root.'/missing-fixture')===[$all[0],$all[0]],'fallback uses same site for both');
+hero_check(sps_home_hero_pair($root.'/missing-fixture','/files/custom/banner.webp','/files/custom/mobile.webp')===['/files/custom/banner.webp','/files/custom/mobile.webp'],'custom pair independent of shipped library');
+hero_check(sps_home_hero_pair($root.'/missing-fixture','/files/custom/banner.webp')===['/files/custom/banner.webp','/files/custom/banner.webp'],'custom mobile inherits desktop');
+hero_check(sps_home_hero_pair($root,'/files/custom/banner.webp',$all[1].'?preset=1')===['/files/custom/banner.webp',$all[1]],'custom desktop with explicit mobile preset');
 hero_check(sps_home_hero_candidates($root.'/missing-fixture')===[],'missing directory');
 hero_check(sps_home_hero_choose($root.'/missing-fixture')===$all[0],'fallback');
 try {sps_home_hero_choose($root,'',fn($n)=>$n);throw new LogicException('bad draw accepted');} catch (InvalidArgumentException $expected) {}

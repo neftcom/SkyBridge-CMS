@@ -170,10 +170,10 @@ function sps_site_resource_link($key,$label) {
     $url=sps_site_file_url($Snippet->{$key} ?? '');
     return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
 }
-function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false): string {
+function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false,?string $competenceHtml=null): string {
     $html='';
     foreach (sps_page_blocks_validate($blocks) as $block) {
-        if ($block==='competencies') {$html.=sps_competence_missing_html($source,sps_competence_catalog(),$legacyCompetences);continue;}
+        if ($block==='competencies') {$html.=$competenceHtml ?? sps_competence_missing_html($source,sps_competence_catalog(),$legacyCompetences);continue;}
         if (str_starts_with($block,'pub-')) {
             $html.=sps_site_publication(substr($block,4));continue;
         }
@@ -209,8 +209,12 @@ function sps_site_tab_nav($id,$tabs,$active) {
 // Common content renderer for the live tab and the read-only editorial preview.
 function sps_site_tab_body($id,array $active): string {
     $legacyCompetences=($id==='company' && $active['id']==='services') || $id==='services';
-    $extra=sps_site_render_blocks($active['blocks'] ?? [],$active['html'],$legacyCompetences);
-    $content=sps_publication_local_media_html(sps_competence_public_html($active['html'],$legacyCompetences));
+    $blocks=$active['blocks'] ?? [];$competenceHtml=null;
+    if (in_array('competencies',$blocks,true))
+        $competenceHtml=sps_competence_missing_html($active['html'],sps_competence_catalog(),$legacyCompetences,$content);
+    else $content=sps_competence_public_html($active['html'],$legacyCompetences);
+    $extra=sps_site_render_blocks($blocks,$active['html'],$legacyCompetences,$competenceHtml);
+    $content=sps_publication_local_media_html($content);
     $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
     $body='<div class="sps-prose">'.$content.'</div>';
     if ($appearance==='people-first') {

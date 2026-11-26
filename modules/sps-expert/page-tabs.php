@@ -39,6 +39,11 @@ function sps_site_tabs($id,$record) {
 
 // Resolve generated links against the editor's actual tab IDs and anchors.
 function sps_site_tab_link($id,$tab,$anchor='') {
+    return sps_site_tab_links($id,$tab,[$anchor])[$anchor] ?? '';
+}
+// Resolve several anchors against one rendered tab (the homepage service links).
+function sps_site_tab_links($id,$tab,array $anchors): array {
+    if (!$anchors) return [];
     static $lookup=[];
     if (!array_key_exists($id,$lookup)) {
         $lookup[$id]=[];
@@ -50,17 +55,20 @@ function sps_site_tab_link($id,$tab,$anchor='') {
     foreach ($lookup[$id] as $entry) {
         if ($entry['id']!==$tab) continue;
         $path=sps_site_page_path($id).'?tab='.rawurlencode($tab);
-        if ($anchor!=='') {
+        $html='';
+        if (array_filter($anchors,static fn($anchor)=>$anchor!=='')) {
             $legacy=($id==='company' && $tab==='services') || $id==='services';
-            $html=sps_competence_public_html($entry['html'],$legacy);
-            if (in_array('competencies',$entry['blocks'] ?? [],true))
-                $html.=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy);
-            if (preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$html)) $path.='#'.rawurlencode($anchor);
+            if (in_array('competencies',$entry['blocks'] ?? [],true)) {
+                $extra=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy,$html);
+                $html.=$extra;
+            } else $html=sps_competence_public_html($entry['html'],$legacy);
         }
-
-        return $path;
+        $links=[];
+        foreach ($anchors as $anchor)
+            $links[$anchor]=$path.($anchor!=='' && preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($anchor,'~').'\1~i',$html)?'#'.rawurlencode($anchor):'');
+        return $links;
     }
-    return '';
+    return array_fill_keys($anchors,'');
 }
 function sps_site_selected_tab($tabs) {
     if (!$tabs) return null;

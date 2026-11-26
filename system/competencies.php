@@ -89,8 +89,10 @@ function sps_competence_public_html(string $html,bool $legacy=false,?string $sit
     return sps_competence_filter($html,sps_competence_catalog($site),$legacy);
 }
 // Reusable page block adds only active records not already represented by authored text.
-function sps_competence_missing_html(string $source,array $rows,bool $legacy=false): string {
-    sps_competence_filter($source,$rows,$legacy,$bound);
+function sps_competence_missing_html(string $source,array $rows,bool $legacy=false,?string &$filtered=null): string {
+    // Consumers showing both the authored content and the extra catalog
+    // items can use this filtered result instead of processing HTML twice.
+    $filtered=sps_competence_filter($source,$rows,$legacy,$bound);
     $items='';
     foreach ($rows as $id=>$row) {
         if (isset($bound[$id]) || !sps_competence_active($rows,$id)) continue;

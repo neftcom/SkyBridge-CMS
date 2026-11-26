@@ -19,6 +19,8 @@ try {
     check_pub_visibility(str_contains($view['html'],'Historical independent context'),'Unrelated content untouched');
     check_pub_visibility(!str_contains($view['html'],'data-competence'),'Internal binding removed');
     check_pub_visibility(sps_article_bytes($article)===$original,'Original article unchanged');
+    $lean=sps_article_public_view($article,null,false);
+    check_pub_visibility($lean===['html'=>$view['html'],'summary'=>$view['summary']],'Feed and search skip unused teaser');
     $article['summary']='Independent authored summary';
     $view=sps_article_public_view($article);
     check_pub_visibility($view['teaser']===$article['summary']&&$view['summary']===$article['summary'],'Explicit summary preserved');
