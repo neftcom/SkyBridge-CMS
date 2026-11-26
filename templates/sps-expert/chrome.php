@@ -86,7 +86,7 @@ function sps_site_title_band($page,$title,$trail=[]) {
     if ($page->module==='experts' && ($staff=sps_site_tab_link('company','specialists'))) $links[$staff]='Специалисты';
     // Section labels are independent of the longer editable page/SEO titles.
     $sections=[
-        'company'=>'О Компании',
+        'company'=>'Компания',
         'laboratory'=>'Лаборатория неразрушающего контроля',
         'expertise'=>'Негосударственная экспертиза',
         'publications'=>'Публикации',

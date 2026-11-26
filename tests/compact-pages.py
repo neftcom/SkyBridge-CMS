@@ -110,7 +110,7 @@ def workflows(site, port, password):
         assert '/'+dest in home.links
     # The seven main sections use the same title band and no breadcrumb link to the homepage.
     for section, title in {
-        'company':'О Компании',
+        'company':'Компания',
         'laboratory':'Лаборатория неразрушающего контроля',
         'expertise':'Негосударственная экспертиза',
         'publications':'Публикации',
@@ -201,7 +201,7 @@ def workflows(site, port, password):
         assert '/templates/sps-expert/assets/images/laboratory.webp' in lab_html
     hero_html=request('/')[1]
     assert re.search(r'<picture>.*?<img src="/templates/sps-expert/assets/images/(?:bg1|home/(?:underground|inspection))\.webp"',hero_html,re.S)
-    assert re.search(r'href="/company"[^>]*>О Компании</a>',hero_html)
+    assert re.search(r'href="/company"[^>]*>Компания</a>',hero_html)
     assert '/templates/sps-expert/assets/images/news/letter-minstroy.svg' in request('/news?id-news=1788816691')[1]
     scientific_html=request('/scientific?id-scientific=1770359134')[1]
     assert '/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp' in scientific_html and 'Демонстрационная иллюстрация' in scientific_html

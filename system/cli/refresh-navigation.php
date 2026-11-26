@@ -66,7 +66,7 @@ try {
             'documents'=>'Документы','scientific'=>'НТД','news'=>'Новости','events'=>'Анонс','contacts'=>'Контакты'] as $id=>$label) {
             $original[] = 'page<||>'.$id.'<||>'.$label.'<||>';
         }
-        $previousCompany=str_replace('page<||>company<||>О Компании<||>','page<||>company<||>Компания<||>',$newMenu);
+        $previousCompany=str_replace('page<||>company<||>Компания<||>','page<||>company<||>О Компании<||>',$newMenu);
         $previousNews=static fn($v)=>str_replace('page<||>publications<||>Публикации<||>','page<||>publications<||>Новости<||>',$v);
         $predecessors=[$original,nav_menu_rows($previousCompany),nav_menu_rows($previousNews($newMenu)),nav_menu_rows($previousNews($previousCompany))];
         if (nav_menu_rows($menu) === nav_menu_rows($newMenu)) echo "Меню уже настроено.\n";
