@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "bef7fe6d4bf8530b55fc89ff1220e45a94562e9b",
+  "base_code_commit": "5cba0d01bf0733952b9d51eb99328be256b8efe4",
   "files": [
     {
       "path": ".gitignore",
@@ -1700,54 +1700,14 @@
       "git_blob_sha1": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
     },
     {
-      "path": "docs/admin-catalog-consolidation-20261126.md",
-      "bytes": 1950,
-      "git_blob_sha1": "07d01a7bf83ccc23a7fe19d04876d1212475e968"
-    },
-    {
-      "path": "docs/admin-files-20261126.md",
-      "bytes": 4003,
-      "git_blob_sha1": "33658563dc698a51c450ed48fe4d199f6cc12c26"
-    },
-    {
-      "path": "docs/admin-fragments-theme-queue-20261126.md",
-      "bytes": 3941,
-      "git_blob_sha1": "4f4b09d467d8457a98690c2d2f82d74df4727819"
-    },
-    {
-      "path": "docs/admin-legacy-consolidation-20261126.md",
-      "bytes": 2046,
-      "git_blob_sha1": "c20706e5e79934d0df59c5b0938f51d740ac93ba"
-    },
-    {
-      "path": "docs/admin-pages-20261126.md",
-      "bytes": 2183,
-      "git_blob_sha1": "a427613409c2cf4632ba9d34814a6fc396f922e8"
-    },
-    {
       "path": "docs/admin-publication-consolidation-20261126.md",
-      "bytes": 5844,
-      "git_blob_sha1": "ac4c6d612d8d86253ba68734e7e3e7fd97f46d1b"
-    },
-    {
-      "path": "docs/admin-row-integrity-20261126.md",
-      "bytes": 3534,
-      "git_blob_sha1": "8a3b85f1137da70773a92e37e178685f50d9b80e"
+      "bytes": 11758,
+      "git_blob_sha1": "71e3965f304c7906dac03b5508c35bb87d367aa1"
     },
     {
       "path": "docs/admin-ux-20261126.md",
-      "bytes": 5701,
-      "git_blob_sha1": "5b795a20d49c5e9edfb207689b27631593d05aa2"
-    },
-    {
-      "path": "docs/admin-ux-media-20261126.md",
-      "bytes": 1178,
-      "git_blob_sha1": "f166c3250aaee6588bbecab2412484f44edfa241"
-    },
-    {
-      "path": "docs/admin-ux-profiles-20261126.md",
-      "bytes": 1573,
-      "git_blob_sha1": "de07d37d22907c40e78f51b819a5455ec68c3536"
+      "bytes": 21088,
+      "git_blob_sha1": "e42b60716aee52f331a2a2cad8733a79bebc0ee3"
     },
     {
       "path": "docs/ai-prompts.md",
@@ -1820,29 +1780,9 @@
       "git_blob_sha1": "6231e07c018e6f80f93984fe8cf946aa5fed9fff"
     },
     {
-      "path": "docs/news-digest-network-20261126.md",
-      "bytes": 5552,
-      "git_blob_sha1": "b28b6877a2187a330adf6f94355e727c2365240f"
-    },
-    {
       "path": "docs/news-digest-results-20261126.md",
-      "bytes": 2621,
-      "git_blob_sha1": "9e3fd8679c8ef922ae9c9c279daebaf925650ccd"
-    },
-    {
-      "path": "docs/news-digest-source-adapters-20261126.md",
-      "bytes": 4805,
-      "git_blob_sha1": "1f5cc8df826bd4d8c83bd62a4a916c8922a56e34"
-    },
-    {
-      "path": "docs/news-digest-source-revisions-20261126.md",
-      "bytes": 4416,
-      "git_blob_sha1": "a13bdaf546c6a25b5446ac0ac45d037ab3df0c37"
-    },
-    {
-      "path": "docs/news-digest-strict-selection-20261126.md",
-      "bytes": 3624,
-      "git_blob_sha1": "c3d361ca7ab2914e97dd4f8dde38723380d33abc"
+      "bytes": 21442,
+      "git_blob_sha1": "706480c31348530993f52cb103ecac9c875d19f3"
     },
     {
       "path": "docs/news-link-audit-20261125.md",
@@ -1891,13 +1831,13 @@
     },
     {
       "path": "docs/site-layout.md",
-      "bytes": 5839,
-      "git_blob_sha1": "8e5e85ebaabd51b1e27d24965dff67511c06a9de"
+      "bytes": 5868,
+      "git_blob_sha1": "d4708640128f166a106596cd523c60f843af2337"
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 57125,
-      "git_blob_sha1": "87be9b26e5070a8c2dd8cf253872784992ba595b"
+      "bytes": 59516,
+      "git_blob_sha1": "17e661f9b33a92b6e0a5f4bb30fd815bd3674cbf"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -3011,8 +2951,8 @@
     },
     {
       "path": "system/public-routes.php",
-      "bytes": 4921,
-      "git_blob_sha1": "8190bd6a50e8422f93ab0799c6cf4b8b2504d9cb"
+      "bytes": 4861,
+      "git_blob_sha1": "932b9a625fcdbd9b58daa7fae55997a13a6d56f7"
     },
     {
       "path": "system/public-search.php",
@@ -3175,11 +3115,6 @@
       "git_blob_sha1": "6646717ed175aea1f959b85334bf566af84cb661"
     },
     {
-      "path": "templates/admin/assets/mcookie_1.0.js",
-      "bytes": 751,
-      "git_blob_sha1": "ebd09231d55b1ad19b7bab7b1262c07e2a112b33"
-    },
-    {
       "path": "templates/admin/assets/menu/bloks.svg",
       "bytes": 211,
       "git_blob_sha1": "2f932239f21c7de396b4718d5544d11cdc8036a2"
@@ -3260,31 +3195,6 @@
       "git_blob_sha1": "3480b3f5d4b06916a4c21776bcf5852d7468756d"
     },
     {
-      "path": "templates/admin/assets/windows/windows.css",
-      "bytes": 400,
-      "git_blob_sha1": "8270641f55f3d5b5c662ff78b1458d3c28dce4b1"
-    },
-    {
-      "path": "templates/admin/assets/windows/windows.js",
-      "bytes": 2028,
-      "git_blob_sha1": "9db3e5da68b4afe7357e183a610bf312c9abee69"
-    },
-    {
-      "path": "templates/admin/build/gulpfile.js",
-      "bytes": 736,
-      "git_blob_sha1": "f76ec5fd57d352296ef5b9f8dfed5519dcef22d0"
-    },
-    {
-      "path": "templates/admin/build/package.json",
-      "bytes": 336,
-      "git_blob_sha1": "7527cc4194c0128c1e0081ef4ade06ba6c03d8ed"
-    },
-    {
-      "path": "templates/admin/build/style.less",
-      "bytes": 11049,
-      "git_blob_sha1": "40616c666575b7441628faf8358e96e51c5b98c5"
-    },
-    {
       "path": "templates/admin/chrome.php",
       "bytes": 7447,
       "git_blob_sha1": "9bb1b28dcb8f2645cb60e0da2101441b0c6b0bf6"
@@ -3296,8 +3206,8 @@
     },
     {
       "path": "templates/admin/start.php",
-      "bytes": 5603,
-      "git_blob_sha1": "6dc3be60d84c435e57b65e25dc9738efafbf2115"
+      "bytes": 5462,
+      "git_blob_sha1": "ee20d0ded4c2aae45c747d6fd1ad37cc679b2a24"
     },
     {
       "path": "templates/ban.php",
@@ -3916,8 +3826,8 @@
     },
     {
       "path": "tests/layout-audit.py",
-      "bytes": 7800,
-      "git_blob_sha1": "5cd0c64e97bb0fda5f4491de79b93d779b20893c"
+      "bytes": 8491,
+      "git_blob_sha1": "e6ba51a979c15fff3ff0aec98d9ef63a961f67d9"
     },
     {
       "path": "tests/load-public.py",
