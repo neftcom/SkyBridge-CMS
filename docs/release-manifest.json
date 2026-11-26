@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "5cba0d01bf0733952b9d51eb99328be256b8efe4",
+  "base_code_commit": "48ed8a1176705416f612a2ed7e56edde0a405db4",
   "files": [
     {
       "path": ".gitignore",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 59516,
-      "git_blob_sha1": "17e661f9b33a92b6e0a5f4bb30fd815bd3674cbf"
+      "bytes": 62486,
+      "git_blob_sha1": "79ac8d6148017eae72079865ccd5b0c933639ad0"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2356,8 +2356,8 @@
     },
     {
       "path": "modules/publication/catalog.php",
-      "bytes": 9788,
-      "git_blob_sha1": "c9fb49c4af1e25820579098454d861555ecfc038"
+      "bytes": 10942,
+      "git_blob_sha1": "21cc52e64b9b1cd9ef1a34188039108384555bd7"
     },
     {
       "path": "modules/publication/cover-form.js",
@@ -2381,8 +2381,8 @@
     },
     {
       "path": "modules/publication/public-pages.php",
-      "bytes": 6421,
-      "git_blob_sha1": "7d7787f59e03c4c73063f42a47aceaa407148095"
+      "bytes": 6427,
+      "git_blob_sha1": "a6582f6db60d91955bbfe08b4603c06f2e0c159b"
     },
     {
       "path": "modules/publication/serve.php",
@@ -2391,8 +2391,8 @@
     },
     {
       "path": "modules/publication/views.php",
-      "bytes": 6822,
-      "git_blob_sha1": "5f3e52dd3eb6f89928feed5beae6030e8cc26650"
+      "bytes": 6727,
+      "git_blob_sha1": "cbe8be8d4f4b8c1affaebd6c6d2ec9af1307efca"
     },
     {
       "path": "modules/scientific/cover-types.php",
@@ -2616,8 +2616,8 @@
     },
     {
       "path": "modules/sps-expert/search.php",
-      "bytes": 8213,
-      "git_blob_sha1": "f0232f4bc720052494db5d10ddc0e1688d474626"
+      "bytes": 8197,
+      "git_blob_sha1": "ab5d99c652138ef4eaf8e3083fd6de389d543cdb"
     },
     {
       "path": "modules/sps-expert/section-seeds.php",
@@ -2626,8 +2626,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15605,
-      "git_blob_sha1": "119098c4b1c308a28e3abb4f85e19993fb2459ad"
+      "bytes": 15068,
+      "git_blob_sha1": "72ba3644e4d532528eb1de4a0c6f5cf5c5e59255"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
@@ -3946,8 +3946,8 @@
     },
     {
       "path": "tests/publication.php",
-      "bytes": 7064,
-      "git_blob_sha1": "db1fb67d8614430a9a62b1c434d87fdee050fb8a"
+      "bytes": 9202,
+      "git_blob_sha1": "afccf0a13bf956677d9584bf5be03082c2f71a50"
     },
     {
       "path": "tests/release-package.py",
