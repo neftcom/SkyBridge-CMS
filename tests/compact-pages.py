@@ -122,7 +122,7 @@ def workflows(site, port, password):
         band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
         assert band and '<a ' not in band[1] and '<nav' not in band[1], section
         assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
-        assert 'compact.css?v=20261126-8' in html, section
+        assert 'compact.css?v=20261126-9' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -298,10 +298,13 @@ def workflows(site, port, password):
     request('/reviews/invalid',status=404,guest=True)
     assert reference in request('/publications?tab=jobs')[0].links and reference in request('/jobs')[0].links
     assert reference not in global_docs and reference not in request('/publications?tab=scientific')[0].links
-    assert '/contacts?view=requisites' in request('/contacts')[0].links
-    requisites, requisites_html, _ = request('/contacts?view=requisites')
-    assert '9729305247' in requisites_html and 'data-copy-requisites' in requisites_html and 'data-requisite-name' in requisites_html
+    requisites, requisites_html, _ = request('/contacts')
+    assert '/contacts?view=requisites' not in requisites.links and 'Справка с реквизитами' not in requisites_html
+    assert requisites.ids.count('requisites')==1 and requisites_html.count('data-copy-requisites')==1
+    assert '9729305247' in requisites_html and 'data-requisite-name' in requisites_html and 'data-requisite-fields' in requisites_html
     assert requisites_html.count('/templates/sps-expert/reading.js')==1
+    _,_,legacy_headers=request('/contacts?view=requisites',status=301)
+    assert legacy_headers['Location']=='/contacts#requisites'
     _, missing_html, _ = request('/this-page-does-not-exist',status=404,guest=True)
     assert 'Страница не найдена' in missing_html and 'action="/search"' in missing_html and 'noindex,follow' in missing_html
     staff,html,_=request('/company?tab=specialists')
@@ -663,7 +666,7 @@ foreach (['ml.pdf'=>'publicpdfneedle','safety.pdf'=>'hiddenpdfneedle'] as $name=
     assert scan in request('/contacts')[0].links
     form=request(inbox)[0].inputs
     request(inbox,dict(csrf=form['csrf'],revision=form['revision'],requisites='1',inn='9729305247',kpp='123456789',ogrn='1217700072402',requisites_file=''))
-    assert '/contacts?view=requisites' in request('/contacts')[0].links and '123456789' in request('/contacts?view=requisites')[1]
+    assert '/contacts?view=requisites' not in request('/contacts')[0].links and '123456789' in request('/contacts')[1]
 
     docs='/vid/module.php?module=documents'
     form=request(docs+'&act=editor&str=0')[0].inputs

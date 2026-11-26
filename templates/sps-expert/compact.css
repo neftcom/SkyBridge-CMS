@@ -457,3 +457,14 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-inner .sps-services-detail details>summary::before{top:calc(.65rem + .675em)}
     .sps-services-detail details>ul,.sps-services-detail details>p{margin:.3rem 0 1rem 1.35em}
 }
+
+/* Requisites now live in the contacts disclosure, not a separate page. */
+.sps-contact-requisites [data-requisite-fields] dl{
+    display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr);
+    gap:.35rem .8rem;margin:.55rem 0 1rem;
+}
+.sps-contact-requisites [data-requisite-fields] dt{font-weight:600}
+.sps-contact-requisites [data-requisite-fields] dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sps-contact-requisites [data-requisite-name]{margin:.5rem 0 .65rem;color:var(--sps-navy)}
+.sps-contact-requisites .sps-reading-actions{margin:.75rem 0}
+@media(max-width:28rem){.sps-contact-requisites [data-requisite-fields] dl{grid-template-columns:minmax(0,1fr);gap:.2rem}.sps-contact-requisites [data-requisite-fields] dd{margin-bottom:.5rem}}

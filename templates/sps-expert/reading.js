@@ -64,16 +64,27 @@ function init() {
             status.textContent = 'Выделенный текст можно скопировать вручную.';
         }
     }
+    function addRequisitesCopy(root, bar) {
+        const fields = root.querySelector('[data-requisite-fields]') || root;
+        const pairs = Array.from(fields.querySelectorAll('dl dt')).map(dt => [dt.textContent, dt.nextElementSibling?.tagName === 'DD' ? dt.nextElementSibling.textContent : '']);
+        const text = requisitesText(fields.querySelector('[data-requisite-name]')?.textContent,pairs);
+        if (text) bar.append(button('Копировать реквизиты', e => copy(text,e.currentTarget)));
+    }
     const band = main.querySelector('.sps-title-band');
     if (band && !main.querySelector('.sps-search-form')) {
         const bar = element('div', undefined, 'sps-reading-actions'); bar.setAttribute('role','group'); bar.setAttribute('aria-label','Действия с материалом');
         if (currentLink()) bar.append(button('Копировать ссылку', e => copy(currentLink(),e.currentTarget)));
-        if (main.hasAttribute('data-copy-requisites')) {
-            const pairs = Array.from(main.querySelectorAll('dl dt')).map(dt => [dt.textContent, dt.nextElementSibling?.tagName === 'DD' ? dt.nextElementSibling.textContent : '']);
-            const text = requisitesText(main.querySelector('[data-requisite-name]')?.textContent,pairs);
-            if (text) bar.append(button('Копировать реквизиты', e => copy(text,e.currentTarget)));
-        }
+        if (main.hasAttribute('data-copy-requisites')) addRequisitesCopy(main,bar);
         bar.append(button('Печать / PDF', () => window.print())); (main.querySelector('.sps-title-detail') || band).after(bar);
+    }
+    // Inline requisites retain copying without introducing a second page.
+    for (const root of main.querySelectorAll('[data-copy-requisites]')) {
+        const fields = root.querySelector('[data-requisite-fields]');
+        if (!fields) continue;
+        const bar = element('div', undefined, 'sps-reading-actions');
+        bar.setAttribute('role','group');bar.setAttribute('aria-label','Действия с реквизитами');
+        addRequisitesCopy(root,bar);
+        if (bar.childElementCount) fields.after(bar);
     }
     // Keep the original link (including native PDF and expert scan behavior).
     const selector = '.sps-doc-open, .sps-file-link, a[data-scan], .sps-review-copy a[href], a[data-copy-document]';

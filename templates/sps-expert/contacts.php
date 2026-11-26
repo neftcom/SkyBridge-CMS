@@ -4,7 +4,10 @@ require_once DR.'/templates/sps-expert/chrome.php';
 require_once DR.'/modules/sps-expert/sections.php';
 require_once DR.'/modules/contact-inbox/public.php';
 require_once DR.'/system/contact-topics.php';
-if (($_GET['view'] ?? '')==='requisites') {require __DIR__.'/requisites.php';return;}
+if (($_GET['view'] ?? '')==='requisites') {
+    header('Location: '.sps_site_page_path($page->id).'#requisites',true,301);
+    return;
+}
 $record=sps_article_read(sps_data_root().'/pages/page_'.$page->id.'.dat');
 $tabs=sps_site_tabs($page->id,$record);
 $active=sps_site_selected_tab($tabs);
@@ -35,11 +38,25 @@ if (!is_string($topic) || !isset($topics[$topic])) $topic='consultation';
 <?=sps_contact_public_links()?>
 <?php if ($active) echo sps_site_tab_panel($page->id,$tabs,$active,$page->content);
 else echo sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_html']); ?>
-<?php $details=$active?'':sps_competence_public_html(sps_article_html($record));$requisites=sps_site_requisites();if(trim($details.$requisites)!==''):?>
-<details><summary>Реквизиты</summary><div class="sps-prose"><?=$requisites.$details?></div></details><?php endif;?>
-<?php $attachment=sps_public_media_file(sps_site_picks()['requisites_file'] ?? '',['pdf','png','jpg','jpeg','webp']); ?>
-<p><a href="<?=sps_site_h(sps_site_page_path($page->id).'?view=requisites')?>">Справка с реквизитами</a>
-<?php if ($attachment): ?> · <a data-copy-document href="<?=sps_site_h($attachment)?>">Файл с реквизитами</a><?php endif; ?></p>
+<?php
+$details=$active?'':sps_competence_public_html(sps_article_html($record));
+$requisites=sps_site_requisites();
+$attachment=sps_public_media_file(sps_site_picks()['requisites_file'] ?? '',['pdf','png','jpg','jpeg','webp']);
+?>
+<details id="requisites" class="sps-contact-requisites"><summary>Реквизиты</summary>
+    <div class="sps-prose" data-copy-requisites>
+        <div data-requisite-fields>
+            <p data-requisite-name><strong><?=sps_site_h(sps_text($Config->header ?? ''))?></strong></p>
+            <?=$requisites?>
+            <dl><?php foreach (['address'=>'Адрес','numberPhone'=>'Телефон','emailAddress'=>'Электронная почта'] as $key=>$label):
+                if (trim($Config->{$key} ?? '')==='') continue; ?>
+                <dt><?=$label?></dt><dd><?=sps_site_h(sps_text($Config->{$key}))?></dd>
+            <?php endforeach;?></dl>
+        </div>
+        <?=$details?>
+        <?php if ($attachment): ?><p><a data-copy-document href="<?=sps_site_h($attachment)?>">Файл с реквизитами</a></p><?php endif;?>
+    </div>
+</details>
 <?php if (trim($Config->mapsAPI ?? '')!==''): ?><details class="sps-map"><summary>Показать на карте</summary><?= $Config->mapsAPI ?></details><?php endif; ?></section>
 <form class="sps-contact-form" method="post" action="/modules/sps-expert.contacts/send.php">
 <input type="hidden" name="browser_form" value="1"><h2>Написать нам</h2><label>Тема обращения<select name="topic"><?php foreach ($topics as $k=>$v):?>

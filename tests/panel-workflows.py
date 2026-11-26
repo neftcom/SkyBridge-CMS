@@ -446,7 +446,7 @@ def test(site, port, password):
     assert req('/vid/setting.php?act=apply-template')[0]==405
     # Switching the theme changes presentation, never the shared content or layout IDs.
     theme_css='/templates/sps-expert-industrial/theme.css'
-    public_paths=['/','/company','/laboratory','/expertise','/publications','/documents','/contacts','/search','/contacts?view=requisites']
+    public_paths=['/','/company','/laboratory','/expertise','/publications','/documents','/contacts','/search']
     for path in public_paths:
         status,_,body=req(path)
         assert status==200 and theme_css not in body, path
@@ -462,6 +462,9 @@ def test(site, port, password):
         assert status==200 and theme_css in body and 'sps-industrial-header' in body, path
         if path!='/':
             assert 'sps-title-band' in body and 'sps-industrial-hero' not in body, path
+    redirect=req('/contacts?view=requisites')
+    assert redirect[0]==301 and redirect[1]['Location']=='/contacts#requisites'
+    assert 'data-copy-requisites' in req('/contacts')[2] and 'Справка с реквизитами' not in req('/contacts')[2]
     body=req('/')[2]
     assert 'sps-industrial-hero' in body and 'sps-industrial-card-grid' in body
     assert 'sps-industrial-facts' in body and 'sps-home-reviews' in body
