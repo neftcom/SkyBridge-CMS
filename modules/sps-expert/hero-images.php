@@ -31,9 +31,9 @@ function sps_home_hero_custom(string $url): bool {
     if (!isset($parts['scheme'])) return !isset($parts['host']) && str_starts_with($path,'/files/');
     return in_array(strtolower($parts['scheme']),['https','http'],true) && !empty($parts['host']);
 }
-function sps_home_hero_choose(string $site,string $configured='',?callable $draw=null): string {
+function sps_home_hero_choose(string $site,string $configured='',?callable $draw=null,?array $pool=null): string {
     if (sps_home_hero_custom($configured)) return $configured;
-    $pool=sps_home_hero_candidates($site);
+    $pool ??= sps_home_hero_candidates($site);
     if (!$pool) return sps_home_hero_catalog()[0];
     // An explicit picker choice differs from the legacy default, which rotates.
     foreach ($pool as $url) if ($configured===$url.'?preset=1') return $url;
@@ -41,7 +41,18 @@ function sps_home_hero_choose(string $site,string $configured='',?callable $draw
     if (!is_int($index) || !isset($pool[$index])) throw new InvalidArgumentException('Invalid homepage image index.');
     return $pool[$index];
 }
-function sps_home_hero_mobile(string $hero,string $configured=''): string {
-    foreach (sps_home_hero_candidates(dirname(__DIR__,2)) as $url) if ($configured===$url.'?preset=1') return $url;
-    return sps_home_hero_custom($configured)?$configured:$hero;
+function sps_home_hero_mobile(string $hero,string $configured='',?array $pool=null): string {
+    if (sps_home_hero_custom($configured)) return $configured;
+    // The default mobile image follows the selected desktop image. Only an
+    // explicit built-in preset requires inspecting the available candidates.
+    if (!str_ends_with($configured,'?preset=1')) return $hero;
+    $pool ??= sps_home_hero_candidates(dirname(__DIR__,2));
+    foreach ($pool as $url) if ($configured===$url.'?preset=1') return $url;
+    return $hero;
+}
+function sps_home_hero_pair(string $site,string $desktop='',string $mobile='',?callable $draw=null): array {
+    // Use a single set of available template images for both displays.
+    $pool=sps_home_hero_candidates($site);
+    $hero=sps_home_hero_choose($site,$desktop,$draw,$pool);
+    return [$hero,sps_home_hero_mobile($hero,$mobile,$pool)];
 }

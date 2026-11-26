@@ -1,6 +1,7 @@
 """Check directory ownership, legacy URL compatibility and safe route dispatch."""
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -8,7 +9,7 @@ import time
 from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PHP = shutil.which(os.environ.get("PHP", "php"))
@@ -50,9 +51,37 @@ for weight in weights:
     for prefix in ('/templates/sps-expert/assets', '/modules/sps-expert'):
         for ext in ('eot', 'ttf'):
             assert aliases[f'{prefix}/font/Gilroy-{weight}.{ext}'] == target
+# Every local CSS resource must be shipped (including compatible old styles).
 for style in (ROOT / 'templates/sps-expert').rglob('*.css'):
     css = style.read_text(encoding='utf-8')
     assert '.eot' not in css and '.ttf' not in css, style
+    for match in re.finditer(r"""url\(\s*(['"]?)([^)'"]+)\1\s*\)""", css):
+        url = match.group(2).strip()
+        parts = urlsplit(url)
+        if parts.scheme or parts.netloc or not parts.path:
+            continue
+        path = unquote(parts.path)
+        target = ROOT / path.lstrip('/') if path.startswith('/') else style.parent / path
+        assert target.resolve().is_relative_to(ROOT) and target.is_file(), (style, url)
+# The deployment catalog and independent page imagery must be present.
+catalog = json.loads((ROOT / 'system/ai/publication-illustrations.json').read_text(encoding='utf-8'))
+image_root = ROOT / 'templates/sps-expert/assets/images'
+required = {ROOT / item['path'].lstrip('/') for item in catalog['illustrations']}
+required.update(image_root / name for name in (
+    'bg1.webp', 'bg11.webp', 'home/underground.webp', 'home/inspection.webp',
+    'laboratory.webp', 'expertise.webp', 'sps-logo.webp', 'favicon.svg', 'sps-favicon-1.png',
+))
+for path in required:
+    assert path.resolve().is_relative_to(image_root) and path.is_file() and not path.is_symlink() and path.stat().st_size > 0, path
+for path in image_root.rglob('*'):
+    if not path.is_file():
+        continue
+    raw = path.read_bytes()
+    assert raw and not path.is_symlink(), path
+    if path.suffix == '.webp':
+        assert raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' and int.from_bytes(raw[4:8], 'little') + 8 == len(raw), path
+    if path.suffix == '.png':
+        assert raw[:8] == b'\x89PNG\r\n\x1a\n', path
 for path in ('modules/jobs/default.jpg','modules/scientific/default.jpg',
              'modules/jobs/youtube.png','modules/scientific/youtube.png'):
     assert not (ROOT / path).exists() and '/'+path in aliases, path

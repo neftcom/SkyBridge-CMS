@@ -77,7 +77,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-review h3{margin:.2rem 0 .5rem;font-weight:700;color:var(--sps-ink)}
 .sps-review a{text-underline-offset:.18em;overflow-wrap:anywhere}
 .sps-review img{object-fit:contain;max-width:5rem;max-height:6rem}
-.sps-home-reviews .sps-review{gap:clamp(.8rem,2vw,1.8rem);min-height:9.4rem;border:1px solid var(--sps-rule);padding:clamp(1rem,2vw,1.8rem);background:linear-gradient(120deg,#f6f9fd,white 68%)}
+.sps-home-reviews .sps-review{gap:clamp(.8rem,2vw,1.8rem);min-height:9.4rem;border:1px solid var(--sps-rule);padding:clamp(1rem,2vw,1.8rem)}
 .sps-home-more{padding-bottom:1rem;color:var(--sps-navy)}
 .sps-home-more summary,.sps-rss summary{cursor:pointer;width:fit-content}
 .sps-home-more .sps-prose{padding-top:.65rem;max-width:76ch;color:var(--sps-ink)}
@@ -293,7 +293,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-job-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:var(--sps-paper)}
 .sps-story-photo figcaption{font-size:.78rem;font-weight:400;color:var(--sps-muted)}
 .sps-job-summary{font-size:.96rem;line-height:1.42;overflow-wrap:anywhere}
-.sps-job-more{font-size:.9rem;color:var(--sps-navy);font-weight:600}
+.sps-job-more{color:var(--sps-navy)}
 .sps-story-job .sps-story-photo{width:min(42%,29rem)}
 .sps-story-job .sps-story-photo img{max-height:none;object-fit:contain}
 .sps-story-job .sps-thematic-photo img{aspect-ratio:16/9;object-fit:contain}

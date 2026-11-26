@@ -14,10 +14,8 @@ if ($active && $active['id']!==$tabs[0]['id']) {
     $title=$active['title'].' · '.$title;
 }
 $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
-$images='/templates/sps-expert/assets/images/';
 require_once DR.'/modules/sps-expert/hero-images.php';
-$hero=sps_home_hero_choose(DR,sps_chrome_image($Config->imgBanner1));
-$mobileHero=sps_home_hero_mobile($hero,sps_chrome_image($Config->imgBanner2));
+[$hero,$mobileHero]=sps_home_hero_pair(DR,sps_chrome_image($Config->imgBanner1),sps_chrome_image($Config->imgBanner2));
 $subtitle=preg_replace('~<br\s*/?>~i',' ',html_entity_decode($Config->titrBanner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $advantages=array_filter(sps_competence_catalog(),static fn($row)=>sps_content_row_public('advantages',$row));
 $reviewCard=sps_site_reviews(true);
