@@ -37,6 +37,15 @@ function sps_site_tabs($id,$record) {
     return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
 }
 
+// One authoritative service list, with the same visibility checks as a public page.
+function sps_site_services_detail(): string {
+    $page=Page::find('services');
+    if (!$page || $page->show!=='1' || $page->module!=='no/module') return '';
+    $record=sps_article_read(sps_data_path('pages/page_services.dat'));
+    if (($record['page_view'] ?? 'simple')!=='simple') return '';
+    return sps_competence_services_html(sps_article_html($record),sps_competence_catalog(),in_array('competencies',$record['page_blocks'] ?? [],true));
+}
+
 // Resolve generated links against the editor's actual tab IDs and anchors.
 function sps_site_tab_link($id,$tab,$anchor='') {
     return sps_site_tab_links($id,$tab,[$anchor])[$anchor] ?? '';
@@ -62,6 +71,7 @@ function sps_site_tab_links($id,$tab,array $anchors): array {
                 $extra=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy,$html);
                 $html.=$extra;
             } else $html=sps_competence_public_html($entry['html'],$legacy);
+            if (in_array('services-detail',$entry['blocks'] ?? [],true)) $html.=sps_site_services_detail();
         }
         $links=[];
         foreach ($anchors as $anchor)

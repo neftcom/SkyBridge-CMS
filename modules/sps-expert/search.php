@@ -52,7 +52,9 @@ function sps_search_public_items(string $kind='all'): iterable {
         if (in_array($kind,['all','page','document'],true)) {
             $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
             foreach (sps_search_page_parts($page,$record) as $part) {
-                if (in_array('competencies',$part['blocks'],true)) {
+                if ($id==='services' && ($record['page_view'] ?? '')==='simple' && in_array('competencies',$part['blocks'],true)) {
+                    $html=sps_competence_services_html($part['html'],sps_competence_catalog());
+                } elseif (in_array('competencies',$part['blocks'],true)) {
                     $extra=sps_competence_missing_html($part['html'],sps_competence_catalog(),$part['legacy'],$html);
                     $html.=$extra;
                 } else $html=sps_competence_public_html($part['html'],$part['legacy']);

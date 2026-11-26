@@ -9,7 +9,7 @@ function sps_page_block_catalog(): array {
         'docs-expertise'=>'Документы негосэкспертизы',
         'people'=>'Специалисты',
         'competencies'=>'Компетенции (дополнение перечня)',
-        'services-detail'=>'Подробный перечень услуг (общий источник)',
+        'services-detail'=>'Единый перечень компетенций и услуг',
         'pub-news'=>'Новости',
         'pub-jobs'=>'Наши работы',
         'pub-scientific'=>'Научная деятельность',

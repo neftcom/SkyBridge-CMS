@@ -443,3 +443,11 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     .sps-services-detail{margin-block:1.6rem 1rem}
     .sps-services-detail .sps-fold:last-child{border-block-end:0}
 }
+
+@media screen{
+    .sps-services-detail{margin-block:.65rem 1rem}
+    .sps-services-detail .sps-fold{padding:0}
+    .sps-inner .sps-services-detail details>summary{padding-block:.65rem}
+    .sps-inner .sps-services-detail details>summary::before{top:calc(.65rem + .675em)}
+    .sps-services-detail details>ul,.sps-services-detail details>p{margin:.3rem 0 1rem 1.35em}
+}

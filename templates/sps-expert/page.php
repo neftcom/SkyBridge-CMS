@@ -43,7 +43,11 @@ $head=preg_replace('~<link\s+rel="canonical"[^>]*>~i','',$page->headhtml ?? '');
 <?php if ($active): ?>
 <?=sps_site_tab_panel($id,$tabs,$active,$page->content)?>
 <?php elseif (($record['page_view'] ?? '')==='simple' && !$page->clear && $MODULE_URI==='/'): ?>
-<div class="sps-prose"><?=Page::contentDat($id,$record)?></div><?=sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_html'],in_array($id,['company','services'],true))?><?= $page->content ?>
+<?php if ($id==='services' && in_array('competencies',$blocks,true)): ?>
+<div class="sps-prose sps-services-detail"><?=sps_publication_local_media_html(sps_competence_services_html(sps_article_html($record),sps_competence_catalog()))?></div><?=sps_site_render_blocks(array_values(array_diff($blocks,['competencies'])),$record['source_html'],true)?>
+<?php else: ?>
+<div class="sps-prose"><?=Page::contentDat($id,$record)?></div><?=sps_site_render_blocks($blocks,$record['source_html'],in_array($id,['company','services'],true))?>
+<?php endif; ?><?= $page->content ?>
 <?php elseif ($page->module!=='no/module'): ?>
 <?php if (!$page->clear): ?><div class="sps-prose"><?=Page::contentDat($id,$record)?></div><?php endif; ?>
 <?= $page->content ?>

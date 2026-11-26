@@ -81,7 +81,7 @@ REGEX;
     },$html);
     if ($result===null || preg_match('~<[^>]*\bdata-competence\s*=~i',$result))
         throw new RuntimeException('Не удалось безопасно обработать связи компетенций.');
-    if ($result!==$html) $result=preg_replace('~<details class="sps-fold">\s*<summary>[^<]*</summary>\s*<ul>\s*</ul>\s*</details>~isu','',$result) ?? $result;
+    if ($result!==$html) $result=preg_replace('~<details class="sps-fold"(?: id="(?:service-[1-6]|competence-[a-zA-Z0-9._-]+)")?>\s*<summary>[^<]*</summary>\s*<ul>\s*</ul>\s*</details>~isu','',$result) ?? $result;
     return $result;
 }
 function sps_competence_public_html(string $html,bool $legacy=false,?string $site=null): string {
@@ -89,7 +89,7 @@ function sps_competence_public_html(string $html,bool $legacy=false,?string $sit
     return sps_competence_filter($html,sps_competence_catalog($site),$legacy);
 }
 // Reusable page block adds only active records not already represented by authored text.
-function sps_competence_missing_html(string $source,array $rows,bool $legacy=false,?string &$filtered=null): string {
+function sps_competence_missing_html(string $source,array $rows,bool $legacy=false,?string &$filtered=null,bool $disclosures=false): string {
     // Consumers showing both the authored content and the extra catalog
     // items can use this filtered result instead of processing HTML twice.
     $filtered=sps_competence_filter($source,$rows,$legacy,$bound);
@@ -98,9 +98,18 @@ function sps_competence_missing_html(string $source,array $rows,bool $legacy=fal
         if (isset($bound[$id]) || !sps_competence_active($rows,$id)) continue;
         $title=trim(html_entity_decode(strip_tags($row[1] ?? ''),ENT_QUOTES|ENT_HTML5,'UTF-8'));
         if ($title==='') continue;
-        $items.='<li id="'.htmlspecialchars(sps_competence_anchor((string)$id),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>';
+        $anchor=htmlspecialchars(sps_competence_anchor((string)$id),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $label=htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $items.=$disclosures?'<details class="sps-fold" id="'.$anchor.'"><summary>'.$label.'</summary><p>Подробное описание пока не опубликовано.</p></details>':'<li id="'.$anchor.'">'.$label.'</li>';
     }
-    return $items!==''?'<ul class="sps-competencies">'.$items.'</ul>':'';
+    return $disclosures?$items:($items!==''?'<ul class="sps-competencies">'.$items.'</ul>':'');
+}
+
+// Both the company tab and the legacy services URL use one authored list.
+function sps_competence_services_html(string $source,array $rows,bool $includeMissing=true): string {
+    if (!$includeMissing) return sps_competence_filter($source,$rows,true);
+    $extra=sps_competence_missing_html($source,$rows,true,$filtered,true);
+    return $filtered.$extra;
 }
 
 // Corporate document descriptions are displayed only when distinct from the

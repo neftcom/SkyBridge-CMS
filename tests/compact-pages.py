@@ -122,7 +122,7 @@ def workflows(site, port, password):
         band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
         assert band and '<a ' not in band[1] and '<nav' not in band[1], section
         assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
-        assert 'compact.css?v=20261126-4' in html, section
+        assert 'compact.css?v=20261126-5' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -223,6 +223,10 @@ def workflows(site, port, password):
     assert 'Проведение неразрушающего контроля' in request('/services')[1]
     _,services_html,_=request('/company?tab=services')
     assert 'sps-services-detail' in services_html
+    assert '<h2>Компетенции</h2>' not in services_html and 'Подробный перечень услуг' not in services_html
+    assert services_html.count('id="service-1"')==1 and services_html.count('id="service-6"')==1
+    assert '<summary>Научно-техническое сопровождение изысканий, проектирования и строительства</summary>' in services_html
+    assert '<summary>Теоретические и экспериментальные исследования в области геомеханики</summary>' in services_html
     assert 'Полный перечень работ и услуг' not in services_html and 'Специалисты компании</a> ·' not in services_html
     assert 'Проведение неразрушающего контроля' in services_html
     assert '<summary>Аудит и консалтинг</summary>' in services_html
@@ -447,6 +451,7 @@ def workflows(site, port, password):
     for path in ('/','/company?tab=services','/services'):
         assert 'Проверочная компетенция' in request(path,guest=True)[1]
     assert '/company?tab=services#competence-'+new_id in request('/',guest=True)[0].links
+    assert '<details class="sps-fold" id="competence-'+new_id+'"><summary>Проверочная компетенция</summary>' in request('/company?tab=services',guest=True)[1]
     assert '/company?tab=services' in request(query,guest=True)[0].links
     # Cached PDF text is not a permission grant: hidden licenses remain absent,
     # and changing visibility takes effect without rebuilding the cache.

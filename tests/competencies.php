@@ -45,4 +45,13 @@ check_competence(str_contains(sps_competence_filter($audit,$rows),'Описан�
 $hiddenAudit=$rows;
 $hiddenAudit['1708686158']=sps_content_row_set_visibility('advantages',$hiddenAudit['1708686158'],'hidden');
 check_competence(sps_competence_filter($audit,$hiddenAudit)==='','Hidden audit removes the entire disclosure');
+$anchored='<details class="sps-fold" id="service-4"><summary>Экспертиза</summary><ul><li data-competence="1708686079">Hidden</li></ul></details>';
+check_competence(sps_competence_filter($anchored,$rows)==='','Hidden anchored group removed');
+$fixture='<details class="sps-fold" id="service-1"><summary>One</summary><ul><li data-competence="1708685541">Full description</li></ul></details>';
+$catalog=['1708685541'=>$rows['1708685541'],'new-item'=>['new-item','New &amp; title','','']];
+$unified=sps_competence_services_html($fixture,$catalog);
+check_competence(substr_count($unified,'id="service-1"')===1 && str_contains($unified,'Full description'),'Existing disclosure has one anchor');
+check_competence(str_contains($unified,'<details class="sps-fold" id="competence-new-item"><summary>New &amp; title</summary>'),'New competence is also a disclosure');
+$catalog['new-item']=sps_content_row_set_visibility('advantages',$catalog['new-item'],'hidden');
+check_competence(sps_competence_services_html($fixture,$catalog)===sps_competence_filter($fixture,$catalog,true),'Hidden new competence omitted');
 echo "PASS: $count competence visibility and binding checks.\n";
