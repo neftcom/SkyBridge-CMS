@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "d785e2ffd1966f9cda9920f8e902aedc3186c9c2",
+  "base_code_commit": "e233e8ed49fa5156ea08b006fb4bf9168fc15e9b",
   "files": [
     {
       "path": ".gitignore",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 70502,
-      "git_blob_sha1": "f2b159c51b0f741f73b8a9aa29cd124ab9f743e1"
+      "bytes": 72570,
+      "git_blob_sha1": "8a37724c9daf27a8bf18394f6552e233524f88be"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2936,8 +2936,8 @@
     },
     {
       "path": "system/page-routes.php",
-      "bytes": 11136,
-      "git_blob_sha1": "5b205c00c712a1e1d4782c89af2f83d86848fa0e"
+      "bytes": 11534,
+      "git_blob_sha1": "982d9334aa843b0c0b5e98ec3f60f01380ce691b"
     },
     {
       "path": "system/private-storage.php",
@@ -3896,8 +3896,8 @@
     },
     {
       "path": "tests/page-routes.php",
-      "bytes": 7697,
-      "git_blob_sha1": "e4c2104c2959bd4b2e03c6bcb5bc62c27ad53317"
+      "bytes": 14963,
+      "git_blob_sha1": "3a4d40c0eadef8a3df4419d06f52070589707c78"
     },
     {
       "path": "tests/panel-workflows.py",
