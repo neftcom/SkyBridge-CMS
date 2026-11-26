@@ -73,6 +73,9 @@ required.update(image_root / name for name in (
 ))
 for path in required:
     assert path.resolve().is_relative_to(image_root) and path.is_file() and not path.is_symlink() and path.stat().st_size > 0, path
+# Retired decoration: current menus and RSS icons are generated in chrome.php.
+for name in ('shaft-section.webp', 'rss-icon.svg', 'menu.svg'):
+    assert not (image_root / name).exists(), name
 for path in image_root.rglob('*'):
     if not path.is_file():
         continue
