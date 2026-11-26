@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "9375a0c90099d6f4f955b8e81a871482b9078c50",
+  "base_code_commit": "085f077da99349c0aa14cca0b44901bfc5c19a59",
   "files": [
     {
       "path": ".gitignore",
@@ -1606,8 +1606,8 @@
     },
     {
       "path": "data/pages/page_company.dat",
-      "bytes": 22682,
-      "git_blob_sha1": "8f11642dbc1c2583ec464f558a39ba6e996ba5f3"
+      "bytes": 21331,
+      "git_blob_sha1": "ebe3ab38de5ceac787a59416fc9679ae533e57ec"
     },
     {
       "path": "data/pages/page_contacts.dat",
@@ -1681,8 +1681,8 @@
     },
     {
       "path": "data/pages/page_services.dat",
-      "bytes": 8684,
-      "git_blob_sha1": "94d0f29e70699c41f428a5479cfb31f89c687229"
+      "bytes": 9968,
+      "git_blob_sha1": "35dc71929721056533553492ba4b19087c98c961"
     },
     {
       "path": "data/private/.gitkeep",
@@ -1723,6 +1723,11 @@
       "path": "docs/clean-install.md",
       "bytes": 20932,
       "git_blob_sha1": "a6f7a3972bf45d0be2570f8c6429f1404d74128e"
+    },
+    {
+      "path": "docs/company-competency-list-20261126.md",
+      "bytes": 1777,
+      "git_blob_sha1": "755d8f3f68f0a0c77a943b82ed9a999b41688092"
     },
     {
       "path": "docs/company-services-layout-20261126.md",
@@ -2626,13 +2631,13 @@
     },
     {
       "path": "modules/sps-expert/page-tabs.php",
-      "bytes": 7353,
-      "git_blob_sha1": "c935efca9bb300f60515eeff40bf880aafe083af"
+      "bytes": 7998,
+      "git_blob_sha1": "df6e5e681c94b757479d370ffa704155429d28e8"
     },
     {
       "path": "modules/sps-expert/search.php",
-      "bytes": 9290,
-      "git_blob_sha1": "b88d91f7bfc0bbcd7b5a4b52631dbedd58ff59c0"
+      "bytes": 9524,
+      "git_blob_sha1": "d113cc3ccd457fee299840a70947683c844abd71"
     },
     {
       "path": "modules/sps-expert/section-seeds.php",
@@ -2641,8 +2646,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 16496,
-      "git_blob_sha1": "41819f6e4979a3dcd495dfd036bad0d4b0db3143"
+      "bytes": 15954,
+      "git_blob_sha1": "a7dcb25b7b216c2f4c6e1f400c08d0283a6e90e1"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
@@ -2841,8 +2846,8 @@
     },
     {
       "path": "system/competencies.php",
-      "bytes": 7218,
-      "git_blob_sha1": "18ee5f13bc159c5ad592bac87829523dc04c6b88"
+      "bytes": 7907,
+      "git_blob_sha1": "4e21f7d0a4c76400f247594a80f4d461a8a27b30"
     },
     {
       "path": "system/contact-limit.php",
@@ -2946,8 +2951,8 @@
     },
     {
       "path": "system/page-composition.php",
-      "bytes": 9551,
-      "git_blob_sha1": "2388204207a650cac058d2b5f2516cab3271e107"
+      "bytes": 9541,
+      "git_blob_sha1": "2a8d030c9777d9e6aabd38d68042ecaf734c7354"
     },
     {
       "path": "system/page-routes.php",
@@ -3527,12 +3532,12 @@
     {
       "path": "templates/sps-expert/chrome.php",
       "bytes": 8982,
-      "git_blob_sha1": "a0286256f0306dd4100fe3313447edcd9dbae04a"
+      "git_blob_sha1": "29719655dc5f3b54e9406ddba330a2fbb32211d9"
     },
     {
       "path": "templates/sps-expert/compact.css",
-      "bytes": 35190,
-      "git_blob_sha1": "aebcf72614307131461e3d5110a06d34e83465e8"
+      "bytes": 35561,
+      "git_blob_sha1": "859f206f00a1c08bb3343003573558f314d67cb5"
     },
     {
       "path": "templates/sps-expert/contact-form.js",
@@ -3576,8 +3581,8 @@
     },
     {
       "path": "templates/sps-expert/page.php",
-      "bytes": 3676,
-      "git_blob_sha1": "34e2c93918b3ee04e7bec588cff1edcc86f511dc"
+      "bytes": 4035,
+      "git_blob_sha1": "a9b1e883d73e3c93b44f9fa3d49503679e6c4ead"
     },
     {
       "path": "templates/sps-expert/publication.php",
@@ -3701,13 +3706,13 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 46128,
-      "git_blob_sha1": "1439422d846dc8df93229598f11577f14e0de798"
+      "bytes": 46917,
+      "git_blob_sha1": "062f14499ed307ce93e1b6ffdfcc76d17e86653d"
     },
     {
       "path": "tests/competencies.php",
-      "bytes": 4628,
-      "git_blob_sha1": "8eec86dabd20faed744bb82a87a37c64743e91b8"
+      "bytes": 5739,
+      "git_blob_sha1": "25d985805e338f8896e526998e951e86bec62dfe"
     },
     {
       "path": "tests/cover-consistency.php",
