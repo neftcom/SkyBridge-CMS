@@ -9,7 +9,7 @@ function sps_ai_settings_dir($forWrite = true) {
 function sps_ai_saved() {
     $dir=sps_ai_settings_dir(false);$path=$dir.'/connection.json';
     if (!file_exists($path) && !is_link($path)) return ['model'=>SPS_DEEPSEEK_MODELS[0],'key'=>'','enabled'=>true];
-    if (is_link($path) || (fileperms($dir)&0077)!==0 || (fileperms($path)&0077)!==0)
+    if (is_link($path) || !is_file($path) || (fileperms($dir)&0077)!==0 || (fileperms($path)&0077)!==0)
         throw new RuntimeException('Проверьте права доступа к закрытому каталогу (0700) и файлу подключения (0600).');
     $record=json_decode((string)@file_get_contents($path),true);
     if (!is_array($record) || !in_array($record['model'] ?? '',SPS_DEEPSEEK_MODELS,true)
@@ -38,8 +38,8 @@ function sps_ai_connection($saved=null) {
 function sps_ai_write(callable $change): array {
     $dir=sps_ai_settings_dir();
     if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Установите для закрытого каталога права 0700.');
-    if (is_link($dir.'/write.lock')) throw new RuntimeException('Недопустимый файл блокировки.');
-    $lock=@fopen($dir.'/write.lock','c');if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Настройки сейчас недоступны для записи.');
+    require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+    $lock=sps_storage_lock($dir.'/write.lock',true);
     $tmp=null;
     try {
         $saved=$change(sps_ai_saved());

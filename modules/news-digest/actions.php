@@ -6,7 +6,7 @@ require_once __DIR__.'/manual.php';
 require_once __DIR__.'/source-scan.php';
 // One grant per original channel and chat. Empty input revokes the respective grants.
 function sps_digest_permissions($raw): array {
-    if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте разрешения источников.');
+    if (!is_string($raw) || strlen($raw)>32000 || !preg_match('//u',$raw) || str_contains($raw,"\0")) throw new InvalidArgumentException('Проверьте разрешения источников.');
     $out=[];
     foreach (preg_split('/\R/u',$raw) as $line) {
         if (trim($line)==='') continue;
@@ -29,7 +29,7 @@ function sps_digest_permissions($raw): array {
 function sps_digest_settings($post) {
     $sort=array_key_exists('sort_order',$post)?sps_digest_sort_input($post['sort_order']):null;
     $raw=$post['sources'] ?? '';
-    if (!is_string($raw) || strlen($raw)>32000) throw new InvalidArgumentException('Проверьте список источников.');
+    if (!is_string($raw) || strlen($raw)>32000 || !preg_match('//u',$raw) || str_contains($raw,"\0")) throw new InvalidArgumentException('Проверьте список источников.');
     $sources=[];$types=[];$channels=[];$groups=[];$editors=[];
     foreach(preg_split('/\R/u',$raw) as $line) {
         $line=trim($line);if ($line==='') continue;
@@ -41,13 +41,23 @@ function sps_digest_settings($post) {
         $type='auto';$url=$line;
         if (preg_match('/^(rss|json|auto|page|event)\s+(.+)$/iD',$line,$m)) {$type=strtolower($m[1]);$url=trim($m[2]);}
         $url=sps_digest_source_url($url);
-        $sources[]=$url;$types[$url]=$type==='auto'?(sps_digest_added_sources()[$url] ?? 'auto'):$type;
+        $type=$type==='auto'?(sps_digest_added_sources()[$url] ?? 'auto'):$type;
+        if (isset($types[$url]) && $types[$url]!==$type)
+            throw new InvalidArgumentException('Один источник указан с разными типами.');
+        $sources[]=$url;$types[$url]=$type;
     }
     if (count($sources)+count($channels)+count($groups)+count($editors)>100) throw new RuntimeException('Слишком много источников.');
     $topics=[];
-    foreach ($post['topics'] ?? [] as $topic) {
-        if(!is_array($topic) || isset($topic['remove']))continue;
-        foreach (['id','name','criteria'] as $field) if (!is_string($topic[$field] ?? '')) throw new InvalidArgumentException('Проверьте поля темы.');
+    $inputTopics=$post['topics'] ?? [];
+    if (!is_array($inputTopics)) throw new InvalidArgumentException('Проверьте список тем.');
+    foreach ($inputTopics as $topic) {
+        if (!is_array($topic)) throw new InvalidArgumentException('Проверьте поля темы.');
+        if (isset($topic['remove'])) continue;
+        foreach (['id','name','criteria'] as $field) {
+            $value=$topic[$field] ?? '';
+            if (!is_string($value) || !preg_match('//u',$value) || str_contains($value,"\0"))
+                throw new InvalidArgumentException('Проверьте поля темы.');
+        }
         $id=trim($topic['id'] ?? '');$name=trim($topic['name'] ?? '');$criteria=trim($topic['criteria'] ?? '');
         if (strlen($id)>80 || strlen($name)>500 || strlen($criteria)>8000 || count($topics)>=100) throw new InvalidArgumentException('Превышен предел настроек тем.');
         if($id.$name.$criteria==='')continue;
@@ -86,19 +96,20 @@ function sps_digest_refresh($source,$fetch='sps_digest_fetch_document') {
     return sps_digest_scan_source($source,null,$fetch)['added'];
 }
 function sps_digest_score_next($transport=null,?string $target=null) {
-    $lock=fopen(sps_digest_prepare().'/score.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX|LOCK_NB))throw new RuntimeException('Оценка уже выполняется.');
+    $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
     try {
         $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
         foreach ($s['items'] as $id=>$item) {
             if ($target!==null && $target!==$id) continue;
             if(sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
-            $evidence=sps_digest_evidence($item);
+            $evidence=sps_digest_evidence($item);$sourceRevision=sps_digest_source_revision($item);
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
-            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence) {
+            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence,$sourceRevision) {
                 if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
-                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published'] || isset(sps_digest_published_news()[$id])) return;
-                if (!sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence) throw new RuntimeException('Источник изменился. Повторите оценку.');
+                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published'] || isset(sps_digest_published_news()[$id]))
+                    throw new RuntimeException('Состояние материала изменилось во время оценки. Результат не сохранен.');
+                if (!sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence
+                    || sps_digest_source_revision($now['items'][$id])!==$sourceRevision) throw new RuntimeException('Источник изменился. Повторите оценку.');
                 if(isset($now['items'][$id])) {$now['items'][$id]['review']=$review;unset($now['items'][$id]['draft']);}
             });
             return $item['title'];

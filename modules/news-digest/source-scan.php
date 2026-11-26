@@ -21,15 +21,16 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_doc
     $read=sps_digest_read_source($source,$type,$limit,$fetch);
     $lists=$read['lists'];$errors=$read['errors'];
     $selected=sps_digest_scan_select(sps_digest_merge_listings($lists),$limit);
-    $entries=$selected['entries'];$events=sps_digest_event_published();$published=sps_digest_published_news();
-    $oldLinks=sps_digest_legacy_document_links();
+    $entries=$selected['entries'];$events=sps_digest_event_published();
+    $rows=sps_digest_news_rows();$published=sps_digest_published_news($rows);
+    $oldLinks=sps_digest_legacy_document_links($rows);
     $add=[];$seenPublished=0;
     foreach ($entries as $entry) {
         $id=hash('sha256',$entry['url']);
         if (isset($published[$id]) || isset($oldLinks[sps_digest_document_identity($entry['url'])]) || (($entry['kind'] ?? '')==='event' && isset($events[sps_digest_event_key($entry['url'])]))) {++$seenPublished;continue;}
         $add[]=$entry;
     }
-    $import=$add?sps_digest_import_result($add):['added'=>0,'updated'=>0,'inactive'=>0,'ids'=>[],'known'=>0,'published'=>0];
+    $import=$add?sps_digest_import_result($add,[$source,$type]):['added'=>0,'updated'=>0,'inactive'=>0,'ids'=>[],'known'=>0,'published'=>0];
     return ['found'=>$selected['found'],'selected'=>count($entries),'added'=>$import['added'],
         'known'=>$import['known'],'updated'=>$import['updated'],
         'published'=>$seenPublished+$import['published'],'past'=>$import['inactive'],'ids'=>$import['ids'],
@@ -62,5 +63,5 @@ function sps_digest_scan_item_status(string $id): array {
     $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];
     if (!sps_digest_manual($item) && !sps_digest_review_supported($item)) return ['status'=>'rejected'];
-    return ['status'=>sps_digest_draft_current($item,$s)?'ready':'draft'];
+    return ['status'=>sps_digest_draft_current($item,$s,$profile)?'ready':'draft'];
 }

@@ -22,7 +22,35 @@ $beforeProbe=sps_digest_read();
 $probe=sps_digest_probe_source($feed,fn()=>$payload);
 check($probe['found']===1 && $probe['source']===$feed && sps_digest_read()===$beforeProbe,'probe does not import or modify the queue');
 check(sps_digest_refresh($feed,fn()=>$payload)===1,'JSON import');
+$catalog=sps_digest_dir().'/catalog.dat';$inode=fileinode($catalog);
 check(sps_digest_refresh($feed,fn()=>$payload)===0,'deduplication');
+clearstatcache(true,$catalog);
+check(fileinode($catalog)===$inode,'duplicate import does not rewrite catalog');
+$known=sps_digest_read();
+$late=json_encode(['items'=>[array_replace($entry,['url'=>'https://example.test/late'])]]);
+try {
+    sps_digest_scan_source($feed,10,static function() use($late) {
+        sps_digest_change(static function(&$state) {$state['sources']=[];});
+        return $late;
+    });
+    throw new LogicException('removed source imported');
+} catch (RuntimeException $expected) {check(!isset(sps_digest_read()['items'][hash('sha256','https://example.test/late')]),'removed source response rejected');}
+sps_digest_change(static function(&$state) use($known) {$state=$known;});
+try {
+    sps_digest_scan_source($feed,10,static function() use($late,$feed) {
+        sps_digest_change(static function(&$state) use($feed) {$state['source_types'][$feed]='rss';});
+        return $late;
+    });
+    throw new LogicException('changed parser imported');
+} catch (RuntimeException $expected) {check(!isset(sps_digest_read()['items'][hash('sha256','https://example.test/late')]),'changed source type rejected');}
+sps_digest_change(static function(&$state) use($known) {$state=$known;});
+foreach (['sources'=>"\xff",'topics'=>'bad','telegram_ai_permissions'=>"\xff"] as $key=>$badValue) {
+    try {sps_digest_settings(array_replace(['sources'=>'json '.$feed],[$key=>$badValue]));throw new LogicException('Malformed setting accepted');}
+    catch (InvalidArgumentException $expected) {check(sps_digest_read()===$known,'malformed settings leave catalog intact');}
+}
+try {sps_digest_settings(['sources'=>'json '.$feed."\nrss ".$feed]);throw new LogicException('ambiguous source accepted');}
+catch (InvalidArgumentException $expected) {check(sps_digest_read()===$known,'conflicting source types rejected');}
+
 $channel=['type'=>'channel','username'=>'Engineering','id'=>-1001111111111];
 $forward=['message'=>['chat'=>['type'=>'supergroup','id'=>-1001234567890],'from'=>['id'=>12345,'is_bot'=>false],
     'forward_origin'=>['type'=>'channel','chat'=>$channel,'message_id'=>7,'date'=>1795525200],
@@ -41,7 +69,46 @@ $mock=static function($m) {check(!str_contains($m[1]['content'],'t.me'),'AI cann
 check(sps_digest_score_next($mock)===$entry['title'] && sps_digest_score_next($mock)===null,'score only independent source');
 $draft=static fn()=>'{"title":"Расчет","summary":"Испытания","paragraphs":["Описаны испытания."],"phrase":"расчет","seo_title":"Расчет","description":"Испытания"}';
 check(sps_digest_draft_next($draft)===$entry['title'] && sps_digest_draft_next($draft)===null,'draft only independent source');
+$scored=sps_digest_read();$entryId=hash('sha256',$entry['url']);
+$modified=$scored;$modified['topics']['engineering']['criteria']='Другие критерии';
+check(!sps_digest_draft_current($scored['items'][$entryId],$modified),'draft not current after changed criteria');
+check(sps_digest_draft_current($scored['items'][$entryId],$scored),'same criteria preserve draft');
+$index=sps_module_data('newstape').'/list.dat';
+if (!is_dir(dirname($index))) mkdir(dirname($index),0700,true);
+$row=implode('^',array_pad(['receipt'],15,'')).'^'.$entryId."\n";
+file_put_contents($index,$row);
+try {sps_digest_ready_candidate($entryId,$scored);throw new LogicException('Published candidate offered again');}
+catch (RuntimeException $expected) {check(true,'publication receipt closes candidate');}
+file_put_contents($index,$row.str_replace('receipt^','other^',$row));
+try {sps_digest_published_news();throw new LogicException('Duplicate receipt accepted');}
+catch (RuntimeException $expected) {check(true,'duplicate receipt rejected');}
+unlink($index);
+
 check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
+// Simulate moderation while the model is processing the same material.
+$race=array_replace($entry,['url'=>'https://example.test/race']);
+sps_digest_import_result(sps_digest_json(json_encode(['items'=>[$race]]),$feed));
+$raceId=hash('sha256',$race['url']);
+try {
+    sps_digest_score_next(static function($messages) use($raceId,$mock) {
+        sps_digest_moderate($raceId,'dismiss');return $mock($messages);
+    },$raceId);
+    throw new LogicException('Dismissed result reported as saved');
+} catch (RuntimeException $expected) {
+    $rejected=sps_digest_read()['items'][$raceId];
+    check($rejected['dismissed'] && $rejected['review']===null,'dismissal during score preserves moderation');
+}
+sps_digest_moderate($raceId,'return');
+check(sps_digest_score_next($mock,$raceId)===$race['title'],'returned candidate can be scored');
+try {
+    sps_digest_draft_next(static function() use($raceId,$draft) {
+        sps_digest_moderate($raceId,'dismiss');return $draft();
+    },$raceId);
+    throw new LogicException('Dismissed draft reported as saved');
+} catch (RuntimeException $expected) {
+    $rejected=sps_digest_read()['items'][$raceId];
+    check($rejected['dismissed'] && empty($rejected['draft']),'dismissal during drafting preserves moderation');
+}
 // Exact source/context authorization enables the same scoring and draft pipeline.
 // Use dynamically dated permission, independent of the test machine's clock.
 $grant='-1001111111111 | -1001234567890 | '.gmdate('Y-m-d',time()+86400).' | fixture: affirmative source and context authorization';

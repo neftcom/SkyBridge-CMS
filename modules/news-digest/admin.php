@@ -64,8 +64,7 @@ if ($settingsView): ?>
 <?php return; endif;
 $published=sps_digest_published_news();
 $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
-$queues=sps_digest_queue_partition($s['items'],$published,static fn($item)=>sps_digest_draft_current($item,$s)
-    && (sps_digest_manual($item) || ($item['review']['profile'] ?? '')===$scoreProfile));
+$queues=sps_digest_queue_partition($s['items'],$published,static fn($item)=>sps_digest_draft_current($item,$s,$scoreProfile));
 $items=sps_digest_sort_queue($queues[$filter],$s['sort_order']);
 $description=match($filter) {
     'ready'=>'Актуальные проекты новостей, подготовленные для проверки и согласования редактором.',

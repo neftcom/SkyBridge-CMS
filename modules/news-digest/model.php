@@ -5,6 +5,7 @@ require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
 require_once __DIR__.'/journal-source.php';
 require_once __DIR__.'/source-revisions.php';
+require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_digest_defaults() {
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
@@ -13,9 +14,20 @@ function sps_digest_defaults() {
         'items'=>[],'sort_order'=>'relevance','source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
-function sps_digest_read() {
-    $file=sps_digest_dir().'/catalog.dat';
-    $state=is_file($file)?(sps_storage_json_read($file)+['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]]):sps_digest_defaults();
+function sps_digest_read(?string &$raw=null) {
+    $file=sps_digest_dir().'/catalog.dat';$raw=null;
+    if (is_link($file) || (file_exists($file) && !is_file($file)))
+        throw new RuntimeException('Недоступен каталог подбора.');
+    if (is_file($file)) {
+        $bytes=@file_get_contents($file);
+        if ($bytes===false) throw new RuntimeException('Недоступен каталог подбора.');
+        $raw=$bytes;
+        $state=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($state) || !is_array($state['sources'] ?? null)
+            || !is_array($state['topics'] ?? null) || !is_array($state['items'] ?? null))
+            throw new RuntimeException('Поврежден каталог подбора.');
+        $state+=['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
+    } else $state=sps_digest_defaults();
     $state=sps_digest_upgrade_sources($state);
     $state['sort_order']=sps_digest_sort_order($state['sort_order'] ?? null);
     sps_digest_telegram_purge($state);
@@ -28,13 +40,14 @@ function sps_digest_prepare() {
 }
 function sps_digest_change($change) {
     $dir=sps_digest_prepare();
-    $lock=fopen($dir.'/write.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Каталог подбора занят.');
+    $lock=sps_storage_lock($dir.'/write.lock',true);
     try {
-        $data=sps_digest_read();$result=$change($data);
+        $data=sps_digest_read($raw);$result=$change($data);
         $bytes=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
         if (strlen($bytes)>64*1024*1024) throw new RuntimeException('Хранилище новостей заполнено.');
-        sps_news_atomic($dir.'/catalog.dat',$bytes);
+        // Persist migrations and permission expiry, but do not replace an
+        // unchanged catalog on duplicate import or ignored webhook traffic.
+        if ($bytes!==$raw) sps_storage_atomic($dir.'/catalog.dat',$bytes);
         return $result;
     } finally {flock($lock,LOCK_UN);fclose($lock);}
 }
@@ -51,11 +64,13 @@ function sps_digest_import_keys(array $entry): array {
     if (($entry['kind'] ?? '')==='event' && !empty($entry['url'])) $keys[]='event:'.sps_digest_event_key($entry['url']);
     return array_values(array_unique($keys));
 }
-function sps_digest_import_result(array $entries): array {
-    return sps_digest_change(static function (&$data) use($entries) {
+function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): array {
+    return sps_digest_change(static function (&$data) use($entries,$sourceSnapshot) {
+        if ($sourceSnapshot!==null) sps_digest_require_source($data,$sourceSnapshot[0],$sourceSnapshot[1]);
         $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];
         $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
-        $published=sps_digest_published_news();$oldLinks=sps_digest_legacy_document_links();
+        $rows=sps_digest_news_rows();
+        $published=sps_digest_published_news($rows);$oldLinks=sps_digest_legacy_document_links($rows);
         foreach ($data['items'] as $key=>$item) foreach (sps_digest_import_keys($item) as $alias) {
             if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
             elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
@@ -63,7 +78,7 @@ function sps_digest_import_result(array $entries): array {
         foreach ($entries as $entry) {
             $id=hash('sha256',$entry['url']);
             $keys=sps_digest_import_keys($entry);
-            if (isset($published[$id]) || array_intersect($keys,array_keys($oldLinks))) {++$skipped;continue;}
+            if (isset($published[$id]) || array_intersect_key($oldLinks,array_fill_keys($keys,true))) {++$skipped;continue;}
             if (!isset($data['items'][$id])) {
                 $matches=[];
                 foreach ($keys as $alias) {
@@ -135,13 +150,22 @@ function sps_digest_catalog_html($page,$topic,$state) {
     return $html;
 }
 
-function sps_digest_published_news(): array {
-    $out=[];
+function sps_digest_news_rows(): array {
     $file=sps_module_data('newstape').'/list.dat';
-    if (!is_file($file)) return $out;
-    foreach (file($file,FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+    if (is_link($file) || (file_exists($file) && !is_file($file)))
+        throw new RuntimeException('Недоступен список опубликованных новостей.');
+    if (!is_file($file)) return [];
+    [, $rows]=sps_content_index_read($file);
+    return $rows;
+}
+function sps_digest_published_news(?array $rows=null): array {
+    $out=[];
+    foreach ($rows ?? sps_digest_news_rows() as $line) {
         $f=explode('^',$line);
-        if (preg_match('/^[a-f0-9]{64}$/D',$f[15] ?? '')) $out[$f[15]]=$f[0];
+        if (preg_match('/^[a-f0-9]{64}$/D',$f[15] ?? '')) {
+            if (isset($out[$f[15]])) throw new RuntimeException('Повтор отметки публикации новости.');
+            $out[$f[15]]=$f[0];
+        }
     }
     return $out;
 }
@@ -236,9 +260,9 @@ function sps_digest_document_identity(string $raw): string {
     if (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true) && preg_match('~^/docs/(\d+)/?$~D',$path,$m)) return 'minstroy:'.$m[1];
     return sps_digest_mdpi_article_key($url) ?: sps_digest_doi_key($url);
 }
-function sps_digest_legacy_document_links(): array {
-    $file=sps_module_data('newstape').'/list.dat';$out=[];
-    foreach (is_file($file)?(file($file,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[] as $line) {
+function sps_digest_legacy_document_links(?array $rows=null): array {
+    $out=[];
+    foreach ($rows ?? sps_digest_news_rows() as $line) {
         $row=explode('^',$line);
         foreach ([$row[3] ?? '',$row[6] ?? ''] as $url) {
             $key=sps_digest_document_identity($url);

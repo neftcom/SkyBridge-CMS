@@ -30,8 +30,7 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
         if (!is_string($candidate) || !preg_match('/^[a-f0-9]{64}$/D',$candidate)) throw new RuntimeException('Неизвестный материал RSS.');
         require_once dirname(__DIR__).'/news-digest/drafts.php';
         // Lock order: news section (caller), then candidate catalog. The news row is the durable approval receipt.
-        $candidateLock=fopen(sps_digest_prepare().'/write.lock','c');
-        if (!$candidateLock || !flock($candidateLock,LOCK_EX)) throw new RuntimeException('Очередь согласования занята.');
+        $candidateLock=sps_storage_lock(sps_digest_prepare().'/write.lock',true);
         foreach ($lines as $line) if ((explode('^',$line)[15] ?? '')===$candidate) throw new RuntimeException('Из этого материала уже создана новость.');
         $item=sps_digest_ready_candidate($candidate);
         if (($post['candidate_approved'] ?? '')!=='1' || !is_string($post['rss_candidate_revision'] ?? null) ||

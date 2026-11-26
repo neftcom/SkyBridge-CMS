@@ -41,13 +41,19 @@ function sps_ai_check($c,$request='sps_ai_request') {
     $result=$request($c,substr($c['url'],0,-strlen('/chat/completions')).'/models');
     if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException('Выбранной модели нет в списке доступных для ключа.');
 }
-function sps_editor_model($messages) {
+function sps_editor_model($messages,?callable $request=null) {
+    $request ??= 'sps_ai_request';
     $c=sps_ai_active_connection();
     if (!$c['enabled']) throw new RuntimeException('Выбранное ИИ выключено или не назначено. Проверьте подключения.');
     if (!$c['ready']) throw new RuntimeException('Настройте подключение в разделе «Настройки → Подключение ИИ».');
     $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
     if ($c['deepseek']) $payload['thinking']=['type'=>'disabled'];
-    $result=sps_ai_request($c,$c['url'],$payload);
+    $result=$request($c,$c['url'],$payload);
+    // A response from a connection that was changed or disabled while the
+    // request was running must not be accepted as a result of the new one.
+    $current=sps_ai_active_connection();
+    if (!$current['ready'] || !hash_equals(sps_ai_fingerprint($c),sps_ai_fingerprint($current)))
+        throw new RuntimeException('Подключение ИИ изменилось во время запроса. Повторите обработку.');
     $content=$result['choices'][0]['message']['content'] ?? null;
     if (!is_string($content) || trim($content)==='') throw new RuntimeException('Модель вернула пустой ответ.');
     return $content;

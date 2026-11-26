@@ -27,4 +27,10 @@ scan_check(count(sps_digest_scan_select($items,null)['entries'])===12,'all retur
 $items[0]['date']='';$result=sps_digest_scan_select($items,5);
 scan_check($result['order']==='source' && $result['entries'][0]['url']==='https://example.org/1','undated retains source order');
 scan_check(sps_digest_merge_listings([[1,2,3],[4,5],[6]])===[1,4,6,2,5,3],'all sublists represented');
+sps_digest_require_source($next,'https://example.org/rss','json');scan_check(true,'matching source snapshot');
+foreach ([$removed,array_replace($next,['source_types'=>[]]),array_replace($next,['sources'=>[]])] as $candidate) {
+    try {sps_digest_require_source($candidate,'https://protect.gost.ru/','page');throw new LogicException('stale source accepted');}
+    catch (RuntimeException $expected) {scan_check(true,'stale source rejected');}
+}
+sps_digest_require_source(['sources'=>['https://example.org/rss']],'https://example.org/rss','auto');scan_check(true,'legacy auto source');
 echo "PASS: $n source migration, scope and selection checks.\n";

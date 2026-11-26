@@ -69,3 +69,10 @@ function sps_digest_merge_listings(array $lists): array {
     for ($i=0;$i<$max;++$i) foreach ($lists as $list) if (isset($list[$i])) $out[]=$list[$i];
     return $out;
 }
+
+// The network request runs outside the catalog lock. Before importing its
+// result, check that the configured source and its parser still match.
+function sps_digest_require_source(array $state,string $source,string $type): void {
+    if (!in_array($source,$state['sources'],true) || ($state['source_types'][$source] ?? 'auto')!==$type)
+        throw new RuntimeException('Источник или его тип изменились. Повторите проверку.');
+}
