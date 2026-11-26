@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "29dfb01ed3878ed5a1eea7c9dd4e81c9e5cb32f4",
+  "base_code_commit": "7efe4135f3fda8c180a82525779f11cdc85aeccc",
   "files": [
     {
       "path": ".gitignore",
@@ -1721,8 +1721,8 @@
     },
     {
       "path": "docs/clean-install.md",
-      "bytes": 10571,
-      "git_blob_sha1": "4c18b8957eb9a547cecc4ec4e0a49434b426d062"
+      "bytes": 14057,
+      "git_blob_sha1": "de0337eb53d7e78ec4b30040082628652783e277"
     },
     {
       "path": "docs/content-trash-20261126.md",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 100418,
-      "git_blob_sha1": "8cb6a2ce5f71471202df777e808f8a8dc94a223f"
+      "bytes": 103718,
+      "git_blob_sha1": "5fb563cda4fceca2b0b94899e0459d33ae6437a3"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 88704,
-      "git_blob_sha1": "1348ade624ced176851088d194ec93b06b94fe93"
+      "bytes": 92004,
+      "git_blob_sha1": "1c1fc83a2439fa359c041a42870d1e2d32a2cf77"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -1931,8 +1931,8 @@
     },
     {
       "path": "modules/experts/integration_page.php",
-      "bytes": 3818,
-      "git_blob_sha1": "d7f726d11f96a5bfcf438f634d883d1ba744a6ea"
+      "bytes": 3831,
+      "git_blob_sha1": "1ac598dc6bf38fb6dc7e652bceaf7226f3a7f519"
     },
     {
       "path": "modules/experts/legacy-routes.php",
@@ -2627,7 +2627,7 @@
     {
       "path": "modules/sps-expert/sections.php",
       "bytes": 15083,
-      "git_blob_sha1": "9cd1212373c7166ee9ad6b1001d718b943968a40"
+      "git_blob_sha1": "a3b81de2698b22c5f85e9fbeaf87b4989e2c3a70"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
@@ -3507,7 +3507,7 @@
     {
       "path": "templates/sps-expert/chrome.php",
       "bytes": 7074,
-      "git_blob_sha1": "268c287fed99adcb3084d4767cfed58d7c17090e"
+      "git_blob_sha1": "205e1abef22cf51cf8d55a190f62394f609fd856"
     },
     {
       "path": "templates/sps-expert/compact.css",
@@ -3516,13 +3516,13 @@
     },
     {
       "path": "templates/sps-expert/contact-form.js",
-      "bytes": 897,
-      "git_blob_sha1": "2c16006f6a0a015f40a1096ccd7706ff7521da8d"
+      "bytes": 1462,
+      "git_blob_sha1": "878679104475855b9ad88e66d5dc252a604d74f4"
     },
     {
       "path": "templates/sps-expert/contacts.php",
-      "bytes": 4885,
-      "git_blob_sha1": "3fd64121ce0d082e53fa929aa465ba53d427b19e"
+      "bytes": 4898,
+      "git_blob_sha1": "08205161a0bd9faf0638f7adc58112ded43dc7b6"
     },
     {
       "path": "templates/sps-expert/home.php",
@@ -3566,8 +3566,8 @@
     },
     {
       "path": "templates/sps-expert/reading.js",
-      "bytes": 9126,
-      "git_blob_sha1": "0af57a81c32ce3fb0c16df16f9187962b4660868"
+      "bytes": 9629,
+      "git_blob_sha1": "a6e85f7142018e105e26727c3e7be21cea2b723c"
     },
     {
       "path": "templates/sps-expert/requisites.php",
@@ -3576,8 +3576,8 @@
     },
     {
       "path": "templates/sps-expert/scan.js",
-      "bytes": 1154,
-      "git_blob_sha1": "ccaea9d2599a0d1fe402428ebe4c2b5316637f48"
+      "bytes": 1720,
+      "git_blob_sha1": "d499d8ce74afd213335a4bd2fdd490db0415b2d8"
     },
     {
       "path": "templates/sps-expert/search.php",
@@ -3586,8 +3586,8 @@
     },
     {
       "path": "templates/sps-expert/tab-links.js",
-      "bytes": 752,
-      "git_blob_sha1": "14444fa7fa0d097df45a95cd6199a31e0c5160c7"
+      "bytes": 1396,
+      "git_blob_sha1": "8dc22076dfffc03067add3872baebe3ef78c8568"
     },
     {
       "path": "templates/template_not_found.php",
@@ -3911,8 +3911,8 @@
     },
     {
       "path": "tests/public-reading.mjs",
-      "bytes": 1296,
-      "git_blob_sha1": "2f9bd0fb4684eb922fbb1cd150f33deca94d05ce"
+      "bytes": 3161,
+      "git_blob_sha1": "636af6bed8ac18086753b2dbde10c98ff8eba238"
     },
     {
       "path": "tests/public-search.php",
