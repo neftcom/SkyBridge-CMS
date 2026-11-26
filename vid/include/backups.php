@@ -5,7 +5,12 @@ $notice='';$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_ke
 try {
     $dir=sps_private_area('backups');
     $dates=sps_backup_list($dir);
-    $policy=sps_backup_policy();
+    // A damaged policy must not enable automatic jobs or prevent the
+    // administrator from replacing it with an explicitly saved valid one.
+    try {$policy=sps_backup_policy();}
+    catch (Throwable $error) {
+        if ($_SERVER['REQUEST_METHOD']!=='POST' || ($_POST['action'] ?? '')!=='save') throw $error;
+    }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
         $action=$_POST['action'] ?? '';

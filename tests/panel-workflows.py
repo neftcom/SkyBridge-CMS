@@ -412,6 +412,26 @@ def test(site, port, password):
                  'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
         panel('/vid/'+path)
 
+    # No automatic backup on dashboard access until the owner opts in.
+    assert not list((site/'data/backups').glob('*.zip'))
+    backup_url='/vid/setting.php?act=backups'
+    _,_,backup_html=req(backup_url)
+    assert 'name="enabled" value="1">' in backup_html
+    assert backup_html.count('name="include[]"')==4
+    def backup_form(enabled,selection,token=csrf):
+        return [('action','save'),('csrf',token),('enabled',enabled)]+[('include[]',key) for key in selection]
+    assert req(backup_url,backup_form('1',['images'],'bad'))[0]==403
+    assert req(backup_url,backup_form('1',[]))[0]==422
+    assert req(backup_url,backup_form('1',['unknown']))[0]==422
+    assert req(backup_url,backup_form('1',['images','articles']))[0]==303
+    policy=site/'data/private/backup-policy.json'
+    assert json.loads(policy.read_text())=={'enabled':True,'include':['articles','images']}
+    assert 'name="enabled" value="1" checked' in req(backup_url)[2]
+    assert req(backup_url,backup_form('0',['files']))[0]==303
+    assert json.loads(policy.read_text())=={'enabled':False,'include':['files']}
+    panel('/vid/index.php')
+    assert not list((site/'data/backups').glob('*.zip'))
+
     _,_,settings_html=req('/vid/setting.php')
     import re
     select=re.search(r'<select name="template">(.*?)</select>',settings_html,re.S)
