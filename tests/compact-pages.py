@@ -282,7 +282,9 @@ def workflows(site, port, password):
     assert presentation not in request('/company?tab=about')[0].links and presentation in request('/company?tab=documents')[0].links
     company_docs,company_html,_=request('/company?tab=documents')
     assert [url for url in company_docs.links if url.startswith('/files/documents/')]==[presentation,'/files/documents/order_nts.pdf']
-    assert '<strong class="sps-document-title">Презентация компании</strong>' in company_html
+    static_row=re.search(r'<div class="sps-document-static-title"[^>]*>.*?<strong[^>]*>Презентация компании</strong></div>',company_html,re.S)
+    assert static_row and '<svg aria-hidden="true" focusable="false"' in static_row.group(0)
+    assert 'color:var(--sps-navy,#182263)' in static_row.group(0)
     assert '<summary>Презентация компании</summary>' not in company_html
     assert 'Презентационные материалы ООО «СПС-Экспертиза»' not in company_html
     assert 'Лицензии и разрешительные документы' not in company_html

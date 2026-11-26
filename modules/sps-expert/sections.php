@@ -76,8 +76,13 @@ function sps_site_doc_group($row) {return sps_document_group($row);}
 function sps_site_document_row(string $name,string $url,string $body=''): string {
     $title=sps_site_h(sps_text($name));
     $body=sps_publication_local_media_html(sps_document_description_html($body,$name));
+    // Render the static marker in HTML. It must not depend on a cached
+    // stylesheet or masquerade as a disclosure when there is no description.
     $info=$body!==''
-        ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong class="sps-document-title">'.$title.'</strong>';
+        ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>'
+        :'<div class="sps-document-static-title" style="position:relative;display:block;box-sizing:border-box;color:var(--sps-navy,#182263);font-family:var(--sps-font,inherit);font-size:inherit;line-height:1.35;font-weight:700;padding-block:.55rem;padding-inline-start:1.35em;padding-inline-end:.3rem;overflow-wrap:anywhere">'
+        .'<svg aria-hidden="true" focusable="false" viewBox="0 0 50 66" style="position:absolute;inset-inline-start:.13em;top:1.225em;width:.5em;height:.66em;display:block;transform:translateY(-50%)"><path d="M0 0 50 33 0 66Z" fill="currentColor"/></svg>'
+        .'<strong style="font:inherit;color:inherit">'.$title.'</strong></div>';
     $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
     return '<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
 }
