@@ -5,7 +5,7 @@ require_once __DIR__.'/private-storage.php';
 function sps_login_window($dir,$ip,$now,$success=false) {
     $key=hash('sha256',$ip); $window=600; $limit=8;
     sps_private_mkdir($dir);
-    $f=sps_storage_lock($dir.'/'.substr($key,0,2).'.dat',true);
+    $f=sps_storage_lock($dir.'/'.substr($key,0,2).'.dat',true,true);
     try {
         $raw=stream_get_contents($f);
         if ($raw===false) throw new RuntimeException('Не удалось прочитать счетчик входа.');

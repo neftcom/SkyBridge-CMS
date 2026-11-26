@@ -53,7 +53,9 @@ try {sps_storage_assert_layout();} catch (Throwable $error) {
 
 
 // Получение сохраненых настроек системы
-$Config = System::getConfig();
+try {$Config = System::getConfig();} catch (Throwable $error) {
+    error_log('SPS: site configuration unavailable');http_response_code(503);exit('Конфигурация сайта недоступна.');
+}
 
 
 

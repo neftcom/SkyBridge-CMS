@@ -7,6 +7,7 @@ function sps_factor_marker() {
     if (!file_exists($file)) {
         // A content-only restore or a new release may omit the local marker.
         $dir=sps_data_path('private/login');
+        if (file_exists($dir) && !is_dir($dir)) throw new RuntimeException('Проверьте состояние защиты входа.');
         $states=is_dir($dir)?glob($dir.'/on-*.json'):[];
         if ($states===false || count($states)>1) throw new RuntimeException('Проверьте состояние защиты входа.');
         if (!$states) return '';

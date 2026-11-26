@@ -17,7 +17,7 @@ class System
         try {
             $path=sps_data_path('config/config.dat');
             $lock=sps_storage_lock($path.'.lock',true);
-            $raw=@file_get_contents($path);
+            $raw=is_file($path)?@file_get_contents($path):false;
             if ($raw===false || !is_object(json_decode($raw,false,512,JSON_THROW_ON_ERROR))) return false;
             $current=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
             $before=$current;
@@ -43,7 +43,7 @@ class System
 	public static function getConfig()
 	{
         $path=sps_data_path('config/config.dat');
-        $raw=@file_get_contents($path);
+        $raw=is_file($path)?@file_get_contents($path):false;
         $Config=$raw===false?null:json_decode($raw);
         if (!is_object($Config)) throw new RuntimeException('Конфигурация сайта недоступна.');
         self::$diskRecord=$raw;
