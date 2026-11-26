@@ -53,4 +53,14 @@ function sps_backup_copy_checked($in,$out,int $size,string $digest): void {
         hash_update($hash,$chunk);$written+=$length;
     }
     if ($written!==$size || !hash_equals($digest,hash_final($hash))) throw new RuntimeException('SHA-256 or member size mismatch.');
+    if ($out!==null && !fflush($out)) throw new RuntimeException('Could not flush restored member.');
+}
+
+// A verified ZIP stream is not proof of the bytes stored in the restored file.
+// Reopen only after closing the writer, and verify the actual staging output.
+function sps_backup_verify_restored_file(string $path,int $size,string $digest): void {
+    if (is_link($path) || !is_file($path) || !($in=@fopen($path,'rb')))
+        throw new RuntimeException('Could not read restored member.');
+    try {sps_backup_copy_checked($in,null,$size,$digest);}
+    finally {fclose($in);}
 }

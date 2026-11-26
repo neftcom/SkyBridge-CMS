@@ -46,4 +46,72 @@ foreach (['','abc',str_repeat('123456789',40000)] as $body) {
 backup_reject(fn()=>verify_fixture('abc',2,hash('sha256','ab')));
 backup_reject(fn()=>verify_fixture('abc',4,hash('sha256','abcd')));
 backup_reject(fn()=>verify_fixture('abc',3,hash('sha256','abd')));
-echo "PASS: $count backup manifest, path, capacity and streamed digest checks.\n";
+// Verify the restored file independently of the original ZIP member.
+$dir=sys_get_temp_dir().'/sps-restored-check-'.bin2hex(random_bytes(8));
+mkdir($dir,0700);$file=$dir.'/restored.dat';
+try {
+    file_put_contents($file,'abc');
+    sps_backup_verify_restored_file($file,3,$hash);backup_check(true,'Exact restored file');
+    file_put_contents($file,'abd');
+    backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));
+    file_put_contents($file,'ab');
+    backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));
+    file_put_contents($file,'abcd');
+    backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));
+    unlink($file);
+    backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));
+    mkdir($file);backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));rmdir($file);
+    file_put_contents($dir.'/other','abc');
+    symlink($dir.'/other',$file);
+    backup_reject(fn()=>sps_backup_verify_restored_file($file,3,$hash));
+} finally {
+    if (is_link($file)||is_file($file)) unlink($file);
+    if (is_dir($file)) rmdir($file);
+    if (is_file($dir.'/other')) unlink($dir.'/other');
+    rmdir($dir);
+}
+// The backup selection and lock contract are testable even without ZIP.
+require_once dirname(__DIR__).'/system/content-backup.php';
+define('DR',sys_get_temp_dir().'/sps-backup-scope-'.bin2hex(random_bytes(8)));
+mkdir(DR.'/data/media',0700,true);
+$fixtures=[
+    'data/media/report.pdf','data/media/.upload-hidden','data/media/write.lock',
+    'data/pages/list.dat','data/config/site-files/robots.txt',
+    'data/modules/file_manager/config.json','data/private/media-trash/item/payload',
+    'data/config/config.dat','data/private/login/secret.json','data/private/editor-drafts/draft.json',
+    'data/users/list.dat','data/modules/contact-inbox/message.json','data/cache/cache.dat'
+];
+try {
+    foreach ($fixtures as $name) {
+        $file=DR.'/'.$name;
+        if (!is_dir(dirname($file))) mkdir(dirname($file),0700,true);
+        file_put_contents($file,'fixture');
+    }
+    $files=iterator_to_array(sps_backup_files(),false);
+    $included=['data/media/report.pdf','data/pages/list.dat','data/config/site-files/robots.txt',
+        'data/modules/file_manager/config.json','data/private/media-trash/item/payload'];
+    foreach ($fixtures as $name)
+        backup_check(in_array($name,$files,true)===in_array($name,$included,true),'Backup scope '.$name);
+    $shared=sps_backup_lock(false);$second=null;
+    try {
+        $path=sps_data_path('temp/content-backup.lock');
+        backup_check(is_file($path),'Lock initialized on clean storage');
+        $second=sps_storage_lock($path,false,false,true);
+        backup_check(is_resource($second),'Compatible shared lock');
+        backup_reject(fn()=>sps_storage_lock($path,true,false,true));
+    } finally {if (is_resource($second)) fclose($second);fclose($shared);}
+    $exclusive=sps_backup_lock(true);
+    try {backup_reject(fn()=>sps_storage_lock($path,false,false,true));}
+    finally {fclose($exclusive);}
+    $again=sps_storage_lock($path,true,false,true);
+    backup_check(is_resource($again),'Lock released');fclose($again);
+    symlink(DR.'/data/config/config.dat',DR.'/data/media/bad-link.txt');
+    backup_reject(fn()=>iterator_to_array(sps_backup_files(),false));
+    unlink(DR.'/data/media/bad-link.txt');
+    $stage=DR.'/stage';mkdir($stage,0700);mkdir($stage.'/child',0700);
+    file_put_contents($stage.'/child/file','fixture');
+    symlink(DR.'/data/config',$stage.'/external');
+    sps_backup_remove_tree($stage);
+    backup_check(!file_exists($stage)&&is_file(DR.'/data/config/config.dat'),'Cleanup never follows directory link');
+} finally {sps_backup_remove_tree(DR);}
+echo "PASS: $count backup scope, locks, manifest, path, capacity, digest and restore checks.\n";

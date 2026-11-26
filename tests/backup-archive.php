@@ -20,11 +20,19 @@ function fixture_archive(string $path,array $files,array $manifest,?string $syml
 mkdir(DR.'/data/media',0700,true);mkdir(DR.'/data/config');
 file_put_contents(DR.'/data/media/test.pdf','original bytes');file_put_contents(DR.'/data/config/config.dat','private fixture');
 try {
+    $gate=sps_backup_lock(false);
+    zip_check(is_file(DR.'/data/temp/content-backup.lock'),'Backup gate initializes clean storage');
+    fclose($gate);
     $day=sps_backup_create();$archive=sps_data_path('backups/'.$day.'.zip');
     zip_check(is_file($archive),'Real backup created');
     zip_check(is_file(DR.'/data/temp/content-backup.lock'),'Clean CLI creates required lock directory');
     zip_check(!is_dir(DR.'/data/temp/restore'),'Daily backup does not create extracted staging copy');
     $verified=sps_backup_verify_archive($archive);
+    $originalArchive=hash_file('sha256',$archive);
+    symlink(DR.'/data/config/config.dat',DR.'/data/media/bad-link.txt');
+    zip_reject(fn()=>sps_backup_create(true));
+    zip_check(hash_file('sha256',$archive)===$originalArchive,'Failed forced backup preserves previous copy');
+    unlink(DR.'/data/media/bad-link.txt');
     $stage=DR.'/verified';$manifest=sps_backup_unpack($archive,$stage);
     zip_check($verified===$manifest,'Stream-only verification matches restore');
     zip_check(file_get_contents($stage.'/data/media/test.pdf')==='original bytes','Roundtrip');

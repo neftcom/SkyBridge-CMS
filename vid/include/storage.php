@@ -20,9 +20,10 @@ try {
         sps_admin_post();
         $mb=filter_var($_POST['max_file_mib'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4096]]);
         if ($mb===false) throw new InvalidArgumentException('Укажите предел от 1 до 4096 МиБ.');
-        $lock=fopen(sps_module_data('file_manager').'/write.lock','c');
-        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Настройки временно недоступны.');
+        require_once DR.'/system/content-backup.php';
+        $gate=sps_backup_lock(false);$lock=null;
         try {
+            $lock=sps_storage_lock(sps_module_data('file_manager').'/write.lock',true);
             $state=sps_storage_json_read($policyPath);
             $revision=hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
             if (!is_string($_POST['revision'] ?? null) || !hash_equals($revision,$_POST['revision'])) {
@@ -30,7 +31,7 @@ try {
             }
             $state['max_file_bytes']=$mb*1048576;
             sps_storage_json_write($policyPath,$state);
-        } finally {fclose($lock);}
+        } finally {if (is_resource($lock)) fclose($lock);fclose($gate);}
         header('Location: setting.php?act=storage&view=upload&saved=1',true,303);exit;
     }
 } catch(Throwable $e) {$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():'Не удалось сохранить настройки.';}

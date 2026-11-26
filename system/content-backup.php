@@ -4,7 +4,10 @@ require_once __DIR__.'/backup-validation.php';
 require_once __DIR__.'/storage-atomic.php';
 
 function sps_backup_lock($exclusive) {
-    return sps_storage_lock(sps_data_path('temp/content-backup.lock'),(bool)$exclusive);
+    $dir=sps_data_path('temp');
+    // A first CLI run or a freshly unpacked site need not have temp yet.
+    if (!is_dir($dir)) sps_private_mkdir($dir);
+    return sps_storage_lock($dir.'/content-backup.lock',(bool)$exclusive);
 }
 function sps_backup_folders() {
     $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
@@ -47,8 +50,11 @@ function sps_backup_list($dir) {
 function sps_backup_remove_tree($dir) {
     if (!is_dir($dir) || is_link($dir)) return;
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
-    foreach ($it as $f) {if ($f->isDir() && !$f->isLink()) rmdir($f->getPathname());else unlink($f->getPathname());}
-    rmdir($dir);
+    foreach ($it as $f) {
+        $removed=$f->isDir() && !$f->isLink()?@rmdir($f->getPathname()):@unlink($f->getPathname());
+        if (!$removed) throw new RuntimeException('Не удалось очистить временный каталог восстановления.');
+    }
+    if (!@rmdir($dir)) throw new RuntimeException('Не удалось очистить временный каталог восстановления.');
 }
 // Restore only into a newly created private staging directory. Validate the
 // full directory, member types, lengths and free space before writing anything.
@@ -111,11 +117,19 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                     if (!$out) throw new RuntimeException('Не удалось восстановить файл.');
                 }
                 sps_backup_copy_checked($in,$out,$plan['members'][$name],$digest);
+                if ($out!==null) {
+                    $closed=fclose($out);$out=null;
+                    if (!$closed) throw new RuntimeException('Не удалось завершить запись восстановленного файла.');
+                    sps_backup_verify_restored_file($target,$plan['members'][$name],$digest);
+                }
             } finally {if (is_resource($out)) fclose($out);fclose($in);}
         }
         return $manifest;
     } catch (Throwable $e) {
-        if ($created) sps_backup_remove_tree($dest);
+        if ($created) {
+            try {sps_backup_remove_tree($dest);}
+            catch (Throwable $cleanup) {error_log('SPS: failed restore staging cleanup');}
+        }
         throw $e;
     } finally {if ($opened) $zip->close();}
 }
@@ -129,8 +143,6 @@ function sps_backup_create($force=false) {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
         if (!$force && is_file($final)) return $day;
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
-        // A clean CLI installation may not yet have its transient directory.
-        if (!is_dir(sps_data_path('temp'))) sps_private_mkdir(sps_data_path('temp'));
         $gate=sps_backup_lock(true);$zip=new ZipArchive();
         try {
             if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Не удалось создать архив.');
@@ -149,7 +161,9 @@ function sps_backup_create($force=false) {
         } finally {unset($zip);fclose($gate);}
         sps_backup_verify_archive($tmp);
         if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
-        foreach (array_slice(sps_backup_list($dir),7) as $old) unlink($dir.'/'.$old.'.zip');
+        // Retention failure must not report a verified, installed copy as failed.
+        foreach (array_slice(sps_backup_list($dir),7) as $old)
+            if (!@unlink($dir.'/'.$old.'.zip')) error_log('SPS: backup retention cleanup deferred');
         return $day;
     } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}
 }
