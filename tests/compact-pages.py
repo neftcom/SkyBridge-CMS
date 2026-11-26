@@ -122,7 +122,7 @@ def workflows(site, port, password):
         band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
         assert band and '<a ' not in band[1] and '<nav' not in band[1], section
         assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
-        assert 'compact.css?v=20261126-3' in html, section
+        assert 'compact.css?v=20261126-4' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -221,6 +221,19 @@ def workflows(site, port, password):
     request('/files/documents/safety.pdf',status=404,guest=True)
     assert 'Негосударственная экспертиза результатов инженерных изысканий' in request('/company?tab=services')[1]
     assert 'Проведение неразрушающего контроля' in request('/services')[1]
+    _,services_html,_=request('/company?tab=services')
+    assert 'sps-services-detail' in services_html
+    assert 'Полный перечень работ и услуг' not in services_html and 'Специалисты компании</a> ·' not in services_html
+    assert 'Проведение неразрушающего контроля' in services_html
+    assert '<summary>Аудит и консалтинг</summary>' in services_html
+    assert 'Анализ исходных данных, проектной и технической документации' in services_html
+    _,about_html,_=request('/company?tab=about')
+    _,staff_html,_=request('/company?tab=specialists')
+    assert 'Научные школы и кадровый потенциал' in about_html
+    assert 'Научные школы и преемственность' in about_html
+    assert 'Научные школы и кадровый потенциал' not in staff_html
+    assert 'Научные школы и преемственность' not in staff_html
+    assert '<summary>Аудит и консалтинг</summary>' in request('/services')[1]
     profiles,_,_ = request('/company?tab=council')
     assert '/experts/kirienko-yurij-anatolevich' in profiles.links
     request('/laboratory?tab=missing', status=404)
@@ -409,7 +422,11 @@ def workflows(site, port, password):
         csrf=listing.inputs['csrf']
         fields={**card_visibility(adv,position,listing),'content_visibility':'hidden','csrf':csrf}
         request(adv,fields,303)
-        assert anchor not in request('/company?tab=services',guest=True)[0].ids
+        hidden_page,hidden_html,_=request('/company?tab=services',guest=True)
+        assert anchor not in hidden_page.ids
+        if anchor=='service-6':
+            assert '<summary>Аудит и консалтинг</summary>' not in hidden_html
+            assert 'Анализ исходных данных, проектной и технической документации' not in hidden_html
         assert '#'+anchor not in request('/',guest=True)[1]
         request(adv,fields,409)
         request(adv,{**stale,'act':'edblock','content_visibility':'public'},409)

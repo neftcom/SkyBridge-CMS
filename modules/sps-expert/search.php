@@ -56,6 +56,7 @@ function sps_search_public_items(string $kind='all'): iterable {
                     $extra=sps_competence_missing_html($part['html'],sps_competence_catalog(),$part['legacy'],$html);
                     $html.=$extra;
                 } else $html=sps_competence_public_html($part['html'],$part['legacy']);
+                if (in_array('services-detail',$part['blocks'],true)) $html.="\n".sps_site_services_detail();
                 if ($wantDocs) {
                     sps_search_html_documents($docs,$html,$part['title']);
                     foreach ($part['blocks'] as $block) if (str_starts_with($block,'docs-')) {

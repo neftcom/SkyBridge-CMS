@@ -40,4 +40,9 @@ reject_competence(fn()=>sps_competence_filter('<li data-competence="1708686079">
 reject_competence(fn()=>sps_content_row_set_visibility('advantages',['one'],'invalid'));
 check_competence(!str_contains(sps_competence_filter($html,$rows),'data-competence'),'Private binding removed from public markup');
 check_competence(sps_competence_filter('<details class="sps-fold"><summary>Hidden group</summary><ul><li data-competence="1708686079">Hidden</li></ul></details>',$rows)==='','Empty service group removed');
+$audit='<details class="sps-fold"><summary>Аудит и консалтинг</summary><ul><li data-competence="1708686158">Описание аудита</li></ul></details>';
+check_competence(str_contains(sps_competence_filter($audit,$rows),'Описание аудита'),'Audit description shown');
+$hiddenAudit=$rows;
+$hiddenAudit['1708686158']=sps_content_row_set_visibility('advantages',$hiddenAudit['1708686158'],'hidden');
+check_competence(sps_competence_filter($audit,$hiddenAudit)==='','Hidden audit removes the entire disclosure');
 echo "PASS: $count competence visibility and binding checks.\n";

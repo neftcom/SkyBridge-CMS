@@ -170,10 +170,24 @@ function sps_site_resource_link($key,$label) {
     $url=sps_site_file_url($Snippet->{$key} ?? '');
     return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
 }
+// One authoritative description, editable through the existing /services page.
+// Do not expose a hidden or restricted legacy page, or execute its own blocks.
+function sps_site_services_detail(): string {
+    $page=Page::find('services');
+    if (!sps_site_page_available($page) || $page->module!=='no/module') return '';
+    $record=sps_article_read(sps_data_path('pages/page_services.dat'));
+    if (($record['page_view'] ?? 'simple')!=='simple') return '';
+    return sps_competence_public_html(sps_article_html($record),true);
+}
 function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false,?string $competenceHtml=null): string {
     $html='';
     foreach (sps_page_blocks_validate($blocks) as $block) {
         if ($block==='competencies') {$html.=$competenceHtml ?? sps_competence_missing_html($source,sps_competence_catalog(),$legacyCompetences);continue;}
+        if ($block==='services-detail') {
+            $detail=sps_site_services_detail();
+            if (trim($detail)!=='') $html.='<section class="sps-prose sps-services-detail" aria-labelledby="sps-services-detail-title"><h2 id="sps-services-detail-title">Подробный перечень услуг</h2>'.sps_publication_local_media_html($detail).'</section>';
+            continue;
+        }
         if (str_starts_with($block,'pub-')) {
             $html.=sps_site_publication(substr($block,4));continue;
         }

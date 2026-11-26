@@ -78,10 +78,7 @@ function sps_site_seed_services($html) {
         $listEnd = strripos($html, '</ul>');
         $html = $listEnd === false ? $html.'<ul>'.$extra.'</ul>' : substr_replace($html, $extra, $listEnd, 0);
     }
-    if (defined('DR') && class_exists('Page') && Page::exists('services')) {
-        $legacy = new Page('services');
-        if ($legacy->show === '1') $html .= '<p><a href="/services">Полный перечень работ и услуг</a></p>';
-    }
+    $html=preg_replace('~<p>\s*<a href="/experts">Специалисты компании</a>\s*·\s*<a href="/documents">Документы</a>\s*</p>~u','',$html) ?? $html;
     return $html;
 }
 
@@ -92,11 +89,12 @@ function sps_site_section_seed($id, $html) {
     if ($id === 'company') {
         $tabs = sps_site_seed_sections($html,
             ['about' => 'О нас', 'services' => 'Услуги', 'specialists' => 'Специалисты', 'council' => 'НТС', 'documents' => 'Документы'],
-            ['Научная основа и кадровый потенциал' => 'specialists', 'Научные школы и преемственность' => 'specialists',
+            ['Научная основа и кадровый потенциал' => 'about', 'Научные школы и преемственность' => 'about',
              'Научно-технический совет (НТС)' => 'council', 'Лицензии и разрешительные документы' => 'documents',
              'Компетенции' => 'services', 'Документы' => 'documents']);
         $tabs['documents']['html']=sps_site_without_legacy_licenses($tabs['documents']['html']);
         $tabs['services']['html'] = sps_site_seed_services($tabs['services']['html']);
+        $tabs['services']['blocks']=['competencies','services-detail'];
         $tabs['council']['html'] = sps_site_seed_council_links($tabs['council']['html']);
         // The imported council has three independent heading/list pairs. Keep edited layouts intact.
         $tabs['council']['html']=preg_replace_callback('~<h3>([^<]+?):?</h3>\s*(<ul>.*?</ul>)~su',

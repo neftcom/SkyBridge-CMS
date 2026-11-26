@@ -35,7 +35,7 @@ function sps_site_industrial_theme(): bool {
     return sps_site_template_current($Config->template ?? null)==='sps-expert-industrial';
 }
 function sps_site_head_assets() {
-    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-3">'
+    echo '<link rel="stylesheet" href="/templates/sps-expert/compact.css?v=20261126-4">'
         .'<script type="module" src="/templates/sps-expert/reading.js?v=20261126-3"></script>';
     if (sps_site_industrial_theme())
         echo '<link rel="stylesheet" href="/templates/sps-expert-industrial/theme.css?v=20261126-2">';
