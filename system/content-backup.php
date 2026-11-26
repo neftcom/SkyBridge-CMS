@@ -9,6 +9,43 @@ function sps_backup_lock($exclusive) {
     if (!is_dir($dir)) sps_private_mkdir($dir);
     return sps_storage_lock($dir.'/content-backup.lock',(bool)$exclusive);
 }
+// A missing policy (including an upgrade from an older release) is disabled.
+function sps_backup_categories(): array {
+    return [
+        'articles'=>'Данные статей и страниц, меню и история правок',
+        'images'=>'Изображения (включая загруженные)',
+        'files'=>'Прочие загруженные файлы (PDF, документы, видео, архивы)',
+        'trash'=>'Корзина загруженных файлов (целиком)'
+    ];
+}
+function sps_backup_selection($value): array {
+    $allowed=array_keys(sps_backup_categories());
+    if (!is_array($value) || !array_is_list($value) || !$value || count($value)>count($allowed))
+        throw new InvalidArgumentException('Выберите хотя бы одну категорию копирования.');
+    foreach ($value as $key) if (!is_string($key) || !in_array($key,$allowed,true))
+        throw new InvalidArgumentException('Неизвестная категория копирования.');
+    if (count(array_unique($value))!==count($value))
+        throw new InvalidArgumentException('Повторяющаяся категория копирования.');
+    return array_values(array_intersect($allowed,$value));
+}
+function sps_backup_policy(): array {
+    $path=sps_data_path('private/backup-policy.json');
+    $default=['enabled'=>false,'include'=>array_keys(sps_backup_categories())];
+    if (!file_exists($path)) return $default;
+    if (!is_file($path)) throw new RuntimeException('Недоступны настройки копирования.');
+    $stored=sps_storage_json_read($path);
+    if (!is_bool($stored['enabled'] ?? null)) throw new RuntimeException('Повреждены настройки копирования.');
+    return ['enabled'=>$stored['enabled'],'include'=>sps_backup_selection($stored['include'] ?? null)];
+}
+function sps_backup_policy_save(bool $enabled,array $include): void {
+    $include=sps_backup_selection($include);
+    $dir=sps_private_mkdir(sps_data_path('private'));
+    sps_storage_json_write($dir.'/backup-policy.json',['enabled'=>$enabled,'include'=>$include]);
+}
+function sps_backup_enabled(): bool {
+    try {return sps_backup_policy()['enabled'];}
+    catch (Throwable $e) {error_log('SPS: backup policy unavailable; automatic backup disabled');return false;}
+}
 function sps_backup_folders() {
     $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
     foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets','mod.sitemap'] as $module)
@@ -30,8 +67,47 @@ function sps_backup_walk($relative) {
         yield from sps_backup_walk($relative.'/'.$name);
     }
 }
-function sps_backup_files() {
-    foreach (sps_backup_folders() as $folder) yield from sps_backup_walk($folder);
+function sps_backup_is_image(string $name): bool {
+    return in_array(strtolower(pathinfo($name,PATHINFO_EXTENSION)),
+        ['jpg','jpeg','jfif','png','gif','webp','avif','svg','ico','bmp','tif','tiff','heic','heif','jxl','apng'],true);
+}
+function sps_backup_files(?array $include=null) {
+    $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
+    foreach (sps_backup_folders() as $folder) {
+        if ($folder==='data/media') {
+            if (!in_array('images',$scope,true) && !in_array('files',$scope,true)) continue;
+            foreach (sps_backup_walk($folder) as $name) {
+                if (str_ends_with($name,'/') || in_array(sps_backup_is_image($name)?'images':'files',$scope,true))
+                    yield $name;
+            }
+        } elseif ($folder==='data/private/media-trash') {
+            // A deleted directory can contain mixed file types. Preserve the
+            // entire trash entry (metadata and payload) only if explicitly selected.
+            if (in_array('trash',$scope,true)) yield from sps_backup_walk($folder);
+        } elseif (in_array('articles',$scope,true)) yield from sps_backup_walk($folder);
+    }
+}
+function sps_backup_scope_mask(array $include): int {
+    $include=sps_backup_selection($include);$mask=0;
+    foreach (array_keys(sps_backup_categories()) as $bit=>$key)
+        if (in_array($key,$include,true)) $mask|=1<<$bit;
+    return $mask;
+}
+function sps_backup_id_for(string $day,array $include): string {
+    $day=sps_backup_day($day);$mask=sps_backup_scope_mask($include);
+    return $day.($mask===15?'':'-s'.$mask);
+}
+// Legacy full archives keep their original filename. Partial archives must
+// never replace full archives or archives with a different selection.
+function sps_backup_id($id): string {
+    if (!is_string($id) || !preg_match('/^(\\d{4}-\\d{2}-\\d{2})(?:-s([1-9]|1[0-4]))?$/D',$id,$m))
+        throw new RuntimeException('Выберите копию.');
+    sps_backup_day($m[1]);return $id;
+}
+function sps_backup_id_scope(string $id): array {
+    $id=sps_backup_id($id);$mask=strlen($id)===10?15:(int)substr($id,12);$include=[];
+    foreach (array_keys(sps_backup_categories()) as $bit=>$key) if ($mask&(1<<$bit)) $include[]=$key;
+    return $include;
 }
 function sps_backup_day($day) {
     if (!is_string($day) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$day,$m)
@@ -40,12 +116,14 @@ function sps_backup_day($day) {
 }
 function sps_backup_list($dir) {
     $dates=[];
-    foreach (glob($dir.'/????-??-??.zip') ?: [] as $path) {
+    foreach (glob($dir.'/????-??-??*.zip') ?: [] as $path) {
         if (is_link($path) || !is_file($path)) continue;
-        try {$dates[]=sps_backup_day(basename($path,'.zip'));}
+        try {$dates[]=sps_backup_id(basename($path,'.zip'));}
         catch (RuntimeException $error) {continue;}
     }
-    rsort($dates,SORT_STRING);return $dates;
+    usort($dates,static fn($a,$b)=>strcmp(substr($b,0,10),substr($a,0,10))
+        ?: (filemtime($dir.'/'.$b.'.zip')<=>filemtime($dir.'/'.$a.'.zip')) ?: strcmp($b,$a));
+    return $dates;
 }
 function sps_backup_remove_tree($dir) {
     if (!is_dir($dir) || is_link($dir)) return;
@@ -133,8 +211,9 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
         throw $e;
     } finally {if ($opened) $zip->close();}
 }
-function sps_backup_create($force=false) {
-    $dir=sps_private_area('backups');$day=date('Y-m-d');$final=$dir.'/'.$day.'.zip';
+function sps_backup_create($force=false,?array $include=null) {
+    $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
+    $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);$final=$dir.'/'.$day.'.zip';
     if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
     if (!$force && is_file($final)) return $day;
     $mutex=sps_storage_lock($dir.'/backup.lock',true);
@@ -146,8 +225,8 @@ function sps_backup_create($force=false) {
         $gate=sps_backup_lock(true);$zip=new ZipArchive();
         try {
             if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Не удалось создать архив.');
-            $manifest=['version'=>1,'created'=>date(DATE_ATOM),'files'=>[]];
-            foreach (sps_backup_files() as $name) {
+            $manifest=['version'=>1,'created'=>date(DATE_ATOM),'include'=>$include,'files'=>[]];
+            foreach (sps_backup_files($include) as $name) {
                 if (str_ends_with($name,'/')) {$ok=$zip->addEmptyDir(rtrim($name,'/'));$digest=null;}
                 else {
                     $digest=hash_file('sha256',DR.'/'.$name);$ok=$digest!==false && $zip->addFile(DR.'/'.$name,$name);
@@ -156,26 +235,35 @@ function sps_backup_create($force=false) {
                 if (!$ok) throw new RuntimeException('Не удалось скопировать материал.');
                 $manifest['files'][$name]=$digest;
             }
+            if (!$manifest['files']) throw new RuntimeException('Нет материалов в выбранных категориях.');
             if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)) || !$zip->close())
                 throw new RuntimeException('Не удалось завершить архив.');
         } finally {unset($zip);fclose($gate);}
         sps_backup_verify_archive($tmp);
         if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
         // Retention failure must not report a verified, installed copy as failed.
-        foreach (array_slice(sps_backup_list($dir),7) as $old)
-            if (!@unlink($dir.'/'.$old.'.zip')) error_log('SPS: backup retention cleanup deferred');
+        $dates=[];
+        foreach (sps_backup_list($dir) as $old) {
+            $dates[substr($old,0,10)]=true;
+            if (count($dates)>7 && !@unlink($dir.'/'.$old.'.zip')) error_log('SPS: backup retention cleanup deferred');
+        }
         return $day;
     } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}
 }
 
-// On a hosting account without cron, the first administrator visit each day is sufficient.
+// Both automatic entry points use the same opt-in policy.
+function sps_backup_daily(): ?string {
+    $policy=sps_backup_policy();
+    return $policy['enabled']?sps_backup_create(false,$policy['include']):null;
+}
 function sps_backup_dashboard() {
-    $retry=DR.'/data/logs/backup-retry.dat';
+    if (!sps_backup_enabled()) return;
+    $retry=sps_data_path('logs/backup-retry.dat');
     if (is_file($retry) && filemtime($retry)>time()-3600) return;
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     try {
-        sps_backup_create();
+        sps_backup_daily();
         if (is_file($retry)) unlink($retry);
     } catch (Throwable $e) {
         touch($retry);

@@ -75,7 +75,7 @@ require_once dirname(__DIR__).'/system/content-backup.php';
 define('DR',sys_get_temp_dir().'/sps-backup-scope-'.bin2hex(random_bytes(8)));
 mkdir(DR.'/data/media',0700,true);
 $fixtures=[
-    'data/media/report.pdf','data/media/.upload-hidden','data/media/write.lock',
+    'data/media/report.pdf','data/media/picture.PNG','data/media/.upload-hidden','data/media/write.lock',
     'data/pages/list.dat','data/config/site-files/robots.txt',
     'data/modules/file_manager/config.json','data/private/media-trash/item/payload',
     'data/config/config.dat','data/private/login/secret.json','data/private/editor-drafts/draft.json',
@@ -88,10 +88,30 @@ try {
         file_put_contents($file,'fixture');
     }
     $files=iterator_to_array(sps_backup_files(),false);
-    $included=['data/media/report.pdf','data/pages/list.dat','data/config/site-files/robots.txt',
+    $included=['data/media/report.pdf','data/media/picture.PNG','data/pages/list.dat','data/config/site-files/robots.txt',
         'data/modules/file_manager/config.json','data/private/media-trash/item/payload'];
     foreach ($fixtures as $name)
         backup_check(in_array($name,$files,true)===in_array($name,$included,true),'Backup scope '.$name);
+    backup_check(!sps_backup_enabled() && sps_backup_daily()===null && !is_dir(DR.'/data/backups'),'Automatic backup off by default');
+    $only=static fn($keys)=>iterator_to_array(sps_backup_files($keys),false);
+    backup_check(in_array('data/media/picture.PNG',$only(['images']),true) && !in_array('data/media/report.pdf',$only(['images']),true),'Images only');
+    backup_check(in_array('data/media/report.pdf',$only(['files']),true) && !in_array('data/media/picture.PNG',$only(['files']),true),'Files only');
+    backup_check(in_array('data/pages/list.dat',$only(['articles']),true) && !in_array('data/media/report.pdf',$only(['articles']),true),'Articles only');
+    backup_check(in_array('data/private/media-trash/item/payload',$only(['trash']),true) && !in_array('data/media/report.pdf',$only(['trash']),true),'Trash only');
+    backup_check(!in_array('data/private/media-trash/item/payload',$only(['articles','images','files']),true),'Trash must be explicitly selected');
+    foreach ([[],['unknown'],['files','files'],['files'=>true],['images',[]]] as $bad) {
+        try {sps_backup_selection($bad);throw new LogicException('Accepted invalid backup scope');}
+        catch (InvalidArgumentException $e) {backup_check(true,'Rejected invalid backup scope');}
+    }
+    sps_backup_policy_save(true,['files','articles']);
+    backup_check(sps_backup_policy()===['enabled'=>true,'include'=>['articles','files']],'Policy persisted in canonical order');
+    sps_backup_policy_save(false,['images']);
+    backup_check(sps_backup_daily()===null && !is_dir(DR.'/data/backups'),'Disabled policy does not create archives');
+    backup_check(sps_backup_id_for('2026-11-26',['images'])==='2026-11-26-s2','Partial archive name');
+    backup_check(sps_backup_id_scope('2026-11-26-s5')===['articles','files'],'Archive scope roundtrip');
+    backup_check(sps_backup_id_for('2026-11-26',array_keys(sps_backup_categories()))==='2026-11-26','Legacy full archive name');
+    foreach (['2026-11-26-s0','2026-11-26-s15','2026-11-26-s01','../2026-11-26','2026-02-30-s2'] as $bad)
+        backup_reject(fn()=>sps_backup_id($bad));
     $shared=sps_backup_lock(false);$second=null;
     try {
         $path=sps_data_path('temp/content-backup.lock');

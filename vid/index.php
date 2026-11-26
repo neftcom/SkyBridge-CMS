@@ -3,7 +3,7 @@ require '../system/global.dat';
 require DR.'/templates/admin/start.php';
 if ($_SERVER['REQUEST_METHOD']==='GET') {
     require_once DR.'/system/content-backup.php';
-    register_shutdown_function('sps_backup_dashboard');
+    if (sps_backup_enabled()) register_shutdown_function('sps_backup_dashboard');
 }
 ?>
 <div class="menu_page panel-quick-create" aria-label="Быстрое создание">
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <a href="<?=sps_panel_h(sps_admin_module_url('news-digest','cfg').'#digest-sorting')?>">Настройки отбора и сортировки</a>
 <?php endif; ?></div>
 <div class="content">
-<?php if (is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
+<?php if (function_exists('sps_backup_enabled') && sps_backup_enabled() && is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
 <?php if (!is_writable(sps_data_root().'/config/config.dat') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">

@@ -5,7 +5,7 @@ $method=$_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);exit;}
 require_once DR.'/system/content-backup.php';
 try {
-    $day=sps_backup_day($_GET['day'] ?? '');$path=sps_data_path('backups/'.$day.'.zip');
+    $day=sps_backup_id($_GET['day'] ?? '');$path=sps_data_path('backups/'.$day.'.zip');
     if (!is_file($path) || !($stream=@fopen($path,'rb'))) throw new RuntimeException();
     $stat=fstat($stream);
     if (!$stat || ($stat['mode']&0170000)!==0100000) {fclose($stream);throw new RuntimeException();}
