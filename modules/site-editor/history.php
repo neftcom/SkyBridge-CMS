@@ -71,6 +71,51 @@ function sps_history_write_pair($body,$bytes,$index,$indexBytes,$before,$snapsho
 function sps_history_lock($dir,$exclusive=true) {
     return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);
 }
+// A publication rename keeps existing live structured references attached to
+// the same material. The caller holds the publication lock. Always acquire
+// experts after publication locks, then the showcase lock (see page-routes).
+function sps_history_publication_relinks(string $kind,string $old,string $id,array &$locks): array {
+    $key=match($kind) {'newstape'=>'news','jobs'=>'jobs','scientific'=>'scientific'};
+    $from=$key.':'.$old;$to=$key.':'.$id;$files=[];$expected=[];
+    $experts=sps_module_data('experts');
+    if (is_dir($experts)) {
+        $locks[]=sps_storage_lock($experts.'/write.lock',true);
+        $index=sps_data_path('modules/experts/list.dat');
+        if (file_exists($index)) {
+            [$raw,$rows]=sps_content_index_read($index);$changed=false;
+            foreach ($rows as &$line) {
+                $fields=explode('^',$line);
+                if (!isset($fields[6])) continue;
+                $refs=explode(',',$fields[6]);
+                if (!in_array($from,$refs,true)) continue;
+                $next=[];$seen=false;
+                foreach ($refs as $ref) {
+                    if ($ref===$from || $ref===$to) {
+                        if (!$seen) {$next[]=$to;$seen=true;}
+                    } else $next[]=$ref;
+                }
+                $fields[6]=implode(',',$next);$line=implode('^',$fields);$changed=true;
+            }
+            unset($line);
+            if ($changed) {$files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;}
+        }
+    }
+    if ($kind!=='newstape') {
+        $showcase=sps_module_data('sps-expert');
+        if (is_dir($showcase)) {
+            $locks[]=sps_storage_lock($showcase.'/write.lock',true);
+            $path=sps_data_path('modules/sps-expert/showcase.dat');
+            if (file_exists($path)) {
+                $raw=sps_editor_revision_file($path);$state=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+                if (!is_array($state)) throw new RuntimeException('Поврежден каталог подборок.');
+                if (($state[$key] ?? null)===$old) {
+                    $state[$key]=$id;$files[$path]=json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);$expected[$path]=$raw;
+                }
+            }
+        }
+    }
+    return [$files,$expected];
+}
 function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     require_once dirname(__DIR__,2).'/system/page-routes.php';
     global $Config;

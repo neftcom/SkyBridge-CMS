@@ -161,7 +161,9 @@ function sps_page_relink_menu(string $bytes,string $from,string $to,string $orig
 function sps_page_relink_files(array $list,string $from,string $to,array &$locks,array $tabChanges=[]): array {
     $root=sps_data_root();$origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
     $prefixes=['documents'=>'txt-','events'=>'content_','experts'=>'prev-','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'];
-    $dirs=array_merge(['navigation'],array_map(static fn($module)=>'modules/'.$module,array_keys($prefixes)));
+    // Publication rename also locks experts. Keep every publication lock
+    // before experts to avoid opposite lock order in concurrent page renames.
+    $dirs=['navigation','modules/documents','modules/events','modules/jobs','modules/newstape','modules/scientific','modules/experts'];
     foreach ($dirs as $name) {
         $dir=sps_data_path($name);
         if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',true);

@@ -212,9 +212,17 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {
     if ($pos===false) $lines[]=$row;else $lines[$pos]=$row;
     $next=sps_content_index_bytes($lines);
     sps_content_index_decode($next);
-    if ($before!==null) $bytes=sps_history_prepare($kind,$oldLine,$row,sps_article_decode($before),$bytes,$snapshot);
-    sps_history_install([$body=>$bytes,$file=>$next],[$body=>$old===$id?$before:null,$file=>$indexBytes],$snapshot);
-    if ($old!==null && $old!==$id && !@unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
+    $locks=[];
+    try {
+        $files=[];$expected=[];
+        if ($old!==null && $old!==$id && $dir===sps_module_data($kind))
+            [$files,$expected]=sps_history_publication_relinks($kind,$old,$id,$locks);
+        if ($before!==null) $bytes=sps_history_prepare($kind,$oldLine,$row,sps_article_decode($before),$bytes,$snapshot);
+        $files=[$body=>$bytes,$file=>$next]+$files;
+        $expected=[$body=>$old===$id?$before:null,$file=>$indexBytes]+$expected;
+        sps_history_install($files,$expected,$snapshot);
+        if ($old!==null && $old!==$id && !@unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
+    } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 
 // Legacy lists store HTML attribute values. Canonicalize web and relative video links at both boundaries.
