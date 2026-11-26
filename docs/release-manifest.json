@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "a9d18ae559b27f5238d78da10cf938f5fc17a633",
+  "base_code_commit": "c070cc6984429a4374ef599e01feda1fd78ac120",
   "files": [
     {
       "path": ".gitignore",
@@ -1851,8 +1851,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 129577,
-      "git_blob_sha1": "19a45001d539ac8c68799c6572901d51d58a3d77"
+      "bytes": 129843,
+      "git_blob_sha1": "0d9586d54ccf985664484c4d33f90dda871cac7c"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -3532,12 +3532,12 @@
     {
       "path": "templates/sps-expert/chrome.php",
       "bytes": 8982,
-      "git_blob_sha1": "e9443e2dea23c9f81a3fe362af962dc7698b283b"
+      "git_blob_sha1": "6699c2da1534d4b52723bbc0270d1a40c7a483ca"
     },
     {
       "path": "templates/sps-expert/compact.css",
-      "bytes": 35738,
-      "git_blob_sha1": "b9af1f42ce6116b8e6dacbfa44f86a585a86f926"
+      "bytes": 36492,
+      "git_blob_sha1": "76394f957706c0a5da3c5cb505924a9d14f27018"
     },
     {
       "path": "templates/sps-expert/contact-form.js",
@@ -3546,8 +3546,8 @@
     },
     {
       "path": "templates/sps-expert/contacts.php",
-      "bytes": 4898,
-      "git_blob_sha1": "08205161a0bd9faf0638f7adc58112ded43dc7b6"
+      "bytes": 5386,
+      "git_blob_sha1": "46751409db3cd73b9d2b87474c23c00d59e90848"
     },
     {
       "path": "templates/sps-expert/home.php",
@@ -3591,13 +3591,13 @@
     },
     {
       "path": "templates/sps-expert/reading.js",
-      "bytes": 9674,
-      "git_blob_sha1": "7f6aed5fe7e0d8fb712eeaed73ce0505d48c0321"
+      "bytes": 10346,
+      "git_blob_sha1": "ee8e1c9827d702aefd80881b75ae34859f21683f"
     },
     {
       "path": "templates/sps-expert/requisites.php",
-      "bytes": 1290,
-      "git_blob_sha1": "7e2a282c314b569f92790eecb053d0888285570a"
+      "bytes": 262,
+      "git_blob_sha1": "73d392092d6898839a03d3b355b586f43cbff62e"
     },
     {
       "path": "templates/sps-expert/scan.js",
@@ -3706,8 +3706,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 47959,
-      "git_blob_sha1": "f49c4bbf0e3c1c308ff94fc424596f2b33bb837a"
+      "bytes": 48228,
+      "git_blob_sha1": "f6a86aa2cc1ce8289a4ea82bb35a9fb7dc928b17"
     },
     {
       "path": "tests/competencies.php",
@@ -3926,8 +3926,8 @@
     },
     {
       "path": "tests/panel-workflows.py",
-      "bytes": 38444,
-      "git_blob_sha1": "54af2f4722b6fe22ea35a6d3d68abbb144219e79"
+      "bytes": 38673,
+      "git_blob_sha1": "2fd16cc16994ab1fd9c6901f315a3396fc63a0e2"
     },
     {
       "path": "tests/preset-picker.mjs",
