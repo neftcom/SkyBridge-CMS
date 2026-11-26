@@ -107,23 +107,38 @@ def verify_tree(root):
     return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
 
 
-def verify(source, target=None):
-    with zipfile.ZipFile(source) as src:
-        members = {}
-        dirs = set()
-        for info in src.infolist():
-            name = info.filename.rstrip('/') if info.is_dir() else info.filename
-            if not safe(name) or info.flag_bits & 1:
-                raise ValueError('Unsafe ZIP member: ' + info.filename)
-            mode = stat.S_IFMT(info.external_attr >> 16)
-            if mode not in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG):
-                raise ValueError('Non-regular ZIP member: ' + info.filename)
-            if name in members or name in dirs:
-                raise ValueError('Duplicate ZIP member: ' + name)
-            if info.is_dir():
-                dirs.add(name)
-                continue
+def archive_members(src):
+    members = {}
+    dirs = set()
+    for info in src.infolist():
+        name = info.filename[:-1] if info.is_dir() else info.filename
+        if info.orig_filename != info.filename or not safe(name) or info.flag_bits & 1:
+            raise ValueError('Unsafe ZIP member: ' + info.orig_filename)
+        mode = stat.S_IFMT(info.external_attr >> 16)
+        if mode not in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG):
+            raise ValueError('Non-regular ZIP member: ' + name)
+        if name in members or name in dirs:
+            raise ValueError('Duplicate ZIP member: ' + name)
+        if info.is_dir():
+            dirs.add(name)
+        else:
             members[name] = info
+    ancestors = {str(parent) for name in members for parent in PurePosixPath(name).parents if str(parent) != '.'}
+    if not dirs <= ancestors or set(members) & ancestors:
+        raise ValueError('Conflicting or unexpected ZIP directories')
+    return members
+
+
+def install_records(expected):
+    # Exclude development-only files. Preserve data placeholders, .htaccess,
+    # the CLI tools and every other file from the verified source inventory.
+    return {path: record for path, record in expected.items()
+            if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+
+
+def verified_zip(source, target=None, *, install=False):
+    with zipfile.ZipFile(source) as src:
+        members = archive_members(src)
         paths = [p for p in members if p == MANIFEST or p.endswith('/' + MANIFEST)]
         if len(paths) != 1:
             raise ValueError('Exactly one release manifest is required')
@@ -135,16 +150,13 @@ def verify(source, target=None):
         expected = manifest_records(raw)
         if set(members) != {prefix+p for p in expected} | {manifest_path}:
             raise ValueError('Archive contains missing or unexpected files')
-        # Only directory entries that can belong to this tree are accepted.
-        ancestors = {str(parent) for name in members for parent in PurePosixPath(name).parents if str(parent) != '.'}
-        if not dirs <= ancestors or set(members) & ancestors:
-            raise ValueError('Conflicting or unexpected ZIP directories')
+        selected = install_records(expected) if install else expected
         for path, (size, sha) in sorted(expected.items()):
             info = members[prefix+path]
             if info.file_size != size:
                 raise ValueError('Size mismatch: ' + path)
             with src.open(info) as reader:
-                if target is not None:
+                if target is not None and path in selected:
                     dest = zipfile.ZipInfo(path, info.date_time)
                     dest.compress_type = zipfile.ZIP_DEFLATED
                     dest.create_system = 3
@@ -152,10 +164,31 @@ def verify(source, target=None):
                     with target.open(dest, 'w') as writer:
                         check_bytes(reader, size, sha, path, writer)
                 else:
+                    # Even excluded tests/docs must match the original manifest.
                     check_bytes(reader, size, sha, path)
-        if target is not None:
+        if target is not None and not install:
             target.writestr(MANIFEST, raw)
-        return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
+        return expected, raw
+
+
+def verify(source, target=None):
+    expected, raw = verified_zip(source, target)
+    return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
+
+
+def verify_install(source, expected):
+    selected = install_records(expected)
+    with zipfile.ZipFile(source) as src:
+        members = archive_members(src)
+        if set(members) != selected.keys():
+            raise ValueError('Installation archive differs from source inventory')
+        for path, (size, sha) in sorted(selected.items()):
+            info = members[path]
+            if info.file_size != size:
+                raise ValueError('Size mismatch: ' + path)
+            with src.open(info) as reader:
+                check_bytes(reader, size, sha, path)
+    return len(selected), sum(v[0] for v in selected.values())
 
 
 def main():
@@ -163,7 +196,10 @@ def main():
     parser.add_argument('archive', type=Path, help='ZIP, or a clean directory with --tree')
     parser.add_argument('--tree', action='store_true', help='Verify a clean unpacked tree, read only')
     parser.add_argument('--output', type=Path, help='Create a verified ZIP with site files at archive root')
+    parser.add_argument('--install', action='store_true', help='Omit docs, tests and .gitignore from the verified output ZIP')
     args = parser.parse_args()
+    if args.install and (args.tree or args.output is None):
+        parser.error('--install requires a source ZIP and --output')
     if args.tree:
         if args.output is not None:
             parser.error('--tree and --output cannot be combined')
@@ -178,8 +214,13 @@ def main():
         os.close(fd)
         try:
             with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_DEFLATED) as target:
-                count, size = verify(args.archive, target)
-            if verify(tmp) != (count, size):
+                if args.install:
+                    expected, _ = verified_zip(args.archive, target, install=True)
+                else:
+                    count, size = verify(args.archive, target)
+            if args.install:
+                count, size = verify_install(tmp, expected)
+            elif verify(tmp) != (count, size):
                 raise ValueError('Output verification failed')
             os.link(tmp, out)  # publish only a completely verified archive; never overwrite
         finally:

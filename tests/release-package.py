@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import zipfile
 
@@ -35,6 +36,8 @@ with tempfile.TemporaryDirectory() as tmp:
     tree = base / 'site'
     tree.mkdir()
     payload = {p: p.encode() for p in pkg.REQUIRED} | {'data/media/report.pdf': b'fixture'}
+    payload.update({'docs/readme.md': b'notes', 'tests/check.php': b'check', '.gitignore': b'/cache',
+                    'data/temp/.gitkeep': b'', 'data/private/.gitkeep': b''})
     records = [{'path': p, 'bytes': len(b), 'git_blob_sha1': hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()}
                for p, b in sorted(payload.items())]
     raw = json.dumps({'schema':'sps.release.manifest','version':1,'files':records}).encode()
@@ -68,6 +71,35 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(flat,'w') as z:
         check(pkg.verify(archive,z)==expected)
     check(pkg.verify(flat)==expected)
+    install = base/'install.zip'
+    source_records = pkg.manifest_records(raw)
+    wanted = {p: b for p, b in payload.items() if p.split('/',1)[0] not in ('docs','tests') and p != '.gitignore'}
+    with zipfile.ZipFile(install,'w') as z:
+        checked, _ = pkg.verified_zip(archive,z,install=True)
+    check(checked==source_records)
+    check(pkg.verify_install(install,checked)==(len(wanted),sum(map(len,wanted.values()))))
+    with zipfile.ZipFile(install) as z:
+        check(set(z.namelist())==set(wanted))
+        check(all(z.read(p)==b for p,b in wanted.items()))
+    # Output is flat and cannot be mistaken for a full development archive.
+    reject(lambda:pkg.verify(install))
+    with zipfile.ZipFile(install,'a') as z:
+        z.writestr('docs/unexpected.md','extra')
+    reject(lambda:pkg.verify_install(install,source_records))
+    with zipfile.ZipFile(install,'w') as z:
+        for p,b in wanted.items():
+            z.writestr(p,b'broken!' if p=='data/media/report.pdf' else b)
+    reject(lambda:pkg.verify_install(install,source_records))
+    install.unlink()
+    command = [sys.executable,str(root/'system/cli/package-site.py'),str(archive),'--install','--output',str(install)]
+    make_zip({'tests/check.php':b'wrong'})
+    failed = subprocess.run(command,capture_output=True)
+    check(failed.returncode!=0 and not install.exists() and not list(base.glob('.sps-*.zip')))
+    make_zip(); check(subprocess.run(command,capture_output=True).returncode==0)
+    check(pkg.verify_install(install,source_records)==(len(wanted),sum(map(len,wanted.values()))))
+    before = install.read_bytes()
+    check(subprocess.run(command,capture_output=True).returncode!=0 and install.read_bytes()==before)
+    check(subprocess.run(command[:-2],capture_output=True).returncode!=0)
     make_zip({'data/media/report.pdf': b'changed'});reject(lambda:pkg.verify(archive))
     make_zip(extra={'../escape.txt':b'x'});reject(lambda:pkg.verify(archive))
     make_zip(extra={'site/unexpected.txt':b'x'});reject(lambda:pkg.verify(archive))
