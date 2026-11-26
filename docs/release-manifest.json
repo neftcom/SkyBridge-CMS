@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "a9447e1effc003cd9dc775d620a0341f8ef0d115",
+  "base_code_commit": "a9d18ae559b27f5238d78da10cf938f5fc17a633",
   "files": [
     {
       "path": ".gitignore",
@@ -3532,12 +3532,12 @@
     {
       "path": "templates/sps-expert/chrome.php",
       "bytes": 8982,
-      "git_blob_sha1": "eab4aa34198e4af366e24f6630c1a4cc2ffc1950"
+      "git_blob_sha1": "e9443e2dea23c9f81a3fe362af962dc7698b283b"
     },
     {
       "path": "templates/sps-expert/compact.css",
-      "bytes": 35444,
-      "git_blob_sha1": "6081dacc29e969c8082fd4dc67422200067c1343"
+      "bytes": 35738,
+      "git_blob_sha1": "b9af1f42ce6116b8e6dacbfa44f86a585a86f926"
     },
     {
       "path": "templates/sps-expert/contact-form.js",
@@ -3706,8 +3706,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 47698,
-      "git_blob_sha1": "88718a9fb4f0cc7746f210adec8423801d4901ec"
+      "bytes": 47959,
+      "git_blob_sha1": "f49c4bbf0e3c1c308ff94fc424596f2b33bb837a"
     },
     {
       "path": "tests/competencies.php",
