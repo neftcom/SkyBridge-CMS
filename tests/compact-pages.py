@@ -122,7 +122,7 @@ def workflows(site, port, password):
         band=re.search(r'<header class="sps-title-band">(.*?)</header>',html,re.S)
         assert band and '<a ' not in band[1] and '<nav' not in band[1], section
         assert '<h1 class="sps-heading">'+title+'</h1>' in band[1], section
-        assert 'compact.css?v=20261126-7' in html, section
+        assert 'compact.css?v=20261126-8' in html, section
     for section, tabs in {
         'company':['about','services','specialists','council','documents'], 'laboratory':['overview','objects','methods','activity','documents'],
         'expertise':['overview','procedure','materials','documents'],'publications':['news','jobs','scientific','events']
@@ -266,7 +266,7 @@ def workflows(site, port, password):
     # rule as document disclosures. No fake expandable descriptions.
     assert doc_html.count('class="sps-doc-section-link"><a href=') == 3
     css=(site/'templates/sps-expert/compact.css').read_text()
-    shared_selector=':is(details>summary,.sps-document-title,.sps-doc-section-link>a[href])'
+    shared_selector=':is(details>summary,.sps-document-title,.sps-documents>li>strong,.sps-doc-section-link>a[href])'
     assert shared_selector+'{' in css and shared_selector+'::before{' in css
     assert doc_html.count('class="sps-documents"') == 1
     for dest in ('company','laboratory','expertise'):
