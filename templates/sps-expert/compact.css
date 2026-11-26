@@ -346,9 +346,8 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 .sps-inner .sps-file-link small{font-size:inherit;font-weight:600}
 
 /* Section destinations use the same document row, not a separate text-link block. */
-.sps-inner .sps-documents .sps-doc-section-link>a[href]{grid-column:1/-1;display:flex;align-items:baseline;gap:.3rem;padding:.35rem 0;color:var(--sps-ink);font-size:inherit;font-weight:600;line-height:inherit;text-decoration:none}
-.sps-doc-section-link>a::before{content:"";display:inline-block;flex:none;width:0;height:0;border-block:.33em solid transparent;border-inline-start:.54em solid currentColor;align-self:center}
-.sps-inner .sps-documents .sps-doc-section-link>a[href]:is(:hover,:focus-visible){color:var(--sps-navy);text-decoration:underline}
+.sps-inner .sps-documents .sps-doc-section-link>a[href]{grid-column:1/-1;text-decoration:none}
+.sps-inner .sps-documents .sps-doc-section-link>a[href]:is(:hover,:focus-visible){text-decoration:underline}
 
 /* Standalone customer reviews use the shared review renderer. */
 .sps-reviews-archive{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -419,7 +418,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 /* One disclosure control across authored content, documents, teams, articles,
    contact forms and both public themes. Native details/summary stays operable. */
 @media screen{
-     :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title){
+     :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title,.sps-doc-section-link>a[href]){
         position:relative;display:block;box-sizing:border-box;list-style:none;
         color:var(--sps-navy);font-family:var(--sps-font);font-size:inherit;
         line-height:1.35;font-weight:700;
@@ -429,7 +428,7 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     :is(.sps-inner,.sps-home-main) details>summary{cursor:pointer}
     :is(.sps-inner,.sps-home-main) details>summary::-webkit-details-marker{display:none}
     :is(.sps-inner,.sps-home-main) details>summary::marker{content:""}
-    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title)::before{
+    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title,.sps-doc-section-link>a[href])::before{
         content:"";position:absolute;inset-inline-start:.13em;top:1.225em;
         width:0;height:0;border-block:.33em solid transparent;
         border-inline-start:.5em solid currentColor;
@@ -438,8 +437,8 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     :is(.sps-inner,.sps-home-main) details[open]>summary::before{
         transform:translateY(-50%) rotate(90deg);
     }
-    :is(.sps-inner,.sps-home-main) details>summary:hover{color:#315d93}
-    :is(.sps-inner,.sps-home-main) details>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-doc-section-link>a[href]):hover{color:#315d93}
+    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-doc-section-link>a[href]):focus-visible{outline:2px solid currentColor;outline-offset:2px}
     :is(.sps-inner,.sps-home-main) details>summary :is(span,strong,b,em){font-weight:inherit}
     .sps-services-detail{margin-block:1.6rem 1rem}
     .sps-services-detail .sps-fold:last-child{border-block-end:0}
