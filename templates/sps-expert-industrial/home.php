@@ -2,7 +2,6 @@
 if (!defined('DR')) {http_response_code(403);exit;}
 // The shared home layout supplies saved branding, banners, competency links,
 // editorial tabs and the review. No copied or theme-specific content storage.
-$dir='/templates/sps-expert/assets/images/';
 $services=sps_site_tab_link('company','services');
 if (!$services && sps_site_page_public('services')) $services='/services';
 $projects=sps_site_tab_link('publications','jobs');
@@ -12,7 +11,8 @@ $science=sps_feed_section('scientific');
 $staff=sps_site_tab_link('company','specialists');
 $staffPage=Page::find(sps_module_settings('experts')['id_page']);
 $banner=sps_chrome_image($Config->imgBanner1 ?? '');
-$pool=sps_home_hero_custom($banner) || str_ends_with($banner,'?preset=1')?[]:sps_home_hero_candidates(DR);
+$mobileBanner=sps_chrome_image($Config->imgBanner2 ?? '');
+$pool=sps_home_hero_custom($banner) || str_ends_with($banner,'?preset=1') || sps_home_hero_custom($mobileBanner) || str_ends_with($mobileBanner,'?preset=1')?[]:sps_home_hero_candidates(DR);
 if (!in_array($hero,$pool,true)) $pool=[];
 $otherPhotos=array_values(array_filter(sps_home_hero_candidates(DR),static fn($url)=>$url!==$hero));
 $cards=[
@@ -89,5 +89,9 @@ if (in_array(rtrim($headline,'.'),['','Ставка на качество'],true
     <?php if ($facts): ?><section class="sps-industrial-facts" aria-label="Опубликованные материалы и компетенции"><ul>
         <?php foreach ($facts as [$count,$label,$url]): ?><li><?php if ($url): ?><a href="<?=sps_site_h($url)?>"><?php else: ?><span><?php endif;?><strong><?=$count?></strong><span><?=sps_site_h($label)?></span><?php if ($url): ?></a><?php else: ?></span><?php endif;?></li><?php endforeach;?>
     </ul></section><?php endif;?>
+    <div class="sps-industrial-terrain" aria-hidden="true"><svg viewBox="0 0 1200 70" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".65">
+        <path d="M0 51 70 31 149 45 230 15 315 29 395 6 480 38 557 23 640 47 735 12 830 37 912 19 1000 46 1090 24 1200 39 M0 58 70 38 149 51 230 24 315 36 395 15 480 45 557 30 640 54 735 22 830 45 912 28 1000 52 1090 32 1200 46 M0 65 70 45 149 58 230 34 315 45 395 25 480 52 557 38 640 61 735 32 830 53 912 38 1000 60 1090 42 1200 53"/>
+        <path opacity=".55" d="M70 31 47 70M149 45 130 70M230 15 208 70M315 29 290 70M395 6 368 70M480 38 461 70M557 23 536 70M640 47 619 70M735 12 714 70M830 37 813 70M912 19 892 70M1000 46 978 70M1090 24 1070 70M1200 39 1170 70M0 70 70 31 130 70 230 15 290 70 395 6 461 70 557 23 619 70 735 12 813 70 912 19 978 70 1090 24 1170 70"/>
+    </svg></div>
     <?php if ($reviewCard!==''): ?><section class="sps-home-reviews sps-industrial-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading"><h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($reviewLink): ?><a href="<?=sps_site_h($reviewLink)?>">Все отзывы</a><?php endif;?></div><?=$reviewCard?></section><?php endif;?>
 </div>
