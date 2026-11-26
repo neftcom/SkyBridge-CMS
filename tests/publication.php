@@ -55,6 +55,19 @@ foreach (sps_feed_modules() as $key=>$kind) {
 $zone=new DateTimeZone('Europe/Moscow');
 check(sps_pub_event_date(['event'=>['data_event'=>'31.02.2026']],$zone)===null,'invalid event date');
 check(sps_pub_event_date(['event'=>['data_event'=>'28.02.2026']],$zone)?->format('d.m.Y')==='28.02.2026','valid event date');
+// Check that the already-read index is sufficient, and that new reads remain live.
+$newsPage=sps_feed_section('newstape');$newsRows=sps_site_rows('newstape');
+$newsRecords=iterator_to_array(sps_records($newsPage,false,null,$newsRows),false);
+$newsIndex=sps_module_data('newstape').'/list.dat';
+$originalIndex=file_get_contents($newsIndex);
+try {
+    file_put_contents($newsIndex,'');
+    check(iterator_to_array(sps_records($newsPage,false,null,$newsRows),false)===$newsRecords,'passed index reused');
+    check(iterator_to_array(sps_records($newsPage),false)===[],'fresh read sees empty index');
+    file_put_contents($newsIndex,"repeat^Title\nrepeat^Title\n");
+    try {sps_site_rows('newstape');throw new LogicException('duplicate accepted');}
+    catch(RuntimeException $expected) {}
+} finally {file_put_contents($newsIndex,$originalIndex);}
 $initial=urls();
 check(count($initial)===count(array_unique($initial)) && in_array('https://example.test/company',$initial,true),'sitemap baseline');
 foreach (sps_feed_modules() as $key=>$module) {

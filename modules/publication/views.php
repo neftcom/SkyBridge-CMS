@@ -21,8 +21,11 @@ function sps_pub_card($page,array $record,array $row): array {
         $photo=$row[$module==='jobs'?3:5] ?? '';
     }
     $body=trim(preg_replace('/\s+/u',' ',$body) ?? '');
-    if (preg_match('/^(.{1,280})\s+.+$/us',$body,$m)) $body=$m[1].'…';
-    elseif (preg_match('/^(.{280}).+$/us',$body,$m)) $body=$m[1].'…';
+    if (preg_match('/^(.{280}).+$/us',$body,$m)) {
+        $cut=$m[1];
+        if (preg_match('/^(.{1,280})\s+.+$/us',$body,$words)) $cut=$words[1];
+        $body=$cut.'…';
+    }
     return ['id'=>$id,'url'=>substr($record['url'],strlen(sps_origin())),'title'=>$record['title'],
         'date'=>$date,'summary'=>$body,'photo'=>sps_pub_cover_url($module,$photo,$record['title'],$row)];
 }
