@@ -75,5 +75,70 @@ try {
     unlink($bucket);symlink($configPath,$bucket);
     auth_reject(fn()=>sps_login_window($rateDir,$ip,1602));
     check(System::getConfig()->header==='Edited','linked rate file not overwritten');
-} finally {auth_clean(DR);}
+    $bytes=file_get_contents($configPath);
+    foreach (['null','[]','{"header":'] as $bad) {
+        file_put_contents($configPath,$bad);
+        auth_reject(fn()=>System::getConfig());
+        check(!System::saveConfig($config),'bad config not overwritten');
+    }
+    file_put_contents($configPath,$bytes);
+    rename($configPath,$configPath.'.old');symlink($configPath.'.old',$configPath);
+    auth_reject(fn()=>System::getConfig());
+    check(!System::saveConfig($config),'linked config not overwritten');
+    unlink($configPath);rename($configPath.'.old',$configPath);
+    if (function_exists('pcntl_fork') && function_exists('pcntl_waitpid')) {
+        $pids=[];$parallel=DR.'/data/temp/parallel';
+        for ($i=0;$i<16;$i++) {
+            $pid=pcntl_fork();
+            if ($pid===0) {try {exit(sps_login_window($parallel,$ip,2000)===0?0:1);}catch(Throwable $error){exit(2);}}
+            if ($pid<0) throw new RuntimeException('Could not fork test process');
+            $pids[]=$pid;
+        }
+        $allowed=0;$blocked=0;
+        foreach($pids as $pid) {
+            pcntl_waitpid($pid,$result);
+            if (pcntl_wifexited($result)&&pcntl_wexitstatus($result)===0) ++$allowed;
+            elseif (pcntl_wifexited($result)&&pcntl_wexitstatus($result)===1) ++$blocked;
+        }
+        check($allowed===8&&$blocked===8,'concurrent reservations');
+    }
+    define('HTTPS',true);
+    require_once __DIR__.'/../system/admin-session.php';
+    $config=(object)['adminPassword'=>password_hash('test fixture',PASSWORD_DEFAULT),'timeAuth'=>1800];
+    $_SERVER['REQUEST_METHOD']='GET';$_SERVER['HTTP_HOST']='example.test';
+    $_COOKIE=[];check(!sps_is_admin($config)&&session_status()!==PHP_SESSION_ACTIVE,'no guest session');
+    foreach ([[],'bad space','a/b',str_repeat('a',257)] as $bad) {
+        $_COOKIE['sps_admin']=$bad;
+        check(!sps_is_admin($config)&&session_status()!==PHP_SESSION_ACTIVE,'bad cookie');
+    }
+    $_COOKIE=[];sps_session_start();$old=session_id();sps_admin_login($config,sps_factor_marker());
+    $_COOKIE['sps_admin']=session_id();check($old!==session_id(),'session rotated');
+    check(sps_is_admin($config),'valid session');$saved=$_SESSION;
+    foreach (['last'=>[null,[],(string)time(),time()+10,time()-1900],
+        'credential'=>[[],null,'wrong'],'csrf'=>[[],null,'bad'],'factor'=>[[],null,'off-wrong']] as $key=>$bad)
+        foreach ($bad as $value) {
+            $_SESSION=$saved;$_SESSION[$key]=$value;
+            check(!sps_is_admin($config),'invalid '.$key);
+        }
+    $_SESSION=$saved;$_SESSION['last']=time()-100;$_SERVER['HTTP_SEC_FETCH_SITE']='cross-site';
+    $previous=$_SESSION['last'];
+    check(sps_is_admin($config)&&$_SESSION['last']===$previous,'cross-site not extended');
+    unset($_SERVER['HTTP_SEC_FETCH_SITE']);$_SERVER['REQUEST_METHOD']='POST';$_SERVER['HTTP_ORIGIN']='https://foreign.test';
+    check(sps_is_admin($config)&&$_SESSION['last']===$previous,'invalid POST origin not extended');
+    $_SERVER['HTTP_ORIGIN']='https://example.test';check(sps_is_admin($config)&&$_SESSION['last']>$previous,'valid post refreshed');
+    $_POST=['csrf'=>$_SESSION['csrf']];sps_admin_post();check(true,'valid post token');
+    $_SERVER['HTTP_ORIGIN']=['bad'];check(!sps_same_origin(),'malformed origin');unset($_SERVER['HTTP_ORIGIN']);
+    $_SERVER['HTTP_REFERER']='https://example.test/vid/index.php';check(sps_same_origin(),'referer');
+    $_SERVER['HTTP_HOST']='evil.test/path';check(!sps_same_origin(),'malformed host');
+    $_SERVER['HTTP_HOST']='[::1]:8443';$_SERVER['HTTP_ORIGIN']='https://[::1]:8443';check(sps_same_origin(),'ipv6');
+    $_SERVER['HTTP_HOST']='example.test';$_SERVER['HTTP_ORIGIN']='https://example.test';
+    $changed=clone $config;$changed->adminPassword='different';check(!sps_is_admin($changed),'password rotation invalidates');
+    $off=sps_factor_marker();file_put_contents($markerPath,'on-'.str_repeat('a',32));
+    check(!sps_is_admin($config),'missing enabled factor state');
+    file_put_contents($markerPath,$off);check(sps_is_admin($config),'restored valid marker');
+    $params=session_get_cookie_params();check($params['secure']&&$params['httponly']&&$params['samesite']==='Strict','cookie properties');
+} finally {
+    if (session_status()===PHP_SESSION_ACTIVE) {$_SESSION=[];session_destroy();}
+    auth_clean(DR);
+}
 echo "PASS: $n checks\n";
