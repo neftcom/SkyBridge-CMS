@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "87fef7cf5e345c794fde8dab8f863846b30616e5",
+  "base_code_commit": "ea255653f9f35f67686e141f1c929fad8662d9f9",
   "files": [
     {
       "path": ".gitignore",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 95132,
-      "git_blob_sha1": "5dedaff036c449e25a6201d9f22f1e945be9cada"
+      "bytes": 98909,
+      "git_blob_sha1": "21a7f3500761fe0fad7b5b7bf27e12592112b7fb"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 83418,
-      "git_blob_sha1": "76d8fbecced1034414b1450a4fbc2edde4d4e819"
+      "bytes": 87195,
+      "git_blob_sha1": "61ff0995d38ae870f73183a1b6d412358a37a779"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2991,8 +2991,8 @@
     },
     {
       "path": "system/storage/media-access.php",
-      "bytes": 13253,
-      "git_blob_sha1": "bbcf1667100b320654816483d85eb6f58dded85b"
+      "bytes": 13783,
+      "git_blob_sha1": "ab145da1afb62bf94418063ddab05ca6431bec55"
     },
     {
       "path": "system/storage/media-aliases.php",
@@ -3001,8 +3001,8 @@
     },
     {
       "path": "system/storage/media-http.php",
-      "bytes": 5700,
-      "git_blob_sha1": "47a4988ec9d08adf470d26ad7e0df40bd9efe83e"
+      "bytes": 6378,
+      "git_blob_sha1": "d9925099001da0a7bfa71adec905e22ab8ea4b2f"
     },
     {
       "path": "system/storage/media-trash.php",
@@ -3846,8 +3846,8 @@
     },
     {
       "path": "tests/media-access.php",
-      "bytes": 18533,
-      "git_blob_sha1": "66a5023e5cccb1da98cd264b929cc64be45b44f6"
+      "bytes": 19919,
+      "git_blob_sha1": "106f53821ff122a33d0d9514ae52f1e574c7c14d"
     },
     {
       "path": "tests/media-admin.php",
@@ -3861,8 +3861,8 @@
     },
     {
       "path": "tests/media-variants-delivery.php",
-      "bytes": 3807,
-      "git_blob_sha1": "51bb07cda3b2234c4209b3bdd0b96548f3091516"
+      "bytes": 4507,
+      "git_blob_sha1": "9faa8e4b586cc9ad50adc63417528733efe02868"
     },
     {
       "path": "tests/modules.php",
