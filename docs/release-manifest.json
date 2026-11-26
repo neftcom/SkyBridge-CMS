@@ -1,10 +1,1 @@
-{
-  "schema": "sps.release.manifest",
-  "version": 1,
-  "release": "2026-11-26",
-  "base_code_commit": "98a05c22df123ee3a730b242c3b3aa37784f9778",
-  "files": [
-    {"path": ".gitignore", "bytes": 1089, "git_blob_sha1": "16fecbcfc249bd0241f4cf590e18d75a330b24d9"},
-    {"path": ".htaccess", "bytes": 8835, "git_blob_sha1": "9965b62f49da9e325ef94520849926ff2ea46925"}
-  ]
-}
+{"schema":"sps.release.manifest","version":1,"release":"2026-11-26","base_code_commit":"98a05c22df123ee3a730b242c3b3aa37784f9778","files":[{"path":".gitignore","bytes":1089,"git_blob_sha1":"16fecbcfc249bd0241f4cf590e18d75a330b24d9"},{"path":".htaccess","bytes":8835,"git_blob_sha1":"9965b62f49da9e325ef94520849926ff2ea46925"}]}
