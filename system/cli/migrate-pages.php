@@ -24,23 +24,19 @@ try {
     $dir=sps_data_path('pages');
     $gate=sps_backup_lock(true);
     $lockPath=sps_data_path('pages/write.lock');
-    $lock=fopen($lockPath,'c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Реестр страниц занят.');
-    $list=sps_storage_json_read(sps_data_path('pages/list.dat'));
-    if (!array_is_list($list) || count($list)!==count(array_unique($list,SORT_REGULAR))) throw new RuntimeException('Поврежден реестр страниц.');
+    $lock=sps_storage_lock($lockPath,true);
+    $list=sps_page_route_list();
     $changes=[];$totalTabs=0;
     foreach ($list as $id) {
-        if (!System::validPath($id)) throw new RuntimeException('Недопустимый ID страницы.');
-        $cfg=sps_page_migration_read($dir.'/cfg_'.$id.'.dat');
-        if (count(explode('<||>',$cfg))<7) throw new RuntimeException('Повреждены параметры '.$id);
+        if (sps_page_read_metadata($id,null,$list)===null) throw new RuntimeException('Повреждены параметры '.$id);
         $file='page_'.$id.'.dat';
         $raw=sps_page_migration_read($dir.'/'.$file);
         $old=sps_article_decode($raw);
         $new=sps_site_migrate_page_record($id,$old);
         if ($new['source_html']!==$old['source_html']) throw new RuntimeException('Изменился исходный текст '.$id);
-        $totalTabs+=count(sps_site_tabs($id,$new));
+        $tabs=count(sps_site_tabs($id,$new));$totalTabs+=$tabs;
         if ($old!==$new) $changes[$file]=['before'=>$raw,'after'=>sps_article_bytes($new)];
-        echo $id,' ',($old===$new?'уже преобразована':'готова к преобразованию'),' ',count(sps_site_tabs($id,$new))," вкладок\n";
+        echo $id,' ',($old===$new?'уже преобразована':'готова к преобразованию'),' ',$tabs," вкладок\n";
     }
     echo count($list)," страниц; ",$totalTabs," вкладок; ",count($changes)," изменений.\n";
     if ($command==='--check' || !$changes) exit;

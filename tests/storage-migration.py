@@ -27,8 +27,9 @@ def checksums(root):
 
 
 def run(release, old, private, *args, success=True):
+    options = ['--private-dir='+str(private)] if private is not None else []
     result = subprocess.run([PHP, str(release/'system/cli/migrate-storage.php'), str(old),
-                             '--private-dir='+str(private), *args], capture_output=True, env=ENV)
+                             *options, *args], capture_output=True, env=ENV)
     assert (result.returncode == 0) == success, result.stderr.decode(errors='replace')
     assert not list(release.glob('.sps-migration-*')), 'staging data left behind'
 
@@ -140,3 +141,78 @@ if __name__=='__main__':
         run(release,old,private,success=False)
         media_http(release,sample)
         print('OK: dry run, immutable source, failed-link rollback, data migration, literal settings, private state, SHA-256, repeat guard, media GET/HEAD/range/cache and denied paths.')
+
+        # A subsequent code-only upgrade must carry the live v2 data, not
+        # repopulate deleted records from a different Git publication snapshot.
+        next_release=root/'next'
+        shutil.copytree(ROOT/'system',next_release/'system')
+        shutil.copytree(ROOT/'data',next_release/'data')
+        old_v2=root/'live-v2'
+        shutil.copytree(release/'data',old_v2/'data',ignore=shutil.ignore_patterns('linked.pdf'))
+        put(old_v2,'data/modules/jobs/defaults.json','{"amt_jobs":"999"}')
+        put(old_v2,'data/modules/news-digest/prompts/digest.txt','old base')
+        put(old_v2,'data/modules/news-digest/prompts/digest.override.json','{"extra":"custom"}')
+        put(next_release,'data/modules/news-digest/prompts/digest.txt','new base')
+        put(old_v2,'data/cache/pdf-text/stale.txt','do not copy cache')
+        put(old_v2,'data/private/editor-drafts/fixture.json','{"body":"unsaved"}')
+        put(old_v2,'data/temp/partial-uploads/live.part','resume bytes')
+        put(old_v2,'data/config/admin-factor.dat',marker)
+        put(old_v2,'data/pages/cfg_index.dat','Index<||>Index<||><||><||>1<||>no/module<||>0<||>def/template<||>1')
+        put(old_v2,'data/config/config.dat','{"adminPassword":"fixture-hash","indexPage":"index","header":"Live"}')
+        put(old_v2,'data/.htaccess','old policy')
+        put(next_release,'data/modules/newstape/txt-seed-only.dat','not a live article')
+        put(next_release,'data/media/seed-only.pdf','not a live attachment')
+        put(next_release,'data/modules/news-digest/catalog.dat','{"items":{"seed":{}}}')
+        before=checksums(old_v2); fresh=checksums(next_release/'data')
+        configured=next_release/'data/private/ai/connection.json'
+        put(next_release,'data/private/ai/connection.json','{"key":"already configured"}')
+        run(next_release,old_v2,None,success=False)
+        assert configured.read_text()=='{"key":"already configured"}'
+        configured.unlink()
+        assert checksums(next_release/'data')==fresh
+        layout=old_v2/'data/layout.json'; saved_layout=layout.read_bytes()
+        layout.write_text('{"schema":"sps.storage","version":99}')
+        run(next_release,old_v2,None,success=False)
+        layout.write_bytes(saved_layout)
+        pages=old_v2/'data/pages/list.dat'; saved_pages=pages.read_bytes()
+        pages.write_text('["index","missing"]')
+        run(next_release,old_v2,None,success=False)
+        pages.write_bytes(saved_pages)
+        assert checksums(old_v2)==before and checksums(next_release/'data')==fresh
+        run(next_release,old_v2,None,'--dry-run')
+        assert checksums(old_v2)==before and checksums(next_release/'data')==fresh
+        run(next_release,old_v2,private,success=False)
+        assert checksums(next_release/'data')==fresh
+        missing=old_v2/'data/private/login'/f'{marker}.json'
+        hidden=missing.with_suffix('.saved')
+        missing.rename(hidden)
+        run(next_release,old_v2,None,success=False)
+        hidden.rename(missing)
+        assert checksums(old_v2)==before and checksums(next_release/'data')==fresh
+        link=old_v2/'data/media/news/unsafe.pdf'
+        link.symlink_to(old_v2/'data/config/config.dat')
+        run(next_release,old_v2,None,success=False)
+        link.unlink()
+        assert checksums(next_release/'data')==fresh
+        previous=(old_v2/'data/logs/migration.json').read_bytes()
+        run(next_release,old_v2,None)
+        assert checksums(old_v2)==before
+        result=next_release/'data'
+        for path in ('config/config.dat','pages/list.dat','pages/page_news.dat','private/ai/connection.json',
+                     'private/editor-drafts/fixture.json','temp/partial-uploads/live.part','modules/contact-inbox/pending.dat',
+                     'modules/news-digest/prompts/digest.override.json','media/news/sample document.pdf'):
+            assert (result/path).read_bytes()==(old_v2/'data'/path).read_bytes(), path
+        assert (result/'modules/jobs/defaults.json').read_bytes()==(ROOT/'data/modules/jobs/defaults.json').read_bytes()
+        assert (result/'modules/news-digest/prompts/digest.txt').read_text()=='new base'
+        assert (result/'.htaccess').read_bytes()==(ROOT/'data/.htaccess').read_bytes()
+        assert not (result/'cache/pdf-text/stale.txt').exists()
+        assert not (result/'modules/newstape/txt-seed-only.dat').exists()
+        assert not (result/'media/seed-only.pdf').exists()
+        assert not (result/'modules/news-digest/catalog.dat').exists() or (old_v2/'data/modules/news-digest/catalog.dat').is_file()
+        assert (result/'logs'/('migration-previous-'+hashlib.sha256(previous).hexdigest()+'.json')).read_bytes()==previous
+        modern_receipt=json.loads((result/'logs/migration.json').read_text())
+        assert modern_receipt['mode']=='preserve-v2'
+        assert all(hashlib.sha256((result/k).read_bytes()).hexdigest()==v for k,v in modern_receipt['files'].items())
+        run(next_release,old_v2,None,success=False)
+        print('OK: v2 upgrade, source preserved, deployment defaults refreshed, private data and previous receipt retained, deleted seed content not resurrected.')
+

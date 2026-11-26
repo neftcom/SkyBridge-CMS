@@ -5,6 +5,7 @@ define('DR',dirname(__DIR__,2));
 require_once DR.'/system/storage/paths.php';
 require_once DR.'/system/record-fields.php';
 require_once DR.'/system/storage-atomic.php';
+require_once DR.'/system/page-routes.php';
 
 function migration_remove($dir) {
     if (!is_dir($dir) || is_link($dir)) return;
@@ -19,7 +20,8 @@ function migration_dir($dir) {
     if (is_link($dir) || (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)))
         throw new RuntimeException('Не удалось создать каталог: '.basename($dir));
 }
-function migration_copy($source,$target,&$receipt,$relative='',$skipControls=false) {
+function migration_copy($source,$target,&$receipt,$relative='',$skipControls=false,?callable $include=null) {
+    if ($include!==null && !$include($relative,$source)) return;
     if (is_link($source) || (file_exists($source) && realpath($source)!==$source)) throw new RuntimeException('Символическая ссылка в исходном хранилище: '.$relative);
     if (!file_exists($source)) return;
     if (is_dir($source)) {
@@ -28,7 +30,7 @@ function migration_copy($source,$target,&$receipt,$relative='',$skipControls=fal
         foreach (new FilesystemIterator($source,FilesystemIterator::SKIP_DOTS) as $entry) {
             $name=$entry->getFilename();
             if ($skipControls && (in_array($name,['.htaccess','.gitignore','.gitkeep'],true) || str_ends_with($name,'.lock'))) continue;
-            migration_copy($entry->getPathname(),$target.'/'.$name,$receipt,ltrim($relative.'/'.$name,'/'),$skipControls);
+            migration_copy($entry->getPathname(),$target.'/'.$name,$receipt,ltrim($relative.'/'.$name,'/'),$skipControls,$include);
         }
         return;
     }
@@ -65,6 +67,39 @@ function migration_legacy_private($source,$stage,&$receipt) {
         migration_copy($entry->getPathname(),$stage.'/'.$dest,$receipt,$dest,true);
     }
 }
+// A v2 upgrade is a preservation operation, not a merge of two editorial
+// databases. Carry the old content, settings and private state, never resurrect
+// deleted seed publications or overwrite live data with the shipped examples.
+function migration_v2($source,$stage,&$receipt) {
+    $seedRoot=sps_data_root();
+    $deploymentFile=static fn($relative)=>$relative==='layout.json'
+        || in_array(basename($relative),['.htaccess','.gitignore','.gitkeep'],true)
+        || (preg_match('~^modules/(?:[a-z0-9._-]+/defaults\.json|(?:news-digest|site-editor)/prompts/[a-z-]+\.txt)$~D',$relative)
+            && is_file($seedRoot.'/'.$relative));
+    $seed=[];
+    migration_copy($seedRoot,$stage,$seed,'',false,
+        static fn($relative,$path)=>$relative==='' || (is_dir($path)&&!is_link($path)) || $deploymentFile($relative));
+    migration_copy($source.'/data',$stage,$receipt,'',true,
+        static fn($relative,$path)=>$relative===''
+            || ($relative!=='cache' && $relative!=='logs/migration.json' && !$deploymentFile($relative)));
+    // Keep the previous receipt instead of replacing its bytes with this run.
+    $previous=$source.'/data/logs/migration.json';
+    if (file_exists($previous) || is_link($previous)) {
+        if (is_link($previous) || !is_file($previous) || ($digest=hash_file('sha256',$previous))===false)
+            throw new RuntimeException('Недоступен прежний отчет миграции.');
+        $dest='logs/migration-previous-'.$digest.'.json';
+        migration_copy($previous,$stage.'/'.$dest,$receipt,$dest);
+    }
+    // A stopped source is required. Also catch edits/removals of copied
+    // files that occurred after the individual copy was verified.
+    foreach ($receipt as $relative=>$digest) {
+        $original=$source.'/data/'.$relative;
+        if (isset($dest) && $relative===$dest && !is_file($original)) $original=$previous;
+        if (is_link($original) || !is_file($original) || realpath($original)!==$original
+            || !hash_equals($digest,(string)hash_file('sha256',$original)))
+            throw new RuntimeException('Исходный файл изменился во время переноса: '.$relative);
+    }
+}
 $usage="php system/cli/migrate-storage.php /путь/к/СТАРОМУ/сайту [--private-dir=/старый/закрытый] [--ai-dir=/старый/ии] [--dry-run]\n";
 $stage=null;$saved=null;$activated=false;$exitCode=0;
 try {
@@ -73,9 +108,36 @@ try {
     if (!$source || !is_dir($source.'/data') || $source===DR || str_starts_with(DR.'/', $source.'/') || str_starts_with($source.'/',DR.'/'))
         throw new RuntimeException('Укажите отдельную старую установку. Новая распаковка и старый сайт не должны пересекаться.');
     sps_storage_assert_layout();
-    if (is_file(sps_data_path('logs/migration.json')) || !empty(sps_storage_json_read(sps_data_path('config/config.dat'))['adminPassword']))
-        throw new RuntimeException('Целевая установка уже настроена. Используйте новую распаковку, не перезаписывайте данные действующей установки.');
-    if (realpath($source.'/data')!==$source.'/data' || realpath($source.'/data/cfg')!==$source.'/data/cfg' || realpath($source.'/data/storage')!==$source.'/data/storage' || !is_file($source.'/data/cfg/config.dat') || !is_dir($source.'/data/pages') || !is_dir($source.'/data/storage'))
+    $targetConfig=json_decode(sps_editor_revision_file(sps_data_path('config/config.dat')),false,512,JSON_THROW_ON_ERROR);
+    if (!is_object($targetConfig) || ($targetConfig->adminPassword ?? null)!=='')
+        throw new RuntimeException('Целевая установка уже настроена или повреждена. Используйте новую распаковку.');
+    foreach (['logs/migration.json','private/ai/connection.json','config/admin-factor.dat'] as $file)
+        if (file_exists(sps_data_path($file)))
+            throw new RuntimeException('Целевая установка уже настроена. Используйте новую распаковку, не перезаписывайте данные действующей установки.');
+    if (realpath($source.'/data')!==$source.'/data') throw new RuntimeException('Недопустимый исходный каталог данных.');
+    $layoutPath=sps_data_path('layout.json',$source);
+    $modern=file_exists($layoutPath);
+    if ($modern) {
+        if (!is_file($layoutPath)) throw new RuntimeException('Недоступна версия исходного хранилища.');
+        $layout=sps_storage_json_read($layoutPath);
+        if (($layout['schema'] ?? '')!=='sps.storage' || ($layout['version'] ?? null)!==2)
+            throw new RuntimeException('Неподдерживаемая версия исходного хранилища.');
+        $configPath=sps_data_path('config/config.dat',$source);
+        if (!is_file($configPath)) throw new RuntimeException('Не найдены исходные настройки.');
+        $config=json_decode(sps_editor_revision_file($configPath),false,512,JSON_THROW_ON_ERROR);
+        if (!is_object($config) || !is_string($config->adminPassword ?? null))
+            throw new RuntimeException('Повреждены исходные настройки.');
+        $routes=sps_page_route_list($source);
+        if (!$routes) throw new RuntimeException('Не найден реестр исходных страниц.');
+        foreach ($routes as $id)
+            if (sps_page_read_metadata($id,$source,$routes)===null)
+                throw new RuntimeException('Недоступна исходная страница: '.$id);
+        if (isset($config->indexPage) && !in_array($config->indexPage,$routes,true))
+            throw new RuntimeException('Главная страница отсутствует в исходном реестре.');
+        foreach (['modules','media','navigation','users'] as $dir)
+            if (!is_dir(sps_data_path($dir,$source))) throw new RuntimeException('Не найден исходный каталог: '.$dir);
+    } elseif (realpath($source.'/data/cfg')!==$source.'/data/cfg' || realpath($source.'/data/storage')!==$source.'/data/storage'
+        || !is_file($source.'/data/cfg/config.dat') || !is_dir($source.'/data/pages'))
         throw new RuntimeException('Не найдена исходная структура данных.');
     $private=null;$ai=null;$dry=false;
     foreach (array_slice($argv,2) as $arg) {
@@ -84,13 +146,19 @@ try {
         elseif (str_starts_with($arg,'--ai-dir=')) $ai=substr($arg,9);
         else throw new RuntimeException('Неизвестный параметр.');
     }
+    if ($modern && ($private!==null || $ai!==null))
+        throw new RuntimeException('Для хранилища версии 2 закрытые данные переносятся из data/private; внешние каталоги не принимаются.');
+    $stage=DR.'/.sps-migration-'.bin2hex(random_bytes(12));
+    migration_dir($stage);
+    $receipt=[];
+    if ($modern) migration_v2($source,$stage,$receipt);
+    else {
+    // The legacy layout needs the original migration rules and explicit
+    // external private paths. Do not reinterpret v2 as a legacy source.
     $default=dirname($source).'/.sps-ai-'.substr(hash('sha256',$source),0,12);
     $private=$private ?? (getenv('SPS_SITE_PRIVATE_DIR') ?: (is_dir($default)?$default:null));
     $ai=$ai ?? (getenv('SPS_AI_PRIVATE_DIR') ?: null);
-    $stage=DR.'/.sps-migration-'.bin2hex(random_bytes(12));
-    migration_dir($stage);
     $seed=[];migration_copy(sps_data_root(),$stage,$seed);
-    $receipt=[];
     foreach (['cfg'=>'config','pages'=>'pages','bloks'=>'navigation','users'=>'users'] as $old=>$new) {
         $from=$source.'/data/'.$old;
         if ($old==='cfg') {
@@ -172,6 +240,7 @@ try {
             migration_json($stage.'/modules/file_manager/config.json',['max_file_bytes'=>$limit*1000000]);
     }
     foreach (array_unique(array_filter([$private,$ai])) as $dir) migration_legacy_private(rtrim($dir,'/'),$stage,$receipt);
+    }
     $markerPath=$stage.'/config/admin-factor.dat';
     if (is_file($markerPath)) {
         $marker=file_get_contents($markerPath);
@@ -186,8 +255,9 @@ try {
         if (!hash_equals($digest,(string)hash_file('sha256',$stage.'/'.$relative)))
             throw new RuntimeException('Конфликт переноса: '.$relative);
     }
-    migration_json($stage.'/logs/migration.json',['schema'=>'sps.migration','version'=>1,'created'=>date(DATE_ATOM),'files'=>$receipt]);
-    if ($dry) {echo 'Проверено файлов: '.count($receipt).". Исходная и целевая установки не изменены.\n";}
+    migration_json($stage.'/logs/migration.json',['schema'=>'sps.migration','version'=>1,'mode'=>$modern?'preserve-v2':'legacy','created'=>date(DATE_ATOM),'files'=>$receipt]);
+    if ($dry) {echo 'Режим: '.($modern?'сохранение данных версии 2':'перенос старой структуры').PHP_EOL;
+        echo 'Проверено файлов: '.count($receipt).". Исходная и целевая установки не изменены.\n";}
     else {
     $saved=DR.'/.sps-migration-old-'.bin2hex(random_bytes(12));
     if (!rename(sps_data_root(),$saved)) throw new RuntimeException('Не удалось сохранить исходное состояние новой распаковки.');
@@ -196,6 +266,7 @@ try {
         $saved=null;throw new RuntimeException('Не удалось активировать новое хранилище.');
     }
     $stage=null;$activated=true;
+    echo 'Режим: '.($modern?'сохранение данных версии 2':'перенос старой структуры').PHP_EOL;
     echo 'Перенесено файлов: '.count($receipt).". Старый сайт не изменен.\n";
     }
 }catch(Throwable $e){fwrite(STDERR,$e->getMessage()."\n".$usage);$exitCode=1;}
