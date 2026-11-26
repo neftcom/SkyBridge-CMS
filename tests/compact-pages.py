@@ -266,8 +266,12 @@ def workflows(site, port, password):
     # rule as document disclosures. No fake expandable descriptions.
     assert doc_html.count('class="sps-doc-section-link"><a href=') == 3
     css=(site/'templates/sps-expert/compact.css').read_text()
-    shared_selector=':is(details>summary,.sps-document-title,.sps-documents>li>strong,.sps-doc-section-link>a[href])'
-    assert shared_selector+'{' in css and shared_selector+'::before{' in css
+    for selector in (':is(.sps-inner,.sps-home-main) details>summary',
+                     ':is(.sps-inner,.sps-home-main) .sps-document-title',
+                     '.sps-inner .sps-documents>li>strong',
+                     '.sps-inner .sps-documents .sps-doc-section-link>a[href]'):
+        assert selector in css and selector+'::before' in css
+    assert ':is(.sps-inner,.sps-home-main) details[open]>summary::before{' in css
     assert doc_html.count('class="sps-documents"') == 1
     for dest in ('company','laboratory','expertise'):
         assert '/'+dest+'?tab=documents' in global_docs

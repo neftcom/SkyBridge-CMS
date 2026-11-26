@@ -418,7 +418,10 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
 /* Shared title and marker, including unclassed strong titles emitted by older
    document renderers. Native disclosures and ordinary links keep their behavior. */
 @media screen{
-     :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title,.sps-documents>li>strong,.sps-doc-section-link>a[href]){
+     :is(.sps-inner,.sps-home-main) details>summary,
+    :is(.sps-inner,.sps-home-main) .sps-document-title,
+    .sps-inner .sps-documents>li>strong,
+    .sps-inner .sps-documents .sps-doc-section-link>a[href]{
         position:relative;display:block;box-sizing:border-box;list-style:none;
         color:var(--sps-navy);font-family:var(--sps-font);font-size:inherit;
         line-height:1.35;font-weight:700;
@@ -428,7 +431,10 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     :is(.sps-inner,.sps-home-main) details>summary{cursor:pointer}
     :is(.sps-inner,.sps-home-main) details>summary::-webkit-details-marker{display:none}
     :is(.sps-inner,.sps-home-main) details>summary::marker{content:""}
-    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-document-title,.sps-documents>li>strong,.sps-doc-section-link>a[href])::before{
+    :is(.sps-inner,.sps-home-main) details>summary::before,
+    :is(.sps-inner,.sps-home-main) .sps-document-title::before,
+    .sps-inner .sps-documents>li>strong::before,
+    .sps-inner .sps-documents .sps-doc-section-link>a[href]::before{
         content:"";position:absolute;inset-inline-start:.13em;top:1.225em;
         width:0;height:0;border-block:.33em solid transparent;
         border-inline-start:.5em solid currentColor;
@@ -437,8 +443,8 @@ body{margin:0;color:var(--sps-ink);background:white;font-family:var(--sps-font);
     :is(.sps-inner,.sps-home-main) details[open]>summary::before{
         transform:translateY(-50%) rotate(90deg);
     }
-    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-doc-section-link>a[href]):hover{color:#315d93}
-    :is(.sps-inner,.sps-home-main) :is(details>summary,.sps-doc-section-link>a[href]):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    :is(.sps-inner,.sps-home-main) details>summary:hover,.sps-inner .sps-documents .sps-doc-section-link>a[href]:hover{color:#315d93}
+    :is(.sps-inner,.sps-home-main) details>summary:focus-visible,.sps-inner .sps-documents .sps-doc-section-link>a[href]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
     :is(.sps-inner,.sps-home-main) details>summary :is(span,strong,b,em){font-weight:inherit}
     .sps-services-detail{margin-block:1.6rem 1rem}
     .sps-services-detail .sps-fold:last-child{border-block-end:0}
