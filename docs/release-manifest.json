@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "5d4ca7152b05cc1079e88350d77d0304999f5e99",
+  "base_code_commit": "d956d1a5d61f9d5ea82fbf8fb0a95978e3bfa778",
   "files": [
     {
       "path": ".gitignore",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 127091,
-      "git_blob_sha1": "989be6c68f313b863952aa5e83cb3b2d68602d58"
+      "bytes": 131693,
+      "git_blob_sha1": "c76e5e617d5edeb9cb0e4999fba30d8a401dc04d"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1786,8 +1786,8 @@
     },
     {
       "path": "docs/news-link-audit-20261125.md",
-      "bytes": 2555,
-      "git_blob_sha1": "d018e0e0d3a2dc8ee3b74067dbf5d4126bc39e18"
+      "bytes": 3292,
+      "git_blob_sha1": "8835ec979df1f8a3d7cbdf9ab498328c1f2bdf3f"
     },
     {
       "path": "docs/news-media-migration.json",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 115377,
-      "git_blob_sha1": "3b5eeb1115b6b8b58114a7aef291f85bd0c76412"
+      "bytes": 119979,
+      "git_blob_sha1": "d4898a9374dcc1d95d5b039c6220de2069e8538f"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -1931,8 +1931,8 @@
     },
     {
       "path": "modules/experts/integration_page.php",
-      "bytes": 3831,
-      "git_blob_sha1": "1ac598dc6bf38fb6dc7e652bceaf7226f3a7f519"
+      "bytes": 3865,
+      "git_blob_sha1": "6e87c35ef2d07988d42011df0f14786b0079d5ee"
     },
     {
       "path": "modules/experts/legacy-routes.php",
@@ -2381,8 +2381,8 @@
     },
     {
       "path": "modules/publication/public-pages.php",
-      "bytes": 6446,
-      "git_blob_sha1": "74474945bdc1a5f94da7e2e8a2f9502e72973c75"
+      "bytes": 6234,
+      "git_blob_sha1": "b80cfd9a55f0714458e4262fedccee1743ee3402"
     },
     {
       "path": "modules/publication/serve.php",
@@ -2626,8 +2626,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15155,
-      "git_blob_sha1": "2a1e4e3800032abbe186d31454ce51e9d0e94fb2"
+      "bytes": 15257,
+      "git_blob_sha1": "977c8ef698db8b9e43eca390fd80f4152171cc09"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
@@ -2761,8 +2761,8 @@
     },
     {
       "path": "system/classes/Page.dat",
-      "bytes": 11915,
-      "git_blob_sha1": "38404f8489e4817155619350f94e2cbaae2a5ad3"
+      "bytes": 12020,
+      "git_blob_sha1": "1ca0089b6513430d7ffae61e420b739e36f1f513"
     },
     {
       "path": "system/classes/System.dat",
@@ -2961,8 +2961,8 @@
     },
     {
       "path": "system/publication-links.php",
-      "bytes": 2606,
-      "git_blob_sha1": "f48839b5448eff91f6374479621405e145da2c94"
+      "bytes": 4034,
+      "git_blob_sha1": "074b4251697523ccba6a371fc5f7ed829fb6ae53"
     },
     {
       "path": "system/record-fields.php",
@@ -3921,8 +3921,8 @@
     },
     {
       "path": "tests/public-site.py",
-      "bytes": 7064,
-      "git_blob_sha1": "4593f57bd9b0ad3b807d1a280dffcfb8e00f0201"
+      "bytes": 9202,
+      "git_blob_sha1": "22f53ce170d0ca454d4b5fddc155779f7fd263ea"
     },
     {
       "path": "tests/publication-covers.php",
@@ -3936,8 +3936,8 @@
     },
     {
       "path": "tests/publication-links.php",
-      "bytes": 2646,
-      "git_blob_sha1": "352d7738af01a692f520371b9c04a7e7871f4c83"
+      "bytes": 5504,
+      "git_blob_sha1": "c6882a3660f927cf15a6cc3b5aba30a824ab8afc"
     },
     {
       "path": "tests/publication-visibility.php",
