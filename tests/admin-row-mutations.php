@@ -108,6 +108,13 @@ try {
     mkdir(DR.'/data/modules/experts',0700,true);mkdir(DR.'/data/modules/sps-expert');
     $expertDir=sps_module_data('experts');$expertIndex=$expertDir.'/list.dat';
     $picks=sps_module_data('sps-expert').'/showcase.dat';
+    mkdir(DR.'/data/pages');mkdir(DR.'/data/navigation');
+    file_put_contents(DR.'/data/pages/list.dat',json_encode(['other','news','jobs','scientific']));
+    foreach (['other'=>'no/module','news'=>'newstape','jobs'=>'jobs','scientific'=>'scientific'] as $slug=>$module) {
+        file_put_contents(DR.'/data/pages/cfg_'.$slug.'.dat','Title<||>Title<||><||><||>1<||>'.$module.'<||>0<||>def/template<||>1');
+        file_put_contents(DR.'/data/pages/page_'.$slug.'.dat','<p>Other</p>');
+    }
+    $page=DR.'/data/pages/page_other.dat';$menu=DR.'/data/navigation/links_gorizont.dat';
     foreach (['newstape'=>'news','jobs'=>'jobs','scientific'=>'scientific'] as $kind=>$key) {
         $dir=sps_module_data($kind);mkdir($dir);$index=$dir.'/list.dat';file_put_contents($index,'');
         $old='old';$new='renamed';$from=$key.':'.$old;$to=$key.':'.$new;
@@ -119,7 +126,13 @@ try {
         $other=['another','Name','','','','0','scientific:other','',''];
         $raw=implode('^',$person)."\n".implode('^',$other)."\n";
         file_put_contents($expertIndex,$raw);
+        $link='/'.$key.'?id-'.$key.'='.$old;
+        $renamedLink='/'.$key.'?id-'.$key.'='.$new;
+        $pageBytes=sps_article_bytes(array_replace(sps_article_empty('<a href="'.$link.'">Page</a>'),['page_tabs'=>[['id'=>'a','html'=>'<a href="'.$link.'">Tab</a>']]]));
+        file_put_contents($page,$pageBytes);
+        $menuBytes='http<||>'.$link.'<||>Menu<||>'."\n";file_put_contents($menu,$menuBytes);
         file_put_contents($expertDir.'/cfg-person.dat','profile');file_put_contents($expertDir.'/prev-person.dat','bio');
+        file_put_contents($expertDir.'/prev-another.dat','<a href="'.$link.'">Biography</a>');
         $pickState=['jobs'=>'old','scientific'=>'old','inn'=>'1234567890','requisites_file'=>'/files/test.pdf'];
         file_put_contents($picks,json_encode($pickState));
         $lock=sps_storage_lock($dir.'/write.lock',true);
@@ -130,7 +143,12 @@ try {
             file_put_contents($expertIndex,$raw.implode('^',$person)."\n");
             row_reject(fn()=>sps_article_save_row($dir,$new,$old,$newRow,$after));
             row_check(file_get_contents($index)===$oldRow."\n"&&!file_exists($dir.'/txt-'.$new.'.dat'),'rename rejected intact');
+            row_check(file_get_contents($page)===$pageBytes&&file_get_contents($menu)===$menuBytes,'failed rename leaves text references untouched');
             file_put_contents($expertIndex,$raw);
+            $pageReader=sps_storage_lock(DR.'/data/pages/write.lock',false);
+            try {row_reject(fn()=>sps_article_save_row($dir,$new,$old,$newRow,$after));}
+            finally {fclose($pageReader);}
+            row_check(file_get_contents($page)===$pageBytes&&file_get_contents($index)===$oldRow."\n",'busy reader rejects direct rename without changes');
             if ($kind!=='newstape') {
                 file_put_contents($picks,'broken');
                 row_reject(fn()=>sps_article_save_row($dir,$new,$old,$newRow,$after));
@@ -138,6 +156,9 @@ try {
                 file_put_contents($picks,json_encode($pickState));
             }
             sps_article_save_row($dir,$new,$old,$newRow,$after);
+            $pageRecord=sps_article_read($page);
+            row_check(str_contains($pageRecord['source_html'],$renamedLink)&&str_contains($pageRecord['page_tabs'][0]['html'],$renamedLink),'page and tab references updated');
+            row_check(str_contains(file_get_contents($menu),$renamedLink)&&str_contains(file_get_contents($expertDir.'/prev-another.dat'),$renamedLink),'menu and biography links updated');
             [, $rows]=sps_content_index_read($expertIndex);$actual=explode('^',$rows[0]);
             $person[6]=$to.','.$key.':older,jobs:unrelated';
             row_check($actual===$person&&$rows[1]===implode('^',$other),'exact expert link update');

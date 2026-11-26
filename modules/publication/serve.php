@@ -2,12 +2,12 @@
 require dirname(__DIR__,2).'/system/global.dat';
 Module::guardHttp(__FILE__,$status);
 require_once __DIR__.'/catalog.php';
-require_once dirname(__DIR__).'/site-editor/history.php';
+require_once dirname(__DIR__,2).'/system/page-routes.php';
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 try {
     // The normal page route takes the same read lock. A page rename or
     // visibility change must not be observed halfway through its batch.
-    $lock=sps_history_lock(sps_data_path('pages'),false);
+    $locks=sps_public_content_read_locks();
     try {
         if ($path==='/sitemap.xml') {
             $content=sps_sitemap_xml(); $type='application/xml';
@@ -15,7 +15,7 @@ try {
             $json=$m[2]==='feed.json'; $content=sps_feed($m[1],$json?'json':'rss');
             $type=$json?'application/feed+json':'application/rss+xml';
         } else { http_response_code(404); return; }
-    } finally {fclose($lock);}
+    } finally {foreach (array_reverse($locks) as $lock) fclose($lock);}
 } catch (Throwable $error) {
     error_log('SPS: public feed or sitemap unavailable');
     http_response_code(503);

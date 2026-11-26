@@ -25,6 +25,28 @@ route_reject(fn()=>sps_page_list_plan($list,'company',null));
 route_reject(fn()=>sps_page_list_plan($list,'index',null));
 route_reject(fn()=>sps_page_list_plan($list,'other',null,'other'));
 $origin='https://example.test';
+foreach ([
+    '/news?id-news=old'=>'/news?id-news=new',
+    '/news?x=1&amp;id-news=old#anchor'=>'/news?x=1&amp;id-news=new#anchor',
+    '/news?%69d-news=%6Fld&#38;x=1'=>'/news?%69d-news=new&#38;x=1',
+    'https://sps-expert.com/news?id-news=old'=>'https://sps-expert.com/news?id-news=new',
+    'https://example.test/news?id-news=old'=>'https://example.test/news?id-news=new',
+    '/news?id-news=old&%69d-news=other'=>'/news?id-news=old&%69d-news=other',
+    '/news?id-news=old&+id-news=other'=>'/news?id-news=old&+id-news=other',
+    '/news?id-news=old&id-news%00=other'=>'/news?id-news=old&id-news%00=other',
+    '/news?id-news=old&id-news%5B%5D=other'=>'/news?id-news=old&id-news%5B%5D=other',
+    '/news?id-news=older'=>'/news?id-news=older',
+    '/news?id-jobs=old'=>'/news?id-jobs=old',
+    '/news/topics?id-news=old'=>'/news/topics?id-news=old',
+    '/other?id-news=old'=>'/other?id-news=old',
+    'https://else.test/news?id-news=old'=>'https://else.test/news?id-news=old',
+    '//example.test/news?id-news=old'=>'//example.test/news?id-news=old'
+] as $url=>$wanted) route_check(sps_publication_relink_url($url,['news'],'news','old','new',$origin)===$wanted,'Publication URL '.$url);
+route_check(sps_publication_relink_url('/events/old#date',['events'],'events','old','new',$origin)==='/events/new#date','Event address');
+route_check(sps_publication_relink_url('/events/older',['events'],'events','old','new',$origin)==='/events/older','Unrelated event');
+$resolve=static fn($url)=>sps_publication_relink_url($url,['news'],'news','old','new',$origin);
+$markup='<a href="/news?id-news=old" data-href="/news?id-news=old">Text</a><!-- <a href="/news?id-news=old">Comment</a> --><template><a href="/news?id-news=old">Template</a></template>';
+route_check(sps_relink_html($markup,$resolve)===str_replace('<a href="/news?id-news=old" data-href','<a href="/news?id-news=new" data-href',$markup),'Only live anchor attribute changes');
 foreach (['/alpha','/alpha?tab=a&amp;x=1#s','/alpha/item','https://example.test/alpha#s','/%61lpha'] as $url)
     route_check(str_contains(sps_page_relink_url($url,'alpha','beta',$origin),'/beta'),'Exact local link');
 foreach (['/alphabet','https://else.test/alpha','//example.test/alpha','/files/alpha','alpha','https://example.test:443/alpha'] as $url)

@@ -189,7 +189,7 @@ require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
 
 // Caller holds the section write lock for both the index row and its body.
-function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {
+function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=null) {
     require_once __DIR__.'/history.php';
     if (!System::validPath($id) || ($old!==null && !System::validPath($old)) || explode('^',$row,2)[0]!==$id)
         throw new InvalidArgumentException('Некорректный идентификатор материала.');
@@ -215,8 +215,10 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null) {
     $locks=[];
     try {
         $files=[];$expected=[];
-        if ($old!==null && $old!==$id && $dir===sps_module_data($kind))
-            [$files,$expected]=sps_history_publication_relinks($kind,$old,$id,$locks);
+        if ($old!==null && $old!==$id && $dir===sps_module_data($kind)) {
+            [$files,$expected]=sps_history_publication_relinks($kind,$old,$id,$locks,$resolve,$pagesLock);
+            $bytes=sps_relink_record($bytes,$resolve);
+        }
         if ($before!==null) $bytes=sps_history_prepare($kind,$oldLine,$row,sps_article_decode($before),$bytes,$snapshot);
         $files=[$body=>$bytes,$file=>$next]+$files;
         $expected=[$body=>$old===$id?$before:null,$file=>$indexBytes]+$expected;

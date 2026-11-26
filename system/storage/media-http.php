@@ -3,6 +3,7 @@ require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/media-aliases.php';
 require_once __DIR__.'/image-variants.php';
+require_once dirname(__DIR__).'/page-routes.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -16,8 +17,9 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!isset($types[$ext])) {http_response_code(404);return;}
     $preset=$_GET['variant'] ?? null;
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) $preset=null;
-    $variantKey='';
+    $variantKey='';$readLocks=[];
     try {
+        if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
         $original=$rel;
         $rel=sps_media_alias_target($site,$rel);
         $path=sps_data_path('media/'.$rel,$site);
@@ -30,9 +32,11 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
             return;
         }
 
+        // Pin the authorized original before releasing the content snapshot.
+        if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
-    // Cache failure must not deny an authorized original. Open the original first.
-    if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
+    finally {foreach (array_reverse($readLocks) as $lock) fclose($lock);}
+    // Do not hold editorial locks while streaming a large response.
     if ($preset!==null) {
         try {
             $variant=sps_image_variant_path($site,$rel,$preset);

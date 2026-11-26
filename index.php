@@ -13,9 +13,14 @@ if (is_string($publicPath) && isset(sps_site_text_files()[$publicPath])) {
     return;
 }
 require('./system/global.dat');
-// Prevent rendering an incomplete multi-file page change.
-require_once __DIR__.'/modules/site-editor/history.php';
-$pageReadLock=sps_history_lock(sps_data_path('pages'),false);
+// A single request sees consistent page and section indexes and bodies.
+require_once __DIR__.'/system/page-routes.php';
+try {$publicReadLocks=sps_public_content_read_locks();}
+catch (Throwable $error) {
+    error_log('SPS: public content temporarily unavailable');
+    http_response_code(503);header('Cache-Control: no-store');
+    exit('Материалы временно недоступны.');
+}
 if ($publicPath==='/search' && !Page::exists('search')) {require DR.'/templates/sps-expert/search.php';ob_end_flush();return;}
 
 if($Config->uriRule == 1){ // Разрешаем произвольные GET параметры

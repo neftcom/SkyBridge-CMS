@@ -9,6 +9,12 @@ function check_event($ok,string $label) {global $count;if (!$ok) throw new Logic
 function reject_event(callable $call) {try {$call();} catch (RuntimeException|InvalidArgumentException $error) {check_event(true,'Rejected invalid operation');return;}throw new LogicException('Invalid operation accepted');}
 function clean_event($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())clean_event($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 mkdir($root,0700);mkdir($root.'/data/modules/events',0700,true);
+mkdir($root.'/data/pages');
+file_put_contents($root.'/data/pages/list.dat','["events","other"]');
+foreach (['events'=>'events','other'=>'no/module'] as $page=>$module) {
+    file_put_contents($root.'/data/pages/cfg_'.$page.'.dat','Title<||>Title<||><||><||>1<||>'.$module.'<||>0<||>def/template<||>1');
+    file_put_contents($root.'/data/pages/page_'.$page.'.dat','<a href="/events/first#date">Event</a>');
+}
 $dir=sps_module_data('events');$original=sps_event_record_encode(['name_event'=>'Old $ value \\ &quot;x&quot;','data_event'=>'01.02.2027','last_edit_date'=>'100']);
 file_put_contents($dir.'/list.dat',"first\n");file_put_contents($dir.'/cfg_first.dat',$original);file_put_contents($dir.'/content_first.dat','<p>Original</p>');
 try {
@@ -18,6 +24,7 @@ try {
     check_event(file_get_contents($dir.'/cfg_first.dat')===$original,'No-op preserves exact bytes');
     $next=sps_event_record_encode(['name_event'=>'Changed','data_event'=>'02.02.2027']);
     sps_event_save('first','second',$next,'<p>Original</p>');
+    check_event(file_get_contents($root.'/data/pages/page_other.dat')==='<a href="/events/second#date">Event</a>','Event link updated');
     $live=sps_history_current('events','second');$history=$live['history'];
     $versions=sps_history_versions($history);check_event(count($versions)===1,'Metadata and rename captured');
     check_event(!file_exists($dir.'/cfg_first.dat') && !file_exists($dir.'/content_first.dat'),'Old record cleaned');

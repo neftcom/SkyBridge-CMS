@@ -179,7 +179,7 @@ function sps_admin_publication_screen(string $kind,string $act,$selectedRow=null
         if ($act==='addblock' || $act==='edblock') {
             sps_admin_post();
             if (!is_resource($selectedRow['lock'] ?? null)) throw new RuntimeException('Не удалось открыть раздел для записи.');
-            $id=sps_admin_publication_save($kind,$act==='edblock',$_POST);
+            $id=sps_admin_publication_save($kind,$act==='edblock',$_POST,$selectedRow['pages_lock'] ?? null);
             $message='Материал сохранен.';
             if ($kind==='newstape' && $act==='addblock') {
                 flock($selectedRow['lock'],LOCK_UN);

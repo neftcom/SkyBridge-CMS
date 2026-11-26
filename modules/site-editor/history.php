@@ -71,15 +71,32 @@ function sps_history_write_pair($body,$bytes,$index,$indexBytes,$before,$snapsho
 function sps_history_lock($dir,$exclusive=true) {
     return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);
 }
-// A publication rename keeps existing live structured references attached to
-// the same material. The caller holds the publication lock. Always acquire
-// experts after publication locks, then the showcase lock (see page-routes).
-function sps_history_publication_relinks(string $kind,string $old,string $id,array &$locks): array {
-    $key=match($kind) {'newstape'=>'news','jobs'=>'jobs','scientific'=>'scientific'};
+// A rename updates live HTML and structured associations in the same batch.
+// HTTP editors acquire the pages lock before the publication lock. A direct
+// caller already holding its section lock may only try the pages lock without
+// waiting, so it cannot deadlock a page rename or a public reader.
+function sps_history_publication_relinks(string $kind,string $old,string $id,array &$locks,?callable &$resolve=null,$pagesLock=null): array {
+    require_once dirname(__DIR__,2).'/system/page-routes.php';
+    $key=match($kind) {'newstape'=>'news','jobs'=>'jobs','scientific'=>'scientific','events'=>'events'};
     $from=$key.':'.$old;$to=$key.':'.$id;$files=[];$expected=[];
+    $root=sps_data_root();$pagesDir=sps_data_path('pages');
+    if (!is_resource($pagesLock) && is_dir($pagesDir)) $locks[]=sps_storage_lock($pagesDir.'/write.lock',true,false,true);
+    foreach (sps_relink_directories() as $name) {
+        if ($name==='modules/'.$kind) continue;
+        $dir=sps_data_path($name);
+        if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',true,false,true);
+    }
+    $list=sps_page_route_list();$pages=[];
+    foreach ($list as $slug) {
+        $meta=sps_page_read_metadata($slug,null,$list);
+        if (($meta['fields'][5] ?? '')===$kind) $pages[]=$slug;
+    }
+    $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+    $resolve=static fn($url)=>sps_publication_relink_url($url,$pages,$key,$old,$id,$origin);
+    $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
+    [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
     $experts=sps_module_data('experts');
-    if (is_dir($experts)) {
-        $locks[]=sps_storage_lock($experts.'/write.lock',true);
+    if ($kind!=='events' && is_dir($experts)) {
         $index=sps_data_path('modules/experts/list.dat');
         if (file_exists($index)) {
             [$raw,$rows]=sps_content_index_read($index);$changed=false;
@@ -100,10 +117,10 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
             if ($changed) {$files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;}
         }
     }
-    if ($kind!=='newstape') {
+    if (in_array($kind,['jobs','scientific'],true)) {
         $showcase=sps_module_data('sps-expert');
         if (is_dir($showcase)) {
-            $locks[]=sps_storage_lock($showcase.'/write.lock',true);
+            $locks[]=sps_storage_lock($showcase.'/write.lock',true,false,true);
             $path=sps_data_path('modules/sps-expert/showcase.dat');
             if (file_exists($path)) {
                 $raw=sps_editor_revision_file($path);$state=json_decode($raw,true,512,JSON_THROW_ON_ERROR);

@@ -80,7 +80,7 @@ function sps_admin_publication_link($value,string $label): string {
 }
 // Caller owns the section write lock and revision check in admin-content.php.
 // The existing domain writers preserve attachment ownership, history and receipts.
-function sps_admin_publication_save(string $kind,bool $edit,array $post): string {
+function sps_admin_publication_save(string $kind,bool $edit,array $post,$pagesLock=null): string {
     $type=sps_admin_publication_type($kind);
     $id=$post[$type['id']] ?? null;
     if (!System::validPath($id)) throw new InvalidArgumentException('Некорректный идентификатор материала.');
@@ -110,7 +110,7 @@ function sps_admin_publication_save(string $kind,bool $edit,array $post): string
             'data_for_rss'=>$rss,'time_for_rss'=>$clock,'data_event'=>$date,'last_edit_date'=>$now];
         foreach (['title_event'=>'Заголовок SEO','keywords_event'=>'Ключевые слова','description_event'=>'Описание SEO'] as $key=>$label)
             $record[$key]=sps_admin_publication_text($post[$key] ?? '',$label,false,false);
-        sps_event_save($old,$id,sps_event_record_encode($record),$content);
+        sps_event_save($old,$id,sps_event_record_encode($record),$content,$pagesLock);
     } else {
         $video=sps_admin_publication_link($post['link_video'] ?? '','Видео');
         if ($kind==='jobs') {
@@ -134,10 +134,10 @@ function sps_admin_publication_save(string $kind,bool $edit,array $post): string
             throw new InvalidArgumentException('В полях карточки недопустимы переносы строк и знак ^.');
         $line=implode('^',$fields);
         if ($kind==='newstape') {
-            sps_news_save($old,$id,$line,$content,$post['related_json'] ?? null,$edit?null:($post['rss_candidate'] ?? null),$post);
+            sps_news_save($old,$id,$line,$content,$post['related_json'] ?? null,$edit?null:($post['rss_candidate'] ?? null),$post,$pagesLock);
         } else {
             $article=sps_article_from_form($content,$post,$previous['article'] ?? null);
-            sps_article_save_row(sps_module_data($kind),$id,$old,$line,sps_article_bytes($article));
+            sps_article_save_row(sps_module_data($kind),$id,$old,$line,sps_article_bytes($article),null,$pagesLock);
         }
     }
     sps_editor_draft_after_publish($kind,$post);

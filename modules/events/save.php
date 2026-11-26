@@ -16,7 +16,7 @@ function sps_event_history_current($id): array {
     $edit='module.php?module=events&act=editor&id='.rawurlencode($id);
     return compact('dir','row','article','history','revision','lines','edit','lineage');
 }
-function sps_event_save($previous,$id,string $record,string $content): void {
+function sps_event_save($previous,$id,string $record,string $content,$pagesLock=null): void {
     if (!System::validPath($id) || ($previous!==null && !System::validPath($previous)))
         throw new InvalidArgumentException('Некорректный идентификатор события.');
     [$record,$reserved]=sps_event_history_split($record);
@@ -43,18 +43,27 @@ function sps_event_save($previous,$id,string $record,string $content): void {
         || sps_event_record_comparable($oldRow)!==sps_event_record_comparable($record);
     if (!$changed && $previous===$id) return;
     $lineage ??= bin2hex(random_bytes(16));$snapshot=null;
-    if ($previous!==null && $changed)
-        $snapshot=sps_history_snapshot('events',$lineage,$oldRow,sps_article_empty($oldBody));
-    $record=sps_event_history_attach($changed?sps_event_record_stamp($record,time()):$oldRow,$lineage);
-    $files=[$cfg=>$record,$body=>$content];
-    $expected=[$cfg=>$previous===$id?$oldCfg:null,$body=>$previous===$id?$oldBody:null];
-    if ($previous!==$id) {
-        if ($previous===null) $rows[]=$id;else $rows[$pos]=$id;
-        $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$indexBytes;
-    }
-    sps_history_install($files,$expected,$snapshot);
-    if ($previous!==null && $previous!==$id) foreach (['cfg_','content_'] as $prefix) {
-        $path=$dir.'/'.$prefix.$previous.'.dat';
-        if (is_file($path) && !@unlink($path)) error_log('SPS: deferred cleanup of renamed event');
-    }
+    $locks=[];
+    try {
+        $relinks=[];$prior=[];
+        if ($previous!==null && $previous!==$id) {
+            [$relinks,$prior]=sps_history_publication_relinks('events',$previous,$id,$locks,$resolve,$pagesLock);
+            $content=sps_relink_html($content,$resolve);
+            $changed=$changed || $content!==$oldBody;
+        }
+        if ($previous!==null && $changed)
+            $snapshot=sps_history_snapshot('events',$lineage,$oldRow,sps_article_empty($oldBody));
+        $record=sps_event_history_attach($changed?sps_event_record_stamp($record,time()):$oldRow,$lineage);
+        $files=[$cfg=>$record,$body=>$content];
+        $expected=[$cfg=>$previous===$id?$oldCfg:null,$body=>$previous===$id?$oldBody:null];
+        if ($previous!==$id) {
+            if ($previous===null) $rows[]=$id;else $rows[$pos]=$id;
+            $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$indexBytes;
+        }
+        sps_history_install($files+$relinks,$expected+$prior,$snapshot);
+        if ($previous!==null && $previous!==$id) foreach (['cfg_','content_'] as $prefix) {
+            $path=$dir.'/'.$prefix.$previous.'.dat';
+            if (is_file($path) && !@unlink($path)) error_log('SPS: deferred cleanup of renamed event');
+        }
+    } finally {foreach (array_reverse($locks) as $lock) fclose($lock);}
 }
