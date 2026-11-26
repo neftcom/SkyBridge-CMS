@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "ea255653f9f35f67686e141f1c929fad8662d9f9",
+  "base_code_commit": "29dfb01ed3878ed5a1eea7c9dd4e81c9e5cb32f4",
   "files": [
     {
       "path": ".gitignore",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 98909,
-      "git_blob_sha1": "21a7f3500761fe0fad7b5b7bf27e12592112b7fb"
+      "bytes": 100418,
+      "git_blob_sha1": "8cb6a2ce5f71471202df777e808f8a8dc94a223f"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1756,8 +1756,8 @@
     },
     {
       "path": "docs/illustration-deployment.md",
-      "bytes": 1779,
-      "git_blob_sha1": "7fed3bdead4c6600a3e971361b81216e90b7097a"
+      "bytes": 4440,
+      "git_blob_sha1": "16a0064e50a7bba260bb9a583ba52befb0b17ec7"
     },
     {
       "path": "docs/jobs-topics.md",
@@ -1776,8 +1776,8 @@
     },
     {
       "path": "docs/news-cover-design.md",
-      "bytes": 3089,
-      "git_blob_sha1": "6231e07c018e6f80f93984fe8cf946aa5fed9fff"
+      "bytes": 2928,
+      "git_blob_sha1": "eb0faf91ab1547061ab08dde32f359e3f0e6ea52"
     },
     {
       "path": "docs/news-digest-results-20261126.md",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 87195,
-      "git_blob_sha1": "61ff0995d38ae870f73183a1b6d412358a37a779"
+      "bytes": 88704,
+      "git_blob_sha1": "1348ade624ced176851088d194ec93b06b94fe93"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -2596,8 +2596,8 @@
     },
     {
       "path": "modules/sps-expert/hero-images.php",
-      "bytes": 2651,
-      "git_blob_sha1": "1e25d01b45a0bcfa09fe881e37fca2a0b6ff3a74"
+      "bytes": 3294,
+      "git_blob_sha1": "75dd886412a30c17e290bdd89e744764deb5dc77"
     },
     {
       "path": "modules/sps-expert/icon.png",
@@ -3507,12 +3507,12 @@
     {
       "path": "templates/sps-expert/chrome.php",
       "bytes": 7074,
-      "git_blob_sha1": "46d25eb1c1b4aaf9c7726bcbd779b4d5378e10cc"
+      "git_blob_sha1": "268c287fed99adcb3084d4767cfed58d7c17090e"
     },
     {
       "path": "templates/sps-expert/compact.css",
-      "bytes": 33323,
-      "git_blob_sha1": "b57b44dadb3d777d52831794b2654a6937a9ea0c"
+      "bytes": 33238,
+      "git_blob_sha1": "aabfcfe30a94212e84507b02c5d6759232014d26"
     },
     {
       "path": "templates/sps-expert/contact-form.js",
@@ -3526,8 +3526,8 @@
     },
     {
       "path": "templates/sps-expert/home.php",
-      "bytes": 5528,
-      "git_blob_sha1": "3e29ff1a9fa54bdcf7429f5cd90e36354d19e71f"
+      "bytes": 5451,
+      "git_blob_sha1": "acd4620504e13d4250c75311ab5893a00bb78cd6"
     },
     {
       "path": "templates/sps-expert/legacy-contacts/style.css",
@@ -3811,8 +3811,8 @@
     },
     {
       "path": "tests/home-hero.php",
-      "bytes": 1646,
-      "git_blob_sha1": "7208d51bc1be753740c21b656ff55ef92b1bb193"
+      "bytes": 2304,
+      "git_blob_sha1": "256df37e30dce8f6aa1a96314771ad5c37df10a9"
     },
     {
       "path": "tests/image-variants.php",
@@ -3826,8 +3826,8 @@
     },
     {
       "path": "tests/layout-audit.py",
-      "bytes": 8491,
-      "git_blob_sha1": "e6ba51a979c15fff3ff0aec98d9ef63a961f67d9"
+      "bytes": 10110,
+      "git_blob_sha1": "147d5fd79fc22d8501e2643f426839a68149444f"
     },
     {
       "path": "tests/load-public.py",
@@ -3931,8 +3931,8 @@
     },
     {
       "path": "tests/publication-illustrations.php",
-      "bytes": 2256,
-      "git_blob_sha1": "f4dd9ae99a093e2b43ee627bdfff9a3cfc1fc53a"
+      "bytes": 2768,
+      "git_blob_sha1": "01485760dcfcb62a9e83a420d6f3b237721cda96"
     },
     {
       "path": "tests/publication-links.php",
