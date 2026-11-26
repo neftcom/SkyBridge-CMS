@@ -100,3 +100,11 @@ function sps_competence_missing_html(string $source,array $rows,bool $legacy=fal
     }
     return $items!==''?'<ul class="sps-competencies">'.$items.'</ul>':'';
 }
+
+// Corporate document descriptions are displayed only when distinct from the
+// title. Use exactly the same filtered HTML for display and media authorization.
+function sps_document_description_html(string $body,string $title,?string $site=null): string {
+    $body=trim(sps_competence_public_html($body,false,$site));
+    $text=static fn($html)=>trim(html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    return $body!=='' && $text($body)!==$text($title)?$body:'';
+}

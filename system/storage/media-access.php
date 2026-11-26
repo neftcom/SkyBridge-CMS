@@ -72,10 +72,11 @@ REGEX;
     }
     return array_keys($out);
 }
-function sps_media_body_paths(string $file,?string $site=null): array {
+function sps_media_body_paths(string $file,?string $site=null,?string $documentTitle=null): array {
     if (!is_file($file) || is_link($file) || filesize($file)>8000000) return [];
     $raw=file_get_contents($file);
     if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
+    if ($documentTitle!==null) return sps_media_html_paths(sps_document_description_html($raw,$documentTitle,$site));
     $article=json_decode($raw,true);
     if (is_array($article) && ($article['schema'] ?? '')==='sps.article') {
         $raw=($article['page_view'] ?? '')==='tabs'?
@@ -148,7 +149,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         $row=explode('^',$line);
         $mark([$row[2] ?? ''],sps_content_row_public('documents',$row) && sps_document_group_public(sps_document_group($row),$pagePublic));
     }
-    foreach (['newstape'=>[3,5,6], 'jobs'=>[3], 'scientific'=>[3,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
+    foreach (['newstape'=>[3,4,5,6], 'jobs'=>[2,3], 'scientific'=>[3,4,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
         $visible=match($module) {
             'advantages'=>$pagePublic('index'),
             'gratitude'=>$pagePublic('index') || isset($modules['gratitude']),
@@ -168,7 +169,7 @@ function sps_media_access_many(string $site,array $relatives): array {
     foreach ($rowsFor('events') as $line) {
         $id=trim(explode('^',$line,2)[0]);
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
-        $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file']);
+        $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file','link_source']);
         $mark(array_values($event),isset($modules['events']) && sps_media_record_exists($site,'events',$id));
     }
     // Snippet links are rendered only by these specific public sections.
@@ -186,8 +187,8 @@ function sps_media_access_many(string $site,array $relatives): array {
     $pending=[];
     foreach ($state as $relative=>$entry)
         if ($entry['bound'] && !$entry['public'] && !$entry['hidden']) $pending[$relative]=true;
-    $body=static function(string $file) use(&$pending,&$state,$site,$resolve) {
-        foreach (sps_media_body_paths($file,$site) as $relative) {
+    $body=static function(string $file,?string $documentTitle=null) use(&$pending,&$state,$site,$resolve) {
+        foreach (sps_media_body_paths($file,$site,$documentTitle) as $relative) {
             $relative=$resolve($relative);
             if (!isset($pending[$relative])) continue;
             $state[$relative]['public']=true;unset($pending[$relative]);
@@ -206,6 +207,21 @@ function sps_media_access_many(string $site,array $relatives): array {
             if (!sps_media_record_exists($site,$module,$id)) continue;
             $body(sps_data_path('modules/'.$module.'/'.$prefix.$id.'.dat',$site));
         }
+    }
+    // These two catalog sections also render authored HTML. Apply the same
+    // visibility checks as their public screens, without opening hidden scans.
+    if ($pending && $expertPage) foreach ($rowsFor('experts') as $line) {
+        if (!$pending) break;
+        $id=sps_content_record_id('experts',$line);
+        if (in_array($id,['lukyanov-aleksandr-sergeevich','mityashin-vyacheslav-aleksandrovich'],true)
+            || !sps_media_record_exists($site,'experts',$id)) continue;
+        $body(sps_data_path('modules/experts/prev-'.$id.'.dat',$site));
+    }
+    if ($pending) foreach ($rowsFor('documents') as $line) {
+        if (!$pending) break;
+        $row=explode('^',$line);
+        if (!sps_content_row_public('documents',$row) || !sps_document_group_public(sps_document_group($row),$pagePublic)) continue;
+        $body(sps_data_path('modules/documents/txt-'.$row[0].'.dat',$site),$row[1] ?? '');
     }
     $out=[];
     foreach ($requested as $relative=>$canonical) {

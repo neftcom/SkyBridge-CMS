@@ -139,4 +139,88 @@ check_media(sps_media_alias_target($site,$old,$map)===$canonical && is_array($ma
 put_media('modules/newstape/media-aliases.json','{}');
 check_media(sps_media_alias_target($site,$old,$map)===$canonical,'Explicit snapshot reused');
 check_media(sps_media_alias_target($site,$old)===$old,'Fresh call reads current aliases');
+// Exercise publication/catalog removal and restoration together with the live
+// media ACL. Fixtures are created directly; editing HTML is covered separately.
+require_once dirname(__DIR__).'/system/admin-row-mutations.php';
+$site.='/lifecycle';mkdir($site,0700);
+put_media('pages/list.dat',json_encode(['index','news','jobs','scientific','events','documents','company','experts','reviews']));
+foreach (['index'=>'sps-expert.home','news'=>'newstape','jobs'=>'jobs','scientific'=>'scientific','events'=>'events','documents'=>'documents','company'=>'no/module','experts'=>'experts','reviews'=>'gratitude'] as $pageId=>$module) page_media($pageId,$module);
+put_media('modules/advantages/list.dat',"visible^Visible^/files/advantages/visible.png^\nclosed^Closed^^hidden^\n");
+$newsRow=array_fill(0,16,'');$newsRow[0]='fixture';$newsRow[1]='News';$newsRow[3]='/files/news/main.pdf';$newsRow[4]='/files/news/movie.mp4';$newsRow[14]=str_repeat('a',32);
+$scienceRow=['fixture','Science','','/files/scientific/main.pdf','/files/scientific/movie.mp4',''];
+$credentials=rawurlencode(json_encode([['file'=>'/files/experts/secret.pdf','visible'=>false]]));
+$cases=[
+    'newstape'=>[implode('^',$newsRow),['txt-fixture.dat'=>'<a href="/files/editor/news/inline.pdf">News file</a>'],['news/main.pdf','news/movie.mp4','editor/news/inline.pdf']],
+    'jobs'=>['fixture^Work^/files/jobs/movie.mp4^/files/jobs/cover.png',['txt-fixture.dat'=>'<a href="/files/editor/jobs/inline.pdf">Work file</a>'],['jobs/movie.mp4','jobs/cover.png','editor/jobs/inline.pdf']],
+    'scientific'=>[implode('^',$scienceRow),['txt-fixture.dat'=>'<p>Science</p>'],['scientific/main.pdf','scientific/movie.mp4']],
+    'events'=>['fixture',['cfg_fixture.dat'=>'<?php' . "\n" . '$link_file="/files/events/main.pdf";' . "\n" . '$link_source="/files/events/source.pdf";' . "\n?>",'content_fixture.dat'=>'<a href="/files/editor/events/inline.pdf">Event file</a>'],['events/main.pdf','events/source.pdf','editor/events/inline.pdf']],
+    'documents'=>['fixture^Document^/files/documents/main.pdf^company^',['txt-fixture.dat'=>'<p><a href="/files/editor/page/doc.pdf">Description</a></p><ul><li data-competence="closed"><a href="/files/editor/page/closed.pdf">Hidden</a></li></ul>'],['documents/main.pdf','editor/page/doc.pdf']],
+    'experts'=>['fixture^Expert^^/files/experts/portrait.jpg^^^^'.$credentials,['cfg-fixture.dat'=>'profile','prev-fixture.dat'=>'<p><a href="/files/editor/page/bio.pdf">Biography file</a><a href="/files/experts/secret.pdf">Hidden credential</a></p>'],['experts/portrait.jpg','editor/page/bio.pdf']],
+    'advantages'=>['fixture^Competence^/files/advantages/card.png^',[],['advantages/card.png']],
+    'gratitude'=>['fixture^Review^/files/gratitude/card.png^/files/gratitude/main.pdf',[],['gratitude/card.png','gratitude/main.pdf']]
+];
+function lifecycle_access(array $paths,bool $visible,string $label): void {
+    global $site;
+    $decisions=sps_media_access_many($site,$paths);
+    foreach ($paths as $path) check_media($decisions[$path]===['allowed'=>$visible,'controlled'=>true],$label.' '.$path);
+}
+function lifecycle_reject(callable $operation,string $label): void {
+    try {$operation();}catch(RuntimeException|InvalidArgumentException $expected){check_media(true,$label);return;}
+    throw new LogicException('Accepted invalid operation: '.$label);
+}
+foreach ($cases as $kind=>[$row,$files,$paths]) {
+    $dir=$site.'/data/modules/'.$kind;
+    $rows=$kind==='advantages'?['visible^Visible^/files/advantages/visible.png^','closed^Closed^^hidden^',$row]:[$row];
+    $pos=count($rows)-1;$index=$dir.'/list.dat';
+    put_media('modules/'.$kind.'/list.dat',sps_content_index_bytes($rows));
+    foreach($files as $name=>$body) put_media('modules/'.$kind.'/'.$name,$body);
+    foreach($paths as $path) put_media('media/'.$path,'file fixture');
+    $lock=sps_storage_lock($dir.'/write.lock',true);
+    try {
+        lifecycle_access($paths,true,$kind.' published');
+        $before=file_get_contents($index);
+        $revision=sps_admin_row_revision($kind,$dir,'dell',$rows,$pos);
+        if ($files) {
+            $name=array_key_first($files);file_put_contents($dir.'/'.$name,'parallel edit');
+            lifecycle_reject(fn()=>sps_admin_row_apply($kind,$dir,'dell',['row'=>$pos,'revision'=>$revision]),$kind.' stale delete');
+            check_media(file_get_contents($index)===$before&&file_get_contents($dir.'/'.$name)==='parallel edit',$kind.' conflict leaves data intact');
+            file_put_contents($dir.'/'.$name,$files[$name]);
+        } else lifecycle_reject(fn()=>sps_admin_row_apply($kind,$dir,'dell',['row'=>$pos,'revision'=>'stale']),$kind.' stale delete');
+        if (in_array($kind,['documents','advantages'],true)) {
+            foreach(['hidden','public'] as $visibility) {
+                [, $liveRows]=sps_content_index_read($index);
+                sps_admin_row_apply($kind,$dir,'visibility',['row'=>$pos,'revision'=>sps_admin_row_revision($kind,$dir,'visibility',$liveRows,$pos),'content_visibility'=>$visibility]);
+                lifecycle_access($paths,$visibility==='public',$kind.' '.$visibility);
+            }
+            [, $rows]=sps_content_index_read($index);$before=file_get_contents($index);
+            $revision=sps_admin_row_revision($kind,$dir,'dell',$rows,$pos);
+        }
+        sps_admin_row_apply($kind,$dir,'dell',['row'=>$pos,'revision'=>$revision]);
+        lifecycle_access($paths,false,$kind.' deleted');
+        foreach($files as $name=>$body)check_media(!file_exists($dir.'/'.$name),$kind.' removed body');
+        $entries=sps_content_trash_entries($kind,$dir);check_media(count($entries['entries'])===1&&!$entries['errors'],$kind.' trash entry');
+        $entry=$entries['entries'][0];
+        lifecycle_reject(fn()=>sps_content_trash_restore($kind,$dir,$entry['token'],'stale'),$kind.' stale restore');
+        check_media(sps_content_trash_restore($kind,$dir,$entry['token'],$entry['revision'])==='fixture',$kind.' restored');
+        check_media(file_get_contents($index)===$before,$kind.' index roundtrip');
+        foreach($files as $name=>$body)check_media(file_get_contents($dir.'/'.$name)===$body,$kind.' exact body roundtrip');
+        lifecycle_access($paths,true,$kind.' restored access');
+        foreach($paths as $path)check_media(file_get_contents($site.'/data/media/'.$path)==='file fixture',$kind.' media retained');
+        check_media(sps_content_trash_entries($kind,$dir)['entries']===[],$kind.' consumed trash');
+    } finally {fclose($lock);}
+}
+check_media(!allowed_media('editor/page/closed.pdf'),'Hidden competence in document description stays closed');
+check_media(!allowed_media('experts/secret.pdf'),'Biography cannot reopen a hidden credential');
+page_media('experts','experts',false);
+check_media(!allowed_media('editor/page/bio.pdf'),'Hidden expert page closes inline attachment');
+page_media('experts','experts');
+check_media(allowed_media('editor/page/bio.pdf'),'Expert reactivation reflected immediately');
+page_media('company','no/module',false);page_media('documents','documents',false);
+check_media(!allowed_media('editor/page/doc.pdf'),'All document owners hidden');
+page_media('company','no/module');
+check_media(allowed_media('editor/page/doc.pdf'),'Document group reactivated');
+put_media('modules/documents/txt-fixture.dat','<a href="/files/editor/page/duplicate-title.pdf">Document</a>');
+check_media(!allowed_media('editor/page/duplicate-title.pdf'),'Description identical to title is not rendered');
+check_media(!allowed_media('editor/page/doc.pdf'),'Replaced description no longer authorizes old file');
+check_media(!allowed_media('editor/page/closed.pdf'),'Closed reference stays closed');
 echo "OK: $count media access checks.\n";
