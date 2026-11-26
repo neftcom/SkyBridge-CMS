@@ -54,8 +54,7 @@ function sps_page_read_metadata($id,?string $site=null,?array $routes=null): ?ar
         $config=sps_data_path('pages/cfg_'.$id.'.dat',$site);
         $body=sps_data_path('pages/page_'.$id.'.dat',$site);
         if (!is_file($config)||!is_file($body)) return null;
-        $raw=@file_get_contents($config);
-        if ($raw===false) return null;
+        $raw=sps_record_read_bytes($config);
         $fields=explode('<||>',$raw);
         if (count($fields)<7||!in_array($fields[4],['0','1','2'],true)) return null;
         $uid=sps_page_uid($id,$raw);

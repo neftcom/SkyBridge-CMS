@@ -49,15 +49,7 @@ function sps_module_feed_config($module) {
 // Reuse the editorial index contract; no persistent cache or new storage.
 function sps_site_rows($module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat');
-    if (file_exists($path) && !is_file($path)) throw new RuntimeException('Недоступен список материалов.');
-    if (!is_file($path)) return [];
-    [, $lines]=sps_content_index_read($path,$module==='events');
-    $rows=[];
-    foreach ($lines as $line) {
-        $row=explode('^',$line);
-        $rows[$row[0]]=$row;
-    }
-    return $rows;
+    return sps_content_index_fields($path,$module==='events',true);
 }
 // A consumer that needs both metadata and rows passes the same checked list.
 // Event fields travel with the internal record so cards and sorting do not

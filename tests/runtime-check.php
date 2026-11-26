@@ -6,7 +6,7 @@ function runtime_check(bool $ok,string $name): void {
     global $count;if (!$ok) throw new LogicException($name);++$count;
 }
 $healthy=['version'=>'8.4.28','version_id'=>80428,'sapi'=>'fpm-fcgi',
-    'extensions'=>sps_runtime_required_extensions(),'webp'=>true,'proc_open'=>true,'pdftotext'=>true,'mail'=>true,
+    'extensions'=>sps_runtime_required_extensions(),'sqlite'=>true,'webp'=>true,'proc_open'=>true,'pdftotext'=>true,'mail'=>true,
     'expose_php'=>false,'display_errors'=>false,'session_cookies'=>true,'session_trans_sid'=>false,
     'session_auto_start'=>false,'session_files'=>true];
 $checks=static fn(array $c,bool $release=false)=>array_column(sps_runtime_report($c,$release)['checks'],'status','id');
@@ -27,6 +27,9 @@ runtime_check(sps_runtime_report($noCli)['ready'] && $checks($noCli)['pdf']==='w
 runtime_check(!sps_runtime_report($noCli,true)['ready'],'Release requires PDF CLI');
 $exposed=array_replace($healthy,['expose_php'=>true,'display_errors'=>true,'mail'=>false]);
 runtime_check($checks($exposed)['expose']==='warn' && $checks($exposed)['display']==='warn' && $checks($exposed)['mail']==='warn','Advisory checks');
+$fileOnly=array_replace($healthy,['sqlite'=>false]);
+runtime_check(sps_runtime_report($fileOnly,true)['ready'] && $checks($fileOnly)['sqlite']==='warn','File-only storage remains supported');
+runtime_check($checks($healthy)['sqlite']==='ok','Optional SQLite reported');
 $real=sps_runtime_report();
 runtime_check($real['version']===PHP_VERSION && $real['sapi']===PHP_SAPI,'Real runtime');
 runtime_check(!isset($real['paths'],$real['environment'],$real['config']),'No sensitive data');

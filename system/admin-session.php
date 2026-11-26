@@ -4,18 +4,21 @@ require_once __DIR__.'/admin-credentials.php';
 require_once __DIR__.'/admin-actions.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
 function sps_session_start() {
+    if (filter_var(ini_get('session.auto_start'),FILTER_VALIDATE_BOOLEAN))
+        throw new RuntimeException('Отключите автоматический запуск сеанса PHP.');
     if (session_status() === PHP_SESSION_ACTIVE) {
         if (session_name()!=='sps_admin') throw new RuntimeException('Недопустимый автоматический сеанс PHP.');
         return;
     }
     // PHP 8.4 deprecates non-default SID settings and URL-based sessions.
     // Keep the existing ID format; enforce cookie-only transport and strict IDs.
-    if (ini_get('session.save_handler')!=='files' || filter_var(ini_get('session.auto_start'),FILTER_VALIDATE_BOOLEAN))
+    if (ini_get('session.save_handler')!=='files')
         throw new RuntimeException('Настройте файловые сеансы PHP без автоматического запуска.');
     foreach (['session.use_cookies'=>'1','session.use_only_cookies'=>'1','session.use_trans_sid'=>'0','session.use_strict_mode'=>'1'] as $key=>$value) {
-        if ((string)ini_get($key)!==$value && ini_set($key,$value)===false)
+        $enabled=$value==='1';
+        if (filter_var(ini_get($key),FILTER_VALIDATE_BOOLEAN)!==$enabled && ini_set($key,$value)===false)
             throw new RuntimeException('Не удалось настроить защиту сеанса.');
-        if ((string)ini_get($key)!==$value) throw new RuntimeException('Недопустимые настройки сеанса PHP.');
+        if (filter_var(ini_get($key),FILTER_VALIDATE_BOOLEAN)!==$enabled) throw new RuntimeException('Недопустимые настройки сеанса PHP.');
     }
     require_once __DIR__.'/private-storage.php';
     if (session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')))===false

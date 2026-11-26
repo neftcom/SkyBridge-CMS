@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/storage/record-io.php';
 // Article bodies are migrated individually. The section index still owns the public ID and title.
 function sps_article_empty($source='') {
     return ['schema'=>'sps.article','version'=>1,'source_html'=>$source,'layout'=>[],
@@ -6,8 +7,7 @@ function sps_article_empty($source='') {
 }
 
 function sps_article_read($file) {
-    $raw=file_get_contents($file);
-    if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
+    $raw=sps_record_read_bytes($file);
     return sps_article_decode($raw);
 }
 function sps_article_decode($raw) {

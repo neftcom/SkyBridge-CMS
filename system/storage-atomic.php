@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/storage/record-io.php';
 function sps_storage_atomic($path,$body,$keepAccess=false) {
     if (!is_string($path) || is_link($path) || (file_exists($path) && !is_file($path)) || !is_dir(dirname($path)))
         throw new RuntimeException('Недопустимый файл хранилища.');
@@ -34,8 +35,7 @@ function sps_storage_write_batch(array $files,array $expected=[]): void {
             || (file_exists($path) && !is_file($path)) || !is_dir(dirname($path))
             || realpath(dirname($path))!==dirname($path))
             throw new RuntimeException('Недопустимый файл хранилища.');
-        $before[$path]=is_file($path)?file_get_contents($path):null;
-        if ($before[$path]===false) throw new RuntimeException('Не удалось прочитать исходный файл.');
+        $before[$path]=sps_record_read_bytes($path,true);
         if (array_key_exists($path,$expected) && $before[$path]!==$expected[$path])
             throw new RuntimeException('Исходный файл изменен или целевой адрес уже занят.');
     }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/record-io.php';
 // All persistent and transient data belongs to the root-level data directory.
 function sps_data_root(?string $site=null): string {
     $site=$site ?? DR;
@@ -26,9 +27,9 @@ function sps_module_data(string $id): string {
 }
 function sps_media_root(): string {return sps_data_path('media');}
 function sps_storage_json_read(string $path, array $default=[]): array {
-    if (is_link($path)) throw new RuntimeException('Недопустимая ссылка в хранилище.');
-    if (!is_file($path)) return $default;
-    $value=json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+    $bytes=sps_record_read_bytes($path,true);
+    if ($bytes===null) return $default;
+    $value=json_decode($bytes,true,512,JSON_THROW_ON_ERROR);
     if (!is_array($value)) throw new RuntimeException('Некорректный формат данных JSON.');
     return $value;
 }

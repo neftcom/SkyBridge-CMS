@@ -16,6 +16,7 @@ function sps_runtime_capabilities(): array {
     return [
         'version'=>PHP_VERSION,'version_id'=>PHP_VERSION_ID,'sapi'=>PHP_SAPI,
         'extensions'=>array_map('strtolower',get_loaded_extensions()),
+        'sqlite'=>class_exists('PDO') && in_array('sqlite',PDO::getAvailableDrivers(),true),
         'webp'=>!empty($gd['WebP Support']) && function_exists('imagewebp') && function_exists('imagecreatefromwebp'),
         'proc_open'=>function_exists('proc_open'),'pdftotext'=>$pdf,
         'mail'=>function_exists('mail'),
@@ -39,6 +40,8 @@ function sps_runtime_report(?array $caps=null,bool $release=false): array {
     $loaded=array_map('strtolower',$caps['extensions']);
     $missing=array_values(array_diff(sps_runtime_required_extensions(),$loaded));
     $add('extensions',$missing?'error':'ok','Расширения PHP',$missing?'Отсутствуют: '.implode(', ',$missing):'Все необходимые расширения доступны.');
+    $sqlite=!empty($caps['sqlite']);
+    $add('sqlite',$sqlite?'ok':'warn','Встроенная SQLite (необязательно)',$sqlite?'PDO_SQLITE доступен; сайт продолжает работать на файлах.':'PDO_SQLITE не обнаружен. На существующее файловое хранение это не влияет.');
     $add('webp',$caps['webp']?'ok':'error','GD / WebP',$caps['webp']?'Чтение и запись WebP доступны.':'Включите GD с поддержкой WebP.');
     $sessions=$caps['session_cookies'] && !$caps['session_trans_sid'] && !$caps['session_auto_start'] && $caps['session_files'];
     $add('sessions',$sessions?'ok':'error','Сеансы администратора',$sessions?'Файловые сеансы, только cookie, без автоматического старта.':'Нужны session.save_handler=files, session.use_cookies=1, session.use_only_cookies=1, session.use_trans_sid=0, session.auto_start=0.');
