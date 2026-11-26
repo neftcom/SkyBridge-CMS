@@ -75,7 +75,7 @@ function sps_site_doc_group_public(string $group): bool {
 function sps_site_doc_group($row) {return sps_document_group($row);}
 function sps_site_document_row(string $name,string $url,string $body=''): string {
     $title=sps_site_h(sps_text($name));
-    $body=sps_document_description_html($body,$name);
+    $body=sps_publication_local_media_html(sps_document_description_html($body,$name));
     $info=$body!==''
         ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>':'<strong>'.$title.'</strong>';
     $format=strtoupper(pathinfo(parse_url($url,PHP_URL_PATH) ?? '',PATHINFO_EXTENSION));
@@ -135,7 +135,7 @@ function sps_site_people($pageId=null,$rows=null,$preview=false) {
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
         if ($preview && ($row[5] ?? '')==='1') {
             $bio=file_get_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
-            if (is_string($bio) && trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.sps_competence_public_html($bio).'</details>';
+            if (is_string($bio) && trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.sps_publication_local_media_html(sps_competence_public_html($bio)).'</details>';
         }
         $html.='</div></li>';
     }
@@ -210,7 +210,7 @@ function sps_site_tab_nav($id,$tabs,$active) {
 function sps_site_tab_body($id,array $active): string {
     $legacyCompetences=($id==='company' && $active['id']==='services') || $id==='services';
     $extra=sps_site_render_blocks($active['blocks'] ?? [],$active['html'],$legacyCompetences);
-    $content=sps_competence_public_html($active['html'],$legacyCompetences);
+    $content=sps_publication_local_media_html(sps_competence_public_html($active['html'],$legacyCompetences));
     $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
     $body='<div class="sps-prose">'.$content.'</div>';
     if ($appearance==='people-first') {

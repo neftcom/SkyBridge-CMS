@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import quote, unquote, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 from xml.etree.ElementTree import fromstring
 import importlib.util
 import json
@@ -25,14 +25,52 @@ class Links(HTMLParser):
         self.targets = set()
 
     def handle_starttag(self, tag, attrs):
-        attr = {'a': 'href', 'link': 'href', 'img': 'src', 'script': 'src', 'source': 'src'}.get(tag)
-        address = dict(attrs).get(attr)
-        if address and not address.startswith('#'):
-            self.targets.add(address)
+        names = {'a': ('href',), 'link': ('href',), 'img': ('src',), 'script': ('src',),
+                 'source': ('src',), 'video': ('src', 'poster'), 'audio': ('src',),
+                 'iframe': ('src',), 'embed': ('src',), 'object': ('data',)}.get(tag, ())
+        values = dict(attrs)
+        for name in names:
+            address = values.get(name)
+            if address and not address.startswith('#'):
+                self.targets.add(address)
+
+
+def verify_asset(site, target, get, aliases):
+    """Validate bytes, not merely a successful HTTP response."""
+    parts = urlsplit(target)
+    path = unquote(parts.path)
+    media = path.startswith('/files/')
+    relative = path[7:] if media else path.lstrip('/')
+    file = (site / ('data/media/' + relative if media else relative)).resolve()
+    assert file.is_relative_to(site), path
+    query = parse_qs(parts.query, keep_blank_values=True)
+    presets = {'thumb': 320, 'card': 720, 'large': 1440}
+    variant = query.get('variant', [])
+    preset = variant[0] if media and len(variant) == 1 and variant[0] in presets else None
+    if media and not file.is_file() and relative in aliases:
+        canonical = aliases[relative]
+        file = (site / 'data/media' / canonical).resolve()
+        assert file.is_relative_to(site / 'data/media') and file.is_file(), target
+        _, headers = get(target, expected=302, with_headers=True)
+        expected = '/files/' + quote(canonical, safe='/') + ('?variant=' + preset if preset else '')
+        assert headers.get('Location') == expected, (target, headers)
+        target = expected
+    if not file.is_file():
+        return False
+    body, headers = get(target, with_headers=True)
+    original = file.read_bytes()
+    if body != original:
+        # The media handler can return a smaller WebP derivative, or fall
+        # back to the original when no valid derivative is available.
+        assert preset and file.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'}, target
+        assert headers.get('Content-Type') == 'image/webp', target
+        assert 12 <= len(body) < len(original) and body[:4] == b'RIFF' and body[8:12] == b'WEBP', target
+        assert int.from_bytes(body[4:8], 'little') + 8 == len(body), target
+    return True
 
 
 def crawl(site, port, require_downloads):
-    def get(path, method='GET', expected=200, content_type=None):
+    def get(path, method='GET', expected=200, content_type=None, with_headers=False):
         conn = HTTPConnection('127.0.0.1', port, timeout=15)
         try:
             conn.request(method, quote(path, safe='/%?&=:+,.;@~-'))
@@ -43,7 +81,7 @@ def crawl(site, port, require_downloads):
             body = response.read()
             if method == 'HEAD':
                 assert not body, path
-            return body
+            return (body, dict(response.getheaders())) if with_headers else body
         finally:
             conn.close()
 
@@ -97,18 +135,16 @@ def crawl(site, port, require_downloads):
             target = urlsplit(urljoin(url, address))
             if target.scheme in ('http','https') and target.hostname in hosts:
                 links[target.path + ('?' + target.query if target.query else '')].add(page)
+    alias_file = site / 'data/modules/newstape/media-aliases.json'
+    aliases = json.loads(alias_file.read_text(encoding='utf-8'))['aliases'] if alias_file.is_file() else {}
     missing = []
     assets = 0
     for target in sorted(links):
         path = unquote(urlsplit(target).path)
-        if Path(path).suffix.lower() in {'.jpg','.jpeg','.png','.svg','.webp','.ico','.gif','.js','.css','.pdf','.doc','.docx','.zip','.woff','.woff2'}:
+        if Path(path).suffix.lower() in {'.jpg','.jpeg','.png','.svg','.webp','.ico','.gif','.js','.css','.pdf','.doc','.docx','.zip','.woff','.woff2','.txt','.mp4'} and path not in {'/robots.txt', '/ads.txt', '/.well-known/security.txt'}:
             assets += 1
-            file = (site / ('data/media/' + path[7:] if path.startswith('/files/') else path.lstrip('/'))).resolve()
-            assert file.is_relative_to(site), path
-            if file.is_file():
-                assert get(target) == file.read_bytes(), target
-            if not file.is_file():
-                if require_downloads or file.suffix.lower() != '.pdf' or not path.startswith('/files/'):
+            if not verify_asset(site, target, get, aliases):
+                if require_downloads or Path(path).suffix.lower() != '.pdf' or not path.startswith('/files/'):
                     raise AssertionError((target, sorted(links[target])))
                 missing.append(target)
         elif target not in visited and not path.startswith(('/vid/','/modules/')):

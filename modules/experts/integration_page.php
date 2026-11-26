@@ -44,7 +44,7 @@ if ($MODULE_URI==='/') {
     if ($documents) {
         $return.=sps_expert_document_list(sps_expert_public_documents($row,$cfg));
     } else {
-        $return.=sps_competence_public_html(file_get_contents($dir.'prev-'.$id.'.dat'));
+        $return.=sps_publication_local_media_html(sps_competence_public_html(file_get_contents($dir.'prev-'.$id.'.dat')));
         if (($cfg[8] ?? '')==='1') {
             $details='';
             foreach ([4=>'Квалификация',9=>'Должность',5=>'Направление экспертной деятельности'] as $key=>$label) {
