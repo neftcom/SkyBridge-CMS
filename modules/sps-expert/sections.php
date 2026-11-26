@@ -170,6 +170,24 @@ function sps_site_resource_link($key,$label) {
     $url=sps_site_file_url($Snippet->{$key} ?? '');
     return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
 }
+// Stable compatibility entry point for the shared block and search. This
+// guard also permits the immediately preceding page-tabs.php during deployment.
+if (!function_exists('sps_site_services_detail')) {
+    function sps_site_services_detail(): string {
+        if (function_exists('sps_site_service_catalog_html')) return sps_site_service_catalog_html();
+        // Older page-tabs.php is still present; use its supported content filter.
+        try {
+            $page=Page::find('services');
+            if (!sps_site_page_available($page) || $page->module!=='no/module') return '';
+            $record=sps_article_read(sps_data_path('pages/page_services.dat'));
+            if (($record['page_view'] ?? 'simple')!=='simple') return '';
+            return sps_competence_public_html(sps_article_html($record),true);
+        } catch (Throwable $error) {
+            error_log('SPS: service catalog unavailable: '.get_class($error));
+            return '';
+        }
+    }
+}
 function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false,?string $competenceHtml=null): string {
     $html='';
     foreach (sps_page_blocks_validate($blocks) as $block) {

@@ -37,13 +37,22 @@ function sps_site_tabs($id,$record) {
     return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
 }
 
-// One authoritative service list, with the same visibility checks as a public page.
-function sps_site_services_detail(): string {
-    $page=Page::find('services');
-    if (!$page || $page->show!=='1' || $page->module!=='no/module') return '';
-    $record=sps_article_read(sps_data_path('pages/page_services.dat'));
-    if (($record['page_view'] ?? 'simple')!=='simple') return '';
-    return sps_competence_services_html(sps_article_html($record),sps_competence_catalog(),in_array('competencies',$record['page_blocks'] ?? [],true));
+// Unique implementation name: the previous release declares
+// sps_site_services_detail in sections.php. A partial update must not redeclare it.
+function sps_site_service_catalog_html(): string {
+    try {
+        $page=Page::find('services');
+        if (!$page || $page->show!=='1' || $page->module!=='no/module') return '';
+        $record=sps_article_read(sps_data_path('pages/page_services.dat'));
+        if (($record['page_view'] ?? 'simple')!=='simple') return '';
+        $source=sps_article_html($record);
+        if (!function_exists('sps_competence_services_html'))
+            return sps_competence_public_html($source,true);
+        return sps_competence_services_html($source,sps_competence_catalog(),in_array('competencies',$record['page_blocks'] ?? [],true));
+    } catch (Throwable $error) {
+        error_log('SPS: service catalog unavailable: '.get_class($error).' in '.basename($error->getFile()).':'.$error->getLine());
+        return '';
+    }
 }
 
 // Resolve generated links against the editor's actual tab IDs and anchors.
@@ -56,9 +65,13 @@ function sps_site_tab_links($id,$tab,array $anchors): array {
     static $lookup=[];
     if (!array_key_exists($id,$lookup)) {
         $lookup[$id]=[];
-        if (Page::find($id)?->show==='1') {
-            $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
-            $lookup[$id]=sps_site_tabs($id,$record);
+        try {
+            if (Page::find($id)?->show==='1') {
+                $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
+                $lookup[$id]=sps_site_tabs($id,$record);
+            }
+        } catch (Throwable $error) {
+            error_log('SPS: optional tab links unavailable: '.get_class($error).' in '.basename($error->getFile()).':'.$error->getLine());
         }
     }
     foreach ($lookup[$id] as $entry) {
@@ -67,11 +80,17 @@ function sps_site_tab_links($id,$tab,array $anchors): array {
         $html='';
         if (array_filter($anchors,static fn($anchor)=>$anchor!=='')) {
             $legacy=($id==='company' && $tab==='services') || $id==='services';
-            if (in_array('competencies',$entry['blocks'] ?? [],true)) {
-                $extra=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy,$html);
-                $html.=$extra;
-            } else $html=sps_competence_public_html($entry['html'],$legacy);
-            if (in_array('services-detail',$entry['blocks'] ?? [],true)) $html.=sps_site_services_detail();
+            try {
+                if (in_array('competencies',$entry['blocks'] ?? [],true)) {
+                    $extra=sps_competence_missing_html($entry['html'],sps_competence_catalog(),$legacy,$html);
+                    $html.=$extra;
+                } else $html=sps_competence_public_html($entry['html'],$legacy);
+                if (in_array('services-detail',$entry['blocks'] ?? [],true)) $html.=sps_site_service_catalog_html();
+            } catch (Throwable $error) {
+                // A broken optional anchor must not make the whole homepage fail.
+                $html='';
+                error_log('SPS: optional tab anchors unavailable: '.get_class($error).' in '.basename($error->getFile()).':'.$error->getLine());
+            }
         }
         $links=[];
         foreach ($anchors as $anchor)
