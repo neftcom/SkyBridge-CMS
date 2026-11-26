@@ -11,7 +11,7 @@ class System
 	
     private static $loadedValues=[];
     private static $diskRecord='{}';
-    public static function saveConfig($config) {
+    public static function saveConfig($config,?string $expectedCredentials=null) {
         require_once __DIR__.'/../storage-atomic.php';
         $lock=null;
         try {
@@ -20,21 +20,39 @@ class System
             $raw=is_file($path)?@file_get_contents($path):false;
             if ($raw===false || !is_object(json_decode($raw,false,512,JSON_THROW_ON_ERROR))) return false;
             $current=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+            if ($expectedCredentials!==null) {
+                require_once __DIR__.'/../admin-credentials.php';
+                if (!hash_equals(sps_admin_credential_revision((object)$current),$expectedCredentials)) return false;
+            }
             $before=$current;
             $values=json_decode(json_encode($config,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
             $loaded=json_decode(json_encode(self::$loadedValues,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
             $disk=json_decode(self::$diskRecord,true,512,JSON_THROW_ON_ERROR);
+            $changes=[];
             foreach ($values as $key=>$value) {
                 if (array_key_exists($key,$loaded) && $value===$loaded[$key]) continue;
+                $changes[$key]=$value;
+            }
+            // Password, legacy salt and recovery digest are one credential state.
+            // A concurrent change to any of them invalidates credential writes.
+            $credentials=['adminPassword','salt','adminRecoveryHash'];
+            if (array_intersect(array_keys($changes),$credentials)) {
+                foreach ($credentials as $key)
+                    if (($current[$key] ?? null)!==($disk[$key] ?? null)) return false;
+            }
+            foreach ($changes as $key=>$value) {
                 if (($current[$key] ?? null)!==($disk[$key] ?? null) && ($current[$key] ?? null)!==$value) return false;
                 $current[$key]=$value;
+                // Advance only the fields this caller actually saved. Unchanged
+                // fields may have been updated independently by another request.
+                $disk[$key]=$value;
             }
             $record=$raw;
             if ($before!==$current) {
                 $record=json_encode((object)$current,JSON_FLAGS|JSON_THROW_ON_ERROR);
                 sps_storage_atomic($path,$record,true);
             }
-            self::$diskRecord=$record;
+            self::$diskRecord=json_encode((object)$disk,JSON_FLAGS|JSON_THROW_ON_ERROR);
             self::$loadedValues=$values;
             return true;
         } catch (RuntimeException|JsonException $e) {return false;}

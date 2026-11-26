@@ -28,8 +28,9 @@ if (!$valid) {
 }
 // Upgrade only after the second factor has succeeded. Long legacy passwords remain usable until changed.
 if (preg_match('/^[a-f0-9]{32}$/D',$hash) && sps_admin_password_valid($password)) {
+    $credentialRevision=sps_admin_credential_revision($Config);
     $Config->adminPassword=password_hash($password,PASSWORD_DEFAULT);
-    if (!System::saveConfig($Config)) {http_response_code(409);exit('Настройки входа изменены. Повторите вход.');}
+    if (!System::saveConfig($Config,$credentialRevision)) {http_response_code(409);exit('Настройки входа изменены. Повторите вход.');}
 }
 sps_login_window($rateDir,IP,time(),true);
 sps_admin_login($Config,$factor);

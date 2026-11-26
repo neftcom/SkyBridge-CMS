@@ -16,7 +16,7 @@ function sps_admin_recovery_issue(object $config,$password,callable $save): stri
     $code=bin2hex(random_bytes(24));
     $next=clone $config;
     $next->adminRecoveryHash=sps_admin_recovery_digest((string)$config->adminPassword,$code);
-    if (!$save($next)) throw new RuntimeException('Настройки изменились. Повторите операцию.');
+    if (!$save($next,sps_admin_credential_revision($config))) throw new RuntimeException('Настройки изменились. Повторите операцию.');
     return strtoupper(implode('-',str_split($code,8)));
 }
 function sps_admin_recovery_reset(object $config,$code,$password,$confirmation,callable $save): bool {
@@ -30,5 +30,5 @@ function sps_admin_recovery_reset(object $config,$code,$password,$confirmation,c
     $next->adminRecoveryHash='';
     // System::saveConfig uses optimistic comparison and the config write lock.
     // Both fields must change in the same transaction; concurrent reuse fails.
-    return $save($next);
+    return $save($next,sps_admin_credential_revision($config));
 }

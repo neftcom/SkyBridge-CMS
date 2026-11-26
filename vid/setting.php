@@ -30,7 +30,7 @@ if ($status==='admin') {
                 $next=clone $Config;
                 $next->adminPassword=password_hash($_POST['new_cfg_password'],PASSWORD_DEFAULT);
                 $next->adminRecoveryHash='';
-                if (!System::saveConfig($next)) throw new RuntimeException('Настройки изменились. Повторите операцию.');
+                if (!System::saveConfig($next,sps_admin_credential_revision($Config))) throw new RuntimeException('Настройки изменились. Повторите операцию.');
                 $Config=$next;sps_admin_login($Config);
                 System::notification('Изменен пароль администратора','g');
                 $_SESSION['sps_settings_notice']='Пароль изменен.';

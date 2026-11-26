@@ -16,3 +16,9 @@ function sps_admin_transport_allowed(bool $https,array $server,string $sapi=PHP_
     return $sapi==='cli-server' && in_array($server['REMOTE_ADDR'] ?? '',['127.0.0.1','::1'],true)
         && in_array($server['SERVER_NAME'] ?? '',['localhost','127.0.0.1','[::1]','::1'],true);
 }
+
+// Bind a credential mutation to all values used by the authenticated caller.
+function sps_admin_credential_revision(object $config): string {
+    return hash('sha256',json_encode([$config->adminPassword ?? '',$config->salt ?? '',
+        $config->adminRecoveryHash ?? ''],JSON_THROW_ON_ERROR));
+}
