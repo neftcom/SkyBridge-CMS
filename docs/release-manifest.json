@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "085f077da99349c0aa14cca0b44901bfc5c19a59",
+  "base_code_commit": "652d1af519ff0d28ae13ab0165138da9dce1aaf0",
   "files": [
     {
       "path": ".gitignore",
@@ -2631,8 +2631,8 @@
     },
     {
       "path": "modules/sps-expert/page-tabs.php",
-      "bytes": 7998,
-      "git_blob_sha1": "df6e5e681c94b757479d370ffa704155429d28e8"
+      "bytes": 9000,
+      "git_blob_sha1": "fd0d49218bccf86ea92164926f36d1264b0c13f0"
     },
     {
       "path": "modules/sps-expert/search.php",
@@ -2646,8 +2646,8 @@
     },
     {
       "path": "modules/sps-expert/sections.php",
-      "bytes": 15954,
-      "git_blob_sha1": "a7dcb25b7b216c2f4c6e1f400c08d0283a6e90e1"
+      "bytes": 16933,
+      "git_blob_sha1": "513e67845a58855359333b7a30a8be99ad46b018"
     },
     {
       "path": "modules/sps-expert/settings-records.php",
