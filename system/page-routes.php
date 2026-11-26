@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/editor-revision.php';
 
 // Use the existing page configuration, not an additional address registry.
 function sps_page_slug_valid($id): bool {
@@ -87,14 +88,22 @@ function sps_page_relink_url(string $url,string $from,string $to,string $origin,
     $suffix=$m[3];
     if ($tabChanges && str_starts_with($suffix,'?')) {
         [$query,$fragment]=array_pad(preg_split('~(?<!&)#~',$suffix,2),2,null);
-        // Reject ambiguity rather than partially rewrite a duplicate tab parameter.
-        $pattern='~(^\?|&amp;|&#0*38;|&#x0*26;|&)tab=([^&#]*)~';
-        if (preg_match_all($pattern,$query,$matches)>1) return $url;
-        $query=preg_replace_callback($pattern,static function($part) use($tabChanges) {
-            $id=rawurldecode($part[2]);
-            return isset($tabChanges[$id])?$part[1].'tab='.rawurlencode($tabChanges[$id]):$part[0];
-        },$query);
-        if ($query===null) throw new RuntimeException('Не удалось обновить адрес вкладки.');
+        // Keep the original separators and spelling of parameters. Reject
+        // ambiguous scalar/array or repeated tab keys, including encoded keys.
+        $parts=preg_split('~(&amp;|&#0*38;|&#x0*26;|&)~i',substr($query,1),-1,PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts===false) throw new RuntimeException('Не удалось обновить адрес вкладки.');
+        $seen=false;
+        foreach ($parts as $i=>&$part) {
+            if ($i%2) continue;
+            [$key,$value]=array_pad(explode('=',$part,2),2,null);
+            $name=urldecode($key);
+            if (str_starts_with($name,'tab[')) return $url;
+            if ($name!=='tab') continue;
+            if ($seen || $value===null) return $url;
+            $seen=true;$id=rawurldecode($value);
+            if (isset($tabChanges[$id])) $part=$key.'='.rawurlencode($tabChanges[$id]);
+        }
+        unset($part);$query='?'.implode('',$parts);
         $suffix=$query.($fragment!==null?'#'.$fragment:'');
     }
     return $m[1].'/'.rawurlencode($to).$suffix;
@@ -151,22 +160,23 @@ function sps_page_relink_menu(string $bytes,string $from,string $to,string $orig
 // before reading their live files. No rewrite of code, backups or snapshots.
 function sps_page_relink_files(array $list,string $from,string $to,array &$locks,array $tabChanges=[]): array {
     $root=sps_data_root();$origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
-    $dirs=['navigation','modules/events','modules/jobs','modules/newstape','modules/scientific'];
+    $prefixes=['documents'=>'txt-','events'=>'content_','experts'=>'prev-','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'];
+    $dirs=array_merge(['navigation'],array_map(static fn($module)=>'modules/'.$module,array_keys($prefixes)));
     foreach ($dirs as $name) {
         $dir=sps_data_path($name);
-        if (is_dir($dir)) $locks[]=sps_history_lock($dir);
+        if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',true);
     }
     $paths=[];
     foreach ($list as $slug) if ($slug!==$from) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
     foreach (glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
     foreach (glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
-    foreach (['events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'] as $module=>$prefix) {
-        $dir=sps_data_path('modules/'.$module);
-        if (!is_file($dir.'/list.dat')) continue;
-        foreach (file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line) {
-            $id=explode('^',$line,2)[0];
-            if (!sps_page_slug_valid($id)) throw new RuntimeException('Поврежден индекс публикаций.');
-            $paths[$dir.'/'.$prefix.$id.'.dat']='body';
+    foreach ($prefixes as $module=>$prefix) {
+        $index=sps_data_path('modules/'.$module.'/list.dat');
+        if (!file_exists($index)) continue;
+        [, $lines]=sps_content_index_read($index,$module==='events');
+        foreach ($lines as $line) {
+            $id=sps_content_record_id($module,$line);
+            $paths[dirname($index).'/'.$prefix.$id.'.dat']='body';
         }
     }
     $files=[];$expected=[];

@@ -96,3 +96,78 @@ try {
     rmdir($dir);rmdir($root.'/data');rmdir($root);
 }
 echo "PASS: $count simplified page identity, link and metadata checks.\n";
+
+
+// Cross-section link migration: exercise the actual checked indexes, locks
+// and optimistic multi-file writer on a fresh disposable tree.
+$n=0; function cross_check($ok,$label) {global $n;if(!$ok)throw new LogicException($label);++$n;}
+function cross_reject($run,$label){try{$run();}catch(RuntimeException|InvalidArgumentException $e){cross_check(true,$label);return;}throw new LogicException('Not rejected: '.$label);}
+function cross_clean($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f){if($f->isDir()&&!$f->isLink())cross_clean($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/navigation');mkdir(DR.'/data/modules');mkdir(DR.'/data/history');
+putenv('SPS_SITE_URL=https://example.test');
+$root=DR.'/data';$before='<p><a href="/alpha?tab=first&amp;x=1#s">Read</a> <a href="https://external.example/alpha">External</a></p><!-- <a href="/alpha">Comment</a> -->';
+$after=str_replace('/alpha?tab=first','/beta?tab=second',$before);
+$prefixes=['documents'=>'txt-','events'=>'content_','experts'=>'prev-','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'];
+$fixtures=[];$indexes=[];$locks=[];
+try {
+    foreach($prefixes as $module=>$prefix) {
+        $dir=$root.'/modules/'.$module;mkdir($dir);$index=$dir.'/list.dat';
+        $indexes[$index]=$module==='events'?"one\r\n":"one^Title\r\n";
+        file_put_contents($index,$indexes[$index]);
+        $file=$dir.'/'.$prefix.'one.dat';$fixtures[$file]=$before;file_put_contents($file,$before);
+        file_put_contents($dir.'/'.$prefix.'orphan.dat',$before);
+    }
+    $page=$root.'/pages/page_other.dat';$article=sps_article_empty($before);
+    $article['layout']=[['type'=>'heading','block'=>0,'label'=>'Heading']];
+    $article['page_tabs']=[['id'=>'first','html'=>$before]];$article['page_tabs_source_hash']=sps_article_hash($before);
+    $fixtures[$page]=sps_article_bytes($article);file_put_contents($page,$fixtures[$page]);
+    $source=$root.'/pages/page_alpha.dat';file_put_contents($source,$before);
+    $menu=$root.'/navigation/links_gorizont.dat';$fixtures[$menu]="page<||>alpha<||>A<||>\r\nhttp<||>/alpha?tab=first<||>Tab<||>\n";file_put_contents($menu,$fixtures[$menu]);
+    $html=$root.'/navigation/html_test.dat';$fixtures[$html]=$before;file_put_contents($html,$before);
+    $snapshot=$root.'/history/fixture.dat';file_put_contents($snapshot,$before);
+    $pageLock=sps_storage_lock($root.'/pages/write.lock',true);
+    try {
+        [$files,$expected]=sps_page_relink_files(['alpha','other'],'alpha','beta',$locks,['first'=>'second']);
+        cross_check(count($files)===count($fixtures),'all current editable bodies and navigation included');
+        cross_check($expected===$fixtures || count(array_diff_assoc($expected,$fixtures))===0 && count($expected)===count($fixtures),'exact optimistic original bytes');
+        foreach($fixtures as $path=>$original) {
+            cross_check(file_get_contents($path)===$original,'plan is read-only');
+            cross_check(isset($files[$path]),'planned: '.basename($path));
+        }
+        foreach($prefixes as $kind=>$prefix)cross_check($files[$root.'/modules/'.$kind.'/'.$prefix.'one.dat']===$after,'correct rewrite '.$kind);
+        cross_check($files[$html]===$after,'navigation HTML');
+        cross_check($files[$menu]==="page<||>beta<||>A<||>\r\nhttp<||>/beta?tab=second<||>Tab<||>\n",'menu format');
+        $rewritten=sps_article_decode($files[$page]);
+        cross_check($rewritten['source_html']===$after&&$rewritten['page_tabs'][0]['html']===$after,'JSON source and tab');
+        cross_check($rewritten['layout']===$article['layout']&&str_starts_with(sps_article_html($rewritten),'<h3>Heading</h3>'),'layout preserved');
+        cross_check($rewritten['page_tabs_source_hash']===sps_article_hash($after),'source hash');
+        cross_check(count($locks)===7,'all seven section locks');
+        foreach(array_keys($prefixes) as $kind){$f=fopen($root.'/modules/'.$kind.'/write.lock','c');cross_check(!flock($f,LOCK_EX|LOCK_NB),'held lock '.$kind);fclose($f);}
+        $target=$root.'/modules/experts/prev-one.dat';file_put_contents($target,'parallel edit');
+        cross_reject(fn()=>sps_storage_write_batch($files,$expected),'stale edit rejected');
+        foreach($fixtures as $path=>$original)cross_check(file_get_contents($path)===($path===$target?'parallel edit':$original),'no partial write');
+        file_put_contents($target,$before);sps_storage_write_batch($files,$expected);
+        foreach($files as $path=>$bytes)cross_check(file_get_contents($path)===$bytes,'exact installed bytes');
+        foreach($indexes as $path=>$bytes)cross_check(file_get_contents($path)===$bytes,'index unchanged');
+        foreach($prefixes as $kind=>$prefix)cross_check(file_get_contents($root.'/modules/'.$kind.'/'.$prefix.'orphan.dat')===$before,'orphan untouched');
+        cross_check(file_get_contents($source)===$before&&file_get_contents($snapshot)===$before,'source and historical snapshot untouched');
+    } finally {foreach(array_reverse($locks) as $lock)fclose($lock);$locks=[];fclose($pageLock);}
+    $index=$root.'/modules/documents/list.dat';$original=$indexes[$index];
+    foreach(["one^Title\none^Duplicate\n","one^Title\n\n","../bad^Title\n"] as $bad){
+        file_put_contents($index,$bad);$locks=[];
+        try{cross_reject(function()use(&$locks){sps_page_relink_files(['alpha','other'],'alpha','beta',$locks);},'malformed index');}
+        finally{foreach(array_reverse($locks) as $lock)fclose($lock);}
+        cross_check(file_get_contents($index)===$bad,'bad source untouched');
+    }
+    file_put_contents($index,$original);
+    $target=$root.'/modules/experts/prev-one.dat';unlink($target);symlink($source,$target);$locks=[];
+    try{cross_reject(function()use(&$locks){sps_page_relink_files(['alpha','other'],'alpha','beta',$locks);},'linked body refused');}
+    finally{foreach(array_reverse($locks) as $lock)fclose($lock);}
+    cross_check(file_get_contents($source)===$before,'linked target unchanged');
+    unlink($target);
+    $locks=[];try{cross_reject(function()use(&$locks){sps_page_relink_files(['alpha','other'],'alpha','beta',$locks);},'missing body refused');}
+    finally{foreach(array_reverse($locks) as $lock)fclose($lock);}
+    $map=['first'=>'second'];$origin='https://example.test';
+    foreach(['/alpha?%74ab=first'=>'/beta?%74ab=second','/alpha?x=1&amp;tab=first#anchor'=>'/beta?x=1&amp;tab=second#anchor','/alpha?tab=first&#38;x=1'=>'/beta?tab=second&#38;x=1','/alpha?tab=first&#x26;x=1#anchor'=>'/beta?tab=second&#x26;x=1#anchor','/alpha?tab=first&%74ab=other'=>'/alpha?tab=first&%74ab=other','/alpha?tab=first&tab%5B%5D=other'=>'/alpha?tab=first&tab%5B%5D=other','/alpha?tab=first&tab'=>'/alpha?tab=first&tab','/alpha?tab=first&tab=other'=>'/alpha?tab=first&tab=other','/alpha?TAB=first'=>'/beta?TAB=first','/alpha?other=first#tab=first'=>'/beta?other=first#tab=first','https://external.example/alpha?tab=first'=>'https://external.example/alpha?tab=first'] as $url=>$expected)cross_check(sps_page_relink_url($url,'alpha','beta',$origin,$map)===$expected,'URL '.$url);
+    echo "PASS: $n cross-section relink, checked index, lock and optimistic batch checks.\n";
+} finally {cross_clean(DR);}
