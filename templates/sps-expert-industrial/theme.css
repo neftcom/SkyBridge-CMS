@@ -1,3 +1,4 @@
+@media screen {
 /* Industrial theme. The compact stylesheet provides accessible base layouts.
    Loaded only for this theme and only for screen media. */
 :root{--sps-navy:#142c43;--sps-ink:#172c40;--sps-muted:#4c5c6c;--sps-paper:#f2f5f7;--sps-rule:#cbd4dd;--sps-width:96rem;--sps-gutter:clamp(1rem,3.4vw,3.5rem);--industrial-orange:#b94600;--industrial-bright:#ff6b00;--industrial-dark:#112a41}
@@ -138,3 +139,14 @@
     .sps-industrial-facts li span span,.sps-industrial-facts li a span{font-size:.9rem}
 }
 @media(max-width:25rem){.sps-industrial-card-grid,.sps-industrial-competencies ul{grid-template-columns:minmax(0,1fr)}.sps-industrial-competencies li{border:0!important;border-bottom:1px solid var(--sps-rule)!important}.sps-industrial-top{gap:.35rem}.sps-industrial-header .sps-menu-button::before{margin-right:.2rem}.sps-industrial-facts ul{grid-template-columns:1fr}.sps-industrial-facts li{border:0}}
+
+}
+@media print {
+.sps-industrial-hero-photo,.sps-industrial-slide-controls,.sps-industrial-terrain,.sps-industrial-card-photo,.sps-industrial-card svg,.sps-industrial-card-arrow{display:none!important}
+.sps-industrial-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.sps-industrial-card-content{display:flex;flex-direction:column}
+.sps-industrial-competencies ul,.sps-industrial-facts ul{padding-inline-start:1.2rem}
+.sps-industrial-competencies img{width:1.2rem;height:1.2rem;vertical-align:middle}
+.sps-industrial-hero h1{font-size:1.6rem;color:black}
+.sps-industrial-card,.sps-industrial-actions a{color:black!important}
+}
