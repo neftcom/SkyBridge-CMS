@@ -112,9 +112,36 @@ check(!sps_contact_process($rid,$email,'retry','',$transport),'partial delivery 
 $r=sps_contact_read($path,$email);
 check($r['targets']['mail']['state']==='failed' && $r['targets']['telegram']['state']==='sent' && $r['targets']['max']['state']==='sending','independent states');
 check(!sps_contact_process($rid,$email,'retry','',$transport) && count($deliveries['max'])===1 && count($deliveries['telegram'])===2,'selective retry');
-check(sps_contact_process($rid,$email,'found','max',$transport) && !file_exists($path),'reconcile and finish');
+sps_contact_read($path,$email,$revision);
+check(sps_contact_process($rid,$email,'found','max',$transport,$revision) && !file_exists($path),'reconcile and finish');
 check(implode('',$deliveries['max'])===$record['body'] && implode('',$deliveries['telegram'])===$record['body'],'whole text without duplicates');
 file_put_contents($path,"Имя: Архив\nОбратный email: old@example.test\n\nСообщение");
 $legacy=sps_contact_read($path,$email);
 check(array_keys($legacy['targets'])===['mail'] && $legacy['reply']==='old@example.test','legacy pending mail');
+// A lost delivery response followed by a second ambiguous attempt has the
+// same part number. Its revision must still be different.
+$id=bin2hex(random_bytes(16));$file=sps_contact_dir().'/'.$id.'.dat';
+$onlyMax=sps_contact_record(str_repeat('a',1800).'end','sender@example.test',['max'=>['enabled'=>true,'to'=>'user:11']],$email);
+sps_contact_enqueue(sps_contact_dir(),$id,$onlyMax);
+$attempts=0;$unknown=static function() use (&$attempts) {++$attempts;throw new RuntimeException('Lost receipt');};
+check(!sps_contact_process($id,$email,'retry','',$unknown),'uncertain delivery');
+$first=sps_contact_read($file,$email,$oldRevision);
+check(!sps_contact_process($id,$email,'missing','max',$unknown,$oldRevision),'uncertain repeat');
+$second=sps_contact_read($file,$email,$newRevision);
+check($first['targets']['max']['next']===0 && $second['targets']['max']['next']===0 && $oldRevision!==$newRevision,'attempt identity changes');
+foreach (['found','missing','handled','retry'] as $action) {
+    try {sps_contact_process($id,$email,$action,'max',$unknown,$oldRevision);throw new LogicException('Stale decision accepted');}
+    catch (DomainException $expected) {check(true,'stale '.$action.' rejected');}
+}
+check($attempts===2 && hash_file('sha256',$file)===$newRevision,'no stale transmission or deletion');
+check(sps_contact_process($id,$email,'found','max',static fn()=>true,$newRevision),'current confirmation');
+check(!file_exists($file),'delivery removed only after completion');
+foreach (['{','[]','broken',json_encode(array_replace($onlyMax,['targets'=>['unknown'=>['to'=>'x','next'=>0,'state'=>'ready']]])),
+    json_encode(array_replace($onlyMax,['targets'=>['max'=>['to'=>'user:11','next'=>3,'state'=>'sending']]]))] as $broken) {
+    file_put_contents($file,$broken);
+    try {sps_contact_process($id,$email,'retry','',$unknown);throw new LogicException('Corrupt receipt accepted');}
+    catch (RuntimeException|JsonException $expected) {check(true,'corrupt receipt refused');}
+    check(file_get_contents($file)===$broken,'corrupt receipt preserved');
+}
+unlink($file);
 echo "OK: related links, RSS/Atom/RDF, AI review, thematic catalogs, MAX, multichannel contacts.\n";

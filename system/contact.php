@@ -2,6 +2,7 @@
 // Called by both public forms after the CMS is initialized.
 require_once __DIR__.'/contact-topics.php';
 function contact_reply($code) {
+    header('Cache-Control: no-store');
     if (($_POST['browser_form'] ?? '')==='1' && str_contains($_SERVER['HTTP_ACCEPT'] ?? '','text/html')) {
         header('Content-Type: text/html; charset=UTF-8');
         $topic=$_POST['topic'] ?? '';
@@ -28,11 +29,10 @@ if (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL)) contact_rep
 if ($phone==='') contact_reply('D');
 if (!preg_match('/^[(+)0-9 -]{4,40}$/D',$phone)) contact_reply('F');
 if ($comment==='' || strlen($comment)>32000) contact_reply('G');
-$dir=sps_data_root().'/modules/contact-inbox';
-if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) contact_reply('M');
-require_once __DIR__.'/contact-limit.php';
-if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');
 require_once DR.'/modules/contact-inbox/delivery.php';
+require_once __DIR__.'/contact-limit.php';
+try {$dir=sps_contact_dir();} catch (Throwable $error) {contact_reply('M');}
+if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');
 $id=bin2hex(random_bytes(16));
 $topic=sps_contact_topics()[$field('topic')] ?? '';
 $body=($topic!==''?'Тема: '.$topic."\n":'')."Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";

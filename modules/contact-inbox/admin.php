@@ -21,10 +21,14 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $message='Настройки доставки сохранены.';
         } elseif ($act==='index') {
             $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
-            $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',$Config->emailAddress,$action,$_POST['channel'] ?? '');
+            $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',$Config->emailAddress,$action,$_POST['channel'] ?? '',
+                'sps_contact_send',$_POST['delivery_revision'] ?? '');
             $message=$action==='handled'?'Обращение обработано.':($done?'Обращение передано по всем выбранным каналам.':'Состояние доставки обновлено.');
         }
-    } catch (Throwable $e) {$message=$e->getMessage();}
+    } catch (Throwable $e) {
+        if ($e instanceof DomainException) http_response_code(409);
+        $message=$e instanceof RuntimeException || $e instanceof InvalidArgumentException || $e instanceof DomainException?$e->getMessage():'Не удалось обработать обращение.';
+    }
 }
 $state=sps_site_picks();
 $values=sps_site_requisite_values($state);
@@ -61,8 +65,13 @@ $files=array_filter(glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_m
 if (!$files) echo '<p>Обращений в очереди нет.</p>';
 foreach ($files as $file) {
     if (!is_file($file)) continue;
-    $r=sps_contact_read($file,$Config->emailAddress);
-    $id=$h(basename($file,'.dat'));$hidden=$csrf.'<input type="hidden" name="id" value="'.$id.'">';
+    try {$r=sps_contact_read($file,$Config->emailAddress,$revision);}
+    catch (Throwable $error) {
+        if (file_exists($file) || is_link($file)) echo '<p role="alert">Не удалось прочитать обращение '.$h(basename($file,'.dat')).'. Оно сохранено в очереди.</p>';
+        continue;
+    }
+    $id=$h(basename($file,'.dat'));$hidden=$csrf.'<input type="hidden" name="id" value="'.$id.'">'
+        .'<input type="hidden" name="delivery_revision" value="'.$h($revision).'">';
     echo '<section><pre>'.$h($r['body']).'</pre>';
     foreach ($r['targets'] as $key=>$target) {
         echo '<p>'.$h($labels[$key]).' · '.$h($target['to']).' · '.$h($states[$target['state']]).'</p>';

@@ -1,17 +1,17 @@
 <?php
 require_once dirname(__DIR__).'/max/client.php';
 require_once __DIR__.'/public.php';
+require_once dirname(__DIR__,2).'/system/private-storage.php';
+require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_contact_dir() {
-    $dir = sps_data_root().'/modules/contact-inbox';
-    if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Хранилище обращений недоступно.');
-    return $dir;
+    return sps_private_mkdir(sps_module_data('contact-inbox'));
 }
 
 function sps_contact_settings() {
     $file = sps_contact_dir().'/settings.dat';
-    return is_file($file) ? json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR)
-        : ['mail'=>['enabled'=>true,'to'=>''],'telegram'=>['enabled'=>false,'to'=>''],'max'=>['enabled'=>false,'to'=>'']];
+    if (file_exists($file) && !is_file($file)) throw new RuntimeException('Настройки доставки недоступны.');
+    return sps_storage_json_read($file,['mail'=>['enabled'=>true,'to'=>''],'telegram'=>['enabled'=>false,'to'=>''],'max'=>['enabled'=>false,'to'=>'']]);
 }
 
 function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_max_api') {
@@ -47,22 +47,26 @@ function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_ma
         }
     }
     if (!array_filter(array_column($settings,'enabled'))) throw new RuntimeException('Выберите хотя бы один способ доставки.');
-    sps_tg_write(sps_contact_dir().'/settings.dat',$settings);
+    sps_storage_json_write(sps_contact_dir().'/settings.dat',$settings);
 }
 
 // Bound the durable queue under a dedicated lock. Existing delivery receipts remain intact.
 function sps_contact_enqueue($dir,$id,$record) {
-    $lock=fopen($dir.'/queue.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Очередь недоступна.');
+    if ($dir!==sps_contact_dir() || !is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id))
+        throw new InvalidArgumentException('Некорректное обращение.');
+    $lock=sps_storage_lock($dir.'/queue.lock',true);
     try {
         $files=glob($dir.'/[a-f0-9]*.dat') ?: [];$count=0;$bytes=0;
         foreach ($files as $file) if (preg_match('/^[a-f0-9]{32}\.dat$/D',basename($file))) {
-            if (is_link($file)) throw new RuntimeException('Недопустимый файл очереди.');
-            ++$count;$bytes+=filesize($file);
+            if (is_link($file) || !is_file($file) || ($length=filesize($file))===false)
+                throw new RuntimeException('Недопустимый файл очереди.');
+            ++$count;$bytes+=$length;
         }
         $size=strlen(json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         if ($count>=1000 || $bytes+$size>64*1024*1024) throw new RuntimeException('Очередь обращений заполнена.');
-        sps_tg_write($dir.'/'.$id.'.dat',$record);
+        $path=$dir.'/'.$id.'.dat';
+        if (file_exists($path) || is_link($path)) throw new RuntimeException('Обращение уже существует.');
+        sps_storage_json_write($path,$record);
     } finally {fclose($lock);}
 }
 function sps_contact_record($body,$reply,$settings,$defaultEmail) {
@@ -74,12 +78,36 @@ function sps_contact_record($body,$reply,$settings,$defaultEmail) {
     return ['version'=>1,'body'=>$body,'reply'=>$reply,'targets'=>$targets];
 }
 
-function sps_contact_read($file,$defaultEmail) {
-    $raw=file_get_contents($file);
-    if ($raw===false) throw new RuntimeException('Обращение недоступно.');
-    if (str_starts_with($raw,'{')) return json_decode($raw,true,512,JSON_THROW_ON_ERROR);
-    preg_match('/^Обратный email: (.+)$/m',$raw,$m);
-    return sps_contact_record($raw,trim($m[1] ?? ''),['mail'=>['enabled'=>true,'to'=>'']],$defaultEmail);
+function sps_contact_read($file,$defaultEmail,?string &$revision=null) {
+    if (is_link($file) || !is_file($file) || ($raw=@file_get_contents($file))===false)
+        throw new RuntimeException('Обращение недоступно.');
+    if (str_starts_with(ltrim($raw),'{')) $record=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    else {
+        // Preserve the original plain-text request format, but never treat a
+        // truncated JSON receipt or arbitrary damaged bytes as a fresh email.
+        if (!preg_match('/^Обратный email: (.+)$/m',$raw,$m))
+            throw new RuntimeException('Повреждено обращение.');
+        $record=sps_contact_record($raw,trim($m[1] ?? ''),['mail'=>['enabled'=>true,'to'=>'']],$defaultEmail);
+    }
+    if (!is_array($record) || ($record['version'] ?? null)!==1
+        || !is_string($record['body'] ?? null) || trim($record['body'])===''
+        || !preg_match('//u',$record['body']) || !is_string($record['reply'] ?? null)
+        || !is_array($record['targets'] ?? null) || !$record['targets'])
+        throw new RuntimeException('Повреждено обращение.');
+    $parts=preg_match_all('/.{1,1800}/us',$record['body']);
+    if (!$parts) throw new RuntimeException('Поврежден текст обращения.');
+    foreach ($record['targets'] as $key=>$target) {
+        $total=$key==='mail'?1:$parts;
+        if (!in_array($key,['mail','max','telegram'],true) || !is_array($target)
+            || !is_string($target['to'] ?? null) || !is_int($target['next'] ?? null)
+            || $target['next']<0 || $target['next']>$total
+            || !in_array($target['state'] ?? null,['ready','sending','failed','sent'],true)
+            || (array_key_exists('attempt',$target) && (!is_string($target['attempt']) || !preg_match('/^[a-f0-9]{32}$/D',$target['attempt'])))
+            || ($target['state']==='sent')!==($target['next']===$total))
+            throw new RuntimeException('Повреждено состояние доставки обращения.');
+    }
+    $revision=hash('sha256',$raw);
+    return $record;
 }
 
 function sps_contact_send($key,$to,$text,$reply) {
@@ -97,25 +125,31 @@ function sps_contact_send($key,$to,$text,$reply) {
 }
 
 // Keep the destination and confirmed part number with the original request.
-function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send='sps_contact_send') {
+function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send='sps_contact_send',$expectedRevision=null) {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException('Некорректное обращение.');
     $dir=sps_contact_dir(); $file="$dir/$id.dat";
-    $lock=fopen($dir.'/dispatch-'.substr($id,0,1).'.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Не удалось открыть обращение.');
+    $lock=sps_storage_lock($dir.'/dispatch-'.substr($id,0,1).'.lock',true);
     try {
-        if (!is_file($file)) return true;
+        if (!file_exists($file) && !is_link($file)) return true;
+        $record=sps_contact_read($file,$defaultEmail,$revision);
+        // A confirmation belongs to the exact state shown to the operator.
+        // It must never confirm the next uncertain part in another window.
+        if (($action!=='retry' || $expectedRevision!==null)
+            && (!is_string($expectedRevision) || !hash_equals($revision,$expectedRevision)))
+            throw new DomainException('Состояние обращения изменилось. Обновите список.');
         if ($action==='handled') { if (!unlink($file)) throw new RuntimeException('Не удалось удалить обращение.'); return true; }
-        $record=sps_contact_read($file,$defaultEmail);
         preg_match_all('/.{1,1800}/us',$record['body'],$chunks);
         if (!$chunks[0]) throw new RuntimeException('Не удалось прочитать текст обращения.');
         if (in_array($action,['found','missing'],true)) {
+            if (!is_string($channel) || !isset($record['targets'][$channel]))
+                throw new InvalidArgumentException('Неизвестный канал доставки.');
             $r=&$record['targets'][$channel];
             if (($r['state'] ?? '')!=='sending') throw new RuntimeException('Эта отправка уже обработана.');
             if ($action==='found') ++$r['next'];
             $total=$channel==='mail' ? 1 : count($chunks[0]);
             $r['state']=$r['next']>=$total ? 'sent' : 'ready';
             unset($r);
-            sps_tg_write($file,$record);
+            sps_storage_json_write($file,$record);
         } elseif ($action!=='retry') throw new RuntimeException('Неизвестное действие.');
         foreach ($record['targets'] as $key=>&$target) {
             if (in_array($target['state'],['sending','sent'],true)) continue;
@@ -123,13 +157,16 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
             $parts=$key==='mail' ? [$record['body']] : $chunks[0];
             while ($target['next']<count($parts)) {
                 $target['state']='sending';
-                sps_tg_write($file,$record);
+                // A second attempt can have the same part number and state as
+                // the first one. Give every attempt a fresh revision identity.
+                $target['attempt']=bin2hex(random_bytes(16));
+                sps_storage_json_write($file,$record);
                 try { $ok=$send($key,$target['to'],$parts[$target['next']],$record['reply']); }
                 catch (InvalidArgumentException $e) { $ok=false; }
                 catch (Throwable $e) { break; } // Unknown delivery requires operator confirmation.
                 if ($ok) ++$target['next'];
                 $target['state']=$ok ? ($target['next']===count($parts) ? 'sent' : 'ready') : 'failed';
-                sps_tg_write($file,$record);
+                sps_storage_json_write($file,$record);
                 if (!$ok) break;
             }
         }
