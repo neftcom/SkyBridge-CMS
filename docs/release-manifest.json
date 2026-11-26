@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "7efe4135f3fda8c180a82525779f11cdc85aeccc",
+  "base_code_commit": "6d3244c4b3daa811a7828a7a2e0e0e856431f192",
   "files": [
     {
       "path": ".gitignore",
@@ -1736,8 +1736,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 103718,
-      "git_blob_sha1": "5fb563cda4fceca2b0b94899e0459d33ae6437a3"
+      "bytes": 107965,
+      "git_blob_sha1": "091834fd7610fab6df72e339eb3ade7d98f387fa"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -1836,8 +1836,8 @@
     },
     {
       "path": "docs/site-maintenance.md",
-      "bytes": 92004,
-      "git_blob_sha1": "1c1fc83a2439fa359c041a42870d1e2d32a2cf77"
+      "bytes": 96251,
+      "git_blob_sha1": "6805e8b7443457e4c8a58930a51df284e50f5baf"
     },
     {
       "path": "docs/site-update-20261125.md",
@@ -1967,7 +1967,7 @@
     {
       "path": "modules/file_manager/admin-panel.php",
       "bytes": 7903,
-      "git_blob_sha1": "fa05e261c3f9c87ec0131fafcd7bc77d369ef491"
+      "git_blob_sha1": "752c82e6e4aaa9e7e2096f8001f5c9b7e7da8039"
     },
     {
       "path": "modules/file_manager/choose.js",
@@ -2027,12 +2027,12 @@
     {
       "path": "modules/file_manager/picker.php",
       "bytes": 5623,
-      "git_blob_sha1": "0665db6521616a871494fb95a31b314eab970674"
+      "git_blob_sha1": "8eaf5197837dddbe06549cfe9e917afe4272dafa"
     },
     {
       "path": "modules/file_manager/resume.js",
-      "bytes": 4092,
-      "git_blob_sha1": "a8095a8af554ae90a144ec6531e2cd7a8ec4047a"
+      "bytes": 4324,
+      "git_blob_sha1": "c6c59d5f35b3bb9f8626a649c592cf6bc56df0ef"
     },
     {
       "path": "modules/file_manager/upload.php",
@@ -2431,8 +2431,8 @@
     },
     {
       "path": "modules/site-editor/editor-drafts.js",
-      "bytes": 13779,
-      "git_blob_sha1": "fa134cf1aa6c8f2378fa6c40f212e2f24f495e13"
+      "bytes": 14378,
+      "git_blob_sha1": "77b05f46c263ea750a360eea6342109d485eec10"
     },
     {
       "path": "modules/site-editor/editor-guard.js",
@@ -2487,12 +2487,12 @@
     {
       "path": "modules/site-editor/page-tab-form.php",
       "bytes": 4319,
-      "git_blob_sha1": "07cf07fde19c94d0be0ea39efbf198485dc30556"
+      "git_blob_sha1": "53bbfd23ccaede9482ed0a6c9c075d5b3ab686f9"
     },
     {
       "path": "modules/site-editor/page-tabs.js",
-      "bytes": 4372,
-      "git_blob_sha1": "ec8f85b145c5ea2fa61e8cd4cf27bd2c099ff0db"
+      "bytes": 4738,
+      "git_blob_sha1": "15b8b14299072fa4072e92e3ee7bd01680a1cdef"
     },
     {
       "path": "modules/site-editor/photo.js",
@@ -2866,8 +2866,8 @@
     },
     {
       "path": "system/editor-drafts.php",
-      "bytes": 12650,
-      "git_blob_sha1": "159197be894a167e456004b08d7c6dff631d2828"
+      "bytes": 12437,
+      "git_blob_sha1": "6b31ed6d3f770591fcccdf73ea9bc3cb92634d81"
     },
     {
       "path": "system/editor-html.php",
@@ -2906,8 +2906,8 @@
     },
     {
       "path": "system/media-resume.php",
-      "bytes": 6064,
-      "git_blob_sha1": "f9d56e884b7cbdf2b2f862d65c897a74fb6695b7"
+      "bytes": 7128,
+      "git_blob_sha1": "d27cf5ed90e317799ef37be57fdeccbecfd59e57"
     },
     {
       "path": "system/media-scope.php",
@@ -3681,8 +3681,8 @@
     },
     {
       "path": "tests/compact-pages.py",
-      "bytes": 42759,
-      "git_blob_sha1": "71678578fdef456ce3f8ea153df129aad0533cdc"
+      "bytes": 43235,
+      "git_blob_sha1": "61a7f9d65fd064c9d0c4ba2b20534b40c75020e2"
     },
     {
       "path": "tests/competencies.php",
@@ -3756,18 +3756,18 @@
     },
     {
       "path": "tests/editor-drafts.php",
-      "bytes": 4162,
-      "git_blob_sha1": "039f490ee68ae35d7b3cf3d28a2ebf04e5acdbdd"
+      "bytes": 4789,
+      "git_blob_sha1": "809696b2aa470089299b38cbc558c5a388173dae"
     },
     {
       "path": "tests/editor-guard.mjs",
-      "bytes": 2452,
-      "git_blob_sha1": "4d93ea3be590a06581cec195ac65f1dc1afd8830"
+      "bytes": 3823,
+      "git_blob_sha1": "68ec036dbc3ee125f98287da6f5806a5e76842cd"
     },
     {
       "path": "tests/editor-media-client.mjs",
-      "bytes": 1997,
-      "git_blob_sha1": "b1d19c479f708bc6ccc9550e45cb628dbea18f90"
+      "bytes": 4914,
+      "git_blob_sha1": "36a2ff44cdbdb45046ea0b30fb1ebbaba5f70fd0"
     },
     {
       "path": "tests/editor-media.php",
