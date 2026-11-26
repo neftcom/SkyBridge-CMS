@@ -19,7 +19,14 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) $preset=null;
     $variantKey='';$readLocks=[];
     try {
+        // A miss must not take every editorial lock. Recheck the alias and
+        // original inside the snapshot before making any positive decision.
+        $candidate=sps_data_path('media/'.sps_media_alias_target($site,$rel),$site);
+        if (!is_file($candidate) || realpath($candidate)!==$candidate) {
+            header('Cache-Control: no-store');http_response_code(404);return;
+        }
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
+        clearstatcache(true);
         $original=$rel;
         $rel=sps_media_alias_target($site,$rel);
         $path=sps_data_path('media/'.$rel,$site);
@@ -61,10 +68,15 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         // identity and ctime without reading the entire file or exposing inode data.
         $tag='W/"'.hash('sha256',implode(':',[$stat['dev'],$stat['ino'],$size,$mtime,$stat['ctime'],$variantKey])).'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
-        header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, max-age=3600'));
+        header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, no-cache'));
         header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');
         if (in_array($ext,['zip','txt'],true)) header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode(basename($rel)));
-        if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && ($_SERVER['HTTP_IF_NONE_MATCH']==='*' || in_array($tag,array_map('trim',explode(',',$_SERVER['HTTP_IF_NONE_MATCH'])),true))) {http_response_code(304);return;}
+        // GET and HEAD use weak ETag comparison. A generic legacy file may
+        // become controlled after an edit; revalidate access before every 304.
+        if (isset($_SERVER['HTTP_IF_NONE_MATCH'])) {
+            $tags=array_map(static fn($value)=>preg_replace('~^W/~','',trim($value)),explode(',',$_SERVER['HTTP_IF_NONE_MATCH']));
+            if (in_array('*',$tags,true) || in_array(substr($tag,2),$tags,true)) {http_response_code(304);return;}
+        }
         $start=0;$end=$size-1;
         $range=$_SERVER['HTTP_RANGE'] ?? '';
         if ($range!=='' && !isset($_SERVER['HTTP_IF_RANGE'])) {

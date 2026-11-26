@@ -103,10 +103,16 @@ function sps_media_record_exists(string $site,string $module,string $id): bool {
     return true;
 }
 function sps_media_access_many(string $site,array $relatives): array {
-    $state=[];$requested=[];$resolved=[];$aliasMap=null;$indexes=[];
+    $state=[];$requested=[];$resolved=[];$aliasMap=null;$indexes=[];$recordChecks=[];
     // Reuse exactly the index read for metadata when scanning its public bodies.
     $rowsFor=static function(string $module) use($site,&$indexes): array {
         return $indexes[$module] ??= sps_media_rows($site,$module);
+    };
+    // Only test record files for matching references or a necessary body
+    // scan. Reuse that decision within this authorization pass, never across
+    // requests (or even across two separate calls in the same process).
+    $recordExists=static function(string $module,string $id) use($site,&$recordChecks): bool {
+        return $recordChecks[$module][$id] ??= sps_media_record_exists($site,$module,$id);
     };
     // Existing migration aliases are identities of the same resource, not
     // independent permissions. Use a request-local memo, never a stored ACL.
@@ -123,26 +129,28 @@ function sps_media_access_many(string $site,array $relatives): array {
     $pages=sps_media_public_pages($site);
     $modules=array_fill_keys(array_values($pages),true);
     $pagePublic=static fn($id)=>isset($pages[$id]);
-    $mark=static function(array $refs,bool $visible) use(&$state,$resolve) {
+    $mark=static function(array $refs,bool|callable $visible) use(&$state,$resolve) {
+        $decision=is_bool($visible)?$visible:null;
         foreach($refs as $ref) {
             $relative=sps_media_ref_path($ref);
             if ($relative==='') continue;
             $relative=$resolve($relative);
-            if (!isset($state[$relative])) continue;
+            if (!isset($state[$relative]) || $state[$relative]['public']) continue;
+            $decision ??= $visible();
             $state[$relative]['bound']=true;
-            $state[$relative][$visible?'public':'hidden']=true;
+            $state[$relative][$decision?'public':'hidden']=true;
         }
     };
     // Check exact expert references, including hidden credentials outside the experts directory.
     $expertPage=isset($modules['experts']);
     foreach ($rowsFor('experts') as $line) {
         $row=explode('^',$line);
-        $visible=$expertPage && sps_media_record_exists($site,'experts',$row[0]);
+        $visible=static fn()=> $expertPage && $recordExists('experts',$row[0]);
         $mark([$row[3] ?? ''],$visible);
         if (trim($row[7] ?? '')==='') continue;
         $docs=json_decode(rawurldecode($row[7]),true,32,JSON_THROW_ON_ERROR);
         if (!is_array($docs)) throw new RuntimeException('Некорректные данные документов специалиста.');
-        foreach ($docs as $doc) $mark([$doc['file'] ?? ''],$visible && ($doc['visible'] ?? false)===true);
+        foreach ($docs as $doc) $mark([$doc['file'] ?? ''],($doc['visible'] ?? false)===true?$visible:false);
     }
     // Corporate documents belong to the corresponding public section; shared public references are allowed.
     foreach ($rowsFor('documents') as $line) {
@@ -162,7 +170,7 @@ function sps_media_access_many(string $site,array $relatives): array {
                 $extra=json_decode(rawurldecode($row[12]),true,32,JSON_THROW_ON_ERROR);
                 if (is_array($extra)) $refs=array_merge($refs,$extra);
             }
-            $mark($refs,$visible && sps_media_record_exists($site,$module,$row[0]) && sps_content_row_public($module,$row));
+            $mark($refs,static fn()=> $visible && sps_content_row_public($module,$row) && $recordExists($module,$row[0]));
         }
     }
     require_once dirname(__DIR__).'/record-fields.php';
@@ -170,7 +178,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         $id=trim(explode('^',$line,2)[0]);
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
         $event=sps_fields(sps_data_path('modules/events/cfg_'.$id.'.dat',$site),['link_img','link_file','link_source']);
-        $mark(array_values($event),isset($modules['events']) && sps_media_record_exists($site,'events',$id));
+        $mark(array_values($event),static fn()=> isset($modules['events']) && $recordExists('events',$id));
     }
     // Snippet links are rendered only by these specific public sections.
     $snippets=sps_storage_json_read(sps_data_path('modules/snippets/snippets.dat',$site));
@@ -204,7 +212,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         foreach ($rowsFor($module) as $line) {
             if (!$pending) break;
             $id=explode('^',$line,2)[0];
-            if (!sps_media_record_exists($site,$module,$id)) continue;
+            if (!$recordExists($module,$id)) continue;
             $body(sps_data_path('modules/'.$module.'/'.$prefix.$id.'.dat',$site));
         }
     }
@@ -214,7 +222,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         if (!$pending) break;
         $id=sps_content_record_id('experts',$line);
         if (in_array($id,['lukyanov-aleksandr-sergeevich','mityashin-vyacheslav-aleksandrovich'],true)
-            || !sps_media_record_exists($site,'experts',$id)) continue;
+            || !$recordExists('experts',$id)) continue;
         $body(sps_data_path('modules/experts/prev-'.$id.'.dat',$site));
     }
     if ($pending) foreach ($rowsFor('documents') as $line) {

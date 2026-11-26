@@ -97,6 +97,25 @@ check_media(allowed_media('documents/lab.pdf'),'Active group');
 put_media('pages/list.dat',json_encode(['index','news','experts','company','documents','contacts']));
 check_media(!allowed_media('documents/lab.pdf'),'Orphan page configuration cannot authorize document');
 check_media(sps_media_access_many($site,[])===[],'Empty batch');
+// An irrelevant record with an unavailable body must not cause metadata-only
+// lookups to touch that body. Matching records still require a live body.
+$indexPath=$site.'/data/modules/newstape/list.dat';
+$beforeLazy=file_get_contents($indexPath);
+$lazyBody=$site.'/data/modules/newstape/txt-lazy.dat';
+$lazyRow="lazy^Lazy^^/files/news/lazy.pdf";
+$beforeLazyPage=file_get_contents($site.'/data/pages/cfg_news.dat');
+try {
+    page_media('news','newstape',true);
+    file_put_contents($indexPath,$beforeLazy.(str_ends_with($beforeLazy,"\n")?'':"\n").$lazyRow."\n");
+    symlink($site.'/data/modules/newstape/txt-one.dat',$lazyBody);
+    check_media(allowed_media('paper/old.pdf'),'Unrelated metadata does not probe an irrelevant body');
+    try {sps_media_access($site,'news/lazy.pdf');throw new LogicException('Linked matching body accepted');}
+    catch(RuntimeException $expected) {check_media(true,'Matching linked body rejected');}
+    unlink($lazyBody);
+    check_media(!allowed_media('news/lazy.pdf'),'Missing matching body remains closed');
+    file_put_contents($lazyBody,'<p>Live</p>');
+    check_media(allowed_media('news/lazy.pdf'),'Fresh call sees completed record');
+} finally {if (is_link($lazyBody)||is_file($lazyBody)) unlink($lazyBody);file_put_contents($indexPath,$beforeLazy);file_put_contents($site.'/data/pages/cfg_news.dat',$beforeLazyPage);clearstatcache(true);}
 check_media(sps_document_group(['1708754825','Title','url'])==='expertise','Shared legacy document group');
 check_media(!sps_document_group_public('unknown',static fn($id)=>true),'Unknown group is closed');
 // Old news aliases and their canonical paths must share authorization.
