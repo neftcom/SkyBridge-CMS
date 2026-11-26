@@ -97,7 +97,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
 function sps_publication_archive($page,$base,$key) {
     $setting=['news'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'][$key];
     $size=max(1,min(100,(int)(sps_module_settings($page->module)[$setting] ?? 5)));
-    $rows=sps_site_rows($page->module);$records=array_reverse(sps_pub_records($page),true);
+    $rows=sps_site_rows($page->module);$records=array_reverse(sps_pub_records($page,$rows),true);
     $topic='';
     if ($key==='jobs') {
         $topic=$_GET['topic'] ?? '';

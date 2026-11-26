@@ -8,16 +8,6 @@ require_once dirname(__DIR__).'/publication/views.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 
-function sps_site_rows($module) {
-    $dir=sps_data_root().'/modules/'.$module;
-    if (!is_file($dir.'/list.dat')) return [];
-    $rows=[];
-    foreach (file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line) {
-        $row=explode('^',rtrim($line));
-        if (System::validPath($row[0])) $rows[$row[0]]=$row;
-    }
-    return $rows;
-}
 function sps_site_picks() {
     $file=sps_data_root().'/modules/sps-expert/showcase.dat';
     if (is_link(dirname($file)) || is_link($file)) throw new RuntimeException('Недоступен каталог подборок.');
@@ -154,16 +144,15 @@ function sps_site_pub_choices() {
     return ['news'=>['новость','Все новости'],'jobs'=>['работу','Все работы'],
         'scientific'=>['материал','Все научные материалы'],'events'=>['анонс','Все анонсы']];
 }
-function sps_site_chosen_record($page,$tab,$today) {
+function sps_site_chosen_record($page,$tab,$today,?iterable $records=null) {
     $pin=in_array($tab,['jobs','scientific'],true)?(sps_site_picks()[$tab] ?? ''):'';
     $chosen=null;$best=null;
-    foreach (sps_records($page) as $item) {
+    foreach ($records ?? sps_records($page) as $item) {
         if ($item['id']===$pin) return $item;
         $rank=$item['date'] ?: $item['modified'];
         if ($tab==='events') {
-            $fields=sps_event_fields(sps_data_root().'/modules/events/cfg_'.$item['id'].'.dat');
-            $date=DateTimeImmutable::createFromFormat('!d.m.Y',trim($fields['data_event'] ?? ''),$today->getTimezone());
-            if (!$date || $date->format('d.m.Y')!==trim($fields['data_event'] ?? '') || $date<$today) continue;
+            $date=sps_pub_event_date($item,$today->getTimezone());
+            if (!$date || $date<$today) continue;
             $rank=-$date->getTimestamp();$item['event_date']=$date->format('d.m.Y');
         }
         if ($best===null || $rank>=$best) {$best=$rank;$chosen=$item;}

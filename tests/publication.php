@@ -38,6 +38,23 @@ function urls() {
     $xml->registerXPathNamespace('s','http://www.sitemaps.org/schemas/sitemap/0.9');
     return array_map('strval',$xml->xpath('//s:loc'));
 }
+// Same checked list is consumed by archive, preview, search and feed metadata.
+foreach (sps_feed_modules() as $key=>$kind) {
+    $page=sps_feed_section($kind);$rows=sps_site_rows($kind);
+    $records=iterator_to_array(sps_records($page),false);
+    check($records===iterator_to_array(sps_records($page,false,null,$rows),false),$kind.' shared index');
+    check(array_column(array_reverse($records),'id')===array_column(iterator_to_array(sps_records($page,false,count($records),$rows),false),'id'),$kind.' latest order');
+    check(iterator_to_array(sps_records($page,false,0,$rows),false)===[],$kind.' zero limit');
+    foreach ($records as $record) if ($kind==='events') {
+        check($record['event']===sps_event_fields(sps_module_data($kind).'/cfg_'.$record['id'].'.dat'),'event metadata retained');
+        $raw=trim($record['event']['data_event']);
+        $date=sps_pub_event_date($record,new DateTimeZone('Europe/Moscow'));
+        check($date===null||$date->format('d.m.Y')===$raw,'strict event date');
+    }
+}
+$zone=new DateTimeZone('Europe/Moscow');
+check(sps_pub_event_date(['event'=>['data_event'=>'31.02.2026']],$zone)===null,'invalid event date');
+check(sps_pub_event_date(['event'=>['data_event'=>'28.02.2026']],$zone)?->format('d.m.Y')==='28.02.2026','valid event date');
 $initial=urls();
 check(count($initial)===count(array_unique($initial)) && in_array('https://example.test/company',$initial,true),'sitemap baseline');
 foreach (sps_feed_modules() as $key=>$module) {

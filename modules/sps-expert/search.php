@@ -71,12 +71,12 @@ function sps_search_public_items(string $kind='all'): iterable {
         if ($page->module==='experts') $type='experts';
         if ($type===false || !in_array($kind,['all','document',$type],true)) continue;
         $rows=sps_site_rows($page->module);$dir=sps_module_data($page->module);
-        foreach (sps_records($page) as $item) {
+        foreach (sps_records($page,false,null,$rows) as $item) {
             $recordId=$item['id'];$row=$rows[$recordId] ?? null;
             if (!$row) continue;
             $title=$item['title'];$summary='';$refs=[];
             if ($type==='events') {
-                $fields=sps_event_fields($dir.'/cfg_'.$recordId.'.dat');
+                $fields=$item['event'];
                 $html=file_get_contents($dir.'/content_'.$recordId.'.dat');
                 $refs=[$fields['link_file'],$fields['link_source']];
             } elseif ($type==='experts') {

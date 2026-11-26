@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
+require_once dirname(__DIR__,2).'/system/editor-revision.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
@@ -39,24 +40,39 @@ function sps_module_feed_config($module) {
     extract(sps_module_settings($module));
     return ['page'=>$idPage, 'title'=>sps_text($name_rss), 'description'=>sps_text($description_rss), 'limit'=>max(0,(int)$amt_rss)];
 }
-function sps_records($page, $withBody=false, $latest=null) {
+// Reuse the editorial index contract; no persistent cache or new storage.
+function sps_site_rows($module): array {
+    $path=sps_data_path('modules/'.$module.'/list.dat');
+    if (!is_file($path)) return [];
+    [, $lines]=sps_content_index_read($path,$module==='events');
+    $rows=[];
+    foreach ($lines as $line) {
+        $row=explode('^',$line);
+        $rows[$row[0]]=$row;
+    }
+    return $rows;
+}
+// A consumer that needs both metadata and rows passes the same checked list.
+// Event fields travel with the internal record so cards and sorting do not
+// reopen the same configuration. No new fields are emitted in RSS/JSON.
+function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
     $module=$page->module;
     $queries=['newstape'=>'id-news','jobs'=>'id-jobs','scientific'=>'id-scientific'];
     if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
-    $dir=sps_data_root().'/modules/'.$module;
-    $rows=@file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [];
-    if ($latest !== null) $rows=array_reverse($rows);
-    $count=0;
-    foreach ($rows as $row) {
-        $f=explode('^',$row);
-        $id=trim($f[0]);
+    if ($latest!==null && $latest<=0) return;
+    $dir=sps_module_data($module);
+    $rows ??= sps_site_rows($module);
+    if ($latest !== null) $rows=array_reverse($rows,true);
+    $count=0;$base='/'.rawurlencode($page->id);$origin=sps_origin();
+    foreach ($rows as $f) {
+        $id=$f[0];
         if (!System::validPath($id)) continue;
         if ($latest!==null && $count>=$latest) break;
-        $base='/'.rawurlencode($page->id);
+        $event=null;
         $path=isset($queries[$module]) ? $base.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
-            if (!is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
+            if (!is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
             $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
             $title=$event['name_event'] ?? ''; $date=strtotime(($event['data_for_rss'] ?? '').' '.($event['time_for_rss'] ?? '')) ?: 0;
             $modified=(int)($event['last_edit_date'] ?? 0);
@@ -72,7 +88,7 @@ function sps_records($page, $withBody=false, $latest=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
-        if (!is_file($file) || ($module==='events' && !is_file($dir.'/cfg_'.$id.'.dat')) || ($module==='experts' && !is_file($dir.'/cfg-'.$id.'.dat'))) continue;
+        if (!is_file($file) || is_link($file) || ($module==='experts' && (!is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
         $summary='';
         if ($withBody) {
             if (isset($queries[$module])) {
@@ -81,16 +97,23 @@ function sps_records($page, $withBody=false, $latest=null) {
                 $body=sps_text($view['html']);$summary=$view['summary'];
             } else $body=sps_text(sps_competence_public_html(file_get_contents($file)));
         }
-        $url=sps_origin().$path;
-        $guid=isset($queries[$module]) ? sps_origin().$base.'?id='.rawurlencode($id) : $url;
+        $url=$origin.$path;
+        $guid=isset($queries[$module]) ? $origin.$base.'?id='.rawurlencode($id) : $url;
         $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,'summary'=>$summary,
             'date'=>$date,'modified'=>$modified];
+        if ($event!==null) $record['event']=$event;
         if (str_starts_with($image,'/files/') && $size>0 && str_starts_with($type,'image/')) {
-            $record['attachment']=['url'=>sps_origin().str_replace(' ','%20',$image),'mime_type'=>$type,'size_in_bytes'=>$size];
+            $record['attachment']=['url'=>$origin.str_replace(' ','%20',$image),'mime_type'=>$type,'size_in_bytes'=>$size];
         }
         ++$count;
         yield $record;
     }
+}
+// Strict event calendar date, distinct from the RSS publication date.
+function sps_pub_event_date(array $record,DateTimeZone $zone): ?DateTimeImmutable {
+    $raw=trim($record['event']['data_event'] ?? '');
+    $date=DateTimeImmutable::createFromFormat('!d.m.Y',$raw,$zone);
+    return $date && $date->format('d.m.Y')===$raw?$date:null;
 }
 require_once dirname(__DIR__).'/events/record.php';
 function sps_feed($key,$format) {
@@ -148,11 +171,12 @@ function sps_sitemap_rows() {
             if($groups) yield ['url'=>$base,'modified'=>0,'title'=>'Каталоги по темам','child'=>true];
             foreach($groups as $slug=>$items) yield ['url'=>$base.'/'.$slug,'modified'=>max(array_column($items,'edited')),'title'=>$state['topics'][$slug]['name'],'child'=>true];
         }
+        $people=null;
         if ($page->module==='experts') {
             require_once dirname(__DIR__).'/experts/profile.php';
             $people=sps_site_rows('experts');
         }
-        foreach (sps_records($page) as $r) {
+        foreach (sps_records($page,false,null,$people) as $r) {
             yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
             if ($page->module==='experts') {
                 $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];

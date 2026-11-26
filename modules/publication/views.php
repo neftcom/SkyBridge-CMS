@@ -3,15 +3,15 @@
 // record formats and public URLs; the view does not write or migrate their data.
 require_once __DIR__.'/covers.php';
 require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
-function sps_pub_records($page): array {
+function sps_pub_records($page,?array $rows=null): array {
     $records=[];
-    foreach (sps_records($page) as $record) $records[$record['id']]=$record;
+    foreach (sps_records($page,false,null,$rows) as $record) $records[$record['id']]=$record;
     return $records;
 }
 function sps_pub_card($page,array $record,array $row): array {
     $module=$page->module;$id=$record['id'];$dir=sps_module_data($module);
     if ($module==='events') {
-        $fields=sps_event_fields($dir.'/cfg_'.$id.'.dat');
+        $fields=$record['event'];
         $date=sps_text($fields['data_event'] ?? '');
         $body=sps_article_plain(sps_competence_public_html(file_get_contents($dir.'/content_'.$id.'.dat')));
         $photo=$fields['link_img'] ?? '';
@@ -28,15 +28,13 @@ function sps_pub_card($page,array $record,array $row): array {
 }
 function sps_pub_preview_records($page,string $key,array $records): array {
     $now=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
+    // Choose in original index order (ties retain the previous policy).
+    $chosen=sps_site_chosen_record($page,$key,$now,$records);
     $records=array_reverse($records,true);
-    $chosen=sps_site_chosen_record($page,$key,$now);
     if ($key==='events') {
-        $ranks=[];$dir=sps_module_data('events');
+        $ranks=[];
         foreach ($records as $id=>$record) {
-            $fields=sps_event_fields($dir.'/cfg_'.$id.'.dat');
-            $raw=trim($fields['data_event'] ?? '');
-            $date=DateTimeImmutable::createFromFormat('!d.m.Y',$raw,$now->getTimezone());
-            $stamp=$date && $date->format('d.m.Y')===$raw?$date->getTimestamp():0;
+            $stamp=sps_pub_event_date($record,$now->getTimezone())?->getTimestamp() ?? 0;
             $ranks[$id]=$stamp>=$now->getTimestamp()?[0,$stamp]:[1,-$stamp];
         }
         uksort($records,static fn($a,$b)=>$ranks[$a]<=>$ranks[$b]);
@@ -63,7 +61,7 @@ function sps_pub_nav_button(string $rel,?string $url,string $label): string {
         '<span class="sps-pub-nav-button" aria-disabled="true" aria-label="'.$label.'">'.$arrow.'</span>';
 }
 function sps_pub_preview($page,string $key): string {
-    $rows=sps_site_rows($page->module);$records=sps_pub_preview_records($page,$key,sps_pub_records($page));$total=count($records);
+    $rows=sps_site_rows($page->module);$records=sps_pub_preview_records($page,$key,sps_pub_records($page,$rows));$total=count($records);
     $pos=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>max(1,$total)]]);
     if ($pos===false) {http_response_code(404);return '<p>Материал не найден.</p>';}
     [$one,$all]=sps_site_pub_choices()[$key];$html='<article class="sps-feature sps-pub-feature">';
