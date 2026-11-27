@@ -3,6 +3,8 @@ require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
+require_once __DIR__.'/search-policy.php';
+require_once __DIR__.'/dedup.php';
 require_once __DIR__.'/journal-source.php';
 require_once __DIR__.'/source-revisions.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
@@ -29,6 +31,8 @@ function sps_digest_read(?string &$raw=null) {
         $state+=['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
     } else $state=sps_digest_defaults();
     $state=sps_digest_upgrade_sources($state);
+    $state['search_policy']=sps_digest_policy($state);
+    $state['disabled_sources'] ??= [];
     $state['sort_order']=sps_digest_sort_order($state['sort_order'] ?? null);
     sps_digest_telegram_purge($state);
     return $state;
@@ -57,7 +61,7 @@ function sps_digest_text($value,$length) {
     return mb_substr($text,0,max(0,(int)$length),'UTF-8');
 }
 function sps_digest_import_keys(array $entry): array {
-    $keys=sps_digest_journal_keys($entry);
+    $keys=array_merge(sps_digest_journal_keys($entry),sps_digest_fingerprints($entry));
     $stable=sps_digest_document_identity($entry['url'] ?? '');
     if ($stable!=='') $keys[]=$stable;
     if (($entry['kind'] ?? '')==='event' && !empty($entry['url'])) $keys[]='event:'.sps_digest_event_key($entry['url']);
@@ -66,7 +70,7 @@ function sps_digest_import_keys(array $entry): array {
 function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): array {
     return sps_digest_change(static function (&$data) use($entries,$sourceSnapshot) {
         if ($sourceSnapshot!==null) sps_digest_require_source($data,$sourceSnapshot[0],$sourceSnapshot[1]);
-        $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];
+        $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];$filtered=0;$duplicates=0;
         $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         $rows=sps_digest_news_rows();
         $published=sps_digest_published_news($rows);$oldLinks=sps_digest_legacy_document_links($rows);
@@ -75,6 +79,7 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
         }
         foreach ($entries as $entry) {
+            if (sps_digest_filter_reason($entry,$data)!=='') {++$filtered;continue;}
             $id=hash('sha256',$entry['url']);
             $keys=sps_digest_import_keys($entry);
             if (isset($published[$id]) || array_intersect_key($oldLinks,array_fill_keys($keys,true))) {++$skipped;continue;}
@@ -82,11 +87,17 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
                 $matches=[];
                 foreach ($keys as $alias) {
                     if (!array_key_exists($alias,$aliases)) continue;
-                    if ($aliases[$alias]===null) throw new RuntimeException('Неоднозначный идентификатор статьи. Проверьте дубли в очереди.');
+                    if ($aliases[$alias]===null) {++$duplicates;continue 2;}
                     $matches[$aliases[$alias]]=true;
                 }
-                if (count($matches)>1) throw new RuntimeException('Неоднозначный идентификатор статьи. Проверьте дубли в очереди.');
-                if ($matches) $id=array_key_first($matches);
+                if (count($matches)>1) {++$duplicates;continue;}
+                if ($matches) {
+                    $id=array_key_first($matches);
+                    if (sps_digest_filter_reason($data['items'][$id],$data)!=='' && ($data['items'][$id]['source'] ?? '')!==($entry['source'] ?? '')
+                        && empty($data['items'][$id]['published']) && empty($data['items'][$id]['dismissed']) && !isset($published[$id]))
+                        $id=hash('sha256',$entry['url']);
+                    else ++$duplicates;
+                }
             }
             if (isset($published[$id])) {++$skipped;continue;}
             $inactiveEntry=sps_digest_event_inactive($entry,$today);
@@ -112,7 +123,7 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             if ($inactiveEntry || sps_digest_event_inactive($data['items'][$id],$today)) {unset($ids[$id]);++$inactive;continue;}
             $ids[$id]=true;
         }
-        return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'published'=>$skipped];
+        return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'published'=>$skipped,'filtered'=>$filtered,'duplicates'=>$duplicates];
     });
 }
 function sps_digest_import($entries) {
@@ -264,6 +275,10 @@ function sps_digest_document_identity(string $raw): string {
         }
     }
     if ($host==='regulation.gov.ru' && preg_match('~^/projects/(\d+)/?$~D',$path,$m)) return 'regulation:'.$m[1];
+    if ($host==='regulation.gov.ru' && strtolower(rtrim($path,'/'))==='/regulation/npa/publicview') {
+        parse_str($p['query'] ?? '',$query);$query=array_change_key_case($query,CASE_LOWER);
+        if (is_string($query['npaid'] ?? null) && preg_match('/^\d+$/D',$query['npaid'])) return 'regulation:'.$query['npaid'];
+    }
     if ($host==='protect.gost.ru' && preg_match('~^/(?:gost|sp|rules|ok|tr)/(?:details|changesdetails)/[a-f0-9-]{36}/?$~iD',$path))
         return 'standard:'.rtrim(strtolower($path),'/');
     if (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true) && preg_match('~^/docs/(\d+)/?$~D',$path,$m)) return 'minstroy:'.$m[1];
@@ -273,6 +288,7 @@ function sps_digest_legacy_document_links(?array $rows=null): array {
     $out=[];
     foreach ($rows ?? sps_digest_news_rows() as $line) {
         $row=explode('^',$line);
+        foreach (sps_digest_fingerprints(['title'=>$row[1] ?? '','date'=>$row[2] ?? '']) as $key) $out[$key]=$row[0];
         foreach ([$row[3] ?? '',$row[6] ?? ''] as $url) {
             $key=sps_digest_document_identity($url);
             if ($key!=='') $out[$key]=$row[0];
