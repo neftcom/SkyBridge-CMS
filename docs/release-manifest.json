@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "f483ba307f280aad56557a99469cb1b40bd3bb44",
+  "base_code_commit": "bfc84c24b0a2248789da1acfb8215e4492c82b96",
   "files": [
     {
       "path": ".gitignore",
@@ -2676,8 +2676,8 @@
     },
     {
       "path": "system/admin-actions.php",
-      "bytes": 3431,
-      "git_blob_sha1": "83f26403d95555731a5ac89d1c4bc6c1b942477c"
+      "bytes": 3745,
+      "git_blob_sha1": "3e9c266742c6af918ee7fc9a3ff8002eee2979a1"
     },
     {
       "path": "system/admin-catalog-editor.php",
@@ -3651,8 +3651,8 @@
     },
     {
       "path": "tests/admin-actions.php",
-      "bytes": 4537,
-      "git_blob_sha1": "a429eb0c6d42156c7450804839eedcf0b453615f"
+      "bytes": 5061,
+      "git_blob_sha1": "2f7d1b9fa305bf59413290d2c38948564599ab6c"
     },
     {
       "path": "tests/admin-ai.php",
@@ -4096,8 +4096,8 @@
     },
     {
       "path": "vid/include/page-visibility.php",
-      "bytes": 2622,
-      "git_blob_sha1": "5582b55d1ed0c67991eae4e9e573d2aac10df65c"
+      "bytes": 2696,
+      "git_blob_sha1": "203013e9a84c60e83a7ae368885cd47d48c5f399"
     },
     {
       "path": "vid/include/settings-main.php",
