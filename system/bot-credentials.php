@@ -19,7 +19,8 @@ function sps_bot_saved(?string $site=null): array {
     $file=sps_data_path('private/messengers/connection.json',$site);
     if (!file_exists($file)) return [];
     $dir=dirname($file);
-    if (!is_file($file) || realpath($dir)!==$dir || (fileperms($dir)&0077)!==0 || (fileperms($file)&0077)!==0)
+    if (!is_file($file) || realpath($dir)!==$dir || (fileperms($dir)&0077)!==0 || (fileperms($file)&0077)!==0
+        || (fileperms(dirname($dir))&0077)!==0)
         throw new RuntimeException('Недоступно защищенное хранилище ботов.');
     $data=sps_storage_json_read($file);
     foreach ($data as $service=>$entry) {

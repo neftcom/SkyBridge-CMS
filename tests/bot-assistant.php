@@ -1,0 +1,108 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/sps-bot-test-'.bin2hex(random_bytes(8)));
+mkdir(DR.'/data',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $entry) {$entry->isDir()?rmdir($entry->getPathname()):unlink($entry->getPathname());}
+    rmdir(DR);
+});
+foreach(['SPS_TELEGRAM_BOT_TOKEN','SPS_MAX_BOT_TOKEN','SPS_DIGEST_TELEGRAM_BOT_TOKEN','SPS_DIGEST_TELEGRAM_SECRET','SPS_SITE_URL'] as $name) putenv($name);
+require_once $source.'/modules/telegram/assistant-connection.php';
+require_once $source.'/modules/telegram/assistant.php';
+$n=0;
+function check_bot($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function rejected(callable $fn,string $label): void {try {$fn();} catch (InvalidArgumentException|RuntimeException $e) {check_bot(true,$label);return;}throw new LogicException('Expected rejection: '.$label);}
+check_bot(sps_bot_token('telegram')==='','empty initial token');
+putenv('SPS_TELEGRAM_BOT_TOKEN=1:legacy');
+check_bot(sps_bot_token('telegram')==='1:legacy','optional environment fallback');
+sps_bot_save_token('telegram','2:fixture',static fn($token)=>check_bot($token==='2:fixture','verify candidate'));
+check_bot(sps_bot_token('telegram')==='2:fixture','local preference');
+rejected(static fn()=>sps_bot_save_token('telegram','3:bad',static function(){throw new RuntimeException('provider rejected');}),'reject invalid provider response');
+check_bot(sps_bot_token('telegram')==='2:fixture','previous token preserved');
+sps_bot_save_token('max','test-key',static fn($token)=>null);
+check_bot(sps_bot_token('max')==='test-key','separate MAX token');
+check_bot((fileperms(DR.'/data/private/messengers/connection.json')&0777)===0600,'secret mode');
+check_bot((fileperms(DR.'/data/private/messengers')&0777)===0700,'directory mode');
+rejected(static fn()=>sps_digest_bot_control('connect','2:other','https://example.test',static function(){throw new LogicException('API must not be called');}),'different Telegram bot IDs');
+$hooks=[];$calls=0;
+$api=static function($token,$method,$params) use(&$hooks,&$calls) {
+    ++$calls;
+    switch($method) {
+        case 'getMe': return ['ok'=>true,'result'=>['is_bot'=>true,'username'=>'test_bot']];
+        case 'getWebhookInfo': return ['ok'=>true,'result'=>['url'=>$hooks[$token]['url'] ?? '', 'pending_update_count'=>0]];
+        case 'setWebhook':
+            check_bot(strlen($params['secret_token'])>=32 && $params['drop_pending_updates']===false,'webhook secret and no discarded updates');
+            $hooks[$token]=$params;return ['ok'=>true,'result'=>true];
+        case 'deleteWebhook': unset($hooks[$token]);return ['ok'=>true,'result'=>true];
+        default: throw new LogicException('Unexpected method');
+    }
+};
+$origin='https://example.test';
+$r=sps_digest_bot_control('connect','4:digest',$origin,$api);
+check_bot($r['connected'],'digest connected');
+$d=sps_bot_digest_config();check_bot(sps_bot_digest_authorized($d['secret'])&&!sps_bot_digest_authorized('wrong'),'digest secret verified');
+check_bot($hooks['4:digest']['allowed_updates']===['channel_post','edited_channel_post','message'],'digest update types');
+$cfgPost=['assistant_origin'=>$origin,'assistant_daily'=>'2','assistant_per_chat'=>'1','assistant_ai'=>'1'];
+$r=sps_assistant_connection('connect',$cfgPost,$api);
+check_bot($r['connected'],'assistant connected');
+$cfg=sps_bot_assistant_config();
+check_bot($cfg['ai'] && $cfg['daily']===2 && $cfg['per_chat']===1,'config saved');
+check_bot($hooks['2:fixture']['allowed_updates']===['message'],'private messages only subscription');
+check_bot(sps_bot_assistant_authorized($cfg['secret'])&&!sps_bot_assistant_authorized($d['secret']),'independent webhook secrets');
+rejected(static fn()=>sps_bot_save_token('telegram','5:new',static fn()=>null),'active bot cannot be replaced');
+rejected(static fn()=>sps_bot_remove_token('telegram',static fn()=>null),'active assistant cannot lose token');
+$hooks['2:fixture']['url']='https://other.example.test/hook';
+rejected(static fn()=>sps_assistant_connection('disconnect',[],$api),'foreign webhook preserved');
+check_bot($hooks['2:fixture']['url']==='https://other.example.test/hook','foreign webhook unchanged');
+$hooks['2:fixture']['url']=$origin.'/modules/telegram/assistant-hook.php';
+$make=static fn($id,$chat,$text,$type='private')=>['update_id'=>$id,'message'=>['chat'=>['id'=>$chat,'type'=>$type],'from'=>['id'=>$chat,'is_bot'=>false,'username'=>'example_user'],'text'=>$text]];
+check_bot(sps_assistant_message($make(1,11,'/start','group'))===null,'group ignored');
+$now=1800000000;
+$m=sps_assistant_message($make(1,11,'геомеханика'));
+check_bot(sps_assistant_claim($m,$cfg,$now)['mode']==='search','no implicit consent');
+$consent=sps_assistant_message($make(2,11,'/ai'));
+check_bot(sps_assistant_claim($consent,$cfg,$now+3)['mode']==='ai','explicit consent');
+check_bot(sps_assistant_consent_current($consent,$cfg,$now+3),'consent current');
+$q=sps_assistant_message($make(3,11,'геомеханика'));
+$c=sps_assistant_claim($q,$cfg,$now+6);
+check_bot($c['mode']==='question','AI quota reservation');
+check_bot(sps_assistant_claim($q,$cfg,$now+7)['mode']==='ignore','duplicate update');
+check_bot(sps_assistant_claim(sps_assistant_message($make(4,11,'геомеханика')),$cfg,$now+9)['mode']==='quota','per-person quota');
+check_bot(sps_assistant_claim(sps_assistant_message($make(5,11,'/stop')),$cfg,$now+12)['mode']==='stop','revoke consent');
+check_bot(!sps_assistant_consent_current($q,$cfg,$now+12),'revocation persisted');
+check_bot(sps_assistant_claim(sps_assistant_message($make(6,11,'геомеханика')),$cfg,$now+15)['mode']==='search','no AI after revocation');
+check_bot(sps_assistant_public_url('/files/a.pdf',$origin)===$origin.'/files/a.pdf','public link');
+foreach (['/data/private/token','/vid/modules.php','//example.org/a','/foo/%2e%2e/data/private','/%76id/settings.php'] as $path)
+    check_bot(sps_assistant_public_url($path,$origin)==='','non-public link rejected');
+check_bot(sps_assistant_private_text('email test@example.test') && sps_assistant_private_text('+7 (999) 123-45-67'),'contact detection');
+$items=static fn()=>[
+    ['url'=>'/services','title'=>'Геомеханические расчеты','text'=>'Геомеханические расчеты и моделирование массива.','kind'=>'page'],
+    ['url'=>'/data/private','title'=>'Геомеханические расчеты','text'=>'Секрет','kind'=>'page']];
+$results=sps_assistant_find($items(),'геомеханические расчеты',$origin);
+check_bot(count($results)===1 && $results[0]['url']===$origin.'/services','only eligible public link');
+$model=static fn($messages)=>json_encode(['supported'=>true,'answer'=>'Компания выполняет геомеханические расчеты.','sources'=>[['id'=>0,'evidence'=>'Геомеханические расчеты']]],JSON_UNESCAPED_UNICODE);
+check_bot(sps_assistant_ai_answer('Расчеты',$results,$model)['sources']===[0],'evidence and source validated');
+$falseModel=static fn()=>json_encode(['supported'=>true,'answer'=>'Ответ','sources'=>[['id'=>0,'evidence'=>'Нет такой информации']]],JSON_UNESCAPED_UNICODE);
+check_bot(sps_assistant_ai_answer('Расчеты',$results,$falseModel)===null,'fabricated evidence rejected');
+$badModel=static fn()=>json_encode(['supported'=>true,'answer'=>'https://example.org','sources'=>[['id'=>0,'evidence'=>'Геомеханические расчеты']]],JSON_UNESCAPED_UNICODE);
+check_bot(sps_assistant_ai_answer('Расчеты',$results,$badModel)===null,'model cannot generate links');
+$reply=sps_assistant_answer(['query'=>'геомеханические расчеты'],['mode'=>'search'],$cfg,$items,static function(){throw new LogicException('No model call');});
+check_bot(str_contains($reply,$origin.'/services'),'search without AI');
+$reply=sps_assistant_answer(['query'=>'геомеханические расчеты'],['mode'=>'question'],$cfg,$items,$model);
+check_bot(str_contains($reply,'Справочный ответ ИИ') && str_contains($reply,$origin.'/services'),'grounded reply');
+$reply=sps_assistant_answer(['query'=>'email test@example.test'],['mode'=>'question'],$cfg,static function(){throw new LogicException('No search');},static function(){throw new LogicException('No model');});
+check_bot(str_contains($reply,'/contact'),'contact information not passed to model');
+$contact=static fn($m,$o,$receipt)=>$m['query']==='Текст обращения'?'Принято':'Ошибка';
+check_bot(sps_assistant_answer(['query'=>'Текст обращения'],['mode'=>'contact','receipt'=>'fixture'],$cfg,null,null,$contact)==='Принято','explicit contact handoff');
+sps_assistant_finish($c['receipt'],'sent');
+$state=sps_storage_json_read(DR.'/data/private/telegram-assistant/state.json');
+check_bot(!str_contains(json_encode($state,JSON_UNESCAPED_UNICODE),'геомеханика'),'questions not persisted');
+sps_assistant_connection('disconnect',[],$api);
+check_bot(!sps_bot_assistant_config()['accept']&&!sps_bot_assistant_authorized($cfg['secret']),'disconnect revokes local secret');
+sps_digest_bot_control('disable-local','',null,$api);
+check_bot(!sps_bot_digest_authorized($d['secret']),'local emergency disable');
+sps_bot_remove_token('telegram',static fn()=>null);
+check_bot(sps_bot_token('telegram')==='','removal masks environment fallback');
+echo "PASS: $n messenger and assistant checks.\n";

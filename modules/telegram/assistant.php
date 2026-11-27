@@ -33,7 +33,7 @@ function sps_assistant_contact(array $message,string $origin,string $receipt): s
 function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $items=null,?callable $model=null,?callable $contact=null): string {
     $origin=$cfg['origin'];$mode=$claim['mode'];$question=$message['query'];
     if (in_array($mode,['start','help'],true)) return sps_assistant_help($origin);
-    if ($mode==='ai') return $cfg['ai']?'Согласие на ИИ сохранено на 30 дней. Задайте вопрос. /stop — отозвать.':'Согласие сохранено. Пока ИИ выключен, доступен поиск по сайту.';
+    if ($mode==='ai') return ($cfg['ai']?'ИИ доступен. ':'Пока ИИ выключен, доступен поиск. ').'Согласие сохранено на 30 дней: текст вопросов может передаваться выбранному внешнему сервису ИИ. Не отправляйте личные данные. /stop — отозвать согласие.';
     if ($mode==='stop') return 'Согласие отозвано. Остается обычный поиск по сайту.';
     if ($mode==='contact-quota') return 'Сегодня уже отправлено несколько обращений. Контакты: '.$origin.'/contacts';
     if ($mode==='contact') return ($contact ?? 'sps_assistant_contact')($message,$origin,$claim['receipt']);

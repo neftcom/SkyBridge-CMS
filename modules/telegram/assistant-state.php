@@ -47,7 +47,7 @@ function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
         $minute=intdiv($now,60);
         if ($state['minute']!==$minute) {$state['minute']=$minute;$state['requests']=0;}
         // Bound webhook abuse independently of the configurable model budget.
-        if ($state['requests']>=120 || count($state['receipts'])>=100000) return ['mode'=>'ignore'];
+        if (($state['requests']>=120 || count($state['receipts'])>=100000) && $message['action']!=='stop') return ['mode'=>'ignore'];
         $state['requests']++;
         $row=$state['chats'][$chat] ?? ['consent'=>0,'last'=>0,'day'=>$day,'ai'=>0,'contacts'=>0];
         if ($row['day']!==$day) {$row['day']=$day;$row['ai']=0;$row['contacts']=0;}
