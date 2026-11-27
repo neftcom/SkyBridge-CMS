@@ -15,8 +15,8 @@ function sps_bot_valid_token(string $service,string $token): bool {
         ?preg_match('/^[!-~]{1,512}$/D',$token)===1
         :preg_match('/^[0-9]+:[A-Za-z0-9_-]+$/D',$token)===1 && strlen($token)<=512;
 }
-function sps_bot_saved(): array {
-    $file=sps_data_path('private/messengers/connection.json');
+function sps_bot_saved(?string $site=null): array {
+    $file=sps_data_path('private/messengers/connection.json',$site);
     if (!file_exists($file)) return [];
     $dir=dirname($file);
     if (!is_file($file) || realpath($dir)!==$dir || (fileperms($dir)&0077)!==0 || (fileperms($file)&0077)!==0)
@@ -103,4 +103,30 @@ function sps_bot_http(string $url,string $method,array $headers,?string $body=nu
             throw new RuntimeException('Сервис не подтвердил сетевой запрос.');
         return [(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),json_decode($reply,true,64,JSON_BIGINT_AS_STRING)];
     } finally {curl_close($ch);}
+}
+
+function sps_bot_origin(string $value): string {
+    $value=rtrim(trim($value),'/');
+    $p=parse_url($value);
+    if (!is_array($p) || strtolower($p['scheme'] ?? '')!=='https'
+        || !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/iD',$p['host'] ?? '')
+        || !in_array($p['port'] ?? 443,[443,8443],true)
+        || isset($p['user']) || isset($p['pass']) || isset($p['path']) || isset($p['query']) || isset($p['fragment']))
+        throw new InvalidArgumentException('Укажите публичный HTTPS-адрес сайта без пути.');
+    return 'https://'.strtolower($p['host']).(($p['port'] ?? 443)===443?'':':'.$p['port']);
+}
+function sps_bot_digest_config(?array $saved=null,?string $site=null): array {
+    $saved ??=sps_bot_saved($site);
+    $local=$saved['digest'] ?? null;
+    $token=sps_bot_token('digest',$saved);
+    $secret=$local['secret'] ?? (getenv('SPS_DIGEST_TELEGRAM_SECRET') ?: '');
+    $origin=sps_bot_origin(($local['origin'] ?? '') ?: (getenv('SPS_SITE_URL') ?: 'https://sps-expert.com'));
+    return ['token'=>$token,'secret'=>$secret,'origin'=>$origin,
+        'accept'=>$local['accept'] ?? ($token!=='' && preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$secret)===1)];
+}
+// Read only the protected credentials before CMS bootstrap, never a request body.
+function sps_bot_digest_authorized(string $provided,?string $site=null): bool {
+    $c=sps_bot_digest_config(null,$site);
+    return $c['accept'] && $c['token']!=='' && preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$c['secret'])===1
+        && hash_equals($c['secret'],$provided);
 }

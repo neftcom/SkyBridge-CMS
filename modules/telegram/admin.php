@@ -7,21 +7,48 @@ $max=$service==='max';
 require_once __DIR__.'/client.php';
 if ($max) require_once dirname(__DIR__).'/max/client.php';
 require_once dirname(__DIR__).'/contact-inbox/public.php';
-$label=$max?'MAX':'Telegram';$env=$max?'SPS_MAX_BOT_TOKEN':'SPS_TELEGRAM_BOT_TOKEN';
+$label=$max?'MAX':'Telegram';
 function tg_h($s) { return htmlspecialchars((string)$s, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
 $settingsView=in_array($act,['cfg','addcfg'],true);
 echo '<div class="content">';
 try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
-        if ($act==='addcfg' && isset($_POST['connect'])) {
-            $channel=trim($_POST['channel'] ?? '');$public=trim($_POST['public_url'] ?? '');
+        if ($act==='addcfg' && isset($_POST['save_token'])) {
+            sps_bot_save_token($service,$_POST['bot_token'] ?? null,static function(string $token) use($service,$max) {
+                $channel=sps_tg_settings($service)['channel'];
+                if ($max) {
+                    $api=static fn($method,$path,$body=null)=>sps_max_api($method,$path,$body,$token);
+                    if (empty($api('GET','/me')['ok'])) throw new RuntimeException('MAX не подтвердил токен.');
+                    if ($channel!=='') sps_max_connected($channel,$api);
+                } else {
+                    $api=static fn($method,$params)=>sps_tg_api($method,$params,$token);
+                    $me=$api('getMe',[]);
+                    if (empty($me['ok']) || ($me['result']['is_bot'] ?? false)!==true)
+                        throw new RuntimeException('Telegram не подтвердил токен.');
+                    if ($channel!=='') sps_tg_connected($channel,$api);
+                }
+            });
+            echo '<p role="status">Токен проверен и сохранен.</p>';
+        } elseif ($act==='addcfg' && isset($_POST['remove_token'])) {
+            sps_bot_remove_token($service,static function() use($service) {
+                if (sps_tg_settings($service)['channel']!=='') throw new RuntimeException('Сначала отключите канал публикаций.');
+            });
+            echo '<p role="status">Токен удален. Доставка через этого бота отключена.</p>';
+        } elseif ($act==='addcfg' && isset($_POST['connect'])) {
+            if (!is_string($_POST['channel'] ?? null) || !is_string($_POST['public_url'] ?? '')) throw new InvalidArgumentException('Проверьте поля канала.');
+            $channel=trim($_POST['channel']);$public=trim($_POST['public_url'] ?? '');
             if ($public!=='' && !sps_contact_public_url($service,$public)) throw new InvalidArgumentException('Укажите публичную HTTPS-ссылку канала.');
-            $id=$max?sps_max_connected($channel):sps_tg_connected($channel);
-            sps_tg_write(sps_tg_dir($service).'/settings.dat',['channel'=>$id,'auto'=>isset($_POST['auto']),'public_url'=>$public]);
+            sps_bot_lock(static function(array $state) use($service,$max,$channel,$public) {
+                $token=sps_bot_token($service,$state);
+                if ($token==='') throw new RuntimeException('Сначала сохраните токен бота.');
+                $id=$max?sps_max_connected($channel,static fn($method,$path,$body=null)=>sps_max_api($method,$path,$body,$token))
+                    :sps_tg_connected($channel,static fn($method,$params)=>sps_tg_api($method,$params,$token));
+                sps_tg_write(sps_tg_dir($service).'/settings.dat',['channel'=>$id,'auto'=>isset($_POST['auto']),'public_url'=>$public]);
+            });
             echo '<p>Канал подключен. Право публикации подтверждено.</p>';
         } elseif ($act==='addcfg' && isset($_POST['disconnect'])) {
-            sps_tg_write(sps_tg_dir($service).'/settings.dat',['channel'=>'','auto'=>false]);
+            sps_bot_lock(static function() use($service) {sps_tg_write(sps_tg_dir($service).'/settings.dat',['channel'=>'','auto'=>false]);});
             echo '<p>Канал отключен.</p>';
         } elseif ($act==='index' && isset($_POST['resolve'],$_POST['news_id']) && in_array($_POST['resolve'],['posted','missing'],true)) {
             sps_tg_resolve((string)$_POST['news_id'],$_POST['resolve']==='posted',$service,$_POST['receipt'] ?? null);
@@ -33,7 +60,16 @@ $cfg=sps_tg_settings($service);
 $csrf='<input type="hidden" name="csrf" value="'.tg_h($_SESSION['csrf']).'">';
 if ($settingsView) {
 echo '<h2>Подключение '.$label.'</h2>';
-if (!getenv($env)) echo '<p>Задайте '.$env.' в окружении PHP на сервере.</p>';
+$configured=false;
+try {$configured=sps_bot_token($service)!=='';} catch (Throwable $e) {echo '<p role="alert">Не удалось прочитать настройки токена.</p>';}
+echo '<p role="status">'.($configured?'Токен бота настроен.':'Токен бота не настроен.').'</p>';
+echo '<form class="settings-fields" method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.
+    '<input type="hidden" name="act" value="addcfg"><div class="settings-grid"><label>Токен бота'.
+    '<input type="password" name="bot_token" autocomplete="new-password" maxlength="512" placeholder="'.($configured?'Введите только для замены':'Вставьте токен бота').'"></label></div>'.
+    '<div class="page-editor-toolbar"><button name="save_token" value="1">Проверить и сохранить токен</button></div></form>';
+if ($configured) echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'" onsubmit="return confirm(\'Удалить токен? Доставка обращений через этого бота прекратится.\')">'.$csrf.
+    '<input type="hidden" name="act" value="addcfg"><button name="remove_token" value="1">Удалить токен</button></form>';
+echo '<h3>Канал публикаций</h3><p>Для доставки обращений достаточно токена и настроенного получателя. Для публикации новостей добавьте бота в администраторы своего канала.</p>';
 echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.'<input type="hidden" name="act" value="addcfg"><label>Канал <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.($max?'ID канала':'@channel').'"></label>
     <label>Публичный адрес канала для подвала <input type="url" name="public_url" value="'.tg_h($cfg['public_url'] ?? '').'" placeholder="https://'.($max?'max.ru':'t.me').'/…"></label>
     <label><input type="checkbox" name="auto" '.($cfg['auto']?'checked':'').'> Публиковать новые новости автоматически</label>
