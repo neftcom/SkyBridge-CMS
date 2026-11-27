@@ -512,11 +512,18 @@ def test(site, port, password):
         for module in modules:
             dest=panel('/vid/module.php?module='+module)
             assert dest.active_href==home and dest.section_links==baseline.section_links and dest.section_active==1,module
+    module_list=panel('/vid/modules.php')
+    assert module_list.active_href=='modules.php' and module_list.section_links==[] and module_list.section_active==0
     for name,definition in registry.items():
         for view in definition.get('technical',{}):
             details=panel('/vid/modules.php?act=info&module='+name)
             settings=panel('/vid/module.php?module='+name+'&act='+view)
-            assert settings.active_href=='modules.php' and settings.section_links==details.section_links
+            expected=['modules.php?act=info&module='+name]+[
+                'module.php?module='+name+('' if v=='index' else '&act='+v)
+                for v in definition['technical']]
+            assert details.active_href=='modules.php' and details.section_links==expected and details.section_active==1, name
+            assert settings.active_href=='modules.php' and settings.section_links==expected and settings.section_active==1, (name,view)
+            assert 'modules.php' not in settings.section_links, (name,view)
     assert 'name="sources"' not in req('/vid/module.php?module=news-digest')[2]
     assert 'name="sources"' in req('/vid/module.php?module=news-digest&act=cfg')[2]
     assert 'name="channel"' not in req('/vid/module.php?module=telegram')[2]

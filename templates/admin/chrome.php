@@ -89,10 +89,13 @@ function sps_panel_context_html(array $context): string {
         foreach ($context['quick'] as [$label,$url]) $html.='<a href="'.sps_panel_h($url).'">'.sps_panel_h($label).'</a>';
         $html.='</div>';
     }
-    $html.='</div><nav class="panel-tabs" aria-label="Вкладки раздела">';
-    foreach ($context['tabs'] as $id=>[$label,$url])
-        $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
-    $html.='</nav>';
+    $html.='</div>';
+    if (!empty($context['tabs'])) {
+        $html.='<nav class="panel-tabs" aria-label="Вкладки раздела">';
+        foreach ($context['tabs'] as $id=>[$label,$url])
+            $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
+        $html.='</nav>';
+    }
     if (!empty($context['subtabs'])) {
         $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.sps_panel_h($context['subLabel'] ?? 'Действия рабочего раздела').'">';
         foreach ($context['subtabs'] as $id=>[$label,$url])

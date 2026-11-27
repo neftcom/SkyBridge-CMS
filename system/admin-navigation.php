@@ -26,7 +26,8 @@ function sps_admin_module_settings_url(string $id): ?string {
     return $first===null?null:sps_admin_module_url($id,$first);
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
-    $tabs=['list'=>['Установленные модули','modules.php']];$active='list';
+    // The sidebar owns navigation to the installed modules list.
+    $tabs=[];$active=null;
     if ($id!==null && Module::exists($id)) {
         $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];
         if (Module::isAdminPage($id)) foreach (Module::registry()[$id]['technical'] ?? [] as $view=>$label)
