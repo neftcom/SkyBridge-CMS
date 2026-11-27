@@ -18,6 +18,9 @@ function sps_admin_icon_svg(string $icon): string {
     };
     return '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'.$path.'</svg>';
 }
+// Visibility controls display the current state, not the next action.
+function sps_admin_visibility_icon(bool $visible): string {return $visible?'eye':'eye-off';}
+function sps_admin_visibility_label(bool $visible): string {return $visible?'Включено — скрыть с сайта':'Выключено — вернуть на сайт';}
 function sps_admin_icon_attrs(string $icon,string $label): string {
     $h=static fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     return ' class="sps-icon-action" data-icon="'.$h($icon).'" title="'.$h($label).'" aria-label="'.$h($label).'"';
@@ -38,7 +41,7 @@ function sps_admin_content_actions(string $module,int $position,array $rows,stri
     $actions=[$button('up_link','Вверх','up'),$button('down_link','Вниз','down')];
     if (sps_content_visibility_column($module)!==null) {
         $visible=sps_content_row_public($module,explode('^',$rows[$position]));
-        $actions[]=$button('visibility',$visible?'Не выводить на сайте':'Вернуть на сайт',$visible?'eye-off':'eye',
+        $actions[]=$button('visibility',sps_admin_visibility_label($visible),sps_admin_visibility_icon($visible),
             ['content_visibility'=>$visible?'hidden':'public']);
     }
     $actions[]=sps_admin_icon_link($editUrl,'edit','Редактировать');

@@ -7,7 +7,7 @@ function sps_page_visibility_button($page,bool $icon=false,?string $revision=nul
     $revision ??= sps_history_current('page',$page->id)['revision'];
     return sps_admin_button('pages.php',[
         'act'=>'visibility','page'=>$page->id,'display'=>$page->published?'hide':'show','revision'=>$revision
-    ],$page->published?'Не выводить':'Вернуть на сайт',false,$icon?($page->published?'eye-off':'eye'):null);
+    ],$icon?sps_admin_visibility_label((bool)$page->published):($page->published?'Не выводить':'Вернуть на сайт'),false,$icon?sps_admin_visibility_icon((bool)$page->published):null);
 }
 
 function sps_page_visibility_notice() {
