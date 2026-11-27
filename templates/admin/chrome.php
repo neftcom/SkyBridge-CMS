@@ -106,7 +106,7 @@ function sps_panel_context_html(array $context): string {
 }
 function sps_panel_login($notice='') { ?>
 <main class="login-screen"><form class="login-card" action="in.php" method="post">
-<img src="/templates/sps-expert/assets/images/favicon.svg?v=eef0cb7" width="38" height="38" alt=""><p class="site-name">СПС-Экспертиза</p><h1>Вход в панель</h1>
+<img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="38" height="38" alt=""><p class="site-name">СПС-Экспертиза</p><h1>Вход в панель</h1>
 <?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <label>Пароль администратора<input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>

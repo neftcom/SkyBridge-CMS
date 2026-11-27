@@ -15,7 +15,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=sps_panel_h(($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title'].' · СПС-Экспертиза':'Панель управления · СПС-Экспертиза')?></title>
-<link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg?v=eef0cb7"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
+<link rel="icon" href="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
 <script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {
@@ -95,7 +95,7 @@ $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act)
 ?>
 <a class="skip-nav" href="#main">К содержимому</a>
 <header class="panel-top">
-<a class="panel-brand" href="/" target="_blank" rel="noopener"><img src="/templates/sps-expert/assets/images/favicon.svg?v=eef0cb7" width="26" height="26" alt="">На сайт ↗</a>
+<a class="panel-brand" href="/" target="_blank" rel="noopener"><img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="26" height="26" alt="">На сайт ↗</a>
 <div class="panel-actions">
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
 </header>

@@ -29,9 +29,9 @@ function sps_site_favicon_links(object $config): string {
     foreach (array_keys($urls) as $url) {
         $attrs='';
         if ($url==='/templates/sps-expert/assets/images/favicon.svg') {
-            $url.='?v=eef0cb7';$attrs=' type="image/svg+xml" sizes="any"';
+            $url.='?v=779dc9f';$attrs=' type="image/svg+xml" sizes="any"';
         } elseif ($url==='/templates/sps-expert/assets/images/sps-favicon-1.png') {
-            $url.='?v=e9fdc42';$attrs=' type="image/png" sizes="64x64"';
+            $url.='?v=16f7663';$attrs=' type="image/png" sizes="64x64"';
         }
         $html.='<link rel="icon" href="'.sps_chrome_text($url).'"'.$attrs.'>';
     }
