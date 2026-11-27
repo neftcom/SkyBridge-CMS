@@ -58,7 +58,7 @@ function sps_digest_telegram_update(array $update): int {
         $entry=['url'=>$url,'source'=>'https://t.me/'.strtolower($username),
             'kind'=>'telegram-reference','date'=>$date,'title'=>'Публикация @'.strtolower($username),
             'excerpt'=>'Ссылка для ручного ознакомления редактора.','telegram_channel_id'=>$channelId,
-            'telegram_message_id'=>$message,'telegram_context'=>$context,'telegram_revision'=>$editTime];
+            'telegram_message_id'=>$message,'telegram_context'=>$context,'telegram_editor_id'=>$sender,'telegram_revision'=>$editTime];
         // An explicit grant identifies a specific source even if it is forwarded to the group.
         if ($permission!==null && $plain!=='' && ($forward || in_array($channelId,$channels,true))) {
             $entry['kind']='telegram-news';$entry['source_text']=$plain;

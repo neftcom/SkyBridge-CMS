@@ -514,6 +514,9 @@ def test(site, port, password):
             assert dest.active_href==home and dest.section_links==baseline.section_links and dest.section_active==1,module
     module_list=panel('/vid/modules.php')
     assert module_list.active_href=='modules.php' and module_list.section_links==[] and module_list.section_active==0
+    modules_html=req('/vid/modules.php')[2]
+    assert 'class="module-state"' in modules_html and 'class="sps-state-icon"' in modules_html
+    assert 'Настройки хранилища</a>' not in modules_html and 'Настройки ИИ</a>' not in modules_html
     for name,definition in registry.items():
         for view in definition.get('technical',{}):
             details=panel('/vid/modules.php?act=info&module='+name)

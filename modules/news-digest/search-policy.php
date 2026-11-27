@@ -19,7 +19,10 @@ function sps_digest_policy(array $state): array {
         'mode'=>'any'];
     $p=$state['search_policy'] ?? $default;
     if (!is_array($p)) throw new RuntimeException('Повреждены настройки поиска.');
-    return $p+$default;
+    $p+=$default;
+    if (!is_array($p['sections']) || !is_array($p['include']) || !is_array($p['exclude']) || !in_array($p['mode'],['any','all'],true))
+        throw new RuntimeException('Повреждены правила поиска.');
+    return $p;
 }
 function sps_digest_words($raw): array {
     if (!is_string($raw) || strlen($raw)>32000 || !preg_match('//u',$raw)) throw new InvalidArgumentException('Проверьте ключевые слова.');

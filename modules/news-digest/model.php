@@ -109,6 +109,18 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             } else {
                 $before=$data['items'][$id];
                 $after=sps_digest_source_refresh($before,$entry,time());
+                // A shared URL can remain available through another enabled feed.
+                // Keep the previous provenance, never replace protected editorial records.
+                if (in_array($before['kind'] ?? '',['rss','json','page','crossref','event'],true)
+                    && in_array($entry['kind'] ?? '',['rss','json','page','crossref','event'],true)
+                    && ($before['kind']==='event')===($entry['kind']==='event')
+                    && empty($before['dismissed']) && empty($before['published'])
+                    && ($before['source'] ?? '')!==($entry['source'] ?? '')
+                    && sps_digest_filter_reason($before,$data)!=='') {
+                    $after=array_replace($before,$entry,['review'=>null,'source_changed_at'=>time(),
+                        'source_history'=>array_values(array_unique(array_merge($before['source_history'] ?? [],[$before['source']])) )]);
+                    unset($after['draft']);
+                }
                 if ($before!==$after) {++$updated;$data['items'][$id]=$after;}
             }
             // Additional identity information does not invalidate an unchanged review.
