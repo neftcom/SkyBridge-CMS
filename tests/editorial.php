@@ -11,6 +11,8 @@ $slug='quality';
 $settings=['sources'=>$feed,'topics'=>[
     ['id'=>$slug,'name'=>'Качество','criteria'=>'Контроль качества материалов'],
     ['id'=>'monitoring','name'=>'Мониторинг','criteria'=>'Мониторинг объектов']]];
+// Generic editorial fixtures intentionally test the downstream AI pipeline, not the default company keyword list.
+sps_digest_save_policy(['sections'=>array_keys(sps_digest_sections_labels()),'include_words'=>'','exclude_words'=>'']);
 check(sps_digest_read()['sort_order']==='relevance','legacy queue preference defaults to relevance');
 sps_digest_settings($settings+['sort_order'=>'oldest']);
 check(sps_digest_read()['sort_order']==='oldest','queue preference saved');

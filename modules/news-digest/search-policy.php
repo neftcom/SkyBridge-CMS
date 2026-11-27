@@ -12,7 +12,8 @@ function sps_digest_policy(array $state): array {
             'расчет* креп*','расчёт* креп*','устойчивост* откос*','мониторинг* сооруж*','строительн* конструкц*',
             'неразрушающ* контрол*','экспертиз* промышленн* безопасност*','экспертиз* инженерн* изыскан*','инженерн* обследован*','geotechn*','geomechan*','rock mass','rock mechanics','mining','tunnel*',
             'underground structure*','structural health monitoring','structural assessment','structural analys*','structural design',
-            'foundation*','slope stability','grouting','defect detection','reinforced concrete','compressive strength','bim'],
+            'foundation*','slope stability','grouting','defect detection','reinforced concrete','compressive strength','bim',
+            'steel truss*','structural reanalysis','gridshell*','shaft lining','structural safety','инструментальн* мониторинг*'],
         'exclude'=>['consumer energy resources','real estate investment trusts','heritage corridor','international road transport',
             'международн* автомобильн* перевоз*','средств* массовой информации'],
         'mode'=>'any'];
@@ -90,6 +91,10 @@ function sps_digest_source_active(array $state,string $source,string $type='auto
     if ($type==='event') return !empty($sections['events']);
     if (rtrim($source,'/')==='https://protect.gost.ru') return !empty($sections['gost']) || !empty($sections['sp']);
     $key=sps_digest_section_url($source);
+    if (in_array($key,['law','regulation'],true)) {
+        foreach (['gost','sp','minstroy','rostechnadzor','rosstandart',$key] as $section) if (!empty($sections[$section])) return true;
+        return false;
+    }
     return !in_array($key,['gost','sp','science','minstroy','rostechnadzor','rosstandart'],true) || !empty($sections[$key]);
 }
 function sps_digest_telegram_source_active(array $state,string $id,string $username): bool {
@@ -99,9 +104,11 @@ function sps_digest_filter_reason(array $item,array $state): string {
     if (sps_digest_manual($item)) return '';
     $source=(string)($item['source'] ?? '');
     if (sps_digest_source_disabled($state,$source)) return 'Источник выключен';
+    if ($source!=='' && in_array($source,$state['sources'] ?? [],true) && !sps_digest_source_active($state,$source,$state['source_types'][$source] ?? 'auto'))
+        return 'Раздел источника выключен';
     if (str_starts_with($item['kind'] ?? '','telegram-')) {
         $channel=(string)($item['telegram_channel_id'] ?? '');
-        if (!sps_digest_telegram_source_active($state,$channel,basename($source)) || sps_digest_source_disabled($state,(string)($item['telegram_context'] ?? ''))) return 'Канал или группа выключены';
+        if (!sps_digest_telegram_source_active($state,$channel,basename($source)) || sps_digest_source_disabled($state,(string)($item['telegram_context'] ?? '')) || sps_digest_source_disabled($state,(string)($item['telegram_editor_id'] ?? ''))) return 'Канал или группа выключены';
     }
     $p=sps_digest_policy($state);
     foreach (sps_digest_item_sections($item) as $section) if (empty($p['sections'][$section])) return 'Раздел выключен: '.(sps_digest_sections_labels()[$section] ?? $section);

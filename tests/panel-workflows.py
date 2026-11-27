@@ -208,7 +208,7 @@ def test(site, port, password):
     assert ready_url in dashboard.links and sort_url in dashboard.links
     panel('/vid/'+ready_url)
     assert 'aria-current="page">На согласовании</a>' in req('/vid/'+ready_url)[2]
-    labels={'pending':'Входящие','ready':'На согласовании','published':'Опубликованные / каталоги','dismissed':'Отложенные'}
+    labels={'pending':'Входящие','ready':'На согласовании','published':'Опубликованные / каталоги','dismissed':'Отложенные','excluded':'Исключённые'}
     for state,label in labels.items():
         path='/vid/module.php?module=news-digest&filter='+state
         page=panel(path)
@@ -219,7 +219,7 @@ def test(site, port, password):
         for key in labels:
             href='module.php?module=news-digest&filter='+key
             assert page.links.count(href)==1, (state,href)
-    assert 'aria-current="page">Входящие</a>' in req('/vid/module.php?module=news-digest')[2]
+    assert 'aria-current="page">На согласовании</a>' in req('/vid/module.php?module=news-digest')[2]
     panel('/vid/'+sort_url.split('#')[0])
     sort_html=req('/vid/'+sort_url.split('#')[0])[2]
     assert 'id="digest-sorting"' in sort_html and 'name="sort_order"' in sort_html
@@ -525,7 +525,10 @@ def test(site, port, password):
             assert settings.active_href=='modules.php' and settings.section_links==expected and settings.section_active==1, (name,view)
             assert 'modules.php' not in settings.section_links, (name,view)
     assert 'name="sources"' not in req('/vid/module.php?module=news-digest')[2]
-    assert 'name="sources"' in req('/vid/module.php?module=news-digest&act=cfg')[2]
+    assert 'name="sources"' in req('/vid/module.php?module=news-digest&act=sources')[2]
+    assert 'name="include_words"' in req('/vid/module.php?module=news-digest&act=filters')[2]
+    assert 'name="prompt_id"' in req('/vid/module.php?module=news-digest&act=prompts')[2]
+    assert 'name="bot_token"' in req('/vid/module.php?module=news-digest&act=bot')[2]
     assert 'name="channel"' not in req('/vid/module.php?module=telegram')[2]
     assert 'name="channel"' in req('/vid/module.php?module=telegram&act=cfg')[2]
     assert 'name="requisites"' not in req('/vid/module.php?module=contact-inbox')[2]

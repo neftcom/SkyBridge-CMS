@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 $history=json_decode($store->get('listHistory') ?: '[]',true);
 $notice=$notice ?: ($_SESSION['indexnow_notice'] ?? '');unset($_SESSION['indexnow_notice']);
 ?>
-<div class="header"><h1>IndexNow</h1></div><div class="content">
+<div class="content">
 <form method="post"><?=sps_admin_csrf_input()?><input type="hidden" name="act" value="add">
 <label>Адрес измененной страницы <input type="url" name="indexNowUrl" placeholder="<?=sps_panel_h(sps_origin().'/')?>" required></label>
 <button>Отправить на индексацию</button></form>

@@ -289,6 +289,10 @@ function sps_digest_legacy_document_links(?array $rows=null): array {
     foreach ($rows ?? sps_digest_news_rows() as $line) {
         $row=explode('^',$line);
         foreach (sps_digest_fingerprints(['title'=>$row[1] ?? '','date'=>$row[2] ?? '']) as $key) $out[$key]=$row[0];
+        if (preg_match('/^[a-f0-9]{64}$/D',$row[15] ?? '')) {
+            $canonical=sps_digest_canonical_url($row[6] ?? '');
+            if ($canonical!=='') $out[$canonical]=$row[0];
+        }
         foreach ([$row[3] ?? '',$row[6] ?? ''] as $url) {
             $key=sps_digest_document_identity($url);
             if ($key!=='') $out[$key]=$row[0];

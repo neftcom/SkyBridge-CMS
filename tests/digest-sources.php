@@ -18,6 +18,7 @@ sps_digest_settings(['sources'=>"json ".$feed."\ntelegram @engineering\ntelegram
     'topics'=>[['id'=>'engineering','name'=>'Инженерия','criteria'=>'Методы расчетов']]]);
 $entry=['url'=>'https://example.test/article','title'=>'Новый расчет крепи ствола','content_text'=>'Инженерные испытания крепи ствола','date_published'=>'2026-11-24T10:00:00Z'];
 $payload=json_encode(['items'=>[$entry]],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+sps_digest_save_policy(['sections'=>array_keys(sps_digest_sections_labels()),'include_words'=>'','exclude_words'=>'']);
 $beforeProbe=sps_digest_read();
 $probe=sps_digest_probe_source($feed,fn()=>$payload);
 check($probe['found']===1 && $probe['source']===$feed && sps_digest_read()===$beforeProbe,'probe does not import or modify the queue');

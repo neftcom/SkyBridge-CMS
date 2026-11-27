@@ -102,10 +102,11 @@ if ($networkReport!==null) {
     echo '</tbody></table><p>HTTP-ответ означает доступность HTTPS; действительность токена проверяется отдельно.</p>';
 }
 echo '<h3>Канал публикаций</h3><p>Для доставки обращений достаточно токена и настроенного получателя. Для публикации новостей добавьте бота в администраторы своего канала.</p>';
-echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.'<input type="hidden" name="act" value="addcfg"><label>Канал <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.($max?'ID канала':'@channel').'"></label>
-    <label>Публичный адрес канала для подвала <input type="url" name="public_url" value="'.tg_h($cfg['public_url'] ?? '').'" placeholder="https://'.($max?'max.ru':'t.me').'/…"></label>
-    <label><input type="checkbox" name="auto" '.($cfg['auto']?'checked':'').'> Публиковать новые новости автоматически</label>
-    <button name="connect">Проверить и сохранить</button> <button name="disconnect">Отключить</button></form>';
+echo '<form class="settings-fields" method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.
+    '<input type="hidden" name="act" value="addcfg"><div class="settings-grid"><label>Канал <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.($max?'ID канала':'@channel').'"></label>
+    <label>Публичный адрес канала для подвала <input type="url" name="public_url" value="'.tg_h($cfg['public_url'] ?? '').'" placeholder="https://'.($max?'max.ru':'t.me').'/…"></label></div>
+    <label class="settings-checkbox"><span><input type="checkbox" name="auto" '.($cfg['auto']?'checked':'').'> Публиковать новые новости автоматически</span></label>
+    <div class="page-editor-toolbar"><button name="connect">Проверить и сохранить канал</button> <button name="disconnect" formnovalidate>Отключить канал</button></div></form>';
 echo '<p><a href="'.tg_h(sps_admin_module_url($service)).'">К публикации новостей</a></p></div>';
 return;
 }

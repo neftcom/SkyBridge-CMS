@@ -50,11 +50,11 @@ $hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личн�
 <script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></div>
 <?php return; elseif ($view==='cfg'): ?>
 <h2>Каналы доставки обращений</h2>
-<form method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">
-<?php foreach ($labels as $key=>$name): ?><p>
-<label><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> <?=$name?></label>
+<form class="settings-fields" method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">
+<?php foreach ($labels as $key=>$name): ?><fieldset><legend><?=$h($name)?></legend>
+<label class="settings-checkbox"><span><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> Использовать канал</span></label><div class="settings-grid">
 <label>Получатель <input name="to[<?=$key?>]" value="<?=$h($cfg[$key]['to'])?>" placeholder="<?=$h($hints[$key])?>"></label>
-<?php if ($key!=='mail'): ?><label>Ссылка для посетителей <input type="url" name="public_url[<?=$key?>]" value="<?=$h($cfg[$key]['public_url'] ?? '')?>" placeholder="https://<?=$key==='max'?'max.ru':'t.me'?>/…"></label><?php endif; ?></p>
+<?php if ($key!=='mail'): ?><label>Ссылка для посетителей <input type="url" name="public_url[<?=$key?>]" value="<?=$h($cfg[$key]['public_url'] ?? '')?>" placeholder="https://<?=$key==='max'?'max.ru':'t.me'?>/…"></label><?php endif; ?></div></fieldset>
 <?php endforeach; ?>
 <p>Для личного диалога получатель должен сначала написать боту. В поле почты по умолчанию используется адрес из настроек сайта.</p>
 <button name="settings">Проверить и сохранить</button></form><p><a href="module.php?module=contact-inbox">К входящим обращениям</a></p></div>
