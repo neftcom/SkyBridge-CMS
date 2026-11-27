@@ -26,7 +26,15 @@ function sps_site_favicon_links(object $config): string {
     }
     if (!$urls) $urls['/templates/sps-expert/assets/images/favicon.svg']=true;
     $html='';
-    foreach (array_keys($urls) as $url) $html.='<link rel="icon" href="'.sps_chrome_text($url).'">';
+    foreach (array_keys($urls) as $url) {
+        $attrs='';
+        if ($url==='/templates/sps-expert/assets/images/favicon.svg') {
+            $url.='?v=eef0cb7';$attrs=' type="image/svg+xml" sizes="any"';
+        } elseif ($url==='/templates/sps-expert/assets/images/sps-favicon-1.png') {
+            $url.='?v=e9fdc42';$attrs=' type="image/png" sizes="64x64"';
+        }
+        $html.='<link rel="icon" href="'.sps_chrome_text($url).'"'.$attrs.'>';
+    }
     return $html;
 }
 function sps_site_industrial_theme(): bool {
