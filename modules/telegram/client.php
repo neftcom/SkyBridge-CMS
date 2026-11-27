@@ -1,19 +1,16 @@
 <?php
 require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__).'/newstape/related.php';
-function sps_tg_api($method, $params) {
-    $token=getenv('SPS_TELEGRAM_BOT_TOKEN') ?: '';
-    if (!preg_match('/^\d+:[\w-]+$/D',$token)) throw new InvalidArgumentException('Токен бота не настроен.');
-    $opts=['method'=>'POST','header'=>"Content-Type: application/json\r\nConnection: close\r\n",
-        'content'=>json_encode($params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),'timeout'=>8,
-        'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0];
-    $body=@file_get_contents('https://api.telegram.org/bot'.$token.'/'.$method,false,stream_context_create(['http'=>$opts]));
-    $responseHeaders=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header ?? []);
-    preg_match('~^HTTP/\S+ (\d{3})~',$responseHeaders[0] ?? '',$status);
-    $code=(int)($status[1] ?? 0);
-    if ($code<200 || $code===408 || $code>=500) throw new RuntimeException('Нет подтвержденного ответа Telegram.');
-    $result=json_decode($body===false?'':$body,true,512,JSON_BIGINT_AS_STRING);
-    if (!is_array($result) || !isset($result['ok'])) throw new RuntimeException('Нет подтвержденного ответа Telegram.');
+require_once dirname(__DIR__,2).'/system/bot-credentials.php';
+function sps_tg_api($method,$params,?string $token=null) {
+    $token ??=sps_bot_token('telegram');
+    if (!sps_bot_valid_token('telegram',$token)) throw new InvalidArgumentException('Подключите Telegram-бота в настройках сайта.');
+    if (!in_array($method,['getMe','getChat','getChatMember','sendMessage','getWebhookInfo','setWebhook','deleteWebhook'],true))
+        throw new InvalidArgumentException('Неизвестная операция Telegram.');
+    [$code,$result]=sps_bot_http('https://api.telegram.org/bot'.$token.'/'.$method,'POST',['Content-Type: application/json'],
+        json_encode((object)$params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE));
+    if ($code<200 || $code===408 || $code>=500 || ($code>=300 && $code<400) || !is_array($result) || !is_bool($result['ok'] ?? null))
+        throw new RuntimeException('Нет подтвержденного ответа Telegram.');
     return $result;
 }
 function sps_tg_dir($service='telegram') {
@@ -68,7 +65,7 @@ function sps_messenger_receipt_path($service,$channel,$id) {
 function sps_tg_publish($id,$api='sps_tg_api',$service='telegram') {
     $label=$service==='max'?'MAX':'Telegram';
     $cfg=sps_tg_settings($service);
-    if (!$cfg['channel'] || !getenv($service==='max'?'SPS_MAX_BOT_TOKEN':'SPS_TELEGRAM_BOT_TOKEN')) throw new RuntimeException('Подключите бота и канал.');
+    if (!$cfg['channel'] || sps_bot_token($service)==='') throw new RuntimeException('Подключите бота и канал.');
     $page=sps_feed_section('newstape'); $news=null;
     if ($page) foreach (sps_records($page,true) as $row) if ($row['id']===$id) { $news=$row; break; }
     if (!$news) throw new InvalidArgumentException('Новость не опубликована на сайте.');

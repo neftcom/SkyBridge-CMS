@@ -1,17 +1,14 @@
 <?php
 require_once dirname(__DIR__).'/telegram/client.php';
-function sps_max_api($method,$path,$body=null) {
-    $token=getenv('SPS_MAX_BOT_TOKEN') ?: '';
-    if (!$token || preg_match('/[\r\n]/',$token))throw new InvalidArgumentException('Задайте SPS_MAX_BOT_TOKEN в окружении сервера.');
-    $headers="Authorization: ".$token."\r\nContent-Type: application/json\r\nConnection: close\r\n";
-    $opts=['method'=>$method,'header'=>$headers,'timeout'=>8,'ignore_errors'=>true,'follow_location'=>0];
-    if($body!==null)$opts['content']=json_encode($body,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
-    $reply=@file_get_contents('https://platform-api2.max.ru'.$path,false,stream_context_create(['http'=>$opts]));
-    $responseHeaders=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header ?? []);
-    preg_match('~^HTTP/\S+ (\d{3})~',$responseHeaders[0] ?? '',$m);$code=(int)($m[1] ?? 0);
-    if($code>=400 && $code<500 && $code!==408)return ['ok'=>false];
-    $value=$reply===false?null:json_decode($reply,true,512,JSON_BIGINT_AS_STRING);
-    if ($code<200 || $code>=300 || !is_array($value))throw new RuntimeException('MAX не подтвердил результат запроса.');
+function sps_max_api($method,$path,$body=null,?string $token=null) {
+    $token ??=sps_bot_token('max');
+    if (!sps_bot_valid_token('max',$token)) throw new InvalidArgumentException('Подключите MAX-бота в настройках сайта.');
+    if (!in_array($method,['GET','POST'],true) || !is_string($path) || !str_starts_with($path,'/') || str_contains($path,"\r") || str_contains($path,"\n"))
+        throw new InvalidArgumentException('Некорректная операция MAX.');
+    [$code,$value]=sps_bot_http('https://platform-api2.max.ru'.$path,$method,
+        ['Authorization: '.$token,'Content-Type: application/json'],$body===null?null:json_encode($body,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE));
+    if ($code>=400 && $code<500 && $code!==408) return ['ok'=>false];
+    if ($code<200 || $code>=300 || !is_array($value)) throw new RuntimeException('MAX не подтвердил результат запроса.');
     return ['ok'=>true,'result'=>$value];
 }
 function sps_max_connected($id,$api='sps_max_api') {
