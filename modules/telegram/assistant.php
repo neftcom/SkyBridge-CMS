@@ -64,10 +64,17 @@ function sps_assistant_process(array $update,array $cfg): void {
         $current=sps_bot_assistant_config();
         if (!$current['accept'] || !hash_equals($current['secret'],$cfg['secret'])) {sps_assistant_finish($claim['receipt'],'cancelled');return;}
         if ($claim['mode']==='question' && !$current['ai']) $claim['mode']='search';
-        try {$text=sps_assistant_answer($message,$claim,$current);} catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$current['origin'].'/contacts';}
+        $model=static function(array $messages) use($message,$cfg) {
+            $fresh=sps_bot_assistant_config();
+            if (!$fresh['accept'] || !$fresh['ai'] || !hash_equals($fresh['secret'],$cfg['secret'])
+                || !sps_assistant_consent_current($message,$fresh)) throw new RuntimeException('Обработка ИИ отключена.');
+            require_once dirname(__DIR__).'/site-editor/model-client.php';
+            return sps_editor_model($messages);
+        };
+        try {$text=sps_assistant_answer($message,$claim,$current,null,$model);} catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$current['origin'].'/contacts';}
         $current=sps_bot_assistant_config();
         if (!$current['accept'] || !hash_equals($current['secret'],$cfg['secret'])) {sps_assistant_finish($claim['receipt'],'cancelled');return;}
-        if ($claim['mode']==='question' && !$current['ai']) {$text='ИИ выключен. Для поиска по сайту воспользуйтесь командой /search.';}
+        if ($claim['mode']==='question' && (!$current['ai'] || !sps_assistant_consent_current($message,$current))) {$text='ИИ выключен или согласие отозвано. Для поиска воспользуйтесь /search.';}
         $text=mb_substr($text,0,4000,'UTF-8');
         $r=sps_tg_api('sendMessage',['chat_id'=>$message['chat'],'text'=>$text,'link_preview_options'=>['is_disabled'=>true]],$current['token']);
         sps_assistant_finish($claim['receipt'],!empty($r['ok'])&&!empty($r['result']['message_id'])?'sent':'failed');

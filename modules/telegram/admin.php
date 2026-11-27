@@ -47,8 +47,10 @@ try {
         } elseif ($act==='addcfg' && isset($_POST['remove_token'])) {
             sps_bot_remove_token($service,static function() use($service) {
                 if (sps_tg_settings($service)['channel']!=='') throw new RuntimeException('Сначала отключите канал публикаций.');
+                if (!empty(sps_contact_public_settings()[$service]['enabled']))
+                    throw new RuntimeException('Сначала отключите доставку обращений через этого бота в настройках обращений.');
             });
-            echo '<p role="status">Токен удален. Доставка через этого бота отключена.</p>';
+            echo '<p role="status">Токен удален.</p>';
         } elseif ($act==='addcfg' && isset($_POST['connect'])) {
             if (!is_string($_POST['channel'] ?? null) || !is_string($_POST['public_url'] ?? '')) throw new InvalidArgumentException('Проверьте поля канала.');
             $channel=trim($_POST['channel']);$public=trim($_POST['public_url'] ?? '');

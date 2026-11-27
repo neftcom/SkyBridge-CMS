@@ -154,7 +154,7 @@ function sps_bot_assistant_config(?array $saved=null,?string $site=null): array 
     $cfg=$saved['telegram']['assistant'] ?? ['origin'=>sps_bot_origin(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com'),
         'secret'=>'','accept'=>false,'ai'=>false,'daily'=>100,'per_chat'=>10];
     sps_bot_assistant_validate($cfg);
-    return $cfg+['token'=>$token];
+    return array_replace($cfg,['token'=>$token]);
 }
 function sps_bot_assistant_authorized(string $provided,?string $site=null): bool {
     $c=sps_bot_assistant_config(null,$site);

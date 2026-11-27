@@ -5,7 +5,9 @@ function sps_assistant_message(array $update): ?array {
     $m=$update['message'] ?? null;$uid=$update['update_id'] ?? null;
     if (!is_array($m) || !is_int($uid) || $uid<0 || ($m['chat']['type'] ?? '')!=='private'
         || ($m['from']['is_bot'] ?? true)!==false || !empty($m['sender_chat'])) return null;
-    $chat=(string)($m['chat']['id'] ?? '');$from=(string)($m['from']['id'] ?? '');
+    $rawChat=$m['chat']['id'] ?? null;$rawFrom=$m['from']['id'] ?? null;
+    if ((!is_int($rawChat) && !is_string($rawChat)) || (!is_int($rawFrom) && !is_string($rawFrom))) return null;
+    $chat=(string)$rawChat;$from=(string)$rawFrom;
     if (!preg_match('/^[1-9]\d{0,18}$/D',$chat) || $chat!==$from) return null;
     $text=$m['text'] ?? '';
     if (!is_string($text) || !preg_match('//u',$text) || strlen($text)>16384) return null;
@@ -72,4 +74,15 @@ function sps_assistant_finish(string $id,string $status): void {
     sps_assistant_state_change(static function(array &$state) use($id,$status) {
         if (isset($state['receipts'][$id])) $state['receipts'][$id]['status']=$status;
     });
+}
+
+function sps_assistant_consent_current(array $message,array $cfg,?int $now=null): bool {
+    $now ??=time();$bot=explode(':',$cfg['token'],2)[0];
+    $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
+    $dir=sps_private_area('telegram-assistant');
+    $lock=sps_storage_lock($dir.'/write.lock',false);
+    try {
+        $state=sps_storage_json_read($dir.'/state.json');
+        return is_int($state['chats'][$chat]['consent'] ?? null) && $state['chats'][$chat]['consent']>=$now;
+    } finally {fclose($lock);}
 }
