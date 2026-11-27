@@ -27,6 +27,7 @@ function sps_bot_saved(?string $site=null): array {
             || !is_string($entry['token'] ?? null)
             || ($entry['token']!=='' && !sps_bot_valid_token($service,$entry['token'])))
             throw new RuntimeException('Повреждены настройки ботов.');
+        if ($service==='telegram' && isset($entry['assistant'])) sps_bot_assistant_validate($entry['assistant']);
         if ($service==='digest' && (!is_string($entry['origin'] ?? null)
             || !is_string($entry['secret'] ?? null)
             || ($entry['secret']!=='' && !preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$entry['secret']))
@@ -72,13 +73,20 @@ function sps_bot_save_token(string $service,$input,callable $verify): void {
     sps_bot_lock(static function(array $state,callable $save) use($service,$token,$verify) {
         if ($token==='' || !sps_bot_valid_token($service,$token)) throw new InvalidArgumentException('Введите токен бота.');
         sps_bot_distinct($service,$token,$state);
+        $previous=sps_bot_token($service,$state);
+        $assistant=$service==='telegram'?sps_bot_assistant_config($state):null;
+        if ($assistant!==null && $assistant['accept'] && $previous!=='' &&
+            explode(':',$previous,2)[0]!==explode(':',$token,2)[0])
+            throw new RuntimeException('Сначала отключите прием сообщений помощника прежнего бота.');
         $verify($token); // Failed verification does not replace the previous token.
-        $state[$service]=['token'=>$token];$save($state);
+        $state[$service]=array_replace($state[$service] ?? [],['token'=>$token]);$save($state);
     });
 }
 function sps_bot_remove_token(string $service,callable $check): void {
     if (!in_array($service,['telegram','max'],true)) throw new InvalidArgumentException('Неизвестный бот.');
     sps_bot_lock(static function(array $state,callable $save) use($service,$check) {
+        if ($service==='telegram' && sps_bot_assistant_config($state)['accept'])
+            throw new RuntimeException('Сначала отключите Telegram-помощника.');
         $check();
         $state[$service]=['token'=>''];$save($state);
     });
@@ -129,4 +137,26 @@ function sps_bot_digest_authorized(string $provided,?string $site=null): bool {
     $c=sps_bot_digest_config(null,$site);
     return $c['accept'] && $c['token']!=='' && preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$c['secret'])===1
         && hash_equals($c['secret'],$provided);
+}
+
+function sps_bot_assistant_validate($value): void {
+    if (!is_array($value) || !is_string($value['origin'] ?? null)
+        || !is_string($value['secret'] ?? null) || !is_bool($value['accept'] ?? null)
+        || !is_bool($value['ai'] ?? null) || !is_int($value['daily'] ?? null) || !is_int($value['per_chat'] ?? null)
+        || $value['daily']<1 || $value['daily']>10000 || $value['per_chat']<1 || $value['per_chat']>$value['daily']
+        || ($value['accept'] && !preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$value['secret'])))
+        throw new RuntimeException('Повреждены настройки Telegram-помощника.');
+    sps_bot_origin($value['origin']);
+}
+function sps_bot_assistant_config(?array $saved=null,?string $site=null): array {
+    $saved ??=sps_bot_saved($site);
+    $token=sps_bot_token('telegram',$saved);
+    $cfg=$saved['telegram']['assistant'] ?? ['origin'=>sps_bot_origin(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com'),
+        'secret'=>'','accept'=>false,'ai'=>false,'daily'=>100,'per_chat'=>10];
+    sps_bot_assistant_validate($cfg);
+    return $cfg+['token'=>$token];
+}
+function sps_bot_assistant_authorized(string $provided,?string $site=null): bool {
+    $c=sps_bot_assistant_config(null,$site);
+    return $c['accept'] && $c['token']!=='' && hash_equals($c['secret'],$provided);
 }

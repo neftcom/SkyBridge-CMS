@@ -9,7 +9,21 @@ if ($max) require_once dirname(__DIR__).'/max/client.php';
 require_once dirname(__DIR__).'/contact-inbox/public.php';
 $label=$max?'MAX':'Telegram';
 function tg_h($s) { return htmlspecialchars((string)$s, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
+$assistantView=!$max && in_array($act,['assistant','saveassistant'],true);
 $settingsView=in_array($act,['cfg','addcfg'],true);
+if ($assistantView) {
+    require_once __DIR__.'/assistant-panel.php';$result=null;
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        sps_admin_post();
+        try {
+            $action=$_POST['assistant_action'] ?? '';
+            if (!is_string($action)) throw new InvalidArgumentException('Неизвестное действие.');
+            $result=sps_assistant_connection($action,$_POST);
+        } catch (Throwable $e) {echo '<p role="alert">'.tg_h($e instanceof RuntimeException||$e instanceof InvalidArgumentException?$e->getMessage():'Не удалось выполнить операцию.').'</p>';}
+    }
+    try {sps_assistant_panel(sps_admin_csrf_input(),$result);} catch(Throwable $e) {echo '<p role="alert">Настройки помощника недоступны.</p>';}
+    return;
+}
 echo '<div class="content">';
 try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {

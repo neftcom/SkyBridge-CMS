@@ -4,6 +4,8 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/actions.php';
 require_once __DIR__.'/queue-state.php';
+require_once __DIR__.'/bot-connection.php';
+$botResult=null;
 $h='sps_news_h';$message='';$settingsView=in_array($act,['cfg','addcfg'],true);
 $filter=sps_admin_digest_filter($_GET['filter'] ?? null);
 if($_SERVER['REQUEST_METHOD']==='POST') {
@@ -11,6 +13,12 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
     try {
         $action=$_POST['action'] ?? '';
         if($act==='addcfg' && $action==='settings')sps_digest_settings($_POST);
+        elseif($act==='addcfg' && in_array($action,['bot-connect','bot-status','bot-disconnect','bot-remove'],true)) {
+            $mode=substr($action,4);
+            $origin=$mode==='connect'?($_POST['bot_origin'] ?? null):null;
+            if ($mode==='connect' && !is_string($origin)) throw new InvalidArgumentException('Укажите HTTPS-адрес сайта.');
+            $botResult=sps_digest_bot_control($mode,$mode==='connect'?($_POST['bot_token'] ?? ''):'',$origin);
+        }
         elseif($act==='index' && in_array($action,['manual-add','manual-draft'],true)) {
             $id=$action==='manual-add'?sps_digest_manual_import($_POST):($_POST['id'] ?? '');
             if (!is_string($id)) throw new InvalidArgumentException('Некорректный материал.');
@@ -24,7 +32,7 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         }
         elseif($act==='index' && in_array($action,['publish','dismiss','return'],true))sps_digest_moderate($_POST['id'],$action,$_POST['chosen'] ?? [],$_POST['note'] ?? '');
         else throw new RuntimeException('Неизвестное действие.');
-        if ($message==='') {header('Location: '.($settingsView?sps_admin_module_url('news-digest','cfg'):sps_admin_digest_url($filter)),true,303);exit;}
+        if ($message==='' && $botResult===null) {header('Location: '.($settingsView?sps_admin_module_url('news-digest','cfg'):sps_admin_digest_url($filter)),true,303);exit;}
     } catch(Throwable $e){http_response_code($e instanceof InvalidArgumentException?422:409);$message=$e->getMessage();}
 }
 $s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
@@ -32,6 +40,15 @@ if ($settingsView): ?>
 <div class="content">
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <h2>Темы и источники</h2>
+<h3>Telegram — бот сбора новостей</h3>
+<?php try { $botCfg=sps_bot_digest_config(); ?>
+<?php if($botResult!==null): ?><p role="status"><?=$h($botResult['other_webhook']?'У бота другой webhook.':($botResult['connected']?'Прием подтвержден Telegram.':'Прием отключен.'))?> <?=$h($botResult['bot'])?> · ожидающих: <?=$h($botResult['pending'])?></p><?php endif; ?>
+<p>Используйте отдельного бота, не бота публикаций. Секрет webhook создается автоматически. <?=$botCfg['token']!==''?'Токен настроен.':'Токен не настроен.'?></p>
+<form method="post" action="module.php?module=news-digest&amp;act=cfg" class="settings-fields"><?=$csrf?><input type="hidden" name="act" value="addcfg">
+<div class="settings-grid"><label>Токен бота<input type="password" name="bot_token" autocomplete="new-password" maxlength="512" placeholder="<?=$botCfg['token']!==''?'Введите только для замены':'Токен BotFather'?>"></label>
+<label>Публичный HTTPS-адрес сайта<input type="url" name="bot_origin" value="<?=$h($botCfg['origin'])?>" required></label></div>
+<div class="page-editor-toolbar"><button name="action" value="bot-connect">Подключить / сохранить</button> <button name="action" value="bot-status" formnovalidate>Проверить</button> <button name="action" value="bot-disconnect" formnovalidate>Отключить</button> <button name="action" value="bot-remove" formnovalidate>Удалить токен</button></div></form>
+<?php } catch(Throwable $error) {echo '<p role="alert">Настройки бота недоступны.</p>';} ?>
 <form method="post" action="module.php?module=news-digest&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg"><p><label>Источники: rss URL, json URL, page URL (список документов), event URL (анонсы), auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
 <p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>
 <p>Укажите числовой ID исходного канала и конкретного чата-сборщика (или channel для прямого приема), дату окончания разрешения и его основание. Удаление строки отзывает разрешение. После изменения разрешения повторно перешлите материал.</p>

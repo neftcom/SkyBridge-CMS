@@ -17,7 +17,7 @@ $registry=[
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','requisites'],'writes'=>['index','addcfg','save_requisites']],
-    'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['showcase']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'writes'=>['add','clear'],'optional'=>true],
@@ -119,7 +119,7 @@ $technical=[
     'gratitude'=>['cfg'=>'Настройки'],
     'news-digest'=>['cfg'=>'Темы и источники'],
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
-    'telegram'=>['cfg'=>'Подключение канала'],
+    'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
     'max'=>['cfg'=>'Подключение канала'],
     'mod.sitemap'=>['index'=>'Состояние','cfg'=>'Настройки'],
     'sps-expert'=>['index'=>'Общие настройки','dop'=>'Дополнительные'],
@@ -129,6 +129,7 @@ foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['file_manager']['http']=['index.php'=>['admin','GET','POST'],'upload.php'=>['admin','POST']];
 $registry['newstape']['http']=['search.php'=>['admin','GET'],'upload-media.php'=>['admin','POST']];
+$registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
 $registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST'],'upload.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
