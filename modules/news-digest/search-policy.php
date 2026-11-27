@@ -10,7 +10,7 @@ function sps_digest_policy(array $state): array {
     $default=['sections'=>array_fill_keys(array_keys(sps_digest_sections_labels()),true),
         'include'=>['геомехан*','геотех*','горн* выработ*','подземн* сооруж*','инженерн* изыскан*','промышленн* безопасност*',
             'расчет* креп*','расчёт* креп*','устойчивост* откос*','мониторинг* сооруж*','строительн* конструкц*',
-            'неразрушающ* контрол*','экспертиз*','geotechn*','geomechan*','rock mass','rock mechanics','mining','tunnel*',
+            'неразрушающ* контрол*','экспертиз* промышленн* безопасност*','экспертиз* инженерн* изыскан*','инженерн* обследован*','geotechn*','geomechan*','rock mass','rock mechanics','mining','tunnel*',
             'underground structure*','structural health monitoring','structural assessment','structural analys*','structural design',
             'foundation*','slope stability','grouting','defect detection','reinforced concrete','compressive strength','bim'],
         'exclude'=>['consumer energy resources','real estate investment trusts','heritage corridor','international road transport',
@@ -108,14 +108,20 @@ function sps_digest_filter_reason(array $item,array $state): string {
     if (($item['kind'] ?? '')==='event' || ($item['kind'] ?? '')==='telegram-reference') return '';
     $title=trim(sps_search_fold((string)($item['title'] ?? '')));
     if ($title==='' || preg_match('/^(?:тест|test|проверка|test post)[\s.!?]*$/uD',$title)) return 'Служебная или пустая запись';
-    $text=sps_search_fold(implode(' ',[$title,$item['excerpt'] ?? '',$item['source_text'] ?? '']));
+    $excerpt=(string)($item['excerpt'] ?? '');$body=(string)($item['source_text'] ?? '');
+    // Project portal metadata describes the procedure, not the regulated subject.
+    if (sps_digest_section_url($source)==='regulation') {
+        if (preg_match('/^\s*ID проекта:/iu',$excerpt)) $excerpt='';
+        if (preg_match('/^\s*ID проекта:/iu',$body)) $body='';
+    }
+    $text=sps_search_fold(implode(' ',[$title,$excerpt,$body]));
     foreach ($p['exclude'] as $word) if (sps_digest_word_matches($text,$word)) return 'Исключающее слово: '.$word;
     if (!$p['include']) return '';
     $hits=0;foreach ($p['include'] as $word) if (sps_digest_word_matches($text,$word)) ++$hits;
     return (($p['mode']==='all' && $hits!==count($p['include'])) || !$hits)?'Нет требуемых ключевых слов':'';
 }
 function sps_digest_policy_revision(array $state): string {
-    return hash('sha256',serialize([sps_digest_policy($state),$state['disabled_sources'] ?? [],$state['sources'] ?? [],$state['telegram_channels'] ?? []]));
+    return hash('sha256',serialize([sps_digest_policy($state),$state['disabled_sources'] ?? [],$state['sources'] ?? [],$state['telegram_channels'] ?? [],$state['telegram_groups'] ?? [],$state['telegram_editors'] ?? [],$state['source_types'] ?? []]));
 }
 function sps_digest_active_source_lines(array $state): array {
     $out=[];

@@ -64,6 +64,7 @@ function sps_digest_scan_telegram(?int $limit): array {
 function sps_digest_scan_item_status(string $id): array {
     $s=sps_digest_read();$item=$s['items'][$id] ?? null;
     if (!$item) return ['status'=>'missing'];
+    if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
     if (($item['kind'] ?? '')==='event') {
         $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];

@@ -95,10 +95,10 @@ $description=match($filter) {
 <div id="digest-results" data-filter="<?=$h($filter)?>" data-count="<?=count($items)?>">
 <?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
 foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i): ?>
-<article class="digest-entry"><h3><?php if ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
+<article class="digest-entry"><h3><?php if($filter==='ready'): ?><?=$h($i['draft']['title'])?><?php elseif ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
 <p><?=$h(strtoupper($i['kind'] ?? 'rss'))?> · <?=$h(parse_url($i['url'],PHP_URL_HOST))?> · <?=$h($i['date'])?></p>
-<?php if($filter==='ready'): ?><p><b><?=$h($i['draft']['title'])?></b> — <?=$h($i['draft']['summary'])?></p><?php endif; ?>
-<details><summary>Исходный материал</summary><p><?=$h($i['excerpt'])?></p></details>
+<?php if($filter==='ready'): ?><p><?=$h($i['draft']['summary'])?></p><?php endif; ?>
+<details><summary>Исходный материал</summary><?php if($i['url']!==''): ?><p><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a></p><?php endif; ?><p><?=$h($i['excerpt'])?></p></details>
 <?php if($filter==='excluded'): ?><p class="comment"><?=$h($i['exclusion_reason'])?></p><?php endif; ?>
 <?php if (($i['retrieval'] ?? '')==='crossref'): ?><p class="comment">Метаданные Crossref. <?=($i['source_text'] ?? '')!==''?'Доступна аннотация; полный текст не получен.':'Аннотация отсутствует; доступен заголовок.'?></p><?php endif; ?>
 <?php if (!empty($i['source_changed_at'])): ?><p class="comment">Источник обновлен <?= $h(date('d.m.Y H:i',(int)$i['source_changed_at'])) ?>. При изменении содержания требуется новая оценка.</p><?php endif; ?>

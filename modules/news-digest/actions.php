@@ -75,6 +75,8 @@ function sps_digest_settings($post) {
                 $sources=array_merge($state['sources'],$sources);$types=array_replace($state['source_types'],$types);
                 $channels=array_merge($state['telegram_channels'],$channels);$groups=array_merge($state['telegram_groups'],$groups);$editors=array_merge($state['telegram_editors'],$editors);
             }
+            if (count(array_unique($sources))+count(array_unique($channels))+count(array_unique($groups))+count(array_unique($editors))>100)
+                throw new RuntimeException('Слишком много источников.');
             $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
         $state['telegram_channels']=array_values(array_unique($channels));
         $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));} if ($saveTopics) $state['topics']=$topics;

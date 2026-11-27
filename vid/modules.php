@@ -28,6 +28,7 @@ require DR.'/templates/admin/start.php';
 <dt><?=sps_panel_h($name)?></dt><dd><?=sps_panel_h($v)?></dd><?php endforeach;?></dl>
 <?php if ($missing=Module::missingHandlers($id)): ?><p role="alert">Отсутствуют файлы: <?=sps_panel_h(implode(', ',$missing))?></p><?php endif;?>
 <?php if ($theme=Module::registry()[$id]['theme'] ?? null): ?><p>Каталог оформления: <code><?=sps_panel_h($theme['directory'])?></code></p><p>Макеты: обычная страница, <?=sps_panel_h(implode(', ',$theme['layouts']))?>.</p><?php endif; ?>
+<?php if ($id==='file_manager'): ?><p><a href="setting.php?act=storage&amp;view=upload">Настройки хранилища</a></p><?php elseif($id==='site-editor'): ?><p><a href="setting.php?act=ai">Подключения ИИ и промты</a></p><?php endif; ?>
 <?php if (!Module::enabled($id)): ?><p>Модуль отключен. Для изменения состояния используйте список модулей.</p><?php endif;?></div>
 <?php else: ?><div class="content"><?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
 <?php foreach (['Материалы','Каналы и сервисы','Устройство сайта'] as $group): ?>
@@ -36,8 +37,11 @@ require DR.'/templates/admin/start.php';
 $installed=Module::exists($key);$active=Module::enabled($key);$missing=$installed?Module::missingHandlers($key):[];
 ?>
 <li><div><?php if ($installed): ?><a href="modules.php?act=info&amp;module=<?=rawurlencode($key)?>"><?=sps_panel_h($def['title'])?></a><?php else: ?><?=sps_panel_h($def['title'])?><?php endif;?></div>
-<span><?=$installed?($missing?'Неполный комплект':($active?'Подключен':'Выключен')):'Файлы отсутствуют'?></span>
-<div><?php if ($settings=sps_admin_module_settings_url($key)): ?><a href="<?=sps_panel_h($settings)?>">Настройки</a><?php elseif ($key==='file_manager'): ?><a href="setting.php?act=storage&amp;view=upload">Настройки хранилища</a><?php elseif ($key==='site-editor'): ?><a href="setting.php?act=ai">Настройки ИИ</a><?php endif;?>
-<?php if ($installed && !empty($def['optional'])) echo sps_admin_button('modules.php',['module'=>$key,'act'=>'switch','enable'=>$active?'0':'1'],$active?'Выключить':'Включить'); ?></div></li>
+<div class="module-state"><?php
+$toggle=$installed && !empty($def['optional']) && ($active || !$missing);
+$label=!$installed?'Файлы отсутствуют':($missing?'Неполный комплект':($active?'Включен':'Выключен'));
+if ($toggle) echo sps_admin_button('modules.php',['module'=>$key,'act'=>'switch','enable'=>$active?'0':'1'],$label.($active?' — выключить':' — включить'),false,sps_admin_visibility_icon($active));
+else echo sps_admin_state_icon($active && !$missing,$label.($installed && empty($def['optional'])?' · обязательный компонент':''));
+?></div></li>
 <?php endforeach;?></ul></section><?php endforeach;?></div><?php endif;?>
 <?php require DR.'/templates/admin/end.php';

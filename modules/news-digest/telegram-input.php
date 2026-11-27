@@ -53,7 +53,7 @@ function sps_digest_telegram_update(array $update): int {
             if (!$selected || !in_array($chatId,$state['telegram_groups'] ?? [],true) ||
                 !in_array($sender,$state['telegram_editors'] ?? [],true)) return 0;
         } elseif (!$selected) return 0;
-        if (!sps_digest_telegram_source_active($state,$channelId,$username) || ($forward && sps_digest_source_disabled($state,$chatId))) return 0;
+        if (!sps_digest_telegram_source_active($state,$channelId,$username) || ($forward && (sps_digest_source_disabled($state,$chatId) || sps_digest_source_disabled($state,$sender)))) return 0;
         $permission=sps_digest_telegram_permission($state,$channelId,$context);
         $entry=['url'=>$url,'source'=>'https://t.me/'.strtolower($username),
             'kind'=>'telegram-reference','date'=>$date,'title'=>'Публикация @'.strtolower($username),

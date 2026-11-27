@@ -23,6 +23,9 @@ function sps_digest_fingerprints(array $item): array {
     if (($item['kind'] ?? '')==='event') return [];
     $keys=[];$url=sps_digest_canonical_url((string)($item['url'] ?? ''));
     if ($url!=='') $keys[]=$url;
+    $stable=function_exists('sps_digest_document_identity')?sps_digest_document_identity((string)($item['url'] ?? '')):'';
+    // Different official document IDs can be separate acts or amendments even with identical headings.
+    if ($stable!=='' && preg_match('/^(?:pravo|regulation|standard|minstroy):/',$stable)) return $keys;
     $title=sps_digest_normalized((string)($item['title'] ?? ''));$date=(string)($item['date'] ?? '');
     if (preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/D',$date,$m)) $date=$m[3].'-'.$m[2].'-'.$m[1];
     if (preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date) && preg_match_all('/[\p{L}\p{N}]+/u',$title)>=6 && strlen($title)>=40)
