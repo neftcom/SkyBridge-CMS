@@ -101,7 +101,7 @@ function sps_digest_filter_reason(array $item,array $state): string {
     if (sps_digest_source_disabled($state,$source)) return 'Источник выключен';
     if (str_starts_with($item['kind'] ?? '','telegram-')) {
         $channel=(string)($item['telegram_channel_id'] ?? '');
-        if (!sps_digest_telegram_source_active($state,$channel,basename($source))) return 'Канал выключен';
+        if (!sps_digest_telegram_source_active($state,$channel,basename($source)) || sps_digest_source_disabled($state,(string)($item['telegram_context'] ?? ''))) return 'Канал или группа выключены';
     }
     $p=sps_digest_policy($state);
     foreach (sps_digest_item_sections($item) as $section) if (empty($p['sections'][$section])) return 'Раздел выключен: '.(sps_digest_sections_labels()[$section] ?? $section);

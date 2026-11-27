@@ -28,7 +28,7 @@ function sps_digest_permissions($raw): array {
 }
 function sps_digest_settings($post) {
     $sort=array_key_exists('sort_order',$post)?sps_digest_sort_input($post['sort_order']):null;
-    $saveSources=array_key_exists('sources',$post);$saveTopics=array_key_exists('topics',$post);
+    $saveSources=array_key_exists('sources',$post);$saveTopics=array_key_exists('topics',$post);$append=($post['append_sources'] ?? false)===true;
     $raw=$post['sources'] ?? '';
     if (!is_string($raw) || strlen($raw)>32000 || !preg_match('//u',$raw) || str_contains($raw,"\0")) throw new InvalidArgumentException('Проверьте список источников.');
     $sources=[];$types=[];$channels=[];$groups=[];$editors=[];
@@ -67,8 +67,15 @@ function sps_digest_settings($post) {
     }
     $permissions=array_key_exists('telegram_ai_permissions',$post)?sps_digest_permissions($post['telegram_ai_permissions']):null;
     $confirmed=($post['telegram_ai_confirmed'] ?? '')==='1';
-    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed,$sort,$saveSources,$saveTopics) {
-        if ($saveSources) {$state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
+    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed,$sort,$saveSources,$saveTopics,$append) {
+        if ($saveSources) {
+            if ($append) {
+                foreach ($types as $url=>$type) if (isset($state['source_types'][$url]) && $state['source_types'][$url]!==$type)
+                    throw new InvalidArgumentException('Источник уже существует с другим типом.');
+                $sources=array_merge($state['sources'],$sources);$types=array_replace($state['source_types'],$types);
+                $channels=array_merge($state['telegram_channels'],$channels);$groups=array_merge($state['telegram_groups'],$groups);$editors=array_merge($state['telegram_editors'],$editors);
+            }
+            $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
         $state['telegram_channels']=array_values(array_unique($channels));
         $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));} if ($saveTopics) $state['topics']=$topics;
         if ($sort!==null) $state['sort_order']=$sort;
@@ -135,4 +142,18 @@ function sps_digest_moderate($id,$action,$topics=[],$note='') {
         }
         $item['edited']=time();
     });
+}
+
+function sps_digest_toggle_source($source,$enabled): void {
+    if (!is_string($source) || !in_array($enabled,['0','1'],true)) throw new InvalidArgumentException('Некорректный источник.');
+    sps_digest_change(static function(&$s) use($source,$enabled) {
+        if (!in_array($source,array_merge($s['sources'],$s['telegram_channels'],$s['telegram_groups'],$s['telegram_editors']),true))
+            throw new InvalidArgumentException('Источник отсутствует в настройках.');
+        $s['disabled_sources']=array_values(array_diff($s['disabled_sources'],[$source]));
+        if ($enabled==='0') $s['disabled_sources'][]=$source;
+    });
+}
+function sps_digest_save_policy(array $post): void {
+    $policy=sps_digest_policy_input($post);
+    sps_digest_change(static function(&$s) use($policy) {$s['search_policy']=$policy;});
 }

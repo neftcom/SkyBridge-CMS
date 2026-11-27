@@ -33,11 +33,11 @@ function sps_digest_fingerprints(array $item): array {
     return $keys;
 }
 function sps_digest_duplicate_ids(array $items,array $published,array $archive=[],?array $state=null): array {
-    $ids=array_keys($items);
-    usort($ids,static function($a,$b) use($items,$published,$state) {
-        $rank=static fn($id)=>isset($published[$id])||!empty($items[$id]['published'])?0:
-            (!empty($items[$id]['dismissed'])?1:($state!==null && sps_digest_filter_reason($items[$id],$state)!==''?3:2));
-        return ($rank($a)<=>$rank($b)) ?: (($items[$a]['added'] ?? 0)<=>($items[$b]['added'] ?? 0)) ?: strcmp($a,$b);
+    $ids=array_keys($items);$ranks=[];
+    foreach ($items as $id=>$item) $ranks[$id]=isset($published[$id])||!empty($item['published'])?0:
+        (!empty($item['dismissed'])?1:($state!==null && sps_digest_filter_reason($item,$state)!==''?3:2));
+    usort($ids,static function($a,$b) use($items,$ranks) {
+        return ($ranks[$a]<=>$ranks[$b]) ?: (($items[$a]['added'] ?? 0)<=>($items[$b]['added'] ?? 0)) ?: strcmp($a,$b);
     });
     $seen=[];$out=[];
     foreach ($ids as $id) {

@@ -6,10 +6,6 @@ export function digestQueueUrl(filter) {
 export async function digestLoadQueue(preferred,load) {
   let view=await load(preferred);
   if (view.filter!==preferred || !Number.isSafeInteger(view.count) || view.count<0) throw Error('Некорректный ответ очереди.');
-  if(preferred==='ready' && view.count===0) {
-    view=await load('pending');
-    if(view.filter!=='pending'||!Number.isSafeInteger(view.count)||view.count<0) throw Error('Некорректный ответ очереди.');
-  }
   return view;
 }
 export async function digestRefreshQueue(box,preferred,canReplace=()=>true) {

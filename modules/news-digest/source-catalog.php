@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/search-policy.php';
 // Deploy new sources once, preserving existing settings and later edits.
 function sps_digest_added_sources(): array {
     return [
