@@ -5,7 +5,7 @@ class Module {
     public static array $disabled=[];
     public static function registry(): array {static $r; return $r ??= require DR.'/system/module-registry.php';}
     public static function exists($id): bool {return isset(self::registry()[$id]);}
-    public static function isAdminPage($id): bool {return self::exists($id) && !in_array($id,self::$disabled,true) && isset(self::registry()[$id]['hook_files']['admin']);}
+    public static function isAdminPage($id): bool {return self::exists($id) && !in_array($id,self::$disabled,true) && in_array('admin',self::registry()[$id]['hooks'] ?? [],true);}
 }
 require DR.'/templates/admin/chrome.php';
 $n=0;
