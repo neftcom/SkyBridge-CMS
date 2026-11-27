@@ -7,7 +7,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
-        'addcfg'=>'cfg','addsettings'=>'settings','adddop'=>'dop','save_requisites'=>'requisites',
+        'addcfg'=>'cfg','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop','save_requisites'=>'requisites',
         'addblock'=>'add_block','add2'=>'add','settings'=>'settings',default=>$act
     };
 }
