@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-26",
-  "base_code_commit": "fdcf9d5cfec6bfc9c26f34f5d2f37dec94dd7ded",
+  "base_code_commit": "0866527e4554fd89eb67455c40b680eeb3f75dcf",
   "files": [
     {
       "path": ".gitignore",
@@ -11,8 +11,8 @@
     },
     {
       "path": ".htaccess",
-      "bytes": 9238,
-      "git_blob_sha1": "f77fa98e42b2e832fcf171ff26d5321f02d7cb80"
+      "bytes": 9262,
+      "git_blob_sha1": "11d3cba6a435e10209a617ffb98bba78da822828"
     },
     {
       "path": "data/.htaccess",
@@ -1800,6 +1800,11 @@
       "git_blob_sha1": "878743c2cd541551289a61d5b90fa65a9fdc4483"
     },
     {
+      "path": "docs/messenger-assistant-20261127.md",
+      "bytes": 3942,
+      "git_blob_sha1": "a2ba4702a99c1388b17630cc611c123b402e984c"
+    },
+    {
       "path": "docs/news-cover-design.md",
       "bytes": 2928,
       "git_blob_sha1": "eb0faf91ab1547061ab08dde32f359e3f0e6ea52"
@@ -2121,8 +2126,8 @@
     },
     {
       "path": "modules/max/client.php",
-      "bytes": 2835,
-      "git_blob_sha1": "3d6739d18c75f7dc6be27bfff9f65a5f324f7169"
+      "bytes": 2589,
+      "git_blob_sha1": "9b68471e9a055179ac68c8a8c9518f0a7b68a096"
     },
     {
       "path": "modules/mod.sitemap/admin.php",
@@ -2166,13 +2171,18 @@
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 17007,
-      "git_blob_sha1": "a68faf98be8da095b82b054a8384d69822e83329"
+      "bytes": 19624,
+      "git_blob_sha1": "8e59573536f6032d57685de63b32829c0d3d0ee4"
     },
     {
       "path": "modules/news-digest/ai.php",
       "bytes": 2962,
       "git_blob_sha1": "82ec332bb7a1938ad177d24ef73df607aafd9e27"
+    },
+    {
+      "path": "modules/news-digest/bot-connection.php",
+      "bytes": 6961,
+      "git_blob_sha1": "ca7109b59a1fb310e85724d3866a2610c25b544c"
     },
     {
       "path": "modules/news-digest/drafts.php",
@@ -2281,8 +2291,8 @@
     },
     {
       "path": "modules/news-digest/telegram-hook.php",
-      "bytes": 1442,
-      "git_blob_sha1": "ae6443f7c69e842253975c93f1c32811a9257242"
+      "bytes": 1515,
+      "git_blob_sha1": "dad1279915aa70e64e32ae32458253f13cd61ea4"
     },
     {
       "path": "modules/news-digest/telegram-input.php",
@@ -2671,13 +2681,43 @@
     },
     {
       "path": "modules/telegram/admin.php",
-      "bytes": 4781,
-      "git_blob_sha1": "b86275dbe19332eb7595415ea5776cad8e1338a4"
+      "bytes": 9599,
+      "git_blob_sha1": "10c413eb3123227d9ff18262a4062f54c0790fa4"
+    },
+    {
+      "path": "modules/telegram/assistant-connection.php",
+      "bytes": 4511,
+      "git_blob_sha1": "af4f72a67e4a78e095944037acb52060354d3e58"
+    },
+    {
+      "path": "modules/telegram/assistant-hook.php",
+      "bytes": 1558,
+      "git_blob_sha1": "96b2d28cc7e4aa43998c3760e962c8413f9aa7ce"
+    },
+    {
+      "path": "modules/telegram/assistant-panel.php",
+      "bytes": 3588,
+      "git_blob_sha1": "fdf5515159d04645ec7c56b5a950989df4fa07af"
+    },
+    {
+      "path": "modules/telegram/assistant-search.php",
+      "bytes": 7605,
+      "git_blob_sha1": "12b123aac91296ee1c96379ebafc3f6a725a4ac6"
+    },
+    {
+      "path": "modules/telegram/assistant-state.php",
+      "bytes": 5335,
+      "git_blob_sha1": "851481698f36293519e4b1f2ca288104bb781338"
+    },
+    {
+      "path": "modules/telegram/assistant.php",
+      "bytes": 8511,
+      "git_blob_sha1": "4daabf2b07e398aba1ff32d8e0f977a75af4fb41"
     },
     {
       "path": "modules/telegram/client.php",
-      "bytes": 7880,
-      "git_blob_sha1": "9d04f3f1a605474e4d5903157e73a81d42b2c4fe"
+      "bytes": 7613,
+      "git_blob_sha1": "bac7f524b3652dcf001a1a6143aa1aaf1e7cf964"
     },
     {
       "path": "system/admin-actions.php",
@@ -2721,8 +2761,8 @@
     },
     {
       "path": "system/admin-navigation.php",
-      "bytes": 5619,
-      "git_blob_sha1": "53d6f6ea57b07c002b6cea9a30a7df68dd86a2df"
+      "bytes": 5648,
+      "git_blob_sha1": "e3041579de2685a1b85e17a625c4cc856baae20a"
     },
     {
       "path": "system/admin-news-tabs.php",
@@ -2778,6 +2818,11 @@
       "path": "system/backup-validation.php",
       "bytes": 4195,
       "git_blob_sha1": "e0a6cb510890d118a69d77515794c64ef74c99b6"
+    },
+    {
+      "path": "system/bot-credentials.php",
+      "bytes": 9962,
+      "git_blob_sha1": "d4dbcb3c49d99bee831b6359a4ddb32ab287e9e9"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -2856,8 +2901,8 @@
     },
     {
       "path": "system/cli/telegram-digest.php",
-      "bytes": 4121,
-      "git_blob_sha1": "bb41a43c01f934d0dc639f043bdef332b0023100"
+      "bytes": 841,
+      "git_blob_sha1": "1cecacbb3ef4b1d4bb9f76ba292625514eb09298"
     },
     {
       "path": "system/competencies.php",
@@ -2956,8 +3001,8 @@
     },
     {
       "path": "system/module-registry.php",
-      "bytes": 10781,
-      "git_blob_sha1": "e3d8134a973fb485e02b9e4d10ebec54bca29cc1"
+      "bytes": 10919,
+      "git_blob_sha1": "864fcdc7c9cf6dcf4970c9b6e02d675b062e8fa6"
     },
     {
       "path": "system/module-settings.php",
@@ -3651,8 +3696,8 @@
     },
     {
       "path": "tests/acceptance.py",
-      "bytes": 5889,
-      "git_blob_sha1": "fe6cef007b44f8a84f3c078f1dbe2b3c7f0fa149"
+      "bytes": 5967,
+      "git_blob_sha1": "0c6ba169f4e6fd5e99aca89db9330ea93b4d8edd"
     },
     {
       "path": "tests/admin-actions.php",
@@ -3738,6 +3783,11 @@
       "path": "tests/backup-validation.php",
       "bytes": 9701,
       "git_blob_sha1": "86a15f2efe1a680c61dccb70e5524d7bda48a4d2"
+    },
+    {
+      "path": "tests/bot-assistant.php",
+      "bytes": 9738,
+      "git_blob_sha1": "758bb9729cf394961c720ea9aec55a864ceb783d"
     },
     {
       "path": "tests/compact-pages.py",
