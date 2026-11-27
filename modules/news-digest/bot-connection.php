@@ -22,7 +22,7 @@ function sps_digest_bot_checked(callable $api,string $token,string $method,array
     return $r['result'];
 }
 function sps_digest_bot_control(string $action,$input='',?string $origin=null,?callable $transport=null): array {
-    if (!in_array($action,['status','connect','disconnect','remove'],true) || !is_string($input))
+    if (!in_array($action,['status','connect','disconnect','remove','disable-local'],true) || !is_string($input))
         throw new InvalidArgumentException('Неизвестное действие подключения.');
     $api=$transport ?? 'sps_digest_bot_request';$input=trim($input);
     return sps_bot_lock(static function(array $state,callable $save) use($action,$input,$origin,$api) {
@@ -30,6 +30,10 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
         $token=$action==='connect' && $input!==''?$input:$old['token'];
         $site=$action==='connect' && $origin!==null?sps_bot_origin($origin):$old['origin'];
         $hook=sps_digest_bot_webhook($site);
+        if ($action==='disable-local') {
+            $state['digest']=['token'=>$old['token'],'origin'=>$old['origin'],'secret'=>'','accept'=>false];$save($state);
+            return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0,'local_only'=>true];
+        }
         if ($action==='remove' && $token==='') {
             $state['digest']=['token'=>'','origin'=>$site,'secret'=>'','accept'=>false];$save($state);
             return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0];

@@ -13,7 +13,7 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
     try {
         $action=$_POST['action'] ?? '';
         if($act==='addcfg' && $action==='settings')sps_digest_settings($_POST);
-        elseif($act==='addcfg' && in_array($action,['bot-connect','bot-status','bot-disconnect','bot-remove'],true)) {
+        elseif($act==='addcfg' && in_array($action,['bot-connect','bot-status','bot-disconnect','bot-remove','bot-disable-local'],true)) {
             $mode=substr($action,4);
             $origin=$mode==='connect'?($_POST['bot_origin'] ?? null):null;
             if ($mode==='connect' && !is_string($origin)) throw new InvalidArgumentException('Укажите HTTPS-адрес сайта.');
@@ -42,12 +42,12 @@ if ($settingsView): ?>
 <h2>Темы и источники</h2>
 <h3>Telegram — бот сбора новостей</h3>
 <?php try { $botCfg=sps_bot_digest_config(); ?>
-<?php if($botResult!==null): ?><p role="status"><?=$h($botResult['other_webhook']?'У бота другой webhook.':($botResult['connected']?'Прием подтвержден Telegram.':'Прием отключен.'))?> <?=$h($botResult['bot'])?> · ожидающих: <?=$h($botResult['pending'])?></p><?php endif; ?>
+<?php if($botResult!==null): ?><p role="status"><?=$h(!empty($botResult['local_only'])?'Прием локально выключен; удаленный webhook не проверялся.':($botResult['other_webhook']?'У бота другой webhook.':($botResult['connected']?'Прием подтвержден Telegram.':'Прием отключен.')))?> <?=$h($botResult['bot'])?> · ожидающих: <?=$h($botResult['pending'])?></p><?php endif; ?>
 <p>Используйте отдельного бота, не бота публикаций. Секрет webhook создается автоматически. <?=$botCfg['token']!==''?'Токен настроен.':'Токен не настроен.'?></p>
 <form method="post" action="module.php?module=news-digest&amp;act=cfg" class="settings-fields"><?=$csrf?><input type="hidden" name="act" value="addcfg">
 <div class="settings-grid"><label>Токен бота<input type="password" name="bot_token" autocomplete="new-password" maxlength="512" placeholder="<?=$botCfg['token']!==''?'Введите только для замены':'Токен BotFather'?>"></label>
 <label>Публичный HTTPS-адрес сайта<input type="url" name="bot_origin" value="<?=$h($botCfg['origin'])?>" required></label></div>
-<div class="page-editor-toolbar"><button name="action" value="bot-connect">Подключить / сохранить</button> <button name="action" value="bot-status" formnovalidate>Проверить</button> <button name="action" value="bot-disconnect" formnovalidate>Отключить</button> <button name="action" value="bot-remove" formnovalidate>Удалить токен</button></div></form>
+<div class="page-editor-toolbar"><button name="action" value="bot-connect">Подключить / сохранить</button> <button name="action" value="bot-status" formnovalidate>Проверить</button> <button name="action" value="bot-disconnect" formnovalidate>Отключить</button> <button name="action" value="bot-remove" formnovalidate>Удалить токен</button> <button name="action" value="bot-disable-local" formnovalidate>Выключить прием локально</button></div></form>
 <?php } catch(Throwable $error) {echo '<p role="alert">Настройки бота недоступны.</p>';} ?>
 <form method="post" action="module.php?module=news-digest&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg"><p><label>Источники: rss URL, json URL, page URL (список документов), event URL (анонсы), auto URL или telegram @канал; для группы — telegram-group ID и telegram-editor ID, по одному в строке<br><textarea name="sources" rows="4" cols="68"><?=$h(implode("\n",sps_digest_source_lines($s)))?></textarea></label></p><p>Telegram: отдельный бот получает ссылки на публикации из настроенных каналов или пересылок авторизованных редакторов в выделенной группе. Разрешенные Telegram-источники обрабатываются на сайте так же, как RSS и JSON. Без действующего разрешения сохраняется только ссылка. Личные сообщения и произвольная переписка группы не импортируются.</p>
 <p><label>Разрешенные для редакционного ИИ-анализа источники Telegram<br><textarea name="telegram_ai_permissions" rows="4" cols="68" placeholder="ID исходного канала | ID группы или channel | ГГГГ-ММ-ДД | основание"><?=$h(sps_digest_telegram_permissions_text($s))?></textarea></label></p>

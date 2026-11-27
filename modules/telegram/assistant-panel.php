@@ -5,7 +5,7 @@ function sps_assistant_panel(string $csrf,?array $result=null): void {
     $cfg=sps_bot_assistant_config();
     $url=$h(sps_admin_module_url('telegram','assistant'));
     echo '<div class="content"><h2>Telegram-помощник посетителей</h2>';
-    if ($result!==null) echo '<p role="status">'.($result['other_webhook']?'Настроен другой webhook.':($result['connected']?'Прием подтвержден Telegram.':'Прием не подключен.')).' '.$h($result['bot']).' · ожидающих сообщений: '.$h($result['pending']).'</p>';
+    if ($result!==null) echo '<p role="status">'.(!empty($result['local_only'])?'Прием локально выключен; состояние удаленного webhook не проверялось.':($result['other_webhook']?'Настроен другой webhook.':($result['connected']?'Прием подтвержден Telegram.':'Прием не подключен.'))).' '.$h($result['bot']).' · ожидающих сообщений: '.$h($result['pending']).'</p>';
     echo '<p>Поиск по открытым материалам, документам и услугам сайта. ИИ отвечает только по найденным материалам после согласия посетителя. Публикация новостей и доставка обращений остаются независимыми.</p>';
     if ($cfg['token']==='') echo '<p role="alert">Сначала <a href="'.$h(sps_admin_module_url('telegram','cfg')).'">сохраните токен Telegram</a>.</p>';
     echo '<form class="settings-fields" method="post" action="'.$url.'">'.$csrf.'<input type="hidden" name="act" value="saveassistant">'.
@@ -17,6 +17,7 @@ function sps_assistant_panel(string $csrf,?array $result=null): void {
         '<p>Используется выбранное подключение в <a href="setting.php?act=ai">настройках ИИ</a>. Поиск и контактная форма работают без модели.</p>'.
         '<div class="page-editor-toolbar"><button name="assistant_action" value="connect">Подключить / сохранить</button> '.
         '<button name="assistant_action" value="status" formnovalidate>Проверить</button> '.
-        '<button name="assistant_action" value="disconnect" formnovalidate>Отключить</button></div></form>'.
+        '<button name="assistant_action" value="disconnect" formnovalidate>Отключить</button> '.
+        '<button name="assistant_action" value="disable-local" formnovalidate>Выключить прием локально</button></div></form>'.
         '<p>Команды: /start, /search запрос, /ai (согласие на ИИ), /stop (отзыв согласия), /contact текст обращения. Для связи со специалистом используются <a href="'.$h(sps_admin_module_url('contact-inbox','cfg')).'">настроенные каналы доставки обращений</a>.</p></div>';
 }

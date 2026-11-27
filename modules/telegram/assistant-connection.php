@@ -8,10 +8,15 @@ function sps_assistant_quota($value,string $label): int {
     return (int)$value;
 }
 function sps_assistant_connection(string $action,array $post=[],?callable $transport=null): array {
-    if (!in_array($action,['status','connect','disconnect'],true)) throw new InvalidArgumentException('Неизвестное действие.');
+    if (!in_array($action,['status','connect','disconnect','disable-local'],true)) throw new InvalidArgumentException('Неизвестное действие.');
     $api=$transport ?? 'sps_digest_bot_request';
     return sps_bot_lock(static function(array $state,callable $save) use($action,$post,$api) {
         $old=sps_bot_assistant_config($state);$token=$old['token'];
+        if ($action==='disable-local') {
+            $cfg=$old;unset($cfg['token']);$cfg['accept']=false;$cfg['ai']=false;$cfg['secret']='';
+            $state['telegram']=['token'=>$token,'assistant'=>$cfg];$save($state);
+            return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0,'local_only'=>true];
+        }
         if ($token==='') throw new RuntimeException('Сначала сохраните токен Telegram-бота.');
         sps_bot_distinct('telegram',$token,$state);
         $origin=$old['origin'];
