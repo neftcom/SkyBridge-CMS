@@ -11,7 +11,7 @@ function sps_digest_probe_source($source,$fetch='sps_digest_fetch_document'): ar
     $read=sps_digest_read_source($source,$type,10,$fetch,$state);
     $selected=sps_digest_scan_select(sps_digest_merge_listings($read['lists']),10);
     return ['source'=>$source,'found'=>$selected['found'],'type'=>$type,
-        'fallback'=>$read['fallback'],'errors'=>$read['errors'],'warnings'=>$read['warnings']];
+        'fallback'=>$read['fallback'],'errors'=>$read['errors'],'warnings'=>$read['warnings'],'disabled'=>$read['disabled'] ?? false];
 }
 function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_document'): array {
     $state=sps_digest_read();
@@ -64,8 +64,8 @@ function sps_digest_scan_telegram(?int $limit): array {
 function sps_digest_scan_item_status(string $id): array {
     $s=sps_digest_read();$item=$s['items'][$id] ?? null;
     if (!$item) return ['status'=>'missing'];
-    if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
     if (($item['kind'] ?? '')==='event') {
+        if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
         $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];
     }

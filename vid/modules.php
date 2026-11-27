@@ -21,7 +21,6 @@ $id=$_GET['module'] ?? null;
 if ($act==='info' && !Module::exists($id)) {http_response_code(404);exit('Модуль не найден.');}
 require DR.'/templates/admin/start.php';
 ?>
-<?php if ($act==='info'): ?><div class="header"><h2><?=sps_panel_h(Module::registry()[$id]['title'])?></h2></div><?php endif;?>
 <?php if ($act==='info'): $info=Module::info($id); ?>
 <div class="content"><dl class="module-info">
 <?php foreach (['Идентификатор'=>$id,'Назначение'=>$info['description'],'Состояние'=>Module::enabled($id)?'Подключен':'Выключен'] as $name=>$v): if ($v==='') continue; ?>

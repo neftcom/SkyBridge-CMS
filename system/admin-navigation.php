@@ -39,7 +39,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
     $quick=[];
     if ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
         $quick[]=['К материалам раздела',sps_admin_module_url($id)];
-    return ['title'=>'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
+    return ['title'=>$id!==null && Module::exists($id)?Module::registry()[$id]['title']:'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
 }
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];

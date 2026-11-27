@@ -17,7 +17,7 @@ function sps_digest_event_candidates(?array $state=null): array {
     $out=[];
     foreach ($state['items'] as $id=>$item) {
         if (($item['kind'] ?? '')!=='event' || !empty($item['dismissed']) || isset($published[sps_digest_event_key($item['url'])])) continue;
-        if (sps_digest_event_inactive($item,$today)) continue;
+        if (sps_digest_event_inactive($item,$today) || sps_digest_filter_reason($item,$state)!=='') continue;
         $out[$id]=$item;
     }
     return $out;

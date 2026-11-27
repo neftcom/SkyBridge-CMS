@@ -54,7 +54,7 @@ foreach($sourceRows as [$url,$type]):
 <div><span><?=$h($source)?></span><small data-probe-status>Не проверен</small></div>
 <button type="button" data-probe-one>Проверить</button><details data-probe-details hidden><summary>Подробности</summary><div data-probe-log></div></details>
 </div><?php endforeach; ?>
-</details><script type="module" src="/modules/news-digest/source-check.js?v=1"></script>
+</details><script type="module" src="/modules/news-digest/source-check.js?v=2"></script>
 
 <?php elseif($settingsTab==='filters'): $policy=sps_digest_policy($s); ?>
 <h2>Разделы и ключевые слова</h2>
