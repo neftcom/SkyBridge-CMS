@@ -25,10 +25,13 @@ if ($assistantView) {
     return;
 }
 echo '<div class="content">';
+$networkReport=null;
 try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
-        if ($act==='addcfg' && isset($_POST['save_token'])) {
+        if ($act==='addcfg' && isset($_POST['diagnose_network'])) {
+            $networkReport=sps_bot_network_diagnose($service);
+        } elseif ($act==='addcfg' && isset($_POST['save_token'])) {
             sps_bot_save_token($service,$_POST['bot_token'] ?? null,static function(string $token) use($service,$max) {
                 $channel=sps_tg_settings($service)['channel'];
                 if ($max) {
@@ -38,8 +41,11 @@ try {
                 } else {
                     $api=static fn($method,$params)=>sps_tg_api($method,$params,$token);
                     $me=$api('getMe',[]);
-                    if (empty($me['ok']) || ($me['result']['is_bot'] ?? false)!==true)
-                        throw new RuntimeException('Telegram не подтвердил токен.');
+                    if (empty($me['ok']) || ($me['result']['is_bot'] ?? false)!==true) {
+                        $code=$me['error_code'] ?? null;
+                        throw new RuntimeException(in_array($code,[401,404],true)?'Telegram отклонил токен (HTTP '.$code.'). Проверьте полный токен BotFather.'
+                            :'Telegram не подтвердил токен'.(is_int($code)?' (код '.$code.')':'').'.');
+                    }
                     if ($channel!=='') sps_tg_connected($channel,$api);
                 }
             });
@@ -71,7 +77,9 @@ try {
             echo '<p>Результат сверки сохранен.</p>';
         } elseif ($act==='index' && isset($_POST['publish'])) echo '<p>'.tg_h(sps_tg_publish((string)$_POST['publish'],$max?'sps_max_news_send':'sps_tg_api',$service)).'</p>';
     }
-} catch (Throwable $e) { echo '<p role="alert">'.tg_h($e->getMessage()).'</p>'; }
+} catch (Throwable $e) {
+    echo '<p role="alert">'.tg_h($e instanceof RuntimeException||$e instanceof InvalidArgumentException?$e->getMessage():'Не удалось выполнить операцию.').'</p>';
+}
 $cfg=sps_tg_settings($service);
 $csrf='<input type="hidden" name="csrf" value="'.tg_h($_SESSION['csrf']).'">';
 if ($settingsView) {
@@ -85,6 +93,14 @@ echo '<form class="settings-fields" method="post" action="'.tg_h(sps_admin_modul
     '<div class="page-editor-toolbar"><button name="save_token" value="1">Проверить и сохранить токен</button></div></form>';
 if ($configured) echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'" onsubmit="return confirm(\'Удалить токен? Доставка обращений через этого бота прекратится.\')">'.$csrf.
     '<input type="hidden" name="act" value="addcfg"><button name="remove_token" value="1">Удалить токен</button></form>';
+echo '<h3>Диагностика соединения</h3><p>Проверка выполняется с хостинга сайта без передачи токена. IPv4 и IPv6 проверяются отдельно.</p>';
+echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.
+    '<input type="hidden" name="act" value="addcfg"><button name="diagnose_network" value="1">Проверить доступ к API</button></form>';
+if ($networkReport!==null) {
+    echo '<p>API: '.tg_h(sps_bot_network_host($service)).'</p><table><thead><tr><th>Режим</th><th>Результат</th></tr></thead><tbody>';
+    foreach ($networkReport as $row) echo '<tr><td>'.tg_h($row['family']).'</td><td>'.tg_h($row['message']).'</td></tr>';
+    echo '</tbody></table><p>HTTP-ответ означает доступность HTTPS; действительность токена проверяется отдельно.</p>';
+}
 echo '<h3>Канал публикаций</h3><p>Для доставки обращений достаточно токена и настроенного получателя. Для публикации новостей добавьте бота в администраторы своего канала.</p>';
 echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.'<input type="hidden" name="act" value="addcfg"><label>Канал <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.($max?'ID канала':'@channel').'"></label>
     <label>Публичный адрес канала для подвала <input type="url" name="public_url" value="'.tg_h($cfg['public_url'] ?? '').'" placeholder="https://'.($max?'max.ru':'t.me').'/…"></label>

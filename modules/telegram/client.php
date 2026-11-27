@@ -8,9 +8,10 @@ function sps_tg_api($method,$params,?string $token=null) {
     if (!in_array($method,['getMe','getChat','getChatMember','sendMessage','getWebhookInfo','setWebhook','deleteWebhook'],true))
         throw new InvalidArgumentException('Неизвестная операция Telegram.');
     [$code,$result]=sps_bot_http('https://api.telegram.org/bot'.$token.'/'.$method,'POST',['Content-Type: application/json'],
-        json_encode((object)$params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE));
+        json_encode((object)$params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),
+        in_array($method,['getMe','getChat','getChatMember','getWebhookInfo'],true));
     if ($code<200 || $code===408 || $code>=500 || ($code>=300 && $code<400) || !is_array($result) || !is_bool($result['ok'] ?? null))
-        throw new RuntimeException('Нет подтвержденного ответа Telegram.');
+        throw new RuntimeException('Telegram не подтвердил ответ API (HTTP '.$code.').');
     return $result;
 }
 function sps_tg_dir($service='telegram') {

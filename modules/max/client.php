@@ -6,7 +6,7 @@ function sps_max_api($method,$path,$body=null,?string $token=null) {
     if (!in_array($method,['GET','POST'],true) || !is_string($path) || !str_starts_with($path,'/') || str_contains($path,"\r") || str_contains($path,"\n"))
         throw new InvalidArgumentException('Некорректная операция MAX.');
     [$code,$value]=sps_bot_http('https://platform-api2.max.ru'.$path,$method,
-        ['Authorization: '.$token,'Content-Type: application/json'],$body===null?null:json_encode($body,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE));
+        ['Authorization: '.$token,'Content-Type: application/json'],$body===null?null:json_encode($body,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),$method==='GET');
     if ($code>=400 && $code<500 && $code!==408) return ['ok'=>false];
     if ($code<200 || $code>=300 || !is_array($value)) throw new RuntimeException('MAX не подтвердил результат запроса.');
     return ['ok'=>true,'result'=>$value];

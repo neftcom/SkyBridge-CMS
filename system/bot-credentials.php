@@ -92,27 +92,7 @@ function sps_bot_remove_token(string $service,callable $check): void {
         $state[$service]=['token'=>''];$save($state);
     });
 }
-// Fixed callers construct official provider URLs. Do not follow redirects or
-// emit raw response, URL, token or cURL error text (the Telegram URL is secret).
-function sps_bot_http(string $url,string $method,array $headers,?string $body=null): array {
-    if (!function_exists('curl_init')) throw new RuntimeException('Для подключения требуется PHP cURL.');
-    $ch=curl_init($url);$reply='';
-    if (!$ch) throw new RuntimeException('Не удалось начать запрос к сервису.');
-    try {
-        $options=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,
-            CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
-            CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-            CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,
-            CURLOPT_WRITEFUNCTION=>static function($ch,$part) use (&$reply) {
-                if (strlen($reply)+strlen($part)>1048576) return 0;
-                $reply.=$part;return strlen($part);
-            }];
-        if ($body!==null) $options[CURLOPT_POSTFIELDS]=$body;
-        if (!curl_setopt_array($ch,$options) || !curl_exec($ch))
-            throw new RuntimeException('Сервис не подтвердил сетевой запрос.');
-        return [(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),json_decode($reply,true,64,JSON_BIGINT_AS_STRING)];
-    } finally {curl_close($ch);}
-}
+require_once __DIR__.'/bot-network.php';
 
 function sps_bot_origin(string $value): string {
     $value=rtrim(trim($value),'/');
