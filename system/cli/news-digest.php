@@ -16,7 +16,9 @@ $failed=false;
 try {
     // Persist expiration cleanup even when there are no new entries.
     sps_digest_change(static function (&$state) {});
-    foreach (sps_digest_read()['sources'] as $source) {
+    $state=sps_digest_read();
+    foreach ($state['sources'] as $source) {
+        if (!sps_digest_source_active($state,$source,$state['source_types'][$source] ?? 'auto')) continue;
         try {
             $result=sps_digest_scan_source($source,null);
             echo $source.' · импортировано: '.$result['added'].PHP_EOL;

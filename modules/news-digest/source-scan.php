@@ -73,7 +73,7 @@ function sps_digest_scan_item_status(string $id): array {
     if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
     if (isset(sps_digest_blocked($s,sps_digest_published_news())[$id])) return ['status'=>'duplicate'];
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];
-    $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
+    $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];
     if (!sps_digest_manual($item) && !sps_digest_review_supported($item)) return ['status'=>'rejected'];
     return ['status'=>sps_digest_draft_current($item,$s,$profile)?'ready':'draft'];

@@ -36,13 +36,14 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     return $draft;
 }
 function sps_digest_draft_current(array $item,?array $state=null,?string $scoreProfile=null): bool {
-    if (!sps_digest_ai_allowed($item,$state) || empty($item['draft'])
+    $state ??= sps_digest_read();
+    if (sps_digest_filter_reason($item,$state)!=='' || !sps_digest_ai_allowed($item,$state) || empty($item['draft'])
         || !is_string($item['draft']['evidence'] ?? null)
         || !hash_equals($item['draft']['evidence'],sps_digest_evidence($item))
         || ($item['draft']['prompt_revision'] ?? '')!==sps_ai_prompt('digest-draft')['revision']) return false;
     if (sps_digest_manual($item)) return true;
     if (!sps_digest_review_supported($item)) return false;
-    $scoreProfile ??= sps_digest_profile(($state ?? sps_digest_read())['topics'],sps_ai_prompt('digest'));
+    $scoreProfile ??= sps_digest_profile($state['topics'],sps_ai_prompt('digest'),$state);
     return ($item['review']['profile'] ?? '')===$scoreProfile;
 }
 function sps_digest_candidate_revision(array $item): string {
@@ -52,11 +53,12 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
     $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
     try {
         $s=sps_digest_read();$already=sps_digest_published_news();
-        $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'));
+        $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
+        $blocked=sps_digest_blocked($s,$already);
         $prompt=sps_ai_prompt('digest-draft');
         foreach ($s['items'] as $id=>$item) {
             if ($target!==null && $target!==$id) continue;
-            if (!sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
+            if (isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
                 (!sps_digest_manual($item) && (!sps_digest_review_supported($item) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
                 sps_digest_draft_current($item,$s,$scoreProfile)) continue;
             $sourceRevision=sps_digest_source_revision($item);
@@ -65,9 +67,9 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
                 $item=$now['items'][$id] ?? null;
                 if (!$item || $item['dismissed'] || $item['published'] || isset(sps_digest_published_news()[$id]))
                     throw new RuntimeException('Состояние материала изменилось. Черновик не сохранен.');
-                if (!sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item)
+                if (sps_digest_filter_reason($item,$now)!=='' || isset(sps_digest_blocked($now,sps_digest_published_news())[$id]) || !sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item)
                     || sps_digest_source_revision($item)!==$sourceRevision ||
-                    (!sps_digest_manual($item) && sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$scoreProfile) ||
+                    (!sps_digest_manual($item) && sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$scoreProfile) ||
                     sps_ai_prompt('digest-draft')['revision']!==$draft['prompt_revision'])
                     throw new RuntimeException('Источник, темы или промт изменились. Повторите обработку.');
                 $now['items'][$id]['draft']=$draft;
@@ -82,7 +84,7 @@ function sps_digest_ready_candidate($id,$state=null): array {
     $state ??= sps_digest_read();
     $item=$state['items'][$id] ?? null;
     if (!$item || $item['dismissed'] || !empty($item['published']) || isset(sps_digest_published_news()[$id])
-        || !sps_digest_draft_current($item,$state))
+        || isset(sps_digest_blocked($state,sps_digest_published_news())[$id]) || !sps_digest_draft_current($item,$state))
         throw new RuntimeException('Черновик отсутствует или устарел. Подготовьте его заново.');
     return $item;
 }
