@@ -23,12 +23,9 @@ $registry=[
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
-    'sps-expert'=>['title'=>'Шаблон сайта','group'=>'Устройство сайта','hooks'=>['integration_system','template','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
-    'sps-expert-industrial'=>['title'=>'Промышленный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
+    'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'sps-expert.home'=>['title'=>'Макет главной страницы','group'=>'Устройство сайта','hooks'=>['template','integration_page']],
-    'sps-expert.contacts'=>['title'=>'Макет контактов','group'=>'Устройство сайта','hooks'=>['template']],
     'site-editor'=>['title'=>'Редактор текста','group'=>'Устройство сайта','hooks'=>['wysiwyg']],
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[]],
 ];
@@ -40,30 +37,7 @@ foreach (['documents','experts','advantages','gratitude'] as $id)
     $registry[$id]['hook_files']=['admin'=>'system/admin-catalog.php'];
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
 
-// A theme is a family of page layouts, not a list of template hooks.
-// The legacy IDs remain valid layout/handler identifiers in existing page records.
-$registry['sps-expert']['theme']=[
-    'label'=>'СПС-Экспертиза',
-    'directory'=>'templates/sps-expert',
-    'layouts'=>[
-        'sps-expert.home'=>'Главная страница',
-        'sps-expert.contacts'=>'Контакты'
-    ]
-];
-$registry['sps-expert-industrial']['theme']=[
-    'label'=>'СПС-Экспертиза — индустриальный',
-    'directory'=>'templates/sps-expert-industrial',
-    'layouts'=>$registry['sps-expert']['theme']['layouts'],
-    'required_files'=>[
-        'templates/sps-expert-industrial/theme.css',
-        'templates/sps-expert-industrial/header.php',
-        'templates/sps-expert-industrial/home.php',
-        'templates/sps-expert-industrial/hero.js',
-        'templates/sps-expert/chrome.php',
-        'templates/sps-expert/compact.css',
-        'templates/sps-expert/page.php'
-    ]
-];
+// Only the neutral theme is distributed by this branch.
 $registry['base-minimal']['theme']=[
     'label'=>'Базовый — минимализм',
     'directory'=>'templates/base-minimal',
@@ -77,12 +51,7 @@ $registry['base-minimal']['theme']=[
         'modules/base-minimal.contacts/template.php','modules/contact-inbox/send.php','system/site-origin.php'
     ]
 ];
-foreach (['sps-expert','sps-expert-industrial'] as $id)
-    $registry[$id]['theme']['layout_aliases']=['base-minimal.contacts'=>'sps-expert.contacts'];
-$registry['sps-expert.home']['internal']=true;
-$registry['sps-expert.contacts']['internal']=true;
-// Retain the three legacy template menu capabilities here, not in separate INI files.
-foreach (['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts','base-minimal','base-minimal.contacts'] as $id)
+foreach (['base-minimal','base-minimal.contacts'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
@@ -101,12 +70,9 @@ $descriptions=[
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
     'mod.sitemap'=>'Построение карты сайта по доступным страницам и материалам.',
     'snippets'=>'Управляемые текстовые и графические фрагменты.',
-    'sps-expert'=>'Единый шаблон сайта, фирменное оформление и параметры вывода.',
-    'sps-expert-industrial'=>'Индустриальный вариант оформления с отдельной главной и общими материалами сайта.',
+    'sps-expert'=>'Общие настройки оформления и параметры вывода.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
     'base-minimal.contacts'=>'Нейтральная страница с общей формой обратной связи.',
-    'sps-expert.home'=>'Специализированный макет главной страницы единого шаблона.',
-    'sps-expert.contacts'=>'Специализированный макет контактов и формы обращений.',
     'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
     'file_manager'=>'Файлы сайта, загрузка, выбор изображений и управление хранилищем.'
 ];
@@ -157,8 +123,6 @@ $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php
 $registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST'],'upload.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['contact-inbox']['http']=['send.php'=>['public','POST']];
-$registry['sps-expert.home']['http']=['send.php'=>['public','POST']];
-$registry['sps-expert.contacts']['http']=['send.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL
 // and owner are declared here, instead of duplicating settings screens.
 $registry['file_manager']['technical_routes']=[

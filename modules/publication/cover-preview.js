@@ -15,8 +15,7 @@ export function coverPhotoUrl(value,choices,origin) {
     if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return '';
     const path=decodeURIComponent(url.pathname);
     if(!/\.(?:jpe?g|png|webp|gif)$/i.test(path)||/[\x00-\x1f\x7f\\<>"]/.test(path))return '';
-    const legacy=['sps-expert.com','www.sps-expert.com'].includes(url.hostname)&&!url.port;
-    if(path.startsWith('/files/')&&(url.origin===base.origin||legacy))
+    if(path.startsWith('/files/')&&url.origin===base.origin)
       return '/vid/media-preview.php?path='+encodeURIComponent(url.pathname);
     if(local||url.origin===base.origin)return '';
     return url.href;
@@ -26,10 +25,13 @@ export function coverPhotoUrl(value,choices,origin) {
 // is missing as well. A new input resets the state.
 export function bindCoverPreview(image,fallback,onUnavailable=()=>{}) {
   let attempted=false;
+  const display=next=>{image.hidden=!next;if(next)image.src=next;else image.removeAttribute('src');};
   image.addEventListener('error',()=>{
+    if(attempted){display('');return;}
+    attempted=true;
     const next=fallback();
-    if(attempted||!next||image.getAttribute('src')===next)return;
-    attempted=true;image.src=next;onUnavailable();
+    display(next&&image.getAttribute('src')!==next?next:'');
+    onUnavailable();
   });
-  return value=>{attempted=false;const next=value||fallback();if(next)image.src=next;else image.removeAttribute('src');};
+  return value=>{attempted=false;display(value||fallback());};
 }

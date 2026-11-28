@@ -29,18 +29,19 @@ function sps_pub_cover_rules(string $module): array {
 // preview endpoint checks the file itself; the public reader checks existence.
 function sps_pub_cover_draft(string $module,string $photo,string $title,array $row=[]): string {
     $photo=trim($photo);
-    if ($module==='scientific') $photo=sps_science_cover_saved($photo);
+    if ($module==='scientific' && !sps_site_is_generic()) $photo=sps_science_cover_saved($photo);
     if ($photo==='' || in_array($photo,['/modules/'.$module.'/default.jpg','modules/'.$module.'/default.jpg'],true))
         return sps_pub_cover_auto($module,$title,$row);
     return $photo;
 }
 function sps_pub_cover_theme(string $url): bool {
+    if (sps_site_is_generic()) return false;
     $url=sps_science_cover_normalize($url);
     return in_array($url,array_column(sps_job_topics(),'image'),true) || in_array($url,array_column(sps_news_cover_catalog(),'image'),true) || in_array($url,array_column(sps_science_cover_catalog(),'image'),true);
 }
 function sps_pub_cover_allowed(string $module,string $url): bool {
     if (sps_site_is_generic()) return false;
-    if ($module==='scientific') $url=sps_science_cover_saved($url);
+    if ($module==='scientific' && !sps_site_is_generic()) $url=sps_science_cover_saved($url);
     // Retain explicitly selected legacy photography; new document graphics belong to news only.
     return in_array($url,array_column(sps_job_topics(),'image'),true) ||
         (in_array($module,['newstape','scientific'],true) && in_array($url,array_column(sps_pub_cover_options($module),'image'),true));
@@ -48,7 +49,7 @@ function sps_pub_cover_allowed(string $module,string $url): bool {
 function sps_pub_cover_url(string $module,string $photo,string $title,array $row=[]): string {
     if ($module==='jobs' && !sps_site_is_generic()) return sps_job_picture($row)['url'];
     $photo=trim(html_entity_decode($photo,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($module==='scientific') {
+    if ($module==='scientific' && !sps_site_is_generic()) {
         if (in_array($photo,['','/modules/scientific/default.jpg','modules/scientific/default.jpg'],true)) return sps_science_cover_auto($title);
         $photo=sps_science_cover_saved($photo);
     }
@@ -61,7 +62,7 @@ function sps_pub_cover_url(string $module,string $photo,string $title,array $row
 function sps_pub_cover_field($value,string $module): string {
     if (!is_string($value)) throw new InvalidArgumentException('Выберите обложку.');
     $url=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($module==='scientific') $url=sps_science_cover_saved($url);
+    if ($module==='scientific' && !sps_site_is_generic()) $url=sps_science_cover_saved($url);
     if ($url==='' || $url==='/modules/'.$module.'/default.jpg' || ($module==='scientific' && $url==='modules/scientific/default.jpg')) return '';
     if (sps_pub_cover_allowed($module,$url)) return $url;
     return sps_job_photo_field($url);
@@ -70,7 +71,7 @@ function sps_pub_cover_selector(string $value,?string $module=null): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     if (sps_site_is_generic()) return '';
-    if ($module==='scientific') $value=sps_science_cover_saved($value);
+    if ($module==='scientific' && !sps_site_is_generic()) $value=sps_science_cover_saved($value);
     $options=sps_pub_cover_options($module);
     if (in_array($module,['newstape','scientific'],true) && !in_array($value,array_column($options,'image'),true)) {
         foreach (sps_job_topics() as $item) if ($value===$item['image']) $options['legacy']=$item;
@@ -83,7 +84,7 @@ function sps_pub_cover_selector(string $value,?string $module=null): string {
 function sps_pub_cover_form(string $module,string $field,string $value='',string $title=''): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($module==='scientific') $value=sps_science_cover_saved($value);
+    if ($module==='scientific' && !sps_site_is_generic()) $value=sps_science_cover_saved($value);
     if (in_array($value,['/modules/'.$module.'/default.jpg','modules/'.$module.'/default.jpg'],true)) $value='';
     $fallback=sps_pub_cover_auto($module,'');
     $initial=sps_pub_cover_auto($module,$title);
@@ -92,7 +93,7 @@ function sps_pub_cover_form(string $module,string $field,string $value='',string
     return '<tr><td>Обложка</td><td><div data-publication-cover data-cover-kind="'.$h($module).'" data-title-field="'.$h($titleField).'" data-fallback="'.$h($fallback).'" data-cover-rules="'.$h(json_encode($rules,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'">'
         .'<label>Адрес фотографии <input name="'.$h($field).'" id="inputimg" value="'.$h($value).'"></label>'
         .sps_pub_cover_selector($value,$module).'<div class="page-editor-toolbar"><button type="button" data-cover-pick>Выбрать фотографию</button>'
-        .'<button type="button" data-cover-auto>Автоматическая обложка</button></div>'
-        .'<img data-cover-preview src="'.$h($initial).'" alt="Предпросмотр обложки" width="360"></div>'
-        .'<script type="module" src="/modules/publication/cover-form.js?v=20261126-3"></script></td></tr>';
+        .'<button type="button" data-cover-auto>'.(sps_site_is_generic()?'Убрать обложку':'Автоматическая обложка').'</button></div>'
+        .'<img data-cover-preview'.($initial!==''?' src="'.$h($initial).'"':' hidden').' alt="Предпросмотр обложки" width="360"></div>'
+        .'<script type="module" src="/modules/publication/cover-form.js?v=20261128-1"></script></td></tr>';
 }

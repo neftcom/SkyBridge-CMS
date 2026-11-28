@@ -5,10 +5,10 @@ require_once __DIR__.'/storage/paths.php';
 function sps_site_profile_record(?string $site=null): array {
     $site ??= defined('DR')?DR:dirname(__DIR__);
     $path=sps_data_path('config/site-profile.json',$site);
-    if (!file_exists($path)) return ['schema'=>'cms.site-profile','version'=>1,'profile'=>'legacy','origin'=>'']; // pre-separation installations
+    if (!file_exists($path)) return ['schema'=>'cms.site-profile','version'=>1,'profile'=>'generic','origin'=>'']; // safe default for an independent installation
     $marker=sps_storage_json_read($path);
     if (($marker['schema'] ?? null)!=='cms.site-profile' || ($marker['version'] ?? null)!==1
-        || !in_array($marker['profile'] ?? null,['generic','legacy'],true))
+        || ($marker['profile'] ?? null)!=='generic')
         throw new RuntimeException('Неизвестный профиль установки.');
     if (isset($marker['origin']) && !is_string($marker['origin'])) throw new RuntimeException('Некорректный адрес установки.');
     return $marker+['origin'=>''];

@@ -45,13 +45,7 @@ function sps_theme_settings_image(string $field,string $value): string {
         if ($file==='') throw new InvalidArgumentException('Файл изображения отсутствует или имеет другой формат.');
         return $file;
     }
-    // Only shipped design assets can be selected by a local path.
-    if (in_array($path,['/favicon.svg','/sps-favicon-1.png'],true)) $path='/templates/sps-expert/assets/images'.$path;
-    if (!str_starts_with($path,'/templates/sps-expert/assets/images/') || !is_file(DR.$path) || realpath(DR.$path)!==DR.$path)
-        throw new InvalidArgumentException('Изображение отсутствует в каталоге оформления.');
-    if ($banner && !in_array($path,sps_home_hero_catalog(),true))
-        throw new InvalidArgumentException('Для баннера выберите иллюстрацию главной или собственное фото.');
-    return $banner?$path.'?preset=1':$path;
+    throw new InvalidArgumentException('Выберите собственное изображение из файлов сайта.');
 }
 function sps_theme_settings_update(object $config,string $group,array $post): object {
     $revision=$post['theme_revision'] ?? null;
