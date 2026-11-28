@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "8d6c033a803e30ba47cdc1ee4347583f51a9b5c6",
+  "base_code_commit": "5084ee46e40ebd35064c1dca94802930dcbe0afd",
   "files": [
     {
       "path": ".gitignore",
@@ -281,8 +281,8 @@
     },
     {
       "path": "docs/core-open-items.md",
-      "bytes": 8452,
-      "git_blob_sha1": "863673e0a6ea43e6177fdf5df8bc590632fd2702"
+      "bytes": 9256,
+      "git_blob_sha1": "9a6430db157dfa7bde63d1c3e6800e921fdb9104"
     },
     {
       "path": "docs/cover-consistency-20261126.md",
@@ -351,8 +351,8 @@
     },
     {
       "path": "docs/module-lifecycle.md",
-      "bytes": 8950,
-      "git_blob_sha1": "e8f721aec2c6d42098ea9f9efa0fa28b56bcc574"
+      "bytes": 10590,
+      "git_blob_sha1": "ae0e542c116bdae354caf768bed71a431ffece2d"
     },
     {
       "path": "docs/module-operations-20261128.md",
@@ -1811,8 +1811,8 @@
     },
     {
       "path": "system/classes/Module.dat",
-      "bytes": 11962,
-      "git_blob_sha1": "f9829efda8ff1a630524e951630ad78d86387160"
+      "bytes": 11973,
+      "git_blob_sha1": "59d871dc02ee3a090ca00a9ed577beb297492227"
     },
     {
       "path": "system/classes/Page.dat",
@@ -2006,8 +2006,13 @@
     },
     {
       "path": "system/core/module-lifecycle.php",
-      "bytes": 11672,
-      "git_blob_sha1": "8fe84dd0c8d82d8fa719b5768f39197c7c6d44bc"
+      "bytes": 9622,
+      "git_blob_sha1": "5eb75a29972978fb09c4caba0c609615513f3fd1"
+    },
+    {
+      "path": "system/core/module-migration-plan.php",
+      "bytes": 5540,
+      "git_blob_sha1": "af1115cc4041a30aca9542cba8d4a1a140173fbb"
     },
     {
       "path": "system/core/module-store.php",
@@ -2616,8 +2621,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 3000,
-      "git_blob_sha1": "48c5290b97479b423160dca4d2a736ebfcf428a4"
+      "bytes": 3099,
+      "git_blob_sha1": "c1858160551dc537c173cd873bfc15268fa15b5a"
     },
     {
       "path": "tests/acceptance.py",
@@ -2966,8 +2971,13 @@
     },
     {
       "path": "tests/module-lifecycle.php",
-      "bytes": 7045,
-      "git_blob_sha1": "30b55284e2f7a6a08a90f5a519a9685929ac2eb7"
+      "bytes": 9523,
+      "git_blob_sha1": "159c781d3a897f1f728b757f3096d211e5d1a9ef"
+    },
+    {
+      "path": "tests/module-migration-plan.php",
+      "bytes": 2458,
+      "git_blob_sha1": "54358813ddcbac041911738a323fa8b1f6fc62c1"
     },
     {
       "path": "tests/module-operations.php",
