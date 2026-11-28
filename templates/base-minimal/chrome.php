@@ -19,7 +19,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=1"></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/templates/components/icons/site.svg"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=1"></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page): void {

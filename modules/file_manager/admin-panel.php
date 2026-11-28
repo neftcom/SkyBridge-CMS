@@ -60,7 +60,7 @@ $folderUrl=sps_admin_media_href($dir);
 <tr><td><input type="checkbox" form="media-batch" name="obj[]" value="<?=$h($ref)?>" aria-label="<?=$h($name)?>"></td>
 <td><div class="sps-catalog-list-entry">
 <?php if ($item['image']): ?><img loading="lazy" src="<?=$h($preview)?>" alt="" width="56" height="56">
-<?php else: ?><img src="<?=$isDir?'/templates/admin/assets/dir.svg':'/modules/file_manager/file.svg'?>" alt="" width="36" height="36"><?php endif; ?>
+<?php else: ?><img src="<?=$isDir?'/templates/admin/assets/dir.svg':'/templates/admin/assets/file.svg'?>" alt="" width="36" height="36"><?php endif; ?>
 <div><a href="<?=$h($isDir?sps_admin_media_href($path):$preview)?>"<?=$isDir?'':' target="_blank" rel="noopener"'?>><?=$h($name)?></a></div></div></td>
 <td><?=$isDir?'—':$h(convert_size($item['size']))?></td>
 <td><?=$h(date('d.m.Y H:i',$item['modified']))?><br><small><?=sprintf('%04o',$item['mode'])?></small></td>

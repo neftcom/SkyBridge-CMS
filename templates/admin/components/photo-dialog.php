@@ -2,7 +2,6 @@
       <h2>Фотография</h2>
       <label>С устройства <input type="file" data-local accept="image/jpeg,image/png,image/webp,image/gif"></label>
       <button type="button" data-library>Из файлов сайта</button>
-      <button type="button" data-preset hidden>Предустановленные иллюстрации</button>
       <fieldset hidden><legend>Обработка</legend>
       <label>Режим <select data-mode>
         <option value="original">Без обработки</option><option value="crop">Обрезать под размер</option>

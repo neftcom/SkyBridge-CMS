@@ -62,10 +62,10 @@ foreach (sps_admin_media_children($dir) as $item) {
 <?php foreach ($notices as $notice): ?><p role="status"><?=picker_h($notice)?></p><?php endforeach; ?>
 <input id="filter" type="search" aria-label="Найти в папке" placeholder="Найти в этой папке">
 <ul id="entries">
-<?php foreach ($dirs as $name): ?><li data-name="<?=picker_h($name)?>"><img src="/modules/file_manager/dir.svg" alt="Папка"><a href="<?=picker_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=picker_h($name)?></a></li><?php endforeach; ?>
+<?php foreach ($dirs as $name): ?><li data-name="<?=picker_h($name)?>"><img src="/templates/admin/assets/dir.svg" alt="Папка"><a href="<?=picker_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=picker_h($name)?></a></li><?php endforeach; ?>
 <?php foreach ($files as [$name,$image]):
     $raw='/files/'.ltrim($folder.'/'.$name,'/'); $url=implode('/',array_map('rawurlencode',explode('/',$raw))); $preview='/vid/media-preview.php?path='.rawurlencode($url); ?>
-<li data-name="<?=picker_h($name)?>"><img loading="lazy" src="<?=picker_h($image?$preview:'/modules/file_manager/file.svg')?>" alt="">
+<li data-name="<?=picker_h($name)?>"><img loading="lazy" src="<?=picker_h($image?$preview:'/templates/admin/assets/file.svg')?>" alt="">
 <span><a target="_blank" rel="noopener" href="<?=picker_h($preview)?>"><?=picker_h($name)?></a><br><small><?=picker_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
 <button type="button" data-file="<?=picker_h($url)?>" data-name="<?=picker_h($name)?>"><?=$target==='browse'?'Копировать ссылку':'Вставить'?></button></li>
 <?php endforeach; ?></ul>

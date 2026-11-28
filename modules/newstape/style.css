@@ -80,7 +80,7 @@ margin:0;
 margin-top:-21px;
 margin-left:-30px;
 padding:0;
-background:url(youtube.png) no-repeat;
+background:url(/templates/components/icons/play.svg) no-repeat;
 }
 .news_item p.link-video img{
 width:100%;

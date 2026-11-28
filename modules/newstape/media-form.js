@@ -1,11 +1,10 @@
 import {editPhoto,pickFile,upload} from './media.js?v=20261126-2';
 import {withMediaLock,uploadQueue} from '../site-editor/media-client.js';
-import {automaticCover,coverPhotoUrl,bindCoverPreview} from '../publication/cover-preview.js?v=1';
+import {coverPhotoUrl,bindCoverPreview} from '/templates/admin/assets/media-preview.js?v=1';
 const root=document.getElementById('news-media');
 if (root) {
   const form=root.closest('form'), token=root.dataset.token, preview=document.getElementById('news-preview');
   const cover=form.elements.link_prev, status=document.getElementById('news-media-status');
-  const theme=root.querySelector('[data-cover-theme]'), themeValues=new Set([...(theme?.options||[])].map(o=>o.value));
   const files=document.getElementById('news-files'), list=document.getElementById('news-attachments');
   const newsId=()=>form.elements.id_news.value.trim();
   const owner=()=>form.elements.news_owner.value;
@@ -15,26 +14,18 @@ if (root) {
   const noteId=()=>{if(lastUploadId && newsId()!==lastUploadId)status.textContent='Адрес новости изменен. Имена ранее загруженных файлов сохранятся.';};
   idField.addEventListener('change',noteId);
   const previewUrl=path=>path.startsWith('/files/')?'/vid/media-preview.php?path='+encodeURIComponent(path):path;
-  const title=form.elements.namedItem('name_news');
-  const rules=JSON.parse(root.dataset.coverRules);
-  const auto=()=>automaticCover(rules,title?.value,rules.find(item=>!item.pattern)?.image||root.dataset.coverAuto);
-  const show=bindCoverPreview(preview,auto,()=>{status.textContent='Изображение недоступно.';});
-  const update=()=>{
-    const raw=cover.value.trim();if(theme)theme.value=themeValues.has(raw)?raw:'';
-    preview.hidden=false;show(coverPhotoUrl(raw,themeValues,location.origin));
-  };
+  const show=bindCoverPreview(preview,()=>{status.textContent='Изображение недоступно.';});
+  const update=()=>show(coverPhotoUrl(cover.value,location.origin));
   update();
   cover.addEventListener('input',update);
-  title?.addEventListener('input',update);
   document.getElementById('news-photo').onclick=async()=>{
     if(form.hasAttribute('data-uploading'))return;
     const id=newsId();
     try {const result=await withMediaLock(form,()=>editPhoto({current:cover.value,cover:true,token,newsId:id,owner:owner()}));
-      if(result) {if(!result.preset)lastUploadId=id;cover.value=result.path;update();status.textContent=result.preset?'Выбрана иллюстрация: '+result.name:'Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
+      if(result) {lastUploadId=id;cover.value=result.path;update();status.textContent='Обложка готова · '+result.summary;form.dispatchEvent(new Event('sps-draft-change'));}
     } catch(error){status.textContent=error.message||'Не удалось подготовить обложку.';}
   };
   const changeCover=value=>{cover.value=value;cover.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('sps-draft-change'));};
-  theme?.addEventListener('change',()=>changeCover(theme.value));
   document.getElementById('news-default').onclick=()=>changeCover('');
   function attach(result) {
     if([...list.querySelectorAll('input')].some(input=>input.value===result.path)) return;

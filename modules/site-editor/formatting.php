@@ -2,7 +2,6 @@
 require_once __DIR__.'/article.php';
 require_once __DIR__.'/model-client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
-require_once dirname(__DIR__,2).'/system/ai/illustrations.php';
 
 function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?string $language=null) {
     if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException('Проверьте размер и кодировку материала.');
@@ -22,12 +21,9 @@ function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?str
     }
     $prompt=sps_ai_prompt($kind,$language);
     $request=['kind'=>$kind,'title'=>$title,'article'=>$text,'blocks'=>$outline];
-    $options=sps_ai_illustrations($kind);
-    if ($options) $request['illustrations']=sps_ai_illustration_input($options);
     $response=$model([['role'=>'system','content'=>$prompt['text']],['role'=>'user','content'=>json_encode($request,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]]);
     $limits=['title'=>240,'summary'=>600,'phrase'=>160,'seo_title'=>180,'description'=>360];
-    $out=sps_ai_result_object($response,array_merge(array_keys($limits),['ops']),$options?['illustration_id']:[]);
-    $illustration=sps_ai_illustration_pick($kind,$options,array_key_exists('illustration_id',$out)?$out['illustration_id']:'',$title);
+    $out=sps_ai_result_object($response,array_merge(array_keys($limits),['ops']));
     $suggestions=[];
     foreach ($limits as $field=>$limit) {
         $suggestions[$field]=sps_ai_result_text($out[$field],$limit);
@@ -62,6 +58,6 @@ function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?str
             || ($op['type']==='paragraph' && $op['block']>=$start && $op['block']<=$end))
             throw new RuntimeException('Операция нарушает границы списка.');
     }
-    return ['fields'=>$suggestions,'hash'=>sps_article_hash($source),'ops'=>$checked,'illustration'=>$illustration,
+    return ['fields'=>$suggestions,'hash'=>sps_article_hash($source),'ops'=>$checked,
         'prompt'=>['id'=>$kind,'revision'=>$prompt['revision'],'language'=>$prompt['language']]];
 }

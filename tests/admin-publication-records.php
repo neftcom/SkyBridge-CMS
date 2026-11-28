@@ -28,7 +28,7 @@ foreach (sps_admin_publication_types() as $kind=>$type) {
         $post=[$type['id']=>$id,$type['title']=>'Title & detail','content'=>'<p>New body</p>'];
         if ($type['date']!==null) $post[$type['date']]='01.12.2026';
         if ($kind==='jobs') $post['job_topic']='mines';
-        if ($kind==='scientific') $post['link_prev']=sps_science_cover_asset('patent');
+        if ($kind==='scientific') $post['link_prev']='';
         if ($kind==='newstape') $post+=['news_owner'=>str_repeat('b',32),'news_media_form'=>'1','news_attachments'=>['/files/news/fixture.pdf']];
         check(sps_admin_publication_save($kind,false,$post)===$id,'create '.$kind);
         $original=sps_admin_publication_read($kind,sps_admin_publication_find($kind,sps_admin_publication_lines($kind),['id'=>$id]));
@@ -42,7 +42,7 @@ foreach (sps_admin_publication_types() as $kind=>$type) {
         check($current['article']['source_html']==='<p>Changed body</p>','body '.$kind);
         if ($kind==='newstape') check(sps_news_ref($original['row'])===sps_news_ref($current['row'])&&sps_news_attachments_from_row($current['row'])===['/files/news/fixture.pdf'],'news ownership');
         if ($kind==='jobs') check(sps_job_topic($current['row'])==='mines','job topic');
-        if ($kind==='scientific') check($current['row'][5]===sps_science_cover_asset('patent'),'science cover');
+        if ($kind==='scientific') check(($current['row'][5]??'')==='','no default science cover');
         if ($kind==='events') check($current['event']['data_event']==='01.12.2026','event date');
         editor_reject(fn()=>sps_admin_publication_save($kind,true,$edit));
         $history=sps_history_current($kind,$id.'-renamed');

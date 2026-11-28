@@ -1,9 +1,8 @@
 # Кодировка сервера
 AddDefaultCharset UTF-8
 
-# Built-in illustration types must be served correctly with nosniff.
+# Built-in interface icons are SVG. User media has its own HTTP handler.
 <IfModule mod_mime.c>
-    AddType image/webp .webp
     AddType image/svg+xml .svg
 </IfModule>
 
@@ -45,7 +44,7 @@ ErrorDocument 500 /templates/500.html
 RewriteEngine on
 RewriteBase /
 # Shared media and editor aliases, independent of the site's presentation.
-RewriteRule ^modules/(?:jobs/default\.jpg|(?:jobs|scientific)/youtube\.png|newstape/photo\.js)$ index.php [END]
+RewriteRule ^modules/newstape/photo\.js$ index.php [END]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]

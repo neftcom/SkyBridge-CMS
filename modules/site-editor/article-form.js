@@ -37,8 +37,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
   }
   async function open(scoring) {
     invalidate();
-    const source=body.value, initialTitle=title.value,coverField=field('link_prev'),topicField=field('job_topic');
-    const initialCover=coverField?.value||'',initialTopic=topicField?.value||'';
+    const source=body.value, initialTitle=title.value,initialCover=field('link_prev')?.value||'';
     status.textContent=scoring?'Модель готовит предложение…':'Открывается предпросмотр…';
     suggest.disabled=true;
     try {
@@ -47,7 +46,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
       const dialog=element('dialog');dialog.style.cssText='width:min(900px,92vw);max-height:86vh;overflow:auto;padding:1rem';
       const frame=previewFrame();frame.style.cssText='width:100%;height:36vh;border:1px solid #bbb';
       const content=element('div'),notice=element('p');notice.setAttribute('role','status');
-      const choices=[],operations=[];let imageChoice=null;
+      const choices=[],operations=[];
       function choice(label,value,parent) {
         const row=element('p'),control=element('input'),caption=element('label');control.type='checkbox';control.checked=true;
         caption.append(control,' '+label+(value?' — '+value:''));row.append(caption);parent.append(row);return control;
@@ -56,17 +55,6 @@ for (const panel of document.querySelectorAll('.article-tools')) {
         for (const [key,target] of Object.entries(targets)) {
           const value=proposal.fields[key];if (!value || value===target.value) continue;
           choices.push({key,target,value,enabled:choice(labels[key],value,content)});
-        }
-        const image=proposal.illustration;
-        const automatic=!initialCover.trim() || initialCover.trim()==='/modules/'+kind+'/default.jpg';
-        if (image && automatic && coverField && (kind!=='jobs'||topicField)) {
-          const target=kind==='jobs'?topicField:coverField,value=kind==='jobs'?image.key:image.path;
-          if (target.value!==value) {
-            const enabled=choice('Иллюстрация',image.label,content);
-            // A job topic can be an earlier explicit editorial choice.
-            if(kind==='jobs' && initialTopic)enabled.checked=false;
-            imageChoice={target,value,path:image.path,enabled};
-          }
         }
         for (const op of proposal.ops) {
           const text=op.type==='heading'?'Подзаголовок «'+op.label+'» перед абзацем '+(op.block+1):
@@ -84,12 +72,6 @@ for (const panel of document.querySelectorAll('.article-tools')) {
         if (body.value!==source || title.value!==initialTitle) {dialog.close();status.textContent='Материал изменился. Откройте предложение снова.';return;}
         layout.value=currentPlan();approvedSource=source;reset.hidden=!layout.value;
         for (const x of choices) if (x.enabled.checked) x.target.value=x.value;
-        if(imageChoice?.enabled.checked && (coverField?.value||'')===initialCover && (topicField?.value||'')===initialTopic){
-          imageChoice.target.value=imageChoice.value;
-          imageChoice.target.dispatchEvent(new Event('input',{bubbles:true}));
-          imageChoice.target.dispatchEvent(new Event('change',{bubbles:true}));
-          form.dispatchEvent(new Event('sps-draft-change'));
-        }
         dialog.close();status.textContent='Предложения внесены в форму. Для публикации сохраните материал.';
       });
       async function refresh() {
@@ -98,7 +80,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
           const plan=currentPlan();
           const html=plan?(await request({action:'preview',source,layout:plan})).html:source;
           if (ticket!==counter || !dialog.open) return;
-          frame.srcdoc=previewDocument({kind,title:valueOf('title'),html,cover:imageChoice?.enabled.checked?imageChoice.path:initialCover});
+          frame.srcdoc=previewDocument({kind,title:valueOf('title'),html,cover:initialCover});
           teaser.textContent=valueOf('summary')?'В каталоге: '+valueOf('summary'):'';
           notice.textContent='';apply.disabled=false;
         } catch(e) {if(ticket===counter) notice.textContent=e.message;}

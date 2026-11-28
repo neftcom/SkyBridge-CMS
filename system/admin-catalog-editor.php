@@ -11,7 +11,6 @@ function sps_admin_catalog_image($value): string {
     if ($url==='' || preg_match('~[\x00-\x1f\x7f<>"\\\\]~',$url) || str_starts_with($url,'//')) return '';
     if (str_starts_with($url,'files/')) $url='/'.$url;
     if (str_starts_with($url,'/files/')) return '/vid/media-preview.php?path='.rawurlencode($url);
-    if (str_starts_with($url,'/templates/sps-expert/assets/images/') || in_array($url,['/modules/advantages/default.jpg','/modules/gratitude/skr.jpg','/modules/experts/avatar.png'],true)) return $url;
     $parts=parse_url($url);
     return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''),['https','http'],true)
         && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass'])?$url:'';
@@ -24,8 +23,7 @@ function sps_admin_catalog_input(string $name,string $label,$value='',bool $requ
 function sps_admin_catalog_media_field(string $kind,$value): string {
     $h='sps_panel_h';$value=sps_admin_catalog_value($value);$preview=sps_admin_catalog_image($value);
     $label=match($kind){'advantages'=>'Иллюстрация компетенции','gratitude'=>'Скан отзыва',default=>'Фото специалиста'};
-    if ($kind==='experts' && $value==='/modules/experts/avatar.png') {$preview='';$value='';}
-    $html='<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="link_img" id="inputimg" data-preset-scope="'.$h($kind==='experts'?'portrait':$kind).'" value="'.$h($value).'"></label>'
+    $html='<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="link_img" id="inputimg" value="'.$h($value).'"></label>'
         .'<button type="button" data-image-field="inputimg">Из файлов сайта</button> <button type="button" data-clear-field="inputimg">Убрать изображение</button>'
         .'<img id="img" alt="" class="sps-catalog-preview"'.($preview!==''?' src="'.$h($preview).'"':' hidden').'></div>';
     return $html;
@@ -95,8 +93,7 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     <?php endif; ?>
     </div>
     <?php if ($type['image']!==null):
-        $default=match($kind){'advantages'=>'/modules/advantages/default.jpg','gratitude'=>'/modules/gratitude/skr.jpg',default=>''};
-        $image=$kind==='experts'?($cfg[3] ?? ''):($row[$type['image']] ?? $default);
+        $image=$kind==='experts'?($cfg[3] ?? ''):($row[$type['image']] ?? '');
         echo sps_admin_catalog_media_field($kind,$image);
     endif; ?>
     <?php if (in_array($kind,['documents','experts'],true)): ?>

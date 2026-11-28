@@ -38,6 +38,7 @@ print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
 # The exact installation inventory is verified, not a hand-maintained estimate.
 print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"]))
 print(check(["python3", str(root / "tests/package-budget.py")]))
+print(check(["python3", str(root / "tests/asset-policy.py")]))
 print(check(["python3", str(root / "tests/access-contract.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")]))

@@ -79,7 +79,7 @@ function sps_admin_publication_candidate(string $kind): array {
         $article['summary']=$draft['summary'];
         $article['seo']=['phrase'=>$draft['phrase'],'title'=>$draft['seo_title'],'description'=>$draft['description']];
         return ['candidate'=>$candidate,'candidateId'=>$candidateId,'article'=>$article,'title'=>$draft['title'],
-            'source'=>$candidate['url'],'cover'=>sps_digest_draft_cover($candidate)];
+            'source'=>$candidate['url']];
     }
     if ($kind==='events') {
         require_once dirname(__DIR__).'/news-digest/event-candidates.php';
@@ -135,7 +135,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <h2>Изображение и материалы</h2>
     <table class="tblform"><tbody>
     <?php if ($kind==='newstape'): ?>
-        <?=sps_news_media_form($row,$candidate['cover'] ?? '').sps_news_related_form($row)?>
+        <?=sps_news_media_form($row).sps_news_related_form($row)?>
     <?php elseif ($kind==='jobs'): ?>
         <?=sps_job_editor_fields($row)?>
     <?php else: ?>

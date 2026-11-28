@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__.'/ai.php';
-require_once dirname(__DIR__,2).'/system/ai/illustrations.php';
 
 function sps_digest_evidence(array $item): string {
     return hash('sha256',json_encode([$item['url'],$item['title'],$item['excerpt'],$item['source_text'] ?? '',$item['date'] ?? '',$item['review'] ?? null,$item['permission_revision'] ?? ''],JSON_THROW_ON_ERROR));
@@ -13,14 +12,10 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $input=sps_digest_selection_input($item)+[
         'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual,
         'source_context'=>sps_digest_source_context($item)];
-    $options=sps_ai_illustrations('newstape');
-    if ($options) $input['illustrations']=sps_ai_illustration_input($options);
     $raw=($transport ?? 'sps_editor_model')([['role'=>'system','content'=>$prompt['text']],
         ['role'=>'user','content'=>json_encode($input,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]]);
     $limits=['title'=>240,'summary'=>600,'phrase'=>160,'seo_title'=>180,'description'=>360];
-    $out=sps_ai_result_object($raw,array_merge(array_keys($limits),['paragraphs']),$options?['illustration_id']:[]);
-    $coverTitle=strtolower(parse_url($item['source'] ?? '',PHP_URL_HOST) ?? '')==='regulation.gov.ru'?'Проект '.$item['title']:$item['title'];
-    $illustration=sps_ai_illustration_pick('newstape',$options,array_key_exists('illustration_id',$out)?$out['illustration_id']:'',$coverTitle);
+    $out=sps_ai_result_object($raw,array_merge(array_keys($limits),['paragraphs']));
     $draft=[];
     foreach ($limits as $field=>$limit) {
         $draft[$field]=sps_ai_result_text($out[$field],$limit,false);
@@ -30,7 +25,6 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     if (!is_array($out['paragraphs']) || !array_is_list($out['paragraphs']) || count($out['paragraphs'])<1 || count($out['paragraphs'])>12)
         throw new RuntimeException('Проверьте структуру черновика.');
     $draft['paragraphs']=array_map(static fn($p)=>sps_ai_result_text($p,1200,false),$out['paragraphs']);
-    $draft['illustration_id']=$illustration['id'] ?? '';
     $draft['evidence']=sps_digest_evidence($item);
     $draft['prompt_revision']=$prompt['revision'];
     return $draft;
@@ -97,12 +91,4 @@ function sps_digest_manual_draft(string $id,$transport=null): array {
 }
 function sps_digest_draft_html(array $draft): string {
     return implode("\n",array_map(static fn($p)=>'<p>'.sps_news_h($p).'</p>',$draft['paragraphs']));
-}
-
-function sps_digest_draft_cover(array $item): string {
-    $options=sps_ai_illustrations('newstape');
-    $id=$item['draft']['illustration_id'] ?? '';
-    if (!is_string($id) || !isset($options[$id])) $id='';
-    $title=strtolower(parse_url($item['source'] ?? '',PHP_URL_HOST) ?? '')==='regulation.gov.ru'?'Проект '.$item['title']:$item['title'];
-    return sps_ai_illustration_pick('newstape',$options,$id,$title)['path'] ?? '';
 }

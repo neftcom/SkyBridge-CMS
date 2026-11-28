@@ -16,11 +16,9 @@ function sps_pub_card($page,array $record,array $row): array {
         $fields=$record['event'];
         $date=sps_text($fields['data_event'] ?? '');
         $body=sps_article_plain(sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat')));
-        $photo=$fields['link_img'] ?? '';
     } else {
         $date=$module==='jobs'?'':sps_text($row[2] ?? '');
         $body=sps_article_public_view(sps_article_read($dir.'/txt-'.$id.'.dat'))['teaser'];
-        $photo=$row[$module==='jobs'?3:5] ?? '';
     }
     $body=trim(preg_replace('/\s+/u',' ',$body) ?? '');
     if (preg_match('/^(.{280}).+$/us',$body,$m)) {
@@ -29,7 +27,7 @@ function sps_pub_card($page,array $record,array $row): array {
         $body=$cut.'…';
     }
     return ['id'=>$id,'url'=>substr($record['url'],strlen(sps_origin())),'title'=>$record['title'],
-        'date'=>$date,'summary'=>$body,'photo'=>sps_site_theme_minimal()?'':sps_pub_cover_url($module,$photo,$record['title'],$row)];
+        'date'=>$date,'summary'=>$body,'photo'=>''];
 }
 function sps_pub_preview_records($page,string $key,array $records): array {
     $now=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
@@ -72,7 +70,7 @@ function sps_pub_nav_button(string $rel,?string $url,string $label): string {
 function sps_pub_preview($page,string $key): string {
     $rows=sps_site_rows($page->module);$records=sps_pub_preview_records($page,$key,sps_pub_records($page,$rows));$total=count($records);
     $cfg=sps_publication_showcase($key);
-    if (sps_site_theme_minimal()) $cfg['show_image']=false;
+    $cfg['show_image']=false;
     if ($cfg['mode']==='cards') {
         [$one,$all]=sps_site_pub_choices()[$key];
         global $Snippet;
@@ -106,7 +104,7 @@ function sps_pub_preview($page,string $key): string {
 }
 function sps_pub_archive_cards($page,array $records,array $rows,?array $display=null): string {
     $display ??= ['show_image'=>true,'show_date'=>true,'show_summary'=>true];
-    if (sps_site_theme_minimal()) $display['show_image']=false;
+    $display['show_image']=false;
     $html='';
     foreach ($records as $record) {
         $card=sps_pub_card($page,$record,$rows[$record['id']] ?? [$record['id']]);

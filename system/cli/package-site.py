@@ -15,6 +15,9 @@ REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'system/core/module-de
 SOURCE_LIMIT = 2 * 1024**3
 INSTALL_LIMIT = 2_000_000
 MANIFEST_LIMIT = 4 * 1024**2
+# Clean distribution only; not a restriction on uploaded user media.
+RASTER_SUFFIXES = {'.png', '.apng', '.jpg', '.jpeg', '.jpe', '.jfif', '.gif', '.webp',
+                   '.ico', '.cur', '.bmp', '.avif', '.tif', '.tiff', '.heic', '.heif', '.jxl'}
 
 
 def safe(name):
@@ -136,6 +139,9 @@ def install_records(expected):
     # the CLI tools and every other file from the verified source inventory.
     selected = {path: record for path, record in expected.items()
                 if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+    raster = sorted(path for path in selected if PurePosixPath(path).suffix.lower() in RASTER_SUFFIXES)
+    if raster:
+        raise ValueError('Raster assets are not permitted in the clean installation: ' + ', '.join(raster[:8]))
     size = sum(record[0] for record in selected.values())
     if size > INSTALL_LIMIT:
         raise ValueError(f'Installation budget exceeded: {size} > {INSTALL_LIMIT} bytes (unpacked)')

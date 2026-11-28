@@ -16,7 +16,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=sps_panel_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
+<link rel="icon" type="image/svg+xml" href="/templates/components/icons/site.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
 <script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {
@@ -80,9 +80,7 @@ function urlRusLat(str) {
 <?php
 if ($status==='admin') {
     echo $ADMIN_HEAD_HTML;
-    require_once DR.'/system/admin-presets.php';
-    echo '<script type="application/json" id="sps-preset-catalog">'.sps_admin_preset_json().'</script>';
-    echo '<script type="module" src="/templates/admin/assets/preset-fields.js?v=5"></script>';
+    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script>';
 }
 ?>
 <link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261128-1">

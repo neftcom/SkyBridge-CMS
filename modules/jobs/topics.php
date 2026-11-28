@@ -42,7 +42,7 @@ function sps_job_topic_input($value,array $fallback=[]): string {
     return $value;
 }
 function sps_job_photo_blank($value): bool {
-    return is_string($value) && in_array(trim($value),['','/modules/jobs/default.jpg'],true);
+    return is_string($value) && trim($value)==='';
 }
 function sps_job_picture(array $row): array {
     $raw=trim($row[3] ?? '');

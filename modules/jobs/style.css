@@ -51,7 +51,7 @@ margin:0;
 margin-top:-21px;
 margin-left:-30px;
 padding:0;
-background:url(/modules/newstape/youtube.png) no-repeat;
+background:url(/templates/components/icons/play.svg) no-repeat;
 }
 .job_item p.link-video img{
 width:100%;

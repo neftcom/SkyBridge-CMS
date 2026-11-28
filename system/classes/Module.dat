@@ -208,6 +208,5 @@ class Module {
     public static function isIntegrationAdminIndex($id) {return self::has($id,'integration_admin');}
     public static function isIntegrationSystem($id) {return self::has($id,'integration_system');}
     public static function isIntegrationEnd($id) {return self::has($id,'integration_end');}
-    public static function skrTemlate($id) {return self::asset($id,'skr.png')?'/modules/'.$id.'/skr.png':false;}
-    public static function icon($id) {return self::asset($id,'icon.png')?'/modules/'.$id.'/icon.png':false;}
+    public static function icon($id) {return self::exists($id)?'/templates/admin/assets/module.svg':false;}
 }

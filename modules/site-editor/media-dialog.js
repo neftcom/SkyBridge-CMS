@@ -1,9 +1,8 @@
 import {geometry,paint,encode} from './photo.js';
 import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-3';
-import {pickPreset,hasPresets} from './preset-picker.js?v=2';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';
-export function editPhoto({current='',cover=false,send,presetScope=null}) {
+export function editPhoto({current='',cover=false,send}) {
   return new Promise(resolve => {
     const opener=document.activeElement;
     const dialog=document.createElement('dialog');
@@ -63,16 +62,10 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
     }
     field('local').onchange=e=>{const file=e.target.files[0]; if(file) load({file,name:file.name}); e.target.value='';};
     field('library').onclick=async()=>{const found=await pickFile('image'); if(found && dialog.open) load(found);};
-    field('preset').hidden=!presetScope||!hasPresets(presetScope);
-    field('preset').onclick=async()=>{
-      if(busy)return;
-      const found=await pickPreset(presetScope,{current});
-      if(found&&dialog.open){selection={...found,summary:'Предустановленная иллюстрация · '+found.name};dialog.close();}
-    };
     q('fieldset').oninput=refresh;
     apply.onclick=async()=>{
       if(busy || !image || !g || (!canUpload && (mode.value!=='original'||!input.path))) return;
-      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=true;
+      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('library').disabled=field('local').disabled=field('cancel').disabled=true;
       status.textContent='Подготовка фотографии…';
       let canvas=null;
       try {
@@ -103,7 +96,7 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
       } catch(error) { status.textContent=error.message; }
       finally {
         if(canvas) canvas.width=canvas.height=1;
-        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=false;
+        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('library').disabled=field('local').disabled=field('cancel').disabled=false;
       }
     };
     field('cancel').onclick=()=>dialog.close();

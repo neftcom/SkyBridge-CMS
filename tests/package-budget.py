@@ -17,4 +17,13 @@ except ValueError as exc:
     assert "budget exceeded" in str(exc)
 else:
     raise AssertionError("Oversized installation accepted")
-print("PASS: strict 2,000,000-byte installation budget; development files excluded only by policy.")
+for path in ("modules/example/icon.PNG", "templates/default.jpg", "templates/favicon.ico",
+             "templates/example.webp", "data/media/sample.gif"):
+    try:
+        package.install_records({"index.php": (1, fake), path: (1, fake)})
+    except ValueError as exc:
+        assert "Raster assets" in str(exc)
+    else:
+        raise AssertionError("Raster installation asset accepted: " + path)
+assert set(package.install_records({"templates/icon.svg": (10, fake), "tests/fixture.png": (1, fake)})) == {"templates/icon.svg"}
+print("PASS: strict 2,000,000-byte installation budget and SVG-only shipped graphics.")

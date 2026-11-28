@@ -67,7 +67,7 @@ Inputs: kind, title, article, blocks; each block has block (index), text, cuts, 
 {"type":"heading","block":0,"label":"Heading"} — before an existing block, label up to 160 chars;
 {"type":"paragraph","block":0,"cut":0} — split at a listed boundary;
 {"type":"list","block":1,"end":3} — consecutive paragraphs, inclusive end; all paragraph=true and every following item joinsPrevious=true.
-Use only supplied indices. No duplicate operations, overlapping lists, heading inside a list or paragraph split within a list. Return ops=[] if uncertain. No source text or generated HTML in the response. If and only if a nonempty illustrations catalog is provided, an optional illustration_id may be an exact listed ID or empty string; do not invent URLs. The editor must choose whether to apply suggestions.
+Use only supplied indices. No duplicate operations, overlapping lists, heading inside a list or paragraph split within a list. Return ops=[] if uncertain. No source text or generated HTML in the response. Do not select or invent images or URLs. The editor must choose whether to apply suggestions.
 PROMPT,
         'digest'=><<<'PROMPT'
 TOPIC SELECTION
@@ -75,7 +75,7 @@ Inputs: topics, title, excerpt, source_text, source_context, optional disabled_s
 PROMPT,
         'digest-draft'=><<<'PROMPT'
 EDITORIAL DRAFT
-Inputs: title, excerpt, source_text, date, source_url, matches, editor_selected, source_context. source_context is a system note, not a source fact. Preserve documented relevance from matches/evidence for automated candidates; for editor_selected=true report the manually selected material without inventing topic relevance. Do not supplement limited evidence with generic industry claims. Return {"title":"...","summary":"...","paragraphs":["..."],"phrase":"...","seo_title":"...","description":"..."}. Nonempty strings: title up to 240, summary 600, phrase 160, seo_title 180, description 360; paragraphs 1–12 nonempty strings, up to 1200 characters each. No markup, links, commands, record delimiters or invented facts. The application attaches the source URL. State information gaps explicitly. If and only if a nonempty illustrations catalog is provided, optional illustration_id may be a listed ID or empty string. Never publish or send the draft.
+Inputs: title, excerpt, source_text, date, source_url, matches, editor_selected, source_context. source_context is a system note, not a source fact. Preserve documented relevance from matches/evidence for automated candidates; for editor_selected=true report the manually selected material without inventing topic relevance. Do not supplement limited evidence with generic industry claims. Return {"title":"...","summary":"...","paragraphs":["..."],"phrase":"...","seo_title":"...","description":"..."}. Nonempty strings: title up to 240, summary 600, phrase 160, seo_title 180, description 360; paragraphs 1–12 nonempty strings, up to 1200 characters each. No markup, links, commands, record delimiters or invented facts. The application attaches the source URL. State information gaps explicitly. Do not select or invent images. Never publish or send the draft.
 PROMPT,
         'assistant'=><<<'PROMPT'
 SITE INFORMATION ASSISTANT

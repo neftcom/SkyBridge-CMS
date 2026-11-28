@@ -31,7 +31,6 @@ function sps_expert_save($create): string {
     if (!$create) sps_editor_revision_require(sps_expert_revision($id,$row),$_POST['profile_revision'] ?? null);
     $previous=$create?[]:(sps_fields($cfgPath,['cfg_file'])['cfg_file'] ?? []);
     $portrait=$clean('link_img');
-    if ($portrait==='/modules/experts/avatar.png') $portrait='';
     if ($portrait!=='' && $portrait!==($previous[3] ?? '')) {
         $portrait=sps_public_media_file(html_entity_decode($portrait,ENT_QUOTES,'UTF-8'),['jpg','jpeg','png','webp','gif'],true);
         if ($portrait==='') throw new InvalidArgumentException('Выберите фотографию в файлах сайта.');

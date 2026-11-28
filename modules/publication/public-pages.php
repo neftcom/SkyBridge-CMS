@@ -35,7 +35,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
 
     $dir=sps_data_root().'/modules/'.$module;
     $page->clear();
-    $related='';$files=[];$video='';$source='';$teaser='';$jobTopic='';$jobIllustration=false;
+    $related='';$files=[];$video='';$source='';$teaser='';
     if ($module==='events') {
         if (!isset(sps_site_rows('events')[$id]) || !cms_record_is_file($dir.'/cfg_'.$id.'.dat') || !cms_record_is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
         $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
@@ -45,7 +45,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $page->keywords=$event['keywords_event'];
         $date=$event['data_event'];
         $body=sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat'));
-        $photo=$event['link_img'];$files[]=$event['link_file'];$source=$event['link_source'];
+        $files[]=$event['link_file'];$source=$event['link_source'];
     } else {
         $rows=sps_site_rows($module);
         $row=$rows[$id] ?? null;
@@ -59,7 +59,6 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $body=$view['html'];
         $teaser=$view['teaser'];
         $date=$module==='jobs'?'':($row[2] ?? '');
-        $photo=$row[$module==='jobs'?3:5] ?? '';
         $video=sps_article_video_field($row[$module==='jobs'?2:4] ?? '') ?? '';
         if ($module!=='jobs') $files[]=$row[3] ?? '';
         if ($module==='newstape') {
@@ -76,17 +75,6 @@ function sps_publication_page($page,$uri,$moduleUri) {
                 if ($items!=='') $related='<aside class="news-related"><h2>Другие новости</h2><ul>'.$items.'</ul></aside>';
             }
         }
-    }
-    if (sps_site_theme_minimal()) {
-        // Covers belong to presentation, not article content. Do not select or load them.
-        $photo='';
-    } elseif ($module==='jobs') {
-        $picture=sps_job_picture($row);
-        $photo=$picture['url'];$jobIllustration=$picture['illustration'];
-        $jobTopic=sps_job_topic($row);
-    } else {
-        $photo=sps_pub_cover_url($module,$photo,sps_text($page->name));
-        $jobIllustration=sps_pub_cover_theme($photo);
     }
     // The same link normalization applies to news, works, science and events.
     $body=sps_publication_local_media_html($body);
