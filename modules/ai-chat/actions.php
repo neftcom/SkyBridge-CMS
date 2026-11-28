@@ -65,14 +65,17 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
         $r=cms_transaction($db,static function() use($db,$current,$chat,$actor,$body,$locale,$nonce,$reply,$job,$task) {
             $current();if ($job!==null) cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
             cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND actor_id=? AND status='pending' AND created_at<?",[time(),$chat,$actor,time()-180]);
-            return cms_chat_message($db,$chat,$actor,$body,$locale,$nonce,$reply,$job);
+            $r=cms_chat_message($db,$chat,$actor,$body,$locale,$nonce,$reply,$job);
+            if ($job!==null) $r['members']=cms_chat_member_stamp($db,$chat);
+            return $r;
         });
         if (!$r['new']||!$ask) return ['result'=>match($r['status']){'complete'=>'saved','pending'=>'busy',default=>'error'},'params'=>$params];
         try {
             $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$r['id'],(int)$c['context_turns']):[];
             $messages=cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);unset($history);
-            $members=cms_chat_member_stamp($db,$chat);
+            $members=$r['members'];
             $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
+            if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
             // Mixed chats deliberately send only the author's current text.
             $answer=cms_chat_reply($task==='private-chat'?cms_ai_model('ai-chat','private-chat',$messages):cms_ai_model('ai-chat','mixed-chat',$messages));
             cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
