@@ -15,6 +15,7 @@ try {
 try {
     $db=cms_gallery_db();$albums=cms_gallery_albums();$selected=$album?cms_gallery_album($db,$album):null;
     $page=$selected?cms_gallery_items($db,$album,cms_block_number(0,'g'),40):['items'=>[],'pages'=>1,'number'=>1];
+    if ($selected) $selected['translations']=cms_text_versions_read($selected['title_i18n'],4096);
     $vm=['albums'=>$albums,'selected'=>$selected,'album'=>$album,'page'=>$page,'languages'=>cms_languages(),'locale'=>cms_locale(),'csrf'=>$_SESSION['csrf'],'notice'=>$notice,'error'=>$error];
 } catch(Throwable $e) {$vm=['notice'=>cms_t('unavailable'),'error'=>true];http_response_code(503);}
 require DR.'/templates/admin/gallery.php';

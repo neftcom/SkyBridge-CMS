@@ -14,7 +14,7 @@ $registry=[
     'scientific'=>$cards('Исследования',['integration_page'],['cfg','info'],['addcfg']),
     'events'=>$cards('События',['integration_page'],['cfg','info'],['addcfg']),
     'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
-    'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile'],'writes'=>['save_collection','save_field','save_profile','delete_profile'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
+    'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile','translation'],'writes'=>['save_collection','save_field','save_profile','delete_profile','save_translation'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
     'gallery'=>['title'=>'Галерея','group'=>'Материалы','hooks'=>['admin'],'writes'=>['save_album','save_item','delete_item'],'optional'=>true,'block'=>['provider'=>'modules/gallery/block.php','view'=>'gallery']],
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'forum'=>['title'=>'Форум','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['moderate'],'optional'=>true,'block'=>['provider'=>'modules/forum/block.php','view'=>'forum']],

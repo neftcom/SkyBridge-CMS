@@ -42,8 +42,10 @@ $base='module.php?module=experts';$cid=$vm['collection_id']??0;
 <label><input type="checkbox" name="archived" <?=$f['archived']?'checked':''?>><?=$h($tr('archived'))?></label></div>
 <button><?=$h(cms_t('save'))?></button></form></details>
 <?php endforeach; ?>
+<?php elseif($vm['translation']!==null): require __DIR__.'/components/profile-translation.php'; ?>
 <?php elseif($vm['act']==='profile' || $vm['act']==='save_profile'): $p=$vm['profile']??['id'=>0,'revision'=>0,'title'=>'','description'=>'','public'=>0,'values'=>[]]; ?>
 <h3><?=$h($tr('records'))?></h3>
+<?php if($p['id']): ?><p><a href="<?=$h($base.'&act=translation&collection='.$cid.'&profile='.$p['id'].'&translation_locale='.$vm['locale'])?>"><?=$h(cms_t('translations'))?></a></p><?php endif; ?>
 <form method="post" action="<?=$h($base.'&collection='.$cid)?>" class="core-field-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_profile"><input type="hidden" name="collection" value="<?=$cid?>"><input type="hidden" name="profile" value="<?=$h($p['id'])?>"><input type="hidden" name="revision" value="<?=$h($p['revision'])?>"><input type="hidden" name="schema_revision" value="<?=$h($vm['collection']['revision'])?>">
 <label><?=$h(cms_t('title'))?><input name="title" value="<?=$h($p['title'])?>" required></label>

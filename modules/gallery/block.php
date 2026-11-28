@@ -15,6 +15,7 @@ return [
     },
     'model'=>static function(array $block,object $page): array {
         $c=$block['config'];$db=cms_gallery_db();$album=cms_gallery_album($db,(int)$c['album']);
+        $album['title']=cms_gallery_album_title($album,cms_content_locale());
         $id=(int)$block['id'];$path=sps_site_page_path($page->id);
         $selected=array_key_exists('pi_'.$id,$_GET)?(filter_var($_GET['pi_'.$id],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0):null;
         $data=cms_gallery_items($db,(int)$c['album'],cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected);

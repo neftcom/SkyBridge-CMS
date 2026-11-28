@@ -2,7 +2,7 @@
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/core/db.php';
 require_once dirname(__DIR__,2).'/system/core/locale.php';
-require_once dirname(__DIR__,2).'/system/core/translations.php';
+require_once dirname(__DIR__,2).'/system/core/localized-text.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__,2).'/system/core/file-references.php';
 
@@ -30,7 +30,7 @@ function cms_profile_labels($value): array {
 function cms_profile_label(string $raw,?string $locale=null): string {
     $labels=cms_profile_labels(json_decode($raw,true,32,JSON_THROW_ON_ERROR));
     $locale ??=cms_locale();
-    return $labels[$locale] ?? $labels['ru'] ?? $labels['en'] ?? reset($labels);
+    return $labels[$locale] ?? $labels[cms_language_settings()['default']] ?? reset($labels);
 }
 function cms_profiles_db(): PDO {
     return cms_module_db('experts');
@@ -49,12 +49,12 @@ function cms_profile_collection(PDO $db,int $id): array {
     return cms_query($db,'SELECT * FROM mod_experts__collections WHERE id=?',[$id])->fetch()
         ?:throw new InvalidArgumentException('Collection not found.');
 }
-function cms_profile_fields(PDO $db,int $collection,bool $includeArchived=false): array {
+function cms_profile_fields(PDO $db,int $collection,bool $includeArchived=false,?string $locale=null): array {
     $sql='SELECT * FROM mod_experts__fields WHERE collection_id=?'.($includeArchived?'':' AND archived=0').' ORDER BY position,id';
     $rows=cms_query($db,$sql,[$collection])->fetchAll();
     foreach($rows as &$row) {
         $row['labels']=json_decode($row['labels_json'],true,32,JSON_THROW_ON_ERROR);
-        $row['label']=cms_profile_label($row['labels_json']);
+        $row['label']=cms_profile_label($row['labels_json'],$locale);
         $row['options']=json_decode($row['options_json'],true,32,JSON_THROW_ON_ERROR);
     }
     unset($row);return $rows;
@@ -114,8 +114,12 @@ function cms_profile_save_field(array $post): int {
                 [$labels,json_encode($options,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$required,$public,$position,$archived,$collection,$id,$revision]);
             if ($q->rowCount()!==1) throw new DomainException('Field changed.');
         }
-        foreach(cms_query($db,'SELECT profile_id FROM mod_experts__values WHERE field_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN) as $profileId)
-            cms_profile_sync_media($db,$collection,(int)$profileId);
+        // A label, order, text-field or validation change does not change file ownership.
+        if (isset($old)&&in_array($old['field_type'],['file','image'],true)&&
+            ((int)$old['public']!==$public||(int)$old['archived']!==$archived)) {
+            foreach(cms_query($db,'SELECT profile_id FROM mod_experts__values WHERE field_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN) as $profileId)
+                cms_profile_sync_media($db,$collection,(int)$profileId);
+        }
         // Every schema change invalidates all open record editors.
         cms_query($db,'UPDATE mod_experts__collections SET revision=revision+1 WHERE id=?',[$collection]);
         return $id;
@@ -154,6 +158,58 @@ function cms_profile_value(array $field,$value): string {
             return $v;
     }
     throw new InvalidArgumentException('Invalid field type.');
+}
+function cms_profile_is_text(array $field): bool {
+    return in_array($field['field_type'],['text','textarea'],true);
+}
+function cms_profile_localized(array $row,string $locale): array {
+    $row['title']=cms_text_version($row['title'],$row['title_i18n'],$locale,4096);
+    $row['description']=cms_text_version($row['description'],$row['description_i18n'],$locale,262144);
+    return $row;
+}
+function cms_profile_translation_model(PDO $db,int $collection,int $id,string $locale): array {
+    $p=cms_profile_get($db,$collection,$id);$fields=[];
+    foreach(cms_query($db,"SELECT v.field_id,v.value,v.text_i18n,f.labels_json,f.field_type
+        FROM mod_experts__values v JOIN mod_experts__fields f ON f.collection_id=v.collection_id AND f.id=v.field_id
+        WHERE v.collection_id=? AND v.profile_id=? AND f.archived=0 AND f.field_type IN ('text','textarea')
+        ORDER BY f.position,f.id",[$collection,$id]) as $field) {
+        $field['label']=cms_profile_label($field['labels_json'],$locale);
+        $field['translation']=cms_text_versions_read($field['text_i18n'], $field['field_type']==='textarea'?262144:16384)[$locale]??'';
+        $fields[]=$field;
+    }
+    return ['id'=>$id,'revision'=>$p['revision'],'original_title'=>$p['title'],'original_description'=>$p['description'],
+        'title'=>cms_text_versions_read($p['title_i18n'],4096)[$locale]??'',
+        'description'=>cms_text_versions_read($p['description_i18n'],262144)[$locale]??'','fields'=>$fields];
+}
+function cms_profile_save_translation(array $post): int {
+    $db=cms_profiles_db();$collection=cms_profile_id($post['collection']??null);
+    $id=cms_profile_id($post['profile']??null);$rev=cms_profile_id($post['revision']??null);
+    $schemaRev=cms_profile_id($post['schema_revision']??null);$locale=cms_language($post['translation_locale']??null);
+    $title=cms_plain_text($post['title']??null,4096,true);
+    $description=cms_plain_text($post['description']??null,262144,true);
+    $input=$post['values']??[];
+    if (!is_array($input)) throw new InvalidArgumentException('Invalid translated values.');
+    return cms_transaction($db,static function(PDO $db) use($collection,$id,$rev,$schemaRev,$locale,$title,$description,$input) {
+        if ((int)cms_profile_collection($db,$collection)['revision']!==$schemaRev)
+            throw new DomainException('Profile fields changed. Reopen the form.');
+        $p=cms_profile_get($db,$collection,$id);
+        if ((int)$p['revision']!==$rev) throw new DomainException('Profile changed.');
+        $fields=[];
+        foreach(cms_query($db,"SELECT v.field_id,v.text_i18n,f.field_type FROM mod_experts__values v
+            JOIN mod_experts__fields f ON f.collection_id=v.collection_id AND f.id=v.field_id
+            WHERE v.collection_id=? AND v.profile_id=? AND f.archived=0 AND f.field_type IN ('text','textarea')",[$collection,$id]) as $f)
+            $fields[$f['field_id']]=$f;
+        foreach($input as $key=>$v) if (!isset($fields[$key])) throw new InvalidArgumentException('Unknown or non-text translation field.');
+        // Only the chosen locale is changed; files, visibility and canonical values are untouched.
+        foreach($input as $key=>$value) {
+            $f=$fields[$key];$raw=cms_text_version_edit($f['text_i18n'],$locale,$value,$f['field_type']==='textarea'?262144:16384);
+            if ($raw!==$f['text_i18n']) cms_query($db,'UPDATE mod_experts__values SET text_i18n=? WHERE collection_id=? AND profile_id=? AND field_id=?',[$raw,$collection,$id,$key]);
+        }
+        $q=cms_query($db,'UPDATE mod_experts__profiles SET title_i18n=?,description_i18n=?,revision=revision+1,updated_at=? WHERE collection_id=? AND id=? AND revision=?',
+            [cms_text_version_edit($p['title_i18n'],$locale,$title,4096),cms_text_version_edit($p['description_i18n'],$locale,$description,262144),time(),$collection,$id,$rev]);
+        if ($q->rowCount()!==1) throw new DomainException('Profile changed.');
+        return $id;
+    });
 }
 function cms_profile_get(PDO $db,int $collection,int $id): array {
     $record=cms_query($db,'SELECT * FROM mod_experts__profiles WHERE collection_id=? AND id=?',[$collection,$id])->fetch();
@@ -208,15 +264,21 @@ function cms_profiles_page(PDO $db,int $collection,int $number,int $size,bool $p
     $total=(int)cms_query($db,'SELECT count(*) FROM mod_experts__profiles WHERE '.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $rows=cms_query($db,'SELECT * FROM mod_experts__profiles WHERE '.$where.' ORDER BY id DESC LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
+    if ($public) {
+        $locale=cms_content_locale();
+        foreach($rows as &$row) $row=cms_profile_localized($row,$locale);
+        unset($row);
+    }
     return ['items'=>$rows,'total'=>$total,'number'=>$number,'pages'=>$pages];
 }
 
 function cms_profile_search(PDO $db,array $block,string $kind): iterable {
     if (!in_array($kind,['all','experts'],true)) return;
     $collection=cms_profile_id($block['config']['collection']??null);
-    $sql="SELECT p.id,p.title,p.description,p.updated_at,f.labels_json,f.field_type,f.value
+    $locale=cms_content_locale();
+    $sql="SELECT p.id,p.title,p.description,p.title_i18n,p.description_i18n,p.updated_at,f.labels_json,f.field_type,f.value,f.text_i18n
           FROM mod_experts__profiles p LEFT JOIN (
-            SELECT v.profile_id,v.collection_id,f.id,f.position,f.labels_json,f.field_type,v.value
+            SELECT v.profile_id,v.collection_id,f.id,f.position,f.labels_json,f.field_type,v.value,v.text_i18n
             FROM mod_experts__values v JOIN mod_experts__fields f
             ON f.id=v.field_id AND f.collection_id=v.collection_id
             WHERE f.public=1 AND f.archived=0 AND f.field_type<>'image'
@@ -226,13 +288,16 @@ function cms_profile_search(PDO $db,array $block,string $kind): iterable {
     foreach(cms_query($db,$sql,[$collection]) as $r) {
         if ($id!==$r['id']) {
             if ($item!==null) yield $item;
-            $id=$r['id'];$item=['kind'=>'experts','params'=>['pi'=>(string)$id],
+            $id=$r['id'];$r=cms_profile_localized($r,$locale);$item=['kind'=>'experts','params'=>['pi'=>(string)$id],
                 'title'=>$r['title'],'summary'=>$r['description'],'text'=>'','files'=>[],'modified'=>(int)$r['updated_at']];
         }
         if ($r['labels_json']!==null&&$r['value']!=='') {
-            $label=cms_profile_label($r['labels_json'],cms_content_locale());
-            if ($r['field_type']==='file') $item['files'][]=['url'=>$r['value'],'label'=>$label];
-            else $item['text'].=$label.': '.$r['value']."\n";
+            $label=cms_profile_label($r['labels_json'],$locale);
+            $value=$r['value'];
+            if (cms_profile_is_text($r)) $value=cms_text_version($value,$r['text_i18n'],$locale,$r['field_type']==='textarea'?262144:16384);
+            elseif ($r['field_type']==='boolean') $value=cms_mt('experts',$value==='1'?'yes':'no','',$locale);
+            if ($r['field_type']==='file') $item['files'][]=['url'=>$value,'label'=>$label];
+            else $item['text'].=$label.': '.$value."\n";
         }
     }
     if ($item!==null) yield $item;

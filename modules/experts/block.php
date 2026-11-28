@@ -27,12 +27,12 @@ return [
         $number=filter_var($_GET['bp_'.$block['id']]??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
         $selected=array_key_exists('pi_'.$block['id'],$_GET)?(filter_var($_GET['pi_'.$block['id']],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0):null;
         $rows=cms_profiles_page($db,$id,$number,$size,true,$selected);
-        $fields=cms_profile_fields($db,$id);$fields=array_filter($fields,static fn($f)=>(int)$f['public']===1);
+        $locale=cms_content_locale();$fields=cms_profile_fields($db,$id,false,$locale);$fields=array_filter($fields,static fn($f)=>(int)$f['public']===1);
         $values=[];
         if ($rows['items']) {
             $ids=array_column($rows['items'],'id');$bind=implode(',',array_fill(0,count($ids),'?'));
-            $sql='SELECT v.profile_id,v.field_id,v.value FROM mod_experts__values v JOIN mod_experts__fields f ON f.collection_id=v.collection_id AND f.id=v.field_id WHERE v.collection_id=? AND f.public=1 AND f.archived=0 AND v.profile_id IN ('.$bind.')';
-            foreach(cms_query($db,$sql,[$id,...$ids])->fetchAll() as $v) $values[$v['profile_id']][$v['field_id']]=$v['value'];
+            $sql='SELECT v.profile_id,v.field_id,v.value,v.text_i18n,f.field_type FROM mod_experts__values v JOIN mod_experts__fields f ON f.collection_id=v.collection_id AND f.id=v.field_id WHERE v.collection_id=? AND f.public=1 AND f.archived=0 AND v.profile_id IN ('.$bind.')';
+            foreach(cms_query($db,$sql,[$id,...$ids])->fetchAll() as $v) $values[$v['profile_id']][$v['field_id']]=cms_profile_is_text($v)?cms_text_version($v['value'],$v['text_i18n'],$locale,$v['field_type']==='textarea'?262144:16384):$v['value'];
         }
         $items=[];
         foreach($rows['items'] as $p) {
@@ -47,7 +47,7 @@ return [
                     $image=$f['field_type']==='image';
                 } elseif ($f['field_type']==='url') {
                     try {$href=cms_profile_value($f,$value);}catch(Throwable $e){continue;}
-                } elseif ($f['field_type']==='boolean') $value=cms_mt('experts',$value==='1'?'yes':'no');
+                } elseif ($f['field_type']==='boolean') $value=cms_mt('experts',$value==='1'?'yes':'no','',$locale);
                 $item['fields'][]=['label'=>$f['label'],'value'=>$value,'href'=>$href,'image'=>$image];
             }
             $items[]=$item;
