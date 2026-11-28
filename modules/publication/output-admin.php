@@ -23,7 +23,9 @@ function sps_publication_admin_save(string $act,array $post): array {
     $action=$post['action'] ?? '';
     return sps_publication_output_change($post['revision'] ?? null,static function(array &$state) use($act,$action,$post) {
         if ($act==='save_showcase' && $action==='showcase') {
-            $state['showcase']=sps_publication_admin_showcase_input($post);return;
+            $rows=sps_publication_admin_showcase_input($post);
+            foreach ($rows as $key=>&$row) if (!array_key_exists('pin',$post['sections'][$key])) $row['pin']=$state['showcase'][$key]['pin'];
+            unset($row);$state['showcase']=$rows;return;
         }
         if ($act!=='save_feeds') throw new InvalidArgumentException('Неизвестное действие.');
         if ($action==='standard') {
@@ -53,26 +55,51 @@ function sps_publication_admin_select(string $name,array $options,string $select
 function sps_publication_admin_checkbox(string $name,string $label,bool $on,string $value='1'): string {
     return '<label class="settings-checkbox"><span><input type="checkbox" name="'.sps_panel_h($name).'" value="'.sps_panel_h($value).'"'.($on?' checked':'').'> '.sps_panel_h($label).'</span></label>';
 }
+// An inaccessible page, index or legacy selection must not break the
+// configuration form for other sections. Report failures without exposing
+// physical paths, document content or raw exception messages.
+function sps_publication_admin_section(string $key,bool $withRecords=false): array {
+    $out=['page'=>null,'options'=>[''=>'Автоматически'],'profile'=>null,'error'=>false];
+    try {
+        $module=sps_feed_modules()[$key];
+        $out['profile']=sps_module_feed_config($module);
+        $out['page']=sps_feed_section($module);
+        if ($withRecords && $out['page']) {
+            foreach (array_reverse(iterator_to_array(sps_records($out['page']),false)) as $r)
+                $out['options'][(string)$r['id']]=(string)$r['title'];
+        }
+    } catch (Throwable $e) {
+        $out['error']=true;
+        error_log('SPS: publication section '.$key.' unavailable: '.get_class($e));
+    }
+    return $out;
+}
 function sps_publication_admin_showcase(array $state): void {
     $h='sps_panel_h';$labels=sps_publication_sections();$modules=sps_feed_modules();
+    $legacy=[];$legacyError=false;
+    try {$legacy=sps_site_picks();} catch (Throwable $e) {$legacyError=true;error_log('SPS: showcase selections unavailable');}
     ?><h2>Состав и вид витрины</h2><p>Эти настройки управляют обзорными блоками публикаций и вкладками общей страницы «Публикации». Они не скрывают самостоятельные страницы архивов и не меняют состав лент.</p>
     <form class="settings-fields" method="post" action="<?=$h(sps_admin_module_url('publication','cfg'))?>">
     <?=sps_publication_admin_hidden('save_showcase',$state)?>
     <?php foreach ($labels as $key=>$label): $cfg=$state['showcase'][$key];$name='sections['.$key.']';
-        $pin=$cfg['pin'] ?? (in_array($key,['jobs','scientific'],true)?(sps_site_picks()[$key] ?? ''):'');
-        $options=[''=>'Автоматически'];
-        $page=sps_feed_section($modules[$key]);
-        if ($page) foreach (array_reverse(iterator_to_array(sps_records($page),false)) as $r) $options[$r['id']]=$r['title'];
+        $rawPin=$cfg['pin'] ?? (in_array($key,['jobs','scientific'],true)?($legacy[$key] ?? ''):'');
+        $pin=is_string($rawPin)||is_int($rawPin)?(string)$rawPin:'';
+        $data=sps_publication_admin_section($key,true);
+        $options=$data['options'];$page=$data['page'];
         if (!isset($options[$pin])) $options[$pin]='Сохраненный материал недоступен — '.$pin;
     ?>
     <fieldset class="publication-output-fieldset"><legend><?=$h($label)?></legend>
     <?=sps_publication_admin_checkbox($name.'[enabled]','Показывать раздел на витрине',$cfg['enabled'])?>
-    <?php if (!$page): ?><p class="comment">Нет открытой страницы раздела. Настройки сохраняются.</p><?php endif; ?>
+    <?php if ($data['error']): ?><p role="alert">Не удалось прочитать каталог или настройки этого раздела. Остальные настройки доступны.</p>
+    <?php elseif (!$page): ?><p class="comment">Нет открытой страницы раздела. Настройки сохраняются.</p><?php endif; ?>
+    <?php if ($legacyError && $cfg['pin']===null && in_array($key,['jobs','scientific'],true)): ?><p role="alert">Не удалось прочитать прежнюю подборку. Если ее не менять, прежний выбор сохранится.</p><?php endif; ?>
     <div class="settings-grid">
     <label>Вид<?=sps_publication_admin_select($name.'[mode]',['feature'=>'Одна публикация с перелистыванием','cards'=>'Список карточек'],$cfg['mode'])?></label>
     <label>Карточек в списке<input type="number" min="1" step="1" name="<?=$h($name.'[count]')?>" value="<?=$h($cfg['count'])?>" required></label>
     <label>Порядок<?=sps_publication_admin_select($name.'[order]',['auto'=>'Автоматический (ближайший анонс / актуальная публикация)','latest'=>'Новые первыми','oldest'=>'Старые первыми','title'=>'По названию'],$cfg['order'])?></label>
-    <label>Закрепить первым<?=sps_publication_admin_select($name.'[pin]',$options,$pin)?></label>
+    <label>Закрепить первым<?php if (($legacyError && $cfg['pin']===null) || $data['error']): ?>
+    <span>Недоступно до восстановления каталога. Сохраненный выбор не изменяется.</span>
+    <?php else: ?><?=sps_publication_admin_select($name.'[pin]',$options,$pin)?><?php endif; ?></label>
     </div><div class="publication-option-grid">
     <?php foreach (['show_image'=>'Обложка','show_date'=>'Дата','show_summary'=>'Аннотация'] as $field=>$caption)
         echo sps_publication_admin_checkbox($name.'['.$field.']',$caption,$cfg[$field]); ?>
@@ -92,12 +119,20 @@ function sps_publication_admin_feed_fields(array $cfg): void {
     </div><?php
 }
 function sps_publication_admin_feed_urls(string $key,array $state): void {
-    $h='sps_panel_h';$cfg=sps_publication_profile($key,$state);
+    $h='sps_panel_h';
+    $cfg=str_starts_with($key,'custom:')?($state['custom'][substr($key,7)] ?? null):($state['feeds'][$key] ?? null);
+    if (!$cfg) return;
+    $sections=$cfg['sections'] ?? [$key];$available=false;$failed=false;
+    foreach ($sections as $section) {
+        $data=sps_publication_admin_section($section);
+        if ($data['error']) $failed=true;
+        if ($data['page']) $available=true;
+    }
     ?><div class="publication-feed-links"><?php foreach (['rss'=>'RSS','json'=>'JSON'] as $format=>$label):
-        $on=in_array($format,$cfg['formats'],true);$available=$on && sps_publication_feed_pages($cfg)!==[];
+        $on=in_array($format,$cfg['formats'],true);$link=$on && $available && !$failed;
         $url=sps_publication_feed_path($key,$format);
-    ?><div><strong><?=$label?></strong> · <?=$available?'Доступна':($on?'Нет открытого раздела':'Выключена')?>
-    <?php if ($available): ?><a href="<?=$h($url)?>" target="_blank" rel="noopener">Открыть</a><?php endif; ?>
+    ?><div><strong><?=$label?></strong> · <?=$on?($failed?'Требуется проверка раздела':($available?'Доступна':'Нет открытого раздела')):'Выключена'?>
+    <?php if ($link): ?><a href="<?=$h($url)?>" target="_blank" rel="noopener">Открыть</a><?php endif; ?>
     <code><?=$h($url)?></code></div><?php endforeach; ?></div><?php
 }
 function sps_publication_admin_custom_form(array $state,?string $slug=null): void {
@@ -119,10 +154,11 @@ function sps_publication_admin_custom_form(array $state,?string $slug=null): voi
 function sps_publication_admin_feeds(array $state): void {
     $h='sps_panel_h';$labels=sps_publication_sections();
     ?><h2>Ленты разделов</h2><p>У каждого раздела свои постоянные адреса. Настройте отдельно RSS и JSON. Выключение формата не удаляет настройки. Название, описание и количество записей стандартной ленты задаются в модуле самого раздела.</p>
-    <?php foreach ($labels as $key=>$label): $cfg=$state['feeds'][$key];$profile=sps_publication_profile($key,$state); ?>
+    <?php foreach ($labels as $key=>$label): $cfg=$state['feeds'][$key];$data=sps_publication_admin_section($key);$profile=$data['profile']; ?>
     <details class="publication-feed-panel"><summary><?=$h($label)?> · <?=$h($cfg['formats']?implode(' / ',array_map('strtoupper',$cfg['formats'])):'Выключена')?></summary>
     <?php sps_publication_admin_feed_urls($key,$state); ?>
-    <p><?=$h($profile['title'])?> · Записей: <?=$h($profile['limit'])?> · <a href="<?=$h(sps_admin_module_url(sps_feed_modules()[$key],'cfg'))?>">Название, описание, количество</a></p>
+    <?php if ($profile!==null): ?><p><?=$h($profile['title'])?> · Записей: <?=$h($profile['limit'])?></p><?php else: ?><p role="alert">Не удалось прочитать общие параметры ленты раздела. Ее форматы и оформление можно настроить здесь.</p><?php endif; ?>
+    <p><a href="<?=$h(sps_admin_module_url(sps_feed_modules()[$key],'cfg'))?>">Название, описание, количество</a></p>
     <form class="settings-fields" method="post" action="<?=$h(sps_admin_module_url('publication','feeds'))?>">
     <?=sps_publication_admin_hidden('save_feeds',$state)?><input type="hidden" name="key" value="<?=$h($key)?>">
     <?php sps_publication_admin_feed_fields($cfg); ?><button name="action" value="standard">Сохранить ленту раздела</button></form></details>
@@ -153,6 +189,10 @@ function sps_publication_admin_screen(string $act): void {
         try {$state=sps_publication_output();} catch (Throwable $ignored) {echo '</section>';return;}
         echo '</section>';
     }
+    // Render into a separate buffer: an unexpected rendering error must not
+    // leave a blank or half-rendered administrative form.
+    $level=ob_get_level();ob_start();
+    try {
     ?><section class="content publication-output-settings">
     <?php if ($message!==''): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
     <?php if ($view==='cfg') sps_publication_admin_showcase($state);
@@ -160,6 +200,13 @@ function sps_publication_admin_screen(string $act): void {
     else { ?><h2>Витрина и ленты сайта</h2><p>Публикации остаются в своих разделах. Общий вывод, внешний вид карточек и создаваемые ленты управляются в настройках модуля.</p>
     <div class="page-editor-toolbar"><a href="<?=$h(sps_admin_module_url('publication','cfg'))?>">Настройки витрины</a><a href="<?=$h(sps_admin_module_url('publication','feeds'))?>">Настройки лент</a><a href="/publications" target="_blank" rel="noopener">Открыть витрину</a></div>
     <table class="tables"><thead><tr><th>Раздел</th><th>Витрина</th><th>Ленты</th></tr></thead><tbody>
-    <?php foreach (sps_publication_sections() as $key=>$label): ?><tr><td><?=$h($label)?></td><td><?=$state['showcase'][$key]['enabled']?'Включен':'Выключен'?></td><td><?=sps_publication_feed_links($key) ?: 'Недоступны'?></td></tr><?php endforeach; ?>
+    <?php foreach (sps_publication_sections() as $key=>$label): ?><tr><td><?=$h($label)?></td><td><?=$state['showcase'][$key]['enabled']?'Включен':'Выключен'?></td><td><?php sps_publication_admin_feed_urls($key,$state); ?></td></tr><?php endforeach; ?>
     </tbody></table><p>Собственных лент: <?=count($state['custom'])?></p><?php } ?></section><?php
+        echo ob_get_clean();
+    } catch (Throwable $e) {
+        while (ob_get_level()>$level) ob_end_clean();
+        http_response_code(503);
+        error_log('SPS: publication settings rendering failed: '.get_class($e));
+        echo '<section class="content"><p role="alert">Не удалось сформировать вкладку публикаций. Проверьте состояние модуля и журнал PHP. Данные не удалены.</p></section>';
+    }
 }

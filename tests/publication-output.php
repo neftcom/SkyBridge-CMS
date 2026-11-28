@@ -14,7 +14,7 @@ require_once $root.'/modules/gratitude/review-selection.php';
 class System {public static function validPath($id): bool {return is_string($id)&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;}}
 function sps_panel_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function sps_feed_modules(): array {return ['news'=>'newstape','jobs'=>'jobs','scientific'=>'scientific','events'=>'events'];}
-function sps_module_feed_config($module): array {return ['title'=>$module,'description'=>'default','limit'=>10];}
+function sps_module_feed_config($module): array {global $broken; if (in_array($module,$broken ?? [],true)) throw new RuntimeException('fixture broken settings');return ['title'=>$module,'description'=>'default','limit'=>10];}
 function sps_feed_section($module) {global $hidden;return in_array($module,$hidden,true)?null:(object)['module'=>$module,'id'=>$module==='newstape'?'news':$module];}
 function sps_origin(): string {return 'https://example.test';}
 function sps_site_page_path($id): string {return '/'.$id;}
@@ -40,6 +40,20 @@ $rows=['newstape'=>['n1'=>['n1','Older',100,110,'Long news text','News summary']
        'jobs'=>['j1'=>['j1','Work',200,210,'Full work','Work summary']],
        'scientific'=>['s1'=>['s1','Science',400,410,'Full science','Science summary']]];
 $base=sps_publication_output();
+function sps_admin_module_url($id,$view='index'): string {return 'module.php?module='.$id.'&act='.$view;}
+function sps_admin_view_for_action($act): string {return $act;}
+function sps_admin_csrf_input(): string {return '<input name="csrf" value="fixture">';}
+$render=static function(string $view): string {
+    ob_start();sps_publication_admin_screen($view);return ob_get_clean();
+};
+$show=$render('cfg');$feeds=$render('feeds');
+output_check(str_contains($show,'name="sections[news][enabled]"') && str_contains($show,'name="sections[events][enabled]"') && str_contains($show,'Сохранить витрину'),'actual showcase forms render');
+output_check(str_contains($feeds,'name="slug"') && str_contains($feeds,'name="footer[rss]"') && str_contains($feeds,'name="formats[]" value="rss"'),'actual feed forms render');
+$broken=['jobs'];$show=$render('cfg');$feeds=$render('feeds');
+output_check(str_contains($show,'role="alert"') && str_contains($show,'name="sections[scientific][enabled]"') && str_contains($show,'Сохранить витрину'),'broken catalog isolated in showcase');
+output_check(str_contains($feeds,'role="alert"') && str_contains($feeds,'name="slug"') && str_contains($feeds,'name="footer[rss]"'),'broken feed section isolated');
+$broken=[];
+
 output_check($base===sps_publication_output_defaults(),'defaults preserve all standard sections and feeds');
 output_check(sps_publication_feed_route('/news-rss.xml')===['news','rss'],'legacy route');
 output_check(sps_publication_feed_route('/feeds/engineering/feed.json')===['custom:engineering','json'],'custom route');
@@ -82,6 +96,11 @@ output_check(sps_feed('jobs','json')!==null,'showcase independent of feed');
 $out=sps_publication_admin_save('save_feeds',array_replace($post,['action'=>'custom','formats'=>[],'revision'=>sps_publication_output_revision($out)]));
 output_check(isset($out['custom']['engineering']) && sps_feed('custom:engineering','rss')===null && sps_publication_footer_links()===[],'disable without deletion');
 $output=sps_publication_output();output_check($output===$out,'full config reload');
+$out=sps_publication_output_change(sps_publication_output_revision($out),static function(&$v){$v['showcase']['jobs']['pin']='j1';});
+unset($fields['jobs']['pin']);
+$out=sps_publication_admin_save('save_showcase',['action'=>'showcase','sections'=>$fields,'revision'=>sps_publication_output_revision($out)]);
+output_check($out['showcase']['jobs']['pin']==='j1','unavailable pin selector does not clear stored selection');
+
 foreach (['mod.sitemap','gratitude','experts','documents'] as $module) mkdir(DR.'/data/modules/'.$module,0700,true);
 file_put_contents(DR.'/data/modules/mod.sitemap/defaults.json','{"filtr_page":"","show_style":"0"}');
 file_put_contents(DR.'/data/modules/gratitude/defaults.json','{"name_section":"Отзывы","amt_reviews":"1","show_section":"1"}');

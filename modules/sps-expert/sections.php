@@ -8,12 +8,6 @@ require_once dirname(__DIR__).'/publication/views.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 
-function sps_site_picks() {
-    $file=sps_data_root().'/modules/sps-expert/showcase.dat';
-    if (is_link(dirname($file)) || is_link($file)) throw new RuntimeException('Недоступен каталог подборок.');
-    if (!is_file($file)) return [];
-    return json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
-}
 function sps_site_write_picks($values,$revision=null) {
     $dir=sps_module_data('sps-expert');
     if (is_link($dir) || is_link($dir.'/write.lock')) throw new RuntimeException('Недоступен каталог подборок.');
