@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {componentRoles} from '../templates/admin/assets/component-editor.js';
+assert.deepEqual(componentRoles('file'),['button']);
+assert.deepEqual(componentRoles('image'),['image']);
+assert.deepEqual(componentRoles('text'),['heading','text']);
+assert.deepEqual(componentRoles('references'),['button']);
+assert.deepEqual(componentRoles('html'),['rich']);
+assert.deepEqual(componentRoles('constructor'),[]);
+assert.deepEqual(componentRoles('__proto__'),[]);
+console.log('PASS: 7 component role selector checks.');
