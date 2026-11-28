@@ -1,0 +1,68 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-modules-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir(DR);
+});
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','gallery','forum','ai-chat'],true);}
+}
+require $source.'/system/core/blocks.php';
+require $source.'/modules/gallery/model.php';
+require $source.'/modules/forum/model.php';
+require $source.'/modules/ai-chat/model.php';
+function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
+foreach(['list.dat','cfg_index.dat','page_index.dat'] as $f) copy($source.'/data/pages/'.$f,DR.'/data/pages/'.$f);
+file_put_contents(DR.'/data/config/module-state.dat','{"gallery":true,"forum":true,"ai-chat":true}');
+file_put_contents(DR.'/data/config/languages.json','{"default":"en","digest":"en"}');
+$uid=sps_page_read_metadata('index')['uid'];
+mod_check(!cms_db_exists(),'no database before first use');
+$types=cms_block_types();
+mod_check(isset($types['gallery'],$types['forum'],$types['ai-chat']),'registered block types');
+mod_check(!cms_db_exists(),'options do not create an empty store');
+foreach($types as $t) mod_check(count(cms_block_field_models($t,[]))>=1,'generic fields');
+$db=cms_db();
+$account=cms_account_create('alice','alice@example.test','fixture-password-one',true);
+$other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
+$album=cms_gallery_save_album(['title'=>'Gallery','album'=>0,'revision'=>0]);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+file_put_contents(DR.'/data/media/fixture.png',$png);
+cms_gallery_save_item(['album'=>$album,'item'=>0,'revision'=>0,'image_url'=>'/files/fixture.png','caption'=>'Fixture','locale'=>'en','position'=>0,'public'=>1]);
+mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>false],'unplaced album file private');
+$gallery=cms_block_save(['page_uid'=>$uid,'module_id'=>'gallery','block_id'=>0,'revision'=>0,'position'=>1,'enabled'=>1,'config'=>['album'=>$album,'size'=>20]]);
+mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>true],'placed album file public');
+mod_check(count(cms_media_usage_sources(DR,['fixture.png'])['fixture.png'])===1,'file use registered');
+cms_block_delete($uid,$gallery,1);
+mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>false],'removed placement revokes public file');
+cms_forum_db();
+cms_query($db,'INSERT INTO forum_topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);
+$topic=(int)$db->lastInsertId();
+mod_check(cms_forum_topic($db,'general',$topic)===null,'pending topic hidden');
+cms_forum_moderate(['kind'=>'topic','record'=>$topic,'revision'=>1,'state'=>'public']);
+mod_check(cms_forum_topic($db,'general',$topic)!==null&&cms_forum_topic($db,'other',$topic)===null,'board isolation');
+cms_query($db,'INSERT INTO forum_replies(topic_id,account_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?)',[$topic,$other,'Hidden reply','en','pending',time()]);
+$reply=(int)$db->lastInsertId();
+mod_check(cms_forum_slice($db,'general',$topic,1,20)['items']===[],'pending reply hidden');
+cms_forum_moderate(['kind'=>'reply','record'=>$reply,'revision'=>1,'state'=>'public']);
+mod_check(count(cms_forum_slice($db,'general',$topic,1,20)['items'])===1,'approved reply visible');
+$chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
+cms_chat_db();$prompt=sps_ai_prompt('chat','en');
+foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) cms_query($db,
+    "INSERT INTO ai_chat_turns(block_id,account_id,request_key,locale,question,answer,status,prompt_revision,created_at) VALUES(?,?,?,?,?,?,'complete',?,?)",
+    [$chat,$owner,bin2hex(random_bytes(16)),'en',$body,'answer',$prompt['revision'],time()]);
+mod_check(count(cms_chat_history($db,$chat,$account,1,20)['items'])===1,'chat history isolation');
+$m=cms_chat_messages($db,$chat,$account,12,'question',$prompt);
+mod_check(str_contains($m[1]['content'],'alice-private')&&!str_contains($m[1]['content'],'bob-private'),'chat context isolation');
+mod_check(cms_chat_reply('{"answer":"line one\nline two"}')==="line one\nline two",'multiline model result');
+try {cms_chat_reply('{"answer":"ok","secret":"bad"}');throw new LogicException('Invalid answer accepted');}
+catch(RuntimeException $e){}
+cms_query($db,'DELETE FROM accounts WHERE id=?',[$account]);
+mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
+mod_check(cms_forum_topic($db,'general',$topic)['account_id']===null,'forum record retained without account link');
+mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+echo "PASS: clean modules, gallery visibility, forum moderation and private AI history.\n";

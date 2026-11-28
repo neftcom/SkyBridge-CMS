@@ -45,7 +45,8 @@ try {
     }
     switch($view) {
         case 'blocks':
-            $vm['types']=cms_block_types();$vm['blocks']=$uid!==''?cms_block_rows($uid):[];break;
+            $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
+            $vm['block_forms']=cms_admin_block_forms($blocks,$types);break;
         case 'accounts':
             $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);break;
         case 'hosts':

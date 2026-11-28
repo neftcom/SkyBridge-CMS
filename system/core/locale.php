@@ -80,9 +80,10 @@ function cms_mt(string $module,string $key,string $fallback='',?string $locale=n
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 function cms_language_query(array $query,string $locale): string {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','archive-page','topic','id-news','id-jobs','id-scientific','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language'];
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','archive-page','topic','id-news','id-jobs','id-scientific','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
+    foreach ($query as $key=>$value) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($value)&&preg_match('/^[1-9]\d*$/D',$value)) $out[$key]=$value;
     $out['lang']=cms_language($locale);
     return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
 }

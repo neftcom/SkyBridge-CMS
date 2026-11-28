@@ -73,7 +73,7 @@ function sps_page_reserved_address(string $slug,string $index='index'): bool {
     if (sps_page_protected_address($slug,$index)) return true;
     $slug=strtolower($slug);
     return in_array($slug,['files','data','system','vid','modules','templates','docs','tests','bin','pages',
-        'search','feeds','account.php','index.php','robots.txt','ads.txt','sitemap.xml','favicon.svg'],true)
+        'search','feeds','account.php','block-action.php','index.php','robots.txt','ads.txt','sitemap.xml','favicon.svg'],true)
         || preg_match('/^(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)$/D',$slug)===1
         || preg_match('/\.(?:php[0-9]?|phtml|phar|dat|ini|lock|html?|js|css|json|xml)$/D',$slug)===1;
 }

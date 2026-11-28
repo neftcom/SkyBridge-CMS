@@ -108,6 +108,14 @@ class Module {
             $missing[]=self::hookFile($id,$hook);
         foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))
             $missing[]='modules/'.$id.'/'.$file;
+        if (isset($def['block'])) {
+            $required=[$def['block']['provider']??'', 'templates/base-minimal/blocks/'.($def['block']['view']??'').'.php'];
+            if (isset($def['core_schema'])) $required[]='modules/'.$id.'/schema.sql';
+            foreach ($required as $relative) {
+                $path=DR.'/'.$relative;
+                if (!is_file($path)||realpath($path)!==$path) $missing[]=$relative;
+            }
+        }
         return $missing;
     }
     public static function guardHttp($file,$status,?callable $onDenied=null) {

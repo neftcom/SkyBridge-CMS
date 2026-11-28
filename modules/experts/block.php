@@ -5,6 +5,10 @@ return [
     'options'=>static function(): array {
         return ['collections'=>array_column(cms_profile_collections(),'label','id')];
     },
+    'fields'=>static fn(array $o)=>[
+        ['key'=>'collection','label'=>cms_mt('experts','collections'),'type'=>'select','options'=>$o['collections'],'required'=>true],
+        ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true]
+    ],
     'validate'=>static function($config): array {
         if (!is_array($config)) throw new InvalidArgumentException('Invalid block configuration.');
         $id=cms_profile_id($config['collection']??null);

@@ -3,7 +3,7 @@ require_once dirname(__DIR__,2).'/system/core/db.php';
 require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once dirname(__DIR__,2).'/system/core/translations.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
-require_once dirname(__DIR__,2).'/system/core/media-references.php';
+require_once dirname(__DIR__,2).'/system/core/file-references.php';
 
 // Stable type names and storage IDs are not translated. Labels are authored
 // independently of the public interface language.
@@ -36,7 +36,7 @@ function cms_profiles_db(): PDO {
     // real records must be migrated explicitly, never hidden or overwritten.
     $old=sps_data_path('modules/experts/list.dat');
     if (is_file($old) && trim(sps_record_read_bytes($old))!=='')
-        throw new RuntimeException('Existing profile records require migration to SQLite.');
+        throw new RuntimeException('This distribution requires an empty profile catalog; existing data is not imported.');
     return cms_module_db('experts');
 }
 function cms_profile_collections(): array {
@@ -125,13 +125,7 @@ function cms_profile_save_field(array $post): int {
         return $id;
     });
 }
-function cms_profile_file_value(string $value,string $kind): string {
-    if (!str_starts_with($value,'/files/')) throw new InvalidArgumentException('Select a file from the shared file manager.');
-    $allowed=$kind==='image'?['jpg','jpeg','png','gif','webp']:['jpg','jpeg','png','gif','webp','pdf','txt','zip'];
-    $url=sps_public_media_file($value,$allowed,true);
-    if ($url==='') throw new InvalidArgumentException('File not found or unsupported.');
-    return $url;
-}
+function cms_profile_file_value(string $value,string $kind): string {return cms_file_reference($value,$kind);}
 function cms_profile_value(array $field,$value): string {
     $v=cms_plain_text($value,$field['field_type']==='textarea'?262144:16384,true);
     if ($v==='') {

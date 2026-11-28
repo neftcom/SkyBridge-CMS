@@ -36,7 +36,7 @@ function cms_db_initialize(PDO $db): void {
     $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
     if ($version===CMS_DB_SCHEMA) return;
     if ($version!==0 || (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)
-        throw new RuntimeException('Unknown database schema; explicit migration required.');
+        throw new RuntimeException('Unknown database schema; use an empty store for this distribution.');
     $schema=file_get_contents(__DIR__.'/schema.sql');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
     cms_transaction($db,static function(PDO $db) use ($schema) {
@@ -64,7 +64,7 @@ function cms_db(): PDO {
     $lock=sps_storage_lock($dir.'/schema.lock',true);
     try {
         $legacy=sps_storage_json_read(sps_data_path('users/list.dat'));
-        if ($legacy || glob(sps_data_path('users').'/user_*.dat')) throw new RuntimeException('Existing file accounts require explicit migration.');
+        if ($legacy || glob(sps_data_path('users').'/user_*.dat')) throw new RuntimeException('This distribution requires a new, empty account store; existing data is not imported.');
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('SQLite '.CMS_SQLITE_TARGET.' or newer is required.');
         $mask=umask(0077);
         try {$candidate=cms_db_connect($path);} finally {umask($mask);}
@@ -128,6 +128,7 @@ function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): 
 function cms_db_snapshot(): string {
     $db=cms_db();$dir=sps_private_area('core-backups');
     $path=$dir.'/core-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6)).'.sqlite3';
+    $mask=umask(0077);
     try {
         $db->exec('VACUUM INTO '.$db->quote($path));
         if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
@@ -136,4 +137,5 @@ function cms_db_snapshot(): string {
             throw new RuntimeException('Backup verification failed.');
         $check=null;return basename($path);
     } catch (Throwable $e) {if (is_file($path)) unlink($path);throw $e;}
+    finally {umask($mask);}
 }

@@ -1,0 +1,74 @@
+{
+  "title": {
+    "ru": "Галерея",
+    "en": "Gallery",
+    "de": "Galerie",
+    "fr": "Galerie",
+    "it": "Galleria",
+    "be": "Галерэя"
+  },
+  "description": {
+    "ru": "Альбомы и изображения из общего файлового хранилища.",
+    "en": "Albums and images from the shared file library.",
+    "de": "Alben und Bilder aus der gemeinsamen Dateibibliothek.",
+    "fr": "Albums et images de la bibliothèque commune.",
+    "it": "Album e immagini dalla libreria condivisa.",
+    "be": "Альбомы і выявы з агульнага сховішча."
+  },
+  "album": {
+    "ru": "Альбом",
+    "en": "Album",
+    "de": "Album",
+    "fr": "Album",
+    "it": "Album",
+    "be": "Альбом"
+  },
+  "albums": {
+    "ru": "Альбомы",
+    "en": "Albums",
+    "de": "Alben",
+    "fr": "Albums",
+    "it": "Album",
+    "be": "Альбомы"
+  },
+  "new_album": {
+    "ru": "Новый альбом",
+    "en": "New album",
+    "de": "Neues Album",
+    "fr": "Nouvel album",
+    "it": "Nuovo album",
+    "be": "Новы альбом"
+  },
+  "add_image": {
+    "ru": "Добавить изображение",
+    "en": "Add image",
+    "de": "Bild hinzufügen",
+    "fr": "Ajouter une image",
+    "it": "Aggiungi immagine",
+    "be": "Дадаць выяву"
+  },
+  "image": {
+    "ru": "Изображение",
+    "en": "Image",
+    "de": "Bild",
+    "fr": "Image",
+    "it": "Immagine",
+    "be": "Выява"
+  },
+  "caption": {
+    "ru": "Подпись",
+    "en": "Caption",
+    "de": "Bildunterschrift",
+    "fr": "Légende",
+    "it": "Didascalia",
+    "be": "Подпіс"
+  },
+  "public": {
+    "ru": "Опубликовать",
+    "en": "Publish",
+    "de": "Veröffentlichen",
+    "fr": "Publier",
+    "it": "Pubblica",
+    "be": "Апублікаваць"
+  }
+}

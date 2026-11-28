@@ -33,7 +33,7 @@ function sps_ai_prompt_panel(?array $only=null,string $base='setting.php?act=ai&
     ?>
 <details>
 <summary><?=$h($prompt['title'])?> — <?=$h(cms_t($prompt['custom']?'prompt_custom':'prompt_default'))?></summary>
-<?php if (in_array($id,['chat','translation','summary','moderation'],true)): ?><p class="comment"><?=$h(cms_t('prompt_prepared'))?></p><?php endif; ?>
+<?php if (in_array($id,['translation','summary','moderation'],true)): ?><p class="comment"><?=$h(cms_t('prompt_prepared'))?></p><?php endif; ?>
 <p><small><?=$h(substr($prompt['revision'],0,12))?></small></p>
 <form method="post" action="<?=$h($url)?>" class="settings-fields">
 <?=sps_admin_csrf_input()?>

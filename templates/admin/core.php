@@ -15,22 +15,14 @@
 <?php endif; ?>
 <?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
 <p><?=$h($tr('block_help'))?></p>
-<?php $next=0;foreach($vm['blocks'] as $b)$next=max($next,(int)$b['position']+1); ?>
-<?php $forms=$vm['blocks'];foreach($vm['types'] as $id=>$type)$forms[]=['id'=>0,'module_id'=>$id,'revision'=>0,'position'=>$next,'enabled'=>1,'config'=>[]]; ?>
-<?php foreach($forms as $b): $type=$vm['types'][$b['module_id']]??null;$c=$b['config']; ?>
-<details <?=$b['id']?'':'open'?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').($type['label']??$b['module_id']))?></summary>
-<?php if($type!==null): ?>
+<?php foreach($vm['block_forms'] as $b): ?>
+<details <?=$b['id']?'':'open'?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
+<?php if($b['editable']): ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_block">
 <input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="module_id" value="<?=$h($b['module_id'])?>">
 <input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>">
-<label><?=$h($tr('title'))?><input name="config[title]" value="<?=$h($c['title']??'')?>"></label>
-<?php if($b['module_id']==='experts'): ?>
-<label><?=$h(cms_mt('experts','collections'))?><select name="config[collection]" required><option value=""></option>
-<?php foreach($type['options']['collections'] as $id=>$label): ?><option value="<?=$h($id)?>" <?=($c['collection']??0)===$id?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<?php if(!$type['options']['collections']): ?><p><a href="module.php?module=experts"><?=$h(cms_mt('experts','new_collection'))?></a></p><?php endif; ?>
-<label><?=$h($tr('records_per_page'))?><input name="config[size]" type="number" min="1" max="200" value="<?=$h($c['size']??20)?>"></label>
-<?php elseif($b['module_id']==='content-blocks'): ?><label><?=$h($tr('body'))?><textarea name="config[body]" required rows="5"><?=$h($c['body']??'')?></textarea></label><?php endif; ?>
+<?php foreach($b['fields'] as $field) require __DIR__.'/components/block-field.php'; ?>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($b['position'])?>" required></label>
 <label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label>
 <button><?=$h($tr('save'))?></button></form>

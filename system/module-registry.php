@@ -14,6 +14,9 @@ $registry=[
     'events'=>$cards('События',['integration_page'],['cfg','info'],['addcfg']),
     'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
     'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile'],'writes'=>['save_collection','save_field','save_profile','delete_profile'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
+    'gallery'=>['title'=>'Галерея','group'=>'Материалы','hooks'=>['admin'],'writes'=>['save_album','save_item','delete_item'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/gallery/block.php','view'=>'gallery']],
+    'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
+    'forum'=>['title'=>'Форум','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['moderate'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/forum/block.php','view'=>'forum']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/content-blocks/block.php','view'=>'text']],
     'advantages'=>$cards('Компетенции',[],[],['visibility']),
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
@@ -131,6 +134,10 @@ $registry['file_manager']['technical_routes']=[
     'storage'=>'setting.php?act=storage','upload'=>'setting.php?act=storage&view=upload',
     'text-files'=>'setting.php?act=text-files','backups'=>'setting.php?act=backups'];
 $registry['file_manager']['work_url']='files.php';
+$registry['gallery']['work_url']='module.php?module=gallery';
+$registry['forum']['work_url']='module.php?module=forum';
+$registry['ai-chat']['work_url']='core.php?view=blocks';
+$registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['site-editor']['technical_routes']=['ai'=>'setting.php?act=ai','prompts'=>'setting.php?act=ai&view=prompts'];
 $registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 
@@ -143,6 +150,7 @@ $relations=[
     'events'=>['publication'=>'Архив и ленты','news-digest'=>'Подбор анонсов'],
     'documents'=>['file_manager'=>'Хранилище документов','sps-expert'=>'Вывод каталогов'],
     'experts'=>['file_manager'=>'Файлы и изображения'],
+    'gallery'=>['file_manager'=>'Общее файловое хранилище'],
     'advantages'=>['sps-expert'=>'Каталог услуг','file_manager'=>'Иллюстрации'],
     'gratitude'=>['sps-expert'=>'Блок отзывов','file_manager'=>'Сканы'],
     'news-digest'=>['newstape'=>'Согласование и публикация','events'=>'Анонсы','site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
@@ -158,6 +166,9 @@ $relations=[
     'file_manager'=>['documents'=>'Файлы документов','publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
 ];
 $health=[
+    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
+    'gallery'=>['modules/gallery/model.php','modules/gallery/schema.sql','modules/gallery/block.php','templates/admin/gallery.php','templates/base-minimal/blocks/gallery.php'],
+    'forum'=>['modules/forum/model.php','modules/forum/schema.sql','modules/forum/block.php','templates/admin/forum.php','templates/base-minimal/blocks/forum.php'],
     'experts'=>['modules/experts/model.php','modules/experts/schema.sql','modules/experts/block.php','templates/admin/profiles.php','templates/base-minimal/blocks/profiles.php'],
     'content-blocks'=>['modules/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
@@ -165,12 +176,14 @@ $health=[
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
-    'site-editor'=>['modules/site-editor/settings.php','modules/site-editor/model-client.php','modules/site-editor/editor.js','modules/site-editor/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
+    'site-editor'=>['modules/site-editor/settings.php','system/ai/client.php','modules/site-editor/editor.js','system/ai/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
     'sps-expert'=>['templates/base-minimal/chrome.php','templates/base-minimal/style.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
     'mod.sitemap'=>['modules/publication/catalog.php']
 ];
 $extensions=[
+    'ai-chat'=>['pdo_sqlite','curl'],
+    'gallery'=>['pdo_sqlite','fileinfo'],'forum'=>['pdo_sqlite'],
     'news-digest'=>['curl','dom','mbstring','simplexml'],
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
     'experts'=>['pdo_sqlite'],'site-editor'=>['curl','dom','mbstring'],'file_manager'=>['fileinfo','gd','zip'],

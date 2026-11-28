@@ -38,7 +38,7 @@ function sps_module_connections(array $report): array {
             'url'=>$canOpen?sps_admin_module_tab_url($id,$view):'modules.php?act=info&module='.rawurlencode($id)];
     };
     $add('ИИ — основная модель','site-editor','ai',static function() {
-        require_once DR.'/modules/site-editor/profiles.php';
+        require_once DR.'/system/ai/profiles.php';
         $saved=sps_ai_saved();$state=sps_ai_profile_state($saved);$active=sps_ai_active_connection($saved);
         return sps_module_connection_ai($state,$active);
     });

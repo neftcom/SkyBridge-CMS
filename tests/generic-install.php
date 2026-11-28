@@ -28,6 +28,9 @@ generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty priv
 generic_check(sps_storage_json_read($root.'/data/users/list.dat')===[],'empty users');
 generic_check(sps_storage_json_read($root.'/data/modules/contact-inbox/settings.dat')['mail']['enabled']===false,'delivery disabled');
 $routes=sps_storage_json_read($root.'/data/pages/list.dat');
+generic_check($routes===['index'],'only one neutral starter page');
+generic_check(count(glob($root.'/data/pages/cfg_*.dat'))===1 && count(glob($root.'/data/pages/page_*.dat'))===1,'no fixed module pages');
+generic_check(file_get_contents($root.'/data/navigation/links_gorizont.dat')==="page<||>index<||>Главная\n",'neutral starter navigation');
 foreach ($routes as $id) {
     $fields=explode('<||>',file_get_contents($root.'/data/pages/cfg_'.$id.'.dat'));
     generic_check(($fields[9] ?? '')===($id==='index'?'':'hidden'),'only home published '.$id);

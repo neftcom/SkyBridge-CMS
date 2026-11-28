@@ -1,5 +1,8 @@
 {
   "indexnow": false,
   "experts": true,
-  "content-blocks": true
+  "content-blocks": true,
+  "gallery": false,
+  "forum": false,
+  "ai-chat": false
 }

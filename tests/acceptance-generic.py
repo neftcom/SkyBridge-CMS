@@ -20,7 +20,7 @@ def check(args):
         raise SystemExit("FAILED: " + " ".join(map(str, args)) + "\n" + result.stdout + result.stderr)
     return result.stdout.strip()
 
-php_files = [root / "index.php", root / "account.php"]
+php_files = [root / "index.php", root / "account.php", root / "block-action.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
@@ -38,4 +38,5 @@ for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "g
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
 print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

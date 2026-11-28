@@ -59,3 +59,16 @@ function cms_admin_snapshot_download($name): never {
     header('Content-Length: '.filesize($path));header('Cache-Control: no-store');
     readfile($path);exit;
 }
+
+function cms_admin_block_forms(array $blocks,array $types): array {
+    $next=0;
+    foreach($blocks as $b) $next=max($next,(int)$b['position']+1);
+    $forms=$blocks;
+    foreach($types as $id=>$type) $forms[]=['id'=>0,'module_id'=>$id,'revision'=>0,'position'=>$next,'enabled'=>1,'config'=>[]];
+    foreach($forms as &$b) {
+        $type=$types[$b['module_id']]??null;
+        $b['editable']=$type!==null;$b['label']=$type['label']??$b['module_id'];
+        $b['fields']=$type===null?[]:cms_block_field_models($type,$b['config']);
+    }
+    unset($b);return $forms;
+}
