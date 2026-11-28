@@ -1,11 +1,12 @@
 <?php
 require_once __DIR__.'/core/accounts.php';
 require_once __DIR__.'/core/hosts.php';
+require_once __DIR__.'/core/login-policy.php';
 function sps_user_session_key($token): ?string {
     return is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
 }
 function sps_user_session_issue(User $user): string {
-    if (!$user->authorized || !$user->emailChecked || $user->timeBan>time() || !is_int($user->id))
+    if (!cms_login_public_accounts() || !$user->authorized || !$user->emailChecked || $user->timeBan>time() || !is_int($user->id))
         throw new RuntimeException('Login unavailable.');
     $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
@@ -18,6 +19,7 @@ function sps_user_session_issue(User $user): string {
     return $token;
 }
 function sps_user_session_user($token): User {
+    if (!cms_login_public_accounts()) return new User();
     $hash=sps_user_session_key($token);
     if (!$hash) return new User();
     try {
@@ -35,7 +37,7 @@ function sps_user_session_revoke($token): void {
     if ($hash && cms_db_exists()) cms_query(cms_db(),'DELETE FROM core_user_sessions WHERE token_hash=? AND origin=?',[$hash,cms_current_origin()]);
 }
 function sps_user_login_with_password($login,$password): bool {
-    if (!HTTPS || !is_string($login) || !is_string($password) || strlen($password)>4096) return false;
+    if (!cms_login_public_accounts() || !HTTPS || !is_string($login) || !is_string($password) || strlen($password)>4096) return false;
     require_once __DIR__.'/login-limit.php';
     $dir=sps_data_path('temp/user-login');
     if (sps_login_window($dir,IP,time())>0) return false;

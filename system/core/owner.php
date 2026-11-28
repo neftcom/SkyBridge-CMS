@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/accounts.php';
+require_once __DIR__.'/login-policy.php';
 function cms_owner_row(?PDO $db=null): ?array {
     if ($db===null) {if (!cms_db_exists()) return null;$db=cms_db();}
     return $db->query('SELECT a.id,a.email,a.password_hash,a.email_checked,a.banned_until,a.revision,o.recovery_hash,o.factor_marker FROM core_site_owner o JOIN core_accounts a ON a.id=o.account_id WHERE o.singleton=1')->fetch()?:null;
@@ -31,5 +32,6 @@ function cms_site_config_write_inside(PDO $db,array $next): void {
     }
     if ($recovery!==$owner['recovery_hash']) cms_query($db,'UPDATE core_site_owner SET recovery_hash=? WHERE singleton=1',[$recovery]);
     unset($next['adminEmail'],$next['adminPassword'],$next['adminRecoveryHash']);
+    if (!cms_login_public_accounts((object)$next)) $db->exec('DELETE FROM core_user_sessions');
     sps_storage_json_write(sps_data_path('config/config.dat'),$next);
 }

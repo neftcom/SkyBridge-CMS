@@ -2,7 +2,7 @@
 require __DIR__.'/../system/admin-settings.php';
 require __DIR__.'/../system/admin-credentials.php';
 $n=0;function check($ok,$name){global $n;if(!$ok) throw new RuntimeException($name);++$n;}
-$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index'];
+$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','adminLoginMode'=>'auto','adminLoginSlug'=>''];
 function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
 $v=validate($p);check($v['header']==='A &amp; B' && $v['timeAuth']===1800,'normal');
 check(validate(array_replace($p,['wysiwyg'=>'0','timeZone'=>'default']))['timeZone']==='default','defaults');
