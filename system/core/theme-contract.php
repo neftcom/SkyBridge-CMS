@@ -1,0 +1,45 @@
+<?php
+// Template entrypoints are deployment-owned. Data models select keys, never paths.
+// SPDX-License-Identifier: MIT
+function cms_theme_content_views(): array {
+    return ['list','cards','table','feed','forum','gallery','detail','component'];
+}
+function cms_theme_content_view(array $model): string {
+    if (isset($model['component'])) return 'component';
+    $mode=$model['mode']??null;
+    if (!is_string($mode)||!in_array($mode,['list','cards','table','feed','forum','gallery'],true)) return '';
+    return !empty($model['detail'])?'detail':$mode;
+}
+function cms_theme_file(string $root,string $relative): ?string {
+    if (!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*/[a-zA-Z0-9_-]+\\.php$~D',$relative)) return null;
+    $path=rtrim($root,'/').'/'.$relative;
+    return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
+}
+function cms_theme_content_file(string $root,string $view): ?string {
+    if (!in_array($view,cms_theme_content_views(),true)) return null;
+    return cms_theme_file($root,$view==='component'?'blocks/component.php':'blocks/content/'.$view.'.php');
+}
+function cms_theme_block_file(string $root,$view): ?string {
+    if (!is_string($view)||(!in_array($view,['core-content','text','chat','sitemap','unavailable'],true)
+        &&!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view))) return null;
+    return cms_theme_file($root,'blocks/'.$view.'.php');
+}
+function cms_theme_render_block(string $root,array $block): void {
+    $file=cms_theme_block_file($root,$block['view']??null);
+    if ($file===null) {
+        $title=$block['data']['title']??'';
+        $block['data']=['title'=>is_string($title)?$title:''];
+        $file=cms_theme_block_file($root,'unavailable');
+    }
+    if ($file!==null) require $file;
+}
+// Missing mandatory partials make the template unavailable before dispatch.
+function cms_theme_required_files(): array {
+    $prefix='templates/base-minimal/';
+    $files=['chrome.php','page.php','style.css','search.php','account.php','contact.php','personal-files.php','content-management.php',
+        'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
+        'blocks/pagination.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
+        'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php'];
+    foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';
+    return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','system/core/theme-contract.php'];
+}

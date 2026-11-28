@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-catalog.php';
+require_once __DIR__.'/core/theme-contract.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
@@ -26,9 +27,7 @@ $registry['base-minimal']['theme']=[
     'minimal'=>true,
     'layouts'=>['base-minimal.contacts'=>'Страница с формой обратной связи'],
     'required_files'=>[
-        'templates/base-minimal/style.css','templates/base-minimal/chrome.php',
-        'templates/base-minimal/page.php','templates/base-minimal/search.php',
-        'templates/base-minimal/contact.php',
+        ...cms_theme_required_files(),
         'modules/base-minimal.contacts/template.php','modules/contact-inbox/send.php','system/site-origin.php'
     ]
 ];

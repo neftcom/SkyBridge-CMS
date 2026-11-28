@@ -17,7 +17,7 @@ base_minimal_header($Config,$page);
 <?php elseif (!$vm['clear']): ?>
 <div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['legacyBlocks']?><?=$vm['moduleContent']?>
 <?php else: ?><?=$vm['moduleContent']?><?php endif; ?>
-<?php foreach ($vm['blocks'] as $block): require __DIR__.'/blocks/'.$block['view'].'.php';endforeach; ?>
+<?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(__DIR__,$block); ?>
 <?php if ($vm['contact']) require __DIR__.'/contact.php'; ?>
 </main>
 <?php base_minimal_footer($Config); ?>
