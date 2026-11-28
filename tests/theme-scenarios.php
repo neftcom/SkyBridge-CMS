@@ -1,0 +1,74 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-theme-scenarios-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir(DR);
+});
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','mod.sitemap'],true);}
+}
+require $source.'/system/core/blocks.php';
+require $source.'/system/core/theme-contract.php';
+require $source.'/system/core/search-blocks.php';
+putenv('SPS_SITE_URL=https://example.test');
+$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=>null,'home_uid'=>''];
+$n=0;function scenario(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function render_models(array $models,string $root): string {
+    ob_start();try {foreach($models as $model) cms_theme_render_block($root,$model);return ob_get_contents();}
+    finally {ob_end_clean();}
+}
+$db=cms_db();
+sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
+$uid=sps_page_read_metadata('index')['uid'];$page=(object)['id'=>'index','uid'=>$uid];
+$type=cms_content_type_save($db,['type_key'=>'theme-fixture','title'=>'Fixture type','revision'=>0,'enabled'=>1,'comments'=>1]);
+foreach([['picture','image',true],['number','number',true],['private_note','text',false]] as [$key,$kind,$public]) {
+    $f=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$key,'title'=>$key,'field_type'=>$kind];
+    if ($public) $f['public']=1;
+    cms_content_field_save($db,$f);
+}
+$revision=cms_content_type($db,$type)['revision'];
+$set=cms_content_set_save($db,['set_key'=>'theme-catalog','title'=>'Fixture catalog','revision'=>0,'kind'=>'catalog']);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+file_put_contents(DR.'/data/media/fixture.png',$png);
+$post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'Visible & item','summary'=>'Public summary',
+    'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>'/files/fixture.png','number'=>'42','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];
+$id=cms_content_save($db,$post);
+cms_content_save($db,array_replace($post,['title'=>'Draft fixture','state'=>'draft']));
+cms_content_save($db,array_replace($post,['title'=>'Outside fixture','sets'=>[]]));
+$ids=[];
+foreach(['list','cards','table','feed','forum','gallery'] as $position=>$mode) {
+    $config=['type'=>$type,'set'=>$set,'view'=>$mode,'show_fields'=>1,'image_field'=>'picture'];
+    if ($mode==='feed') $config['feed_format']='both';
+    $ids[$mode]=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>$position+1,'enabled'=>1,'config'=>$config]);
+}
+$theme=$source.'/templates/base-minimal';
+$models=cms_block_models($page);
+scenario(count($models)===6,'same type across six views');
+foreach($models as $m) {
+    scenario($m['view']==='core-content'&&count($m['data']['items'])===1&&$m['data']['items'][0]['id']===$id,'same identity and filtered collection');
+    $html=render_models([$m],$theme);
+    scenario(str_contains($html,'data-content-view="'.$m['data']['mode'].'"'),'actual view rendered');
+    scenario(str_contains($html,'Visible &amp; item')&&!str_contains($html,'SECRET-FIXTURE')&&!str_contains($html,'Draft fixture')&&!str_contains($html,'Outside fixture'),'publication and field access');
+}
+scenario(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'public image through actual placement');
+scenario(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates common identity');
+$_GET=['pi_'.$ids['forum']=>$id];
+$models=cms_block_models($page);$detail=array_values(array_filter($models,static fn($b)=>(int)$b['id']===$ids['forum']))[0];
+$html=render_models([$detail],$theme);
+scenario(str_contains($html,'data-content-view="detail"')&&str_contains($html,'Published fixture body')&&!str_contains($html,'SECRET-FIXTURE'),'forum detail and public fields');
+scenario(!str_contains($html,'value="content_comment"'),'guest cannot submit a reply');
+$_GET=[];
+cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
+scenario(cms_block_models($page)===[],'guest cannot render restricted structure');
+scenario(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'restriction revokes file access');
+scenario(iterator_to_array(cms_search_block_items('core-content'),false)===[],'restriction revokes discovery');
+cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$type]);
+cms_content_save($db,array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']));
+foreach(cms_block_models($page) as $m) scenario($m['data']['items']===[],'archived record disappears in all modes');
+scenario($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+echo "PASS: $n SQL-to-template, placement, visibility, file and search scenarios.\n";
