@@ -20,7 +20,7 @@ $registry=[
     'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
-    'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'writes'=>['add','clear'],'optional'=>true],
+    'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Шаблон сайта','group'=>'Устройство сайта','hooks'=>['integration_system','template','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
@@ -125,7 +125,7 @@ $technical=[
     'max'=>['cfg'=>'Подключение канала'],
     'mod.sitemap'=>['index'=>'Состояние','cfg'=>'Настройки'],
     'sps-expert'=>['index'=>'Общие настройки','dop'=>'Дополнительные'],
-    'indexnow'=>['index'=>'Управление'],
+    'indexnow'=>['index'=>'Управление','history'=>'История'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.

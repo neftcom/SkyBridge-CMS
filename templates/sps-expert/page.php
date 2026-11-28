@@ -20,7 +20,7 @@ if (!$page->clear && in_array($page->module,sps_feed_modules(),true) && isset($_
 if ($active && $active['id']!==$tabs[0]['id']) $params['tab']=$active['id'];
 $blocks=$active['blocks'] ?? ($tabs?[]:($record['page_blocks'] ?? []));
 if (!$page->clear) foreach (array_keys(sps_feed_modules()) as $key) {
-    if (!in_array('pub-'.$key,$blocks,true)) continue;
+    if (!in_array('pub-'.$key,$blocks,true) || !sps_publication_showcase_enabled($key) || sps_publication_showcase($key)['mode']!=='feature') continue;
     $value=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     if ($value!==false && $value>1) $params['item-'.$key]=$value;
 }

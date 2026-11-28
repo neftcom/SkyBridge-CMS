@@ -135,7 +135,7 @@ function sps_site_title_band($page,$title,$trail=[]) {
 function sps_site_footer($page) {
     require_once DR.'/modules/telegram/client.php';
     require_once DR.'/modules/contact-inbox/public.php';
-    $urls=sps_publication_footer_links();
+    try {$urls=sps_publication_footer_links();} catch (Throwable $e) {$urls=[];error_log('SPS: footer feed settings unavailable');}
     foreach (['max','telegram'] as $service) {
         try {
             $file=sps_module_data($service).'/settings.dat';

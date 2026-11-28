@@ -33,6 +33,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         if (Module::isAdminPage($id)) foreach (Module::registry()[$id]['technical'] ?? [] as $view=>$label)
             $tabs['technical-'.$view]=[$label,sps_admin_module_url($id,$view)];
         $view=$id==='sps-expert' && $act==='settings'?'index':sps_admin_view_for_action($act);
+        if ($id==='indexnow' && in_array($act,['add','clear'],true)) $view=($_POST['return_view'] ?? '')==='history'?'history':'index';
         $active=$details?'details':'technical-'.$view;
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
     }
