@@ -11,7 +11,7 @@ import zipfile
 
 MANIFEST = 'docs/release-manifest.json'
 REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'system/core/module-defaults.json',
-            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php'}
+            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'LICENSE-MIT.txt', 'NOTICE.md'}
 SOURCE_LIMIT = 2 * 1024**3
 INSTALL_LIMIT = 2_000_000
 MANIFEST_LIMIT = 4 * 1024**2

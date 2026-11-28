@@ -50,6 +50,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-util
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")]))
 for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))

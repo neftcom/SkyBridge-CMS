@@ -3,9 +3,9 @@
   "version": 1,
   "import_commit": "df1f5b0bbebb6ac4dd7abff5684bb5f6327d5e1c",
   "import_tree": "72d49c49fe083b42a88b0b36759b39173f3c99a7",
-  "audited_tree": "ce2cd83dcf39372e06ddc256a0c918e4f1adb509",
+  "audited_tree": "f2a64aca7b15dbe3f470ed374cf08f678c9845ec",
   "scope": "Nonempty Git blobs outside docs/tests; exact hashes are evidence of byte identity, not proof of rights",
-  "release_status": "MIT_ONLY_NOT_APPROVED",
+  "release_status": "MIT_CURRENT_SOURCE_TECHNICAL_REWRITE",
   "import_blob_sha1": [
     "002122b2974714d73bbe2d8410e22d8fc5ac6565",
     "013de5d068e14263a77e4346395fede52001ad72",
@@ -906,177 +906,312 @@
     {
       "path": ".htaccess",
       "import_blob": "c36887e732381395d337fe5c84a0f04d6ca6f9f2",
-      "current_blob": "09c81121f714ef0908beedfb0d94ee3bfa87a45c",
-      "bytes": 2357,
-      "status": "rewritten-pending-review"
+      "current_blob": "45cf99a45ad926b1452ceb7a1811221052990fe5",
+      "bytes": 2338,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "data/.htaccess",
       "import_blob": "7a13793fef4809c56ea20a2e98fb5d660a5e3e4b",
       "current_blob": "ea605438b407a9a2d241e2889a7113332c8a96d5",
       "bytes": 108,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "index.php",
       "import_blob": "92df17dcb091f7ba60a86c35ca728f9df49c4432",
-      "current_blob": "bf023544428f8529c97412300b5fae203d1439b4",
-      "bytes": 5474,
-      "status": "rewritten-pending-review"
+      "current_blob": "9cb0edb72a8146227355349c8b23fa9238447536",
+      "bytes": 6019,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "modules/indexnow/admin.php",
       "import_blob": "6cb85481543c0cf2406c3889b4749bf6e6eb22a6",
       "current_blob": "ec6697a09e85d9915cbaa1ab6dd3acf947311bc0",
       "bytes": 7304,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "modules/indexnow/integration_system.php",
       "import_blob": "4c4f2155d2b36033a22c95bbd1f2427d53bfb861",
       "current_blob": "f67e17c00cf21ab928e3cc44d7f58ad245493cf1",
       "bytes": 730,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/classes/EngineStorage.dat",
       "import_blob": "84cd2cf8c063f57a8077969813649bc09bf9cba5",
       "current_blob": "4bfffe6c34c0ee76c443573d6bb5ea0922446529",
       "bytes": 4102,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/classes/Module.dat",
       "import_blob": "031e3643288da781032266657b1aa4afbd21ad47",
       "current_blob": "d62eb4ffd33eed52a6c5e92eb69fd6951243a372",
       "bytes": 9618,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/classes/Page.dat",
       "import_blob": "55471c7ea1fe07eb025047d7a3b80c8506a0bd83",
       "current_blob": "8049324920c6ca5e9a66b3f7e538982ac970d74d",
       "bytes": 8656,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/classes/System.dat",
       "import_blob": "9920037d1edd051dad1951916c3819d32c2c7795",
       "current_blob": "715ab9651b13ede5182cc61c6354d4d6c0f90c39",
       "bytes": 5453,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/classes/User.dat",
       "import_blob": "e46ff50ee21c707d3587cc15be59e1af762edbc9",
       "current_blob": "9be859fbaed5b4349548eea346e7e1bd2d9af041",
       "bytes": 3162,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/function.dat",
       "import_blob": "2cefedbd4e1c0f2da46258f9811b793d60c68697",
       "current_blob": "2b951c3730d26c29278b44799ad1f60217b7868e",
       "bytes": 1855,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "system/global.dat",
       "import_blob": "e5e689027eca6de3571880025700743d8b24cd7f",
       "current_blob": "a755fe4a30110c5be961d12d5f4b9f4ba70e8340",
       "bytes": 5570,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/bloks.php",
       "import_blob": "6ab986f95bb1c1e8bdee0f9a5d6a79d6512f58c1",
       "current_blob": "9ed411c3c151023cd0ad9afac380c10296f6152d",
       "bytes": 1477,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/editor.php",
       "import_blob": "369693e9c7b843297fc6070252d8d7cf7bcd1641",
       "current_blob": "a33bee67f87b92107a9b535c46f74344332b1bd0",
       "bytes": 11544,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/files.php",
       "import_blob": "98a71d62e4d440e37654ef8bd96e369b320065ab",
       "current_blob": "42097c0fe39338965b9549925d9a4a2052fd78d4",
       "bytes": 6483,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/in.php",
       "import_blob": "14da474ce5d18d85acbcd8d96b8497ba78806549",
-      "current_blob": "b9b58ee8fc489375c21883bff8bfd3838e6eeccc",
-      "bytes": 1912,
-      "status": "rewritten-pending-review"
+      "current_blob": "e61b30dcfc4d5f0a700f8ffdb6868ee5c614516b",
+      "bytes": 665,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/index.php",
       "import_blob": "a20733338add6114b43ed82739ef38d92faacff1",
-      "current_blob": "0e5eecb2e2f1a0a60abe562f8b9ad09b8ce37dbe",
-      "bytes": 4143,
-      "status": "rewritten-pending-review"
+      "current_blob": "33cfed73468671a44a851eb5f375f16a00e3da02",
+      "bytes": 4458,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/module.php",
       "import_blob": "04fa6b31a8b5aa11cff2ed8491174157b20c61b6",
       "current_blob": "e53201847ad1152380f0e5152db60e25216d537b",
       "bytes": 1552,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/modules.php",
       "import_blob": "4f2f09b244ba29eb42fdb6d8a706924ee6c76a28",
       "current_blob": "107268085b219610209933a617d22175fc5c6d99",
       "bytes": 9347,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/newpassword.php",
       "import_blob": "d7b860cd88cb313bd163bf9fd17fe2aec2459e46",
-      "current_blob": "b84c5e935daaadea0bc1315290a3ca29eaf0576e",
-      "bytes": 4915,
-      "status": "rewritten-pending-review"
+      "current_blob": "f17e1890f458b89240aa73eaa5533df284af4149",
+      "bytes": 5541,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/notifications.php",
       "import_blob": "0a93e61031c388b7ab2323153852f48a4b05716c",
       "current_blob": "8d4486ac1ee33125a12614d442144a4fe808cc45",
       "bytes": 1904,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/out.php",
       "import_blob": "0e571254a0380b0ac06eef73f67601920cf3b9d0",
-      "current_blob": "8e2e55241b9814d8ccae2579a6b6266472139bda",
-      "bytes": 467,
-      "status": "rewritten-pending-review"
+      "current_blob": "2e23c82fd8a4115bbf99828d12c3d90abf036e6e",
+      "bytes": 459,
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/pages.php",
       "import_blob": "52afb8eff718480b4f748a4cbdf1b45c7b2a1172",
       "current_blob": "02544cac474dc8bf5faebfe5d69e12f5d8d46d67",
       "bytes": 7063,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     },
     {
       "path": "vid/setting.php",
       "import_blob": "cd4fa9dfad2e4f81de41ff77938c872607cb06f7",
       "current_blob": "a2c897939a82169f587de96c37f04a1d19e69fc1",
       "bytes": 4317,
-      "status": "rewritten-pending-review"
+      "status": "rewritten-technical-review"
     }
   ],
-  "manual_review_priority": [
-    "system/contact.php",
-    "templates/base-minimal/contact.php",
-    "system/contact-topics.php",
-    "other renamed source"
-  ],
-  "notes": "2026-11-29: all 24 same-path candidates changed in four commits; no exact nonempty imported deployment blobs. Functional acceptance and independent provenance/rights remain unverified. Original notice retained.\nTargeted review located a copied transliteration block in the renamed admin start template; replaced with new slug.js. Contact protocol review remains open."
+  "manual_review_priority": [],
+  "notes": "2026-11-29: 24 same-path import candidates rewritten, moved transliteration implementation and contact letter protocol replaced, dedicated contact theme removed. The current project-authored source is designated MIT. Original agreement retained in historical Git commits, not in the install tree. No assertion of retroactive relicensing of historical or third-party code.",
+  "source_review": {
+    "base_commit": "6c79b8b382ed08eb2d1a08d53cb8cdbbacd85a52",
+    "base_nonempty_files": 447,
+    "reviewed_changed_files": 29,
+    "reviewed_change_commit": "5b99463fd2a0f34cb123a1fc38367df22bab9228",
+    "import_paths": [
+      "system/classes/EngineStorage.dat",
+      "system/classes/Module.dat",
+      "system/classes/Page.dat",
+      "system/classes/System.dat",
+      "system/classes/User.dat",
+      "system/function.dat",
+      "system/global.dat",
+      "index.php",
+      ".htaccess",
+      "vid/include/start.dat",
+      "vid/include/end.dat",
+      "vid/include/style.min.css",
+      "vid/include/mcookie_1.0.js",
+      "vid/include/windows/windows.js",
+      "vid/include/windows/windows.css",
+      "vid/editor.php",
+      "data/.htaccess",
+      "favicon.svg",
+      "modules/advantages/admin.php",
+      "modules/advantages/integration_system.php",
+      "modules/documents/admin.php",
+      "modules/documents/integration_page.php",
+      "modules/documents/integration_system.php",
+      "modules/documents/style.css",
+      "modules/events/admin.php",
+      "modules/events/integration_page.php",
+      "modules/events/integration_system.php",
+      "modules/events/style.css",
+      "modules/experts/admin.php",
+      "modules/experts/integration_page.php",
+      "modules/experts/integration_system.php",
+      "modules/experts/style.css",
+      "modules/file_manager/close.svg",
+      "modules/file_manager/dir.svg",
+      "modules/file_manager/file.svg",
+      "modules/file_manager/folder.svg",
+      "modules/file_manager/index.php",
+      "modules/file_manager/integration_system.php",
+      "modules/file_manager/upload.php",
+      "modules/gratitude/admin.php",
+      "modules/gratitude/arrow-next.svg",
+      "modules/gratitude/arrow-prev.svg",
+      "modules/gratitude/integration_system.php",
+      "modules/gratitude/style.css",
+      "modules/indexnow/admin.php",
+      "modules/indexnow/integration_system.php",
+      "modules/jobs/admin.php",
+      "modules/jobs/integration_page.php",
+      "modules/jobs/integration_system.php",
+      "modules/jobs/style.css",
+      "modules/mod.sitemap/admin.php",
+      "modules/mod.sitemap/integration_page.php",
+      "modules/mod.sitemap/integration_system.php",
+      "modules/mod.sitemap/style.css",
+      "modules/mod.sitemap/uploadsitemap.php",
+      "modules/newstape/admin.php",
+      "modules/newstape/integration_page.php",
+      "modules/newstape/integration_system.php",
+      "modules/newstape/style.css",
+      "modules/scientific/admin.php",
+      "modules/scientific/integration_page.php",
+      "modules/scientific/integration_system.php",
+      "modules/scientific/style.css",
+      "modules/snippets/admin.php",
+      "modules/snippets/integration_system.php",
+      "modules/sps-expert.contacts/main.js",
+      "modules/sps-expert.contacts/send.php",
+      "modules/sps-expert.contacts/style.css",
+      "modules/sps-expert.contacts/style.min.css",
+      "modules/sps-expert.contacts/template.php",
+      "modules/sps-expert.home/integration_page.php",
+      "modules/sps-expert.home/main.js",
+      "modules/sps-expert.home/send.php",
+      "modules/sps-expert.home/style.css",
+      "modules/sps-expert.home/style.min.css",
+      "modules/sps-expert.home/template.php",
+      "modules/sps-expert/admin.php",
+      "modules/sps-expert/images/adress.svg",
+      "modules/sps-expert/images/menu.svg",
+      "modules/sps-expert/images/rss-icon.svg",
+      "modules/sps-expert/integration_system.php",
+      "modules/sps-expert/style.css",
+      "modules/sps-expert/style.min.css",
+      "modules/sps-expert/template.php",
+      "pages/401.html",
+      "pages/403.html",
+      "pages/404.html",
+      "pages/500.html",
+      "pages/ban.html",
+      "pages/ipban.html",
+      "pages/refer.html",
+      "pages/template_not_found.html",
+      "vid/bloks.php",
+      "vid/files.php",
+      "vid/iframefiles.php",
+      "vid/in.php",
+      "vid/include/arrow.svg",
+      "vid/include/blok.svg",
+      "vid/include/bpage.svg",
+      "vid/include/delete.svg",
+      "vid/include/dir.svg",
+      "vid/include/done.svg",
+      "vid/include/exit.svg",
+      "vid/include/file.svg",
+      "vid/include/gulpfile.js",
+      "vid/include/img.svg",
+      "vid/include/indexmodule.svg",
+      "vid/include/link.svg",
+      "vid/include/menu/bloks.svg",
+      "vid/include/menu/extension.svg",
+      "vid/include/menu/files.svg",
+      "vid/include/menu/home.svg",
+      "vid/include/menu/pages.svg",
+      "vid/include/menu/public.svg",
+      "vid/include/menu/setting.svg",
+      "vid/include/menu/users.svg",
+      "vid/include/menu/web.svg",
+      "vid/include/module.svg",
+      "vid/include/page.svg",
+      "vid/include/user.svg",
+      "vid/index.php",
+      "vid/license.php",
+      "vid/module.php",
+      "vid/modules.php",
+      "vid/newpassword.php",
+      "vid/notifications.php",
+      "vid/out.php",
+      "vid/pages.php",
+      "vid/setting.php"
+    ],
+    "method": "Whitespace-insensitive token fingerprints: 24-token rolling windows, 9-window winnowing, at least 3 aligned matches spanning at least 40 tokens. Positive control recovered the old 1221-token transliteration block. The only post-rewrite baseline hit was standard HTTP header boilerplate, now replaced. The 29 changed/new runtime sources were rescanned with zero hits.",
+    "exclusions": "Historical vendor packages, raster/binary assets and data were excluded from token comparison; exact Git blob identity check covers the full recorded nonempty import inventory. Documentation/test/history is not distributed.",
+    "limitations": "This is a technical similarity and inventory review, not a clean-room certification, exhaustive derivative-work analysis or legal determination of third-party rights."
+  }
 }

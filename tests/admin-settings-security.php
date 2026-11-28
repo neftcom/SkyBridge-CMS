@@ -23,7 +23,6 @@ define('DR',sys_get_temp_dir().'/sps-auth-'.bin2hex(random_bytes(8)));
 define('JSON_FLAGS',JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
 require __DIR__.'/../system/admin-factor.php';
 require __DIR__.'/../system/login-limit.php';
-require __DIR__.'/../system/contact-limit.php';
 require __DIR__.'/../system/classes/System.dat';
 function auth_clean($dir) {
     foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $file) {
@@ -109,43 +108,6 @@ try {
             elseif (pcntl_wifexited($result)&&pcntl_wexitstatus($result)===1) ++$blocked;
         }
         check($allowed===8&&$blocked===8,'concurrent reservations');
-    }
-    // Public contact limiter uses the same checked ordinary-file lock.
-    $contact=DR.'/data/contact-rate';mkdir($contact,0700);
-    $rate=$contact.'/rate.lock';
-    for ($i=0;$i<5;$i++) check(sps_contact_allowed($contact,$ip,1000),'contact reservation');
-    check(!sps_contact_allowed($contact,$ip,1001),'contact rate reached');
-    check(sps_contact_allowed($contact,$ip,1600),'contact expiry');
-    foreach (['null','{}','{"bad":1}','[null]','[["invalid",1000]]','[["'.str_repeat('a',64).'", "1000"]]','['] as $broken) {
-        file_put_contents($rate,$broken);
-        check(!sps_contact_allowed($contact,$ip,1601)&&file_get_contents($rate)===$broken,'damaged rate not reset');
-    }
-    unlink($rate);symlink($configPath,$rate);
-    check(!sps_contact_allowed($contact,$ip,1601)&&file_get_contents($configPath)===$bytes,'linked contact rate not overwritten');
-    unlink($rate);mkdir($rate);
-    check(!sps_contact_allowed($contact,$ip,1601),'directory rate rejected');rmdir($rate);
-    if (function_exists('posix_mkfifo')) {
-        posix_mkfifo($rate,0600);
-        check(!sps_contact_allowed($contact,$ip,1601),'FIFO rate rejected');unlink($rate);
-    }
-    for ($i=0;$i<200;$i++) check(sps_contact_allowed($contact,'test-'.$i,2000),'global contact reservation');
-    check(!sps_contact_allowed($contact,'overflow',2000),'global contact rate reached');
-    check(sps_contact_allowed($contact,'overflow',2600),'global contact rate expires');
-    if (function_exists('pcntl_fork') && function_exists('pcntl_waitpid')) {
-        unlink($rate);$children=[];
-        for ($i=0;$i<12;$i++) {
-            $pid=pcntl_fork();
-            if ($pid===0) exit(sps_contact_allowed($contact,$ip,3000)?0:1);
-            if ($pid<0) throw new RuntimeException('Could not fork contact test');
-            $children[]=$pid;
-        }
-        $allowed=0;$blocked=0;
-        foreach ($children as $pid) {
-            pcntl_waitpid($pid,$result);
-            if (pcntl_wifexited($result)&&pcntl_wexitstatus($result)===0) ++$allowed;
-            elseif (pcntl_wifexited($result)&&pcntl_wexitstatus($result)===1) ++$blocked;
-        }
-        check($allowed===5&&$blocked===7,'concurrent contact reservations');
     }
     define('HTTPS',true);
     require_once __DIR__.'/../system/admin-session.php';

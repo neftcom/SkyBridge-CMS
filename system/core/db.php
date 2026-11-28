@@ -133,15 +133,18 @@ function cms_module_db(string $id): PDO {
     cms_module_runtime_check($db,$p,$r);
     return $db;
 }
+// All request limits share a single transaction-safe bucket implementation.
+function cms_rate_reserve_inside(PDO $db,string $scope,string $actor,int $limit,int $seconds,int $now): bool {
+    if (!$db->inTransaction()) throw new LogicException('Rate transaction required.');
+    if ($scope===''||$actor===''||$limit<1||$seconds<1||$now<0) throw new InvalidArgumentException('Invalid rate policy.');
+    $bucket=intdiv($now,$seconds)*$seconds;
+    cms_query($db,'DELETE FROM core_rate_events WHERE scope=? AND bucket<?',[$scope,$bucket-$seconds]);
+    $q=cms_query($db,'INSERT INTO core_rate_events(scope,actor,bucket,count) VALUES(?,?,?,1)
+        ON CONFLICT(scope,actor,bucket) DO UPDATE SET count=count+1 WHERE count<?',[$scope,$actor,$bucket,$limit]);
+    return $q->rowCount()===1;
+}
 function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): bool {
-    if ($limit<1 || $seconds<1) throw new InvalidArgumentException('Invalid rate policy.');
-    $db=cms_db();$bucket=intdiv(time(),$seconds)*$seconds;
-    return cms_transaction($db,static function(PDO $db) use ($scope,$actor,$limit,$bucket,$seconds) {
-        cms_query($db,'DELETE FROM core_rate_events WHERE scope=? AND bucket<?',[$scope,$bucket-$seconds]);
-        $q=cms_query($db,'INSERT INTO core_rate_events(scope,actor,bucket,count) VALUES(?,?,?,1)
-            ON CONFLICT(scope,actor,bucket) DO UPDATE SET count=count+1 WHERE count<?',[$scope,$actor,$bucket,$limit]);
-        return $q->rowCount()===1;
-    });
+    return cms_transaction(cms_db(),static fn(PDO $db)=>cms_rate_reserve_inside($db,$scope,$actor,$limit,$seconds,time()));
 }
 function cms_db_snapshot(): string {
     $db=cms_db();$dir=sps_private_area('core-backups');
