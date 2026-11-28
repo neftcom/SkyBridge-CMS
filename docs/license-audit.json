@@ -3,7 +3,7 @@
   "version": 1,
   "import_commit": "df1f5b0bbebb6ac4dd7abff5684bb5f6327d5e1c",
   "import_tree": "72d49c49fe083b42a88b0b36759b39173f3c99a7",
-  "audited_tree": "626484e7600f02071239cf96b2c19d0ac43bec7a",
+  "audited_tree": "ce2cd83dcf39372e06ddc256a0c918e4f1adb509",
   "scope": "Nonempty Git blobs outside docs/tests; exact hashes are evidence of byte identity, not proof of rights",
   "release_status": "MIT_ONLY_NOT_APPROVED",
   "import_blob_sha1": [
@@ -906,170 +906,170 @@
     {
       "path": ".htaccess",
       "import_blob": "c36887e732381395d337fe5c84a0f04d6ca6f9f2",
-      "current_blob": "aa7e9f0a2da1694da20ec85dca2c94efc359a31f",
-      "bytes": 3271,
-      "status": "review-required"
+      "current_blob": "09c81121f714ef0908beedfb0d94ee3bfa87a45c",
+      "bytes": 2357,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "data/.htaccess",
       "import_blob": "7a13793fef4809c56ea20a2e98fb5d660a5e3e4b",
-      "current_blob": "b66e80882967080d48181b5b53a8be18cc94d610",
-      "bytes": 19,
-      "status": "review-required"
+      "current_blob": "ea605438b407a9a2d241e2889a7113332c8a96d5",
+      "bytes": 108,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "index.php",
       "import_blob": "92df17dcb091f7ba60a86c35ca728f9df49c4432",
-      "current_blob": "f6d0b6c170a96dd4ce5dbaba76863a3d38881430",
-      "bytes": 6128,
-      "status": "reimplemented-in-current-pass; review rights"
+      "current_blob": "bf023544428f8529c97412300b5fae203d1439b4",
+      "bytes": 5474,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "modules/indexnow/admin.php",
       "import_blob": "6cb85481543c0cf2406c3889b4749bf6e6eb22a6",
-      "current_blob": "47d78f8b576cde2f35805dda97f041566beaa65d",
-      "bytes": 7327,
-      "status": "review-required"
+      "current_blob": "ec6697a09e85d9915cbaa1ab6dd3acf947311bc0",
+      "bytes": 7304,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "modules/indexnow/integration_system.php",
       "import_blob": "4c4f2155d2b36033a22c95bbd1f2427d53bfb861",
-      "current_blob": "016a6c4ba8156bedc1430c6efdb2ad0e0d34a4f1",
-      "bytes": 573,
-      "status": "review-required"
+      "current_blob": "f67e17c00cf21ab928e3cc44d7f58ad245493cf1",
+      "bytes": 730,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/classes/EngineStorage.dat",
       "import_blob": "84cd2cf8c063f57a8077969813649bc09bf9cba5",
-      "current_blob": "8287e8d4b103f6c18f1fb510b936668bf28598c3",
-      "bytes": 3715,
-      "status": "review-required"
+      "current_blob": "4bfffe6c34c0ee76c443573d6bb5ea0922446529",
+      "bytes": 4102,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/classes/Module.dat",
       "import_blob": "031e3643288da781032266657b1aa4afbd21ad47",
-      "current_blob": "a8c6bf1a22b2bb976f23f3f70fe89805c25d9701",
-      "bytes": 10929,
-      "status": "review-required"
+      "current_blob": "d62eb4ffd33eed52a6c5e92eb69fd6951243a372",
+      "bytes": 9618,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/classes/Page.dat",
       "import_blob": "55471c7ea1fe07eb025047d7a3b80c8506a0bd83",
-      "current_blob": "8e927fcc16ba3c51164c999e7211ffd028dcd2c7",
-      "bytes": 10420,
-      "status": "review-required"
+      "current_blob": "8049324920c6ca5e9a66b3f7e538982ac970d74d",
+      "bytes": 8656,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/classes/System.dat",
       "import_blob": "9920037d1edd051dad1951916c3819d32c2c7795",
-      "current_blob": "fa3e5e1cb15be71f188fe7f5832fd1ddc0b6af5b",
-      "bytes": 5759,
-      "status": "review-required"
+      "current_blob": "715ab9651b13ede5182cc61c6354d4d6c0f90c39",
+      "bytes": 5453,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/classes/User.dat",
       "import_blob": "e46ff50ee21c707d3587cc15be59e1af762edbc9",
-      "current_blob": "814fd8b8c1bce8e7bef727e4e38a153c83585905",
-      "bytes": 2664,
-      "status": "review-required"
+      "current_blob": "9be859fbaed5b4349548eea346e7e1bd2d9af041",
+      "bytes": 3162,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/function.dat",
       "import_blob": "2cefedbd4e1c0f2da46258f9811b793d60c68697",
-      "current_blob": "5740902b554cae89845d31d096ba2665a8376b28",
-      "bytes": 1603,
-      "status": "reimplemented-in-current-pass; review rights"
+      "current_blob": "2b951c3730d26c29278b44799ad1f60217b7868e",
+      "bytes": 1855,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "system/global.dat",
       "import_blob": "e5e689027eca6de3571880025700743d8b24cd7f",
-      "current_blob": "e89ce9da889b4f91ef88adfd7ce8dd6352d8d85f",
-      "bytes": 7318,
-      "status": "partially-reworked; review-required"
+      "current_blob": "a755fe4a30110c5be961d12d5f4b9f4ba70e8340",
+      "bytes": 5570,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/bloks.php",
       "import_blob": "6ab986f95bb1c1e8bdee0f9a5d6a79d6512f58c1",
-      "current_blob": "e4216034204904638b9be97cb120ae8d6349036e",
-      "bytes": 1306,
-      "status": "review-required"
+      "current_blob": "9ed411c3c151023cd0ad9afac380c10296f6152d",
+      "bytes": 1477,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/editor.php",
       "import_blob": "369693e9c7b843297fc6070252d8d7cf7bcd1641",
-      "current_blob": "baa51a5260c9360fdcdbafb5e42c9a9cceeb244c",
-      "bytes": 13630,
-      "status": "review-required"
+      "current_blob": "a33bee67f87b92107a9b535c46f74344332b1bd0",
+      "bytes": 11544,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/files.php",
       "import_blob": "98a71d62e4d440e37654ef8bd96e369b320065ab",
-      "current_blob": "0944745c3f41addb03fe64610850925108c539fc",
-      "bytes": 6751,
-      "status": "review-required"
+      "current_blob": "42097c0fe39338965b9549925d9a4a2052fd78d4",
+      "bytes": 6483,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/in.php",
       "import_blob": "14da474ce5d18d85acbcd8d96b8497ba78806549",
-      "current_blob": "e2cc7a995a342edb8c5b2c656c8d32063dae6c1f",
-      "bytes": 1771,
-      "status": "review-required"
+      "current_blob": "b9b58ee8fc489375c21883bff8bfd3838e6eeccc",
+      "bytes": 1912,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/index.php",
       "import_blob": "a20733338add6114b43ed82739ef38d92faacff1",
-      "current_blob": "a6d27b7e950ec8a0ec3d0249c07bb68dce5ccb13",
-      "bytes": 4160,
-      "status": "review-required"
+      "current_blob": "0e5eecb2e2f1a0a60abe562f8b9ad09b8ce37dbe",
+      "bytes": 4143,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/module.php",
       "import_blob": "04fa6b31a8b5aa11cff2ed8491174157b20c61b6",
-      "current_blob": "12aa69d2e70dcca49b22a065ea91ed94be90f588",
-      "bytes": 1550,
-      "status": "review-required"
+      "current_blob": "e53201847ad1152380f0e5152db60e25216d537b",
+      "bytes": 1552,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/modules.php",
       "import_blob": "4f2f09b244ba29eb42fdb6d8a706924ee6c76a28",
-      "current_blob": "dcb0961591f3b3851881e342964734ab8102d1c2",
-      "bytes": 10758,
-      "status": "review-required"
+      "current_blob": "107268085b219610209933a617d22175fc5c6d99",
+      "bytes": 9347,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/newpassword.php",
       "import_blob": "d7b860cd88cb313bd163bf9fd17fe2aec2459e46",
-      "current_blob": "f200639cfd38553a74f4683dd89a54251a1c44eb",
-      "bytes": 5385,
-      "status": "review-required"
+      "current_blob": "b84c5e935daaadea0bc1315290a3ca29eaf0576e",
+      "bytes": 4915,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/notifications.php",
       "import_blob": "0a93e61031c388b7ab2323153852f48a4b05716c",
-      "current_blob": "d7acd076d0722b12e2dc5af5f4dfb851dbdf4d4b",
-      "bytes": 1580,
-      "status": "reimplemented-in-current-pass; review rights"
+      "current_blob": "8d4486ac1ee33125a12614d442144a4fe808cc45",
+      "bytes": 1904,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/out.php",
       "import_blob": "0e571254a0380b0ac06eef73f67601920cf3b9d0",
-      "current_blob": "e8140dbab80d3a7e74544f3fd1283c3f1b992a15",
-      "bytes": 396,
-      "status": "review-required"
+      "current_blob": "8e2e55241b9814d8ccae2579a6b6266472139bda",
+      "bytes": 467,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/pages.php",
       "import_blob": "52afb8eff718480b4f748a4cbdf1b45c7b2a1172",
-      "current_blob": "5cd8e95b8893dd4ad083de09154a371f16ff9dd4",
-      "bytes": 7466,
-      "status": "review-required"
+      "current_blob": "02544cac474dc8bf5faebfe5d69e12f5d8d46d67",
+      "bytes": 7063,
+      "status": "rewritten-pending-review"
     },
     {
       "path": "vid/setting.php",
       "import_blob": "cd4fa9dfad2e4f81de41ff77938c872607cb06f7",
-      "current_blob": "a7bd184b93cacd9a9ee615dd849d872662601258",
-      "bytes": 5220,
-      "status": "review-required"
+      "current_blob": "a2c897939a82169f587de96c37f04a1d19e69fc1",
+      "bytes": 4317,
+      "status": "rewritten-pending-review"
     }
   ],
   "manual_review_priority": [
@@ -1079,5 +1079,5 @@
     "system/classes/System.dat",
     "index.php"
   ],
-  "notes": "No byte-identical imported deployment blobs in this snapshot. Source provenance, moved derivative code, and rights still require review; original notices are retained."
+  "notes": "2026-11-29: all 24 same-path candidates changed in four commits; no exact nonempty imported deployment blobs. Functional acceptance and independent provenance/rights remain unverified. Original notice retained."
 }
