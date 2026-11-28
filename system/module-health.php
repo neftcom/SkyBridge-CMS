@@ -1,9 +1,12 @@
 <?php
+require_once __DIR__.'/core/db.php';
 // Read-only local diagnostics. No network requests, secret reads, repair or
 // automatic state changes. "Ready locally" is not a verified integration.
 function sps_module_registry_errors(array $registry): array {
     $errors=[];$routes=[];
+    foreach(cms_module_discovery()['errors'] as $id=>$error) $errors[]=$id.': '.$error;
     foreach ($registry as $id=>$def) {
+        try {cms_module_dependency_order($id);} catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
         foreach ($def['relations'] ?? [] as $target=>$label)
             if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='') $errors[]=$id.': неверная связь '.$target;
         foreach ($def['technical_routes'] ?? [] as $view=>$url) {
@@ -44,11 +47,24 @@ function sps_module_health_report(): array {
             $path=DR.'/'.$relative;
             return is_file($path) && realpath($path)===$path && is_readable($path);
         },'extension_loaded');
+    $db=null;$dbError=false;
+    try {if (cms_db_exists()) $db=cms_db();}catch(Throwable $e){$dbError=true;}
+    foreach($rows as $id=>&$row) {
+        try {
+            if ($dbError) throw new RuntimeException('Database unavailable.');
+            $row['schema']=cms_module_schema_status($id,$db);
+            if ($row['requested']===true&&in_array($row['schema']['status'],['error','update'],true)) $row['state']='schema-error';
+        } catch(Throwable $e) {
+            $row['schema']=['status'=>'error','target'=>0,'installed'=>0,'tables'=>[],'storage'=>'none'];
+            if ($row['requested']===true) $row['state']='schema-error';
+        }
+    }
+    unset($row);
     return ['modules'=>$rows,'registry_errors'=>sps_module_registry_errors($registry)];
 }
 function sps_module_health_labels(): array {
     return ['ready'=>'Включен, локальные проверки пройдены','off'=>'Выключен','missing'=>'Отсутствует каталог модуля',
-        'incomplete'=>'Не хватает файлов модуля','degraded'=>'Не хватает возможностей PHP','state-error'=>'Не удалось прочитать состояние'];
+        'incomplete'=>'Не хватает файлов модуля','degraded'=>'Не хватает возможностей PHP','state-error'=>'Не удалось прочитать состояние','schema-error'=>'Требуется проверка или обновление схемы БД'];
 }
 function sps_module_health_problem(array $row): bool {return !in_array($row['state'],['ready','off'],true);}
 function sps_module_health_summary(array $rows): array {

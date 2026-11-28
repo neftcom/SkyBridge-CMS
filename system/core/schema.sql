@@ -1,4 +1,4 @@
-CREATE TABLE accounts (
+CREATE TABLE core_accounts (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  login TEXT NOT NULL COLLATE NOCASE UNIQUE,
  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -9,21 +9,21 @@ CREATE TABLE accounts (
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  created_at INTEGER NOT NULL
 ) STRICT;
-CREATE TABLE user_sessions (
+CREATE TABLE core_user_sessions (
  token_hash TEXT PRIMARY KEY,
- account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
  origin TEXT NOT NULL,
  expires_at INTEGER NOT NULL
 ) STRICT;
-CREATE INDEX user_sessions_expiry ON user_sessions(expires_at);
-CREATE INDEX user_sessions_account ON user_sessions(account_id);
-CREATE TABLE site_hosts (
+CREATE INDEX core_user_sessions_expiry ON core_user_sessions(expires_at);
+CREATE INDEX core_user_sessions_account ON core_user_sessions(account_id);
+CREATE TABLE core_site_hosts (
  origin TEXT PRIMARY KEY,
  locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
  home_uid TEXT NOT NULL DEFAULT '',
  revision INTEGER NOT NULL DEFAULT 1
 ) STRICT;
-CREATE TABLE page_translations (
+CREATE TABLE core_page_translations (
  page_uid TEXT NOT NULL,
  locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
  title TEXT NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE page_translations (
  revision INTEGER NOT NULL DEFAULT 1,
  PRIMARY KEY(page_uid,locale)
 ) STRICT;
-CREATE TABLE page_blocks (
+CREATE TABLE core_page_blocks (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  page_uid TEXT NOT NULL,
  module_id TEXT NOT NULL,
@@ -43,30 +43,47 @@ CREATE TABLE page_blocks (
  revision INTEGER NOT NULL DEFAULT 1,
  UNIQUE(page_uid,position)
 ) STRICT;
-CREATE INDEX page_blocks_module ON page_blocks(module_id);
-CREATE TABLE module_schema (
+CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id);
+CREATE TABLE core_module_schema (
  module_id TEXT PRIMARY KEY,
- version INTEGER NOT NULL CHECK(version>0)
+ table_prefix TEXT NOT NULL UNIQUE,
+ storage TEXT NOT NULL CHECK(storage IN ('records','sql','none','core')),
+ version INTEGER NOT NULL CHECK(version>0),
+ updated_at INTEGER NOT NULL
 ) STRICT;
-CREATE TABLE rate_events (
+CREATE TABLE core_module_migrations (
+ module_id TEXT NOT NULL REFERENCES core_module_schema(module_id) ON DELETE CASCADE,
+ version INTEGER NOT NULL CHECK(version>0),
+ sha256 TEXT NOT NULL CHECK(length(sha256)=64),
+ applied_at INTEGER NOT NULL,
+ PRIMARY KEY(module_id,version)
+) STRICT, WITHOUT ROWID;
+CREATE TABLE core_module_objects (
+ name TEXT PRIMARY KEY COLLATE NOCASE,
+ module_id TEXT NOT NULL REFERENCES core_module_schema(module_id) ON DELETE CASCADE,
+ object_type TEXT NOT NULL CHECK(object_type IN ('table','index')),
+ sha256 TEXT NOT NULL CHECK(length(sha256)=64)
+) STRICT;
+CREATE INDEX core_module_objects_owner ON core_module_objects(module_id);
+CREATE TABLE core_rate_events (
  scope TEXT NOT NULL,
  actor TEXT NOT NULL,
  bucket INTEGER NOT NULL,
  count INTEGER NOT NULL CHECK(count>0),
  PRIMARY KEY(scope,actor,bucket)
 ) STRICT;
-CREATE INDEX rate_events_expiry ON rate_events(scope,bucket);
-CREATE TABLE media_claims (
+CREATE INDEX core_rate_events_expiry ON core_rate_events(scope,bucket);
+CREATE TABLE core_media_claims (
  path TEXT PRIMARY KEY
 ) STRICT;
-CREATE TABLE media_references (
+CREATE TABLE core_media_references (
  module_id TEXT NOT NULL,
  scope_key TEXT NOT NULL,
  record_key TEXT NOT NULL,
  field_key TEXT NOT NULL,
- path TEXT NOT NULL REFERENCES media_claims(path),
+ path TEXT NOT NULL REFERENCES core_media_claims(path),
  public INTEGER NOT NULL CHECK(public IN (0,1)),
  PRIMARY KEY(module_id,record_key,field_key)
 ) STRICT;
-CREATE INDEX media_references_path ON media_references(path);
-CREATE INDEX page_blocks_scope ON page_blocks(module_id,scope_key,enabled);
+CREATE INDEX core_media_references_path ON core_media_references(path);
+CREATE INDEX core_page_blocks_scope ON core_page_blocks(module_id,scope_key,enabled);

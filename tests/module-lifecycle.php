@@ -1,0 +1,80 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+$root=sys_get_temp_dir().'/cms-lifecycle-'.bin2hex(random_bytes(12));
+mkdir($root,0700);
+register_shutdown_function(static function() use($root) {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir($root);
+});
+function life_copy(string $from,string $to): void {
+    mkdir($to,0700,true);
+    foreach(new FilesystemIterator($from,FilesystemIterator::SKIP_DOTS) as $entry) {
+        if ($entry->isLink()) throw new LogicException('Unexpected fixture symlink.');
+        $dest=$to.'/'.$entry->getFilename();
+        if ($entry->isDir()) life_copy($entry->getPathname(),$dest);
+        elseif (!copy($entry->getPathname(),$dest)) throw new RuntimeException('Cannot copy fixture.');
+    }
+}
+foreach(['system','modules','templates','data'] as $dir) life_copy($source.'/'.$dir,$root.'/'.$dir);
+define('DR',$root);
+function life_fixture(string $id,string $storage,int $version,array $deps,string $sql='',?string $upgrade=null): void {
+    $dir=DR.'/modules/'.$id;mkdir($dir,0700);
+    $m=['id'=>$id,'api'=>1,'schema_version'=>$version,'storage'=>$storage,'requires'=>$deps,'title'=>$id,'description'=>'Module fixture','group'=>'structure','admin'=>true];
+    file_put_contents($dir.'/module.json',json_encode($m,JSON_THROW_ON_ERROR));
+    file_put_contents($dir.'/admin.php','<?php /* fixture */');
+    if($storage==='sql') file_put_contents($dir.'/schema.sql',$sql);
+    if($upgrade!==null){mkdir($dir.'/migrations');file_put_contents($dir.'/migrations/000002.sql',$upgrade);}
+}
+life_fixture('fixture-base','records',1,[]);
+life_fixture('fixture-notes','sql',2,['fixture-base'],
+    "CREATE TABLE mod_fixture_notes__notes (id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,body TEXT NOT NULL DEFAULT 'a;b') STRICT;",
+    "ALTER TABLE mod_fixture_notes__notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));\nCREATE INDEX mod_fixture_notes__pinned ON mod_fixture_notes__notes(pinned);");
+life_fixture('fixture-broken','sql',1,[],
+    "CREATE TABLE mod_fixture_broken__first (id INTEGER PRIMARY KEY) STRICT; CREATE TABLE mod_fixture_broken__bad (value INVALID) STRICT;");
+life_fixture('fixture-cycle-a','records',1,['fixture-cycle-b']);
+life_fixture('fixture-cycle-b','records',1,['fixture-cycle-a']);
+require DR.'/system/core/db.php';
+require DR.'/system/classes/System.dat';
+require DR.'/system/classes/Module.dat';
+function life_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
+function life_reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidArgumentException|DomainException $e){return;}throw new LogicException('Expected lifecycle rejection.');}
+function life_table(PDO $db,string $name): bool {return cms_query($db,"SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?",[$name])->fetchColumn()!==false;}
+$db=cms_db();
+life_check(life_table($db,'core_accounts')&&life_table($db,'core_records')&&!life_table($db,'module_records'),'core only at initialization');
+life_check(!life_table($db,'mod_gallery__albums')&&!life_table($db,'mod_newstape__records'),'no unused module tables');
+life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');
+life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(cms_module_prefix('a-b'),cms_module_prefix('a')),'nonoverlapping table namespaces');
+life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
+life_check(!Module::requested('fixture-notes')&&!life_table($db,'mod_fixture_notes__notes'),'missing dependency leaves module disabled');
+life_reject(fn()=>cms_module_dependency_order('fixture-cycle-a'));
+Module::setEnabled('fixture-base',true,false);
+life_check(Module::enabled('fixture-base')&&life_table($db,'mod_fixture_base__records'),'activation creates records table');
+$p=cms_module_package('fixture-notes');$v1=$p;$v1['schema_version']=1;
+cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
+cms_query($db,'INSERT INTO mod_fixture_notes__notes(body) VALUES(?)',['preserved']);
+Module::setEnabled('fixture-notes',true,false);
+life_check(Module::enabled('fixture-notes')&&cms_module_schema_status('fixture-notes')['installed']===2,'ordered schema upgrade');
+life_check($db->query('SELECT body FROM mod_fixture_notes__notes')->fetchColumn()==='preserved','upgrade preserves data');
+life_check((int)$db->query('SELECT pinned FROM mod_fixture_notes__notes')->fetchColumn()===0,'new column default');
+life_reject(fn()=>Module::setEnabled('fixture-base',false,true));
+Module::setEnabled('fixture-notes',false,true);
+life_check(!Module::enabled('fixture-notes')&&life_table($db,'mod_fixture_notes__notes'),'disable preserves tables');
+Module::setEnabled('fixture-notes',true,false);
+life_check((int)$db->query('SELECT count(*) FROM mod_fixture_notes__notes')->fetchColumn()===1,'reenable preserves records');
+life_check((int)cms_query($db,'SELECT count(*) FROM core_module_migrations WHERE module_id=?',['fixture-notes'])->fetchColumn()===2,'no repeated migration');
+life_reject(fn()=>Module::setEnabled('fixture-broken',true,false));
+life_check(!Module::requested('fixture-broken')&&!life_table($db,'mod_fixture_broken__first')&&cms_module_installed($db,'fixture-broken')===null,'failed DDL rolls back schema and activation');
+life_reject(fn()=>cms_module_ddl('ALTER TABLE core_accounts ADD COLUMN extra TEXT','mod_fixture_notes__'));
+life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x AS SELECT * FROM core_accounts','mod_fixture_notes__'));
+life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x (id INTEGER REFERENCES core_records)','mod_fixture_notes__'));
+life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x (id INTEGER REFERENCES mod_fixture_base__records)','mod_fixture_notes__'));
+life_check(count(cms_module_ddl("CREATE TABLE mod_fixture_notes__x (body TEXT DEFAULT 'x;y');",'mod_fixture_notes__'))===1,'quoted semicolon');
+$path=sps_module_data('newstape').'/list.dat';sps_storage_atomic($path,"a^First\n");
+$other=sps_module_data('documents').'/list.dat';sps_storage_atomic($other,"a^Second\n");
+life_check(life_table($db,'mod_newstape__records')&&life_table($db,'mod_documents__records'),'separate record tables');
+life_check(sps_record_read_bytes($path)==="a^First\n"&&sps_record_read_bytes($other)==="a^Second\n",'same record IDs in distinct modules');
+life_check((int)$db->query("SELECT count(*) FROM core_records WHERE space LIKE 'module:%' AND space<>'module:file_manager'")->fetchColumn()===0,'no application records in core');
+life_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks and rollback.\n";

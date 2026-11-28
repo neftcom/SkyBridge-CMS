@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/core/locale.php';
+require_once __DIR__.'/core/module-catalog.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $listEdit=['add_block','editor'];
 $listWrite=['addblock','edblock','dell','up_link','down_link'];
@@ -13,10 +14,10 @@ $registry=[
     'scientific'=>$cards('Исследования',['integration_page'],['cfg','info'],['addcfg']),
     'events'=>$cards('События',['integration_page'],['cfg','info'],['addcfg']),
     'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
-    'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile'],'writes'=>['save_collection','save_field','save_profile','delete_profile'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
-    'gallery'=>['title'=>'Галерея','group'=>'Материалы','hooks'=>['admin'],'writes'=>['save_album','save_item','delete_item'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/gallery/block.php','view'=>'gallery']],
-    'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
-    'forum'=>['title'=>'Форум','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['moderate'],'optional'=>true,'core_schema'=>1,'block'=>['provider'=>'modules/forum/block.php','view'=>'forum']],
+    'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile'],'writes'=>['save_collection','save_field','save_profile','delete_profile'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
+    'gallery'=>['title'=>'Галерея','group'=>'Материалы','hooks'=>['admin'],'writes'=>['save_album','save_item','delete_item'],'optional'=>true,'block'=>['provider'=>'modules/gallery/block.php','view'=>'gallery']],
+    'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
+    'forum'=>['title'=>'Форум','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['moderate'],'optional'=>true,'block'=>['provider'=>'modules/forum/block.php','view'=>'forum']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/content-blocks/block.php','view'=>'text']],
     'advantages'=>$cards('Компетенции',[],[],['visibility']),
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
@@ -198,4 +199,23 @@ foreach ($registry as $id=>&$definition) {
     foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
 }
 unset($definition);
+$packages=cms_module_discovery()['packages'];
+foreach($registry as $id=>&$definition) {
+    $package=$packages[$id]??null;
+    $definition['schema_version']=$package['schema_version']??null;
+    $definition['storage']=$package['storage']??null;
+    $definition['requires']=$package['requires']??[];
+}
+unset($definition);
+// A locally deployed, valid manifest can register a new optional module
+// without changing the engine or the built-in registry.
+foreach($packages as $id=>$package) {
+    if (isset($registry[$id])) continue;
+    try {
+        $definition=cms_module_extension_definition($package);
+        $definition['title']=cms_mt($id,'title',$definition['title']);
+        $definition['description']=cms_mt($id,'description',$definition['description']);
+        $registry[$id]=$definition;
+    } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}
+}
 return $registry;

@@ -61,6 +61,8 @@ RewriteRule ^system(?:/|$) - [F,END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
 RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/search|site-editor/(?:format|draft)|file_manager/index|publication/serve|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
+# Schema packages and manifests are deployment metadata, not public resources.
+RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
 RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

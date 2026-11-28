@@ -46,7 +46,7 @@ function cms_request_host(): void {
     if (!$https && str_starts_with($primary,'https://')) $candidate='https://'.substr($actual,7);
     $aliases=[];
     if ($candidate!==$primary && $configured!=='' && cms_host_is_subdomain($candidate,$primary) && cms_db_exists()) {
-        $record=cms_query(cms_db(),'SELECT origin,locale,home_uid FROM site_hosts WHERE origin=?',[$candidate])->fetch();
+        $record=cms_query(cms_db(),'SELECT origin,locale,home_uid FROM core_site_hosts WHERE origin=?',[$candidate])->fetch();
         if ($record) $aliases[$candidate]=$record;
     }
     $row=cms_host_resolve($candidate,$primary,$aliases);
@@ -63,17 +63,17 @@ function cms_host_save(string $origin,string $locale,string $uid,int $revision):
     $locale=cms_language($locale);
     $db=cms_db();
     if ($revision===0) {
-        cms_query($db,'INSERT INTO site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
+        cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
     } else {
-        $q=cms_query($db,'UPDATE site_hosts SET locale=?,home_uid=?,revision=revision+1 WHERE origin=? AND revision=?',[$locale,$uid,$origin,$revision]);
+        $q=cms_query($db,'UPDATE core_site_hosts SET locale=?,home_uid=?,revision=revision+1 WHERE origin=? AND revision=?',[$locale,$uid,$origin,$revision]);
         if ($q->rowCount()!==1) throw new DomainException('Host settings changed.');
     }
 }
 function cms_host_delete(string $origin,int $revision): void {
     $origin=cms_origin_normalize($origin);$db=cms_db();
     cms_transaction($db,static function(PDO $db) use($origin,$revision) {
-        if (cms_query($db,'DELETE FROM site_hosts WHERE origin=? AND revision=?',[$origin,$revision])->rowCount()!==1)
+        if (cms_query($db,'DELETE FROM core_site_hosts WHERE origin=? AND revision=?',[$origin,$revision])->rowCount()!==1)
             throw new DomainException('Host settings changed.');
-        cms_query($db,'DELETE FROM user_sessions WHERE origin=?',[$origin]);
+        cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
     });
 }

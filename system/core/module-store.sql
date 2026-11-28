@@ -1,4 +1,4 @@
-CREATE TABLE module_records (
+CREATE TABLE core_records (
  space TEXT NOT NULL,
  record_key TEXT NOT NULL,
  format TEXT NOT NULL CHECK(format IN ('json','text','rows','digest','event')),
@@ -7,7 +7,7 @@ CREATE TABLE module_records (
  updated_at INTEGER NOT NULL,
  PRIMARY KEY(space,record_key)
 ) STRICT, WITHOUT ROWID;
-CREATE TABLE module_record_rows (
+CREATE TABLE core_record_rows (
  space TEXT NOT NULL,
  record_key TEXT NOT NULL,
  item_id TEXT NOT NULL,
@@ -15,5 +15,5 @@ CREATE TABLE module_record_rows (
  fields_json TEXT NOT NULL,
  PRIMARY KEY(space,record_key,item_id),
  UNIQUE(space,record_key,position),
- FOREIGN KEY(space,record_key) REFERENCES module_records(space,record_key) ON DELETE CASCADE
+ FOREIGN KEY(space,record_key) REFERENCES core_records(space,record_key) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;

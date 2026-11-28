@@ -29,7 +29,7 @@ return [
         $values=[];
         if ($rows['items']) {
             $ids=array_column($rows['items'],'id');$bind=implode(',',array_fill(0,count($ids),'?'));
-            $sql='SELECT v.profile_id,v.field_id,v.value FROM profile_values v JOIN profile_fields f ON f.collection_id=v.collection_id AND f.id=v.field_id WHERE v.collection_id=? AND f.public=1 AND f.archived=0 AND v.profile_id IN ('.$bind.')';
+            $sql='SELECT v.profile_id,v.field_id,v.value FROM mod_experts__values v JOIN mod_experts__fields f ON f.collection_id=v.collection_id AND f.id=v.field_id WHERE v.collection_id=? AND f.public=1 AND f.archived=0 AND v.profile_id IN ('.$bind.')';
             foreach(cms_query($db,$sql,[$id,...$ids])->fetchAll() as $v) $values[$v['profile_id']][$v['field_id']]=$v['value'];
         }
         $items=[];

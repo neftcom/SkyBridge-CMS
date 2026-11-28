@@ -13,9 +13,9 @@ function cms_admin_pages(): array {
 }
 function cms_admin_account_page(int $number,int $size=50): array {
     if (!cms_db_exists()) return ['items'=>[],'pages'=>1,'number'=>1,'total'=>0];
-    $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM accounts')->fetchColumn();
+    $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT login,email,email_checked,banned_until,revision FROM accounts ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
+    $rows=cms_query($db,'SELECT login,email,email_checked,banned_until,revision FROM core_accounts ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
     foreach($rows as &$row) $row['blocked']=(int)$row['banned_until']>time();
     unset($row);return ['items'=>$rows,'pages'=>$pages,'number'=>$number,'total'=>$total];
 }
@@ -36,11 +36,11 @@ function cms_admin_account_save(array $post): void {
 }
 function cms_admin_account_delete(array $post): void {
     $login=cms_account_login($post['old_login']??null);$revision=cms_block_int($post['revision']??0,1);
-    if (!cms_db_exists() || cms_query(cms_db(),'DELETE FROM accounts WHERE login=? AND revision=?',[$login,$revision])->rowCount()!==1)
+    if (!cms_db_exists() || cms_query(cms_db(),'DELETE FROM core_accounts WHERE login=? AND revision=?',[$login,$revision])->rowCount()!==1)
         throw new DomainException('Account changed.');
 }
 function cms_admin_hosts(): array {
-    return cms_db_exists()?cms_db()->query('SELECT * FROM site_hosts ORDER BY origin')->fetchAll():[];
+    return cms_db_exists()?cms_db()->query('SELECT * FROM core_site_hosts ORDER BY origin')->fetchAll():[];
 }
 function cms_admin_snapshots(): array {
     $dir=sps_data_path('private/core-backups');

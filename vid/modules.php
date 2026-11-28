@@ -4,21 +4,26 @@ if ($status!=='admin') {http_response_code(403);exit('Требуется вхо�
 $notice='';
 require_once DR.'/system/module-health.php';
 require_once DR.'/system/admin-navigation.php';
-if ($_SERVER['REQUEST_METHOD']==='POST' && $act==='switch') {
+if ($_SERVER['REQUEST_METHOD']==='POST' && in_array($act,['switch','schema'],true)) {
     sps_admin_post();
     try {
         $id=$_POST['module'] ?? null;$next=$_POST['enable'] ?? null;
-        if (!in_array($next,['0','1'],true)) throw new RuntimeException('Выберите действие.');
+        if ($act==='switch'&&!in_array($next,['0','1'],true)) throw new RuntimeException('Выберите действие.');
         if (!is_string($id) || !isset(Module::registry()[$id])) throw new RuntimeException('Неизвестный модуль.');
         $row=sps_module_health_report()['modules'][$id];
-        if ($next==='1' && (!$row['installed'] || $row['missing'] || $row['extensions']))
+        if (($act==='schema'||$next==='1') && (!$row['installed'] || $row['missing'] || $row['extensions']))
             throw new RuntimeException('Сначала устраните недостатки комплекта модуля или среды PHP.');
+        if ($act==='schema') {
+            Module::prepareSchema($id);
+            System::notification('Подготовлена схема модуля '.$id);
+            header('Location: modules.php?act=info&module='.rawurlencode($id),true,303);exit;
+        }
         Module::setEnabled($id,$next==='1',$next==='0');
         System::notification(($next==='1'?'Включен модуль ':'Отключен модуль ').$id);
         header('Location: '.sps_admin_module_group_url(sps_admin_module_group_for($id,Module::registry())),true,303);exit;
     } catch (Throwable $e) {
         http_response_code(409);
-        $notice=$e instanceof RuntimeException?$e->getMessage():'Не удалось сохранить состояние модуля.';
+        $notice=!($e instanceof PDOException)&&($e instanceof RuntimeException||$e instanceof DomainException||$e instanceof InvalidArgumentException)?$e->getMessage():'Не удалось сохранить состояние модуля.';
     }
 } elseif (!in_array($act,['index','info'],true) || !in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
     http_response_code(405);exit('Действие недоступно.');
@@ -26,6 +31,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && $act==='switch') {
 $id=$_GET['module'] ?? null;
 if ($act==='info' && (!is_string($id) || !isset(Module::registry()[$id]))) {http_response_code(404);exit('Модуль не найден.');}
 $report=sps_module_health_report();$labels=sps_module_health_labels();
+$schemaModel=null;
+if ($act==='info'&&isset($report['modules'][$id])) {
+    $entry=$report['modules'][$id];$schemaModel=$entry['schema'];
+    $schemaModel['can_prepare']=$entry['installed']&&!$entry['missing']&&!$entry['extensions']&&in_array($schemaModel['status'],['not-created','update','ready'],true);
+    $schemaModel['module_id']=$id;$schemaModel['csrf']=$_SESSION['csrf']??'';
+}
 $filter=$_GET['state'] ?? 'all';if (!in_array($filter,['all','ready','off','problem'],true)) $filter='all';
 $query=$_GET['q'] ?? '';if (!is_string($query)) $query='';$query=trim($query);
 $counts=sps_module_health_summary($report['modules']);
@@ -39,6 +50,7 @@ require DR.'/templates/admin/start.php';
 <?php foreach (['Идентификатор'=>$id,'Назначение'=>$def['description'],'Тип'=>$row['optional']?'Отключаемый':'Основной компонент сайта',
     'Состояние'=>$labels[$row['state']],'Запрошенное состояние'=>$row['requested']===null?'Неизвестно':($row['requested']?'Включен':'Выключен')] as $name=>$v): ?>
 <dt><?=sps_panel_h($name)?></dt><dd><?=sps_panel_h($v)?></dd><?php endforeach;?></dl>
+<?php require DR.'/templates/admin/components/module-schema.php'; ?>
 <h2>Локальная диагностика</h2>
 <p><?=$row['installed']?'Каталог установлен.':'Каталог отсутствует.'?> <?=!$row['missing']?'Проверенные файлы на месте.':'Требуется восстановить комплект файлов.'?></p>
 <?php if ($row['missing']): ?><details open><summary>Отсутствующие или недоступные файлы (<?=count($row['missing'])?>)</summary><ul><?php foreach ($row['missing'] as $path): ?><li><code><?=sps_panel_h($path)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>

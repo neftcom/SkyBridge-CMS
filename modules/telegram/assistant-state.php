@@ -23,7 +23,7 @@ function sps_assistant_message(array $update): ?array {
     return ['update'=>$uid,'chat'=>$chat,'username'=>$name,'action'=>$action,'query'=>$query,'language'=>cms_language_tag($m['from']['language_code'] ?? null)];
 }
 function sps_assistant_state_change(callable $fn) {
-    $dir=sps_private_area('telegram-assistant');$path=$dir.'/state.json';
+    $dir=sps_private_area('telegram-assistant');$path=sps_module_data('telegram').'/assistant-state.json';
     $lock=sps_storage_lock($dir.'/write.lock',true);
     try {
         $state=sps_storage_json_read($path,['version'=>1,'day'=>'','ai'=>0,'minute'=>0,'requests'=>0,'chats'=>[],'receipts'=>[]]);
@@ -83,7 +83,7 @@ function sps_assistant_consent_current(array $message,array $cfg,?int $now=null)
     $dir=sps_private_area('telegram-assistant');
     $lock=sps_storage_lock($dir.'/write.lock',false);
     try {
-        $state=sps_storage_json_read($dir.'/state.json');
+        $state=sps_storage_json_read(sps_module_data('telegram').'/assistant-state.json');
         return is_int($state['chats'][$chat]['consent'] ?? null) && $state['chats'][$chat]['consent']>=$now;
     } finally {fclose($lock);}
 }

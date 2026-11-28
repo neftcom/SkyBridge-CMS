@@ -1,9 +1,10 @@
 <?php
 require_once dirname(__DIR__).'/private-storage.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
+require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=2;
+const CMS_DB_SCHEMA=3;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -90,39 +91,21 @@ function cms_transaction(PDO $db,callable $fn): mixed {
     try {$result=$fn($db);$db->commit();return $result;}
     catch (Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
 }
-// Only modules registered by the deployment may load their fixed SQL.
+// Module schemas are registered and prepared by the lifecycle service.
 function cms_module_db(string $id): PDO {
-    $def=Module::registry()[$id] ?? [];
-    if (!Module::enabled($id) || ($def['core_schema'] ?? null)!==1)
-        throw new RuntimeException('Module not available.');
-    $db=cms_db();
-    $version=cms_query($db,'SELECT version FROM module_schema WHERE module_id=?',[$id])->fetchColumn();
-    if ($version!==false) {
-        if ((int)$version!==1) throw new RuntimeException('Unsupported module schema.');
-        return $db;
-    }
-    $dir=sps_private_area('core');$lock=sps_storage_lock($dir.'/schema.lock',true);
-    try {
-        $version=cms_query($db,'SELECT version FROM module_schema WHERE module_id=?',[$id])->fetchColumn();
-        if ($version===false) {
-            $path=dirname(__DIR__,2).'/modules/'.$id.'/schema.sql';
-            if (!is_file($path) || realpath($path)!==$path) throw new RuntimeException('Missing module schema.');
-            $schema=file_get_contents($path);
-            if ($schema===false) throw new RuntimeException('Missing module schema.');
-            cms_transaction($db,static function(PDO $db) use ($id,$schema) {
-                $db->exec($schema);
-                cms_query($db,'INSERT INTO module_schema(module_id,version) VALUES(?,1)',[$id]);
-            });
-        } elseif ((int)$version!==1) throw new RuntimeException('Unsupported module schema.');
-        return $db;
-    } finally {fclose($lock);}
+    if (!Module::enabled($id)||cms_module_package($id)['storage']!=='sql') throw new RuntimeException('Module not available.');
+    $db=cms_db();$p=cms_module_package($id);$r=cms_module_installed($db,$id);
+    if (!$r) return cms_module_prepare($id);
+    if ((int)$r['version']!==$p['schema_version']||$r['storage']!==$p['storage']||$r['table_prefix']!==cms_module_prefix($id))
+        throw new RuntimeException('Module schema update required.');
+    return $db;
 }
 function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): bool {
     if ($limit<1 || $seconds<1) throw new InvalidArgumentException('Invalid rate policy.');
     $db=cms_db();$bucket=intdiv(time(),$seconds)*$seconds;
     return cms_transaction($db,static function(PDO $db) use ($scope,$actor,$limit,$bucket,$seconds) {
-        cms_query($db,'DELETE FROM rate_events WHERE scope=? AND bucket<?',[$scope,$bucket-$seconds]);
-        $q=cms_query($db,'INSERT INTO rate_events(scope,actor,bucket,count) VALUES(?,?,?,1)
+        cms_query($db,'DELETE FROM core_rate_events WHERE scope=? AND bucket<?',[$scope,$bucket-$seconds]);
+        $q=cms_query($db,'INSERT INTO core_rate_events(scope,actor,bucket,count) VALUES(?,?,?,1)
             ON CONFLICT(scope,actor,bucket) DO UPDATE SET count=count+1 WHERE count<?',[$scope,$actor,$bucket,$limit]);
         return $q->rowCount()===1;
     });

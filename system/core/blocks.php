@@ -60,7 +60,7 @@ function cms_block_pagination(string $path,int $id,int $number,int $pages,array 
 }
 function cms_block_rows(string $uid,bool $onlyEnabled=false): array {
     if (!preg_match('/^[a-f0-9]{32}$/D',$uid) || !cms_db_exists()) return [];
-    $sql='SELECT * FROM page_blocks WHERE page_uid=?'.($onlyEnabled?' AND enabled=1':'').' ORDER BY position,id';
+    $sql='SELECT * FROM core_page_blocks WHERE page_uid=?'.($onlyEnabled?' AND enabled=1':'').' ORDER BY position,id';
     $rows=cms_query(cms_db(),$sql,[$uid])->fetchAll();
     foreach($rows as &$row) {
         $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
@@ -89,15 +89,15 @@ function cms_block_save(array $post): int {
     if (!$id) {
         if ($revision!==0) throw new InvalidArgumentException('Invalid revision.');
         // Position is user-supplied; do not overwrite another block.
-        cms_query($db,'INSERT INTO page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,$scope,$position,$json,$enabled]);
+        cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,$scope,$position,$json,$enabled]);
         return (int)$db->lastInsertId();
     }
-    if (cms_query($db,'UPDATE page_blocks SET scope_key=?,position=?,config_json=?,enabled=?,revision=revision+1 WHERE id=? AND page_uid=? AND module_id=? AND revision=?',
+    if (cms_query($db,'UPDATE core_page_blocks SET scope_key=?,position=?,config_json=?,enabled=?,revision=revision+1 WHERE id=? AND page_uid=? AND module_id=? AND revision=?',
         [$scope,$position,$json,$enabled,$id,$uid,$module,$revision])->rowCount()!==1) throw new DomainException('Block changed.');
     return $id;
 }
 function cms_block_delete(string $uid,int $id,int $revision): void {
-    if (cms_query(cms_db(),'DELETE FROM page_blocks WHERE page_uid=? AND id=? AND revision=?',[$uid,$id,$revision])->rowCount()!==1)
+    if (cms_query(cms_db(),'DELETE FROM core_page_blocks WHERE page_uid=? AND id=? AND revision=?',[$uid,$id,$revision])->rowCount()!==1)
         throw new DomainException('Block changed.');
 }
 function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): string {

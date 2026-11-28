@@ -6,7 +6,7 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     cms_user_require_post();
     if (!$user->authorized || !is_int($user->id)) throw new DomainException('Request denied.');
     $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['block_revision']??null,1);
-    $row=cms_query(cms_db(),'SELECT * FROM page_blocks WHERE id=? AND enabled=1 AND revision=?',[$id,$revision])->fetch();
+    $row=cms_query(cms_db(),'SELECT * FROM core_page_blocks WHERE id=? AND enabled=1 AND revision=?',[$id,$revision])->fetch();
     if (!$row || !Module::enabled($row['module_id'])) throw new DomainException('Block unavailable.');
     $slug=cms_page_by_uid($row['page_uid']);
     $page=$slug===null?null:Page::find($slug,$config);

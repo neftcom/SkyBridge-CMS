@@ -2,6 +2,7 @@
 class Module {
     private static $definitions;
     private static $state;
+    private static $schemaRows;
     private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template','wysiwyg'];
 
     public static function registry() {
@@ -45,22 +46,68 @@ class Module {
     }
     public static function enabled($id) {
         if (!self::exists($id)) return false;
-        try {return self::requested($id);}
-        catch (Throwable $e) {return false;}
+        try {
+            if (!self::requested($id)) return false;
+            require_once dirname(__DIR__).'/core/db.php';
+            $package=cms_module_package($id);
+            if (self::$schemaRows===null) {
+                self::$schemaRows=cms_db_exists()?array_column(cms_db()->query('SELECT module_id,version,storage,table_prefix FROM core_module_schema')->fetchAll(),null,'module_id'):[];
+            }
+            foreach(cms_module_dependency_order($id) as $dep) {
+                if (!self::requested($dep)||!self::exists($dep)) return false;
+                $p=cms_module_package($dep);$row=self::$schemaRows[$dep]??null;
+                if ($row&&((int)$row['version']!==$p['schema_version']||$row['storage']!==$p['storage']||$row['table_prefix']!==cms_module_prefix($dep))) return false;
+            }
+            // Built-in, default-active modules may initialize at first write;
+            // a newly deployed optional package starts disabled.
+            return true;
+        } catch(Throwable $e) {return false;}
+    }
+    private static function checkDependencies(string $id): void {
+        foreach(cms_module_dependency_order($id) as $dep) {
+            if (!self::exists($dep)||($dep!==$id&&!self::requested($dep))) throw new DomainException('Enable the required module first: '.$dep);
+            if (self::missingHandlers($dep)) throw new DomainException('Incomplete module package: '.$dep);
+            foreach(self::registry()[$dep]['extensions']??[] as $extension)
+                if (!extension_loaded($extension)) throw new DomainException('Missing PHP extension: '.$extension);
+        }
+    }
+    private static function checkDisable(string $id): void {
+        foreach(self::registry() as $other=>$def) {
+            if ($other===$id||!self::requested($other)) continue;
+            try {$order=cms_module_dependency_order($other);}
+            catch(DomainException $e) {continue;}
+            if (in_array($id,$order,true)) throw new DomainException('Disable dependent module first: '.$other);
+        }
     }
     public static function setEnabled($id,$enable,$expected) {
-        if (!self::exists($id) || empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
-        if ($enable && self::missingHandlers($id)) throw new RuntimeException('В комплекте модуля отсутствуют обработчики.');
-        if (!is_bool($enable) || !is_bool($expected)) throw new InvalidArgumentException('Некорректное состояние модуля.');
-        require_once dirname(__DIR__).'/storage-atomic.php';
-        $lock=sps_storage_lock(self::configPath('module-state.lock'),true);
+        if (!self::exists($id)||empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
+        if (!is_bool($enable)||!is_bool($expected)) throw new InvalidArgumentException('Некорректное состояние модуля.');
+        require_once dirname(__DIR__).'/core/db.php';
+        $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
         try {
-            self::$state=null;$state=self::state();
-            if ((($state[$id] ?? false)===true)!==$expected) throw new RuntimeException('Состояние уже изменилось. Обновите список.');
-            $state[$id]=$enable;
-            sps_storage_atomic(self::configPath('module-state.dat'),json_encode($state,JSON_THROW_ON_ERROR));
-            self::$state=$state;
-        } finally {fclose($lock);}
+            self::$state=null;self::$schemaRows=null;
+            cms_transaction($db,static function(PDO $db) use($id,$enable,$expected) {
+                $state=self::state();
+                if ((($state[$id]??false)===true)!==$expected) throw new DomainException('Состояние уже изменилось. Обновите список.');
+                if ($enable) {
+                    self::checkDependencies($id);
+                    cms_module_prepare_inside($db,$id,true);
+                } else self::checkDisable($id);
+                $state[$id]=$enable;
+                sps_storage_json_write(self::configPath('module-state.dat'),$state);
+            });
+        } finally {self::$state=null;self::$schemaRows=null;fclose($lock);}
+    }
+    public static function prepareSchema(string $id): void {
+        if (!self::exists($id)) throw new InvalidArgumentException('Unknown module.');
+        require_once dirname(__DIR__).'/core/db.php';
+        $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
+        try {
+            self::$state=null;self::$schemaRows=null;
+            cms_transaction($db,static function(PDO $db) use($id) {
+                self::checkDependencies($id);cms_module_prepare_inside($db,$id,true);
+            });
+        } finally {self::$state=null;self::$schemaRows=null;fclose($lock);}
     }
     // Only deployment-owned mappings may share include-only hooks. Never use
     // request parameters as file paths or grant a role that was not declared.
@@ -97,13 +144,22 @@ class Module {
     public static function missingHandlers($id) {
         $def=self::registry()[$id] ?? null;$missing=[];
         if (!$def) return [];
+        require_once dirname(__DIR__).'/core/module-catalog.php';
+        $package=cms_module_discovery()['packages'][$id]??null;
+        if (!$package) $missing[]='modules/'.$id.'/module.json';
+        elseif ($package['storage']==='sql') {
+            for($v=1;$v<=$package['schema_version'];++$v) {
+                $relative='modules/'.$id.($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
+                $path=DR.'/'.$relative;
+                if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) $missing[]=$relative;
+            }
+        }
         foreach ($def['hooks'] as $hook) if (!self::hookPath($id,$hook))
             $missing[]=self::hookFile($id,$hook);
         foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))
             $missing[]='modules/'.$id.'/'.$file;
         if (isset($def['block'])) {
             $required=[$def['block']['provider']??'', 'templates/base-minimal/blocks/'.($def['block']['view']??'').'.php'];
-            if (isset($def['core_schema'])) $required[]='modules/'.$id.'/schema.sql';
             foreach ($required as $relative) {
                 $path=DR.'/'.$relative;
                 if (!is_file($path)||realpath($path)!==$path) $missing[]=$relative;

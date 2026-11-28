@@ -18,7 +18,7 @@ function cms_account_password(string $password): string {
 function cms_account_get($login): ?object {
     try {$login=cms_account_login($login);} catch (InvalidArgumentException $e) {return null;}
     if (!cms_db_exists()) return null;
-    $row=cms_query(cms_db(),'SELECT * FROM accounts WHERE login=?',[$login])->fetch();
+    $row=cms_query(cms_db(),'SELECT * FROM core_accounts WHERE login=?',[$login])->fetch();
     return $row?cms_account_record($row):null;
 }
 function cms_account_record(array $row): object {
@@ -40,7 +40,7 @@ function cms_account_create(string $login,string $email,string $password,bool $v
     $login=cms_account_login($login);$email=cms_account_email($email);
     $hash=cms_account_password($password);
     $db=cms_db();
-    cms_query($db,'INSERT INTO accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
+    cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
     return (int)$db->lastInsertId();
 }
 function cms_account_save(string $old,object $record): bool {
@@ -51,13 +51,13 @@ function cms_account_save(string $old,object $record): bool {
         throw new InvalidArgumentException('Invalid account credential.');
     $checked=!empty($record->emailChecked)?1:0;$ban=max(0,(int)($record->timeBan ?? 0));
     return cms_transaction(cms_db(),static function(PDO $db) use ($old,$record,$login,$email,$hash,$checked,$ban) {
-        $current=cms_query($db,'SELECT password_hash,email,email_checked,banned_until FROM accounts WHERE id=? AND login=? AND revision=?',[$record->id,$old,$record->revision])->fetch();
+        $current=cms_query($db,'SELECT password_hash,email,email_checked,banned_until FROM core_accounts WHERE id=? AND login=? AND revision=?',[$record->id,$old,$record->revision])->fetch();
         if (!$current) return false;
         $changed=$current['password_hash']!==$hash || $current['email']!==$email || (int)$current['email_checked']!==$checked || (int)$current['banned_until']!==$ban;
-        $q=cms_query($db,'UPDATE accounts SET login=?,email=?,password_hash=?,email_checked=?,banned_until=?,profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
+        $q=cms_query($db,'UPDATE core_accounts SET login=?,email=?,password_hash=?,email_checked=?,banned_until=?,profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
             [$login,$email,$hash,$checked,$ban,cms_account_profile($record),$record->id,$record->revision]);
         if ($q->rowCount()!==1) return false;
-        if ($changed) cms_query($db,'DELETE FROM user_sessions WHERE account_id=?',[$record->id]);
+        if ($changed) cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$record->id]);
         return true;
     });
 }
@@ -74,9 +74,9 @@ function cms_account_authenticate(string $login,string $password): ?object {
 }
 function cms_account_list(): array {
     if (!cms_db_exists()) return [];
-    return cms_db()->query('SELECT id,login,email,email_checked,banned_until,revision,created_at FROM accounts ORDER BY login')->fetchAll();
+    return cms_db()->query('SELECT id,login,email,email_checked,banned_until,revision,created_at FROM core_accounts ORDER BY login')->fetchAll();
 }
 function cms_account_delete(string $login): bool {
     if (!cms_db_exists()) return false;
-    return cms_query(cms_db(),'DELETE FROM accounts WHERE login=?',[cms_account_login($login)])->rowCount()===1;
+    return cms_query(cms_db(),'DELETE FROM core_accounts WHERE login=?',[cms_account_login($login)])->rowCount()===1;
 }

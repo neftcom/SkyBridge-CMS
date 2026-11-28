@@ -4,19 +4,19 @@ require_once dirname(__DIR__,2).'/system/core/file-references.php';
 function cms_gallery_db(): PDO {return cms_module_db('gallery');}
 function cms_gallery_albums(): array {
     if (!cms_db_exists()) return [];
-    return cms_gallery_db()->query('SELECT * FROM gallery_albums ORDER BY id')->fetchAll();
+    return cms_gallery_db()->query('SELECT * FROM mod_gallery__albums ORDER BY id')->fetchAll();
 }
 function cms_gallery_album(PDO $db,int $id): array {
-    return cms_query($db,'SELECT * FROM gallery_albums WHERE id=?',[$id])->fetch() ?: throw new InvalidArgumentException('Album not found.');
+    return cms_query($db,'SELECT * FROM mod_gallery__albums WHERE id=?',[$id])->fetch() ?: throw new InvalidArgumentException('Album not found.');
 }
 function cms_gallery_save_album(array $post): int {
     $id=cms_block_int($post['album']??0);$rev=cms_block_int($post['revision']??0);
     $title=cms_plain_text($post['title']??null,4096);$db=cms_gallery_db();
     if (!$id) {
         if ($rev!==0) throw new InvalidArgumentException('Invalid revision.');
-        cms_query($db,'INSERT INTO gallery_albums(title) VALUES(?)',[$title]);return (int)$db->lastInsertId();
+        cms_query($db,'INSERT INTO mod_gallery__albums(title) VALUES(?)',[$title]);return (int)$db->lastInsertId();
     }
-    if (cms_query($db,'UPDATE gallery_albums SET title=?,revision=revision+1 WHERE id=? AND revision=?',[$title,$id,$rev])->rowCount()!==1)
+    if (cms_query($db,'UPDATE mod_gallery__albums SET title=?,revision=revision+1 WHERE id=? AND revision=?',[$title,$id,$rev])->rowCount()!==1)
         throw new DomainException('Album changed.');
     return $id;
 }
@@ -29,9 +29,9 @@ function cms_gallery_save_item(array $post): void {
         cms_gallery_album($db,$album);
         if (!$id) {
             if ($revision!==0) throw new InvalidArgumentException('Invalid revision.');
-            cms_query($db,'INSERT INTO gallery_items(album_id,image_url,caption,locale,position,public) VALUES(?,?,?,?,?,?)',[$album,$url,$caption,$locale,$position,$public]);
+            cms_query($db,'INSERT INTO mod_gallery__items(album_id,image_url,caption,locale,position,public) VALUES(?,?,?,?,?,?)',[$album,$url,$caption,$locale,$position,$public]);
             $id=(int)$db->lastInsertId();
-        } elseif (cms_query($db,'UPDATE gallery_items SET image_url=?,caption=?,locale=?,position=?,public=?,revision=revision+1 WHERE album_id=? AND id=? AND revision=?',[$url,$caption,$locale,$position,$public,$album,$id,$revision])->rowCount()!==1)
+        } elseif (cms_query($db,'UPDATE mod_gallery__items SET image_url=?,caption=?,locale=?,position=?,public=?,revision=revision+1 WHERE album_id=? AND id=? AND revision=?',[$url,$caption,$locale,$position,$public,$album,$id,$revision])->rowCount()!==1)
             throw new DomainException('Image changed.');
         cms_media_ref_replace($db,'gallery',(string)$album,(string)$id,['image'=>['path'=>$url,'public'=>$public===1]]);
     });
@@ -39,16 +39,16 @@ function cms_gallery_save_item(array $post): void {
 function cms_gallery_delete_item(array $post): void {
     $album=cms_block_int($post['album']??null,1);$id=cms_block_int($post['item']??null,1);$rev=cms_block_int($post['revision']??null,1);
     cms_transaction(cms_gallery_db(),static function(PDO $db) use($album,$id,$rev) {
-        if (cms_query($db,'DELETE FROM gallery_items WHERE album_id=? AND id=? AND revision=?',[$album,$id,$rev])->rowCount()!==1)
+        if (cms_query($db,'DELETE FROM mod_gallery__items WHERE album_id=? AND id=? AND revision=?',[$album,$id,$rev])->rowCount()!==1)
             throw new DomainException('Image changed.');
         cms_media_ref_replace($db,'gallery',(string)$album,(string)$id,[]);
     });
 }
 function cms_gallery_items(PDO $db,int $album,int $number,int $size,bool $public=false): array {
     $where='album_id=?'.($public?' AND public=1':'');
-    $total=(int)cms_query($db,'SELECT count(*) FROM gallery_items WHERE '.$where,[$album])->fetchColumn();
+    $total=(int)cms_query($db,'SELECT count(*) FROM mod_gallery__items WHERE '.$where,[$album])->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT * FROM gallery_items WHERE '.$where.' ORDER BY position,id LIMIT ? OFFSET ?',[$album,$size,($number-1)*$size])->fetchAll();
+    $rows=cms_query($db,'SELECT * FROM mod_gallery__items WHERE '.$where.' ORDER BY position,id LIMIT ? OFFSET ?',[$album,$size,($number-1)*$size])->fetchAll();
     foreach($rows as &$row) {
         try {$row['url']=cms_file_reference($row['image_url'],'image',false);$row['thumbnail']=sps_image_variant_url($row['url'],'card');}
         catch (InvalidArgumentException $e) {$row['url']='';}

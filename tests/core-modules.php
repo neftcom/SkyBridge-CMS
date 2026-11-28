@@ -40,12 +40,12 @@ mod_check(count(cms_media_usage_sources(DR,['fixture.png'])['fixture.png'])===1,
 cms_block_delete($uid,$gallery,1);
 mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>false],'removed placement revokes public file');
 cms_forum_db();
-cms_query($db,'INSERT INTO forum_topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);
+cms_query($db,'INSERT INTO mod_forum__topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);
 $topic=(int)$db->lastInsertId();
 mod_check(cms_forum_topic($db,'general',$topic)===null,'pending topic hidden');
 cms_forum_moderate(['kind'=>'topic','record'=>$topic,'revision'=>1,'state'=>'public']);
 mod_check(cms_forum_topic($db,'general',$topic)!==null&&cms_forum_topic($db,'other',$topic)===null,'board isolation');
-cms_query($db,'INSERT INTO forum_replies(topic_id,account_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?)',[$topic,$other,'Hidden reply','en','pending',time()]);
+cms_query($db,'INSERT INTO mod_forum__replies(topic_id,account_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?)',[$topic,$other,'Hidden reply','en','pending',time()]);
 $reply=(int)$db->lastInsertId();
 mod_check(cms_forum_slice($db,'general',$topic,1,20)['items']===[],'pending reply hidden');
 cms_forum_moderate(['kind'=>'reply','record'=>$reply,'revision'=>1,'state'=>'public']);
@@ -53,7 +53,7 @@ mod_check(count(cms_forum_slice($db,'general',$topic,1,20)['items'])===1,'approv
 $chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
 cms_chat_db();$prompt=sps_ai_prompt('chat','en');
 foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) cms_query($db,
-    "INSERT INTO ai_chat_turns(block_id,account_id,request_key,locale,question,answer,status,prompt_revision,created_at) VALUES(?,?,?,?,?,?,'complete',?,?)",
+    "INSERT INTO mod_ai_chat__turns(block_id,account_id,request_key,locale,question,answer,status,prompt_revision,created_at) VALUES(?,?,?,?,?,?,'complete',?,?)",
     [$chat,$owner,bin2hex(random_bytes(16)),'en',$body,'answer',$prompt['revision'],time()]);
 mod_check(count(cms_chat_history($db,$chat,$account,1,20)['items'])===1,'chat history isolation');
 $m=cms_chat_messages($db,$chat,$account,12,'question',$prompt);
@@ -61,7 +61,7 @@ mod_check(str_contains($m[1]['content'],'alice-private')&&!str_contains($m[1]['c
 mod_check(cms_chat_reply('{"answer":"line one\nline two"}')==="line one\nline two",'multiline model result');
 try {cms_chat_reply('{"answer":"ok","secret":"bad"}');throw new LogicException('Invalid answer accepted');}
 catch(RuntimeException $e){}
-cms_query($db,'DELETE FROM accounts WHERE id=?',[$account]);
+cms_query($db,'DELETE FROM core_accounts WHERE id=?',[$account]);
 mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
 mod_check(cms_forum_topic($db,'general',$topic)['account_id']===null,'forum record retained without account link');
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

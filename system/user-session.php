@@ -9,9 +9,9 @@ function sps_user_session_issue(User $user): string {
         throw new RuntimeException('Login unavailable.');
     $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
-        cms_query($db,'DELETE FROM user_sessions WHERE expires_at<=?',[time()]);
-        $q=cms_query($db,'INSERT INTO user_sessions(token_hash,account_id,origin,expires_at)
-            SELECT ?,id,?,? FROM accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=?',
+        cms_query($db,'DELETE FROM core_user_sessions WHERE expires_at<=?',[time()]);
+        $q=cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at)
+            SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=?',
             [sps_user_session_key($token),$origin,time()+86400,$user->id,$user->revision,time()]);
         if ($q->rowCount()!==1) throw new RuntimeException('Account changed.');
     });
@@ -22,7 +22,7 @@ function sps_user_session_user($token): User {
     if (!$hash) return new User();
     try {
         if (!cms_db_exists()) return new User();
-        $row=cms_query(cms_db(),'SELECT a.* FROM user_sessions s JOIN accounts a ON a.id=s.account_id
+        $row=cms_query(cms_db(),'SELECT a.* FROM core_user_sessions s JOIN core_accounts a ON a.id=s.account_id
             WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=?',
             [$hash,cms_current_origin(),time(),time()])->fetch();
         if (!$row) return new User();
@@ -32,7 +32,7 @@ function sps_user_session_user($token): User {
 }
 function sps_user_session_revoke($token): void {
     $hash=sps_user_session_key($token);
-    if ($hash && cms_db_exists()) cms_query(cms_db(),'DELETE FROM user_sessions WHERE token_hash=? AND origin=?',[$hash,cms_current_origin()]);
+    if ($hash && cms_db_exists()) cms_query(cms_db(),'DELETE FROM core_user_sessions WHERE token_hash=? AND origin=?',[$hash,cms_current_origin()]);
 }
 function sps_user_login_with_password($login,$password): bool {
     if (!HTTPS || !is_string($login) || !is_string($password) || strlen($password)>4096) return false;
