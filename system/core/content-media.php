@@ -5,7 +5,7 @@ require_once dirname(__DIR__).'/storage/media-access.php';
 function cms_content_media_paths(string $body,string $site): array {
     $refs=[];
     foreach(sps_media_html_paths($body,$site) as $relative) {
-        $url=cms_media_url(sps_media_alias_target($site,$relative));
+        $url=cms_media_url($relative);
         $refs[$url]=['path'=>$url,'public'=>true];
     }
     return $refs;

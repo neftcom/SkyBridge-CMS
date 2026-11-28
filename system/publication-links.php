@@ -13,11 +13,9 @@ function sps_publication_external_url($value): string {
     $url=preg_replace_callback('/[^\x21-\x7e]+/',static fn($m)=>rawurlencode($m[0]),$url);
     return filter_var($url,FILTER_VALIDATE_URL)?$url:'';
 }
-// A generic installation has no predefined foreign media origin.
-function sps_publication_legacy_media_host(array $parts): bool {return false;}
 // Only change href values in actual anchor tags, never the stored article or
 // text, comments, scripts, data-href, or other attributes. The caller resolves
-// local media using its existing alias and storage checks.
+// local media using its current identity and storage checks.
 function sps_publication_render_media_links(string $html,callable $resolve): string {
     $tags=<<<'REGEX'
 ~<!--.*?-->|<(?:script|style|template|textarea)\b[^>]*>.*?</(?:script|style|template|textarea)\s*>|<(?:"[^"]*"|'[^']*'|[^'"<>])*>~is
@@ -38,22 +36,20 @@ REGEX;
 }
 
 // Normalize authored links in every public section using the same reference
-// and alias rules as /files/. This changes only rendering, not stored source.
+// rules as /files/. This changes only rendering, not stored source.
 // Access to the resulting URL is still decided by the media HTTP handler.
 function sps_publication_local_media_html(string $html,?string $site=null): string {
     if (stripos($html,'files/')===false) return $html;
     require_once __DIR__.'/storage/media-access.php';
-    $site ??= DR;$aliases=null;
-    return sps_publication_render_media_links($html,static function($raw) use($site,&$aliases) {
+    $site ??= DR;
+    return sps_publication_render_media_links($html,static function($raw) use($site) {
         $url=trim(html_entity_decode($raw,ENT_QUOTES|ENT_HTML5,'UTF-8'));
         if (preg_match('~[\x00-\x1f\x7f<>"\\\\]~',$url)) return null;
-        $relative=sps_media_ref_path($raw);
+        $relative=sps_media_ref_path($raw,$site);
         if ($relative==='') return null;
         // Keep a valid same-site reference local even when the attachment is
         // absent; the normal media handler will return 404. Never fall back to
         // downloading a possibly different file from a former deployment.
-        try {$relative=sps_media_alias_target($site,$relative,$aliases);}
-        catch (Throwable $error) {}
         $suffix=substr($url,strcspn($url,'?#'));
         $suffix=preg_replace_callback('/[^\x21-\x7e]+/',static fn($m)=>rawurlencode($m[0]),$suffix);
         $target='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative))).$suffix;

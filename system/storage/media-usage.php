@@ -2,7 +2,6 @@
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
-require_once __DIR__.'/media-aliases.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
@@ -75,7 +74,7 @@ REGEX;
         $relative=sps_media_ref_path($url);
         if ($relative==='') continue;
         try {
-            $target=sps_media_alias_target($site,$relative);
+            $target=$relative;
             $path=sps_data_path('media/'.$target,$site);
             if (!cms_record_is_file($path) || realpath($path)!==$path) $missing[$relative]=true;
         } catch(Throwable $error) {$missing[$relative]=true;}

@@ -74,3 +74,9 @@ for path in sorted(paths):
 assert "newstape/search" not in (root / ".htaccess").read_text()
 assert "'event'" not in (root / "system/core/module-store.sql").read_text()
 print("PASS: physical legacy retirement and executable reference audit.")
+
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
+        continue
+    body = (root / path).read_text(encoding="utf-8")
+    assert not re.search(r"newstape/media-aliases|sps_media_alias_target|sps_news_upload_|news-names\.php|media-aliases\.php", body), path

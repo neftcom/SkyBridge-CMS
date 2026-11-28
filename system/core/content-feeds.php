@@ -54,7 +54,7 @@ function cms_content_feed_attachments(PDO $db,array $item,array $config,string $
         $paths[$path]??=rawurldecode(basename($path));
     $canonical=[];
     foreach($paths as $path=>$title) {
-        try {$relative=sps_media_alias_target($site,rawurldecode(substr($path,7)));$canonical[cms_media_url($relative)]=[$relative,$title];}
+        try {$relative=rawurldecode(substr($path,7));$canonical[cms_media_url($relative)]=[$relative,$title];}
         catch(InvalidArgumentException|RuntimeException $e) {}
     }
     if (!$canonical) return [];

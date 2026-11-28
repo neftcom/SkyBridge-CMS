@@ -12,7 +12,7 @@ function cms_page_media_refs(string $bytes,string $site): array {
     $active=cms_page_authored_tabs($record);$refs=[];
     $add=static function(string $html,bool $public) use(&$refs,$site): void {
         foreach(sps_media_html_paths($html,$site) as $relative) {
-            $path=cms_media_url(sps_media_alias_target($site,$relative));
+            $path=cms_media_url($relative);
             $refs[$path]=['path'=>$path,'public'=>$public||($refs[$path]['public']??false)];
         }
     };
@@ -34,6 +34,6 @@ function cms_page_media_public_paths(string $bytes,string $site): array {
     $out=[];
     foreach($htmls as $html)
         foreach(sps_media_html_paths($html,$site) as $relative)
-            $out[cms_media_url(sps_media_alias_target($site,$relative))]=true;
+            $out[cms_media_url($relative)]=true;
     return $out;
 }

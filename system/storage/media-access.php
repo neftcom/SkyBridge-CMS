@@ -1,7 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once dirname(__DIR__).'/page-routes.php';
-require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/site-origin.php';
 require_once dirname(__DIR__).'/editor-revision.php';
@@ -74,10 +73,10 @@ REGEX;
 }
 function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
     require_once dirname(__DIR__).'/core/media-references.php';
-    $requested=[];$aliasMap=null;$canonical=[];
+    $requested=[];$canonical=[];
     foreach($relatives as $relative) {
         if (!is_string($relative)||!cms_media_relative_valid($relative)) throw new InvalidArgumentException('Invalid file path.');
-        $target=sps_media_alias_target($site,$relative,$aliasMap);
+        $target=$relative;
         $requested[$relative]=$target;$canonical[$target]=true;
     }
     if (!$requested) return [];
