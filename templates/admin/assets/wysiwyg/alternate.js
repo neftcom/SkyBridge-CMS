@@ -18,8 +18,11 @@
     const frame=document.createElement('iframe');frame.title=names[id];frame.setAttribute('sandbox','allow-scripts');
     frame.style.cssText='display:block;width:100%;height:55vh;border:1px solid #ddd';
     const send=(type,html)=>frame.contentWindow?.postMessage({type,html},'*');
-    let ready=false,pending=false,initialized=false;
-    const apply=button(strings.apply,()=>{if(!ready||pending)return;pending=true;apply.disabled=true;send('cms-editor-read');});
+    let ready=false,pending=false,initialized=false,timer=null;
+    const stop=()=>{clearTimeout(timer);timer=null;};
+    const fail=()=>{stop();ready=false;pending=false;apply.disabled=true;status.textContent=strings.unavailable;};
+    const wait=()=>{stop();timer=setTimeout(fail,15000);};
+    const apply=button(strings.apply,()=>{if(!ready||pending)return;pending=true;apply.disabled=true;wait();send('cms-editor-read');});
     apply.disabled=true;
     const close=button(strings.cancel,()=>dialog.close());
     dialog.style.cssText='width:min(960px,92vw);max-height:90vh';
@@ -28,9 +31,10 @@
       if(event.source!==frame.contentWindow||event.origin!=='null'||!event.data||typeof event.data.type!=='string')return;
       const data=event.data;
       if(data.type==='cms-editor-loaded'&&!initialized){initialized=true;send('cms-editor-init',original);}
-      else if(data.type==='cms-editor-ready'){ready=true;apply.disabled=false;}
-      else if(data.type==='cms-editor-error'){ready=false;pending=false;apply.disabled=true;status.textContent=strings.unavailable;}
+      else if(data.type==='cms-editor-ready'&&initialized){stop();ready=true;apply.disabled=false;}
+      else if(data.type==='cms-editor-error')fail();
       else if(data.type==='cms-editor-result'&&pending&&typeof data.html==='string'){
+        stop();source.form?.dispatchEvent(new Event('sps-preview-sync'));
         if(!source.isConnected||source.value!==original||source.form?.hasAttribute('data-uploading')){dialog.close();return;}
         source.value=data.html;
         source.dispatchEvent(new Event('sps-reload-editor'));
@@ -41,9 +45,10 @@
       }
     };
     window.addEventListener('message',receive);
-    dialog.addEventListener('close',()=>{window.removeEventListener('message',receive);dialog.remove();},{once:true});
+    dialog.addEventListener('close',()=>{stop();window.removeEventListener('message',receive);dialog.remove();},{once:true});
+    frame.addEventListener('error',fail);
     document.body.append(dialog);frame.src=base+'alternate.html?engine='+id;
-    dialog.showModal();
+    dialog.showModal();wait();
   }
   function init(root){
     for(const source of root.querySelectorAll('textarea.editor, textarea#editor, textarea[name=content], textarea[name=prev_content]')){

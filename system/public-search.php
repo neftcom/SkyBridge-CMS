@@ -3,10 +3,11 @@
 // visible records. No database, network request or PDF processing in HTTP.
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/locale.php';
+require_once __DIR__.'/core/search-policy.php';
 function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
     $out=['all'=>cms_t('all',$locale),'page'=>cms_t('pages',$locale),'document'=>cms_t('search_documents',$locale)];
-    foreach(cms_module_capability_registry('search') as $id=>$cap) {
+    foreach(cms_search_registry() as $id=>$cap) {
         if (class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
         foreach($cap['types'] as $kind=>$type)
             if (!isset($out[$kind])) $out[$kind]=cms_mt($id,$type['label'],$kind,$locale);

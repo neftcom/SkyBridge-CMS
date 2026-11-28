@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/blocks.php';
 require_once dirname(__DIR__).'/public-search.php';
+require_once __DIR__.'/search-policy.php';
 
 // Core owns scope, URLs and permission checks; reviewed providers supply
 // public records in declared fields, never SQL or arbitrary URLs in JSON.
@@ -32,7 +33,7 @@ function cms_search_block_result(array $block,array $item,array $type): array {
 function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null): iterable {
     if (!cms_db_exists()) return;
     $db=cms_db();
-    $registry=cms_module_capability_registry('search');
+    $registry=cms_search_registry($sitemap);
     $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
           WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 ORDER BY p.position,b.position,b.id";
     $seen=[];

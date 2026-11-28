@@ -4,7 +4,8 @@ if ($status!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/admin.php';
 require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
-$views=['services','blocks','accounts','access','hosts','translations','editors','backups'];
+require_once DR.'/system/core/search-policy.php';
+$views=['services','blocks','accounts','access','hosts','translations','search','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;
@@ -30,6 +31,8 @@ try {
             case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'search:save_search':
+                cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
             case 'backups:snapshot': cms_db_snapshot();break;
             default: throw new InvalidArgumentException('Unknown action.');
@@ -55,6 +58,8 @@ try {
         case 'services':
             $vm['services']=cms_core_services();
             $vm['providers']=cms_module_capability_registry('search');break;
+        case 'search':
+            $vm['search']=cms_search_policy_model();break;
         case 'editors':
             $vm['editors']=cms_wysiwyg_model();break;
         case 'blocks':

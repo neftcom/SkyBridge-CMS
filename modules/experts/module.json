@@ -27,7 +27,7 @@
           "label": "title"
         }
       },
-      "files": false
+      "files": true
     },
     "sitemap": {
       "api": 1,

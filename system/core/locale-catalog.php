@@ -1,5 +1,11 @@
 <?php
 return [
+    'search_exclude'=>['ru'=>'Исключить модуль из поиска','en'=>'Exclude module from search','de'=>'Modul von der Suche ausschließen','fr'=>'Exclure le module de la recherche','it'=>'Escludi il modulo dalla ricerca','be'=>'Выключыць модуль з пошуку'],
+    'search_exclude_files'=>['ru'=>'Не искать во вложениях','en'=>'Exclude attachments','de'=>'Anhänge ausschließen','fr'=>'Exclure les pièces jointes','it'=>'Escludi gli allegati','be'=>'Не шукаць ва ўкладаннях'],
+    'search_exclude_field'=>['ru'=>'Не искать по полю','en'=>'Exclude field','de'=>'Feld ausschließen','fr'=>'Exclure le champ','it'=>'Escludi il campo','be'=>'Не шукаць па полі'],
+    'search_policy_help'=>['ru'=>'Настройки сужают область публичного поиска. Доступ к данным, размещение модулей и карта сайта не изменяются.','en'=>'These settings narrow public search. Access, module placement and the sitemap are unchanged.','de'=>'Diese Einstellungen beschränken die öffentliche Suche. Zugriff, Modulplatzierung und Sitemap bleiben unverändert.','fr'=>'Ces paramètres limitent la recherche publique sans modifier les accès, les modules ni le plan du site.','it'=>'Queste impostazioni limitano la ricerca pubblica senza modificare accessi, moduli o mappa del sito.','be'=>'Налады звужаюць публічны пошук. Доступ, размяшчэнне модуляў і карта сайта не змяняюцца.'],
+    'search_policy_title'=>['ru'=>'Название всегда участвует в поиске включённого типа.','en'=>'Title is always searchable for included types.','de'=>'Titel sind für einbezogene Typen stets durchsuchbar.','fr'=>'Le titre reste recherchable pour les types inclus.','it'=>'Il titolo è sempre ricercabile per i tipi inclusi.','be'=>'Назва заўсёды ўдзельнічае ў пошуку ўключанага тыпу.'],
+    'search_summary'=>['ru'=>'Краткое содержание','en'=>'Summary','de'=>'Zusammenfassung','fr'=>'Résumé','it'=>'Riepilogo','be'=>'Кароткі змест'],
     'sitemap'=>['ru'=>'Карта сайта','en'=>'Sitemap','de'=>'Sitemap','fr'=>'Plan du site','it'=>'Mappa del sito','be'=>'Карта сайта'],
     'services'=>['ru'=>'Службы ядра','en'=>'Core services','de'=>'Kerndienste','fr'=>'Services du noyau','it'=>'Servizi del nucleo','be'=>'Службы ядра'],
     'editors'=>['ru'=>'Редакторы','en'=>'Editors','de'=>'Editoren','fr'=>'Éditeurs','it'=>'Editor','be'=>'Рэдактары'],

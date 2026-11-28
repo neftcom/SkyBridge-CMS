@@ -53,6 +53,7 @@ function sps_site_tabs($id,$record) {
 
 // Public output can hide a section without changing stored tabs or editor forms.
 function sps_site_public_tabs($id,array $record): array {
+    if (sps_site_is_generic()) return cms_page_authored_tabs($record);
     // The base theme displays authored composition only. A page name by itself
     // must not synthesize a company-specific tab or block in a fresh site.
     if (sps_site_theme_minimal() && !array_key_exists('composition_version',$record)) {

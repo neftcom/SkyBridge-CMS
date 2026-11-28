@@ -19,6 +19,26 @@ function sps_page_block_catalog(): array {
         'contact-expertise'=>'Обращение по экспертизе',
     ];
 }
+// Generic page composition is determined by the stored document, not by
+// its slug, the active theme or any particular publication module.
+function cms_page_authored_tabs(array $record): array {
+    if (array_key_exists('composition_version',$record)) {
+        sps_page_composition_check($record);
+        return $record['page_view']==='tabs'?$record['page_tabs']:[];
+    }
+    if (($record['page_view']??'simple')!=='tabs') return [];
+    $tabs=$record['page_tabs']??[];
+    if (!is_array($tabs)||!array_is_list($tabs)) throw new RuntimeException('Invalid authored tabs.');
+    $seen=[];
+    foreach($tabs as &$tab) {
+        if (!is_array($tab)||!is_string($tab['id']??null)||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$tab['id'])||
+            isset($seen[$tab['id']])||!is_string($tab['title']??null)||!is_string($tab['html']??null))
+            throw new RuntimeException('Invalid authored tab.');
+        $seen[$tab['id']]=true;$tab['blocks']=sps_page_blocks_validate($tab['blocks']??[]);
+        $tab['appearance']='standard';
+    }
+    unset($tab);return $tabs;
+}
 function sps_page_blocks_validate($value): array {
     if (is_string($value)) {
         if (strlen($value)>4096) throw new InvalidArgumentException('Список блоков слишком велик.');

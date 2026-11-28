@@ -4,8 +4,8 @@ require_once dirname(__DIR__).'/storage/pdf-search.php';
 require_once dirname(__DIR__).'/storage/media-access.php';
 require_once dirname(__DIR__).'/storage/media-aliases.php';
 require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
-require_once dirname(__DIR__,2).'/modules/sps-expert/page-tabs.php';
-require_once dirname(__DIR__,2).'/modules/publication/catalog.php';
+require_once dirname(__DIR__).'/page-composition.php';
+require_once dirname(__DIR__).'/competencies.php';
 
 function sps_search_add_document(array &$docs,$reference,string $title='',string $description='',bool $explicit=false): void {
     if (!is_string($reference) || $reference==='') return;
@@ -31,15 +31,21 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
     }
 }
 
+function cms_search_page_rows(): iterable {
+    $db=cms_page_db();
+    if (!$db) {yield cms_page_seed();return;}
+    yield from $db->query("SELECT uid,slug,name,title,description,modified,body_json FROM core_pages
+        WHERE access=1 AND published=1 AND module='no/module' ORDER BY position,uid");
+}
 function cms_search_page_items(bool $documents,array &$docs): iterable {
-    foreach(sps_sections() as $id=>$page) {
-        if ($page->module!=='no/module') continue;
-        $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
-        $tabs=sps_site_public_tabs($id,$record);
-        $url=sps_site_page_path($id);$title=sps_text($page->title?:$page->name);
-        $translation=!$tabs?cms_translation($page->uid,cms_content_locale()):null;
+    foreach(cms_search_page_rows() as $page) {
+        $id=$page['slug'];$record=sps_article_decode($page['body_json']);
+        $tabs=cms_page_authored_tabs($record);
+        $url=sps_site_page_path($id);$title=sps_search_plain($page['title']?:$page['name']);
+        $translation=!$tabs?cms_translation($page['uid'],cms_content_locale()):null;
+        $common=['kind'=>'page','modified'=>(int)$page['modified']];
         if ($translation!==null) {
-            yield ['kind'=>'page','url'=>cms_local_path($url),'title'=>$translation['title'],'summary'=>$translation['description'],'text'=>$translation['body']];
+            yield $common+['url'=>cms_local_path($url),'title'=>$translation['title'],'summary'=>$translation['description'],'text'=>$translation['body']];
             continue;
         }
         if (!$tabs) $tabs=[['id'=>'','title'=>'','html'=>sps_article_html($record)]];
@@ -48,7 +54,7 @@ function cms_search_page_items(bool $documents,array &$docs): iterable {
             $name=$title.($tab['title']!==''?' · '.$tab['title']:'');
             $html=sps_competence_public_html($tab['html']);
             if ($documents) sps_search_html_documents($docs,$html,$name);
-            yield ['kind'=>'page','url'=>$href,'title'=>$name,'text'=>sps_search_plain($html)];
+            yield $common+['url'=>$href,'title'=>$name,'summary'=>sps_search_plain($page['description']),'text'=>sps_search_plain($html)];
         }
     }
 }
@@ -75,8 +81,9 @@ function sps_search_public_items(string $kind='all'): iterable {
 // The controller prepares the view model; the template only displays it.
 function cms_search_view(array $query): array {
     $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$results=[];$terms=[];$error='';
-    $labels=sps_search_kinds();
+    $labels=['all'=>cms_t('all')];
     try {
+        $labels=sps_search_kinds();
         $terms=sps_search_terms($q);
         if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
