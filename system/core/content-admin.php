@@ -22,7 +22,7 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
         case 'content_records:save_entry':
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
             $id=cms_content_save($db,$post,cms_owner_id($db));
-            return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id];
+            return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:''];
         case 'content_records:moderate_comment':
             $id=cms_content_id($post['entry_id']??null);
             $entry=cms_content_entry($db,$id);
@@ -40,7 +40,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $out=['types'=>$types,'type'=>$type,'sets'=>$sets,'key'=>$key];
     if ($view==='content_types') {
         $out['fields']=$type?cms_content_fields($db,$key):[];
-        $out['field_types']=cms_material_field_types();
+        $out['field_types']=cms_content_field_types();
         return $out;
     }
     if ($view==='content_groups') {
@@ -49,13 +49,15 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     }
     if (!$type) return $out+['entries'=>null,'entry'=>null];
     $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-    $out['entries']=cms_content_page($db,['type'=>$key],$number,30,false);
+    $group=$query['cset']??'';$group=is_string($group)&&isset($sets[$group])?$group:'';
+    $out['group']=$group;
+    $out['entries']=cms_content_page($db,['type'=>$key,'set'=>$group],$number,30,false);
     $out['fields']=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
     $id=$query['entry_id']??'';$entry=null;
     if (is_string($id)&&preg_match('/^c-[a-f0-9]{32}$/D',$id)) $entry=cms_content_entry($db,$id);
     if ($entry&&$entry['type_key']!==$key) $entry=null;
     $out['entry']=$entry;$out['values']=$entry?array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'):[];
-    $out['members']=$entry?cms_content_members($db,$entry['entry_id']):[];
+    $out['members']=$entry?cms_content_members($db,$entry['entry_id']):($group!==''?[$group]:[]);
     if ($entry) {
         $id=$entry['entry_id'];
         $count=(int)cms_query($db,'SELECT count(*) FROM core_content_comments WHERE entry_id=?',[$id])->fetchColumn();

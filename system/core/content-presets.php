@@ -1,0 +1,57 @@
+<?php
+require_once __DIR__.'/blocks.php';
+require_once __DIR__.'/content-query.php';
+
+// One presentation catalog for the whole engine; no module installation.
+function cms_content_presets(): array {
+    return [
+        'article'=>'list','news'=>'feed','blog'=>'feed','forum'=>'forum',
+        'gallery'=>'gallery','profiles'=>'cards','documents'=>'table','events'=>'feed',
+        'projects'=>'cards','scientific'=>'list','advantages'=>'cards','reviews'=>'list'
+    ];
+}
+function cms_content_preset_model(PDO $db): array {
+    $out=[];$types=cms_content_types($db,true);
+    foreach(cms_content_presets() as $key=>$view) if (isset($types[$key]))
+        $out[$key]=['title'=>cms_content_type_title($types[$key]),'view'=>$view,
+            'label'=>cms_t(cms_content_view_labels()[$view])];
+    return $out;
+}
+function cms_content_view_labels(): array {
+    return ['list'=>'content_list','cards'=>'content_cards','table'=>'content_table',
+        'feed'=>'content_feed','forum'=>'forum','gallery'=>'gallery'];
+}
+function cms_content_preset_create(PDO $db,string $uid,array $post): array {
+    if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete preset form.');
+    $preset=cms_content_key($post['preset']??null);
+    $mode=cms_content_presets()[$preset]??throw new InvalidArgumentException('Unknown preset.');
+    $title=cms_plain_text($post['title']??'',4096,true);
+    return cms_transaction($db,static function(PDO $db) use($uid,$post,$preset,$mode,$title): array {
+        $type=cms_content_type($db,$preset);
+        if (!$type||!(int)$type['enabled']) throw new DomainException('Preset type unavailable.');
+        $key=$preset;$name=$title!==''?$title:cms_content_type_title($type);
+        if (isset($post['independent_type'])) {
+            $key=$preset.'-'.bin2hex(random_bytes(8));
+            // Copy only the definition and field schema, never data, users or rights.
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated)
+                SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated FROM core_content_types WHERE type_key=?',
+                [$key,$title!==''?$title:$type['title'],$title!==''?'{}':$type['title_i18n'],$preset]);
+            cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input)
+                SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input FROM core_content_fields WHERE type_key=?',
+                [$key,$preset]);
+        }
+        $set='';
+        if (isset($post['independent_catalog'])) {
+            $set='catalog-'.bin2hex(random_bytes(16));
+            cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",[$set,$name]);
+        }
+        $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
+        $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,
+            'show_fields'=>in_array($mode,['cards','table','feed'],true)?1:0,
+            'accept_entries'=>(int)$type['allow_create']];
+        $input=['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'config'=>$config];
+        if (isset($post['enabled'])) $input['enabled']=1;
+        $block=cms_block_save_inside($db,$input);
+        return ['block_id'=>$block,'type'=>$key,'set'=>$set];
+    });
+}

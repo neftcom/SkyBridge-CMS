@@ -17,13 +17,26 @@ function cms_content_revision($value,int $min=0): int {
 function cms_content_preset_keys(): array {
     return ['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'];
 }
+function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image'];}
+function cms_content_media_type(string $type): bool {return in_array($type,['file','image'],true);}
+function cms_content_field_value(string $type,$value): string {
+    if (!cms_content_media_type($type)) return cms_material_value($type,$value);
+    if ($value==='') return '';
+    require_once __DIR__.'/file-references.php';
+    return cms_file_reference($value,$type);
+}
 function cms_content_initialize(PDO $db): void {
     foreach(cms_content_preset_keys() as $key) {
         $labels=[];
         foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('ctype_'.$key,$locale);
-        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments) VALUES(?,?,?,?)',
-            [$key,$labels['en'],cms_text_versions_encode($labels,4096),in_array($key,['blog','forum'],true)?1:0]);
+        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,allow_create) VALUES(?,?,?,?,?)',
+            [$key,$labels['en'],cms_text_versions_encode($labels,4096),in_array($key,['blog','forum'],true)?1:0,$key==='forum'?1:0]);
     }
+    // A gallery item is an ordinary content entry, an album an ordinary group.
+    // These are schema definitions only, not demo records or bundled pictures.
+    foreach([['gallery','image','image',1],['profiles','image','image',0],['documents','attachment','file',0]] as [$type,$key,$kind,$required])
+        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public) VALUES(?,?,?,?,?,1)',
+            [$type,$key,cms_t('material_type_'.$kind,'en'),$kind,$required]);
 }
 function cms_content_type(PDO $db,string $key): ?array {
     return cms_query($db,'SELECT * FROM core_content_types WHERE type_key=?',[cms_content_key($key)])->fetch()?:null;
@@ -42,18 +55,19 @@ function cms_content_type_save(PDO $db,array $post): string {
     $title=cms_plain_text($post['title']??null,4096);
     $revision=cms_content_revision($post['revision']??null);
     $enabled=isset($post['enabled'])?1:0;$comments=isset($post['comments'])?1:0;$moderated=isset($post['moderated'])?1:0;
-    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$post) {
+    $allowCreate=isset($post['allow_create'])?1:0;$submitModerated=isset($post['submit_moderated'])?1:0;
+    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post) {
         $old=cms_content_type($db,$key);
         if ($revision===0) {
             if ($old) throw new DomainException('Content type already exists.');
             $translations=cms_text_versions_encode($post['translations']??[],4096);
-            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated) VALUES(?,?,?,?,?,?)',
-                [$key,$title,$translations,$enabled,$comments,$moderated]);
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated) VALUES(?,?,?,?,?,?,?,?)',
+                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
-            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
-                [$title,$translations,$enabled,$comments,$moderated,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
         }
         return $key;
     });
@@ -68,9 +82,9 @@ function cms_content_field_save(PDO $db,array $post): string {
     $title=cms_plain_text($post['title']??null,4096);$type=$post['field_type']??null;
     $position=cms_content_revision($post['position']??0);
     $required=isset($post['required'])?1:0;$public=isset($post['public'])?1:0;
-    $searchable=isset($post['searchable'])?1:0;$archived=isset($post['archived'])?1:0;
-    if (!in_array($type,cms_material_field_types(),true)||$searchable&&!$public) throw new InvalidArgumentException('Invalid field definition.');
-    return cms_transaction($db,static function(PDO $db) use($key,$field,$revision,$title,$type,$position,$required,$public,$searchable,$archived) {
+    $searchable=isset($post['searchable'])?1:0;$archived=isset($post['archived'])?1:0;$authorInput=isset($post['author_input'])?1:0;
+    if (!in_array($type,cms_content_field_types(),true)||(($searchable||$authorInput)&&(!$public||cms_content_media_type($type)))) throw new InvalidArgumentException('Invalid field definition.');
+    return cms_transaction($db,static function(PDO $db) use($key,$field,$revision,$title,$type,$position,$required,$public,$searchable,$archived,$authorInput) {
         if (cms_query($db,'UPDATE core_content_types SET revision=revision+1 WHERE type_key=? AND revision=?',[$key,$revision])->rowCount()!==1)
             throw new DomainException('Content type changed.');
         $old=cms_content_fields($db,$key)[$field]??null;
@@ -78,10 +92,10 @@ function cms_content_field_save(PDO $db,array $post): string {
         if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.state='published'
             AND NOT EXISTS(SELECT 1 FROM core_content_values v WHERE v.type_key=e.type_key AND v.entry_id=e.entry_id AND v.field_key=?) LIMIT 1",[$key,$field])->fetchColumn()!==false)
             throw new DomainException('Populate this field before making it required.');
-        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position) VALUES(?,?,?,?,?,?,?,?,?)
+        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input) VALUES(?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(type_key,field_key) DO UPDATE SET title=excluded.title,required=excluded.required,public=excluded.public,
-            searchable=excluded.searchable,archived=excluded.archived,position=excluded.position',
-            [$key,$field,$title,$type,$required,$public,$searchable,$archived,$position]);
+            searchable=excluded.searchable,archived=excluded.archived,position=excluded.position,author_input=excluded.author_input',
+            [$key,$field,$title,$type,$required,$public,$searchable,$archived,$position,$authorInput]);
         return $field;
     });
 }
@@ -130,12 +144,12 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
     require_once dirname(__DIR__).'/editor-html.php';
     sps_editor_html_validate($body);
     $summary=cms_plain_text($post['summary']??'',16384,true);$locale=cms_language($post['locale']??null);
-    $state=$post['state']??null;$date=cms_content_revision($post['publish_at']??0);
+    $state=$post['state']??null;$date=cms_content_revision($post['publish_at']??0);$closed=isset($post['discussion_closed'])?1:0;
     $values=$post['values']??[];$sets=$post['sets']??[];
-    if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','published','archived'],true))
+    if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','pending','published','archived'],true))
         throw new InvalidArgumentException('Invalid content data.');
     $sets=array_values(array_unique(array_map('cms_content_key',$sets)));
-    return cms_transaction($db,static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets) {
+    $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed) {
         $type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed. Reopen editor.');
         if (array_diff($sets,array_keys(cms_content_sets($db)))) throw new DomainException('Grouping no longer exists.');
@@ -143,17 +157,17 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
         if (array_diff_key($values,$active)||array_diff_key($active,$values)) throw new InvalidArgumentException('Incomplete content form.');
         $normalized=[];
         foreach($active as $field=>$f) {
-            $value=cms_material_value($f['field_type'],$values[$field]);
+            $value=cms_content_field_value($f['field_type'],$values[$field]);
             if ($value===''&&(int)$f['required']&&$state==='published') throw new InvalidArgumentException('Missing required field: '.$field);
             if ($value!=='') $normalized[$field]=$value;
         }
         $now=time();
         if ($revision===0) {
             $id='c-'.bin2hex(random_bytes(16));
-            cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,author_id,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                [$id,$key,$title,$body,$summary,$locale,$author,$state,$date,$now,$now]);
-        } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=?',
-            [$title,$body,$summary,$locale,$state,$date,$now,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
+            cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,author_id,state,publish_at,created_at,updated_at,discussion_closed) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                [$id,$key,$title,$body,$summary,$locale,$author,$state,$date,$now,$now,$closed]);
+        } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=?',
+            [$title,$body,$summary,$locale,$state,$date,$now,$closed,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
         foreach($active as $field=>$f) {
             if (isset($normalized[$field]))
                 cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES(?,?,?,?)
@@ -164,13 +178,25 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
         foreach(array_diff($old,$sets) as $set) cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key=?',[$id,$set]);
         foreach(array_diff($sets,$old) as $set) cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?)',[$set,$id]);
         require_once __DIR__.'/content-media.php';
-        cms_content_media_sync($db,$id,$body);
+        cms_content_media_sync($db,$id,$body,$key);
         $entry=cms_content_entry($db,$id);
         $snapshot=['entry'=>$entry,'sets'=>cms_content_members($db,$id),'values'=>array_column(cms_content_values($db,$key,$id),'value','field_key')];
         cms_query($db,'INSERT INTO core_content_history(entry_id,revision,snapshot,created_at) VALUES(?,?,?,?)',
             [$id,(int)$entry['revision'],json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$now]);
         return $id;
-    });
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
+}
+// Count visible threads in one query for an entire result page.
+function cms_content_reply_counts(PDO $db,array $ids): array {
+    if (!$ids) return [];
+    $ids=array_map('cms_content_id',array_values(array_unique($ids)));
+    $bind=implode(',',array_fill(0,count($ids),'?'));
+    $sql="WITH RECURSIVE visible(entry_id,id) AS (
+        SELECT entry_id,id FROM core_content_comments WHERE entry_id IN ($bind) AND parent_id IS NULL AND state='published'
+        UNION ALL SELECT c.entry_id,c.id FROM core_content_comments c JOIN visible v ON c.entry_id=v.entry_id AND c.parent_id=v.id WHERE c.state='published'
+    ) SELECT entry_id,count(*) AS total FROM visible GROUP BY entry_id";
+    return array_map('intval',array_column(cms_query($db,$sql,$ids)->fetchAll(),'total','entry_id'));
 }
 function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size=30): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
@@ -190,7 +216,7 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     require_once __DIR__.'/content-query.php';
     $body=cms_plain_text($body,65536);
     $entry=cms_content_public_entry($db,$selection,$id);
-    if (!$entry||!(int)$entry['comments']) throw new DomainException('Discussion unavailable.');
+    if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
     if ($parent!==null&&cms_query($db,"WITH RECURSIVE ancestors(id,parent_id,state) AS (
         SELECT id,parent_id,state FROM core_content_comments WHERE id=? AND entry_id=?
         UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_comments c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?

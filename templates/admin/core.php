@@ -15,6 +15,7 @@
 <?php endif; ?>
 <?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
 <p><?=$h($tr('block_help'))?></p>
+<?php if($vm['presets']): require __DIR__.'/components/content-presets.php'; endif; ?>
 <?php foreach($vm['block_forms'] as $b): ?>
 <details <?=$b['id']?'':'open'?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
 <?php if($b['editable']): ?>

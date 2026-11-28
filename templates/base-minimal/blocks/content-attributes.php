@@ -1,0 +1,1 @@
+<?php if($item['attributes']): ?><dl><?php foreach($item['attributes'] as $f): ?><dt><?=cms_h($f['title'])?></dt><dd class="cms-preserve"><?=cms_h($f['field_type']==='boolean'?cms_t($f['value']==='1'?'yes':'no'):$f['value'])?></dd><?php endforeach; ?></dl><?php endif; ?>

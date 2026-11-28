@@ -7,6 +7,7 @@ require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
 require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/core/content-admin.php';
+require_once DR.'/system/core/content-presets.php';
 $views=['services','content_types','content_groups','content_records','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
@@ -20,6 +21,10 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         switch($view.':'.$act) {
+            case 'blocks:create_preset':
+                $created=cms_content_preset_create(cms_db(),$uid,$_POST);
+                $contentReturn=['created_block'=>$created['block_id']];
+                break;
             case 'blocks:save_block': cms_block_save($_POST);break;
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
             case 'accounts:save_account': cms_admin_account_save($_POST);break;
@@ -68,7 +73,7 @@ try {
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'services':
             $vm['services']=cms_core_services();
-            $vm['providers']=cms_module_capability_registry('search');break;
+            $vm['providers']=cms_tool_registry('search');break;
         case 'search':
             $vm['search']=cms_search_policy_model();break;
         case 'sitemap': $vm['sitemap']=cms_sitemap_model();break;
@@ -76,7 +81,14 @@ try {
             $vm['editors']=cms_wysiwyg_model();break;
         case 'blocks':
             $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
-            $vm['block_forms']=cms_admin_block_forms($blocks,$types);break;
+            $vm['block_forms']=cms_admin_block_forms($blocks,$types);
+            $vm['presets']=cms_content_preset_model(cms_db());
+            $created=filter_var($_GET['created_block']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            $vm['created']=null;
+            foreach($blocks as $b) if ((int)$b['id']===$created&&$b['module_id']==='@content') {
+                $c=$b['config'];$vm['created']=['type'=>$c['type'],'set'=>$c['set']];break;
+            }
+            break;
         case 'accounts':
             $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);$vm['access']=cms_access_model();break;
         case 'access': $vm['access']=cms_access_model();break;

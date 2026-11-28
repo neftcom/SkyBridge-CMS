@@ -73,9 +73,9 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
         'title'=>'e.title COLLATE NOCASE,e.entry_id',
         default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
     };
-    $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision';
+    $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed';
     if ($id!==null) $cols.=',e.body';
-    $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
+    $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
         [...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number');
 }

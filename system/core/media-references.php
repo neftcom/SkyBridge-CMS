@@ -100,7 +100,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
                 $record=$row['record_key'];
                 if ($row['scope_key']==='catalog'&&cms_content_has_public_placement($db,$record)) {
                     $entry=cms_content_entry($db,$record);
-                    if ($entry&&isset(cms_content_media_paths($entry['body'],$site)[$path])) $marks[$path]=true;
+                    if ($entry&&isset(cms_content_current_media($db,$entry,$site,true)[$path])) $marks[$path]=true;
                 }
                 continue;
             }
