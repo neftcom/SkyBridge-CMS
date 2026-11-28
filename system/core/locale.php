@@ -79,12 +79,27 @@ function cms_mt(string $module,string $key,string $fallback='',?string $locale=n
     return cms_dictionary_lookup(cms_module_dictionary($module),$key,$locale===null?cms_locale():cms_language($locale),$fallback);
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
+// Public browse parameters are scoped to a block and are never authority.
+function cms_material_browse_query(array $query): array {
+    $out=[];
+    foreach($query as $key=>$v) {
+        if (!is_string($key)||!is_string($v)||$v===''||!preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key,$m)) continue;
+        $valid=match($m[1]) {
+            'mc'=>preg_match('/^k-[a-f0-9]{32}$/D',$v),
+            'mf'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$v),
+            default=>strlen($v)<=1024&&preg_match('//u',$v)&&!preg_match('/[\x00-\x1f\x7f]/',$v)
+        };
+        if ($valid) $out[$key]=$v;
+    }
+    return $out;
+}
 function cms_language_query(array $query,string $locale): string {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','archive-page','topic','id-news','id-jobs','id-scientific','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale'];
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','archive-page','topic','id-news','id-jobs','id-scientific','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     foreach ($query as $key=>$value) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($value)&&preg_match('/^[1-9]\d*$/D',$value)) $out[$key]=$value;
     foreach($query as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&is_string($value)&&strlen($value)<=180&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value)) $out[$key]=$value;
+    $out+=cms_material_browse_query($query);
     $out['lang']=cms_language($locale);
     return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
 }

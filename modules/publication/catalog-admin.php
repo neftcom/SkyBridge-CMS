@@ -5,6 +5,8 @@ require_once __DIR__.'/catalog.php';
 function cms_catalog_admin_model(string $module,array $query): array {
     $db=cms_db_exists()?cms_db():null;$catalogs=cms_catalog_rows($module,$db);$scope=$query['scope']??'catalog';
     if ($scope!=='unassigned') cms_catalog_scope($scope);
+    foreach($catalogs as &$catalog) $catalog['translations']=cms_text_versions_read($catalog['title_i18n']??'{}',4096);
+    unset($catalog);
     $options=cms_catalog_options($module);
     if ($scope!=='unassigned'&&!isset($options[$scope])) throw new InvalidArgumentException('Catalog not found.');
     $page=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
@@ -27,23 +29,44 @@ function cms_catalog_admin_model(string $module,array $query): array {
             $items[]=['id'=>$row['item_id'],'title'=>$title!==''?$title:$row['item_id']];
         }
     }
-    return compact('catalogs','scope','options','items','total','pages','page')+['module'=>$module,'csrf'=>$_SESSION['csrf']];
+    return compact('catalogs','scope','options','items','total','pages','page')+['module'=>$module,'csrf'=>$_SESSION['csrf'],'languages'=>cms_languages()];
+}
+function cms_catalog_classification_model(string $module): array {
+    $db=cms_db_exists()?cms_db():null;
+    return ['module'=>$module,'csrf'=>$_SESSION['csrf'],'categories'=>$db?cms_meta_categories($db,$module):[],
+        'fields'=>$db?cms_meta_fields($db,$module):[],'types'=>cms_material_field_types(),'languages'=>cms_languages()];
 }
 function cms_catalog_admin_controller(string $module,string $act): ?array {
-    $error='';
+    $error='';$view=match($act) {
+        'classification','save_category','delete_category','save_material_field','delete_material_field'=>'classification',
+        'metadata','save_metadata'=>'metadata',default=>'catalogs'
+    };
     try {
         if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
             sps_admin_post();
-            if ($act==='save_catalog') $scope=cms_catalog_save($module,$_POST);
-            elseif ($act==='delete_catalog') {cms_catalog_delete($module,$_POST);$scope='catalog';}
-            else throw new InvalidArgumentException('Unknown catalog action.');
-            header('Location: '.sps_admin_module_url($module,'catalogs').'&scope='.rawurlencode($scope),true,303);return null;
+            $suffix='';
+            switch($act) {
+                case 'save_catalog': $suffix='&scope='.rawurlencode(cms_catalog_save($module,$_POST));break;
+                case 'delete_catalog': cms_catalog_delete($module,$_POST);break;
+                case 'save_category': cms_meta_save_category($module,$_POST);break;
+                case 'delete_category': cms_meta_delete_definition($module,'category',$_POST);break;
+                case 'save_material_field': cms_meta_save_field($module,$_POST);break;
+                case 'delete_material_field': cms_meta_delete_definition($module,'field',$_POST);break;
+                case 'save_metadata': $suffix='&id='.rawurlencode(cms_meta_save_record($module,$_POST));break;
+                default: throw new InvalidArgumentException('Unknown catalog action.');
+            }
+            header('Location: '.sps_admin_module_url($module,$view).$suffix,true,303);return null;
         }
     } catch(Throwable $e) {
         $error=$e instanceof DomainException||$e instanceof InvalidArgumentException?$e->getMessage():cms_t('block_error');
         http_response_code($e instanceof InvalidArgumentException?422:409);
     }
-    try {$vm=cms_catalog_admin_model($module,$_GET);}
-    catch(Throwable $e) {$vm=null;$error=cms_t('unavailable');http_response_code(503);}
-    return ['vm'=>$vm,'error'=>$error];
+    try {
+        $vm=match($view) {
+            'classification'=>cms_catalog_classification_model($module),
+            'metadata'=>cms_meta_editor(cms_db(),$module,$_GET['id']??$_POST['id']??'')+['module'=>$module,'csrf'=>$_SESSION['csrf']],
+            default=>cms_catalog_admin_model($module,$_GET)
+        };
+    } catch(Throwable $e) {$vm=null;$error=$error?:cms_t('unavailable');http_response_code(503);}
+    return ['vm'=>$vm,'error'=>$error,'view'=>$view];
 }

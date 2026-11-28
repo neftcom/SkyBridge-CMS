@@ -28,11 +28,11 @@ foreach(['../{id}.dat','{id}.php','txt-*.dat','txt-{id}/{id}.dat'] as $pattern) 
     $bad=$catalog;$bad['capabilities']['media']['records']=[$pattern];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
 cap_check(count(cms_module_capability_registry('media'))===9);
-$multi=$catalog;$multi['schema_version']=2;$multi['capabilities']['catalogs']=['api'=>1];
+$multi=$catalog;$multi['schema_version']=3;$multi['capabilities']['catalogs']=['api'=>1];
 cap_check(cms_module_manifest_validate($multi,'notes')['capabilities']['catalogs']['api']===1);
 foreach(['schema_version'=>1,'storage'=>'sql'] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($multi,[$k=>$v]),'notes'));
 $bad=$multi;$bad['capabilities']['media']['source']='scope';unset($bad['capabilities']['media']['records']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$multi;$bad['capabilities']['search']['deduplicate']='placement';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(count(cms_module_capability_registry('catalogs'))===7);
-foreach(cms_module_capability_registry('catalogs') as $id=>$def) cap_check(cms_module_package($id)['schema_version']===2);
+foreach(cms_module_capability_registry('catalogs') as $id=>$def) cap_check(cms_module_package($id)['schema_version']===3);
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

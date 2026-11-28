@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/blocks.php';
-require_once dirname(__DIR__,2).'/system/core/catalogs.php';
+require_once dirname(__DIR__,2).'/system/core/material-browse.php';
 require_once dirname(__DIR__,2).'/system/content-visibility.php';
 require_once dirname(__DIR__,2).'/system/publication-links.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
@@ -13,7 +13,7 @@ function cms_material_index(PDO $db,string $module): ?string {
     return cms_store_tables($db,$a)[1]??null;
 }
 // Query only the visible page of an index, not the entire catalog in PHP.
-function cms_material_rows(string $module,int $number,int $size,string $order='newest',?string $selected=null,string $scope='catalog'): array {
+function cms_material_rows(string $module,int $number,int $size,string $order='newest',?string $selected=null,string $scope='catalog',array $filter=[]): array {
     $out=['items'=>[],'number'=>1,'pages'=>1,'total'=>0];
     $db=cms_db_exists()?cms_db():null;
     if (!$db||!($table=cms_material_index($db,$module))) return $out;
@@ -25,6 +25,9 @@ function cms_material_rows(string $module,int $number,int $size,string $order='n
         $where.=" AND coalesce(trim(json_extract(fields_json,'$[".$column."]')),'')<>'hidden'";
     if ($selected!==null) {
         $where.=' AND r.item_id=?';$args[]=$selected;
+    } elseif ($filter) {
+        [$browse,$browseArgs]=cms_meta_browse_predicate($module,$filter);
+        $where.=' AND '.$browse;$args=array_merge($args,$browseArgs);
     }
     $total=(int)cms_query($db,'SELECT count(*) FROM '.$table.' r WHERE '.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
@@ -122,8 +125,11 @@ function cms_material_contract(string $module): array {
                 $modified=0;
                 if ($module==='events') $modified=max((int)cms_record_time($dir.'/cfg_'.$item['id'].'.dat'),(int)cms_record_time($dir.'/content_'.$item['id'].'.dat'));
                 elseif (in_array($module,['newstape','jobs','scientific','documents'],true)) $modified=(int)cms_record_time($dir.'/txt-'.$item['id'].'.dat');
+                $text=sps_search_plain($item['body']);
+                foreach(cms_meta_public_values($db,$module,[$item['id']])[$item['id']]??[] as $attribute)
+                    $text.="\n".$attribute['label'].': '.$attribute['value'];
                 yield ['kind'=>$type,'params'=>['pi'=>$item['id']],'title'=>$item['title'],'modified'=>$modified,
-                    'summary'=>$item['summary'],'text'=>sps_search_plain($item['body']),'files'=>$files];
+                    'summary'=>$item['summary'],'text'=>$text,'files'=>$files];
             }
         },
         'options'=>static fn()=>['catalogs'=>cms_catalog_options($module)],
@@ -134,7 +140,9 @@ function cms_material_contract(string $module): array {
             ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest')],'default'=>'newest','required'=>true],
             ['key'=>'show_summary','label'=>cms_t('material_summary'),'type'=>'checkbox','default'=>1],
             ['key'=>'show_date','label'=>cms_t('material_date'),'type'=>'checkbox','default'=>1],
-            ['key'=>'show_image','label'=>cms_t('material_image'),'type'=>'checkbox','default'=>0]
+            ['key'=>'show_image','label'=>cms_t('material_image'),'type'=>'checkbox','default'=>0],
+            ['key'=>'show_filters','label'=>cms_t('material_show_filters'),'type'=>'checkbox','default'=>1],
+            ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0]
         ],
         'validate'=>static function($c) use($module): array {
             if (!is_array($c)) throw new InvalidArgumentException('Invalid material block settings.');
@@ -143,7 +151,7 @@ function cms_material_contract(string $module): array {
             $scope=cms_catalog_scope($c['catalog']??'catalog');
             if (!array_key_exists($scope,cms_catalog_options($module))) throw new InvalidArgumentException('Catalog not found.');
             $out=['catalog'=>$scope,'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'order'=>$order];
-            foreach(['show_summary'=>1,'show_date'=>1,'show_image'=>0] as $key=>$default) {
+            foreach(['show_summary'=>1,'show_date'=>1,'show_image'=>0,'show_filters'=>1,'show_fields'=>0] as $key=>$default) {
                 $value=$c[$key]??$default;
                 if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid display setting.');
                 $out[$key]=(int)$value;
@@ -152,25 +160,37 @@ function cms_material_contract(string $module): array {
         },
         'model'=>static function(array $block,object $page) use($module): ?array {
             $c=$block['config'];$id=(int)$block['id'];$path=sps_site_page_path($page->id);
-            if (cms_db_exists()) {
-                $catalog=cms_catalog_get(cms_db(),$module,$c['catalog']);
+            $db=cms_db_exists()?cms_db():null;$catalog=null;
+            if ($db) {
+                $catalog=cms_catalog_get($db,$module,$c['catalog']);
                 if ($catalog!==null&&!(int)$catalog['public']) return null;
                 if ($catalog===null&&$c['catalog']!=='catalog') return null;
             }
             $selected=$_GET['pi_'.$id]??null;
             if ($selected!==null&&!sps_content_id_valid($selected)) $selected='';
-            $slice=cms_material_rows($module,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),$c['order'],$selected,$c['catalog']);
+            $filter=null;
+            if ($selected===null&&($c['show_filters']??1)&&$db&&$catalog) {
+                $filter=cms_meta_browse_model($db,$module,$c['catalog'],$id,$_GET);
+                if ($filter['categories']||$filter['fields']||$filter['invalid']) {
+                    $filter['reset']=cms_block_url($path,$id,1,['mc_'.$id=>null,'mf_'.$id=>null,'mv_'.$id=>null,'pi_'.$id=>null]).'#block-'.$id;
+                    parse_str(parse_url($filter['reset'],PHP_URL_QUERY)??'', $hidden);
+                    $filter['hidden']=$hidden;$filter['action']=$path.'#block-'.$id;
+                    $filter['names']=['category'=>'mc_'.$id,'field'=>'mf_'.$id,'value'=>'mv_'.$id];
+                } else $filter=null;
+            }
+            $slice=cms_material_rows($module,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),$c['order'],$selected,$c['catalog'],$filter??[]);
+            $attributes=$db&&($selected!==null||($c['show_fields']??0))?cms_meta_public_values($db,$module,array_column($slice['items'],0)):[];
             $items=[];
             foreach($slice['items'] as $row) {
                 if ($item=cms_material_item($module,$row,$selected!==null)) {
                     $item['href']=cms_block_url($path,$id,1,['pi_'.$id=>$item['id']]).'#block-'.$id;
+                    $item['attributes']=$attributes[$item['id']]??[];
                     $items[]=$item;
                 }
             }
-            $catalog=cms_db_exists()?cms_catalog_get(cms_db(),$module,$c['catalog']):null;
             $catalogTitle=$catalog?cms_catalog_title($module,$catalog,cms_content_locale()):cms_mt($module,'title',$module,cms_content_locale());
             return ['title'=>$c['title']!==''?$c['title']:$catalogTitle,
-                'items'=>$items,'detail'=>$selected!==null,'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null]).'#block-'.$id,
+                'items'=>$items,'filter'=>$filter,'detail'=>$selected!==null,'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null]).'#block-'.$id,
                 'show_summary'=>(bool)$c['show_summary'],'show_date'=>(bool)$c['show_date'],'show_image'=>(bool)$c['show_image']]
                 +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
         }

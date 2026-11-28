@@ -48,6 +48,10 @@ function sps_storage_write_batch(array $files,array $expected=[],?array $catalog
         if ($catalogChange!==null) {
             require_once __DIR__.'/core/catalogs.php';
             $scopes=cms_catalog_change_before($db,$catalogChange);
+            // Capture before the index removes the previous identity and cascades its rows.
+            $metadata=$catalogChange['metadata']??(
+                $catalogChange['old']!==null&&$catalogChange['old']!==$catalogChange['id']
+                    ?cms_meta_snapshot($db,$catalogChange['module'],$catalogChange['old']):null);
         }
         foreach($records as $path=>[$a,$bytes]) {
             if ($a['site']!==$site) throw new LogicException('Cross-site batch.');
@@ -55,8 +59,10 @@ function sps_storage_write_batch(array $files,array $expected=[],?array $catalog
             if (array_key_exists($path,$expected)&&$raw!==$expected[$path]) throw new RuntimeException('Logical record changed.');
             if ($raw!==$bytes) cms_store_write_inside($db,$a,$bytes);
         }
-        if ($catalogChange!==null)
+        if ($catalogChange!==null) {
             cms_catalog_replace_inside($db,$catalogChange['module'],$catalogChange['id'],$scopes);
+            if ($metadata!==null) cms_meta_apply_inside($db,$catalogChange['module'],$catalogChange['id'],$metadata);
+        }
         foreach($disk as $path=>$bytes) $before[$path]=sps_record_read_bytes($path,true);
         if ($disk) sps_storage_write_batch_disk($disk,$expected);
     };

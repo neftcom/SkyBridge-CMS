@@ -2,6 +2,7 @@
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/translations.php';
 require_once dirname(__DIR__).'/content-index.php';
+require_once __DIR__.'/catalog-metadata.php';
 
 function cms_catalog_scope($value): string {
     if (!is_string($value)||!preg_match('/^(?:catalog|c-[a-f0-9]{32})$/D',$value))
@@ -40,12 +41,14 @@ function cms_catalog_prepare(PDO $db,string $module): string {
     return $p;
 }
 function cms_catalog_title(string $module,array $row,?string $locale=null): string {
-    return $row['title']!==''?$row['title']:cms_mt($module,'title',$module,$locale);
+    $locale??=cms_locale();
+    $title=$row['title']!==''?$row['title']:cms_mt($module,'title',$module,$locale);
+    return cms_text_version($title,$row['title_i18n']??'{}',$locale,4096);
 }
 function cms_catalog_rows(string $module,?PDO $db=null): array {
     $p=cms_catalog_prefix($module);
     $db??=cms_db_exists()?cms_db():null;
-    if (!$db||!cms_catalog_ready($db,$module)) return [['scope_key'=>'catalog','title'=>'','public'=>1,'revision'=>1]];
+    if (!$db||!cms_catalog_ready($db,$module)) return [['scope_key'=>'catalog','title'=>'','title_i18n'=>'{}','public'=>1,'revision'=>1]];
     return $db->query('SELECT * FROM '.$p.'catalogs ORDER BY scope_key<>\'catalog\',title,scope_key')->fetchAll();
 }
 function cms_catalog_options(string $module): array {
@@ -118,17 +121,18 @@ function cms_catalog_change_before(PDO $db,array $change): array {
 }
 function cms_catalog_save(string $module,array $post): string {
     $scope=$post['scope_key']??'';$title=cms_plain_text($post['title']??'',4096,$scope==='catalog');
+    $translations=cms_text_versions_encode($post['translations']??[],4096);
     $revision=filter_var($post['revision']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     if ($revision===false) throw new InvalidArgumentException('Invalid revision.');
     if ($scope!=='') cms_catalog_scope($scope);
     $public=isset($post['public'])?1:0;
-    return cms_transaction(cms_db(),static function(PDO $db) use($module,$scope,$title,$revision,$public) {
+    return cms_transaction(cms_db(),static function(PDO $db) use($module,$scope,$title,$revision,$public,$translations) {
         $p=cms_catalog_prepare($db,$module);
         if ($scope==='') {
             if ($revision!==0) throw new InvalidArgumentException('Invalid revision.');
             $scope='c-'.bin2hex(random_bytes(16));
-            cms_query($db,'INSERT INTO '.$p.'catalogs(scope_key,title,public) VALUES(?,?,?)',[$scope,$title,$public]);
-        } elseif (cms_query($db,'UPDATE '.$p.'catalogs SET title=?,public=?,revision=revision+1 WHERE scope_key=? AND revision=?',[$title,$public,$scope,$revision])->rowCount()!==1)
+            cms_query($db,'INSERT INTO '.$p.'catalogs(scope_key,title,public,title_i18n) VALUES(?,?,?,?)',[$scope,$title,$public,$translations]);
+        } elseif (cms_query($db,'UPDATE '.$p.'catalogs SET title=?,public=?,title_i18n=?,revision=revision+1 WHERE scope_key=? AND revision=?',[$title,$public,$translations,$scope,$revision])->rowCount()!==1)
             throw new DomainException('Catalog changed.');
         return $scope;
     });
@@ -151,7 +155,7 @@ function cms_catalog_public_placement(PDO $db,string $module,string $id): bool {
     $p=cms_catalog_prefix($module);
     if (!cms_catalog_ready($db,$module)) return false;
     $sql='SELECT 1 FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key
-          JOIN core_page_blocks b ON b.module_id=? AND b.scope_key=m.scope_key AND b.enabled=1
+          JOIN core_page_blocks b ON b.module_id=? AND b.scope_key=m.scope_key AND b.enabled=1 AND json_extract(b.config_json,\'$.catalog\')=b.scope_key
           JOIN core_pages p ON p.uid=b.page_uid AND p.access=1 AND p.published=1 AND p.module=\'no/module\'
           WHERE m.item_id=? AND c.public=1 LIMIT 1';
     return cms_query($db,$sql,[$module,$id])->fetchColumn()!==false;

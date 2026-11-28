@@ -10,7 +10,8 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
         'addcfg'=>'cfg','save_showcase'=>'cfg','save_feeds'=>'feeds','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop','save_requisites'=>'requisites',
-        'addblock'=>'add_block','add2'=>'add','settings'=>'settings','save_catalog','delete_catalog'=>'catalogs',default=>$act
+        'addblock'=>'add_block','add2'=>'add','settings'=>'settings','save_catalog','delete_catalog'=>'catalogs',
+        'save_category','delete_category','save_material_field','delete_material_field'=>'classification','save_metadata'=>'metadata',default=>$act
     };
 }
 function sps_admin_module_area($id,$act='index'): string {
@@ -109,7 +110,9 @@ function sps_admin_workspace_context(string $id,string $act): array {
     }
     if (isset($def['capabilities']['catalogs'])) {
         $subtabs['catalogs']=[cms_t('catalogs'),sps_admin_module_url($id,'catalogs')];
-        if (sps_admin_view_for_action($act)==='catalogs') $subactive='catalogs';
+        $subtabs['classification']=[cms_t('material_classification'),sps_admin_module_url($id,'classification')];
+        $view=sps_admin_view_for_action($act);
+        if (in_array($view,['catalogs','classification','metadata'],true)) $subactive=$view==='classification'?'classification':'catalogs';
     }
     $quick=[];
     if ($settings=sps_admin_module_settings_url($id)) $quick[]=['Настройки раздела',$settings];

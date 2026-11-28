@@ -81,6 +81,10 @@ function cms_block_int($value,int $min=0): int {
     return $number;
 }
 function cms_block_save(array $post): int {
+    $db=cms_db();
+    return $db->inTransaction()?cms_block_save_inside($db,$post):cms_transaction($db,static fn(PDO $db)=>cms_block_save_inside($db,$post));
+}
+function cms_block_save_inside(PDO $db,array $post): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!Module::enabled($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
@@ -92,7 +96,6 @@ function cms_block_save(array $post): int {
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');
     $json=json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    $db=cms_db();
     if (!$id) {
         if ($revision!==0) throw new InvalidArgumentException('Invalid revision.');
         // Position is user-supplied; do not overwrite another block.
@@ -111,6 +114,11 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     $params=[];
     foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($v)&&preg_match('/^[1-9]\d*$/D',$v)) $params[$key]=$v;
     foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&sps_page_slug_valid($v)) $params[$key]=$v;
+    $params+=cms_material_browse_query($_GET);
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key)) {
+        $filter=cms_material_browse_query([$key=>$v]);
+        if (isset($filter[$key])) $params[$key]=$filter[$key];else unset($params[$key]);
+    }
     $key='bp_'.$id;
     if ($number>1) $params[$key]=$number;else unset($params[$key]);
     foreach ($extra as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)) {
@@ -129,6 +137,8 @@ function cms_block_models(object $page): array {
         if (!Module::enabled($block['module_id'])) continue;
         try {
             $provider=cms_block_contract($block['module_id']);
+            if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
+                throw new RuntimeException('Invalid placement scope.');
             $model=($provider['model'])($block,$page);
         } catch(Throwable $e) {
             // A disabled, incomplete or damaged module must not take down

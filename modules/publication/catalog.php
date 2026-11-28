@@ -51,7 +51,7 @@ function sps_material_placement_pages(string $module,?string $preferred=null,?st
     $ready=cms_catalog_ready($db,$module);
     $join=$ready?' JOIN '.cms_catalog_prefix($module).'catalogs c ON c.scope_key=b.scope_key AND c.public=1':'';
     $sql="SELECT p.slug,b.id,b.scope_key FROM core_pages p JOIN core_page_blocks b ON b.page_uid=p.uid".$join
-        ." WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 AND b.module_id=?";
+        ." WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 AND b.module_id=? AND json_extract(b.config_json,'$.catalog')=b.scope_key";
     $args=[$module];
     if (!$ready) $sql.=" AND b.scope_key='catalog'";
     if ($scope!==null) {$sql.=' AND b.scope_key=?';$args[]=cms_catalog_scope($scope);}

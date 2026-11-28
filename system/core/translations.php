@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/plain-text.php';
 require_once __DIR__.'/locale.php';
 require_once dirname(__DIR__).'/page-routes.php';
 function cms_page_by_uid(string $uid,bool $published=false): ?string {
@@ -16,13 +17,6 @@ function cms_translation(string $uid,string $locale): ?array {
     if (!preg_match('/^[a-f0-9]{32}$/D',$uid) || !cms_db_exists()) return null;
     $row=cms_query(cms_db(),'SELECT title,description,body,revision FROM core_page_translations WHERE page_uid=? AND locale=?',[$uid,cms_language($locale)])->fetch();
     return $row?:null;
-}
-function cms_plain_text($value,int $maxBytes,bool $allowEmpty=false): string {
-    if (!is_string($value) || strlen($value)>$maxBytes || !preg_match('//u',$value) || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$value))
-        throw new InvalidArgumentException('Invalid text.');
-    $value=trim($value);
-    if (!$allowEmpty && $value==='') throw new InvalidArgumentException('Text is required.');
-    return $value;
 }
 function cms_translation_save(string $uid,string $locale,$title,$description,$body,int $revision): void {
     if (cms_page_by_uid($uid)===null) throw new InvalidArgumentException('Page not found.');

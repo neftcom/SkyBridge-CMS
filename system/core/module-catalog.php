@@ -40,10 +40,10 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
     if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
     if (isset($m['capabilities']['catalogs'])) {
-        if ($m['storage']!=='records'||$m['schema_version']!==2||
+        if ($m['storage']!=='records'||$m['schema_version']!==3||
             ($m['capabilities']['media']['source']??null)!=='catalog'||
             ($m['capabilities']['search']['deduplicate']??null)!=='scope')
-            throw new InvalidArgumentException('Catalogs require the version 2 record, media and scoped search contracts.');
+            throw new InvalidArgumentException('Catalogs require the version 3 record, media and scoped search contracts.');
     } elseif ($m['storage']!=='sql'&&$m['schema_version']!==1)
         throw new InvalidArgumentException('This storage contract has only one schema version.');
     return $m;

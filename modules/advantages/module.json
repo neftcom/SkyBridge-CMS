@@ -1,13 +1,14 @@
 {
   "id": "advantages",
   "api": 1,
-  "schema_version": 2,
+  "schema_version": 3,
   "storage": "records",
   "requires": [],
   "uses": [
     "files",
     "search",
-    "sitemap"
+    "sitemap",
+    "locale"
   ],
   "capabilities": {
     "search": {

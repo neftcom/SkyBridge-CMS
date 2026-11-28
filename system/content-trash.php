@@ -28,7 +28,9 @@ function sps_content_trash_capture(string $kind,string $dir,string $row,int $pos
     }
     $token=bin2hex(random_bytes(16));$path=sps_content_trash_root($dir).'/'.$token.'.json';
     $scopes=cms_catalog_supported($kind)?cms_catalog_memberships(cms_db(),$kind,$id):[];
-    $record=['schema'=>'sps.content-trash','version'=>2,'kind'=>$kind,'id'=>$id,'row'=>$row,'position'=>$position,'removed'=>time(),'files'=>$files,'catalog_scopes'=>$scopes];
+    $metadata=cms_catalog_supported($kind)?cms_meta_snapshot(cms_db(),$kind,$id):['categories'=>[],'values'=>[]];
+    $metadata['values']=(object)$metadata['values'];
+    $record=['schema'=>'sps.content-trash','version'=>3,'metadata'=>$metadata,'kind'=>$kind,'id'=>$id,'row'=>$row,'position'=>$position,'removed'=>time(),'files'=>$files,'catalog_scopes'=>$scopes];
     sps_storage_atomic($path,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     return $token;
 }
@@ -36,7 +38,7 @@ function sps_content_trash_decode(string $kind,string $token,string $raw): array
     if (!in_array($kind,sps_content_trash_kinds(),true)||!preg_match('/^[a-f0-9]{32}$/D',$token))
         throw new InvalidArgumentException('Некорректная запись корзины.');
     $r=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
-    if (!is_array($r)||($r['schema']??null)!=='sps.content-trash'||($r['version']??null)!==2||($r['kind']??null)!==$kind
+    if (!is_array($r)||($r['schema']??null)!=='sps.content-trash'||($r['version']??null)!==3||($r['kind']??null)!==$kind
         ||!is_string($r['row']??null)||!is_string($r['id']??null)||!is_int($r['position']??null)||$r['position']<0
         ||!is_int($r['removed']??null)||!is_array($r['files']??null)) throw new RuntimeException('Повреждена запись корзины.');
     if(sps_content_index_decode($r['row']."\n",$kind==='events')!==[$r['row']]||sps_content_record_id($kind,$r['row'])!==$r['id'])
@@ -51,7 +53,9 @@ function sps_content_trash_decode(string $kind,string $token,string $raw): array
     }
     $scopes=cms_catalog_scope_list($r['catalog_scopes']??null);
     if (!cms_catalog_supported($kind)&&$scopes) throw new RuntimeException('Unexpected catalog assignment.');
-    return ['catalog_scopes'=>$scopes,'kind'=>$kind,'id'=>$r['id'],'row'=>$r['row'],'position'=>$r['position'],'removed'=>$r['removed'],
+    $metadata=cms_material_metadata_normalize($r['metadata']??null);
+    if (!cms_catalog_supported($kind)&&($metadata['categories']||$metadata['values'])) throw new RuntimeException('Unexpected material metadata.');
+    return ['metadata'=>$metadata,'catalog_scopes'=>$scopes,'kind'=>$kind,'id'=>$r['id'],'row'=>$r['row'],'position'=>$r['position'],'removed'=>$r['removed'],
         'files'=>$files,'token'=>$token,'revision'=>hash('sha256',$raw)];
 }
 function sps_content_trash_read(string $kind,string $dir,string $token): array {
@@ -103,7 +107,10 @@ function sps_content_trash_restore(string $kind,string $dir,string $token,$revis
     array_splice($rows,min($r['position'],count($rows)),0,[$r['row']]);
     $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;
     $change=cms_catalog_supported($kind)?cms_catalog_change($kind,null,$r['id']):null;
-    if ($change!==null) $change['scopes']=$r['catalog_scopes'];
+    if ($change!==null) {
+        $change['scopes']=$r['catalog_scopes'];
+        $change['metadata']=$r['metadata'];
+    }
     cms_transaction(cms_db(),static function(PDO $db) use($files,$expected,$change,$r) {
         sps_storage_write_batch($files,$expected,$change);
         if (!cms_record_unlink($r['path'])) throw new RuntimeException('Unable to remove restored trash entry.');
