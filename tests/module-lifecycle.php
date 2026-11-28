@@ -28,6 +28,7 @@ function life_fixture(string $id,string $storage,int $version,array $deps,string
     if($upgrade!==null){mkdir($dir.'/migrations');file_put_contents($dir.'/migrations/000002.sql',$upgrade);}
 }
 life_fixture('fixture-base','records',1,[]);
+life_fixture('fixture-other','records',1,[]);
 life_fixture('fixture-notes','sql',2,['fixture-base'],
     "CREATE TABLE mod_fixture_notes__notes (id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,body TEXT NOT NULL DEFAULT 'a;b') STRICT; CREATE INDEX mod_fixture_notes__body ON mod_fixture_notes__notes(body);",
     "ALTER TABLE mod_fixture_notes__notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));\nALTER TABLE mod_fixture_notes__notes ADD COLUMN title TEXT;\nUPDATE mod_fixture_notes__notes SET title=body;\nDROP INDEX mod_fixture_notes__body;\nALTER TABLE mod_fixture_notes__notes RENAME COLUMN title TO caption;\nALTER TABLE mod_fixture_notes__notes DROP COLUMN body;\nCREATE INDEX mod_fixture_notes__pinned ON mod_fixture_notes__notes(pinned);");
@@ -93,9 +94,9 @@ life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x AS SELECT * 
 life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x (id INTEGER REFERENCES core_records)','mod_fixture_notes__'));
 life_reject(fn()=>cms_module_ddl('CREATE TABLE mod_fixture_notes__x (id INTEGER REFERENCES mod_fixture_base__records)','mod_fixture_notes__'));
 life_check(count(cms_module_ddl("CREATE TABLE mod_fixture_notes__x (body TEXT DEFAULT 'x;y');",'mod_fixture_notes__'))===1,'quoted semicolon');
-$path=sps_module_data('newstape').'/list.dat';sps_storage_atomic($path,"a^First\n");
-$other=sps_module_data('documents').'/list.dat';sps_storage_atomic($other,"a^Second\n");
-life_check(life_table($db,'mod_newstape__records')&&life_table($db,'mod_documents__records'),'separate record tables');
+$path=sps_module_data('fixture-base').'/list.dat';sps_storage_atomic($path,"a^First\n");
+$other=sps_module_data('fixture-other').'/list.dat';sps_storage_atomic($other,"a^Second\n");
+life_check(life_table($db,'mod_fixture_base__records')&&life_table($db,'mod_fixture_other__records'),'separate record tables');
 life_check(sps_record_read_bytes($path)==="a^First\n"&&sps_record_read_bytes($other)==="a^Second\n",'same record IDs in distinct modules');
 life_check((int)$db->query("SELECT count(*) FROM core_records WHERE space LIKE 'module:%'")->fetchColumn()===0,'no application records in core');
 life_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

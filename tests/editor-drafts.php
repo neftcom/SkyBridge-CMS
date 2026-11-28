@@ -8,7 +8,7 @@ function draft_reject(callable $fn) {try {$fn();} catch (RuntimeException|Invali
 function draft_cleanup($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())draft_cleanup($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 mkdir($root,0700);mkdir($root.'/data',0700);
 try {
-    foreach (['page','newstape','jobs','scientific','events'] as $kind) {
+    foreach (['page'] as $kind) {
         $context=sps_editor_draft_context(['kind'=>$kind,'mode'=>'edit','id'=>'fixture','base'=>str_repeat('a',64)]);
         $field=$kind==='page'?'editor':'content';$data=[$field=>['<p>Черновик</p>']];
         draft_check(sps_editor_draft_read($context)['draft']===null,'Empty draft');
@@ -31,15 +31,11 @@ try {
     draft_reject(fn()=>sps_editor_draft_put($page,array_replace($tabs,['tab_html[]'=>[]]),$saved['revision']));
     sps_editor_draft_after_publish('page',['page'=>'sample','page_revision'=>str_repeat('c',64),'draft_revision'=>$saved['revision']]);
     draft_check(sps_editor_draft_read($page)['draft']===null,'Successful publication removes only matching draft');
-    $new=sps_editor_draft_context(['kind'=>'newstape','mode'=>'new','id'=>'','base'=>'']);
-    $owner=str_repeat('e',32);
-    $saved=sps_editor_draft_put($new,['news_owner'=>[$owner],'news_attachments[]'=>['/files/news/a.pdf']],'');
-    draft_check(sps_editor_draft_read($new)['draft']['data']['news_owner']===[$owner],'Stable owner of new news attachments');
-    draft_reject(fn()=>sps_editor_draft_put($new,['candidate_approved'=>['1']],$saved['revision']));
-    draft_reject(fn()=>sps_editor_draft_put($new,['news_owner'=>['bad']],$saved['revision']));
-    draft_reject(fn()=>sps_editor_draft_context(['kind'=>'page','mode'=>'edit','id'=>'../secret','base'=>str_repeat('a',64)]));
+    foreach(['newstape','jobs','scientific','events'] as $kind) draft_reject(fn()=>sps_editor_draft_context(['kind'=>$kind,'mode'=>'new','id'=>'','base'=>'']));
+    $new=sps_editor_draft_context(['kind'=>'page','mode'=>'new','id'=>'','base'=>'']);
+    $saved=sps_editor_draft_put($new,['editor'=>['Draft']],'');
     draft_reject(fn()=>sps_editor_draft_put($new,['related_json'=>['[null]']],$saved['revision']));
-    draft_reject(fn()=>sps_editor_draft_put($page,['page_blocks'=>['[1]']],''));
+    draft_reject(fn()=>sps_editor_draft_context(['kind'=>'page','mode'=>'edit','id'=>'../secret','base'=>str_repeat('a',64)]));
     $dir=sps_private_area('editor-drafts');
     draft_check((fileperms($dir)&0777)===0700,'Private directory');
     foreach(glob($dir.'/*.json') ?: [] as $path) draft_check((fileperms($path)&0077)===0,'Private file');
@@ -48,7 +44,7 @@ try {
     $lock=$dir.'/write.lock';unlink($lock);mkdir($lock);
     draft_reject(fn()=>sps_editor_draft_read($new));
     rmdir($lock);
-    $missing=sps_editor_draft_context(['kind'=>'events','mode'=>'new','id'=>'','base'=>'']);
+    $missing=sps_editor_draft_context(['kind'=>'page','mode'=>'edit','id'=>'missing','base'=>str_repeat('d',64)]);
     $bad=$dir.'/'.sps_editor_draft_key($missing).'.json';
     mkdir($bad);
     draft_reject(fn()=>sps_editor_draft_read($missing));

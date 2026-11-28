@@ -20,7 +20,7 @@ foreach(sps_ai_prompt_registry() as $id=>$def) foreach(cms_languages() as $lang=
     prompt_check(str_starts_with($p['text'],$p['contract_text']) && str_ends_with($p['text'],$p['standard']),'contract and editable text');
     prompt_check(!isset($seen[$p['revision']]),'distinct revision');$seen[$p['revision']]=true;
 }
-prompt_check(count($seen)===66,'11 tasks x 6 languages');
+prompt_check(count($seen)===48,'8 tasks x 6 languages');
 $de=sps_ai_prompt('page','de');$en=sps_ai_prompt('page','en');$ru=sps_ai_prompt('page','ru');
 $saved=sps_ai_prompt_save('page','Nur belegte Angaben.',$de['revision'],false,'de','de');
 prompt_check($saved['custom']&&$saved['editable']==='Nur belegte Angaben.'&&$saved['revision']!==$de['revision'],'complete replacement');
@@ -46,4 +46,4 @@ prompt_check($auto['language']==='auto'&&$auto['prompt_language']==='fr','articl
 prompt_check(sps_ai_prompt('chat')['language']==='en','interactive follows user');
 prompt_reject(fn()=>cms_language_save('de','en',cms_language_revision($settings)));
 prompt_reject(fn()=>sps_ai_result_object('{"answer":"ok","extra":true}',['answer']));
-echo "PASS: $n prompt checks, 66 language variants, isolated updates, reset and language policy.\n";
+echo "PASS: $n prompt checks, 48 language variants, isolated updates, reset and language policy.\n";

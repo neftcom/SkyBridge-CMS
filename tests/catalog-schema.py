@@ -28,7 +28,7 @@ def schema(module, file):
         sql = sql.replace('core_' + key, prefix + key)
     return sql.replace('space TEXT NOT NULL,', "space TEXT NOT NULL CHECK(space='module:" + module + "'),")
 
-for module in ('documents', 'newstape'):
+for module in ('fixture-a', 'fixture-b'):
     db.executescript(schema(module, 'module-store.sql'))
     db.execute(f"INSERT INTO mod_{module}__records(space,record_key,format,payload,updated_at) VALUES(?,'list.dat','rows','',1)", ('module:'+module,))
     db.execute(f"INSERT INTO mod_{module}__record_rows VALUES(?,'list.dat','same',0,?)", ('module:'+module,json.dumps(['same','Title'])))
@@ -36,29 +36,29 @@ for module in ('documents', 'newstape'):
     db.execute(f"INSERT INTO mod_{module}__catalogs(scope_key) VALUES('catalog')")
     db.execute(f"INSERT INTO mod_{module}__catalog_members SELECT 'catalog',space,record_key,item_id FROM mod_{module}__record_rows WHERE record_key='list.dat'")
 
-p = 'mod_documents__'
-space = 'module:documents'
+p = 'mod_fixture_a__'
+space = 'module:fixture-a'
 a, b = 'c-'+'a'*32, 'c-'+'b'*32
 for scope, public in ((a,1),(b,0)):
     db.execute(f'INSERT INTO {p}catalogs(scope_key,public) VALUES(?,?)',(scope,public))
     db.execute(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(scope,space))
 check(db.execute(f'SELECT count(*) FROM {p}catalog_members').fetchone()[0]==3,'many-to-many')
-check(db.execute('SELECT count(*) FROM mod_newstape__catalog_members').fetchone()[0]==1,'module isolation')
+check(db.execute('SELECT count(*) FROM mod_fixture_b__catalog_members').fetchone()[0]==1,'module isolation')
 rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(a,space))
 rejected(f"INSERT INTO {p}catalog_members VALUES('missing',?,'list.dat','same')",(space,))
 rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','absent')",(a,space))
 rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'other.dat','same')",(a,space))
-rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(a,'module:newstape'))
+rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(a,'module:fixture-b'))
 rejected(f"UPDATE {p}catalogs SET public=2 WHERE scope_key=?",(a,))
 uid = '1'*32
 db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'test','Test','Test',1,1,1,0,0,'{}')",(uid,))
 for pos, scope in enumerate((a,b,'catalog')):
-    db.execute("INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,'documents',?,?,?,1)",(uid,scope,pos,json.dumps({'catalog':scope})))
+    db.execute("INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,'fixture-a',?,?,?,1)",(uid,scope,pos,json.dumps({'catalog':scope})))
 select = f'''SELECT 1 FROM {p}catalog_members m JOIN {p}catalogs c ON c.scope_key=m.scope_key
           JOIN core_page_blocks b ON b.module_id=? AND b.scope_key=m.scope_key AND b.enabled=1
           JOIN core_pages p ON p.uid=b.page_uid AND p.access=1 AND p.published=1 AND p.module='no/module'
           WHERE m.item_id=? AND c.public=1 LIMIT 1'''
-visible = lambda item='same': db.execute(select,('documents',item)).fetchone() is not None
+visible = lambda item='same': db.execute(select,('fixture-a',item)).fetchone() is not None
 check(visible(),'public membership')
 db.execute(f"DELETE FROM {p}catalog_members WHERE scope_key='catalog'")
 db.execute(f'UPDATE {p}catalogs SET public=0 WHERE scope_key=?',(a,))

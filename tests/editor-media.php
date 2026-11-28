@@ -5,8 +5,8 @@ $dir=sys_get_temp_dir().'/sps-editor-media-'.bin2hex(random_bytes(8));mkdir($dir
 $count=0;
 function check_editor_media($ok,$label) {global $count;if(!$ok)throw new LogicException($label);$count++;}
 try {
-    foreach(['page','jobs','scientific','events'] as $scope)check_editor_media(sps_editor_media_scope($scope),'Allowed scope');
-    foreach(['newstape','../news','editor','',[],null] as $scope)check_editor_media(!sps_editor_media_scope($scope),'Denied scope');
+    foreach(['page'] as $scope)check_editor_media(sps_editor_media_scope($scope),'Allowed scope');
+    foreach(['newstape','jobs','scientific','events','../news','editor','',[],null] as $scope)check_editor_media(!sps_editor_media_scope($scope),'Denied scope');
     $file=$dir.'/upload';
     file_put_contents($file,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='));
     check_editor_media(sps_editor_media_type($file,'image')===['mime'=>'image/png','ext'=>'png'],'Detected PNG');

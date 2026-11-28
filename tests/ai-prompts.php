@@ -30,16 +30,16 @@ foreach (sps_ai_prompt_registry() as $id=>$def) {
     $seen[$p['revision']]=true;
 }
 reject(fn()=>sps_ai_prompt('../invalid'),'unknown path');
-$p=sps_ai_prompt('jobs');
-$q=sps_ai_prompt_save('jobs','Особое внимание к методике.',$p['revision']);
+$p=sps_ai_prompt('page');
+$q=sps_ai_prompt_save('page','Особое внимание к методике.',$p['revision']);
 check($p['revision']!==$q['revision'] && str_contains($q['text'],'Особое внимание к методике.'),'custom prompt');
 check(str_starts_with($q['text'],sps_ai_prompt_contract('article')),'mandatory contract remains');
-reject(fn()=>sps_ai_prompt_save('jobs','Stale',$p['revision']),'stale edit');
-reject(fn()=>sps_ai_prompt_save('jobs',str_repeat('x',32001),$q['revision']),'too long');
-check(sps_ai_prompt_save('jobs',null,$q['revision'],true)['revision']===$p['revision'],'restore defaults');
+reject(fn()=>sps_ai_prompt_save('page','Stale',$p['revision']),'stale edit');
+reject(fn()=>sps_ai_prompt_save('page',str_repeat('x',32001),$q['revision']),'too long');
+check(sps_ai_prompt_save('page',null,$q['revision'],true)['revision']===$p['revision'],'restore defaults');
 $sourceHtml='<p>Исследована крепь. Измерено 2,75 МПа.</p><p>Второй этап.</p><p>Третий этап.</p><table><tr><td>15,4</td></tr></table>';
 $valid=['title'=>'Крепь','summary'=>'Измерено 2,75 МПа.','phrase'=>'крепь ствола','seo_title'=>'Измерения','description'=>'Результаты измерений','ops'=>[]];
-foreach (['newstape','scientific','jobs','page'] as $id) {
+foreach (['page'] as $id) {
     $result=sps_article_suggest($sourceHtml,'Материал',$id,static function($messages) use($id,$valid) {
         check($messages[0]['role']==='system' && $messages[0]['content']===sps_ai_prompt($id)['text'],'profile actually dispatched');
         $data=json_decode($messages[1]['content'],true,512,JSON_THROW_ON_ERROR);
@@ -60,11 +60,11 @@ $proposals=[
     ['unknown'=>'field']
 ];
 foreach ($proposals as $bad) {
-    reject(fn()=>sps_article_suggest($sourceHtml,'Материал','jobs',fn()=>json_encode(array_replace($valid,$bad),JSON_THROW_ON_ERROR)),'invalid article proposal');
+    reject(fn()=>sps_article_suggest($sourceHtml,'Материал','page',fn()=>json_encode(array_replace($valid,$bad),JSON_THROW_ON_ERROR)),'invalid article proposal');
 }
-reject(fn()=>sps_article_suggest($sourceHtml,'Материал','jobs',fn()=>'{bad json}'),'bad JSON');
+reject(fn()=>sps_article_suggest($sourceHtml,'Материал','page',fn()=>'{bad json}'),'bad JSON');
 $plan=$valid;$plan['ops']=[['type'=>'heading','block'=>0,'label'=>'Методика'],['type'=>'paragraph','block'=>0,'cut'=>0]];
-$result=sps_article_suggest($sourceHtml,'Материал','jobs',fn()=>json_encode($plan,JSON_THROW_ON_ERROR));
+$result=sps_article_suggest($sourceHtml,'Материал','page',fn()=>json_encode($plan,JSON_THROW_ON_ERROR));
 $record=sps_article_from_form($sourceHtml,['article_layout'=>json_encode(['hash'=>$result['hash'],'ops'=>$result['ops']],JSON_THROW_ON_ERROR)]);
 check($record['source_html']===$sourceHtml && str_contains(sps_article_html($record),'<h3>Методика</h3>') && str_contains(sps_article_html($record),'<table><tr><td>15,4</td></tr></table>'),'preserved source');
 $topics=['one'=>['name'=>'Первая тема','criteria'=>'Крепь'],'two'=>['name'=>'Вторая тема','criteria'=>'Расчеты']];

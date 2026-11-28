@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['content-blocks','mod.sitemap','ai-chat','newstape','jobs','scientific','events'],true);}
+    public static function enabled($id): bool {return in_array($id,['content-blocks','mod.sitemap','ai-chat'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
@@ -175,15 +175,10 @@ cms_query($db,'DELETE FROM core_accounts WHERE id=?',[$account]);
 mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
 mod_check(cms_content_entry($db,$topic)['author_id']===null,'forum record retained without account link');
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-require_once $source.'/modules/publication/block-model.php';
-$index=sps_module_data('newstape').'/list.dat';
-sps_storage_write_batch([$index=>"one^One\ntwo^Two\nthree^Three\n"]);
-$slice=cms_material_rows('newstape',1,2);
-mod_check($slice['total']===3&&$slice['pages']===2&&array_column($slice['items'],0)===['three','two'],'material SQL pagination');
-mod_check(array_column(cms_material_rows('newstape',2,2)['items'],0)===['one'],'next material page');
-mod_check(array_column(cms_material_rows('newstape',1,1,'oldest')['items'],0)===['one'],'material order');
-mod_check(cms_material_rows('newstape',1,2,'newest','missing')['total']===0,'unknown material not selected');
-mod_check(cms_block_material_relink_url('/?pi_7=old&amp;lang=en#block-7',[7=>'/'],'old','new','https://example.test')==='/?pi_7=new&amp;lang=en#block-7','relink block record');
-mod_check(cms_block_material_relink_url('/?pi_7=old&pi_7=other',[7=>'/'],'old','new','https://example.test')==='/?pi_7=old&pi_7=other','ambiguous link unchanged');
-mod_check(cms_block_material_relink_url('https://other.test/?pi_7=old',[7=>'/'],'old','new','https://example.test')==='https://other.test/?pi_7=old','external link unchanged');
-echo "PASS: clean modules, gallery visibility, forum moderation, private AI history and material pagination.\n";
+$types=cms_block_types();
+foreach (['newstape','jobs','scientific','events','publication'] as $retired) {
+    mod_check(!isset($types[$retired],Module::registry()[$retired]),'retired provider absent');
+    try {cms_block_contract($retired);throw new LogicException('Retired provider accepted');}
+    catch(InvalidArgumentException $expected) {}
+}
+echo "PASS: clean modules, gallery visibility, forum moderation and private AI history.\n";

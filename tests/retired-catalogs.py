@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import re
 root = Path(__file__).resolve().parents[1]
-retired = {"experts", "documents", "advantages", "gratitude", "snippets", "sps-expert"}
+retired = {"experts", "documents", "advantages", "gratitude", "snippets", "sps-expert", "newstape", "jobs", "scientific", "events", "publication"}
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 for name in retired:
@@ -23,7 +23,7 @@ for name in retired:
     assert not re.search(r"(?m)^\s*'" + name + r"'\s*=>", registry), name
 # Preset definitions survive, unlike physical modules and data records.
 constructor = (root / "system/core/content-presets.php").read_text()
-for key in ("profiles", "documents", "advantages", "reviews"):
+for key in ("profiles", "documents", "advantages", "reviews", "events", "projects", "scientific", "news"):
     assert "'" + key + "'=>" in constructor, key
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):
@@ -64,3 +64,14 @@ for path in sorted(paths):
     assert not re.search(r"sps_publication_(?:feed_(?:route|path|available|links|source|validate|pages|text|records)|footer_links|output|showcase|admin_feed)|sps_module_feed_config\b|modules/publication/serve\.php",body),path
 assert "publication/serve" not in (root/".htaccess").read_text()
 print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")
+
+# No executable or asset references to a retired package or old editor services.
+old = re.compile(r"modules/(?:newstape|jobs|scientific|events|publication)/|sps_(?:event_record_|event_history_|editor_publication_revision|admin_row_|admin_content_(?:read|write|actions)|article_save_row|history_publication_relinks|content_trash_|publication_relink_url)|system/(?:admin-content|admin-row-mutations|admin-module-settings|module-settings|content-visibility|content-trash)\\.php")
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json", ".css", ".html"):
+        continue
+    body = (root / path).read_text(encoding="utf-8")
+    assert not old.search(body), (path, old.search(body).group(0) if old.search(body) else "")
+assert "newstape/search" not in (root / ".htaccess").read_text()
+assert "'event'" not in (root / "system/core/module-store.sql").read_text()
+print("PASS: physical legacy retirement and executable reference audit.")
