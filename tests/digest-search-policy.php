@@ -47,5 +47,5 @@ check_policy(sps_digest_duplicate_ids(['a'=>$a],[],array_fill_keys(sps_digest_fi
 $e=array_replace($a,['url'=>'https://publication.pravo.gov.ru/document/100']);$g=array_replace($a,['url'=>'https://publication.pravo.gov.ru/document/101']);
 check_policy(sps_digest_duplicate_ids(['e'=>$e,'g'=>$g],[])===[],'different official IDs retained');
 $q=sps_digest_queue_partition(['a'=>$a,'b'=>$b,'c'=>$c,'d'=>$d],['a'=>'receipt'],static fn($item)=>$item['added']===4,static fn($item,$id)=>$id==='b'?'Повтор':'');
-check_policy(isset($q['published']['a'],$q['excluded']['b'],$q['pending']['c'],$q['ready']['d']),'separate editorial stages');
+check_policy(isset($q['transferred']['a'],$q['excluded']['b'],$q['pending']['c'],$q['ready']['d']),'separate editorial stages');
 echo "PASS: $n policy, source, duplicate and queue checks.\n";

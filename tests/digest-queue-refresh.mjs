@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {digestQueueUrl,digestLoadQueue} from '../modules/news-digest/queue-refresh.js';
 assert.equal(digestQueueUrl('ready'),'/vid/module.php?module=news-digest&filter=ready');
 assert.throws(()=>digestQueueUrl('https://elsewhere.test'));
+assert.equal(digestQueueUrl('transferred'),'/vid/module.php?module=news-digest&filter=transferred');
+assert.throws(()=>digestQueueUrl('published'));
 const requested=[];
 const first=await digestLoadQueue('ready',async filter=>{requested.push(filter);return {filter,count:7}});
 assert.deepEqual(requested,['ready']);
@@ -14,7 +16,7 @@ assert.equal(digestQueueUrl('excluded'),'/vid/module.php?module=news-digest&filt
 requested.length=0;
 await digestLoadQueue('pending',async filter=>{requested.push(filter);return {filter,count:0}});
 assert.deepEqual(requested,['pending']);
-await assert.rejects(()=>digestLoadQueue('ready',async()=>({filter:'published',count:7})));
+await assert.rejects(()=>digestLoadQueue('ready',async()=>({filter:'transferred',count:7})));
 await assert.rejects(()=>digestLoadQueue('ready',async()=>({filter:'ready',count:-1})));
 await assert.rejects(()=>digestLoadQueue('ready',async()=>{throw Error('offline')}));
 console.log('PASS: queue reload, empty ready stays empty, validated state and failure handling.');

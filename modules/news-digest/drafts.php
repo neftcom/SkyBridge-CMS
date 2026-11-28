@@ -19,8 +19,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $draft=[];
     foreach ($limits as $field=>$limit) {
         $draft[$field]=sps_ai_result_text($out[$field],$limit,false);
-        if (str_contains($draft[$field],'^') || str_contains($draft[$field],'<||>'))
-            throw new RuntimeException('Недопустимый разделитель в черновике.');
+        // The generic content store has no legacy delimiter restrictions.
     }
     if (!is_array($out['paragraphs']) || !array_is_list($out['paragraphs']) || count($out['paragraphs'])<1 || count($out['paragraphs'])>12)
         throw new RuntimeException('Проверьте структуру черновика.');

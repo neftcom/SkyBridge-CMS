@@ -15,7 +15,7 @@ revision_check($next['url']===$old['url'] && $next['added']===1 && $next['note']
 revision_check($next['review']===null && !isset($next['draft']),'stale AI removed');
 revision_check($next['previous_source_revision']===sps_digest_source_revision($old) && $next['source_changed_at']===100,'revision trace');
 revision_check(sps_digest_source_refresh($next,$changed,101)===$next,'repeat is idempotent');
-foreach ([['published'=>['topic']],['editor_confirmed'=>true],['kind'=>'manual-text'],['kind'=>'telegram-news']] as $state) {
+foreach ([['editor_confirmed'=>true],['kind'=>'manual-text'],['kind'=>'telegram-news']] as $state) {
     $locked=array_replace($old,$state);
     revision_check(sps_digest_source_refresh($locked,$changed,100)===$locked,'protected record');
 }

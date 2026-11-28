@@ -40,4 +40,9 @@ for path in ("modules/news-digest/source-catalog.php", "modules/news-digest/mode
 for path in ("modules/telegram/client.php", "modules/telegram/admin.php", "modules/max/client.php"):
     body = (root / path).read_text(encoding="utf-8")
     assert not re.search(r"newstape/list\.dat|/publication/catalog\.php|/newstape/related\.php|sps_feed_section\('newstape'\)|sps_messenger_receipt_path|sps_max_news_send", body), path
+assert "modules/news-digest/event-candidates.php" not in paths
+for path in paths:
+    if path.startswith("modules/news-digest/") and Path(path).suffix in (".php", ".js"):
+        body=(root/path).read_text(encoding="utf-8")
+        assert not re.search(r"newstape/list\.dat|/newstape/(?:related|storage)\.php|/events/record\.php|sps_digest_(?:published_news|news_rows|legacy_document_links|catalogs|catalog_html|event_candidate)",body),path
 print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")

@@ -40,9 +40,9 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_doc
 }
 function sps_digest_scan_telegram(?int $limit): array {
     $s=sps_digest_read();$groups=[];$ids=[];$found=0;
-    $blocked=sps_digest_blocked($s,sps_digest_receipts());
+    $receipts=sps_digest_receipts();$blocked=sps_digest_blocked($s,$receipts);
     foreach ($s['items'] as $id=>$item) {
-        if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='') continue;
+        if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($receipts[$id]) || isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='') continue;
         $groups[$item['telegram_channel_id'] ?? $item['source']][]=$item+['scan_id'=>$id];
     }
     foreach ($groups as $items) {
@@ -57,14 +57,14 @@ function sps_digest_scan_item_status(string $id): array {
     $s=sps_digest_read();$item=$s['items'][$id] ?? null;
     if (!$item) return ['status'=>'missing'];
     if (isset(sps_digest_receipts()[$id])) return ['status'=>'transferred'];
+    if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
+    if (isset(sps_digest_blocked($s,sps_digest_receipts())[$id])) return ['status'=>'duplicate'];
     if (($item['kind'] ?? '')==='event') {
         if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
         $today=date('Y-m-d');
         return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];
     }
-    if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
     if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
-    if (isset(sps_digest_blocked($s,sps_digest_receipts())[$id])) return ['status'=>'duplicate'];
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];
     $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];

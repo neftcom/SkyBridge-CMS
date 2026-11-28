@@ -43,7 +43,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=2';
         status.textContent='Чтение '+label;
         const r=await post(fields);imported+=r.added;updatedSources+=r.updated||0;filtered+=r.filtered||0;duplicates+=r.duplicates||0;
         if(r.disabled){note(label+': источник или раздел выключен.');return;}
-        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', изменено '+(r.updated||0)+', опубликовано '+r.published+', отсеяно '+(r.filtered||0)+', повторов '+(r.duplicates||0)+(r.past?', прошедших / отмененных / перенесенных '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
+        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', изменено '+(r.updated||0)+', передано ранее '+r.transferred+', отсеяно '+(r.filtered||0)+', повторов '+(r.duplicates||0)+(r.past?', прошедших / отмененных / перенесенных '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
         if(r.fallback)note('Резервный источник: '+r.fallback+(r.fallback==='Crossref'?'. Получены метаданные, не полный текст статей.':'. Получены записи официальной ленты, не полный текст документов.'));
         for(const w of r.warnings||[])note('Предупреждение: '+w.source+': '+w.error);
         for(const e of r.errors||[]){errors++;note(e.source+': '+e.error);}
@@ -82,7 +82,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=2';
       const link=document.createElement('a');link.href=digestQueueUrl(filter);link.textContent=updated?'Открыть список отдельно':'Показать результаты';
       if(!updated&&dirty)link.addEventListener('click',event=>{if(!confirm('Открыть актуальный список и отказаться от несохраненных правок?'))event.preventDefault();});
       status.append(link);
-      if(events){const a=document.createElement('a');a.href='?module=events';a.textContent='К анонсам';status.append(' · ',a);}
+      if(events){const a=document.createElement('a');a.href=digestQueueUrl('ready');a.textContent='К готовым материалам';status.append(' · ',a);}
       fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=false;busy=false;
     }
   }

@@ -22,6 +22,8 @@ cms_content_field_save($db,['type_key'=>$key,'type_revision'=>cms_content_type($
 $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'title'=>'Source','summary'=>'Summary',
     'paragraphs'=>['<script>alert(1)</script> & "text"'],'locale'=>'en','source_url'=>'https://example.test/material'];
 $id=hash('sha256','item');$evidence=hash('sha256','revision 1');
+$alias=cms_content_import_alias_hash('url:example.test/material');
+$post['aliases']=[$alias];
 $r=cms_content_import_draft($db,'fixture',$id,$evidence,$post);
 $entry=cms_content_entry($db,$r['entry_id']);
 import_check($r['created']&&$entry['state']==='draft'&&(int)$entry['revision']===1,'draft only');
@@ -33,16 +35,23 @@ import_check(!$second['created']&&!$second['source_changed']&&$second['entry_id'
 $changed=cms_content_import_draft($db,'fixture',$id,hash('sha256','revision 2'),array_replace($post,['title'=>'New source title']));
 import_check($changed['source_changed']&&cms_content_entry($db,$r['entry_id'])['title']==='Source','no overwrite');
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$id,$evidence,array_replace($post,['type_key'=>'article','type_revision'=>1])));
+import_check(cms_content_import_alias_map($db,'fixture')===[$alias=>$id],'stable alias index');
+$duplicate=hash('sha256','different source ID');
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$duplicate,$evidence,$post));
+import_check(cms_content_import_lookup($db,'fixture',$duplicate)===null,'alias conflict rolls back claim');
 $bad=hash('sha256','invalid');
-import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$post+['values'=>['number'=>'bad']]));
+$badPost=array_replace($post,['aliases'=>[cms_content_import_alias_hash('invalid')]]);
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$badPost+['values'=>['number'=>'bad']]));
 import_check(cms_content_import_lookup($db,'fixture',$bad)===null,'rollback reserved identity');
-import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$post+['state'=>'published']));
-import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,array_replace($post,['type_revision'=>999])));
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$badPost+['state'=>'published']));
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,array_replace($badPost,['type_revision'=>999])));
 import_check(cms_content_import_lookup($db,'fixture',$bad)===null,'rollback obsolete definition');
 import_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===1,'one record');
 import_check((int)$db->query('SELECT count(*) FROM core_content_history')->fetchColumn()===1,'one history revision');
 cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=?',[$r['entry_id']]);
 import_check(cms_content_import_lookup($db,'fixture',$id)['entry_id']===null,'deletion receipt');
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$id,$evidence,$post));
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$duplicate,$evidence,$post));
+import_check(cms_content_import_alias_map($db,'fixture')===[$alias=>$id],'alias survives deletion');
 import_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: universal draft import, atomic identity, source changes, privacy, rollback and tombstone.\n";

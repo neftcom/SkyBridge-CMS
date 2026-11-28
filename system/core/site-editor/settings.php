@@ -47,7 +47,7 @@ try {
     $error=true;$message=($e instanceof RuntimeException || $e instanceof InvalidArgumentException || $e instanceof DomainException)?$e->getMessage():'Не удалось обработать настройки ИИ.';
     if (!$promptsView) try {$profiles=sps_ai_profile_state();$c=$profiles['legacy'];} catch(Throwable $ignored) {}
 }
-$h='sps_news_h';
+$h='cms_h';
 ?>
 <div class="content">
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>

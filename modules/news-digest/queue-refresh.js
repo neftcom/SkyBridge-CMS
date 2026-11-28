@@ -1,6 +1,6 @@
 // Fresh HTML is rendered by the same authenticated queue controller.
 export function digestQueueUrl(filter) {
-  if (!['pending','ready','published','dismissed','excluded'].includes(filter)) throw Error('Неизвестная очередь.');
+  if (!['pending','ready','transferred','dismissed','excluded'].includes(filter)) throw Error('Неизвестная очередь.');
   return '/vid/module.php?module=news-digest&filter='+filter;
 }
 export async function digestLoadQueue(preferred,load) {
