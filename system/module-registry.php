@@ -16,13 +16,12 @@ $registry=[
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
-    'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','requisites'],'writes'=>['index','addcfg','save_requisites']],
+    'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
-    'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -47,7 +46,6 @@ $registry['base-minimal']['theme']=[
     'directory'=>'templates/base-minimal',
     'minimal'=>true,
     'layouts'=>['base-minimal.contacts'=>'Страница с формой обратной связи'],
-    'layout_aliases'=>['sps-expert.contacts'=>'base-minimal.contacts'],
     'required_files'=>[
         'templates/base-minimal/style.css','templates/base-minimal/chrome.php',
         'templates/base-minimal/page.php','templates/base-minimal/search.php',
@@ -63,13 +61,12 @@ $descriptions=[
     'scientific'=>'Научные публикации, тематические иллюстрации и архив.',
     'events'=>'Анонсы мероприятий, публикации и ленты.',
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
-    'contact-inbox'=>'Обращения, каналы доставки и реквизиты.',
+    'contact-inbox'=>'Обращения и каналы доставки.',
     'telegram'=>'Подключение канала Telegram и публикация материалов.',
     'max'=>'Подключение канала MAX и публикация материалов.',
     'publication'=>'Состав и оформление витрины, стандартные и собственные RSS/JSON-ленты, ссылки в подвале.',
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
     'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
-    'sps-expert'=>'Общие настройки оформления и параметры вывода.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
     'base-minimal.contacts'=>'Нейтральная страница с общей формой обратной связи.',
     'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
@@ -99,7 +96,6 @@ $technical=[
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
     'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
     'max'=>['cfg'=>'Подключение канала'],
-    'sps-expert'=>['theme'=>'Выбор оформления','index'=>'Общие настройки','dop'=>'Дополнительные'],
     'file_manager'=>['storage'=>'Хранилище','upload'=>'Загрузка','text-files'=>'Служебные файлы','backups'=>'Резервные копии'],
     'site-editor'=>['ai'=>'Подключения ИИ','prompts'=>'Промты ИИ'],
     'indexnow'=>['index'=>'Управление','history'=>'История'],
@@ -121,7 +117,6 @@ $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['mod.sitemap']['work_url']='core.php?view=blocks';
 $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','prompts'=>'core.php?view=ai_prompts'];
-$registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
@@ -135,7 +130,6 @@ $relations=[
     'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
     'max'=>['contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
     'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
-    'sps-expert'=>['publication'=>'Витрина','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
     'file_manager'=>['publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
 ];
@@ -149,7 +143,6 @@ $health=[
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
     'site-editor'=>['system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
-    'sps-expert'=>['templates/base-minimal/chrome.php','templates/base-minimal/style.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
     'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];
 $extensions=[

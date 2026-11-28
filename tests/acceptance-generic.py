@@ -78,7 +78,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choi
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))
-for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php"):
+for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))

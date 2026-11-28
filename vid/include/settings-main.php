@@ -46,7 +46,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 </form></section>
 
 <section class="content"><h2>Настройки модулей</h2><p>Оформление задаётся шаблоном. Файловое хранилище, резервное копирование и ИИ — службы ядра.</p>
-<p><a href="modules.php?act=info&amp;module=sps-expert">Шаблон сайта</a> · <a href="modules.php?act=info&amp;module=file_manager">Файловый менеджер</a> · <a href="modules.php?act=info&amp;module=site-editor">Редактор текста и ИИ</a></p></section>
+<p><a href="setting.php?act=theme">Шаблон сайта</a> · <a href="modules.php?act=info&amp;module=file_manager">Файловый менеджер</a> · <a href="modules.php?act=info&amp;module=site-editor">Редактор текста и ИИ</a></p></section>
 <section class="content" aria-labelledby="runtime-heading">
 <h2 id="runtime-heading">Среда PHP</h2>
 <p><strong>PHP <?=$h($runtime['version'])?></strong> · <?=$h($runtime['sapi'])?>.

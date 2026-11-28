@@ -53,8 +53,7 @@ function sps_site_layout_editor_value($layout,string $theme): string {
     if (!is_string($layout)) return 'def/template';
     $options=sps_site_layout_options($theme);
     if (isset($options[$layout])) return $layout;
-    $alias=sps_site_template_catalog()[$theme]['layout_aliases'][$layout] ?? null;
-    return is_string($alias) && isset($options[$alias])?$alias:'def/template';
+    return 'def/template';
 }
 
 // Theme capabilities are selected by deployment metadata, not request parameters.

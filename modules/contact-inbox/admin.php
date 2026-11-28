@@ -2,7 +2,6 @@
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
-require_once dirname(__DIR__).'/sps-expert/sections.php';
 require_once __DIR__.'/delivery.php';
 $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $labels=['mail'=>'Почта','max'=>'MAX','telegram'=>'Telegram'];
@@ -11,13 +10,7 @@ $message='';$view=sps_admin_view_for_action($act);
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     sps_admin_post();
     try {
-        if ($act==='save_requisites' && isset($_POST['requisites'])) {
-            $values=[];
-            foreach (['inn','kpp','ogrn'] as $key) $values[$key]=$_POST[$key] ?? '';
-            if (isset($_POST['requisites_file'])) $values['requisites_file']=$_POST['requisites_file'];
-            sps_site_write_picks($values,$_POST['revision'] ?? '');
-            $message='Реквизиты сохранены.';
-        } elseif ($act==='addcfg' && isset($_POST['settings'])) {
+        if ($act==='addcfg' && isset($_POST['settings'])) {
             sps_contact_configure($_POST,sps_contact_default_email($Config));
             $message='Настройки доставки сохранены.';
         } elseif ($act==='index') {
@@ -31,25 +24,13 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $message=$e instanceof RuntimeException || $e instanceof InvalidArgumentException || $e instanceof DomainException?$e->getMessage():'Не удалось обработать обращение.';
     }
 }
-$state=sps_site_picks();
-$values=sps_site_requisite_values($state);
 $cfg=sps_contact_settings();
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 $hints=['mail'=>sps_contact_default_email($Config),'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
 ?>
 <div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
-<?php if ($view==='requisites'): ?>
-<h2>Реквизиты на странице контактов</h2>
-<form method="post" action="module.php?module=contact-inbox&amp;act=requisites"><?=$csrf?><input type="hidden" name="act" value="save_requisites"><input type="hidden" name="revision" value="<?=hash('sha256',json_encode($state))?>">
-<?php foreach (['inn'=>'ИНН','kpp'=>'КПП','ogrn'=>'ОГРН'] as $key=>$name): ?>
-<p><label><?=$name?> <input name="<?=$key?>" inputmode="numeric" value="<?=$h($values[$key])?>"></label></p>
-<?php endforeach; ?>
-<p><label>Файл справки <input id="requisites-file" name="requisites_file" value="<?=$h($state['requisites_file'] ?? '')?>"></label>
-<button type="button" data-file-field="requisites-file">Выбрать или загрузить</button></p>
-<p>Если файл не выбран, посетителю доступна справка для печати из реквизитов выше.</p>
-<script type="module" src="/templates/admin/assets/core/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></div>
-<?php return; elseif ($view==='cfg'): ?>
+<?php if ($view==='cfg'): ?>
 <h2>Каналы доставки обращений</h2>
 <form class="settings-fields" method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">
 <?php foreach ($labels as $key=>$name): ?><fieldset><legend><?=$h($name)?></legend>
@@ -60,7 +41,7 @@ $hints=['mail'=>sps_contact_default_email($Config),'telegram'=>'Числовой
 <p>Для личного диалога получатель должен сначала написать боту. В поле почты по умолчанию используется адрес из настроек сайта.</p>
 <button name="settings">Проверить и сохранить</button></form><p><a href="module.php?module=contact-inbox">К входящим обращениям</a></p></div>
 <?php return; endif; ?>
-<p><a href="module.php?module=contact-inbox&amp;act=cfg">Настройки доставки</a></p>
+<p><a href="module.php?module=contact-inbox&amp;act=cfg">Настройки доставки</a> · <a href="core.php?view=content_records">Публичные контактные сведения в конструкторе</a></p>
 <?php
 $files=array_filter(cms_store_glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
 if (!$files) echo '<p>Обращений в очереди нет.</p>';

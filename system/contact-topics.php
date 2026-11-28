@@ -1,9 +1,5 @@
 <?php
 require_once __DIR__.'/core/locale.php';
-function sps_contact_topics() {
-    return ['consultation'=>cms_t('feedback')];
-}
-
 function sps_contact_messages() {
     return ['A'=>'Сообщение отправлено.','S'=>'Обращение сохранено и передано на обработку.',
         'B'=>'Введите имя.','C'=>'Проверьте имя.','D'=>'Введите номер телефона.','F'=>'Проверьте номер телефона.',

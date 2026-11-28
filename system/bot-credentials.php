@@ -97,7 +97,6 @@ function sps_bot_origin(string $value): string {
     return 'https://'.strtolower($p['host']).(($p['port'] ?? 443)===443?'':':'.$p['port']);
 }
 function sps_bot_default_origin(?string $site=null): string {
-    if (!sps_site_is_generic($site)) return sps_bot_origin(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com');
     $configured=sps_site_origin_configured($site);
     if ($configured==='') {
         try {$configured=sps_site_origin_from_server(null,'');} catch (Throwable $e) {return '';}

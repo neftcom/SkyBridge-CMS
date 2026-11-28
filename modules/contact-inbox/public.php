@@ -3,7 +3,7 @@ require_once dirname(__DIR__,2).'/system/site-templates.php';
 // In the base theme no corporate or administrator mailbox is an implicit
 // recipient. Configure an explicit delivery address in the contact module.
 function sps_contact_default_email(object $config): string {
-    return sps_site_theme_minimal($config->template ?? '')?'':(string)($config->emailAddress ?? '');
+    return ''; // Only the explicitly configured delivery recipient is used.
 }
 function sps_contact_public_url($service,$url) {
     if (!is_string($url) || $url==='') return '';
@@ -23,7 +23,7 @@ function sps_contact_channels(array $settings): array {
     $labels=['mail'=>'Электронная почта','telegram'=>'Telegram','max'=>'MAX'];
     return array_filter($labels,static function($key) use($settings) {
         if (empty($settings[$key]['enabled'])) return false;
-        if ($key==='mail' && sps_site_theme_minimal())
+        if ($key==='mail')
             return is_string($settings[$key]['to'] ?? null) && filter_var($settings[$key]['to'],FILTER_VALIDATE_EMAIL)!==false;
         return true;
     },ARRAY_FILTER_USE_KEY);

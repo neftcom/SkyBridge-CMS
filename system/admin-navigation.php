@@ -9,7 +9,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
-        'addcfg'=>'cfg','save_showcase'=>'cfg','save_feeds'=>'feeds','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop','save_requisites'=>'requisites',
+        'addcfg'=>'cfg','save_showcase'=>'cfg','save_feeds'=>'feeds','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop',
         'addblock'=>'add_block','add2'=>'add','settings'=>'settings','save_catalog','delete_catalog'=>'catalogs',
         'save_category','delete_category','save_material_field','delete_material_field'=>'classification','save_metadata'=>'metadata',default=>$act
     };
@@ -17,7 +17,6 @@ function sps_admin_view_for_action(string $act): string {
 function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
-    if ($id==='sps-expert' && $act==='settings') return 'modules';
     $view=sps_admin_view_for_action($act);
     if (isset($definition['technical'][$view])) return 'modules';
     return $definition['workspace'][0] ?? 'modules';
@@ -29,7 +28,7 @@ function sps_admin_module_technical_tabs(string $id): array {
     $def=Module::registry()[$id] ?? [];$tabs=[];
     if (!Module::exists($id)) return [];
     foreach ($def['technical'] ?? [] as $view=>$label)
-        if (!(sps_site_is_generic() && $id==='sps-expert' && $view!=='theme') && (isset($def['technical_routes'][$view]) || Module::isAdminPage($id)))
+        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
             $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
     return $tabs;
 }
@@ -54,7 +53,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];
         foreach (sps_admin_module_technical_tabs($id) as $view=>$tab)
             $tabs['technical-'.$view]=$tab;
-        $view=$id==='sps-expert' && $act==='settings'?'index':sps_admin_view_for_action($act);
+        $view=sps_admin_view_for_action($act);
         if ($id==='indexnow' && in_array($act,['add','clear'],true)) $view=($_POST['return_view'] ?? '')==='history'?'history':'index';
         $active=$details?'details':'technical-'.$view;
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
@@ -81,8 +80,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
         if (!isset($tabs[$w[1]])) $tabs[$w[1]]=[$labels[$w[1]],sps_admin_module_url($module)];
     }
     if ($area==='contacts') {
-        $tabs['requisites']=['Реквизиты',sps_admin_module_url($id,'requisites')];
-        $group=sps_admin_view_for_action($act)==='requisites'?'requisites':'inbox';
+        $group='inbox';
     } elseif ($group==='imports') {
         [$subtabs,$subactive]=sps_admin_news_tabs(Module::isAdminPage('news-digest'),$id,
             sps_admin_view_for_action($act),$_GET['filter'] ?? null);
@@ -110,13 +108,11 @@ function sps_admin_workspace_context(string $id,string $act): array {
 }
 // Accept pre-upgrade forms without relocating a work action into the settings view.
 function sps_admin_legacy_module_action($id,string $act,array $post): string {
-    if ($act==='requisites' && $id==='contact-inbox' && isset($post['requisites'])) return 'save_requisites';
     if ($act!=='index') return $act;
     if ($id==='news-digest' && ($post['action'] ?? '')==='settings') return 'addcfg';
     if (in_array($id,['telegram','max'],true) && (isset($post['connect']) || isset($post['disconnect']))) return 'addcfg';
     if ($id==='contact-inbox') {
         if (isset($post['settings'])) return 'addcfg';
-        if (isset($post['requisites'])) return 'save_requisites';
     }
     return $act;
 }

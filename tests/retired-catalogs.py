@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import re
 root = Path(__file__).resolve().parents[1]
-retired = {"experts", "documents", "advantages", "gratitude", "snippets"}
+retired = {"experts", "documents", "advantages", "gratitude", "snippets", "sps-expert"}
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 for name in retired:
@@ -45,4 +45,9 @@ for path in paths:
     if path.startswith("modules/news-digest/") and Path(path).suffix in (".php", ".js"):
         body=(root/path).read_text(encoding="utf-8")
         assert not re.search(r"newstape/list\.dat|/newstape/(?:related|storage)\.php|/events/record\.php|sps_digest_(?:published_news|news_rows|legacy_document_links|catalogs|catalog_html|event_candidate)",body),path
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json", ".css"):
+        continue
+    body=(root/path).read_text(encoding="utf-8")
+    assert not re.search(r"modules/sps-expert/|templates/sps-expert/|sps-expert\.contacts|sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
 print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")
