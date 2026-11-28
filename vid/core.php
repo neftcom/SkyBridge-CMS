@@ -151,7 +151,11 @@ try {
             $vm['snapshots']=cms_admin_snapshots();break;
     }
 } catch(Throwable $e) {
-    $vm['ready']=false;$vm['error']=true;$vm['notice']=$e instanceof PDOException?'SQLite недоступна.':$e->getMessage();
+    $vm['ready']=false;$vm['error']=true;
+    if ($e instanceof PDOException) {
+        error_log('CMS: admin query failed in '.$view.' (SQLSTATE '.$e->getCode().')');
+        $vm['notice']=cms_t('admin_data_error');
+    } else $vm['notice']=$e instanceof InvalidArgumentException||$e instanceof DomainException||$e instanceof RuntimeException?$e->getMessage():cms_t('admin_data_error');
 }
 require DR.'/templates/admin/start.php';
 require DR.'/templates/admin/core.php';

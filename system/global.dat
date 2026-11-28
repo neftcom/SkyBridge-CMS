@@ -9,7 +9,11 @@ require_once __DIR__.'/request-core.php';
 $cmsRequest=sps_request_target($_SERVER['REQUEST_URI']??null);
 if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
 
-$version='0.1.0-dev';
+$versionFile=dirname(__DIR__).'/VERSION';
+$version=is_file($versionFile)&&is_readable($versionFile)?trim((string)file_get_contents($versionFile)):'';
+if (!preg_match('/^[0-9]+\.[0-9]+b\.[0-9]+-dev$/D',$version)) {
+    http_response_code(503);header('Cache-Control: no-store');exit('Invalid development version.');
+}
 $cmsEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $cmsServer=$_SERVER;
 $cmsConstants=[

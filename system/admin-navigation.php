@@ -18,8 +18,8 @@ function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
     $view=sps_admin_view_for_action($act);
-    if (isset($definition['technical'][$view])) return 'modules';
-    return $definition['workspace'][0] ?? 'modules';
+    $area=$definition['workspace'][0]??'modules';
+    return in_array($area,['publications','contacts'],true)&&Module::isAdminPage($id)?$area:'modules';
 }
 function sps_admin_module_tab_url(string $id,string $view): string {
     return Module::registry()[$id]['technical_routes'][$view] ?? sps_admin_module_url($id,$view);
@@ -68,7 +68,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];
     $workspace=$def['workspace'] ?? null;
-    if (!$workspace || sps_admin_module_area($id,$act)==='modules') return sps_admin_module_tabs($id,$act);
+    if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
     $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
     $labels=['imports'=>'Импорт материалов',

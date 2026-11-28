@@ -1,4 +1,4 @@
-# SkyBridge CMS — 0.1.0-dev
+# SkyBridge CMS
 
 Лицензия текущего независимо разработанного кода проекта: MIT, см. LICENSE-MIT.txt.
 

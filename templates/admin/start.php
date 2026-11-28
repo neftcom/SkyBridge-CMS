@@ -13,7 +13,7 @@ header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === 'GET'
-    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
+    && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','access','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
     && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
 <!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
@@ -39,7 +39,7 @@ require DR.'/templates/admin/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> ↗</a>
+<div><a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> ↗</a> <small>SkyBridge CMS <?=cms_h(VERSION)?></small></div>
 <div class="panel-actions"><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"><?=cms_h(cms_t('logout'))?></button></form></div>
 </header>

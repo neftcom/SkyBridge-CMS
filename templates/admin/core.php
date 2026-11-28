@@ -1,9 +1,8 @@
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v; ?>
 <section class="content">
-<h2><?=$h($tr('core'))?></h2>
 <?php $view=$v;require __DIR__.'/components/core-navigation.php'; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
-<p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?> </p>
+<?php if(!$vm['ready']||$v==='services'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
 <?php if(!$vm['ready']) return; ?>
 <?php if(in_array($v,['blocks','translations'],true)): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">
@@ -21,7 +20,9 @@
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_block">
 <input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="module_id" value="<?=$h($b['module_id'])?>">
 <input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>">
-<?php foreach($b['fields'] as $field) require __DIR__.'/components/block-field.php'; ?>
+<?php foreach(cms_admin_block_field_groups($b['fields']) as $label=>$fields): ?>
+<details class="settings-advanced" <?=$label==='settings'||$label==='content_query'?'open':''?>><summary><?=$h($tr($label))?></summary>
+<?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($b['position'])?>" required></label>
 <label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label>
 <button><?=$h($tr('save'))?></button></form>
