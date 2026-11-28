@@ -125,4 +125,9 @@ cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_
     'title'=>$entry['title'],'body'=>'','summary'=>'','locale'=>'en','state'=>'archived','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
 content_check(cms_content_public_location($db,$photo)===null,'archive revokes related public link');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'reference integrity');
+// Native gallery replaces the separate package, not just its default state.
+content_check(!isset(cms_module_discovery()['packages']['gallery']),'no independent gallery package');
+content_check(!isset(cms_block_types()['gallery']),'no duplicate gallery provider');
+$entries=cms_content_page($db,['type'=>$gallery['type'],'set'=>$gallery['set'],'order'=>'position'],1,20,false);
+content_check($entries['total']===1&&$entries['items'][0]['entry_id']===$photo,'shared gallery data retained');
 echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets and references.\n";

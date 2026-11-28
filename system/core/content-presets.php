@@ -29,24 +29,24 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
     return cms_transaction($db,static function(PDO $db) use($uid,$post,$preset,$mode,$title): array {
         $type=cms_content_type($db,$preset);
         if (!$type||!(int)$type['enabled']) throw new DomainException('Preset type unavailable.');
-        $key=$preset;$name=$title!==''?$title:cms_content_type_title($type);
+        $key=$preset;$name=$title!==''?$title:$type['title'];
         if (isset($post['independent_type'])) {
             $key=$preset.'-'.bin2hex(random_bytes(8));
             // Copy only the definition and field schema, never data, users or rights.
             cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated)
                 SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated FROM core_content_types WHERE type_key=?',
                 [$key,$title!==''?$title:$type['title'],$title!==''?'{}':$type['title_i18n'],$preset]);
-            cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type)
-                SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input,CASE WHEN target_type=? THEN ? ELSE target_type END FROM core_content_fields WHERE type_key=?',
+            cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n)
+                SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input,CASE WHEN target_type=? THEN ? ELSE target_type END,title_i18n FROM core_content_fields WHERE type_key=?',
                 [$key,$preset,$key,$preset]);
         }
         $set='';
         if (isset($post['independent_catalog'])) {
             $set='catalog-'.bin2hex(random_bytes(16));
-            cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",[$set,$name]);
+            cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind,title_i18n) VALUES(?,?,'catalog',?)",[$set,$name,$title!==''?'{}':$type['title_i18n']]);
         }
         $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
-        $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,
+        $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,'order'=>$mode==='gallery'?'position':'newest',
             'show_fields'=>in_array($mode,['cards','table','feed'],true)?1:0,
             'accept_entries'=>(int)$type['allow_create']];
         $input=['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'config'=>$config];

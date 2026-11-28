@@ -13,8 +13,9 @@ foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'l
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
-cap_check(count(cms_module_capability_registry('search'))===11);
+cap_check(count(cms_module_capability_registry('search'))===10);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
+cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&isset(cms_tool_registry('search')['@content']));
 cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
 cap_check(cms_module_package('site-editor')['storage']==='core');
 $media=$m;$media['capabilities']['media']=['api'=>1,'source'=>'scope'];
@@ -27,7 +28,7 @@ cap_check(cms_module_manifest_validate($catalog,'notes')['capabilities']['media'
 foreach(['../{id}.dat','{id}.php','txt-*.dat','txt-{id}/{id}.dat'] as $pattern) {
     $bad=$catalog;$bad['capabilities']['media']['records']=[$pattern];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
-cap_check(count(cms_module_capability_registry('media'))===9);
+cap_check(count(cms_module_capability_registry('media'))===8);
 $multi=$catalog;$multi['schema_version']=3;$multi['capabilities']['catalogs']=['api'=>1];
 cap_check(cms_module_manifest_validate($multi,'notes')['capabilities']['catalogs']['api']===1);
 foreach(['schema_version'=>1,'storage'=>'sql'] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($multi,[$k=>$v]),'notes'));

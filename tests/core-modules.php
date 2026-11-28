@@ -10,57 +10,58 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','gallery','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
+    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
 }
 require $source.'/system/core/blocks.php';
-require $source.'/modules/gallery/model.php';
+require $source.'/system/core/content-query.php';
 require $source.'/modules/forum/model.php';
 require $source.'/modules/ai-chat/model.php';
 function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
 $uid=sps_page_read_metadata('index')['uid'];
 mod_check(!cms_db_exists(),'no database before first use');
 $types=cms_block_types();
-mod_check(isset($types['gallery'],$types['forum'],$types['ai-chat']),'registered block types');
+mod_check(isset($types['@content'],$types['forum'],$types['ai-chat'])&&!isset($types['gallery']),'registered block types');
 mod_check(!cms_db_exists(),'options do not create an empty store');
 foreach($types as $t) mod_check(count(cms_block_field_models($t,[]))>=1,'generic fields');
 $db=cms_db();
-sps_storage_json_write(DR.'/data/config/module-state.dat',['gallery'=>true,'forum'=>true,'ai-chat'=>true]);
+sps_storage_json_write(DR.'/data/config/module-state.dat',['forum'=>true,'ai-chat'=>true]);
 sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
 $account=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
-$album=cms_gallery_save_album(['title'=>'Gallery','album'=>0,'revision'=>0]);
+$album=cms_content_set_save($db,['set_key'=>'gallery-fixture','title'=>'Gallery','revision'=>0,'kind'=>'catalog']);
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
 file_put_contents(DR.'/data/media/fixture.png',$png);
-cms_gallery_save_item(['album'=>$album,'item'=>0,'revision'=>0,'image_url'=>'/files/fixture.png','caption'=>'Fixture','locale'=>'en','position'=>0,'public'=>1]);
+$photo=cms_content_save($db,['type_key'=>'gallery','type_revision'=>cms_content_type($db,'gallery')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'Gallery','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>'/files/fixture.png'],'sets'=>[$album]]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'unplaced album file private');
-$gallery=cms_block_save(['page_uid'=>$uid,'module_id'=>'gallery','block_id'=>0,'revision'=>0,'position'=>1,'enabled'=>1,'config'=>['album'=>$album,'size'=>20]]);
+$gallery=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','block_id'=>0,'revision'=>0,'position'=>1,'enabled'=>1,'config'=>['type'=>'gallery','set'=>$album,'view'=>'gallery','order'=>'position','size'=>20]]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'placed album file public');
 mod_check(count(cms_media_usage_sources(DR,['fixture.png'])['fixture.png'])===1,'file use registered');
-sps_storage_json_write(DR.'/data/config/module-state.dat',['gallery'=>false,'forum'=>true,'ai-chat'=>true]);
+cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$gallery]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'disabled gallery file private');
-sps_storage_json_write(DR.'/data/config/module-state.dat',['gallery'=>true,'forum'=>true,'ai-chat'=>true]);
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'enabled gallery file public');
+cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$gallery]);
+mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'enabled gallery placement public');
+cms_module_prepare('experts');
 cms_transaction($db,static function(PDO $db) {
-    cms_media_ref_replace($db,'gallery','scope-a','shared-id',['photo'=>['path'=>'/files/scope-a.png','public'=>false]]);
-    cms_media_ref_replace($db,'gallery','scope-b','shared-id',['photo'=>['path'=>'/files/scope-b.png','public'=>false]]);
-    cms_media_ref_replace($db,'gallery','scope-a','shared-id',[]);
+    cms_media_ref_replace($db,'experts','scope-a','shared-id',['photo'=>['path'=>'/files/scope-a.png','public'=>false]]);
+    cms_media_ref_replace($db,'experts','scope-b','shared-id',['photo'=>['path'=>'/files/scope-b.png','public'=>false]]);
+    cms_media_ref_replace($db,'experts','scope-a','shared-id',[]);
 });
 mod_check(count(cms_media_usage_sources(DR,['scope-b.png'])['scope-b.png'])===1,'same record key in different scopes independent');
 mod_check(cms_media_marks(DR,['scope-a.png','scope-b.png'])===['/files/scope-a.png'=>false,'/files/scope-b.png'=>false]||
     cms_media_marks(DR,['scope-b.png','scope-a.png'])===['/files/scope-b.png'=>false,'/files/scope-a.png'=>false],'unlinked claims remain controlled');
 require_once $source.'/system/core/search-blocks.php';
-$found=iterator_to_array(cms_search_block_items('gallery'),false);
+$found=iterator_to_array(cms_search_block_items('core-content'),false);
 mod_check(count($found)===1&&str_contains($found[0]['url'],'pi_'.$gallery.'='),'gallery search links to an item');
 mod_check($found[0]['title']==='Fixture','gallery search caption');
-$registry=cms_module_capability_registry('search');
+$registry=cms_tool_registry('search');
 $revision=cms_search_policy_revision($registry,cms_search_policy($registry));
-cms_search_policy_save(['omit'=>['gallery|gallery|summary']],$revision);
-$found=iterator_to_array(cms_search_block_items('gallery'),false);
+cms_search_policy_save(['omit'=>['@content|core-content|summary']],$revision);
+$found=iterator_to_array(cms_search_block_items('core-content'),false);
 mod_check(count($found)===1&&$found[0]['summary']==='','excluded field not exposed in search');
 $revision=cms_search_policy_revision($registry,cms_search_policy($registry));
-cms_search_policy_save(['disabled'=>['gallery']],$revision);
-mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'admin exclusion removes search provider');
-mod_check(count(iterator_to_array(cms_search_block_items('gallery',true),false))===1,'sitemap unaffected by search settings');
+cms_search_policy_save(['disabled'=>['@content']],$revision);
+mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'admin exclusion removes search provider');
+mod_check(count(iterator_to_array(cms_search_block_items('core-content',true),false))===1,'sitemap unaffected by search settings');
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'search exclusion does not revoke file access');
 try {cms_search_policy_save([],$revision);throw new LogicException('Stale settings accepted');}
 catch(DomainException $e){}
@@ -74,7 +75,7 @@ $found=iterator_to_array(cms_search_page_items(false,$docs),false);
 mod_check($found[0]['title']==='Translated page'&&$found[0]['text']==='Translated content','page search uses current translation');
 cms_query($db,'UPDATE core_pages SET published=0 WHERE uid=?',[$uid]);
 mod_check(iterator_to_array(cms_search_page_items(false,$docs),false)===[],'unpublished page excluded');
-mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'unpublished placement excluded');
+mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'unpublished placement excluded');
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_translation_delete($uid,'en',1);
 require_once $source.'/system/core/page-media.php';
@@ -121,9 +122,9 @@ $GLOBALS['cms_host']=['origin'=>'https://example.test','locale'=>'en','home_uid'
 $rows=iterator_to_array(sps_sitemap_rows(),false);
 mod_check(count($rows)===2&&$rows[0]['url']==='https://example.test/'&&str_contains($rows[1]['url'],'pi_'.$gallery.'='),'core sitemap page and gallery');
 $rev=cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog());
-cms_sitemap_save(['tabs'=>true,'types_off'=>['gallery|gallery']],$rev);
+cms_sitemap_save(['tabs'=>true,'types_off'=>['@content|core-content']],$rev);
 mod_check(count(iterator_to_array(sps_sitemap_rows(),false))===1,'sitemap excludes declared provider type');
-mod_check(count(iterator_to_array(cms_search_block_items('gallery'),false))===1,'sitemap exclusion does not affect search');
+mod_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'sitemap exclusion does not affect search');
 cms_sitemap_save([],cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog()));
 cms_query($db,'UPDATE core_pages SET sitemap=0 WHERE uid=?',[$uid]);
 mod_check(iterator_to_array(sps_sitemap_rows(),false)===[],'page sitemap flag excludes descendants');
@@ -132,7 +133,7 @@ $mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'
 mod_check(cms_sitemap_page(2,1)['number']===2&&count(cms_sitemap_page(2,1)['items'])===1,'HTML sitemap pagination');
 cms_block_delete($uid,$mapBlock,1);
 cms_block_delete($uid,$gallery,1);
-mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'removed gallery placement excluded');
+mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'removed placement revokes public file');
 cms_forum_db();
 cms_query($db,'INSERT INTO mod_forum__topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);

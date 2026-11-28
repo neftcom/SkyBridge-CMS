@@ -12,8 +12,7 @@ function sps_panel_links() {
     return [
         'index'=>[cms_t('overview'),'index.php','home'],
         'core'=>[cms_t('core'),'core.php?view=blocks','setting'],
-        'publications'=>[cms_t('publications'),'module.php?module=newstape','public'],
-        'materials'=>[cms_t('materials'),'module.php?module=documents','pages'],
+        'materials'=>[cms_t('content_records'),'core.php?view=content_records','public'],
         'contacts'=>[cms_t('contacts'),'module.php?module=contact-inbox','users'],
         'pages'=>[cms_t('pages'),'pages.php','pages'],
         'files'=>[cms_t('files'),'files.php','files'],
@@ -23,6 +22,7 @@ function sps_panel_links() {
     ];
 }
 function sps_panel_active($page,$module,$kind,$act='index') {
+    if ($page==='core'&&in_array($_GET['view']??'',['content_records','content_types','content_groups'],true)) return 'materials';
     if ($page==='history') return $kind==='page'?'pages':sps_admin_module_area($kind,'editor');
     if ($page==='module') return sps_admin_module_area($module,$act);
     if ($page==='setting' && sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET')) return 'modules';

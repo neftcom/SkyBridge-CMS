@@ -23,6 +23,11 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
             $id=cms_content_save($db,$post,cms_owner_id($db));
             return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:''];
+        case 'content_records:save_translation':
+            $id=cms_content_translation_save($db,$post);
+            $entry=cms_content_entry($db,$id);
+            return ['ctype'=>$entry['type_key'],'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'',
+                'translation_locale'=>cms_language($post['translation_locale'])];
         case 'content_records:moderate_comment':
             $id=cms_content_id($post['entry_id']??null);
             $entry=cms_content_entry($db,$id);
@@ -60,6 +65,10 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $out['members']=$entry?cms_content_members($db,$entry['entry_id']):($group!==''?[$group]:[]);
     if ($entry) {
         $id=$entry['entry_id'];
+        $lang=$query['translation_locale']??'';
+        $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
+        $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
+        $out['translation_fields']=cms_content_translatable_fields($db,$entry);
         $count=(int)cms_query($db,'SELECT count(*) FROM core_content_comments WHERE entry_id=?',[$id])->fetchColumn();
         $pages=max(1,(int)ceil($count/30));$number=min($pages,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
         $items=cms_query($db,'SELECT c.*,a.login AS author FROM core_content_comments c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.entry_id=? ORDER BY c.id DESC LIMIT 30 OFFSET ?',[$id,($number-1)*30])->fetchAll();

@@ -14,6 +14,7 @@ CREATE TABLE core_content_fields (
  type_key TEXT NOT NULL REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
  field_key TEXT NOT NULL,
  title TEXT NOT NULL,
+ title_i18n TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(title_i18n) AND json_type(title_i18n)='object'),
  field_type TEXT NOT NULL CHECK(field_type IN ('text','textarea','number','date','boolean','url','email','file','image','reference')),
  required INTEGER NOT NULL DEFAULT 0 CHECK(required IN (0,1)),
  public INTEGER NOT NULL DEFAULT 0 CHECK(public IN (0,1)),
@@ -35,6 +36,7 @@ CREATE TABLE core_content_entries (
  author_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
  state TEXT NOT NULL CHECK(state IN ('draft','pending','published','archived')),
  publish_at INTEGER NOT NULL CHECK(publish_at>=0),
+ position INTEGER NOT NULL DEFAULT 0 CHECK(position>=0),
  discussion_closed INTEGER NOT NULL DEFAULT 0 CHECK(discussion_closed IN (0,1)),
  created_at INTEGER NOT NULL,
  updated_at INTEGER NOT NULL,
@@ -42,6 +44,7 @@ CREATE TABLE core_content_entries (
  UNIQUE(type_key,entry_id)
 ) STRICT;
 CREATE INDEX core_content_entries_public ON core_content_entries(type_key,state,publish_at DESC,entry_id);
+CREATE INDEX core_content_entries_position ON core_content_entries(type_key,position,entry_id);
 CREATE TABLE core_content_values (
  type_key TEXT NOT NULL,
  entry_id TEXT NOT NULL,
@@ -86,6 +89,7 @@ CREATE TABLE core_content_sets (
  set_key TEXT PRIMARY KEY,
  parent_key TEXT REFERENCES core_content_sets(set_key) ON DELETE RESTRICT,
  title TEXT NOT NULL,
+ title_i18n TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(title_i18n) AND json_type(title_i18n)='object'),
  kind TEXT NOT NULL CHECK(kind IN ('catalog','category')),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  CHECK(parent_key IS NULL OR parent_key<>set_key)

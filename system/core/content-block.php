@@ -16,7 +16,7 @@ function cms_content_block_contract(): array {
             if (cms_db_exists()) {
                 $db=cms_db();
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
-                foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.$row['title'];
+                foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
             } else foreach(cms_content_preset_keys() as $key) $types[$key]=cms_t('ctype_'.$key);
             return compact('types','sets');
         },
@@ -24,7 +24,7 @@ function cms_content_block_contract(): array {
             ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
             ['key'=>'set','label'=>cms_t('content_groups'),'type'=>'select','options'=>$o['sets'],'default'=>''],
             ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
-            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title')],'default'=>'newest','required'=>true],
+            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title'),'position'=>cms_t('position')],'default'=>'newest','required'=>true],
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_view_labels()),'default'=>'list','required'=>true],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
@@ -58,18 +58,18 @@ function cms_content_block_contract(): array {
         'model'=>static function(array $block,object $page): ?array {
             $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
-                $path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
+                $locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
                 if ($detail) try {$selected=cms_content_id($_GET['pi_'.$id]);}catch(InvalidArgumentException $e){}
                 $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
-                    cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected);
+                    cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale);
                 $counts=!$detail&&$c['view']==='forum'?cms_content_reply_counts($db,array_column($slice['items'],'entry_id')):[];
                 $related=[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];$item['href']=cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
-                    $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],cms_content_locale(),4096);
-                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_values($db,$item['type_key'],$item['id'],true):[];
+                    $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
+                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_values($db,$item['type_key'],$item['id'],true,false,$locale):[];
                     $item['image']='';$item['files']=[];
-                    if ($detail||in_array($c['view'],['cards','gallery'],true)) foreach(cms_content_media_fields($db,$item['type_key'],$item['id'],true) as $ref) {
+                    if ($detail||in_array($c['view'],['cards','gallery'],true)) foreach(cms_content_media_fields($db,$item['type_key'],$item['id'],true,$locale) as $ref) {
                         if ($ref['kind']==='image'&&$item['image']==='') $item['image']=sps_image_variant_url($ref['path'],'card');
                         if ($detail) $item['files'][]=$ref;
                     }
@@ -78,7 +78,7 @@ function cms_content_block_contract(): array {
                         if (cms_content_media_type($attribute['field_type'])) {unset($item['attributes'][$field]);continue;}
                         if ($attribute['field_type']!=='reference') continue;
                         $target=$attribute['value'];
-                        if (!array_key_exists($target,$related)) $related[$target]=cms_content_public_location($db,$target);
+                        if (!array_key_exists($target,$related)) $related[$target]=cms_content_public_location($db,$target,$locale);
                         $location=$related[$target];
                         if (!$location) {unset($item['attributes'][$field]);continue;}
                         $attribute['value']=$location['title'];
@@ -98,12 +98,18 @@ function cms_content_block_contract(): array {
                 $submission=!$detail?cms_content_submission_model($db,$c):null;
                 $form=($discussion||$submission)?cms_block_form($block):['allowed'=>false];
                 if (!$form['allowed']||!cms_user_can($GLOBALS['User']??null,'content.submit')) $submission=null;
-                if ($submission) $submission=['fields'=>$submission['fields'],'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
+                if ($submission) {
+                    $fields=$submission['fields'];
+                    foreach($fields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
+                    unset($f);
+                    $submission=['fields'=>$fields,'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
+                }
                 $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];
                 $title=$c['title']??'';
                 if ($title==='') {
                     $type=$c['type']!==''?cms_content_type($db,$c['type']):null;
-                    $title=$type?cms_content_type_title($type,cms_content_locale()):cms_t('content_records',cms_content_locale());
+                    $set=$c['set']!==''?(cms_content_sets($db)[$c['set']]??null):null;
+                    $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):($type?cms_content_type_title($type,$locale):cms_t('content_records',$locale));
                 }
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
@@ -113,10 +119,11 @@ function cms_content_block_contract(): array {
         },
         'search'=>static function(PDO $db,array $block,string $kind): iterable {
             if (!in_array($kind,['all','core-content'],true)) return;
-            foreach(cms_content_public_entries($db,$block['config']) as $entry) {
+            $locale=cms_content_locale();
+            foreach(cms_content_public_entries($db,$block['config'],$locale) as $entry) {
                 $text=sps_search_plain($entry['body']);$files=[];
-                foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true) as $value) $text.="\n".$value['title'].': '.$value['value'];
-                foreach(cms_content_current_media($db,$entry,DR,true) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
+                foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value) $text.="\n".$value['title'].': '.$value['value'];
+                foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
                 yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
             }
         },

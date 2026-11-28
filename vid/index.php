@@ -7,9 +7,10 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 }
 ?>
 <div class="menu_page panel-quick-create" aria-label="Быстрое создание">
-<?php foreach (['newstape'=>'Новость','jobs'=>'Работа','scientific'=>'Научный материал','events'=>'Анонс'] as $id=>$label): if (!Module::isAdminPage($id)) continue; ?>
-<a class="button" href="<?=sps_panel_h(sps_admin_module_url($id,'add_block'))?>">+ <?=sps_panel_h($label)?></a>
+<?php foreach (['news','projects','scientific','events','article','gallery','forum','profiles'] as $type): ?>
+<a class="button" href="<?=cms_h('core.php?view=content_records&ctype='.$type)?>">+ <?=cms_h(cms_t('ctype_'.$type))?></a>
 <?php endforeach; ?>
+
 <a class="button" href="core.php?view=blocks"><?=cms_h(cms_t('content_presets'))?></a>
 <a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('content_records'))?></a>
 <a class="button" href="editor.php?new_page=on">+ Страница</a>
@@ -24,14 +25,14 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php if (!is_writable(sps_data_root().'/private') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
-<section><h2>Публикации</h2><ul class="panel-list">
-<?php foreach (['newstape','news-digest','jobs','scientific','events'] as $id): if (!Module::isAdminPage($id)) continue; ?>
-<li><a href="<?=sps_panel_h(sps_admin_module_url($id))?>"><?=sps_panel_h(Module::registry()[$id]['title'])?></a></li>
-<?php endforeach;?></ul></section>
+<section><h2><?=cms_h(cms_t('content_records'))?></h2><ul class="panel-list">
+<?php foreach(['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'] as $type): ?><li><a href="<?=cms_h('core.php?view=content_records&ctype='.$type)?>"><?=cms_h(cms_t('ctype_'.$type))?></a></li><?php endforeach; ?>
+</ul></section>
 <section><h2>Работа с сайтом</h2><ul class="panel-list">
-<li><a href="module.php?module=documents">Материалы сайта</a></li>
+<li><a href="core.php?view=content_types"><?=cms_h(cms_t('content_types'))?></a></li>
+<li><a href="core.php?view=content_groups"><?=cms_h(cms_t('content_groups'))?></a></li>
 <li><a href="module.php?module=contact-inbox">Обращения</a></li>
-<li><a href="module.php?module=publication">Выбор материалов для витрины</a></li>
+<li><a href="core.php?view=blocks"><?=cms_h(cms_t('content_presets'))?></a></li>
 <li><a href="pages.php">Страницы и редактор</a></li>
 <li><a href="files.php">Файлы сайта</a></li>
 </ul></section>
