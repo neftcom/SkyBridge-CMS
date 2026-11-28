@@ -33,6 +33,13 @@ catch (Throwable $error) {
     exit('Материалы временно недоступны.');
 }
 require_once DR.'/system/site-templates.php';
+if (str_starts_with($publicPath,'/feeds/block-')) {
+    require_once DR.'/system/core/content-feeds.php';
+    $route=cms_content_feed_route($publicPath);
+    if ($route===null) {http_response_code(404);header('Cache-Control: no-store');}
+    else cms_content_feed_serve($route);
+    ob_end_flush();return;
+}
 if ($publicPath==='/sitemap.xml') {
     require_once DR.'/system/core/sitemap.php';
     cms_sitemap_serve($_GET);

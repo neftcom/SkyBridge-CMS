@@ -1,6 +1,7 @@
 <?php $m=$block['data'];$form=$m['form']; ?>
 <section class="cms-block" id="block-<?=cms_h($block['id'])?>">
 <h2><?=cms_h($m['title'])?></h2>
+<?php if($m['feeds']??[]): ?><p class="cms-feed-links"><?php foreach($m['feeds'] as $format=>$href): ?><a href="<?=cms_h($href)?>" type="<?=$format==='rss'?'application/rss+xml':'application/feed+json'?>"><?=cms_h($format==='rss'?'RSS':'JSON Feed')?></a> <?php endforeach; ?></p><?php endif; ?>
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
 <?php if($m['detail']): ?><p><a href="<?=cms_h($m['back'])?>">← <?=cms_h(cms_t('previous'))?></a></p><?php endif; ?>
 <?php if(!$m['items']): ?><p><?=cms_h(cms_t('empty'))?></p><?php endif; ?>

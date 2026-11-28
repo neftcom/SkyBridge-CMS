@@ -65,6 +65,7 @@ RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 # Schema packages and manifests are deployment metadata, not public resources.
 RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
 RewriteRule ^sitemap\.xml$ index.php [END]
+RewriteRule ^feeds/block-[1-9][0-9]*/(?:rss\.xml|feed\.json)$ index.php [END]
 RewriteRule ^(?:(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

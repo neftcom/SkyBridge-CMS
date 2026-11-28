@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/content-layout.php';
+require_once __DIR__.'/content-feeds.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/content-submit.php';
 require_once __DIR__.'/content-presets.php';
@@ -55,6 +56,8 @@ function cms_content_block_contract(): array {
             ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',
                 'options'=>['auto'=>cms_t('content_auto'),'0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>'auto','required'=>true],
                 ['show_summary','show_type','show_date','show_author'],['description','content_types','material_date','content_author']),
+            ['key'=>'feed_format','label'=>cms_t('content_feed_formats'),'type'=>'select','options'=>['off'=>cms_t('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>cms_t('content_feed_both')],'default'=>'off','required'=>true],
+            ['key'=>'feed_size','label'=>cms_t('content_feed_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>30,'required'=>true]
@@ -80,7 +83,7 @@ function cms_content_block_contract(): array {
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
-            $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']));
+            $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c);
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
@@ -155,7 +158,7 @@ function cms_content_block_contract(): array {
                         $columns[$key]=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
                 }
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
-                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
+                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'feeds'=>!$detail?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'login'=>!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
