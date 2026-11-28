@@ -425,10 +425,13 @@ def test(site, port, password):
     assert req(backup_url,backup_form('1',['unknown']))[0]==422
     assert req(backup_url,backup_form('1',['images','articles']))[0]==303
     policy=site/'data/private/backup-policy.json'
-    assert json.loads(policy.read_text())=={'enabled':True,'include':['articles','images']}
+    assert json.loads(policy.read_text())=={'enabled':True,'include':['articles','images'],'keep_dates':7}
     assert 'name="enabled" value="1" checked' in req(backup_url)[2]
     assert req(backup_url,backup_form('0',['files']))[0]==303
-    assert json.loads(policy.read_text())=={'enabled':False,'include':['files']}
+    assert json.loads(policy.read_text())=={'enabled':False,'include':['files'],'keep_dates':7}
+    assert req(backup_url,backup_form('0',['files'])+[('keep_dates','0')])[0]==303
+    assert json.loads(policy.read_text())['keep_dates']==0
+    assert req(backup_url,backup_form('0',['files'])+[('keep_dates','-1')])[0]==422
     panel('/vid/index.php')
     assert not list((site/'data/backups').glob('*.zip'))
 
@@ -436,11 +439,13 @@ def test(site, port, password):
     assert 'Проверка готовности к PHP 8.4' in settings_html and 'Среда PHP' in settings_html
     assert 'Проверка готовности к PHP 8.4' not in req('/')[2]
     import re
-    select=re.search(r'<select name="template">(.*?)</select>',settings_html,re.S)
+    assert '<select name="template">' not in settings_html
+    theme_html=req('/vid/setting.php?act=theme')[2]
+    select=re.search(r'<select name="template">(.*?)</select>',theme_html,re.S)
     assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert','sps-expert-industrial']
     assert 'Выбрать шаблон' not in settings_html and 'name="name_template"' not in settings_html
-    assert 'value="apply-template"' in settings_html and 'Применить' in settings_html
-    revision=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',settings_html).group(1)
+    assert 'value="apply-template"' in theme_html and 'Применить' in theme_html
+    revision=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',theme_html).group(1)
     form=dict(act='apply-template',settings_revision=revision,csrf=csrf,template='sps-expert.home')
     assert req('/vid/setting.php',form)[0]==422
     assert req('/vid/setting.php',{**form,'template':'sps-expert','csrf':'bad'})[0]==403
@@ -455,7 +460,7 @@ def test(site, port, password):
     before={p.relative_to(site).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
             for p in (site/'data/pages').glob('*.dat')}
     def select_theme(name):
-        html=req('/vid/setting.php')[2]
+        html=req('/vid/setting.php?act=theme')[2]
         rev=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',html).group(1)
         assert req('/vid/setting.php',dict(act='apply-template',settings_revision=rev,csrf=csrf,template=name))[0]==303
     select_theme('sps-expert-industrial')
@@ -480,24 +485,19 @@ def test(site, port, password):
     assert theme_css not in req('/')[2] and 'sps-industrial-hero' not in req('/')[2]
     assert 'Разработчик' not in req('/vid/modules.php?act=info&module=newstape')[2]
     assert '3shaga.ru' not in req('/vid/modules.php?act=info&module=file_manager')[2]
-    setting_views = ['index','storage','text-files','backups','factor','ai','pass']
-    settings_tabs = None
-    for view in setting_views:
-        page = panel('/vid/setting.php'+('' if view=='index' else '?act='+view))
-        assert len(page.section_links)==5 and page.section_active==1, view
-        if settings_tabs is None: settings_tabs=page.section_links
-        assert page.section_links==settings_tabs, view
-        assert bool(page.storage_links)==(view in ('storage','text-files','backups')), view
+    for view in ['index','factor','pass']:
+        page=panel('/vid/setting.php'+('' if view=='index' else '?act='+view))
+        assert page.active_href=='setting.php' and page.section_links==['setting.php','setting.php?act=factor','setting.php?act=pass'] and page.section_active==1, view
     storage_routes=['setting.php?act=storage','setting.php?act=storage&view=upload',
                     'setting.php?act=text-files','setting.php?act=backups']
+    storage_tabs=['modules.php?act=info&module=file_manager']+storage_routes
     for route in storage_routes:
         page=panel('/vid/'+route)
-        assert page.storage_links==storage_routes, route
-        assert page.storage_active==[route], route
-        assert page.section_links==settings_tabs, route
+        assert page.active_href=='modules.php' and page.section_links==storage_tabs and page.section_active==1 and not page.storage_links, route
     for file in ('/robots.txt','/ads.txt','/.well-known/security.txt'):
         page=panel('/vid/setting.php?act=text-files&'+urlencode({'file':file}))
-        assert page.storage_links==storage_routes and page.storage_active==[storage_routes[2]]
+        assert page.section_links==storage_tabs and page.section_active==1
+    assert req('/vid/setting.php?act=ai&view=unknown')[0]==404
     assert req('/vid/setting.php?act=storage&view=unknown')[0]==404
     assert req('/vid/setting.php?act=storage&view=overview',{'csrf':csrf})[0]==405
     _,_,overview_html=req('/vid/'+storage_routes[0])
@@ -520,9 +520,10 @@ def test(site, port, password):
     for name,definition in registry.items():
         for view in definition.get('technical',{}):
             details=panel('/vid/modules.php?act=info&module='+name)
-            settings=panel('/vid/module.php?module='+name+'&act='+view)
+            routes=definition.get('technical_routes',{})
+            settings=panel('/vid/'+routes.get(view,'module.php?module='+name+('' if view=='index' else '&act='+view)))
             expected=['modules.php?act=info&module='+name]+[
-                'module.php?module='+name+('' if v=='index' else '&act='+v)
+                routes.get(v,'module.php?module='+name+('' if v=='index' else '&act='+v))
                 for v in definition['technical']]
             assert details.active_href=='modules.php' and details.section_links==expected and details.section_active==1, name
             assert settings.active_href=='modules.php' and settings.section_links==expected and settings.section_active==1, (name,view)
@@ -651,7 +652,12 @@ def test(site, port, password):
         for hook in module['hooks']:
             assert req(f'/modules/{name}/{hook}.php')[0] in (403, 404), (name,hook)
     assert 'sps-preset-catalog' in req('/vid/module.php?module=scientific&act=add_block')[2]
-    assert 'id="ai-connections"' in req('/vid/setting.php?act=ai')[2]
+    ai_html=req('/vid/setting.php?act=ai')[2]
+    prompt_html=req('/vid/setting.php?act=ai&view=prompts')[2]
+    assert 'id="ai-connections"' in ai_html and 'id="ai-prompts"' not in ai_html
+    assert 'id="ai-prompts"' in prompt_html and 'id="ai-connections"' not in prompt_html and 'value="digest"' not in prompt_html
+    file_html=req('/vid/files.php?type=documents&order=size-desc')[2]
+    assert 'name="type"' in file_html and 'name="ext"' in file_html and 'name="order"' in file_html
     assert req('/vid/newpassword.php',{'action':'issue','password':password,'csrf':'bad'})[0] == 403
     status,_,body=req('/vid/newpassword.php',{'action':'issue','password':password,'csrf':csrf})
     assert status==200

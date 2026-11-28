@@ -12,6 +12,8 @@ if ($status==='admin') {
     if (!in_array($act,array_merge($writes,$views),true)) {http_response_code(404);exit('Раздел настроек не найден.');}
     if ($act==='ai' && isset($_GET['view']) && !in_array($_GET['view'],['connections','prompts'],true)) {http_response_code(404);exit('Раздел ИИ не найден.');}
     if ($act==='storage' && $storageView===null) {http_response_code(404);exit('Раздел хранилища не найден.');}
+    $owner=sps_admin_settings_owner($act,$_GET['view'] ?? null,$method);
+    if ($owner && !Module::exists($owner[0])) {http_response_code(503);exit('Модуль недоступен. Проверьте комплект файлов.');}
     if ($act==='storage' && $method==='POST' && $storageView!=='upload') {header('Allow: GET, HEAD');http_response_code(405);exit('Действие недоступно.');}
     if ((in_array($act,$writes,true) && $method!=='POST') || (!in_array($method,['GET','HEAD','POST'],true))
         || ($method==='POST' && in_array($act,['index','theme','pass'],true))) {

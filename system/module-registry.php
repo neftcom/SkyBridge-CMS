@@ -169,7 +169,7 @@ $relations=[
     'snippets'=>['sps-expert'=>'Блоки шаблона'],
     'sps-expert'=>['publication'=>'Витрина','documents'=>'Документы','experts'=>'Специалисты','gratitude'=>'Отзывы','advantages'=>'Компетенции','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
-    'file_manager'=>[]
+    'file_manager'=>['documents'=>'Файлы документов','publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
 ];
 $health=[
     'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],

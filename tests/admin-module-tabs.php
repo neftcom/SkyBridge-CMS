@@ -17,13 +17,22 @@ module_tabs_check(sps_panel_links()['modules'][1]==='modules.php','sidebar owns 
 foreach (Module::registry() as $id=>$def) {
     $details=sps_admin_module_tabs($id,'index',true);
     $expected=['details'=>['Сведения','modules.php?act=info&module='.rawurlencode($id)]];
-    if (Module::isAdminPage($id)) foreach ($def['technical'] ?? [] as $view=>$label)
-        $expected['technical-'.$view]=[$label,sps_admin_module_url($id,$view)];
+    foreach ($def['technical'] ?? [] as $view=>$label)
+        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
+            $expected['technical-'.$view]=[$label,$def['technical_routes'][$view] ?? sps_admin_module_url($id,$view)];
     module_tabs_check($details['tabs']===$expected && $details['active']==='details',$id.' details');
     $html=sps_panel_context_html($details);
     module_tabs_check(!str_contains($html,'Установленные модули') && substr_count($html,'aria-current="page"')===1,$id.' no duplicate list tab');
-    if (Module::isAdminPage($id)) foreach ($def['technical'] ?? [] as $view=>$label) {
-        $context=sps_admin_workspace_context($id,$view);
+    foreach ($def['technical'] ?? [] as $view=>$label) {
+        if (isset($def['technical_routes'][$view])) {
+            parse_str(parse_url($def['technical_routes'][$view],PHP_URL_QUERY),$_GET);
+            $owner=sps_admin_settings_owner($_GET['act'],$_GET['view'] ?? null,'GET');
+            module_tabs_check($owner===[$id,$view],$id.' canonical settings owner');
+            $context=sps_panel_context('setting',$_GET['act']);
+            module_tabs_check(sps_panel_active('setting',null,null,$_GET['act'])==='modules',$id.' module sidebar');
+            $_GET=[];
+        } elseif (Module::isAdminPage($id)) $context=sps_admin_workspace_context($id,$view);
+        else continue;
         module_tabs_check($context['tabs']===$expected && $context['active']==='technical-'.$view,$id.' '.$view);
         module_tabs_check(substr_count(sps_panel_context_html($context),'aria-current="page"')===1,$id.' active tab');
     }
@@ -31,4 +40,7 @@ foreach (Module::registry() as $id=>$def) {
 Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
+$settings=sps_panel_context('setting','index');
+module_tabs_check(array_keys($settings['tabs'])===['index','factor','pass'],'only global settings');
+module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 echo "PASS: $n module navigation checks.\n";

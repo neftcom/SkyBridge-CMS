@@ -40,11 +40,16 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
     if ($act==='storage') {
         if ($view===null) $view=$method==='POST'?'upload':'overview';
         if (!in_array($view,['overview','upload'],true)) return null;
-        return ['file_manager',$view==='upload'?'upload':'storage'];
-    }
-    if (in_array($act,['text-files','backups'],true)) return ['file_manager',$act];
-    if ($act==='ai') return ['site-editor',$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset'],true))?'prompts':'ai'];
-    if ($act==='theme' || $act==='apply-template') return ['sps-expert','theme'];
+        $url='setting.php?act=storage'.($view==='upload'?'&view=upload':'');
+    } elseif ($act==='ai') {
+        if ($view!==null && !in_array($view,['connections','prompts'],true)) return null;
+        $prompts=$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset'],true));
+        $url='setting.php?act=ai'.($prompts?'&view=prompts':'');
+    } elseif (in_array($act,['text-files','backups','theme','apply-template'],true)) {
+        $url='setting.php?act='.($act==='apply-template'?'theme':$act);
+    } else return null;
+    foreach (Module::registry() as $id=>$def) foreach ($def['technical_routes'] ?? [] as $tab=>$route)
+        if ($route===$url) return [$id,$tab];
     return null;
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
