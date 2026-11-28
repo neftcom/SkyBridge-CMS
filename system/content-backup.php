@@ -48,7 +48,7 @@ function sps_backup_enabled(): bool {
 }
 function sps_backup_folders() {
     $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
-    foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets','mod.sitemap'] as $module)
+    foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets','mod.sitemap','publication'] as $module)
         $folders[]='data/modules/'.$module;
     return $folders;
 }
