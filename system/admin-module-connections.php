@@ -32,12 +32,14 @@ function sps_module_connection_webhook(array $config): string {
 function sps_module_connections(array $report): array {
     $rows=[];
     $add=static function(string $title,string $id,string $view,callable $read) use(&$rows,$report) {
+        $row=$report['modules'][$id] ?? null;
+        $canOpen=$row && $row['installed'] && $row['requested']===true && !$row['missing'];
         $rows[]=['title'=>$title,'state'=>sps_module_connection_state($report,$id,$read),
-            'url'=>sps_admin_module_tab_url($id,$view)];
+            'url'=>$canOpen?sps_admin_module_tab_url($id,$view):'modules.php?act=info&module='.rawurlencode($id)];
     };
     $add('ИИ — основная модель','site-editor','ai',static function() {
         require_once DR.'/modules/site-editor/profiles.php';
-        $state=sps_ai_profile_state();$active=sps_ai_active_connection();
+        $saved=sps_ai_saved();$state=sps_ai_profile_state($saved);$active=sps_ai_active_connection($saved);
         return sps_module_connection_ai($state,$active);
     });
     foreach (['telegram'=>'Telegram — публикации','max'=>'MAX — публикации'] as $id=>$title) {
