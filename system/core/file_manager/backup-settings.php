@@ -13,9 +13,16 @@ try {
     }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
+        // core.php normally holds a shared content gate for writes. Backups
+        // take their own exclusive gate after the archive mutex; never upgrade
+        // the inherited lock or invert that ordering in this controller.
+        if (isset($contentBackupGate)&&is_resource($contentBackupGate)) {fclose($contentBackupGate);$contentBackupGate=null;}
         $action=$_POST['action'] ?? '';
         if (in_array($action,['save-selection','create-selection'],true)) {
-            $scope=cms_backup_scope($_POST['scope']??null);
+            if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete backup selection form.');
+            $raw=$_POST['scope_json']??'';
+            if (!is_string($raw)) throw new InvalidArgumentException('Invalid scope data.');
+            $scope=cms_backup_scope($raw!==''?json_decode($raw,true,32,JSON_THROW_ON_ERROR):($_POST['scope']??null));
             if ($action==='save-selection') {
                 $enabled=$_POST['enabled']??'0';
                 if (!in_array($enabled,['0','1'],true)) throw new InvalidArgumentException('Недопустимый режим.');

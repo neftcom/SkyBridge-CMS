@@ -14,6 +14,8 @@ function cms_backup_scope_item($item): array {
             throw new InvalidArgumentException('Definitions and access policy belong to the type.');
         return $p;
     }
+    if (count($p)===3&&$p[0]==='page'&&preg_match('/^[a-f0-9]{32}$/D',$p[1])&&
+        in_array($p[2],['all','definition','placements','media','history'],true)) return $p;
     if ($p[0]==='module'&&isset($p[1],$p[2])&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$p[1])) {
         if (count($p)===3&&in_array($p[2],['all','placements','media','imports','delivery'],true)) return $p;
         if (count($p)===4&&(($p[2]==='record'&&preg_match('/^[a-f0-9]{64}$/D',$p[3]))||
@@ -80,7 +82,7 @@ function cms_backup_core_tables(): array {
         'core_content_history','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages',
         'core_page_translations','core_page_blocks','core_site_sections','core_site_hosts',
-        'core_media_claims','core_media_references','core_module_schema','core_module_migrations','core_module_objects'];
+        'core_media_claims','core_media_references','core_records','core_record_rows','core_module_schema','core_module_migrations','core_module_objects'];
 }
 function cms_backup_stream_write($stream,array $record): void {
     $line=json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION)."\n";
@@ -103,6 +105,10 @@ function cms_backup_stream_verify($stream,array $manifest): void {
                 (!is_array($value)||array_keys($value)!==['base64']||!is_string($value['base64'])||
                     base64_decode($value['base64'],true)===false||base64_encode(base64_decode($value['base64'],true))!==$value['base64']))
                 throw new RuntimeException('Invalid backup value.');
+            if (in_array($table,['core_records','core_record_rows'],true)&&
+                (($row['space']??null)!=='history'||!is_string($row['record_key']??null)||
+                    !preg_match('~^page/[a-f0-9]{32}/[0-9a-f-]+\\.dat$~D',$row['record_key'])))
+                throw new RuntimeException('Unexpected private core record.');
             if ($table==='core_media_claims') {$path=cms_media_reference_key($row['path']??null);if(isset($claims[$path])) throw new RuntimeException('Duplicate media claim.');$claims[$path]=true;}
             if ($table==='core_media_references') $refs[cms_media_reference_key($row['path']??null)]=true;
             if (++$counts[$table]>$manifest['tables'][$table]['count']) throw new RuntimeException('Unexpected extra row.');

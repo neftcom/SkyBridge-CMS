@@ -14,7 +14,7 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 <h2>Выборочное копирование структур и модулей</h2>
 <p>Выбирайте структуры, группы или отдельные виды данных. В копию входят выбранные записи всех состояний и необходимые определения; внешние ссылки сохраняются без копирования чужих записей. Это логический пакет, а не полный снимок сайта.</p>
 <?php if ($catalog===null): ?><p role="status">Каталог резервирования недоступен. Сначала инициализируйте хранилище и проверьте его состояние.</p><?php else: ?>
-<form class="settings-fields" method="post" action="core.php?view=backup_files">
+<form class="settings-fields" method="post" action="core.php?view=backup_files" data-backup-selection>
 <?=sps_admin_csrf_input()?>
 <p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']&&isset($policy['scope'])?' checked':''?>> Ежедневно создавать выбранный логический пакет</label></p>
 <p>Действующий режим: <?=isset($policy['scope'])?'выборочный':'аварийный'?>.</p>
@@ -35,6 +35,11 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 <?php foreach(array_diff_key($labels,['access'=>true]) as $part=>$label) $pick('content/*/'.$key.'/'.$part,$label); ?>
 </details><?php endforeach; ?>
 </fieldset>
+<fieldset><legend>Страницы и их группы данных</legend>
+<?php foreach($catalog['pages'] as $uid=>$page): ?><details><summary><?=sps_panel_h($page['name'].' · /'.$page['slug'])?></summary>
+<?php foreach(['all'=>'Всё','definition'=>'Содержание и переводы','placements'=>'Размещения','media'=>'Файлы страницы','history'=>'История страницы'] as $part=>$label) $pick('page/'.$uid.'/'.$part,$label); ?>
+</details><?php endforeach; ?>
+</fieldset>
 <fieldset><legend>Модульная система</legend>
 <?php foreach($catalog['modules'] as $id=>$m): ?>
 <details><summary><?=sps_panel_h($id.($m['deployed']?'':' (сохраненные данные)').' · '.$m['storage'].' · schema '.($m['version']??'—'))?></summary>
@@ -47,7 +52,10 @@ if ($m['storage']!=='records') foreach($m['tables'] as $table) $pick('module/'.$
 </fieldset>
 <?php if ($stale=array_diff_key(array_fill_keys($selected,true),$shown)): ?><p role="alert">Сохраненный выбор содержит удаленные группы: <?=sps_panel_h(implode(', ',array_keys($stale)))?>. Обновите политику явно.</p><?php endif; ?>
 <p>Архив содержит закрытые данные и может содержать секреты модулей. Полный аварийный бэкап остается отдельным. Пробное восстановление проверяет и распаковывает пакет, но не изменяет текущую БД.</p>
+<input type="hidden" name="scope_json" value="">
+<input type="hidden" name="complete" value="1">
 <button name="action" value="save-selection">Сохранить выбор для ежедневного копирования</button>
 <button name="action" value="create-selection">Создать выборочную копию</button>
 </form>
+<script type="module" src="/templates/admin/assets/backup-selection.js"></script>
 <?php endif; ?>
