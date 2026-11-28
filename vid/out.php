@@ -5,6 +5,6 @@ sps_admin_post();
 if (session_status() === PHP_SESSION_ACTIVE) {
     $_SESSION = [];
     session_destroy();
-    setcookie('sps_admin', '', ['expires'=>1,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict']);
+    setcookie(cms_security_admin_cookie(HTTPS), '', ['expires'=>1,'path'=>'/','domain'=>'','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict']);
 }
 header('Location: index.php', true, 303);

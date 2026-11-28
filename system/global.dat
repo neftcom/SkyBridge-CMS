@@ -24,6 +24,8 @@ require_once __DIR__.'/record-fields.php';
 
 
 // Подготовленные константы
+require_once __DIR__.'/request-core.php';
+if (sps_request_target($_SERVER['REQUEST_URI']??null)===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
 define('REQUEST_URI', htmlspecialchars($_SERVER['REQUEST_URI']));
 define('REFERER',     htmlspecialchars(isset($_SERVER['HTTP_REFERER'])?$_SERVER['HTTP_REFERER']:''));
 define('HOST',        htmlspecialchars($_SERVER['HTTP_HOST']));
@@ -124,7 +126,7 @@ $ADMIN_END_HTML = "\n".'<!-- Подключаемые расширения -->'.
 // Авторизация администратора
 require_once DR.'/system/admin-session.php';
 $status = sps_is_admin($Config) ? 'admin' : 'gost';
-if ($status==='admin' || isset($_COOKIE['__Host-cms_user']) || isset($_COOKIE['sps_admin'])) header('Cache-Control: private, no-store');
+if ($status==='admin' || isset($_COOKIE['__Host-cms_user']) || isset($_COOKIE[cms_security_admin_cookie(HTTPS)])) header('Cache-Control: private, no-store');
 if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'POST' && !sps_same_origin()) {
     http_response_code(403); exit;
 }

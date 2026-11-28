@@ -44,6 +44,8 @@ print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--
 print(check(["python3", str(root / "tests/package-budget.py")]))
 print(check(["python3", str(root / "tests/asset-policy.py")]))
 print(check(["python3", str(root / "tests/core-structure.py")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")]))
 print(check(["python3", str(root / "tests/retired-catalogs.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-admin-views.php")]))
 print(check(["python3", str(root / "tests/catalog-schema.py")]))

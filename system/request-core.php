@@ -1,9 +1,11 @@
 <?php
+require_once __DIR__.'/core/security.php';
 /** Shared, side-effect-free request parsing; legacy module values remain compatible. */
 function sps_request_target($target): ?array {
     if (!is_string($target) || !str_starts_with($target,'/') || str_starts_with($target,'//')
         || preg_match('~[\x00-\x20\x7f\\\\#]~',$target)) return null;
     $parts=explode('?',$target,2);
+    if (!cms_security_request_path($parts[0])) return null;
     return ['path'=>$parts[0],'query'=>$parts[1]??''];
 }
 

@@ -23,7 +23,7 @@ try {
     return;
 }
 if ($content===null) { http_response_code(404); header('Cache-Control: no-store'); return; }
-if ($status!=='admin' && !isset($_COOKIE['sps_user']) && !isset($_COOKIE['sps_admin'])) header('Cache-Control: no-cache');
+if ($status!=='admin' && !isset($_COOKIE['__Host-cms_user']) && !isset($_COOKIE[cms_security_admin_cookie(HTTPS)])) header('Cache-Control: no-cache');
 header('Content-Type: '.$type.'; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 if ($_SERVER['REQUEST_METHOD']!=='HEAD') echo $content;
