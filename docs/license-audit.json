@@ -3,7 +3,7 @@
   "version": 1,
   "import_commit": "df1f5b0bbebb6ac4dd7abff5684bb5f6327d5e1c",
   "import_tree": "72d49c49fe083b42a88b0b36759b39173f3c99a7",
-  "audited_tree": "46ee3d1394109b50123c2d8b41783f39de472356",
+  "audited_tree": "626484e7600f02071239cf96b2c19d0ac43bec7a",
   "scope": "Nonempty Git blobs outside docs/tests; exact hashes are evidence of byte identity, not proof of rights",
   "release_status": "MIT_ONLY_NOT_APPROVED",
   "import_blob_sha1": [
@@ -920,9 +920,9 @@
     {
       "path": "index.php",
       "import_blob": "92df17dcb091f7ba60a86c35ca728f9df49c4432",
-      "current_blob": "11e71c99789d7d7b0ab32d4a1509730aae63259a",
-      "bytes": 6771,
-      "status": "review-required"
+      "current_blob": "f6d0b6c170a96dd4ce5dbaba76863a3d38881430",
+      "bytes": 6128,
+      "status": "reimplemented-in-current-pass; review rights"
     },
     {
       "path": "modules/indexnow/admin.php",
@@ -983,9 +983,9 @@
     {
       "path": "system/global.dat",
       "import_blob": "e5e689027eca6de3571880025700743d8b24cd7f",
-      "current_blob": "cee674d90a99490b7dbda8374e6c9088009c0ec8",
-      "bytes": 7514,
-      "status": "review-required"
+      "current_blob": "e89ce9da889b4f91ef88adfd7ce8dd6352d8d85f",
+      "bytes": 7318,
+      "status": "partially-reworked; review-required"
     },
     {
       "path": "vid/bloks.php",
@@ -1075,9 +1075,9 @@
   "manual_review_priority": [
     "system/classes/Page.dat",
     "system/global.dat",
-    "index.php",
     "vid/editor.php",
-    "system/classes/System.dat"
+    "system/classes/System.dat",
+    "index.php"
   ],
-  "notes": "The original license and notice remain required until all derived or renamed source is reviewed and rights verified. Reimplementation is not a legal determination."
+  "notes": "No byte-identical imported deployment blobs in this snapshot. Source provenance, moved derivative code, and rights still require review; original notices are retained."
 }
