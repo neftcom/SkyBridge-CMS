@@ -3,6 +3,7 @@
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/publication.php';
 require_once $source.'/modules/news-digest/actions.php';
+require_once $source.'/modules/news-digest/content-import.php';
 require_once $source.'/modules/contact-inbox/delivery.php';
 
 $feed='https://journal.example.org/rss';
@@ -28,7 +29,7 @@ $rdf='<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="ht
 foreach ([$atom,$rdf] as $xml) check(sps_digest_parse($xml,$feed)[0]['url']===$article,'Atom/RDF entry');
 check(sps_digest_refresh($feed,fn()=>$rss)===1 && sps_digest_refresh($feed,fn()=>$atom)===0,'feed duplicate');
 $cid=hash('sha256',$article);
-check(sps_digest_catalogs(sps_digest_read())===[],'pending item hidden');
+check(sps_digest_receipts()===[],'pending item has no receipt');
 $score=static function($messages) use($slug) {
     $request=json_decode($messages[1]['content'],true);
     check(isset($request['topics'][$slug]) && $request['excerpt']==='Полевое исследование.','configured criteria and excerpt');
@@ -36,14 +37,16 @@ $score=static function($messages) use($slug) {
 };
 check(sps_digest_score_next($score)==='Новый метод контроля' && sps_digest_score_next($score)===null,'rate once');
 check(!in_array('https://example.test/news/topics',urls(),true),'rating alone does not publish');
-try {sps_digest_moderate($cid,'publish',[$slug],'До согласования');throw new LogicException('Unapproved catalog accepted');}
-catch (RuntimeException $e) {check(str_contains($e->getMessage(),'согласуйте'),'catalog approval gate');}
+try {sps_digest_moderate($cid,'publish');throw new LogicException('Queue publication accepted');}
+catch (InvalidArgumentException $e) {check(true,'queue cannot publish');}
 $draft=static fn()=>json_encode(['title'=>'Метод контроля','summary'=>'Полевое исследование.',
     'paragraphs'=>['В источнике описано полевое исследование.'],'phrase'=>'метод контроля','seo_title'=>'Метод контроля',
     'description'=>'Полевое исследование.'],JSON_UNESCAPED_UNICODE);
 check(sps_digest_draft_next($draft)==='Новый метод контроля','prepare draft');
 $candidate=sps_digest_ready_candidate($cid);
-$approval=['candidate_approved'=>'1','rss_candidate_revision'=>sps_digest_candidate_revision($candidate)];
+$type=cms_content_type(cms_db(),'article');
+$transferred=sps_digest_transfer_to_core($cid,sps_digest_candidate_revision($candidate),'article',$type['revision']);
+check(cms_content_entry(cms_db(),$transferred['entry_id'])['state']==='draft','constructor draft only');
 
 
 $file=DR.'/data/modules/newstape/list.dat';
@@ -51,24 +54,12 @@ $rows=static fn()=>file($file,FILE_IGNORE_NEW_LINES);
 $target=explode('^',$rows()[0]);$ref=sps_news_ref($target);
 $links=json_encode([['ref'=>$ref],['url'=>$article,'title'=>'Журнал'],['ref'=>$ref]]);
 $fields[0]='related-story';
-try {sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid);throw new LogicException('Unapproved news accepted');}
-catch (RuntimeException $e) {check(str_contains($e->getMessage(),'согласование'),'explicit approval gate');}
-sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid,$approval);
-sps_digest_moderate($cid,'publish',[$slug,'monitoring'],'Заметка редактора');
-check(count(sps_digest_catalogs(sps_digest_read()))===2 && str_contains(sps_digest_catalog_html('news',$slug,sps_digest_read()),'Заметка редактора'),'moderated catalogs');
-$catalogState=sps_digest_read();
-check(sps_digest_catalogs($catalogState,[])===[],'topic flags without publication receipt are not public');
-$receipt=sps_digest_published_news();
-$articleFile=sps_data_path('modules/newstape/txt-'.$receipt[$cid].'.dat');
-rename($articleFile,$articleFile.'.old');
-try {check(sps_digest_catalogs($catalogState,$receipt)===[],'missing publication body suppresses stale catalog entry');}
-finally {rename($articleFile.'.old',$articleFile);}
-check(in_array('https://example.test/news/topics/quality',urls(),true),'catalog sitemap');
-sps_digest_moderate($cid,'return');
-check(!in_array('https://example.test/news/topics/quality',urls(),true),'withdraw catalog');
-
+try {sps_news_save(null,$fields[0],implode('^',$fields),'История',$links,$cid);throw new LogicException('Legacy import accepted');}
+catch (DomainException $e) {check(true,'legacy import denied');}
+// Independent legacy link tests remain only until the publication package is removed.
+sps_news_save(null,$fields[0],implode('^',$fields),'История',$links);
 $lines=$rows();$story=explode('^',end($lines));
-check(count(sps_news_related($story))===2 && $story[15]===$cid,'ordered deduplicated links with provenance');
+check(count(sps_news_related($story))===2 && $story[15]==='','ordered deduplicated links without historical import receipt');
 $old=$target[0];$target[0]='renamed-target';$target[1]='Новое название';
 sps_news_save($old,$target[0],implode('^',$target),'Описание');
 $html=sps_news_related_html($story,sps_news_index($rows()),'news');
@@ -76,7 +67,7 @@ check(str_contains($html,'?id-news=renamed-target') && strpos($html,'Новое 
 try {
     $fields[0]='duplicate-story';sps_news_save(null,$fields[0],implode('^',$fields),'Еще один',$links,$cid);
     throw new LogicException('duplicate conversion accepted');
-} catch(RuntimeException $e) {check(str_contains($e->getMessage(),'уже создана'),'duplicate from RSS');}
+} catch(DomainException $e) {check(true,'legacy import denied');}
 
 putenv('SPS_MAX_BOT_TOKEN=fixture');
 $maxApi=static function($method,$route,$body=null) {

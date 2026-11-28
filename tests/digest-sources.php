@@ -5,6 +5,7 @@ define('DR',sys_get_temp_dir().'/sps-digest-'.bin2hex(random_bytes(8)));
 require_once $source.'/system/storage/paths.php';
 require_once $source.'/modules/news-digest/actions.php';
 require_once $source.'/modules/news-digest/telegram-input.php';
+require_once $source.'/modules/news-digest/content-import.php';
 function check($ok,$label) {if (!$ok) throw new LogicException($label);}
 function clean($path) {if (!is_dir($path) || is_link($path)) return;foreach(new FilesystemIterator($path,FilesystemIterator::SKIP_DOTS) as $f){if($f->isDir()&&!$f->isLink())clean($f->getPathname());else unlink($f->getPathname());}rmdir($path);}
 mkdir(DR,0700);register_shutdown_function(static fn()=>clean(DR));
@@ -18,10 +19,9 @@ $beforeProbe=sps_digest_read();
 $probe=sps_digest_probe_source($feed,fn()=>$payload);
 check($probe['found']===1 && $probe['source']===$feed && sps_digest_read()===$beforeProbe,'probe does not import or modify the queue');
 check(sps_digest_refresh($feed,fn()=>$payload)===1,'JSON import');
-$catalog=sps_digest_dir().'/catalog.dat';$inode=fileinode($catalog);
+$catalog=sps_digest_dir().'/catalog.dat';$bytes=cms_record_contents($catalog);
 check(sps_digest_refresh($feed,fn()=>$payload)===0,'deduplication');
-clearstatcache(true,$catalog);
-check(fileinode($catalog)===$inode,'duplicate import does not rewrite catalog');
+check(cms_record_contents($catalog)===$bytes,'duplicate import retains logical catalog');
 $known=sps_digest_read();
 $late=json_encode(['items'=>[array_replace($entry,['url'=>'https://example.test/late'])]]);
 try {
@@ -69,20 +69,14 @@ $scored=sps_digest_read();$entryId=hash('sha256',$entry['url']);
 $modified=$scored;$modified['topics']['engineering']['criteria']='Другие критерии';
 check(!sps_digest_draft_current($scored['items'][$entryId],$modified),'draft not current after changed criteria');
 check(sps_digest_draft_current($scored['items'][$entryId],$scored),'same criteria preserve draft');
-$index=sps_module_data('newstape').'/list.dat';
-if (!is_dir(dirname($index))) mkdir(dirname($index),0700,true);
-$row=implode('^',array_pad(['receipt'],15,'')).'^'.$entryId."\n";
-file_put_contents($index,$row);
-try {sps_digest_ready_candidate($entryId,$scored);throw new LogicException('Published candidate offered again');}
-catch (RuntimeException $expected) {check(true,'publication receipt closes candidate');}
-file_put_contents($index,$row.str_replace('receipt^','other^',$row));
-try {sps_digest_published_news();throw new LogicException('Duplicate receipt accepted');}
-catch (RuntimeException $expected) {check(true,'duplicate receipt rejected');}
-unlink($index);
-
-check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
+$type=cms_content_type(cms_db(),'article');
+$receipt=sps_digest_transfer_to_core($entryId,sps_digest_candidate_revision($scored['items'][$entryId]),'article',$type['revision']);
+check(cms_content_entry(cms_db(),$receipt['entry_id'])['state']==='draft','transferred, not published');
+try {sps_digest_ready_candidate($entryId,$scored);throw new LogicException('Transferred candidate offered again');}
+catch (RuntimeException $expected) {check(true,'receipt closes candidate');}
+check(isset(sps_digest_receipts()[$entryId]),'receipt in common store');
 // Simulate moderation while the model is processing the same material.
-$race=array_replace($entry,['url'=>'https://example.test/race']);
+$race=array_replace($entry,['url'=>'https://example.test/race','title'=>'Отдельная проверка крепи','content_text'=>'Другой источник. Новый расчет крепи ствола']);
 sps_digest_import_result(sps_digest_json(json_encode(['items'=>[$race]]),$feed));
 $raceId=hash('sha256',$race['url']);
 try {
@@ -136,7 +130,7 @@ $settings['telegram_ai_permissions']='';sps_digest_settings($settings);
 $revoked=sps_digest_read()['items'][$tgId];
 check($revoked['kind']==='telegram-reference' && !isset($revoked['source_text'],$revoked['draft']) &&
     !sps_digest_ai_allowed($old) && !sps_digest_draft_current($old),'revocation blocks stale draft and purges source');
-check(!sps_digest_catalogs(sps_digest_read()),'no automatic publication');
+check(cms_content_entry(cms_db(),$receipt['entry_id'])['state']==='draft','no automatic publication');
 // A journal article found via RSS and later via Crossref retains its ID,
 // editorial state and original text. Alias enrichment must not add a row.
 $journal='https://www.mdpi.com/rss/journal/geotechnics';
@@ -167,7 +161,7 @@ check($changed['updated']===1 && $changed['ids']===[$docId] && $after['review']=
 $event=['url'=>'https://nelin.ru/webinars/fixture','source'=>'https://nelin.ru/','title'=>'Event fixture','date'=>'','event_date'=>'2099-12-01','kind'=>'event','excerpt'=>'Fixture','source_text'=>'Fixture','retrieval'=>'json-ld'];
 $first=sps_digest_import_result([$event]);$eventId=$first['ids'][0];
 $cancel=sps_digest_import_result([array_replace($event,['url'=>'https://www.nelin.ru/webinars/fixture/','event_status'=>'cancelled','event_date'=>''])]);
-check($cancel['updated']===1 && $cancel['inactive']===1 && $cancel['ids']===[] && !isset(sps_digest_event_candidates()[$eventId]),'cancellation updates same event and hides candidate');
+check($cancel['updated']===1 && $cancel['inactive']===1 && $cancel['ids']===[] && !sps_digest_source_ready(sps_digest_read()['items'][$eventId],sps_digest_read()),'cancellation updates same event and hides candidate');
 $reschedule=sps_digest_import_result([array_replace($event,['event_status'=>'scheduled','event_date'=>'2099-12-02'])]);
-check($reschedule['ids']===[$eventId] && sps_digest_event_candidates()[$eventId]['event_date']==='2099-12-02','rescheduling restores candidate');
+check($reschedule['ids']===[$eventId] && sps_digest_read()['items'][$eventId]['event_date']==='2099-12-02'&&sps_digest_source_ready(sps_digest_read()['items'][$eventId],sps_digest_read()),'rescheduling restores candidate');
 echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation and draft gate.\n";

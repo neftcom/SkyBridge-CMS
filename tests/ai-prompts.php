@@ -4,7 +4,7 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/sps-prompts-'.bin2hex(random_bytes(8)));
 require_once $source.'/system/ai/prompts.php';
-require_once $source.'/modules/site-editor/formatting.php';
+require_once $source.'/system/core/site-editor/formatting.php';
 require_once $source.'/modules/news-digest/actions.php';
 
 function check($ok,$message) {if (!$ok) throw new LogicException($message);}
@@ -100,19 +100,15 @@ check(isset($filtered['matches']['one']),'evidence from available source text');
 $id=hash('sha256',$item['url']);
 sps_digest_change(static function(&$state) use($topics,$item,$id) {
     $state['topics']=$topics;
-    $state['items']=[$id=>$item+['published'=>[],'dismissed'=>false,'review'=>null]];
+    $state['items']=[$id=>$item+['dismissed'=>false,'review'=>null]];
 });
 check(sps_digest_score_next($transport)===$item['title'] && sps_digest_score_next($transport)===null,'one review per revision');
 $p=sps_ai_prompt('digest');
 $q=sps_ai_prompt_save('digest','Учитывай только явные результаты.',$p['revision']);
 check(sps_digest_score_next($transport)===$item['title'],'rescore after prompt update');
 check(sps_digest_read()['items'][$id]['review']['prompt_revision']===$q['revision'],'record prompt revision');
-reject(fn()=>sps_digest_moderate($id,'publish',['one'],'Заметка'),'catalog without approved news');
-$newsDir=sps_module_data('newstape');
-if (!is_dir($newsDir)) mkdir($newsDir,0700,true);
-$row=array_fill(0,16,'');$row[0]='approved-fixture';$row[15]=$id;
-file_put_contents($newsDir.'/list.dat',implode('^',$row)."\n");
-sps_digest_moderate($id,'publish',['one'],'Заметка');
+reject(fn()=>sps_digest_moderate($id,'publish'),'queue cannot publish');
+sps_digest_moderate($id,'dismiss');
 sps_ai_prompt_save('digest',null,$q['revision'],true);
-check(sps_digest_score_next($transport)===null && sps_digest_read()['items'][$id]['published']===['one'],'published records stay untouched');
+check(sps_digest_score_next($transport)===null && sps_digest_read()['items'][$id]['dismissed'],'dismissed records stay untouched');
 echo "OK: six detailed profiles, dispatch, revisions, rejection of malformed output, original source and RSS moderation.\n";

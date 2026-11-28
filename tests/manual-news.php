@@ -20,7 +20,7 @@ try {sps_digest_manual_draft($id,static fn()=>throw new RuntimeException('AI off
 check(isset(sps_digest_read()['items'][$id]) && empty(sps_digest_read()['items'][$id]['draft']),'source retained on model failure');
 $item=sps_digest_manual_draft($id,$mock);
 check(sps_digest_draft_current($item) && $item['draft']['title']==='Испытание метода контроля','draft without topic match');
-check(sps_digest_published_news()===[] && sps_digest_catalogs(sps_digest_read())===[],'never publishes');
+check(sps_digest_receipts()===[],'never publishes');
 $web=sps_digest_manual_import(['manual_url'=>'https://example.test/a','manual_confirmed'=>'1'],static fn($u)=>['url'=>$u,'type'=>'text/plain; charset=UTF-8','body'=>'Полевые испытания проведены.']);
 check(sps_digest_read()['items'][$web]['url']==='https://example.test/a','real source URL');
 check(sps_digest_manual_draft($id,static fn()=>throw new RuntimeException('Must not request again'))===$item,'current draft reused');
