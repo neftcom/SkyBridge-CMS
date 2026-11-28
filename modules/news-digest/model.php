@@ -13,7 +13,7 @@ require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_digest_defaults() {
     return ['sources'=>[],'topics'=>[],'items'=>[],'sort_order'=>'relevance',
-        'source_catalog_revision'=>1,'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],
+        'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],
         'telegram_editors'=>[],'telegram_ai_permissions'=>[],'disabled_sources'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
@@ -31,7 +31,6 @@ function sps_digest_read(?string &$raw=null) {
             throw new RuntimeException('Поврежден каталог подбора.');
         $state+=['source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
     } else $state=sps_digest_defaults();
-    $state=sps_digest_upgrade_sources($state);
     $state['search_policy']=sps_digest_policy($state);
     $state['disabled_sources'] ??= [];
     $state['sort_order']=sps_digest_sort_order($state['sort_order'] ?? null);

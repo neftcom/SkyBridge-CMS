@@ -1,7 +1,6 @@
 <?php
 // Automatic collection policy, independent of published thematic catalogs.
 require_once dirname(__DIR__,2).'/system/public-search.php';
-require_once dirname(__DIR__,2).'/system/site-profile.php';
 function sps_digest_sections_labels(): array {
     return ['gost'=>'ГОСТ и поправки','sp'=>'СП и изменения','minstroy'=>'Минстрой','rostechnadzor'=>'Ростехнадзор',
         'rosstandart'=>'Росстандарт (прочие документы)','regulation'=>'Прочие проекты НПА','law'=>'Прочие нормативные акты',
@@ -9,16 +8,7 @@ function sps_digest_sections_labels(): array {
 }
 function sps_digest_policy(array $state): array {
     $default=['sections'=>array_fill_keys(array_keys(sps_digest_sections_labels()),true),
-        'include'=>['геомехан*','геотех*','горн* выработ*','подземн* сооруж*','инженерн* изыскан*','промышленн* безопасност*',
-            'расчет* креп*','расчёт* креп*','устойчивост* откос*','мониторинг* сооруж*','строительн* конструкц*',
-            'неразрушающ* контрол*','экспертиз* промышленн* безопасност*','экспертиз* инженерн* изыскан*','инженерн* обследован*','geotechn*','geomechan*','rock mass','rock mechanics','mining','tunnel*',
-            'underground structure*','structural health monitoring','structural assessment','structural analys*','structural design',
-            'foundation*','slope stability','grouting','defect detection','reinforced concrete','compressive strength','bim',
-            'steel truss*','structural reanalysis','gridshell*','shaft lining','structural safety','инструментальн* мониторинг*'],
-        'exclude'=>['consumer energy resources','real estate investment trusts','heritage corridor','international road transport',
-            'международн* автомобильн* перевоз*','средств* массовой информации'],
-        'mode'=>'any'];
-    if (sps_site_is_generic()) {$default['include']=[];$default['exclude']=[];}
+        'include'=>[],'exclude'=>[],'mode'=>'any'];
     $p=$state['search_policy'] ?? $default;
     if (!is_array($p)) throw new RuntimeException('Повреждены настройки поиска.');
     $p+=$default;

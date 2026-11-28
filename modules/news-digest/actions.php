@@ -42,7 +42,6 @@ function sps_digest_settings($post) {
         $type='auto';$url=$line;
         if (preg_match('/^(rss|json|auto|page|event)\s+(.+)$/iD',$line,$m)) {$type=strtolower($m[1]);$url=trim($m[2]);}
         $url=sps_digest_source_url($url);
-        $type=$type==='auto'?(sps_digest_added_sources()[$url] ?? 'auto'):$type;
         if (isset($types[$url]) && $types[$url]!==$type)
             throw new InvalidArgumentException('Один источник указан с разными типами.');
         $sources[]=$url;$types[$url]=$type;

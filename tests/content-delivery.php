@@ -17,6 +17,10 @@ putenv('SPS_SITE_URL=https://example.test');
 require_once dirname(__DIR__).'/system/core/content-delivery.php';
 require_once dirname(__DIR__).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/system/core/blocks.php';
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','mod.sitemap'],true);}
+}
 try {
     sps_storage_assert_layout();
     $db=cms_db();

@@ -2,19 +2,17 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/modules/news-digest/source-catalog.php';
 $n=0;function scan_check($ok,$msg) {global $n;if (!$ok) throw new LogicException($msg);++$n;}
-$state=['sources'=>['https://example.org/rss','http://publication.pravo.gov.ru/documents/block/foiv090'],
-    'source_types'=>['https://example.org/rss'=>'json'],'topics'=>['custom'=>['name'=>'Тема','criteria'=>'Критерий']],
+$next=['sources'=>['https://example.org/rss','https://protect.gost.ru/'],
+    'source_types'=>['https://example.org/rss'=>'json','https://protect.gost.ru/'=>'page'],
+    'topics'=>['custom'=>['name'=>'Topic','criteria'=>'Criteria']],
     'items'=>['existing'=>['title'=>'Saved']],'telegram_channels'=>['@custom']];
-$next=sps_digest_upgrade_sources($state);
-scan_check(count($next['sources'])===9,'existing plus eight unique sources');
-scan_check($next['sources'][0]==='https://example.org/rss','existing source preserved');
-scan_check($next['source_types']['https://example.org/rss']==='json','existing type preserved');
-scan_check(!in_array($state['sources'][1],$next['sources'],true),'legacy HTTP normalized');
-scan_check(isset($next['topics']['custom'],$next['topics']['normative-engineering']),'topic added without replacement');
-scan_check($next['items']===$state['items'] && $next['telegram_channels']===$state['telegram_channels'],'existing queue and Telegram preserved');
-scan_check(sps_digest_upgrade_sources($next)===$next,'idempotent migration');
-$removed=$next;$removed['sources']=['https://example.org/rss'];
-scan_check(sps_digest_upgrade_sources($removed)===$removed,'later deletion respected');
+$removed=array_replace($next,['sources'=>['https://example.org/rss']]);
+scan_check(!function_exists('sps_digest_upgrade_sources') && !function_exists('sps_digest_added_sources'),'no corporate source injection');
+scan_check(sps_digest_policy([])['include']===[] && sps_digest_policy([])['exclude']===[],'neutral default keywords');
+scan_check(sps_digest_source_identity('https://example.org/feed/')==='https://example.org/feed','source identity');
+scan_check(sps_digest_source_identity('http://publication.pravo.gov.ru/documents/block/foiv090')!==
+    sps_digest_source_identity('https://publication.pravo.gov.ru/documents/block/foiv090'),'no former deployment rewrite');
+scan_check($next['sources']===['https://example.org/rss','https://protect.gost.ru/'],'only configured sources');
 scan_check(count(sps_digest_listing_pages('https://protect.gost.ru/'))===4,'standards listing paths');
 scan_check(sps_digest_listing_pages('https://example.org/feed')===['https://example.org/feed'],'generic source');
 foreach (['5','10','20','50','100','all'] as $v) scan_check(sps_digest_scan_limit($v)===($v==='all'?null:(int)$v),'valid limit');
@@ -33,4 +31,4 @@ foreach ([$removed,array_replace($next,['source_types'=>[]]),array_replace($next
     catch (RuntimeException $expected) {scan_check(true,'stale source rejected');}
 }
 sps_digest_require_source(['sources'=>['https://example.org/rss']],'https://example.org/rss','auto');scan_check(true,'legacy auto source');
-echo "PASS: $n source migration, scope and selection checks.\n";
+echo "PASS: $n neutral source settings, scope and selection checks.\n";
