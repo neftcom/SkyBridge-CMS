@@ -3,10 +3,10 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-feed-format.php';
 $n=0;
 function feed_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Feed check '.($n+1));++$n;}
-feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20]);
+feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20,'feed_text'=>'summary','feed_attachments'=>0,'feed_order'=>'placement','feed_sources'=>'']);
 foreach (['off'=>[],'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json']] as $mode=>$formats)
     feed_check(cms_content_feed_formats(['feed_format'=>$mode])===$formats);
-foreach ([['feed_format'=>'bad'],['feed_size'=>0],['feed_size'=>201],['feed_size'=>true],['feed_size'=>[]]] as $bad) {
+foreach ([['feed_format'=>'bad'],['feed_size'=>0],['feed_size'=>201],['feed_size'=>true],['feed_size'=>[]],['feed_text'=>'html'],['feed_attachments'=>true],['feed_order'=>'bad'],['feed_sources'=>'1 OR 1=1'],['feed_sources'=>[]],['feed_sources'=>'0'],['feed_sources'=>'01']] as $bad) {
     try {cms_content_feed_config($bad);throw new LogicException('Invalid feed accepted');}
     catch(InvalidArgumentException $expected) {feed_check(true);}
 }
@@ -25,4 +25,22 @@ feed_check(str_contains($rss,'A &amp; B')&&str_contains($rss,'A &lt; B'));
 feed_check(str_contains($rss,'&amp;lt;script&amp;gt; &amp;amp; &amp;quot;text&amp;quot;')&&!str_contains($rss,'<script>'));
 feed_check(str_contains($rss,'&amp;lang=en')&&str_contains($rss,'isPermaLink="false"'));
 feed_check(!str_contains(cms_content_feed_render(array_replace($m,['items'=>[]]),'rss'),'<item>'));
+feed_check(cms_content_feed_source_ids("12, 8\n12\t3")===[12,8,3]);
+feed_check(cms_content_feed_config(['feed_sources'=>'2 1 2'])['feed_sources']==="2\n1");
+feed_check(cms_content_feed_plain('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
+$a=['url'=>'https://example.test/files/a.pdf','mime_type'=>'application/pdf','size_in_bytes'=>123,'title'=>'A & B'];
+$b=['url'=>'https://example.test/files/b.png','mime_type'=>'image/png','size_in_bytes'=>456];
+$bad=['url'=>'javascript:alert(1)','mime_type'=>'text/html','size_in_bytes'=>0];
+$m['items'][0]+= ['text'=>"Full\n<script>plain</script>",'language'=>'en','attachments'=>[$a,$a,$b,$bad]];
+$json=json_decode(cms_content_feed_render($m,'json'),true,32,JSON_THROW_ON_ERROR);
+feed_check($json['items'][0]['content_text']===$m['items'][0]['text']&&$json['items'][0]['summary']===$m['items'][0]['summary']);
+feed_check($json['items'][0]['attachments']===[$a,$b]);
+$rss=cms_content_feed_render($m,'rss');
+feed_check(substr_count($rss,'<enclosure ' )===1&&substr_count($rss,'<media:content ' )===1);
+feed_check(str_contains($rss,'length="123"')&&str_contains($rss,'fileSize="456"')&&!str_contains($rss,'javascript:'));
+feed_check(str_contains($rss,'&amp;lt;script&amp;gt;plain')&&!str_contains($rss,'<script>'));
+foreach([array_replace($a,['url'=>'https://user@host.test/files/a.pdf']),array_replace($a,['url'=>'https://host.test/private/a.pdf']),array_replace($a,['size_in_bytes'=>-1]),array_replace($a,['mime_type'=>'image/png" bad="'])] as $invalid)
+    feed_check(!cms_content_feed_attachment_valid($invalid));
+$generated=$m;$generated['items']=(static function()use($m){yield from $m['items'];})();
+feed_check(cms_content_feed_render($generated,'json')===cms_content_feed_render($m,'json'));
 echo "PASS: $n content feed format checks.\n";

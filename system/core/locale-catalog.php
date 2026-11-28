@@ -1,5 +1,11 @@
 <?php
 return [
+    'content_feed_text'=>['ru'=>'Содержимое ленты','en'=>'Feed text','de'=>'Feed-Inhalt','fr'=>'Texte du flux','it'=>'Testo del feed','be'=>'Змесціва стужкі'],
+    'content_feed_full'=>['ru'=>'Полный текст','en'=>'Full text','de'=>'Volltext','fr'=>'Texte intégral','it'=>'Testo completo','be'=>'Поўны тэкст'],
+    'content_feed_attachments'=>['ru'=>'Открытые вложения','en'=>'Public attachments','de'=>'Öffentliche Anhänge','fr'=>'Pièces jointes publiques','it'=>'Allegati pubblici','be'=>'Адкрытыя ўкладанні'],
+    'content_feed_order'=>['ru'=>'Порядок ленты','en'=>'Feed order','de'=>'Feed-Reihenfolge','fr'=>'Ordre du flux','it'=>'Ordine del feed','be'=>'Парадак стужкі'],
+    'content_feed_inherit'=>['ru'=>'Как в размещении','en'=>'Same as placement','de'=>'Wie Platzierung','fr'=>'Comme le bloc','it'=>'Come nel blocco','be'=>'Як у размяшчэнні'],
+    'content_feed_sources'=>['ru'=>'ID размещений для объединённой ленты (пусто — текущее; через пробел или строку)','en'=>'Combined feed placement IDs (blank = current; whitespace-separated)','de'=>'Platzierungs-IDs für kombinierten Feed (leer = aktuell; Leerzeichen)','fr'=>'ID des blocs à réunir (vide = actuel ; espaces)','it'=>'ID dei blocchi per il feed unito (vuoto = corrente; spazi)','be'=>'ID размяшчэнняў для аб’яднанай стужкі (пуста — бягучае; прабелы)'],
     'content_sort_asc'=>['ru'=>'По полю ↑','en'=>'By field ascending','de'=>'Nach Feld aufsteigend','fr'=>'Par champ croissant','it'=>'Per campo crescente','be'=>'Па полі ўзрастанне'],
     'content_sort_desc'=>['ru'=>'По полю ↓','en'=>'By field descending','de'=>'Nach Feld absteigend','fr'=>'Par champ décroissant','it'=>'Per campo decrescente','be'=>'Па полі змяншэнне'],
     'content_sort_field'=>['ru'=>'Ключ открытого поля даты или числа','en'=>'Public date or number field key','de'=>'Öffentliches Datums- oder Zahlenfeld','fr'=>'Clé du champ date ou nombre public','it'=>'Chiave del campo data o numero pubblico','be'=>'Ключ адкрытага поля даты або ліку'],

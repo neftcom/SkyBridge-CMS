@@ -67,6 +67,10 @@ function cms_content_block_contract(): array {
                 ['show_summary','show_type','show_date','show_author'],['description','content_types','material_date','content_author']),
             ['key'=>'feed_format','label'=>cms_t('content_feed_formats'),'type'=>'select','options'=>['off'=>cms_t('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>cms_t('content_feed_both')],'default'=>'off','required'=>true],
             ['key'=>'feed_size','label'=>cms_t('content_feed_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
+            ['key'=>'feed_text','label'=>cms_t('content_feed_text'),'type'=>'select','options'=>['summary'=>cms_t('description'),'full'=>cms_t('content_feed_full')],'default'=>'summary','required'=>true],
+            ['key'=>'feed_attachments','label'=>cms_t('content_feed_attachments'),'type'=>'checkbox','default'=>0],
+            ['key'=>'feed_order','label'=>cms_t('content_feed_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_feed_orders()),'default'=>'placement','required'=>true],
+            ['key'=>'feed_sources','label'=>cms_t('content_feed_sources'),'type'=>'textarea','default'=>''],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>30,'required'=>true]
@@ -107,6 +111,11 @@ function cms_content_block_contract(): array {
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
             $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c)+cms_component_overrides($c);
             if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
+            foreach(cms_content_feed_source_ids($config['feed_sources']) as $sourceId) {
+                $source=cms_query($db,"SELECT config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$sourceId])->fetchColumn();
+                if ($source===false||((json_decode($source,true,32,JSON_THROW_ON_ERROR)['view']??'')==='component'))
+                    throw new DomainException('Choose existing collection placements for the feed.');
+            }
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
