@@ -104,11 +104,6 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
             require_once __DIR__.'/catalogs.php';
             cms_catalog_initialize_inside($db,$id);
         }
-        if ($p['storage']==='records'&&$version===3&&isset($p['capabilities']['catalogs'])) {
-            // One-way conversion of current recoverable entries; runtime reads only v3.
-            cms_query($db,"UPDATE ".$prefix."records SET payload=json_set(payload,'$.version',3,'$.metadata',json('{\"categories\":[],\"values\":{}}')),revision=revision+1
-                WHERE space=? AND record_key LIKE 'trash/%.json' AND format='json' AND json_extract(payload,'$.schema')='sps.content-trash' AND json_extract(payload,'$.version')=2",['module:'.$id]);
-        }
         cms_query($db,'INSERT INTO core_module_migrations(module_id,version,sha256,applied_at) VALUES(?,?,?,?)',[$id,$version,hash('sha256',$sql),time()]);
         cms_query($db,'UPDATE core_module_schema SET version=?,updated_at=? WHERE module_id=?',[$version,time(),$id]);
     }

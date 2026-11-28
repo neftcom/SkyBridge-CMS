@@ -9,17 +9,10 @@
     const controls=name=>Array.from(form.elements).filter(el=>el.name===name);
     const get=name=>controls(name)[0]?.value||'';
     const context={kind,mode:'edit',id:'',base:''};
-    if(kind==='page') {
-      context.mode=get('new_page')==='on'?'new':get('dub')==='1'?'copy':'edit';
-      if(context.mode!=='new') {context.id=get('page');context.base=get('page_revision');}
-    } else if(get('act')==='addblock') {
-      const candidate=kind==='newstape'?get('rss_candidate'):'';
-      context.mode=candidate?'candidate':'new';context.id=candidate;
-      context.base=candidate?get('rss_candidate_revision'):'';
-    } else {
-      context.id=get(kind==='events'?'nom_file':'id_old');context.base=get('publication_revision');
-    }
-    const fields=allowed.filter(name=>name!=='news_owner'||context.mode!=='edit');
+    if(kind!=='page')return;
+    context.mode=get('new_page')==='on'?'new':get('dub')==='1'?'copy':'edit';
+    if(context.mode!=='new'){context.id=get('page');context.base=get('page_revision');}
+    const fields=allowed;
     function capture() {
       const data={}, payload=new FormData(form);
       for(const name of fields) {

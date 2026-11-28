@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/media-upload.php';
 function sps_editor_media_scope($scope): bool {
-    return is_string($scope) && in_array($scope,['page','jobs','scientific','events'],true);
+    return is_string($scope) && $scope==='page';
 }
 function sps_editor_media_name(string $digest,string $ext): string {
     if (!preg_match('/^[a-f0-9]{64}$/D',$digest) || !in_array($ext,['jpg','png','webp','gif','pdf','txt','zip'],true))

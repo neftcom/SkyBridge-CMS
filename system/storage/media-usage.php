@@ -97,12 +97,10 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
             $raw=cms_record_contents($file);
             if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
             $total+=$size;
-            if (preg_match('~^data/modules/([^/]+)/trash/([a-f0-9]{32})\.json$~D',$label,$match)) {
-                require_once dirname(__DIR__).'/content-trash.php';
-                $record=sps_content_trash_decode($match[1],$match[2],$raw);
-                $text=sps_usage_text($record['row']);
-                foreach ($record['files'] as $body) $text.="\n".sps_usage_text($body);
-            } else $text=sps_usage_text($raw);
+            if (preg_match('~^data/modules/[^/]+/trash/[a-f0-9]{32}\\.json$~D',$label)) {
+                $errors[]='Не проверен источник: '.$label;continue;
+            }
+            $text=sps_usage_text($raw);
             if ($checkMissing && str_starts_with($label,'data/')) {
                 foreach(sps_usage_missing_links($site,$text) as $relative) {
                     $missing[$relative][$label]=true;

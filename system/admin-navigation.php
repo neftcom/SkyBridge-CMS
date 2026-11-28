@@ -71,7 +71,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
     if (!$workspace || sps_admin_module_area($id,$act)==='modules') return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
     $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
-    $labels=['news'=>'Новости','imports'=>'Импорт материалов','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'Анонсы',
+    $labels=['imports'=>'Импорт материалов',
         'channels'=>'Рассылка','inbox'=>'Входящие'];
     $tabs=[];$subtabs=[];$subactive=null;
     foreach (Module::registry() as $module=>$entry) {

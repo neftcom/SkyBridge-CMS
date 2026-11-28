@@ -192,49 +192,6 @@ function sps_article_public_view(array $record,?string $site=null,bool $withTeas
 require_once dirname(__DIR__,3).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
 
-// Caller holds the section write lock for both the index row and its body.
-function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=null,?array $catalogPost=null) {
-    require_once __DIR__.'/history.php';
-    if (!System::validPath($id) || ($old!==null && !System::validPath($old)) || explode('^',$row,2)[0]!==$id)
-        throw new InvalidArgumentException('Некорректный идентификатор материала.');
-    $file=$dir.'/list.dat';[$indexBytes,$current]=sps_content_index_read($file);
-    if ($lines!==null && $lines!==$current) throw new RuntimeException('Список изменился. Откройте редактор заново.');
-    $lines=$current;$ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
-    if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Этот ID уже занят.');
-    $body=$dir.'/txt-'.$id.'.dat';
-    if ($old!==$id && (cms_record_exists($body)||is_link($body))) throw new RuntimeException('Целевой адрес уже занят файлом.');
-    $before=null;$snapshot=null;$pos=false;
-    if ($old!==null) {
-        $pos=array_search($old,$ids,true);
-        if ($pos===false) throw new RuntimeException('Запись уже удалена.');
-        $before=sps_editor_revision_file($dir.'/txt-'.$old.'.dat');
-        $kind=basename($dir);
-        if (str_starts_with($kind,'module.')) $kind=substr($kind,7);
-        if (!in_array($kind,['newstape','jobs','scientific'],true)) throw new RuntimeException('Неизвестный раздел истории.');
-    }
-    $oldLine=$pos===false?null:$lines[$pos];
-    if ($pos===false) $lines[]=$row;else $lines[$pos]=$row;
-    $next=sps_content_index_bytes($lines);
-    sps_content_index_decode($next);
-    $locks=[];
-    try {
-        $files=[];$expected=[];
-        if ($old!==null && $old!==$id && $dir===sps_module_data($kind)) {
-            [$files,$expected]=sps_history_publication_relinks($kind,$old,$id,$locks,$resolve,$pagesLock);
-            $bytes=sps_relink_record($bytes,$resolve);
-        }
-        if ($before!==null) $bytes=sps_history_prepare($kind,$oldLine,$row,sps_article_decode($before),$bytes,$snapshot);
-        $files=[$body=>$bytes,$file=>$next]+$files;
-        $expected=[$body=>$old===$id?$before:null,$file=>$indexBytes]+$expected;
-        require_once dirname(__DIR__,3).'/system/core/catalogs.php';
-        $module=basename($dir);
-        if (str_starts_with($module,'module.')) $module=substr($module,7);
-        $catalogChange=cms_catalog_supported($module)?cms_catalog_change($module,$old,$id,$catalogPost):null;
-        sps_history_install($files,$expected,$snapshot,$catalogChange);
-        if ($old!==null && $old!==$id && !@cms_record_unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
-    } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
-}
-
 // Legacy lists store HTML attribute values. Canonicalize web and relative video links at both boundaries.
 function sps_article_video_field($value) {
     if (!is_string($value)) return null;

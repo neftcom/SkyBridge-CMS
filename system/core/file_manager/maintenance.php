@@ -1,7 +1,6 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/storage/media-trash.php';
-require_once DR.'/system/content-trash.php';
 function sps_file_audit_view(): void {
     require_once DR.'/system/content-backup.php';
     $gate=sps_backup_lock(true);
@@ -46,22 +45,8 @@ function sps_file_trash_view(): void {
         'title'=>$entry['relative'],'type'=>$entry['type']==='directory'?'Папка':'Файл','removed'=>$entry['removed'],
         'params'=>['act'=>'trash_restore','trash_id'=>$entry['id']]
     ];
-    foreach(sps_content_trash_kinds() as $kind) {
-        try {
-            $dir=sps_module_data($kind);
-            if (!is_dir($dir)) continue;
-            $lock=sps_storage_lock($dir.'/write.lock',false);
-            try {$records=sps_content_trash_entries($kind,$dir);}
-            finally {fclose($lock);}
-            $errors+=count($records['errors']);
-            foreach($records['entries'] as $record) $entries[]=[
-                'title'=>$record['title'],'type'=>Module::registry()[$kind]['title']??$kind,'removed'=>$record['removed'],
-                'params'=>['act'=>'trash_restore','trash_kind'=>$kind,'trash_id'=>$record['token'],'revision'=>$record['revision']]
-            ];
-        } catch(Throwable $error) {++$errors;}
-    }
     usort($entries,static fn($a,$b)=>($b['removed']<=>$a['removed']) ?: strcmp($a['title'],$b['title']));
-    echo '<h2>Корзина</h2><p>Файлы и материалы восстанавливаются по исходному адресу без перезаписи. Автоматического удаления нет.</p>';
+    echo '<h2>Корзина</h2><p>Файлы восстанавливаются по исходному адресу без перезаписи. Автоматического удаления нет.</p>';
     if ($errors) echo '<p role="alert">Неполных записей или недоступных разделов: '.$errors.'. Требуется проверка хранилища.</p>';
     if (!$entries) {echo '<p>Корзина пуста.</p>';return;}
     echo '<table class="tables"><thead><tr><th>Материал или путь</th><th>Раздел / тип</th><th>Удалено</th><th>Действие</th></tr></thead><tbody>';
