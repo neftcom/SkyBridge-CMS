@@ -73,7 +73,7 @@ foreach (['newstape','jobs','scientific','events','publication'] as $id)
     check(!Module::isAdminPage($id) && in_array('modules/publication/admin.php',Module::missingHandlers($id),true),'refuse linked shared handler '.$id);
 check(Module::isAdminPage('documents')&&Module::isIntegrationPage('newstape'),'unrelated hooks remain available');
 unlink(DR.'/modules/newstape/admin.php');unlink($path);rename($path.'.old',$path);
-check(Module::adminRequest('newstape','editor','GET')===200 && Module::adminRequest('snippets','add','GET')===200
+check(Module::adminRequest('newstape','editor','GET')===200 && Module::adminRequest('snippets','add','GET')===404
     && Module::adminRequest('indexnow','add','GET')===403 && Module::adminRequest('sps-expert','settings','GET')===403
     && Module::adminRequest('telegram','index','POST')===200 && Module::adminRequest('newstape','other','GET')===404,'module-specific method policy');
 Module::setEnabled('indexnow',false,true);

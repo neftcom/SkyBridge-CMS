@@ -4,11 +4,12 @@ from pathlib import Path
 import json
 import re
 root = Path(__file__).resolve().parents[1]
-retired = {"experts", "documents", "advantages", "gratitude"}
+retired = {"experts", "documents", "advantages", "gratitude", "snippets"}
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 for name in retired:
     assert not any(p.startswith((f"modules/{name}/", f"data/modules/{name}/")) for p in paths), name
+    assert not (root / "modules" / name).exists() and not (root / "data/modules" / name).exists(), name
 defaults = json.loads((root / "system/core/module-defaults.json").read_text())
 assert not any(k.split("/")[0] in retired for k in defaults)
 assert not retired.intersection(json.loads(defaults["@core/module-state.dat"]))
@@ -24,4 +25,11 @@ for name in retired:
 constructor = (root / "system/core/content-presets.php").read_text()
 for key in ("profiles", "documents", "advantages", "reviews"):
     assert "'" + key + "'=>" in constructor, key
+# The removed fragment catalog must not reappear through a global or old source.
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
+        continue
+    body = (root / path).read_text(encoding="utf-8")
+    assert not re.search(r"\$Snippet\b|sps_snippet_|sps_site_resource_link\b|modules/snippets/|snippets/snippets\.dat", body), path
+assert "content-blocks" in registry and "'@content'" in (root / "system/core/blocks.php").read_text()
 print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")

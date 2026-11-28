@@ -73,7 +73,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
     [$area,$group]=$workspace;
     $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
     $labels=['news'=>'Новости','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'Анонсы',
-        'showcase'=>'Витрина','channels'=>'Рассылка','snippets'=>'Текстовые фрагменты','inbox'=>'Входящие'];
+        'showcase'=>'Витрина','channels'=>'Рассылка','inbox'=>'Входящие'];
     $tabs=[];$subtabs=[];$subactive=null;
     foreach (Module::registry() as $module=>$entry) {
         $w=$entry['workspace'] ?? [];

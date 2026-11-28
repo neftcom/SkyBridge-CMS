@@ -84,11 +84,6 @@ function sps_site_publication($tab) {
     if (!($page=sps_feed_section($module))) return '<p>Раздел пока недоступен.</p>';
     return sps_pub_preview($page,$tab);
 }
-function sps_site_resource_link($key,$label) {
-    global $Snippet;
-    $url=sps_site_file_url($Snippet->{$key} ?? '');
-    return $url?'<p><a class="sps-action" href="'.sps_site_h($url).'">'.sps_site_h($label).'</a></p>':'';
-}
 function sps_site_tab_nav($id,$tabs,$active) {
     $html='<nav class="sps-tabs" aria-label="Разделы страницы">';
     foreach ($tabs as $tab) {

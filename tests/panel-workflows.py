@@ -518,7 +518,7 @@ def test(site, port, password):
     assert 'name="max_file_mib"' in upload_html
     for modules,home in [
         (('newstape','news-digest','jobs','scientific','events','publication','telegram','max'),'module.php?module=newstape'),
-        (('documents','experts','gratitude','advantages','snippets'),'module.php?module=documents'),
+        (('documents','experts','gratitude','advantages'),'module.php?module=documents'),
         (('contact-inbox',),'module.php?module=contact-inbox')]:
         baseline=panel('/vid/'+home)
         for module in modules:
@@ -657,18 +657,9 @@ def test(site, port, password):
     assert req(theme,fields)[0]==303
     assert req(theme,fields)[0]==409
     assert 'theme-fixture' in req('/')[2]
-    snippets='/vid/module.php?module=snippets'
-    form=panel(snippets+'&act=add').inputs
-    fields=dict(act='add2',csrf=csrf,revision=form['revision'],id='snippet-fixture',name='Test fragment',type='color',snippet_c='#112233')
-    assert req(snippets,fields)[0]==303
-    assert req(snippets,fields)[0]==409
-    form=panel(snippets+'&act=edit&id=snippet-fixture').inputs
-    edit=dict(act='edit2',csrf=csrf,revision=form['revision'],id=form['id'],old_id=form['old_id'],name='Updated fragment',snippet='#445566')
-    assert req(snippets,edit)[0]==303
-    assert req(snippets,edit)[0]==409
-    form=panel(snippets+'&act=edit&id=snippet-fixture').inputs
-    assert req(snippets,dict(act='dell',csrf=csrf,old_id=form['old_id'],revision=form['revision']))[0]==303
-    assert req(snippets+'&act=edit&id=snippet-fixture')[0]==409
+    # Retired fragment catalog has no module route; use the core constructor.
+    assert req('/vid/module.php?module=snippets')[0] == 404
+    assert req('/vid/module.php?module=snippets',{'act':'add2','csrf':csrf})[0] == 404
     assert req('/modules/sps-expert.home/send.php')[0] == 405
     for name, module in registry.items():
         for hook in module['hooks']:

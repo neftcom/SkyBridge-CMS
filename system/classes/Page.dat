@@ -178,7 +178,7 @@ class Page
 	
 	public function get_content(?array $record=null)
 	{
-		global $Config, $Page, $Snippet;
+		global $Config, $Page;
 		if (!$this->clear) echo self::contentDat($this->id,$record); 
 		echo $this->content;
 	}

@@ -73,11 +73,9 @@ function sps_pub_preview($page,string $key): string {
     $cfg['show_image']=false;
     if ($cfg['mode']==='cards') {
         [$one,$all]=sps_site_pub_choices()[$key];
-        global $Snippet;
-        $reference=$key==='jobs'?sps_site_file_url($Snippet->referencing ?? ''):'';
         return sps_pub_archive_cards($page,array_slice($records,0,$cfg['count']),$rows,$cfg)
             .'<div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a>'
-            .($reference!==''?'<a href="'.sps_site_h($reference).'">Референс-лист</a>':'').'</div>'
+            .'</div>'
             .'<div class="sps-pub-feeds">'.sps_publication_feed_links($key).'</div></div>';
     }
     $pos=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>max(1,$total)]]);
@@ -93,8 +91,6 @@ function sps_pub_preview($page,string $key): string {
              .($cfg['show_image']?'<img class="sps-pub-cover" src="'.sps_site_h(sps_image_variant_url($card['photo'],'card')).'" alt="" decoding="async">':'');
     } else $html.='<p>Материалы пока не опубликованы.</p>';
     $html.='</article><div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a>';
-    global $Snippet;
-    if ($key==='jobs' && ($reference=sps_site_file_url($Snippet->referencing ?? ''))) $html.='<a href="'.sps_site_h($reference).'">Референс-лист</a>';
     $html.='</div><nav class="sps-pub-step" aria-label="Просмотр публикаций">'
         .sps_pub_nav_button('prev',$pos>1?sps_pub_preview_url($key,$pos-1):null,'Предыдущая публикация')
         .'<span>'.($total?$pos.' / '.$total:'0 / 0').'</span>'

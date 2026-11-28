@@ -22,7 +22,6 @@ $registry=[
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
-    'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
@@ -70,7 +69,6 @@ $descriptions=[
     'publication'=>'Состав и оформление витрины, стандартные и собственные RSS/JSON-ленты, ссылки в подвале.',
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
     'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
-    'snippets'=>'Управляемые текстовые и графические фрагменты.',
     'sps-expert'=>'Общие настройки оформления и параметры вывода.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
     'base-minimal.contacts'=>'Нейтральная страница с общей формой обратной связи.',
@@ -88,7 +86,6 @@ $workspaces=[
     'publication'=>['publications','showcase','Витрина'],
     'telegram'=>['publications','channels','Telegram'],
     'max'=>['publications','channels','MAX'],
-    'snippets'=>['materials','snippets','Текстовые фрагменты'],
     'contact-inbox'=>['contacts','inbox','Обращения'],
 ];
 foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
@@ -138,7 +135,6 @@ $relations=[
     'telegram'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
     'max'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
     'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
-    'snippets'=>['sps-expert'=>'Блоки шаблона'],
     'sps-expert'=>['publication'=>'Витрина','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
     'file_manager'=>['publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
