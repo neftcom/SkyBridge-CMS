@@ -198,22 +198,7 @@ check(sps_news_attachment_column([],$id)===$column,'pre-upgrade editor retains a
 check(sps_news_attachment_column(['news_media_form'=>'1'],$id)==='','detach all files');
 check(sps_news_attachments_from_row(array_slice($fields,0,12))===[],'old news row');
 putenv('SPS_TELEGRAM_BOT_TOKEN=1:fixture');
-sps_tg_write(sps_tg_dir().'/settings.dat',['channel'=>'-1001234','auto'=>true]);
-$calls=0;
-$fake=static function ($method,$data) use (&$calls) {
-    ++$calls; check($method==='sendMessage' && $data['chat_id']==='-1001234' && str_contains($data['text'],'https://example.test/news?id-news=test-record'),'post payload');
-    return ['ok'=>true,'result'=>['message_id'=>17]];
-};
-sps_tg_publish($id,$fake); sps_tg_publish($id,$fake);
-check($calls===1,'duplicate Telegram send');
-sps_tg_write(sps_tg_dir().'/settings.dat',['channel'=>'-1005678','auto'=>true]);
-try { sps_tg_publish($id,static function(){throw new RuntimeException('transport timeout');}); } catch (RuntimeException $e) {check($e->getMessage()==='transport timeout','timeout');}
-try { sps_tg_publish($id,$fake); throw new LogicException('unexpected retry'); } catch (RuntimeException $e) {check(str_contains($e->getMessage(),'не подтверждена'),'ambiguous state');}
-check($calls===1,'ambiguous delivery retry');
-sps_tg_resolve($id,false);
-$count=0;
-sps_tg_publish($id,static function() use (&$count) { ++$count; return ['ok'=>true,'result'=>['message_id'=>19]]; });
-check($count===1,'operator reconciliation');
+// Current constructor delivery receipts are covered by content-delivery.php.
 $probe=static function($method,$params) {
     return match($method) {
         'getMe'=>['ok'=>true,'result'=>['id'=>123]],
@@ -222,4 +207,4 @@ $probe=static function($method,$params) {
     };
 };
 check(sps_tg_connected('@example',$probe)==='-1001234','bot permissions');
-echo "OK: four RSS/JSON pairs, sitemap lifecycle, news edit, Telegram receipts.\n";
+echo "OK: four RSS/JSON pairs, sitemap lifecycle, news edit, Telegram permissions.\n";

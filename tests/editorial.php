@@ -89,18 +89,7 @@ $maxApi=static function($method,$route,$body=null) {
 };
 check(sps_max_connected('-77',$maxApi)==='-77','MAX channel permissions');
 check(sps_max_send('user:11','Письмо',false,$maxApi)['result']['message_id']==='msg-1','direct MAX message');
-sps_tg_write(sps_tg_dir('max').'/settings.dat',['channel'=>'-77','auto'=>true]);
-$posts=0;
-$maxTransport=static function($method,$params) use (&$posts,$maxApi) {
-    ++$posts;check(str_contains($params['text'],'/news?id-news=test-record'),'MAX news permalink');
-    return sps_max_send($params['chat_id'],$params['text'],true,$maxApi);
-};
-sps_tg_publish($id,$maxTransport,'max');sps_tg_publish($id,$maxTransport,'max');
-check($posts===1 && sps_tg_settings()['channel']==='-1005678','independent channel receipts');
-
-$before=explode('^',array_values(array_filter($rows(),static fn($l)=>str_starts_with($l,$id.'^')))[0]);
-$before[0]='renamed-after-posting';sps_news_save($id,$before[0],implode('^',$before),'Текст');
-check(sps_tg_publish($before[0],$maxTransport,'max')==='Уже опубликовано.' && $posts===1,'no repost after renaming news');
+check(sps_max_send('-77','Published material',true,$maxApi)['result']['message_id']==='msg-1','MAX channel transport');
 $email='office@example.test';
 sps_contact_configure(['enabled'=>array_fill_keys(['mail','telegram','max'],'on'),
     'to'=>['telegram'=>'-88','max'=>'user:11'],

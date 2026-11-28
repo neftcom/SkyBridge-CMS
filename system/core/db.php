@@ -47,6 +47,8 @@ function cms_db_initialize(PDO $db): void {
     $sections=file_get_contents(__DIR__.'/site-sections.sql');
     $pages=file_get_contents(__DIR__.'/content-pages.sql');
     $scoped=file_get_contents(__DIR__.'/content-access.sql');
+    $delivery=file_get_contents(__DIR__.'/content-delivery.sql');
+    if ($delivery===false) throw new RuntimeException('Missing content delivery schema.');
     if ($scoped===false) throw new RuntimeException('Missing scoped access schema.');
     if ($pages===false) throw new RuntimeException('Missing typed page schema.');
     if ($sections===false) throw new RuntimeException('Missing site section schema.');
@@ -55,7 +57,7 @@ function cms_db_initialize(PDO $db): void {
     if ($access===false) throw new RuntimeException('Missing access schema.');
     if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped,$delivery) {
         $db->exec($schema);
         $db->exec($records);
         $db->exec($access);
@@ -64,6 +66,7 @@ function cms_db_initialize(PDO $db): void {
         $db->exec($sections);
         $db->exec($pages);
         $db->exec($scoped);
+        $db->exec($delivery);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';

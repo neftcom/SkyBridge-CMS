@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 // Target integration fixture: no real network, temporary database only.
-require_once dirname(__DIR__).'/system/core/content-delivery.php';
 function ensure_delivery(bool $ok,string $label): void {
     if (!$ok) throw new RuntimeException('FAIL: '.$label);
 }
@@ -12,7 +11,10 @@ function reject_delivery(callable $run): void {
 $root=sys_get_temp_dir().'/cms-delivery-'.bin2hex(random_bytes(6));
 if (!mkdir($root,0700)) throw new RuntimeException('Temporary directory unavailable');
 define('DR',$root);
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+copy(dirname(__DIR__).'/data/layout.json',DR.'/data/layout.json');
 putenv('SPS_SITE_URL=https://example.test');
+require_once dirname(__DIR__).'/system/core/content-delivery.php';
 require_once dirname(__DIR__).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/system/core/blocks.php';
 try {
