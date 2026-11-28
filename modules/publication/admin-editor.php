@@ -161,16 +161,6 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     </form></section><script type="module" src="/modules/publication/admin-editor.js?v=1"></script>
     <?php require DR.'/templates/admin/components/wysiwyg.php';
 }
-function sps_admin_publication_publish_channels(string $id): array {
-    $messages=[];
-    foreach (['telegram'=>'Telegram','max'=>'MAX'] as $service=>$label) {
-        try {
-            require_once DR.'/modules/'.$service.'/client.php';
-            if (sps_tg_settings($service)['auto']) $messages[]=sps_tg_publish($id,$service==='max'?'sps_max_news_send':'sps_tg_api',$service);
-        } catch (Throwable $error) {$messages[]=$label.': '.($error instanceof RuntimeException||$error instanceof InvalidArgumentException?$error->getMessage():'Не удалось подтвердить отправку.');}
-    }
-    return $messages;
-}
 function sps_admin_publication_screen(string $kind,string $act,$selectedRow=null): void {
     if (in_array($act,['cfg','addcfg','info'],true)) {
         require_once DR.'/system/admin-module-settings.php';
@@ -182,10 +172,6 @@ function sps_admin_publication_screen(string $kind,string $act,$selectedRow=null
             if (!is_resource($selectedRow['lock'] ?? null)) throw new RuntimeException('Не удалось открыть раздел для записи.');
             $id=sps_admin_publication_save($kind,$act==='edblock',$_POST,$selectedRow['pages_lock'] ?? null);
             $message='Материал сохранен.';
-            if ($kind==='newstape' && $act==='addblock') {
-                flock($selectedRow['lock'],LOCK_UN);
-                $message.=' '.implode(' ',sps_admin_publication_publish_channels($id));
-            }
             $_SESSION['publication_notice'][$kind]=trim($message);
             header('Location: '.sps_admin_publication_edit_url($kind,$id),true,303);exit;
         }

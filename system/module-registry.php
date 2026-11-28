@@ -126,14 +126,14 @@ $registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
 $relations=[
-    'newstape'=>['publication'=>'Общий редактор публикаций и ленты','site-editor'=>'Редактор текста и черновики','news-digest'=>'Редакционная очередь','telegram'=>'Рассылка','max'=>'Рассылка'],
+    'newstape'=>['publication'=>'Общий редактор публикаций и ленты','site-editor'=>'Редактор текста и черновики','news-digest'=>'Редакционная очередь'],
     'jobs'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
     'scientific'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
     'events'=>['publication'=>'Архив и ленты','news-digest'=>'Подбор анонсов'],
     'news-digest'=>['newstape'=>'Согласование и публикация','events'=>'Анонсы','site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
     'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
-    'telegram'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
-    'max'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
+    'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
+    'max'=>['contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
     'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
     'sps-expert'=>['publication'=>'Витрина','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],

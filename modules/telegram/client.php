@@ -1,7 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
-require_once dirname(__DIR__).'/publication/catalog.php';
-require_once dirname(__DIR__).'/newstape/related.php';
+require_once dirname(__DIR__,2).'/system/core/content-delivery.php';
 require_once dirname(__DIR__,2).'/system/bot-credentials.php';
 function sps_tg_api($method,$params,?string $token=null) {
     $token ??=sps_bot_token('telegram');
@@ -23,7 +22,13 @@ function sps_tg_dir($service='telegram') {
 }
 function sps_tg_settings($service='telegram') {
     $file=sps_tg_dir($service).'/settings.dat';
-    return cms_record_is_file($file) ? json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR) : ['channel'=>'','auto'=>false];
+    if (!cms_record_is_file($file)) return ['channel'=>'','auto'=>false,'public_url'=>'','source'=>'pages','locale'=>cms_language_settings()['default'],'scope'=>'','after_seq'=>0,'after_time'=>0];
+    $cfg=json_decode(cms_record_contents($file),true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($cfg)||!is_string($cfg['channel']??null)||!is_bool($cfg['auto']??null)||!is_string($cfg['scope']??null)
+        ||!is_int($cfg['after_seq']??null)||$cfg['after_seq']<0||!is_int($cfg['after_time']??null)||$cfg['after_time']<0)
+        throw new RuntimeException('Invalid current distribution configuration.');
+    cms_delivery_source_id($cfg['source']??null);cms_language($cfg['locale']??null);
+    return $cfg;
 }
 function sps_tg_write($file,$value) {
     sps_storage_json_write($file,$value);
@@ -41,66 +46,54 @@ function sps_tg_connected($channel,$api='sps_tg_api') {
         throw new RuntimeException('У бота нет права публикации в канале.');
     return $id;
 }
-function sps_messenger_receipt_path($service,$channel,$id) {
-    $rows=cms_record_lines(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [];
-    $ref=hash('sha256','legacy:'.$id);
-    foreach ($rows as $line) {
-        $fields=explode('^',$line);
-        if ($fields[0]===$id) { $ref=sps_news_ref($fields); break; }
-    }
-    $dir=sps_tg_dir($service);
-    $path=$dir.'/post-'.hash('sha256',$channel."\nref:".$ref).'.dat';
-    if (cms_record_is_file($path) || strlen($ref)!==64) return $path;
-    // Older receipts used the public slug. Match their original article even after a rename.
-    foreach (cms_store_glob($dir.'/post-*.dat') ?: [] as $old) {
-        $record=json_decode(cms_record_contents($old),true);
-        if (($record['channel'] ?? '')===$channel && isset($record['news']) && hash('sha256','legacy:'.$record['news'])===$ref) return $old;
-    }
-    return $path;
-}
-function sps_tg_publish($id,$api='sps_tg_api',$service='telegram') {
-    $label=$service==='max'?'MAX':'Telegram';
-    $cfg=sps_tg_settings($service);
-    if (!$cfg['channel'] || sps_bot_token($service)==='') throw new RuntimeException('Подключите бота и канал.');
-    $page=sps_feed_section('newstape'); $news=null;
-    if ($page) foreach (sps_records($page,true) as $row) if ($row['id']===$id) { $news=$row; break; }
-    if (!$news) throw new InvalidArgumentException('Новость не опубликована на сайте.');
-    $file=sps_messenger_receipt_path($service,$cfg['channel'],$id);
-    $lock=fopen($file.'.lock','c');
-    if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись.');
-    try {
-        $receipt=cms_record_is_file($file)?json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR):[];
-        if (($receipt['status'] ?? '')==='sent') return 'Уже опубликовано.';
-        if (($receipt['status'] ?? '')==='pending') throw new RuntimeException('Отправка не подтверждена. Сверьте с каналом перед повтором.');
-        $receipt=['news'=>$id,'channel'=>$cfg['channel'],'status'=>'pending','time'=>time()];
-        sps_tg_write($file,$receipt);
-        $excerpt=preg_replace('/\s+/u',' ', ($news['summary'] ?: $news['text']));
-        preg_match('/^.{0,600}/us',$excerpt,$match);
-        preg_match('/^.{0,240}/us',$news['title'],$title);
-        $result=$api('sendMessage',['chat_id'=>$cfg['channel'],'text'=>$title[0]."\n\n".$match[0]."\n\n".$news['url']]);
-        if (empty($result['ok'])) {
-            $receipt['status']='rejected'; sps_tg_write($file,$receipt);
-            throw new RuntimeException($label.' отклонил публикацию. Проверьте права бота и повторите.');
+// Manual and scheduled delivery share the current content identity and receipt.
+function sps_tg_publish(string $id,$api='sps_tg_api',string $service='telegram',?string $sourceId=null,?string $locale=null,?string $proof=null,bool $automatic=false): string {
+    if (!in_array($service,['telegram','max'],true)) throw new InvalidArgumentException('Invalid service.');
+    return sps_bot_lock(static function(array $state) use($id,$api,$service,$sourceId,$locale,$proof,$automatic) {
+        $cfg=sps_tg_settings($service);$db=cms_db();
+        if ($cfg['channel']===''||sps_bot_token($service,$state)==='') throw new DomainException('Подключите бота и канал.');
+        if ($automatic&&!$cfg['auto']) return 'disabled';
+        $source=cms_delivery_source($db,$automatic?$cfg['source']:cms_delivery_source_id($sourceId));
+        $locale=$automatic?$cfg['locale']:cms_language($locale);
+        if (!$source||($automatic&&!hash_equals($cfg['scope'],$source['scope']))) throw new DomainException('Выбранный источник изменился или недоступен.');
+        if (!$automatic&&(!is_string($proof)||!preg_match('/^[a-f0-9]{64}$/D',$proof))) throw new InvalidArgumentException('Refresh the publication list.');
+        if ($automatic&&cms_delivery_next($db,$source,$locale,$service,$cfg['channel'],$cfg)!==$id) return 'changed';
+        $item=cms_transaction($db,static fn(PDO $db)=>cms_delivery_claim($db,$service,$cfg['channel'],$source,$id,$locale,$proof,$automatic));
+        if (!$item) return 'already';
+        $result=$api('sendMessage',['chat_id'=>$cfg['channel'],'text'=>$item['message']]);
+        if (($result['ok']??null)===false) {
+            cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'rejected');
+            throw new RuntimeException('Канал отклонил публикацию. Проверьте права бота.');
         }
-        if (empty($result['result']['message_id'])) throw new RuntimeException($label.' не подтвердил номер сообщения.');
-        $receipt['status']='sent'; $receipt['message_id']=$result['result']['message_id']; sps_tg_write($file,$receipt);
-        return 'Опубликовано в '.$label.'.';
-    } finally { flock($lock,LOCK_UN); fclose($lock); }
+        $mid=$result['result']['message_id']??null;
+        if (($result['ok']??null)!==true||(!is_int($mid)&&!is_string($mid))||(string)$mid==='') throw new RuntimeException('Отправка не подтверждена. Требуется сверка.');
+        cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'sent',(string)$mid);
+        return 'sent';
+    });
+}
+function sps_tg_auto_next(string $service,$api): ?string {
+    $cfg=sps_tg_settings($service);
+    if (!$cfg['auto']||$cfg['channel']==='') return null;
+    $db=cms_db();$source=cms_delivery_source($db,$cfg['source']);
+    if (!$source||!hash_equals($cfg['scope'],$source['scope'])) throw new DomainException('Источник рассылки изменился; подтвердите настройки.');
+    $id=cms_delivery_next($db,$source,$cfg['locale'],$service,$cfg['channel'],$cfg);
+    return $id===null?null:sps_tg_publish($id,$api,$service,null,null,null,true);
 }
 
-function sps_tg_resolve($id,$alreadyPosted,$service='telegram',$key=null) {
-    $cfg=sps_tg_settings($service);
-    if (!$cfg['channel'] || !System::validPath($id)) throw new InvalidArgumentException('Неизвестная новость.');
-    if ($key!==null && (!is_string($key) || !preg_match('/^post-[a-f0-9]{64}$/D',$key))) throw new InvalidArgumentException('Неизвестная отправка.');
-    $file=$key===null ? sps_messenger_receipt_path($service,$cfg['channel'],$id) : sps_tg_dir($service).'/'.$key.'.dat';
-    if (!cms_record_is_file($file)) throw new RuntimeException('Нет отправки для сверки.');
-    $lock=fopen($file.'.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись.');
-    try {
-        $receipt=json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR);
-        if ($receipt['channel']!==$cfg['channel'] || ($key!==null && $receipt['news']!==$id) || $receipt['status']!=='pending') throw new RuntimeException('Отправка уже обработана.');
-        $receipt['status']=$alreadyPosted?'sent':'rejected';
-        $receipt['reconciled_at']=time();
-        sps_tg_write($file,$receipt);
-    } finally { flock($lock,LOCK_UN); fclose($lock); }
+function sps_tg_resolve(string $id,bool $alreadyPosted,string $service,string $attempt): void {
+    if (!preg_match('/^[a-f0-9]{32}$/D',$attempt)) throw new InvalidArgumentException('Unknown delivery.');
+    sps_bot_lock(static function() use($id,$alreadyPosted,$service,$attempt) {
+        $cfg=sps_tg_settings($service);
+        if ($cfg['channel']==='') throw new DomainException('Connect the channel.');
+        cms_delivery_finish(cms_db(),$service,$cfg['channel'],$id,$attempt,$alreadyPosted?'sent':'rejected');
+    });
+}
+function sps_tg_configure(string $service,string $channel,string $public,bool $auto,string $sourceId,string $locale): void {
+    $db=cms_db();$old=sps_tg_settings($service);$source=cms_delivery_source($db,cms_delivery_source_id($sourceId));
+    if ($channel!==''&&!$source) throw new DomainException('Выберите открытое размещение или типизированные страницы.');
+    cms_language($locale);
+    $scope=$source['scope']??'';
+    $baseline=$auto&&$old['auto']&&$old['channel']===$channel&&$old['source']===$sourceId&&$old['scope']===$scope&&$old['locale']===$locale
+        ?['after_seq'=>$old['after_seq'],'after_time'=>$old['after_time']]:cms_delivery_baseline($db);
+    sps_tg_write(sps_tg_dir($service).'/settings.dat',['channel'=>$channel,'public_url'=>$public,'auto'=>$auto&&$channel!=='','source'=>$sourceId,'scope'=>$scope,'locale'=>$locale]+$baseline);
 }
