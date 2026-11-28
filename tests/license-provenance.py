@@ -11,7 +11,15 @@ original = set(audit["import_blob_sha1"])
 assert len(original) > 0
 assert audit["release_status"] == "MIT_CURRENT_SOURCE_TECHNICAL_REWRITE"
 assert not (root / "LICENSE-My-Engine.txt").exists()
-assert len(audit["source_review"]["import_paths"]) == 129
+assert audit["schema"] == "cms.provenance-audit" and audit["version"] == 2
+review = audit["source_review"]
+assert review["import_path_count"] == 129
+evidence = review["import_paths_evidence"]
+assert evidence["path"] == "docs/license-audit.json" and evidence["field"] == "source_review.import_paths"
+for key in ("commit", "git_blob_sha1"):
+    assert re.fullmatch(r"[a-f0-9]{40}", evidence[key]), key
+assert re.fullmatch(r"[a-f0-9]{64}", evidence["sha256"])
+assert len(original) == 893 and len(audit["original_path_candidates"]) == 24
 for name in ("LICENSE-MIT.txt", "NOTICE.md"):
     assert (root / name).is_file(), name
 count = 0

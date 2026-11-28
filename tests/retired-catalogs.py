@@ -4,19 +4,30 @@ from pathlib import Path
 import json
 import re
 root = Path(__file__).resolve().parents[1]
-retired = {"experts", "documents", "advantages", "gratitude", "snippets", "sps-expert", "newstape", "jobs", "scientific", "events", "publication"}
+retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newstape", "jobs", "scientific", "events", "publication"}
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
+# This gate checks the clean distribution, not independently installed extensions.
+shipped_modules = {"ai-chat", "base-minimal", "contact-inbox", "indexnow", "max", "news-digest", "telegram"}
+shipped_theme_roots = {"admin", "base-minimal", "components"}
+assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
+assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules
+assert {p.name for p in (root / "templates").iterdir() if p.is_dir()} == shipped_theme_roots
+assert {p.split("/")[1] for p in paths if p.startswith("modules/") and p.count("/") >= 2} == shipped_modules
+assert {p.split("/")[2] for p in paths if p.startswith("data/modules/") and p.count("/") >= 3} <= shipped_modules
+assert {p.split("/")[1] for p in paths if p.startswith("templates/") and p.count("/") >= 2} == shipped_theme_roots
 for name in retired:
     assert not any(p.startswith((f"modules/{name}/", f"data/modules/{name}/")) for p in paths), name
     assert not (root / "modules" / name).exists() and not (root / "data/modules" / name).exists(), name
 defaults = json.loads((root / "system/core/module-defaults.json").read_text())
 assert not any(k.split("/")[0] in retired for k in defaults)
 assert not retired.intersection(json.loads(defaults["@core/module-state.dat"]))
+assert {k.split("/")[0] for k in defaults} <= shipped_modules | {"@core"}
+assert set(json.loads(defaults["@core/module-state.dat"])) <= shipped_modules
 for path in ("data/config/bad_mail_domains.dat", "data/config/good_mail_domains.dat", "data/config/time_zones.dat",
              "data/config/emails.dat", "data/users/list.dat", "system/competencies.php",
              "system/admin-catalog.php", "system/admin-catalog-editor.php", "system/admin-catalog-records.php",
-             "modules/sps-expert/section-seeds.php", "templates/admin/profiles.php", "templates/base-minimal/blocks/profiles.php"):
+             "templates/admin/profiles.php", "templates/base-minimal/blocks/profiles.php"):
     assert path not in paths, path
 registry = (root / "system/module-registry.php").read_text()
 for name in retired:
@@ -49,7 +60,10 @@ for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json", ".css"):
         continue
     body=(root/path).read_text(encoding="utf-8")
-    assert not re.search(r"modules/sps-expert/|templates/sps-expert/|sps-expert\.contacts|sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
+    assert not re.search(r"sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
+    for area, name in re.findall(r"\b(modules|templates)/([A-Za-z0-9][A-Za-z0-9._-]*)/", body):
+        assert name in (shipped_modules if area == "modules" else shipped_theme_roots), (path, area, name)
+assert "CURLOPT_USERAGENT=>'SkyBridge CMS feed reader'" in (root / "modules/news-digest/feeds.php").read_text(encoding="utf-8")
 # Feed and showcase management are no longer independently installable.
 assert not re.search(r"(?m)^\s*'publication'\s*=>",registry)
 assert "modules/publication/module.json" not in paths

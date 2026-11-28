@@ -36,7 +36,15 @@ base_minimal_footer($Config);
 $html=ob_get_clean();
 base_check(str_contains($html,'Тестовый &amp; сайт'),'configured text brand');
 base_check(str_contains($html,'/templates/base-minimal/style.css') && str_contains($html,'href="/about"'),'neutral styles and menu');
-base_check(!str_contains($html,'<img') && !str_contains($html,'sps-expert.com') && !str_contains($html,'/templates/sps-expert/'),'no corporate markup');
+base_check(!str_contains($html,'<img'),'no preset brand image');
+preg_match_all('~(?:href|src)="([^"]+)"~i',$html,$links);
+foreach($links[1] as $link) {
+    $parts=parse_url(html_entity_decode($link,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    base_check(is_array($parts)&&(!isset($parts['host'])||$parts['host']==='example.test'),'no unconfigured external address');
+    $path=$parts['path']??'';
+    if (str_starts_with($path,'/templates/'))
+        base_check(str_starts_with($path,'/templates/base-minimal/')||str_starts_with($path,'/templates/components/'),'only current template assets');
+}
 base_check(str_contains($html,'https://example.test/'),'canonical origin');
 $css=file_get_contents(DR.'/templates/base-minimal/style.css');
 base_check(!preg_match('/@import|url\s*\(/i',$css),'no font or image downloads');

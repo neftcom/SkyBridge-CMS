@@ -28,7 +28,11 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-foreach (['experts','advantages','gratitude','documents','snippets','sps-expert','newstape','jobs','scientific','events','publication'] as $retired) generic_check(!is_dir($root.'/modules/'.$retired)&&!is_dir($root.'/data/modules/'.$retired),'retired catalog absent '.$retired);
+$packages=['ai-chat','base-minimal','contact-inbox','indexnow','max','news-digest','telegram'];
+$actual=array_map('basename',glob($source.'/modules/*',GLOB_ONLYDIR));sort($actual,SORT_STRING);
+generic_check($actual===$packages,'only declared distribution packages');
+generic_check(!array_diff(array_map('basename',glob($root.'/data/modules/*',GLOB_ONLYDIR)),$packages),'no data of undeclared packages');
+foreach (['experts','advantages','gratitude','documents','snippets','newstape','jobs','scientific','events','publication'] as $retired) generic_check(!is_dir($root.'/modules/'.$retired)&&!is_dir($root.'/data/modules/'.$retired),'retired catalog absent '.$retired);
 generic_check(sps_storage_json_read($root.'/data/modules/contact-inbox/settings.dat')['mail']['enabled']===false,'delivery disabled');
 $routes=sps_storage_json_read($root.'/data/pages/list.dat');
 generic_check($routes===['index'],'only one neutral starter page');

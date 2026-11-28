@@ -22,7 +22,7 @@ composition_check(sps_page_tab_renames($tabs,$next)===['second'=>'second-new'],'
 $next=sps_page_blocks_from_form(['tab_blocks'=>['[]','[]','[]'],'tab_appearance'=>['standard','standard','standard']],$next,$tabs);
 $updated=array_replace($record,['page_tabs'=>$next]);
 composition_check(cms_page_authored_tabs($updated)===$next,'current composition');
-foreach(['people','docs-expertise','pub-news','../../config'] as $name)composition_reject(fn()=>sps_page_blocks_validate([$name]));
+foreach(['people','unknown-document-layout','pub-news','../../config'] as $name)composition_reject(fn()=>sps_page_blocks_validate([$name]));
 composition_reject(fn()=>sps_page_tabs_assign('x',$tabs,$tabs,[str_repeat('b',32),str_repeat('b',32)]));
 composition_reject(fn()=>sps_page_tabs_assign('x',$tabs,$tabs,[str_repeat('c',32),'']));
 composition_reject(fn()=>sps_page_composition_check(array_replace($record,['page_tabs'=>[$tabs[0],$tabs[0]]])));

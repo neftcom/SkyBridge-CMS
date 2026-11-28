@@ -32,7 +32,6 @@
 /data/modules/*/prompts/*.override.json
 /data/modules/indexnow/key.dat
 /data/modules/*/config.json
-/data/modules/sps-expert/showcase.dat
 /data/**/*.lock
 /.sps-migration-*
 

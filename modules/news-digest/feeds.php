@@ -21,7 +21,7 @@ function sps_digest_fetch_document($url,bool $manual=false): array {
                     CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
                     CURLOPT_RESOLVE=>[$host.':443:'.$ip],CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,
                     CURLOPT_CONNECTTIMEOUT_MS=>min(4000,$timeout),CURLOPT_TIMEOUT_MS=>$timeout,
-                    CURLOPT_USERAGENT=>'SPS-Expertise feed reader',CURLOPT_ENCODING=>'',
+                    CURLOPT_USERAGENT=>'SkyBridge CMS feed reader',CURLOPT_ENCODING=>'',
                     CURLOPT_WRITEFUNCTION=>static function ($ch,$chunk) use (&$body,&$oversize) {
                         if (strlen($body)+strlen($chunk)>2*1024*1024) {$oversize=true;return 0;}
                         $body.=$chunk;return strlen($chunk);

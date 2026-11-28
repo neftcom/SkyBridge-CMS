@@ -5,7 +5,7 @@ for(const path of ['/files/news/a.webp','files/news/a.webp',origin+'/files/news/
   assert.equal(coverPhotoUrl(path,origin),'/vid/media-preview.php?path=%2Ffiles%2Fnews%2Fa.webp');
 assert.equal(coverPhotoUrl('https://example.test/a.jpg',origin),'https://example.test/a.jpg');
 assert.equal(coverPhotoUrl('https://former.example.test/files/news/a.webp',origin),'https://former.example.test/files/news/a.webp');
-for(const value of ['','javascript:alert(1)','//example.test/a.jpg','/data/private/a.jpg','/files/a.svg','https://x:y@example.test/a.jpg','/files/a.pdf','https://example.test/a.svg','https://staging.example.test/data/a.jpg','/modules/newstape/default.jpg','/templates/sps-expert/assets/images/news/law.svg','data:image/png;base64,AAAA','/files/a%00.png'])
+for(const value of ['','javascript:alert(1)','//example.test/a.jpg','/data/private/a.jpg','/files/a.svg','https://x:y@example.test/a.jpg','/files/a.pdf','https://example.test/a.svg','https://staging.example.test/data/a.jpg','/modules/newstape/default.jpg','/templates/unregistered-theme/assets/images/sample.svg','data:image/png;base64,AAAA','/files/a%00.png'])
   assert.equal(coverPhotoUrl(value,origin),'',value);
 let failures=0;
 const img={src:'',hidden:true,removeAttribute(){this.src='';},addEventListener(event,fn){this.fail=fn;}};
