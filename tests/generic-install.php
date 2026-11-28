@@ -89,7 +89,7 @@ cms_site_builder_save($db,['sections'=>$disabled,'sections_complete'=>'1'],$prim
 generic_check(!cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'disable preserves data and revokes public placement');
 try {cms_site_builder_save($db,['sections'=>$plan,'sections_complete'=>'1'],$primary);throw new LogicException('Stale plan accepted');}
 catch (DomainException $expected) {generic_check(true,'stale builder token rejected');}
-$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';
+$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';
 cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
 generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'reenable retains identity and private visibility');
 $next=cms_site_builder_model($db,$primary,'forum')['rows'];$next['new-forum']=array_replace($next['new-forum'],['active'=>1,'title'=>'Second forum','moderated'=>0]);

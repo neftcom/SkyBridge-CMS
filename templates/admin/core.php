@@ -29,7 +29,7 @@
 <button><?=$h($tr('save'))?></button></form>
 <?php endif; ?>
 <?php if($b['id']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
-</details><?php endforeach; ?>
+</details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=1"></script>
 <?php elseif($v==='site_builder'): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="site_builder"><label><?=$h($tr('site_builder_add'))?><select name="new_type"><?php foreach($vm['builder']['presets'] as $key=>$name): ?><option value="<?=$h($key)?>"><?=$h($name)?></option><?php endforeach; ?></select></label><button><?=$h($tr('add'))?></button></form>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_sections">

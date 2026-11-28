@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/content-submit.php';
 require_once __DIR__.'/content-presets.php';
@@ -8,17 +9,33 @@ require_once __DIR__.'/block-actions.php';
 require_once __DIR__.'/block-actor.php';
 require_once dirname(__DIR__).'/public-search.php';
 
+// Configuration is a projection of fields, not another definition of them.
+function cms_content_layout_catalog(PDO $db): array {
+    $out=[''=>[]];
+    foreach($db->query('SELECT f.type_key,f.field_key,f.title,f.title_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key)
+        WHERE t.enabled=1 AND f.public=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key') as $f) {
+        $key=$f['field_key'];$label=cms_text_version($f['title'],$f['title_i18n'],cms_locale(),4096);
+        $out[$f['type_key']][$key]=$label;$out[''][$key]??=$label;
+    }
+    return $out;
+}
+function cms_content_layout_known(PDO $db,string $type): array {
+    // Previously chosen fields remain valid configuration if an editor later
+    // hides/archives them; the read-side authorized map will exclude them.
+    if ($type!=='') return cms_content_fields($db,$type);
+    return array_fill_keys($db->query('SELECT DISTINCT field_key FROM core_content_fields')->fetchAll(PDO::FETCH_COLUMN),true);
+}
 function cms_content_block_contract(): array {
     return [
         'view'=>'core-content',
         'options'=>static function(): array {
-            $types=[];$sets=[];
+            $types=[];$sets=[];$fieldOptions=[''=>[]];
             if (cms_db_exists()) {
-                $db=cms_db();
+                $db=cms_db();$fieldOptions=cms_content_layout_catalog($db);
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
                 foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
             } else foreach(cms_content_preset_keys() as $key) $types[$key]=cms_t('ctype_'.$key);
-            return compact('types','sets');
+            return compact('types','sets','fieldOptions');
         },
         'fields'=>static fn(array $o)=>[
             ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
@@ -27,6 +44,13 @@ function cms_content_block_contract(): array {
             ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title'),'position'=>cms_t('position')],'default'=>'newest','required'=>true],
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_view_labels()),'default'=>'list','required'=>true],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
+            ['key'=>'preview_fields','label'=>cms_t('content_preview_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
+            ['key'=>'detail_fields','label'=>cms_t('content_detail_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
+            ['key'=>'navigation','label'=>cms_t('content_navigation'),'type'=>'select','options'=>array_map('cms_t',cms_content_layout_modes()),'default'=>'pages','required'=>true],
+            ['key'=>'card_width','label'=>cms_t('content_card_width'),'type'=>'select','options'=>array_map('cms_t',cms_content_layout_widths()),'default'=>'normal','required'=>true],
+            ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',
+                'options'=>['auto'=>cms_t('content_auto'),'0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>'auto','required'=>true],
+                ['show_summary','show_type','show_date','show_author'],['description','content_types','date','content_author']),
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>30,'required'=>true]
@@ -52,6 +76,7 @@ function cms_content_block_contract(): array {
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
+            $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']));
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
@@ -61,7 +86,7 @@ function cms_content_block_contract(): array {
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
                 $actor=cms_content_access_actor($GLOBALS['User']??null);
                 if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
-                $locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
+                $layout=cms_content_layout_config($c);$locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
                 if ($detail) try {$selected=cms_content_id($_GET['pi_'.$id]);}catch(InvalidArgumentException $e){}
                 $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
                     cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor);
@@ -71,21 +96,15 @@ function cms_content_block_contract(): array {
                     $item['href']=$item['page_slug']!==null&&!(int)$item['comments']?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
-                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_display_fields($db,$item,$locale,$actor):[];
-                    $item['image']='';$item['files']=[];
-                    if ($detail||in_array($c['view'],['cards','gallery'],true)) foreach(cms_content_media_fields($db,$item['type_key'],$item['id'],true,$locale) as $ref) {
-                        if ($ref['kind']==='image'&&$item['image']==='') $item['image']=sps_image_variant_url($ref['path'],'card');
-                        if ($detail) $item['files'][]=$ref;
+                    $card=!$detail&&in_array($c['view'],['cards','gallery'],true);
+                    $item['attributes']=$detail||($c['show_fields']??0)||$card?
+                        cms_content_display_fields($db,$item,$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
+                    $item['image']='';
+                    if ($card) foreach($item['attributes'] as $key=>$f) if ($f['field_type']==='image'&&isset($f['href'])) {
+                        $item['image']=sps_image_variant_url($f['href'],'card');unset($item['attributes'][$key]);break;
                     }
+                    if (!$detail&&!($c['show_fields']??0)) $item['attributes']=[];
                     if (!$detail&&$c['view']==='forum') $item['replies']=(int)$item['comments']?($counts[$item['id']]??0):0;
-                    if ($detail) $item['attributes']=array_filter($item['attributes'],static fn($f)=>!cms_content_media_type($f['field_type']));
-                    elseif ($item['image']!=='') {
-                        // The thumbnail is already visible in the card.
-                        $first=true;
-                        foreach($item['attributes'] as $field=>$f) if ($first&&$f['field_type']==='image') {
-                            unset($item['attributes'][$field]);$first=false;
-                        }
-                    }
                     $item['date']=gmdate('Y-m-d',(int)($item['publish_at']?:$item['created_at']));
                     if ($detail) $item['body']=sps_publication_local_media_html($item['body']);
                     unset($item['author_id']);
@@ -115,7 +134,19 @@ function cms_content_block_contract(): array {
                     $set=$c['set']!==''?(cms_content_sets($db)[$c['set']]??null):null;
                     $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):($type?cms_content_type_title($type,$locale):cms_t('content_records',$locale));
                 }
+                $flags=[
+                    'summary'=>cms_content_layout_flag($layout,'show_summary',true),
+                    'type'=>cms_content_layout_flag($layout,'show_type',$c['view']==='table'),
+                    'date'=>cms_content_layout_flag($layout,'show_date',$c['view']==='feed'),
+                    'author'=>cms_content_layout_flag($layout,'show_author',in_array($c['view'],['feed','forum'],true))];
+                $columns=[];
+                if (!$detail&&$c['view']==='table'&&($c['show_fields']??0)&&$c['type']!=='') {
+                    $fields=array_filter(cms_content_fields($db,$c['type']),static fn($f)=>(int)$f['public']&&!(int)$f['archived']);
+                    foreach(cms_content_layout_select($fields,$layout['preview_fields']) as $key=>$f)
+                        $columns[$key]=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
+                }
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
+                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'login'=>!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);

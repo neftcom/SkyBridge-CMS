@@ -51,7 +51,7 @@ function cms_block_field_models(array $type,array $config): array {
     foreach($type['fields'] as $field) {
         $key=$field['key']??'';
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||$key==='title'||
-            !in_array($field['type']??null,['text','textarea','select','number','checkbox'],true))
+            !in_array($field['type']??null,['text','textarea','select','number','checkbox','ordered_fields'],true))
             throw new LogicException('Invalid deployed block field.');
         $field['value']=$config[$key]??($field['default']??'');
         $field['required']=(bool)($field['required']??false);$out[]=$field;

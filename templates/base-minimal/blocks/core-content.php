@@ -4,22 +4,24 @@
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
 <?php if($m['detail']): ?><p><a href="<?=cms_h($m['back'])?>">← <?=cms_h(cms_t('previous'))?></a></p><?php endif; ?>
 <?php if(!$m['items']): ?><p><?=cms_h(cms_t('empty'))?></p><?php endif; ?>
+<?php $flags=$m['flags'];$layout=$m['layout'];$scroll=$m['detail']?'pages':$layout['navigation']; ?>
+<div class="cms-content-window cms-content-window-<?=cms_h($scroll)?>"<?php if($scroll!=='pages'): ?> tabindex="0" role="region" aria-label="<?=cms_h($m['title'])?>"<?php endif; ?>>
 <?php if(!$m['detail']&&$m['mode']==='table'): ?>
-<div class="base-prose"><table><thead><tr><th><?=cms_h(cms_t('title'))?></th><th><?=cms_h(cms_t('content_types'))?></th><th><?=cms_h(cms_t('description'))?></th><?php if($m['show_fields']): ?><th><?=cms_h(cms_t('material_fields'))?></th><?php endif; ?></tr></thead><tbody>
-<?php foreach($m['items'] as $item): ?><tr><td lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><a href="<?=cms_h($item['href'])?>"><?=cms_h($item['title'])?></a></td><td><?=cms_h($item['type_label'])?></td><td lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></td><?php if($m['show_fields']): ?><td><?php require __DIR__.'/content-attributes.php'; ?></td><?php endif; ?></tr><?php endforeach; ?>
+<div class="base-prose cms-content-table"><table><thead><tr><th><?=cms_h(cms_t('title'))?></th><?php foreach(['type'=>'content_types','summary'=>'description','date'=>'date','author'=>'content_author'] as $flag=>$label): if($flags[$flag]): ?><th><?=cms_h(cms_t($label))?></th><?php endif; endforeach; ?><?php if($m['columns']): foreach($m['columns'] as $label): ?><th><?=cms_h($label)?></th><?php endforeach; elseif($m['show_fields']): ?><th><?=cms_h(cms_t('material_fields'))?></th><?php endif; ?></tr></thead><tbody>
+<?php foreach($m['items'] as $item): ?><tr><td lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><a href="<?=cms_h($item['href'])?>"><?=cms_h($item['title'])?></a></td><?php if($flags['type']): ?><td><?=cms_h($item['type_label'])?></td><?php endif; ?><?php if($flags['summary']): ?><td lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></td><?php endif; ?><?php if($flags['date']): ?><td><?=cms_h($item['date'])?></td><?php endif; ?><?php if($flags['author']): ?><td><?=cms_h($item['author']??'—')?></td><?php endif; ?>
+<?php if($m['columns']): foreach($m['columns'] as $key=>$label): ?><td><?php if(isset($item['attributes'][$key])): $f=$item['attributes'][$key];require __DIR__.'/content-field-value.php';endif; ?></td><?php endforeach; elseif($m['show_fields']): ?><td><?php require __DIR__.'/content-attributes.php'; ?></td><?php endif; ?></tr><?php endforeach; ?>
 </tbody></table></div>
 <?php else: ?>
-<div class="<?=in_array($m['mode'],['cards','gallery'],true)&&!$m['detail']?'cms-content-cards':'cms-content-list'?>">
+<div class="<?=in_array($m['mode'],['cards','gallery'],true)&&!$m['detail']?'cms-content-cards':'cms-content-list'?> cms-content-width-<?=cms_h($layout['card_width'])?>">
 <?php foreach($m['items'] as $item): ?><article class="cms-material" lang="<?=cms_h($item['locale'])?>">
 <h3 lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?php if($m['detail']): ?><?=cms_h($item['title'])?><?php else: ?><a href="<?=cms_h($item['href'])?>"><?=cms_h($item['title'])?></a><?php endif; ?></h3>
-<?php if(!$m['detail']&&in_array($m['mode'],['cards','gallery'],true)&&$item['image']!==''): ?><a href="<?=cms_h($item['href'])?>"><img class="cms-content-image" loading="lazy" decoding="async" src="<?=cms_h($item['image'])?>" alt="<?=cms_h($item['title'])?>"></a><?php endif; ?>
-<?php if($m['mode']==='feed'): ?><p><time datetime="<?=cms_h($item['date'])?>"><?=cms_h($item['date'])?></time><?php if($item['author']): ?> · <?=cms_h($item['author'])?><?php endif; ?></p><?php endif; ?>
-<?php if($m['mode']==='forum'): ?><p><small><?=cms_h(cms_t('content_author'))?>: <?=cms_h($item['author']??'—')?><?php if(!$m['detail']): ?> · <?=cms_h(cms_t('content_replies'))?>: <?=cms_h($item['replies'])?><?php endif; ?></small></p><?php endif; ?>
-<?php if($item['summary']!==''): ?><p lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></p><?php endif; ?>
-<?php if($m['detail']): ?><div class="base-prose" lang="<?=cms_h($item['body_locale']??$item['locale'])?>"><?=$item['body']?></div>
-<?php foreach($item['files'] as $file): ?><?php if($file['kind']==='image'): ?><a href="<?=cms_h($file['path'])?>"><img class="cms-content-image" loading="lazy" src="<?=cms_h($file['path'])?>" alt="<?=cms_h($file['label'])?>"></a><?php else: ?><p><a href="<?=cms_h($file['path'])?>"><?=cms_h($file['label'])?></a></p><?php endif; ?><?php endforeach; ?>
-<?php endif; ?><?php require __DIR__.'/content-attributes.php'; ?></article><?php endforeach; ?></div>
-<?php endif; ?>
+<?php if($item['image']!==''): ?><a href="<?=cms_h($item['href'])?>"><img class="cms-content-image" loading="lazy" decoding="async" src="<?=cms_h($item['image'])?>" alt="<?=cms_h($item['title'])?>"></a><?php endif; ?>
+<?php if($flags['type']): ?><p><small><?=cms_h($item['type_label'])?></small></p><?php endif; ?>
+<?php if($flags['date']||$flags['author']||$m['mode']==='forum'&&!$m['detail']): ?><p><small><?php if($flags['date']): ?><time datetime="<?=cms_h($item['date'])?>"><?=cms_h($item['date'])?></time> <?php endif; ?><?php if($flags['author']): ?><?=cms_h(cms_t('content_author'))?>: <?=cms_h($item['author']??'—')?> <?php endif; ?><?php if($m['mode']==='forum'&&!$m['detail']): ?><?=cms_h(cms_t('content_replies'))?>: <?=cms_h($item['replies'])?><?php endif; ?></small></p><?php endif; ?>
+<?php if(($m['detail']||$flags['summary'])&&$item['summary']!==''): ?><p lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></p><?php endif; ?>
+<?php if($m['detail']): ?><div class="base-prose" lang="<?=cms_h($item['body_locale']??$item['locale'])?>"><?=$item['body']?></div><?php endif; ?>
+<?php require __DIR__.'/content-attributes.php'; ?></article><?php endforeach; ?></div>
+<?php endif; ?></div>
 <?php if(!$m['detail']) require __DIR__.'/pagination.php'; ?>
 <?php if($m['submission']): $sub=$m['submission']; ?><details><summary><?=cms_h(cms_t('content_new_entry'))?></summary><form action="/block-action.php" method="post" class="base-form">
 <?php require __DIR__.'/action-fields.php'; ?><input type="hidden" name="act" value="content_submit"><input type="hidden" name="type_revision" value="<?=cms_h($sub['revision'])?>">

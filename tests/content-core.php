@@ -55,6 +55,15 @@ content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>true]
 $page=(object)['id'=>'index','uid'=>$uid];$_GET=[];
 $models=cms_block_models($page);
 content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
+$contract=cms_content_block_contract();$layoutConfig=($contract['validate'])($content+['view'=>'table','show_fields'=>1,'navigation'=>'vertical','card_width'=>'wide','preview_fields'=>"phase\ncost\nsecret",'detail_fields'=>'phase','show_summary'=>0]);
+content_check(cms_content_selection_scope($layoutConfig)===cms_content_selection_scope($content),'presentation never changes query scope');
+$layoutBlock=['id'=>$b2,'config'=>$layoutConfig];$shown=($contract['model'])($layoutBlock,$page);
+content_check(array_keys($shown['columns'])===['phase','cost']&&array_keys($shown['items'][0]['attributes'])===['phase','cost'],'table columns and preview order; private fields excluded');
+content_check($shown['layout']['navigation']==='vertical'&&!$shown['flags']['summary'],'scroll and summary configuration');
+$_GET=['pi_'.$b2=>$id];$detail=($contract['model'])($layoutBlock,$page);$_GET=[];
+content_check(array_keys($detail['items'][0]['attributes'])===['phase'],'independent detail projection');
+content_reject(fn()=>($contract['validate'])($content+['view'=>'cards','preview_fields'=>'unknown-field']));
+
 content_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates identity');
 $actor=cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,created_at,email_checked) VALUES(?,?,?,?,1)',['fixture','fixture@example.test','fixture',1]);
 $actor=(int)$db->lastInsertId();

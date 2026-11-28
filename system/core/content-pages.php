@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/pages.php';
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/site-section-routes.php';
+require_once __DIR__.'/content-layout.php';
 
 // All typed page presets are ordinary content definitions. Existing
 // profiles, projects and documents can use the same direct page service.
@@ -153,8 +154,8 @@ function cms_content_location_href(array $location,string $id,string $locale): s
     return cms_local_path($path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):''),$locale).
         ($location['block']===null?'':'#block-'.$location['block']);
 }
-function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null): array {
-    $fields=cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,false,$locale);
+function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null,string $order='*'): array {
+    $fields=cms_content_layout_select(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,false,$locale),$order);
     foreach($fields as $key=>&$f) {
         if (cms_content_reference_type($f['field_type'])) {
             $links=[];
