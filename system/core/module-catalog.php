@@ -57,7 +57,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
 // Capability types are versioned core contracts, never executable names,
 // SQL fragments or permission grants. Absence means no participation.
 function cms_module_capabilities_validate($value,string $id): array {
-    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs']))
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs','backup']))
         throw new InvalidArgumentException('Unknown module capability.');
     $out=[];
     if (array_key_exists('search',$value)) {
@@ -116,11 +116,21 @@ function cms_module_capabilities_validate($value,string $id): array {
             throw new InvalidArgumentException('Invalid catalog capability.');
         $out['catalogs']=$catalogs;
     }
+    if (array_key_exists('backup',$value)) {
+        $b=$value['backup'];
+        if (!is_array($b)||array_diff(array_keys($b),['api','shared'])||($b['api']??null)!==1||
+            !is_array($b['shared']??null)||!array_is_list($b['shared'])||
+            array_filter($b['shared'],static fn($v)=>!is_string($v))||
+            array_diff($b['shared'],['imports','delivery'])||count(array_unique($b['shared']))!==count($b['shared'])||
+            (in_array('delivery',$b['shared'],true)&&!in_array($id,['telegram','max'],true)))
+            throw new InvalidArgumentException('Invalid backup ownership capability.');
+        $out['backup']=$b;
+    }
     return $out;
 }
 function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
 function cms_module_capability_registry(string $tool): array {
-    if (!in_array($tool,['search','sitemap','media','catalogs'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    if (!in_array($tool,['search','sitemap','media','catalogs','backup'],true)) throw new InvalidArgumentException('Unknown core tool.');
     $out=[];
     foreach(cms_module_discovery()['packages'] as $id=>$p)
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
@@ -134,7 +144,8 @@ function cms_tool_capabilities(string $id): array {
         'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,
             'types'=>['core-content'=>['fields'=>['title','summary','text'],'label'=>'content_records'],
                 'core-comment'=>['fields'=>['title','text'],'label'=>'content_comments']]],
-        'sitemap'=>['api'=>1,'types'=>['core-content']]
+        'sitemap'=>['api'=>1,'types'=>['core-content']],
+        'backup'=>['api'=>1,'source'=>'content']
     ];
 }
 function cms_tool_registry(string $tool): array {

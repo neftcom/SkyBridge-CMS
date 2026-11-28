@@ -8,5 +8,13 @@
     "ai",
     "wysiwyg",
     "files"
-  ]
+  ],
+  "capabilities": {
+    "backup": {
+      "api": 1,
+      "shared": [
+        "imports"
+      ]
+    }
+  }
 }

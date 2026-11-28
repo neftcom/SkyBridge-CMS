@@ -8,14 +8,14 @@ function cms_backup_scope_item($item): array {
     if (!is_string($item)) throw new InvalidArgumentException('Invalid backup selection.');
     $p=explode('/',$item);
     $key='[a-z][a-z0-9_-]{0,62}';
-    if (count($p)===4&&$p[0]==='content'&&preg_match('~^'.$key.'$~D',$p[1])&&
+    if (count($p)===4&&$p[0]==='content'&&($p[1]==='*'||preg_match('~^'.$key.'$~D',$p[1]))&&
         ($p[2]==='*'||preg_match('~^'.$key.'$~D',$p[2]))&&array_key_exists($p[3],cms_backup_content_parts())) {
-        if ($p[2]!=='*'&&in_array($p[3],['definition','access'],true))
+        if (($p[1]==='*'&&$p[2]==='*')||($p[2]!=='*'&&$p[3]==='access')||($p[2]!=='*'&&$p[1]!=='*'&&$p[3]==='definition'))
             throw new InvalidArgumentException('Definitions and access policy belong to the type.');
         return $p;
     }
     if ($p[0]==='module'&&isset($p[1],$p[2])&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$p[1])) {
-        if (count($p)===3&&in_array($p[2],['all','placements','media'],true)) return $p;
+        if (count($p)===3&&in_array($p[2],['all','placements','media','imports','delivery'],true)) return $p;
         if (count($p)===4&&(($p[2]==='record'&&preg_match('/^[a-f0-9]{64}$/D',$p[3]))||
             ($p[2]==='table'&&preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D',$p[3])))) return $p;
     }
