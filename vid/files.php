@@ -1,103 +1,107 @@
 <?php
 require dirname(__DIR__).'/system/global.dat';
-if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
+if ($status!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/media-resume.php';
 require_once DR.'/system/media-admin.php';
 require_once DR.'/system/core/file_manager/maintenance.php';
 require_once DR.'/templates/admin/chrome.php';
-$method=$_SERVER['REQUEST_METHOD'] ?? '';
-$views=['index','editor','audit','trash'];
-$writes=['save_file','new_file','new_dir','upload','renamefile','renamedir','dell','chmod','trash_restore'];
-if (!in_array($act,array_merge($views,$writes),true)) {http_response_code(404);exit('Действие не найдено.');}
+$method=$_SERVER['REQUEST_METHOD']??'GET';
+$readActions=['index','editor','audit','trash'];
+$writeActions=['save_file','new_file','new_dir','upload','renamefile','renamedir','dell','chmod','trash_restore'];
+$writing=in_array($act,$writeActions,true);
+if (!$writing&&!in_array($act,$readActions,true)) {http_response_code(404);exit;}
 if ($method==='POST') sps_media_check_request_size();
-if (in_array($act,$writes,true)) sps_admin_post();
-elseif (!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit('Действие недоступно.');}
-$dir=sps_media_root();$file=null;$notice='';$failed=false;$savedText=null;$resultLinks=[];
-$redirect=static function(string $url,string $message): void {
-    $_SESSION['media_notice']=$message;header('Location: '.$url,true,303);exit;
+if ($writing) sps_admin_post();
+elseif (!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
+
+$dir=sps_media_root();$file=null;$savedText=null;$notice='';$failed=false;$resultLinks=[];
+$back=static function(string $href,string $message): never {
+    $_SESSION['media_notice']=$message;
+    header('Location: '.$href,true,303);exit;
 };
+$args=$writing?$_POST:$_GET;
 try {
     if ($act==='trash_restore') {
-        if (!is_string($_POST['trash_id'] ?? null)) throw new InvalidArgumentException('Выберите запись корзины.');
-        if (isset($_POST['trash_kind'])) throw new InvalidArgumentException('Неизвестный тип записи корзины.');
-        $restored=sps_trash_restore($_POST['trash_id']);
-        System::notification('Восстановлен файл: '.$restored,'g');
-        $redirect('files.php?act=trash','Объект восстановлен.');
+        if (!is_string($args['trash_id']??null)||isset($args['trash_kind']))
+            throw new InvalidArgumentException('Выберите запись корзины.');
+        $restored=sps_trash_restore($args['trash_id']);
+        System::notification('Восстановлен объект: '.$restored);
+        $back('files.php?act=trash','Объект восстановлен.');
     }
-    $dir=sps_admin_media_resolve($_POST['dir'] ?? $_GET['dir'] ?? $dir,'dir');
+    $dir=sps_admin_media_resolve($args['dir']??$dir,'dir');
     if (in_array($act,['editor','save_file','renamefile'],true)) {
-        $file=sps_admin_media_resolve($_POST['file'] ?? $_GET['file'] ?? null,'file',false);
-        if (dirname($file)!==$dir) throw new InvalidArgumentException('Выберите файл из текущей папки.');
+        $file=sps_admin_media_resolve($args['file']??null,'file',false);
+        if (dirname($file)!==$dir) throw new InvalidArgumentException('Файл должен находиться в выбранной папке.');
     }
-    if ($act==='save_file') {
-        $savedText=is_string($_POST['editor'] ?? null)?$_POST['editor']:null;
-        $changed=sps_admin_media_save_text($file,$_POST['file_revision'] ?? null,$_POST['editor'] ?? null,sps_media_total_limit());
-        if ($changed) System::notification('Отредактирован файл '.sps_admin_media_public_url($file),'g');
-        $redirect(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($file)]),$changed?'Файл сохранен.':'Файл не изменился.');
+    switch($act) {
+        case 'save_file':
+            $savedText=is_string($args['editor']??null)?$args['editor']:null;
+            $changed=sps_admin_media_save_text($file,$args['file_revision']??null,$args['editor']??null,sps_media_total_limit());
+            if ($changed) System::notification('Сохранён файл '.sps_admin_media_public_url($file));
+            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($file)]),$changed?'Файл сохранён.':'Нет изменений.');
+        case 'new_file':
+            $created=sps_admin_media_create_text($dir,$args['new_file_name']??null);
+            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($created)]),'Файл создан.');
+        case 'new_dir':
+            $created=$dir.'/'.sps_admin_media_name($args['new_dir_name']??null,true);
+            if (!@mkdir($created,0755)) throw new DomainException('Имя уже используется или папка недоступна.');
+            $back(sps_admin_media_href($created),'Папка создана.');
+        case 'renamefile':
+        case 'renamedir':
+            $folder=$act==='renamedir';$path=$folder?$dir:$file;
+            $name=$args[$folder?'new_name_dir':'new_name_file']??null;
+            if ($name!==basename($path)) sps_usage_assert_movable(DR,[$path]);
+            $result=sps_admin_media_rename($path,$name,$folder);
+            $back(sps_admin_media_href($folder?$result:$dir),'Имя изменено.');
+        case 'upload':
+            $messages=[];$ok=true;
+            foreach(sps_media_store_batch($dir,$_FILES['userfile']??[]) as $item) {
+                $messages[]=$item['name'].' — '.$item['message'];
+                $ok=$ok&&(bool)$item['saved'];
+            }
+            $notice=implode("\n",$messages);
+            if ($ok) $back(sps_admin_media_href($dir),$notice);
+            $failed=true;http_response_code(422);$act='index';break;
+        case 'dell':
+        case 'chmod':
+            $selected=$args['obj']??null;
+            if (!is_array($selected)||!$selected) throw new InvalidArgumentException('Выберите объекты.');
+            $paths=[];
+            foreach($selected as $reference) $paths[sps_admin_media_resolve($reference,'any',false)]=true;
+            $paths=array_keys($paths);
+            if ($act==='chmod') {
+                $errors=0;
+                foreach($paths as $path) if (!@chmod($path,is_dir($path)?0755:0644)) ++$errors;
+                if ($errors) throw new DomainException('Не восстановлены права объектов: '.$errors);
+                $back(sps_admin_media_href($dir),'Права чтения восстановлены.');
+            }
+            $result=sps_trash_move($paths);
+            foreach($result['moved'] as $id) System::notification('В корзине: '.sps_trash_read($id)['relative']);
+            $notice='Перемещено объектов: '.count($result['moved']).'.';
+            if ($result['error']==='') $back('files.php?act=trash',$notice);
+            $notice.=' '.$result['error'];$failed=true;http_response_code(409);
+            $resultLinks[]=['Корзина','files.php?act=trash'];$act='index';break;
     }
-    if ($act==='new_file') {
-        $file=sps_admin_media_create_text($dir,$_POST['new_file_name'] ?? null);
-        $redirect(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($file)]),'Файл создан.');
-    }
-    if ($act==='new_dir') {
-        $name=sps_admin_media_name($_POST['new_dir_name'] ?? null,true);$path=$dir.'/'.$name;
-        if (!@mkdir($path,0755)) throw new RuntimeException('Имя уже занято или папка недоступна для записи.');
-        $redirect(sps_admin_media_href($path),'Папка создана.');
-    }
-    if ($act==='renamefile' || $act==='renamedir') {
-        $directory=$act==='renamedir';$path=$directory?$dir:$file;
-        $name=$_POST[$directory?'new_name_dir':'new_name_file'] ?? null;
-        if ($name!==basename($path)) sps_usage_assert_movable(DR,[$path]);
-        $target=sps_admin_media_rename($path,$name,$directory);
-        $redirect(sps_admin_media_href($directory?$target:$dir),'Имя сохранено.');
-    }
-    if ($act==='upload') {
-        $batch=sps_media_store_batch($dir,$_FILES['userfile'] ?? []);
-        $errors=0;$lines=[];
-        foreach ($batch as $entry) {
-            if (!$entry['saved']) ++$errors;
-            $lines[]=$entry['name'].' — '.$entry['message'];
-        }
-        $notice=implode("\n",$lines);
-        if (!$errors) $redirect(sps_admin_media_href($dir),$notice);
-        http_response_code(422);$failed=true;$act='index';
-    }
-    if ($act==='dell' || $act==='chmod') {
-        $selected=$_POST['obj'] ?? [];
-        if (!is_array($selected) || !$selected) throw new InvalidArgumentException('Выберите файлы или папки.');
-        $paths=[];
-        foreach ($selected as $value) $paths[]=sps_admin_media_resolve($value,'any',false);
-        $paths=array_values(array_unique($paths));
-        if ($act==='chmod') {
-            $errors=0;
-            foreach ($paths as $path) if (!@chmod($path,is_dir($path)?0755:0644)) ++$errors;
-            if (!$errors) $redirect(sps_admin_media_href($dir),'Права чтения восстановлены.');
-            throw new RuntimeException('Не удалось восстановить права '.$errors.' объектов.');
-        }
-        $result=sps_trash_move($paths);
-        foreach ($result['moved'] as $id) System::notification('Объект перемещен в корзину: '.sps_trash_read($id)['relative'],'g');
-        $notice='Перемещено в корзину: '.count($result['moved']).'.';
-        if ($result['error']!=='') {$notice.=' '.$result['error'];$failed=true;http_response_code(409);}
-        $resultLinks[]=['Открыть корзину','files.php?act=trash'];
-        if (!$failed) $redirect('files.php?act=trash',$notice);
-        $act='index';
-    }
-} catch (Throwable $error) {
-    $known=$error instanceof RuntimeException || $error instanceof InvalidArgumentException;
-    http_response_code($error instanceof InvalidArgumentException?422:($known?409:500));
-    $notice=$known?$error->getMessage():'Не удалось выполнить операцию.';
-    if (!$known) error_log('SPS: file management operation failed: '.get_class($error));
-    $failed=true;$act=$act==='trash_restore'?'trash':(in_array($act,['editor','save_file'],true)&&$file!==null?'editor':'index');
+} catch(Throwable $failure) {
+    $expected=$failure instanceof InvalidArgumentException||$failure instanceof DomainException||
+        ($failure instanceof RuntimeException&&!($failure instanceof PDOException));
+    http_response_code($failure instanceof InvalidArgumentException?422:($expected?409:500));
+    $notice=$expected?$failure->getMessage():'Операция не выполнена.';
+    if (!$expected) error_log('CMS files: '.get_class($failure));
+    $failed=true;
+    $act=$act==='trash_restore'?'trash':(in_array($act,['editor','save_file'],true)&&$file!==null?'editor':'index');
 }
-if ($notice==='' && isset($_SESSION['media_notice'])) {$notice=$_SESSION['media_notice'];unset($_SESSION['media_notice']);}
-require DR.'/templates/admin/start.php';
+if ($notice==='') $notice=(string)($_SESSION['media_notice']??'');
+unset($_SESSION['media_notice']);
 $h='sps_panel_h';
+require DR.'/templates/admin/start.php';
 if ($notice!=='') echo '<p role="'.($failed?'alert':'status').'" class="media-notice">'.$h($notice).'</p>';
-foreach ($resultLinks as [$label,$url]) echo '<p><a href="'.$h($url).'">'.$h($label).'</a></p>';
-if (in_array($act,['audit','trash'],true)) {
-    try {if ($act==='audit') sps_file_audit_view();else sps_file_trash_view();}
-    catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.$h($error->getMessage()).'</p>';}
-    require DR.'/templates/admin/end.php';return;
+foreach($resultLinks as [$label,$href]) echo '<p><a href="'.$h($href).'">'.$h($label).'</a></p>';
+try {
+    if ($act==='audit') sps_file_audit_view();
+    elseif ($act==='trash') sps_file_trash_view();
+    else require DR.'/system/core/file_manager/admin-panel.php';
+} catch(Throwable $failure) {
+    http_response_code(409);echo '<p role="alert">'.cms_h('Не удалось получить данные хранилища.').'</p>';
 }
-require DR.'/system/core/file_manager/admin-panel.php';
 require DR.'/templates/admin/end.php';
