@@ -15,3 +15,5 @@
 - [Единое управление контентом ядра (CORE-CONTENT-01)](core-content.md)
 
 - [Переход на единую лицензию MIT и аудит происхождения](license-transition.md).
+
+Репозиторий проекта: [SkyBridge-CMS](https://github.com/neftcom/SkyBridge-CMS). Синхронизация main с рабочей веткой не заменяет приемку и выпуск.
