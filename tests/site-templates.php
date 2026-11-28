@@ -7,7 +7,7 @@ class Module {
 }
 require dirname(__DIR__).'/system/site-templates.php';
 function template_check($ok,$message) {if (!$ok) throw new LogicException($message);}
-template_check(array_keys(sps_site_template_catalog())===['sps-expert','sps-expert-industrial'],'two installed themes');
+template_check(array_keys(sps_site_template_catalog())===['sps-expert','sps-expert-industrial','base-minimal'],'three installed themes');
 template_check(sps_site_template_catalog()['sps-expert']['directory']==='templates/sps-expert','classic directory');
 foreach (['sps-expert.home','sps-expert.contacts','def/template','deftpl','missing',[],null] as $value)
     template_check(!sps_site_template_valid($value),'reject non-theme');
@@ -27,11 +27,17 @@ foreach (['sps-expert','sps-expert-industrial'] as $theme) {
     foreach (['sps-expert.home','sps-expert.contacts'] as $layout)
         template_check(sps_site_layout_handler($theme,$layout)===$layout && sps_site_layout_editor_value($layout,$theme)===$layout,'preserve semantic page layout');
 }
+template_check(sps_site_template_valid('base-minimal'),'base theme selectable');
+template_check(sps_site_theme_minimal('base-minimal') && !sps_site_theme_minimal('sps-expert'),'theme capability');
+template_check(array_keys(sps_site_layout_options('base-minimal'))===['def/template','base-minimal.contacts'],'neutral layouts');
+template_check(sps_site_layout_handler('base-minimal','sps-expert.home')==='base-minimal','no corporate homepage');
+template_check(sps_site_layout_handler('base-minimal','sps-expert.contacts')==='base-minimal.contacts','neutral contact migration');
+template_check(sps_site_layout_handler('sps-expert','base-minimal.contacts')==='sps-expert.contacts','return to company theme');
 Module::$missing=['sps-expert-industrial'];
 template_check(!sps_site_template_valid('sps-expert-industrial') && sps_site_template_current('sps-expert-industrial')==='sps-expert','missing industrial falls back safely');
 Module::$missing=['sps-expert.home'];
 template_check(!sps_site_layout_valid('sps-expert.home','sps-expert'),'unavailable layout');
 template_check(sps_site_layout_handler('sps-expert','sps-expert.home')==='sps-expert','layout fallback');
-Module::$missing=['sps-expert','sps-expert-industrial'];
+Module::$missing=['sps-expert','sps-expert-industrial','base-minimal'];
 template_check(sps_site_template_catalog()===[] && sps_site_layout_handler('sps-expert','def/template')==='','missing theme safe');
-echo "PASS: two themes, shared page layouts, legacy compatibility and missing handler policy.\n";
+echo "PASS: three themes, neutral layouts, legacy compatibility and missing handler policy.\n";

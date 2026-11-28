@@ -442,7 +442,7 @@ def test(site, port, password):
     assert '<select name="template">' not in settings_html
     theme_html=req('/vid/setting.php?act=theme')[2]
     select=re.search(r'<select name="template">(.*?)</select>',theme_html,re.S)
-    assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert','sps-expert-industrial']
+    assert select and re.findall(r'<option value="([^"]+)"',select.group(1))==['sps-expert','sps-expert-industrial','base-minimal']
     assert 'Выбрать шаблон' not in settings_html and 'name="name_template"' not in settings_html
     assert 'value="apply-template"' in theme_html and 'Применить' in theme_html
     revision=re.search(r'name="settings_revision" value="([a-f0-9]{64})"',theme_html).group(1)
@@ -479,6 +479,20 @@ def test(site, port, password):
     assert req('/templates/sps-expert-industrial/header.php')[0]==403
     assert req('/templates/sps-expert-industrial/home.php')[0]==403
     assert req('/modules/sps-expert-industrial/template.php')[0] in (403,404)
+    assert before=={p.relative_to(site).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in (site/'data/pages').glob('*.dat')}
+    select_theme('base-minimal')
+    base_css='/templates/base-minimal/style.css'
+    for path in public_paths+['/news','/jobs','/scientific','/events']:
+        status,_,body=req(path)
+        assert status==200 and base_css in body and 'class="base-minimal"' in body, path
+        assert 'sps-industrial-header' not in body and 'sps-industrial-hero' not in body and 'sps-masthead' not in body, path
+        assert '/templates/sps-expert/compact.css' not in body and 'class="sps-pub-cover"' not in body, path
+    assert req(base_css)[0]==200
+    assert req('/templates/base-minimal/page.php')[0]==403
+    assert req('/modules/base-minimal/template.php')[0] in (403,404)
+    assert req('/modules/contact-inbox/send.php')[0]==405
+    assert 'СПС-Экспертиза' not in req('/not-existing-neutral-page')[2]
     assert before=={p.relative_to(site).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in (site/'data/pages').glob('*.dat')}
     select_theme('sps-expert')

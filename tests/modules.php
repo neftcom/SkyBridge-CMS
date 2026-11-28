@@ -43,7 +43,7 @@ check(Module::info('newstape')['name']===$registry['newstape']['title']
 unlink($legacy);
 foreach ($registry as $id=>$def) {
     $meta=Module::info($id);
-    $template=in_array($id,['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts'],true);
+    $template=in_array($id,['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts','base-minimal','base-minimal.contacts'],true);
     check($meta['gorizont_menu']===1 && $meta['left_menu']===($template?'0':1)
         && $meta['right_menu']===($template?'0':1),'preserved menu capabilities '.$id);
 }
