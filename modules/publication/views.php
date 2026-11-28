@@ -32,9 +32,13 @@ function sps_pub_card($page,array $record,array $row): array {
 function sps_pub_preview_records($page,string $key,array $records): array {
     $now=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
     // Choose in original index order (ties retain the previous policy).
-    $chosen=sps_site_chosen_record($page,$key,$now,$records);
+    $cfg=sps_publication_showcase($key);
+    $chosen=$cfg['order']==='auto'?sps_site_chosen_record($page,$key,$now,$records):null;
+    $pin=$cfg['pin'] ?? (in_array($key,['jobs','scientific'],true)?(sps_site_picks()[$key] ?? ''):'');
+    if ($pin!=='' && isset($records[$pin])) $chosen=$records[$pin];
     $records=array_reverse($records,true);
-    if ($key==='events') {
+    if ($cfg['order']!=='auto') $records=sps_publication_record_sort($records,$cfg['order']);
+    elseif ($key==='events') {
         $ranks=[];
         foreach ($records as $id=>$record) {
             $stamp=sps_pub_event_date($record,$now->getTimezone())?->getTimestamp() ?? 0;
@@ -65,17 +69,24 @@ function sps_pub_nav_button(string $rel,?string $url,string $label): string {
 }
 function sps_pub_preview($page,string $key): string {
     $rows=sps_site_rows($page->module);$records=sps_pub_preview_records($page,$key,sps_pub_records($page,$rows));$total=count($records);
+    $cfg=sps_publication_showcase($key);
+    if ($cfg['mode']==='cards') {
+        [$one,$all]=sps_site_pub_choices()[$key];
+        return sps_pub_archive_cards($page,array_slice($records,0,$cfg['count']),$rows,$cfg)
+            .'<div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a></div>'
+            .'<div class="sps-pub-feeds">'.sps_publication_feed_links($key).'</div></div>';
+    }
     $pos=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>max(1,$total)]]);
     if ($pos===false) {http_response_code(404);return '<p>Материал не найден.</p>';}
-    [$one,$all]=sps_site_pub_choices()[$key];$html='<article class="sps-feature sps-pub-feature">';
+    [$one,$all]=sps_site_pub_choices()[$key];$html='<article class="sps-feature sps-pub-feature'.($cfg['show_image']?'':' sps-pub-text-only').'">';
     if ($total) {
         $record=$records[$pos-1];$card=sps_pub_card($page,$record,$rows[$record['id']] ?? [$record['id']]);
         $href=sps_site_h($card['url']);
-        $html.='<div>'.($card['date']!==''?'<p class="sps-date">'.sps_site_h($card['date']).'</p>':'')
+        $html.='<div>'.($cfg['show_date'] && $card['date']!==''?'<p class="sps-date">'.sps_site_h($card['date']).'</p>':'')
             .'<h2><a href="'.$href.'">'.sps_site_h($card['title']).'</a></h2>'
-            .($card['summary']!==''?'<p>'.sps_site_h($card['summary']).'</p>':'')
+            .($cfg['show_summary'] && $card['summary']!==''?'<p>'.sps_site_h($card['summary']).'</p>':'')
             .'<a class="sps-action" href="'.$href.'">Открыть '.$one.'</a></div>'
-            .'<img class="sps-pub-cover" src="'.sps_site_h(sps_image_variant_url($card['photo'],'card')).'" alt="" decoding="async">';
+             .($cfg['show_image']?'<img class="sps-pub-cover" src="'.sps_site_h(sps_image_variant_url($card['photo'],'card')).'" alt="" decoding="async">':'');
     } else $html.='<p>Материалы пока не опубликованы.</p>';
     $html.='</article><div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a>';
     global $Snippet;
@@ -84,18 +95,19 @@ function sps_pub_preview($page,string $key): string {
         .sps_pub_nav_button('prev',$pos>1?sps_pub_preview_url($key,$pos-1):null,'Предыдущая публикация')
         .'<span>'.($total?$pos.' / '.$total:'0 / 0').'</span>'
         .sps_pub_nav_button('next',$pos<$total?sps_pub_preview_url($key,$pos+1):null,'Следующая публикация')
-        .'</nav><div class="sps-pub-feeds"><a href="/'.$key.'-rss.xml">RSS</a><a href="/'.$key.'-feed.json">JSON</a></div></div>';
+        .'</nav><div class="sps-pub-feeds">'.sps_publication_feed_links($key).'</div></div>';
     return $html;
 }
-function sps_pub_archive_cards($page,array $records,array $rows): string {
+function sps_pub_archive_cards($page,array $records,array $rows,?array $display=null): string {
+    $display ??= ['show_image'=>true,'show_date'=>true,'show_summary'=>true];
     $html='';
     foreach ($records as $record) {
         $card=sps_pub_card($page,$record,$rows[$record['id']] ?? [$record['id']]);
-        $html.='<li><a class="sps-job-card sps-pub-card" href="'.sps_site_h($card['url']).'">'
-            .'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h(sps_image_variant_url($card['photo'],'thumb')).'" alt=""></span>'
+        $html.='<li><a class="sps-job-card sps-pub-card'.($display['show_image']?'':' sps-pub-text-only').'" href="'.sps_site_h($card['url']).'">'
+             .($display['show_image']?'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h(sps_image_variant_url($card['photo'],'thumb')).'" alt=""></span>':'')
             .'<span class="sps-job-card-copy"><strong>'.sps_site_h($card['title']).'</strong>'
-            .($card['date']!==''?'<span class="sps-date">'.sps_site_h($card['date']).'</span>':'')
-            .($card['summary']!==''?'<span class="sps-job-summary">'.sps_site_h($card['summary']).'</span>':'')
+            .($display['show_date'] && $card['date']!==''?'<span class="sps-date">'.sps_site_h($card['date']).'</span>':'')
+            .($display['show_summary'] && $card['summary']!==''?'<span class="sps-job-summary">'.sps_site_h($card['summary']).'</span>':'')
             .'<span class="sps-job-more">Подробнее →</span></span></a></li>';
     }
     return $html!==''?'<ul class="sps-archive sps-job-cards sps-pub-cards">'.$html.'</ul>':'<p>Материалы пока не опубликованы.</p>';

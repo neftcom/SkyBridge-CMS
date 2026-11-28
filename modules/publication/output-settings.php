@@ -8,7 +8,7 @@ function sps_publication_sections(): array {
 function sps_publication_output_defaults(): array {
     $showcase=[];$feeds=[];
     foreach (sps_publication_sections() as $key=>$label) {
-        $showcase[$key]=['enabled'=>true,'mode'=>'feature','count'=>3,'order'=>'auto','pin'=>null];
+        $showcase[$key]=['enabled'=>true,'mode'=>'feature','count'=>3,'order'=>'auto','pin'=>null,'show_image'=>true,'show_date'=>true,'show_summary'=>true];
         $feeds[$key]=['formats'=>['rss','json'],'content'=>'legacy','order'=>'index','attachments'=>true];
     }
     return ['showcase'=>$showcase,'feeds'=>$feeds,'custom'=>[],'footer'=>['rss'=>'news','json'=>'news']];
@@ -45,7 +45,13 @@ function sps_publication_showcase_validate(array $cfg): array {
     $pin=$cfg['pin'] ?? null;
     if ($pin!==null && (!is_string($pin) || ($pin!=='' && !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$pin))))
         throw new InvalidArgumentException('Некорректный материал витрины.');
-    return ['enabled'=>$cfg['enabled'],'mode'=>$cfg['mode'],'count'=>sps_publication_count($cfg['count'] ?? null,1),'order'=>$cfg['order'],'pin'=>$pin];
+    $out=['enabled'=>$cfg['enabled'],'mode'=>$cfg['mode'],'count'=>sps_publication_count($cfg['count'] ?? null,1),'order'=>$cfg['order'],'pin'=>$pin];
+    foreach (['show_image','show_date','show_summary'] as $field) {
+        $value=$cfg[$field] ?? true;
+        if (!is_bool($value)) throw new InvalidArgumentException('Проверьте параметры карточки.');
+        $out[$field]=$value;
+    }
+    return $out;
 }
 function sps_publication_feed_validate(array $cfg,bool $custom=false): array {
     if (!in_array($cfg['content'] ?? null,['legacy','summary','full'],true)
@@ -161,4 +167,18 @@ function sps_publication_feed_text(array $record,string $format,string $mode): s
     if ($mode==='legacy') return $record['text'];
     if (preg_match('/^(.{600}).+$/us',$record['text'],$m)) return rtrim($m[1]).'…';
     return $record['text'];
+}
+
+function sps_publication_feed_links(string $key): string {
+    $out='';
+    foreach (['rss'=>'RSS','json'=>'JSON'] as $format=>$label)
+        if (sps_publication_feed_available($key,$format))
+            $out.='<a href="'.htmlspecialchars(sps_publication_feed_path($key,$format),ENT_QUOTES,'UTF-8').'">'.$label.'</a>';
+    return $out;
+}
+function sps_publication_footer_links(?array $state=null): array {
+    $state ??= sps_publication_output();$out=[];
+    foreach ($state['footer'] as $format=>$key)
+        if ($key!=='' && sps_publication_feed_available($key,$format,$state)) $out[$format]=sps_publication_feed_path($key,$format);
+    return $out;
 }

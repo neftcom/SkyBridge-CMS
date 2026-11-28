@@ -151,7 +151,7 @@ function sps_site_pub_choices() {
         'scientific'=>['материал','Все научные материалы'],'events'=>['анонс','Все анонсы']];
 }
 function sps_site_chosen_record($page,$tab,$today,?iterable $records=null) {
-    $pin=in_array($tab,['jobs','scientific'],true)?(sps_site_picks()[$tab] ?? ''):'';
+    $pin=sps_publication_showcase($tab)['pin'] ?? (in_array($tab,['jobs','scientific'],true)?(sps_site_picks()[$tab] ?? ''):'');
     $chosen=null;$best=null;
     foreach ($records ?? sps_records($page) as $item) {
         if ($item['id']===$pin) return $item;
@@ -167,7 +167,8 @@ function sps_site_chosen_record($page,$tab,$today,?iterable $records=null) {
 }
 function sps_site_publication($tab) {
     $module=sps_feed_modules()[$tab] ?? null;
-    if (!$module || !($page=sps_feed_section($module))) return '<p>Раздел пока недоступен.</p>';
+    if (!$module || !sps_publication_showcase_enabled($tab)) return '';
+    if (!($page=sps_feed_section($module))) return '<p>Раздел пока недоступен.</p>';
     return sps_pub_preview($page,$tab);
 }
 function sps_site_resource_link($key,$label) {

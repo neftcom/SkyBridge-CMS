@@ -33,7 +33,7 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
     }
 }
 function sps_search_page_parts($page,array $record): iterable {
-    $tabs=sps_site_tabs($page->id,$record);
+    $tabs=sps_site_public_tabs($page->id,$record);
     if ($tabs) {
         foreach($tabs as $i=>$tab) yield [
             'url'=>sps_site_page_path($page->id).($i?'?tab='.rawurlencode($tab['id']):''),

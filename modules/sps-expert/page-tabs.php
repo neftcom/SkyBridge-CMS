@@ -4,6 +4,7 @@ require_once __DIR__.'/section-seeds.php';
 require_once dirname(__DIR__,2).'/system/page-composition.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
+require_once dirname(__DIR__).'/publication/output-settings.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -37,6 +38,14 @@ function sps_site_tabs($id,$record) {
     return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
 }
 
+// Public output can hide a section without changing stored tabs or editor forms.
+function sps_site_public_tabs($id,array $record): array {
+    $tabs=sps_site_tabs($id,$record);
+    if ($id!=='publications') return $tabs;
+    $state=sps_publication_output();$keys=sps_publication_sections();
+    return array_values(array_filter($tabs,static fn($tab)=>!isset($keys[$tab['id']]) || sps_publication_showcase_enabled($tab['id'],$state)));
+}
+
 // Unique implementation name: the previous release declares
 // sps_site_services_detail in sections.php. A partial update must not redeclare it.
 function sps_site_service_catalog_html(): string {
@@ -68,7 +77,7 @@ function sps_site_tab_links($id,$tab,array $anchors): array {
         try {
             if (Page::find($id)?->show==='1') {
                 $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
-                $lookup[$id]=sps_site_tabs($id,$record);
+                $lookup[$id]=sps_site_public_tabs($id,$record);
             }
         } catch (Throwable $error) {
             error_log('SPS: optional tab links unavailable: '.get_class($error).' in '.basename($error->getFile()).':'.$error->getLine());

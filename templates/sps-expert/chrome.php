@@ -135,10 +135,7 @@ function sps_site_title_band($page,$title,$trail=[]) {
 function sps_site_footer($page) {
     require_once DR.'/modules/telegram/client.php';
     require_once DR.'/modules/contact-inbox/public.php';
-    $urls=[];
-    if (sps_feed_section('newstape')) {
-        $urls['rss']='/news-rss.xml';$urls['json']='/news-feed.json';
-    }
+    $urls=sps_publication_footer_links();
     foreach (['max','telegram'] as $service) {
         try {
             $file=sps_module_data($service).'/settings.dat';
@@ -157,7 +154,7 @@ function sps_site_footer($page) {
     <footer class="sps-page-footer"><div class="sps-bar">
         <span>© <?=date('Y')?> <?=sps_chrome_text($page->header ?: 'СПС-Экспертиза')?></span>
         <nav class="sps-footer-icons" aria-label="Ленты и каналы">
-        <?php foreach ($icons as $key=>[$label,$drawing]): $url=$urls[$key] ?? ''; ?>
+        <?php foreach ($icons as $key=>[$label,$drawing]): $url=$urls[$key] ?? ''; if (in_array($key,['rss','json'],true) && $url==='') continue; ?>
             <?php if ($url!==''): ?><a href="<?=sps_site_h($url)?>" aria-label="<?=$label?>" title="<?=$label?>"<?php if (in_array($key,['max','telegram'],true)): ?> target="_blank" rel="noopener noreferrer"<?php endif; ?>>
             <?php else: ?><span class="sps-channel-unavailable" title="<?=$label?> — не подключен" aria-label="<?=$label?> — не подключен"><?php endif; ?>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?=$drawing?></svg>
