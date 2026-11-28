@@ -73,6 +73,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-lang
 print(check(["python3", str(root / "tests/access-contract.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")]))

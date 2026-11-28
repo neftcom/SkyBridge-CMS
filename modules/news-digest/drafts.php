@@ -12,7 +12,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $input=sps_digest_selection_input($item)+[
         'date'=>$item['date'] ?? '', 'source_url'=>$item['url'],'matches'=>$manual?[]:($item['review']['matches'] ?? []),'editor_selected'=>$manual,
         'source_context'=>sps_digest_source_context($item)];
-    $raw=($transport ?? 'sps_editor_model')([['role'=>'system','content'=>$prompt['text']],
+    $raw=($transport ?? static fn(array $m)=>cms_ai_model('news-digest','draft',$m))([['role'=>'system','content'=>$prompt['text']],
         ['role'=>'user','content'=>json_encode($input,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]]);
     $limits=['title'=>240,'summary'=>600,'phrase'=>160,'seo_title'=>180,'description'=>360];
     $out=sps_ai_result_object($raw,array_merge(array_keys($limits),['paragraphs']));

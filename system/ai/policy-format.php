@@ -1,0 +1,76 @@
+<?php
+// Declarative requests are not grants. No provider credentials or executable
+// parameters are accepted from a package manifest.
+function cms_ai_task_key($key): bool {
+    return is_string($key)&&preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$key)===1;
+}
+function cms_ai_data_classes(): array {
+    return ['editorial','public-source','licensed-source','private-own','explicit-message'];
+}
+function cms_ai_declaration($raw): array {
+    if (!is_array($raw)||array_diff(array_keys($raw),['api','tasks'])||($raw['api']??null)!==1||
+        !is_array($raw['tasks']??null)||!$raw['tasks']||array_is_list($raw['tasks']))
+        throw new InvalidArgumentException('Invalid AI access request.');
+    $tasks=[];
+    foreach($raw['tasks'] as $key=>$task) {
+        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description'])||
+            !in_array($task['data']??null,cms_ai_data_classes(),true)||!is_string($task['description']??null)||
+            trim($task['description'])===''||!preg_match('//u',$task['description'])||
+            preg_match('/[\\x00-\\x1f\\x7f]/',$task['description']))
+            throw new InvalidArgumentException('Invalid AI task declaration.');
+        $tasks[$key]=['data'=>$task['data'],'description'=>trim($task['description'])];
+    }
+    ksort($tasks,SORT_STRING);return ['api'=>1,'tasks'=>$tasks];
+}
+function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
+    return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+function cms_ai_profile_id($id): bool {
+    return is_string($id)&&($id==='legacy'||preg_match('/^ai-[a-f0-9]{24}$/D',$id)===1);
+}
+function cms_ai_hex($value,int $length): bool {
+    return is_string($value)&&strlen($value)===$length&&preg_match('/^[a-f0-9]+$/D',$value)===1;
+}
+function cms_ai_grants(array $saved): array {
+    $raw=$saved['grants']??[];
+    if (!is_array($raw)||($raw&&array_is_list($raw))) throw new RuntimeException('Invalid AI permissions.');
+    foreach($raw as $module=>$tasks) {
+        if (!is_string($module)||!preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$module)||
+            !is_array($tasks)||($tasks&&array_is_list($tasks))) throw new RuntimeException('Invalid AI permission owner.');
+        foreach($tasks as $task=>$g) {
+            if (!cms_ai_task_key($task)||!is_array($g)||array_diff(array_keys($g),['profile','declaration','destination','generation'])||
+                !cms_ai_profile_id($g['profile']??null)||!cms_ai_hex($g['declaration']??null,64)||
+                !cms_ai_hex($g['destination']??null,64)||!cms_ai_hex($g['generation']??null,32))
+                throw new RuntimeException('Invalid AI permission.');
+        }
+        ksort($raw[$module],SORT_STRING);
+    }
+    ksort($raw,SORT_STRING);return $raw;
+}
+function cms_ai_permission_revision(?array $grant): string {
+    return hash('sha256',json_encode($grant,JSON_THROW_ON_ERROR));
+}
+// Binding to the exact provider/model/key avoids silently sending the same
+// data to another destination after a profile or primary-model change.
+function cms_ai_binding(string $module,string $task,?array $decl,?array $grant,array $connections,bool $active): ?array {
+    if (!$active||$decl===null||$grant===null||
+        !hash_equals($grant['declaration'],cms_ai_declaration_hash($module,$task,$decl))) return null;
+    $profile=$grant['profile'];$c=$connections[$profile]??null;
+    if (!is_array($c)||empty($c['ready'])||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
+    return ['connection'=>$c,'stamp'=>cms_ai_permission_revision($grant)];
+}
+function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
+    $before=$resolve();
+    if ($before===null) throw new DomainException('AI access is not approved or the approved connection is unavailable.');
+    $c=$before['connection'];
+    $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
+    if (!empty($c['deepseek'])) $payload['thinking']=['type'=>'disabled'];
+    $result=$send($c,$c['url'],$payload);
+    $after=$resolve();
+    if ($after===null||!hash_equals($before['stamp'],$after['stamp'])||
+        !hash_equals(sps_ai_fingerprint($c),sps_ai_fingerprint($after['connection'])))
+        throw new DomainException('AI permission or connection changed during the request.');
+    $content=$result['choices'][0]['message']['content']??null;
+    if (!is_string($content)||trim($content)==='') throw new RuntimeException('Empty AI response.');
+    return $content;
+}

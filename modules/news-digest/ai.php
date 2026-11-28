@@ -18,7 +18,7 @@ function sps_digest_ai($topics,$item,$transport=null,$prompt=null,?array $state=
     $messages=[['role'=>'system','content'=>$prompt['text']."\nНе предлагай материалы, основной предмет которых входит в отключенные разделы. При таком предмете верни matches=[]."],
         ['role'=>'user','content'=>json_encode(['topics'=>$topics,'disabled_sections'=>$disabled,'source_context'=>$context]+$source,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];
     if (strlen($messages[1]['content'])>120000) throw new RuntimeException('Слишком большой набор критериев отбора.');
-    $raw=($transport ?? 'sps_editor_model')($messages);
+    $raw=($transport ?? static fn(array $m)=>cms_ai_model('news-digest','selection',$m))($messages);
     $result=sps_ai_result_object($raw,['summary','matches']);
     $summary=sps_ai_result_text($result['summary'],1100,false);
     if (!is_array($result['matches']) || !array_is_list($result['matches']) || count($result['matches'])>count($topics))

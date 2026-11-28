@@ -10,5 +10,20 @@
   "uses": [
     "ai",
     "users"
-  ]
+  ],
+  "capabilities": {
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "private-chat": {
+          "data": "private-own",
+          "description": "Answer a user in their own AI conversation after consent"
+        },
+        "mixed-chat": {
+          "data": "explicit-message",
+          "description": "Answer only the message explicitly sent to AI by its author; no shared history"
+        }
+      }
+    }
+  }
 }

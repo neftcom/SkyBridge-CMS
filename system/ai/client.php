@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/profiles.php';
+require_once __DIR__.'/policy.php';
 
 function cms_ai_endpoint_url($value): bool {
     if (!is_string($value)||$value===''||preg_match('~[\x00-\x20\x7f\\\\<>"\x27]~',$value)) return false;
@@ -45,23 +45,10 @@ function sps_ai_check($c,$request='sps_ai_request') {
     $result=$request($c,substr($c['url'],0,-strlen('/chat/completions')).'/models');
     if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException('Выбранной модели нет в списке доступных для ключа.');
 }
-function cms_ai_model(array $messages,?callable $request=null): string {
-    $request ??= 'sps_ai_request';
-    $c=sps_ai_active_connection();
-    if (!$c['enabled']) throw new RuntimeException('Выбранное ИИ выключено или не назначено. Проверьте подключения.');
-    if (!$c['ready']) throw new RuntimeException('Настройте подключение в разделе «Настройки → Подключение ИИ».');
-    $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
-    if ($c['deepseek']) $payload['thinking']=['type'=>'disabled'];
-    $result=$request($c,$c['url'],$payload);
-    // A response from a connection that was changed or disabled while the
-    // request was running must not be accepted as a result of the new one.
-    $current=sps_ai_active_connection();
-    if (!$current['ready'] || !hash_equals(sps_ai_fingerprint($c),sps_ai_fingerprint($current)))
-        throw new RuntimeException('Подключение ИИ изменилось во время запроса. Повторите обработку.');
-    $content=$result['choices'][0]['message']['content'] ?? null;
-    if (!is_string($content) || trim($content)==='') throw new RuntimeException('Модель вернула пустой ответ.');
-    return $content;
+// Every supported inference call has an owner and a declared task. The
+// module never receives a connection object or API key.
+function cms_ai_model(string $module,string $task,array $messages): string {
+    $file=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
+    cms_ai_check_caller($module,$file);
+    return cms_ai_exchange($messages,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request');
 }
-
-// Existing editorial consumers share this implementation.
-function sps_editor_model($messages,?callable $request=null) {return cms_ai_model($messages,$request);}

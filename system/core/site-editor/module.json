@@ -7,5 +7,16 @@
   "uses": [
     "files",
     "ai"
-  ]
+  ],
+  "capabilities": {
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "article-format": {
+          "data": "editorial",
+          "description": "Format and summarize the current article in the editor"
+        }
+      }
+    }
+  }
 }

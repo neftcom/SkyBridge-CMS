@@ -14,7 +14,7 @@ function sps_assistant_panel(string $csrf,?array $result=null): void {
         '<label>Запросов ИИ в сутки на всех посетителей<input type="number" min="1" max="10000" name="assistant_daily" value="'.$h($cfg['daily']).'" required></label>'.
         '<label>Запросов ИИ на посетителя в сутки<input type="number" min="1" max="10000" name="assistant_per_chat" value="'.$h($cfg['per_chat']).'" required></label>'.
         '<label class="settings-checkbox"><span><input type="checkbox" name="assistant_ai" value="1"'.($cfg['ai']?' checked':'').'> Разрешить ответы ИИ</span></label></div>'.
-        '<p>Используется выбранное подключение в <a href="setting.php?act=ai">настройках ИИ</a>. Поиск и контактная форма работают без модели.</p>'.
+        '<p>Для ответов требуется отдельное разрешение в <a href="core.php?view=ai_connections#ai-permissions">настройках ИИ</a>. Поиск и контактная форма работают без модели.</p>'.
         '<div class="page-editor-toolbar"><button name="assistant_action" value="connect">Подключить / сохранить</button> '.
         '<button name="assistant_action" value="status" formnovalidate>Проверить</button> '.
         '<button name="assistant_action" value="disconnect" formnovalidate>Отключить</button> '.

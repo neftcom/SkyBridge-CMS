@@ -1,0 +1,65 @@
+<?php
+require_once __DIR__.'/profiles.php';
+require_once __DIR__.'/policy-format.php';
+require_once dirname(__DIR__).'/core/module-catalog.php';
+function cms_ai_requests(): array {
+    $out=[];
+    foreach(cms_module_capability_registry('ai') as $id=>$cap) $out[$id]=$cap['tasks'];
+    return $out;
+}
+function cms_ai_connections(array $saved): array {
+    $state=sps_ai_profile_state($saved);
+    return ['legacy'=>$state['legacy']]+$state['profiles'];
+}
+function cms_ai_module_active(string $id): bool {
+    require_once dirname(__DIR__).'/core/db.php';
+    $state=sps_storage_json_read(sps_data_path('config/module-state.dat'));
+    // Do not use the request-cached Module::state after a network call.
+    foreach($state as $enabled) if (!is_bool($enabled)) throw new RuntimeException('Invalid module state.');
+    return cms_module_runtime_enabled($id,cms_module_raw_registry(),$state,cms_db_exists()?cms_db():null);
+}
+function cms_ai_resolve(string $module,string $task): ?array {
+    $decl=cms_ai_requests()[$module][$task]??null;
+    if ($decl===null||!cms_ai_module_active($module)) return null;
+    $saved=sps_ai_saved();$grant=cms_ai_grants($saved)[$module][$task]??null;
+    return cms_ai_binding($module,$task,$decl,$grant,cms_ai_connections($saved),true);
+}
+function cms_ai_allowed(string $module,string $task): bool {
+    try {return cms_ai_resolve($module,$task)!==null;}catch(Throwable $e){return false;}
+}
+function cms_ai_permission_stamp(string $module,string $task): string {
+    return (cms_ai_resolve($module,$task)??throw new DomainException('AI access is not approved.'))['stamp'];
+}
+function cms_ai_assert_stamp(string $module,string $task,string $stamp): void {
+    if (!hash_equals($stamp,cms_ai_permission_stamp($module,$task))) throw new DomainException('AI authorization changed.');
+}
+// Called only by the centralized admin controller following its POST/CSRF
+// and secure transport checks. Each edit has an optimistic revision.
+function cms_ai_permission_save(array $post): void {
+    $module=$post['module_id']??null;$task=$post['ai_task']??null;$profile=$post['ai_profile']??null;$revision=$post['permission_revision']??null;
+    if (!cms_module_id_valid($module)||!cms_ai_task_key($task)||!is_string($profile)||!cms_ai_hex($revision,64))
+        throw new InvalidArgumentException('Invalid AI authorization request.');
+    sps_ai_write(static function(array $saved) use($module,$task,$profile,$revision): array {
+        $grants=cms_ai_grants($saved);$old=$grants[$module][$task]??null;
+        if (!hash_equals(cms_ai_permission_revision($old),$revision)) throw new DomainException('AI permission changed. Refresh the page.');
+        if ($profile==='deny') {
+            unset($grants[$module][$task]);if (empty($grants[$module])) unset($grants[$module]);
+        } else {
+            $decl=cms_ai_requests()[$module][$task]??throw new DomainException('Module no longer requests this access.');
+            $c=cms_ai_connections($saved)[$profile]??null;
+            if (!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready']))
+                throw new DomainException('Select a configured, enabled connection.');
+            $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
+                'destination'=>sps_ai_fingerprint($c),'generation'=>bin2hex(random_bytes(16))];
+        }
+        $saved['grants']=$grants;return $saved;
+    });
+}
+// This is an application boundary for reviewed in-process PHP modules,
+// not a sandbox against malicious deployment-owned PHP code.
+function cms_ai_check_caller(string $module,string $file): void {
+    $root=cms_package_directory($module);
+    $fileReal=realpath($file);
+    if ($fileReal===false||$fileReal!==$file||!str_starts_with($file,$root.'/'))
+        throw new DomainException('AI caller is outside its declared package.');
+}

@@ -3,7 +3,8 @@ require_once __DIR__.'/article.php';
 require_once __DIR__.'/model-client.php';
 require_once dirname(__DIR__,3).'/system/ai/prompts.php';
 
-function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?string $language=null) {
+function cms_article_ai(array $messages): string {return cms_ai_model('site-editor','article-format',$messages);}
+function sps_article_suggest($source,$title,$kind,$model='cms_article_ai',?string $language=null) {
     if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException('Проверьте размер и кодировку материала.');
     if ($kind!=='page') throw new RuntimeException('Неизвестный тип материала.');
     if (preg_match('~<(?:script|style|iframe|html)\b|<\?~i',$source)) throw new RuntimeException('Для шаблонов с исполняемым кодом используйте ручное оформление.');

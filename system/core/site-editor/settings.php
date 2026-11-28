@@ -23,7 +23,9 @@ try {
         }
         if ($promptsView) throw new InvalidArgumentException('Действие доступно во вкладке подключений.');
         if (!$secureInput) throw new RuntimeException('Откройте панель управления по HTTPS.');
-        if (is_string($action) && str_starts_with($action,'profile-')) {
+        if ($action==='permission-save') {
+            cms_ai_permission_save($_POST);
+        } elseif (is_string($action) && str_starts_with($action,'profile-')) {
             sps_ai_profile_change($action,$_POST,'sps_ai_check');
         } elseif ($action==='replace') {
             $key=$_POST['api_key'] ?? '';
@@ -53,9 +55,9 @@ $h='cms_h';
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
 <?php if ($promptsView): require __DIR__.'/prompts-panel.php'; ?>
 </div><?php return; endif; ?>
-<p>Подключение используют редактор статей, подбор новостей и Telegram-помощник. Проверка запрашивает список моделей без отправки текста публикаций.</p>
+<p>Единая точка управления ИИ. Проверка подключения запрашивает список моделей без передачи материалов. Модули получают доступ только после отдельного разрешения ниже.</p>
 <section id="ai-connections"><h2>Подключенные ИИ</h2>
-<p class="comment">Редактор и подбор новостей используют только выбранное основное подключение. При его выключении или удалении запросы останавливаются; другой сервис автоматически не назначается.</p>
+<p class="comment">Доступ каждого назначения привязывается к явно выбранному подключению. При его замене, выключении или удалении запросы останавливаются; автоматического переключения на другой сервис нет.</p>
 <?php if ($c && $c['configured']): ?>
 <div class="sps-ai-cards"><article class="sps-ai-card">
 <div class="sps-ai-card-heading"><h3><?=$c['deepseek']?'DeepSeek':$h(parse_url($c['url'],PHP_URL_HOST))?></h3><span class="sps-ai-state" data-enabled="<?=$c['enabled']?'yes':'no'?>"><?=$c['enabled']?'Включен':'Выключен'?></span></div>
@@ -85,5 +87,6 @@ $h='cms_h';
 <?php if (!$c || (!$c['configured'] && empty($profiles['profiles']))): ?><p>Нет настроенного подключения.</p><?php endif; ?>
 </section>
 <?php if ($c && !$c['configured'] && !$c['deepseek']): ?><p class="comment">Чтобы использовать существующий совместимый адрес хостинга, задайте его модель и ключ в конфигурации сервера.</p><?php endif; ?>
+<?php require dirname(__DIR__,2).'/ai/permissions-panel.php'; ?>
 <p>Редакционные инструкции настраиваются во вкладке «Промты ИИ»; инструкции отбора — в модуле подбора новостей.</p>
 </div>

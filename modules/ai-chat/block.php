@@ -22,7 +22,7 @@ return [
         $history=['items'=>[],'pages'=>1,'number'=>1];$ready=false;
         if ($form['allowed']) {
             $history=cms_chat_history(cms_chat_db(),$id,(int)$GLOBALS['User']->id,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20));
-            try {$ready=!empty(sps_ai_active_connection()['ready']);}catch(Throwable $e){}
+            try {$ready=cms_ai_allowed('ai-chat','private-chat');}catch(Throwable $e){}
         }
         return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','title'),'items'=>$history['items'],'form'=>$form,'ready'=>$ready,
             'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>$form['allowed']?bin2hex(random_bytes(16)):'',

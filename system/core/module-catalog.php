@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/ai/policy-format.php';
 // Deployed manifests are descriptive JSON, never executable installer code.
 // A web request cannot upload, register or evaluate PHP. Deployment owner
 // places a reviewed module bundle in modules/<id> and its presentation in templates.
@@ -39,6 +40,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
+    if (in_array('ai',$uses,true)!==isset($m['capabilities']['ai']))
+        throw new InvalidArgumentException('AI use requires an explicit task request.');
     if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
         ||($m['capabilities']['media']['source']==='catalog'&&$m['storage']!=='records')))
         throw new InvalidArgumentException('Media references require the common file service and matching module storage.');
@@ -57,7 +60,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
 // Capability types are versioned core contracts, never executable names,
 // SQL fragments or permission grants. Absence means no participation.
 function cms_module_capabilities_validate($value,string $id): array {
-    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs','backup']))
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs','backup','ai']))
         throw new InvalidArgumentException('Unknown module capability.');
     $out=[];
     if (array_key_exists('search',$value)) {
@@ -126,11 +129,12 @@ function cms_module_capabilities_validate($value,string $id): array {
             throw new InvalidArgumentException('Invalid backup ownership capability.');
         $out['backup']=$b;
     }
+    if (array_key_exists('ai',$value)) $out['ai']=cms_ai_declaration($value['ai']);
     return $out;
 }
 function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
 function cms_module_capability_registry(string $tool): array {
-    if (!in_array($tool,['search','sitemap','media','catalogs','backup'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    if (!in_array($tool,['search','sitemap','media','catalogs','backup','ai'],true)) throw new InvalidArgumentException('Unknown core tool.');
     $out=[];
     foreach(cms_module_discovery()['packages'] as $id=>$p)
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
