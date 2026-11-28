@@ -52,7 +52,7 @@ return [
         return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','title'),'items'=>$history['items'],'form'=>$form,
             'inbox'=>$inbox,'selected'=>$selected,'people'=>$people,'send'=>$send,'ready'=>$ready,'kinds'=>$kinds,
             'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>$form['allowed']?bin2hex(random_bytes(16)):'',
-            'login'=>cms_local_path('/account.php',cms_locale()),'refresh'=>cms_block_url($path,$id,1,$selected?['ch_'.$id=>$selected['chat_id']]:[]). '#block-'.$id]
+            'login'=>cms_login_public_accounts()?cms_local_path('/account.php',cms_locale()):null,'refresh'=>cms_block_url($path,$id,1,$selected?['ch_'.$id=>$selected['chat_id']]:[]). '#block-'.$id]
             +cms_block_pagination($path,$id,$history['number'],$history['pages'],$selected?['ch_'.$id=>$selected['chat_id']]:[]);
     }
 ];

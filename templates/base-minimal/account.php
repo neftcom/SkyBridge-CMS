@@ -15,7 +15,8 @@ base_minimal_header($Config,$page);
 <input type="hidden" name="act" value="login"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">
 <label><?=cms_h(cms_t('username'))?><input name="login" autocomplete="username" required></label>
 <label><?=cms_h(cms_t('password'))?><input type="password" name="password" autocomplete="current-password" required></label>
-<button><?=cms_h(cms_t('login'))?></button></form>
+<?php if($vm['owner_login']??false): ?><label><?=cms_h(cms_t('login_factor_optional'))?><input name="factor_code" autocomplete="one-time-code"></label><?php endif; ?>
+<button><?=cms_h(cms_t('login'))?></button><?php if($vm['owner_login']??false): ?><a href="/vid/newpassword.php"><?=cms_h(cms_t('login_recovery'))?></a><?php endif; ?></form>
 <?php endif; ?>
 </main>
 <?php base_minimal_footer($Config); ?>

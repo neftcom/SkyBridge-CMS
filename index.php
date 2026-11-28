@@ -24,6 +24,19 @@ if (array_key_exists($publicPath,sps_site_text_files())) {
 }
 require __DIR__.'/system/global.dat';
 $renderLevel=ob_get_level();
+require_once DR.'/system/core/login-policy.php';
+if (cms_login_reserved_path($publicPath)) {
+    $privateKind=cms_login_private_kind($publicPath,$Config);
+    if ($privateKind==='login') {
+        require_once DR.'/system/admin-entry.php';
+        cms_private_login_view($Config,$status);return;
+    }
+    if ($privateKind==='recover'&&cms_current_origin()===cms_primary_origin()) {
+        $cmsPrivateRecovery=true;
+        require DR.'/vid/newpassword.php';return;
+    }
+    header('Cache-Control: no-store');http_response_code(404);return;
+}
 if ($GLOBALS['cms_host']['home_uid']??null) {
     require_once DR.'/system/core/translations.php';
     $home=cms_page_by_uid($GLOBALS['cms_host']['home_uid'],true);

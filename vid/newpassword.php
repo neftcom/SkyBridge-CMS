@@ -1,5 +1,6 @@
 <?php
-require dirname(__DIR__).'/system/global.dat';
+require_once dirname(__DIR__).'/system/global.dat';
+require_once DR.'/system/core/login-policy.php';
 require_once DR.'/system/admin-recovery.php';
 require_once DR.'/system/login-limit.php';
 foreach(['Content-Type: text/html; charset=utf-8','Cache-Control: private, no-store',
@@ -8,6 +9,15 @@ if (cms_current_origin()!==cms_primary_origin()||!sps_admin_transport_allowed(HT
     http_response_code(403);exit('Используйте защищённый адрес панели.');
 }
 $admin=$status==='admin';
+$recoveryEntry='/vid/newpassword.php';
+if (!$admin) {
+    if (!empty($cmsPrivateRecovery)) {
+        if (!cms_login_owner_entry_allowed('private',$Config)) {http_response_code(404);exit;}
+        $recoveryEntry=cms_login_private_path($Config).'/recover';
+    } elseif (!cms_login_owner_public($Config)&&!cms_login_owner_entry_allowed('direct',$Config)) {
+        http_response_code(404);exit;
+    }
+}
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 $message='';$code='';$done=false;
@@ -45,17 +55,17 @@ if ($method==='POST') {
 <?php if($message!==''): ?><p role="status"><?=cms_h($message)?></p><?php endif; ?>
 <?php if($code!==''): ?><p>Сохраните код сейчас: повторно он не отображается.</p><pre style="overflow-wrap:anywhere;white-space:pre-wrap;user-select:all"><?=cms_h($code)?></pre><?php endif; ?>
 <?php if($admin): ?>
-<form method="post" action="newpassword.php"><?=sps_admin_csrf_input()?>
+<form method="post" action="<?=cms_h($recoveryEntry)?>"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="action" value="issue"><label>Текущий пароль<input name="password" type="password" autocomplete="current-password" required></label>
 <button>Выпустить код</button></form>
 <p>Код действует один раз, не заменяет второй фактор и становится недействительным после смены пароля.</p>
 <p><a href="setting.php?act=pass">Настройки пароля</a></p>
 <?php elseif(!$done): ?>
-<form method="post" action="newpassword.php"><input type="hidden" name="action" value="reset">
+<form method="post" action="<?=cms_h($recoveryEntry)?>"><input type="hidden" name="action" value="reset">
 <label>Резервный код<input name="recovery" autocomplete="off" spellcheck="false" maxlength="100" required></label>
 <label>Новый пароль<input name="password" type="password" autocomplete="new-password" required></label>
 <label>Подтверждение<input name="confirm" type="password" autocomplete="new-password" required></label>
 <button>Восстановить</button></form>
 <details><summary>Нет резервного кода?</summary><p>Владелец сервера может запустить <code>php system/cli/admin-password.php</code> и передать новый пароль через стандартный ввод.</p></details>
 <?php endif; ?>
-<p><a href="index.php">Вход в панель</a></p></section></main></body></html>
+<p><a href="<?=cms_h($admin?'/vid/index.php':cms_login_owner_return($Config))?>">Вход в панель</a></p></section></main></body></html>

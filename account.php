@@ -1,11 +1,14 @@
 <?php
 require __DIR__.'/system/global.dat';
+require_once DR.'/system/admin-entry.php';
+if (!cms_login_public_accounts($Config)) {http_response_code(404);header('Cache-Control: no-store');exit;}
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 if (!HTTPS) {http_response_code(403);exit('HTTPS required.');}
 require_once DR.'/templates/base-minimal/chrome.php';
 require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
+if ($status==='admin'&&in_array($method,['GET','HEAD'],true)) {header('Location: /vid/index.php',true,303);exit;}
 $notice='';$error=false;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 try {
@@ -16,6 +19,14 @@ try {
             $token=$_COOKIE['__Host-cms_login']??null;$csrf=$_POST['csrf']??null;
             if (!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token)||!is_string($csrf)||!hash_equals($token,$csrf))
                 throw new DomainException('Request denied.');
+            if (cms_login_owner_identity($_POST['login']??null,$Config)) {
+                $result=cms_owner_login_attempt($Config,'public',$_POST['login']??null,$_POST['password']??null,$_POST['factor_code']??'',$_POST['csrf']??null);
+                if ($result!=='ok') {
+                    http_response_code(cms_owner_login_status($result));
+                    throw new DomainException(cms_t('login_failed'));
+                }
+                header('Location: /vid/index.php',true,303);exit;
+            }
             if (!sps_user_login_with_password($_POST['login']??null,$_POST['password']??null))
                 throw new DomainException(cms_t('login_failed'));
             setcookie('__Host-cms_login','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
@@ -38,12 +49,13 @@ try {
 } catch(Throwable $e) {
     if (isset($_GET['download'])) {http_response_code(404);exit;}
     $error=true;$notice=$e instanceof DomainException?$e->getMessage():cms_t('unavailable');
-    http_response_code($e instanceof DomainException?403:503);
+    if (http_response_code()<400) http_response_code($e instanceof DomainException?403:503);
 }
 $csrf=$User->authorized?cms_user_csrf():bin2hex(random_bytes(32));
 if (!$User->authorized) setcookie('__Host-cms_login',$csrf,['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 $vm=['title'=>cms_t('account'),'login'=>$User->authorized?(string)$User->login:'',
-    'authorized'=>$User->authorized,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf];
+    'authorized'=>$User->authorized,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
+    'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin()];
 $vm['management']=null;
 if ($User->authorized) {
     try {$vm['management']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_manage_model($db,$User->id,$_GET));}

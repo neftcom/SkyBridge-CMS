@@ -4,6 +4,7 @@ require_once DR.'/system/site-templates.php';
 require_once DR.'/system/site-origin.php';
 require_once DR.'/system/core/locale.php';
 require_once DR.'/system/core/branding.php';
+require_once DR.'/system/core/login-policy.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
 function base_minimal_h($v): string {
     return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -30,7 +31,7 @@ function base_minimal_header(object $config,object $page): void {
 <a class="base-brand" href="<?=cms_h(cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=base_minimal_h(base_minimal_name($config))?></a>
 <nav class="base-nav" aria-label="<?=cms_h(cms_t('menu'))?>"><ul><?php foreach($page->menuModel($config) as $entry): ?><li><a href="<?=cms_h($entry['href'])?>" <?=$entry['current']?'class="active" aria-current="page"':''?>><?=cms_h($entry['label'])?></a></li><?php endforeach; ?>
 <?php if (!Page::exists('search')): ?><li><a href="<?=cms_h(cms_local_path('/search'))?>"<?=$page->id==='search'?' aria-current="page"':''?>><?=cms_h(cms_t('search'))?></a></li><?php endif; ?></ul></nav>
-<a href="<?=cms_h(cms_local_path('/account.php'))?>"><?=cms_h(cms_t('account'))?></a>
+<?php if(cms_login_public_accounts($config)): ?><a href="<?=cms_h(cms_local_path('/account.php'))?>"><?=cms_h(cms_t('account'))?></a><?php endif; ?>
 <?=cms_language_switch()?>
 </div></header><?php
 }

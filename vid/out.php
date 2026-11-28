@@ -10,5 +10,5 @@ setcookie(cms_security_admin_cookie(HTTPS),'',[
     'expires'=>time()-86400,'path'=>'/','domain'=>'','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict'
 ]);
 header('Cache-Control: no-store');
-header('Location: index.php',true,303);
+header('Location: /',true,303);
 exit;

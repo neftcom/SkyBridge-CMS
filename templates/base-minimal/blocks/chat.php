@@ -2,7 +2,7 @@
 <section class="cms-block cms-chat" id="block-<?=cms_h($block['id'])?>">
 <h2><?=cms_h($m['title'])?></h2>
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
-<?php if(!$form['allowed']): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('signin_required'))?></a></p>
+<?php if(!$form['allowed']): ?><?php if(!empty($m['login'])): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('signin_required'))?></a></p><?php endif; ?>
 <?php else: $chat=$m['selected']; ?>
 <div class="cms-chat-layout"><nav aria-label="<?=cms_h($tr('title'))?>" class="cms-chat-list">
 <?php foreach($m['inbox'] as $row): ?>

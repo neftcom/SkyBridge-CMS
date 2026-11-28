@@ -1,5 +1,10 @@
 <?php
 require dirname(__DIR__).'/system/global.dat';
+require_once DR.'/system/core/login-policy.php';
+if ($status!=='admin'&&cms_owner_row()!==null) {
+    if (cms_login_owner_public($Config)) {header('Location: /account.php',true,303);exit;}
+    if (!cms_login_owner_entry_allowed('direct',$Config)) {header('Cache-Control: no-store');http_response_code(404);exit;}
+}
 $act='index';
 require DR.'/templates/admin/start.php'; // Guest requests end at the login view.
 require_once DR.'/system/core/site-builder.php';
