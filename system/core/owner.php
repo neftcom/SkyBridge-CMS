@@ -33,5 +33,8 @@ function cms_site_config_write_inside(PDO $db,array $next): void {
     if ($recovery!==$owner['recovery_hash']) cms_query($db,'UPDATE core_site_owner SET recovery_hash=? WHERE singleton=1',[$recovery]);
     unset($next['adminEmail'],$next['adminPassword'],$next['adminRecoveryHash']);
     if (!cms_login_public_accounts((object)$next)) $db->exec('DELETE FROM core_user_sessions');
+    foreach(['register','reset'] as $purpose)
+        if (!cms_account_challenge_allowed($purpose,(object)$next))
+            cms_query($db,'DELETE FROM core_account_challenges WHERE purpose=?',[$purpose]);
     sps_storage_json_write(sps_data_path('config/config.dat'),$next);
 }

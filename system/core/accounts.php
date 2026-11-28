@@ -40,14 +40,17 @@ function cms_account_profile(object $record): string {
 function cms_account_create(string $login,string $email,string $password,bool $verified=false): int {
     $login=cms_account_login($login);$email=cms_account_email($email);
     $hash=cms_account_password($password);
-    $db=cms_db();
-    if (strcasecmp($login,'owner')===0) throw new InvalidArgumentException('Reserved owner login.');
-    return cms_transaction($db,static function(PDO $db) use($login,$email,$hash,$verified) {
-        cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
-        $id=(int)$db->lastInsertId();
-        cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$id]);
-        return $id;
-    });
+    return cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_create_inside($db,$login,$email,$hash,$verified));
+}
+function cms_account_create_inside(PDO $db,string $login,string $email,string $hash,bool $verified): int {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    $login=cms_account_login($login);$email=cms_account_email($email);
+    if (strcasecmp($login,'owner')===0||!str_starts_with($hash,'sps-v2:')||password_get_info(substr($hash,7))['algo']===null)
+        throw new InvalidArgumentException('Invalid account credentials.');
+    cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
+    $id=(int)$db->lastInsertId();
+    cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$id]);
+    return $id;
 }
 function cms_account_save(string $old,object $record): bool {
     if (!is_int($record->revision ?? null) || !is_int($record->id ?? null)) return false;
@@ -65,7 +68,10 @@ function cms_account_save(string $old,object $record): bool {
         $q=cms_query($db,'UPDATE core_accounts SET login=?,email=?,password_hash=?,email_checked=?,banned_until=?,profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
             [$login,$email,$hash,$checked,$ban,cms_account_profile($record),$record->id,$record->revision]);
         if ($q->rowCount()!==1) return false;
-        if ($changed) cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$record->id]);
+        if ($changed) {
+            cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$record->id]);
+            cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=? OR email=?',[$record->id,$current['email']]);
+        }
         return true;
     });
 }

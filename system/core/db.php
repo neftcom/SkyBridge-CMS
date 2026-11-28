@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=25;
+const CMS_DB_SCHEMA=26;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -154,6 +154,7 @@ function cms_db_snapshot(): string {
         $db->exec('VACUUM INTO '.$db->quote($path));
         if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
         $check=cms_db_connect($path);
+        $check->exec('DELETE FROM core_account_challenges'); // Do not resurrect mail credentials from backups.
         if ($check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false)
             throw new RuntimeException('Backup verification failed.');
         $check=null;return basename($path);

@@ -2,8 +2,12 @@
 require __DIR__.'/../system/admin-settings.php';
 require __DIR__.'/../system/admin-credentials.php';
 $n=0;function check($ok,$name){global $n;if(!$ok) throw new RuntimeException($name);++$n;}
-$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','adminLoginMode'=>'auto','adminLoginSlug'=>''];
+$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','registration'=>'0','userNewPassword'=>'0','adminLoginMode'=>'auto','adminLoginSlug'=>''];
 function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
+$hidden=validate(array_replace($p,['publicAccounts'=>'0']));
+check(preg_match('/^login-[a-f0-9]{32}$/D',$hidden['adminLoginSlug'])===1,'hidden route automatically assigned');
+$hidden=validate(array_replace($p,['adminLoginMode'=>'hidden']));
+check(cms_login_owner_entry_allowed('private',(object)$hidden),'always hidden mode');
 $v=validate($p);check($v['header']==='A &amp; B' && $v['timeAuth']===1800,'normal');
 check(validate(array_replace($p,['wysiwyg'=>'0','timeZone'=>'default']))['timeZone']==='default','defaults');
 check(validate(array_replace($p,['slogan'=>'']))['slogan']==='','neutral optional slogan');

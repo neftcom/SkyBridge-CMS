@@ -9,6 +9,21 @@ CREATE TABLE core_accounts (
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  created_at INTEGER NOT NULL
 ) STRICT;
+-- Email challenges are transient credentials; never include them in a backup.
+CREATE TABLE core_account_challenges (
+ email TEXT NOT NULL COLLATE NOCASE,
+ purpose TEXT NOT NULL CHECK(purpose IN ('register','reset')),
+ origin TEXT NOT NULL,
+ token_hash TEXT NOT NULL UNIQUE CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
+ account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
+ account_revision INTEGER,
+ issued_at INTEGER NOT NULL,
+ expires_at INTEGER NOT NULL CHECK(expires_at>issued_at),
+ CHECK((purpose='register' AND account_id IS NULL AND account_revision IS NULL) OR
+       (purpose='reset' AND account_id IS NOT NULL AND account_revision IS NOT NULL AND account_revision>0)),
+ PRIMARY KEY(email,purpose)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_account_challenges_expiry ON core_account_challenges(expires_at);
 CREATE TABLE core_user_sessions (
  token_hash TEXT PRIMARY KEY,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,

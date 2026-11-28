@@ -24,9 +24,11 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label>Слоган сайта <?=$input('slogan',$decode($Config->slogan))?></label>
 <label>Email администратора <?=$input('adminEmail',$Config->adminEmail,'email')?></label>
 <label>Пользовательские аккаунты <?=$select('publicAccounts',['1'=>'Разрешены','0'=>'Выключены'],$Config->publicAccounts)?></label>
+<label>Самостоятельная регистрация с подтверждением email <?=$select('registration',['0'=>'Выключена','1'=>'Разрешена'],$Config->registration)?></label>
+<label>Восстановление пароля пользователей через email <?=$select('userNewPassword',['0'=>'Выключено','1'=>'Разрешено'],$Config->userNewPassword)?><small>Проверьте почтовую доставку PHP до включения. Владелец использует отдельное восстановление.</small></label>
 <label>Вход администратора <?=$select('adminLoginMode',['auto'=>'Общий при включённых аккаунтах','hidden'=>'Всегда закрытый'],$Config->adminLoginMode)?></label>
 <label>Закрытый адрес входа <input name="adminLoginSlug" id="admin-login-slug" value="<?=$h($Config->adminLoginSlug)?>" placeholder="login-…">
-<small>Оставьте пустым для прямого адреса /vid/. Для отдельного адреса сгенерируйте идентификатор и сохраните его у себя. Адрес не заменяет пароль и второй фактор. При утрате адреса владелец сервера может выполнить <code>php system/cli/admin-login-path.php</code>.</small></label>
+<small>При скрытом режиме пустой адрес заменяется случайным при сохранении. Запишите адрес после сохранения или сгенерируйте его заранее. Адрес не заменяет пароль и второй фактор. При утрате адреса владелец сервера может выполнить <code>php system/cli/admin-login-path.php</code>.</small></label>
 <button type="button" onclick="document.getElementById('admin-login-slug').value='login-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')">Сгенерировать закрытый адрес</button>
 <p>Действующий вход: <code><?=$h(cms_login_owner_return($Config))?></code></p>
 <label>Часовой пояс <?=$select('timeZone',$zones,$Config->timeZone)?><small>Текущее время сайта: <?=$h(date('d.m.Y H:i'))?></small></label>

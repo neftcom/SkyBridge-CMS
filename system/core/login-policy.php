@@ -7,6 +7,15 @@ function cms_login_config(?object $config=null): object {
 function cms_login_public_accounts(?object $config=null): bool {
     return in_array(cms_login_config($config)->publicAccounts??1,[1,'1'],true);
 }
+function cms_account_challenge_allowed(string $purpose,?object $config=null): bool {
+    $config=cms_login_config($config);
+    if (!cms_login_public_accounts($config)) return false;
+    return match($purpose) {
+        'register'=>in_array($config->registration??0,[1,'1'],true),
+        'reset'=>in_array($config->userNewPassword??0,[1,'1'],true),
+        default=>false
+    };
+}
 function cms_login_owner_public(?object $config=null): bool {
     $config=cms_login_config($config);
     return cms_login_public_accounts($config)&&($config->adminLoginMode??'auto')==='auto';

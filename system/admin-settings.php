@@ -4,7 +4,7 @@ require_once __DIR__.'/core/login-policy.php';
 function sps_admin_settings_fields(): array {
     return ['template','header','slogan','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage',
-        'publicAccounts','adminLoginMode','adminLoginSlug'];
+        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug'];
 }
 function sps_admin_settings_revision(object $config): string {
     $values=[];
@@ -23,7 +23,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (trim($values[$key])==='') throw new InvalidArgumentException('Заполните обязательные поля.');
     foreach (['slashRule'=>['1','2'],'uriRule'=>['1','2'],'gzip'=>['0','1'],'httpsRule'=>['0','1'],
         'wwwRule'=>['0','1'],'errorReporting'=>['0','1'],'idToLowerCase'=>['0','1'],
-        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
+        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'registration'=>['0','1'],'userNewPassword'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }
@@ -31,6 +31,9 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         throw new InvalidArgumentException('Выберите установленный шаблон.');
     if (!in_array($values['adminLoginMode'],['auto','hidden'],true)) throw new InvalidArgumentException('Invalid login mode.');
     $values['adminLoginSlug']=cms_login_slug($values['adminLoginSlug']);
+    if (!cms_login_owner_public((object)$values)&&$values['adminLoginSlug']==='') {
+        do {$values['adminLoginSlug']='login-'.bin2hex(random_bytes(16));} while ($page($values['adminLoginSlug']));
+    }
     if ($values['adminLoginSlug']!==''&&$page($values['adminLoginSlug'])) throw new InvalidArgumentException('Login address overlaps an existing page.');
     if ($values['timeZone']!=='default') {
         if (!in_array($values['timeZone'],$timezones,true)) throw new InvalidArgumentException('Выберите часовой пояс.');
