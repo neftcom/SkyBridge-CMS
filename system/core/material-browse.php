@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__.'/catalogs.php';
-require_once dirname(__DIR__).'/content-visibility.php';
 
 // No classification setting grants publication. The caller has already
 // selected a live public catalog and applies the record visibility rules.
@@ -31,8 +30,7 @@ function cms_meta_browse_categories(PDO $db,string $module,string $scope): array
     $categories=cms_meta_categories($db,$module,cms_content_locale());
     if (!$categories) return [];
     $where='c.scope_key=? AND c.public=1';
-    if (($col=sps_content_visibility_column($module))!==null)
-        $where.=" AND coalesce(trim(json_extract(r.fields_json,'$[".$col."]')),'')<>'hidden'";
+    // Independent extension records are public only through explicit membership in a public catalog.
     $sql='WITH RECURSIVE visible(key) AS (
         SELECT l.category_key FROM '.$p.'catalogs c JOIN '.$p.'catalog_members m ON m.scope_key=c.scope_key
         JOIN '.$p.'record_rows r ON r.space=m.space AND r.record_key=m.record_key AND r.item_id=m.item_id

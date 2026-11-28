@@ -91,8 +91,27 @@ cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
 // Document entries use the same content and file ownership contract.
-file_put_contents(DR.'/data/media/doc-main.pdf','main');
-file_put_contents(DR.'/data/media/doc-body.pdf','body');
+// Generate a minimal one-page PDF with valid byte offsets and a cross-reference table.
+function mod_pdf_fixture(): string {
+    $pdf="%PDF-1.4\n";
+    $objects=[
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> >>'
+    ];
+    $offsets=[];
+    foreach($objects as $i=>$object) {
+        $offsets[]=strlen($pdf);$n=$i+1;
+        $pdf.="$n 0 obj\n$object\nendobj\n";
+    }
+    $xref=strlen($pdf);$pdf.="xref\n0 4\n0000000000 65535 f \n";
+    foreach($offsets as $offset) $pdf.=sprintf("%010d 00000 n \n",$offset);
+    return $pdf."trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n";
+}
+$pdf=mod_pdf_fixture();
+mod_check((new finfo(FILEINFO_MIME_TYPE))->buffer($pdf)==='application/pdf','valid PDF fixture MIME');
+file_put_contents(DR.'/data/media/doc-main.pdf',$pdf);
+file_put_contents(DR.'/data/media/doc-body.pdf',$pdf);
 $docPost=['type_key'=>'documents','type_revision'=>cms_content_type($db,'documents')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture document',
     'body'=>'<p><a href="/files/doc-body.pdf">Body</a></p>','summary'=>'','locale'=>'en','state'=>'draft','values'=>['attachment'=>'/files/doc-main.pdf'],'sets'=>[]];
 $docId=cms_content_save($db,$docPost);
@@ -145,6 +164,23 @@ cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revis
 $nested=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,$reply,'Nested reply','de'));
 cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$nested,'revision'=>1,'state'=>'published']);
 mod_check(count(cms_content_visible_comments($db,$topic)['items'])===2,'approved replies visible');
+// The outer sort must work on both arms of UNION ALL, including tied timestamps.
+cms_query($db,'UPDATE core_content_entries SET created_at=? WHERE entry_id=?',[1700000000,$topic]);
+cms_query($db,'UPDATE core_content_comments SET created_at=? WHERE entry_id=?',[1700000000,$topic]);
+$queue=cms_content_moderation_page($db,'published','forum',1,3);
+mod_check($queue['total']===3&&$queue['pages']===1&&count($queue['items'])===3,'mixed moderation queue');
+mod_check(array_column($queue['items'],'kind')===['comment','comment','entry']&&
+    array_map('intval',array_column($queue['items'],'comment_id'))===[$nested,$reply,0],'stable mixed queue order');
+foreach([1,2,3] as $n) {
+    $page=cms_content_moderation_page($db,'published','forum',$n,1);
+    mod_check($page['total']===3&&$page['pages']===3&&$page['number']===$n&&
+        $page['items']===[$queue['items'][$n-1]],'moderation LIMIT/OFFSET '.$n);
+}
+mod_check(cms_content_moderation_page($db,'published','forum',99,1)['number']===3,'moderation clamps high page');
+$empty=cms_content_moderation_page($db,'pending','forum',99,1);
+mod_check($empty['total']===0&&$empty['pages']===1&&$empty['number']===1&&$empty['items']===[],'empty moderation queue');
+mod_check(cms_content_moderation_page($db,'published','gallery',1)['total']===1,'moderation type filter');
+mod_check(cms_content_moderation_page($db,'published','',1)['total']>=4,'unfiltered moderation queue');
 $forum=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,
     'config'=>$selection+['view'=>'forum','size'=>1,'comment_size'=>1,'accept_entries'=>1]]);
 $found=iterator_to_array(cms_search_block_items('core-comment'),false);
@@ -155,6 +191,8 @@ cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revis
 mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden ancestor excludes nested search results');
 cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>3,'state'=>'published']);
 cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>2,'state'=>'hidden']);
+$hidden=cms_content_moderation_page($db,'hidden','forum',1);
+mod_check($hidden['total']===1&&$hidden['items'][0]['kind']==='entry'&&$hidden['items'][0]['entry_id']===$topic,'hidden queue maps archived entry');
 mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden topic excludes all replies');
 cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>3,'state'=>'published','discussion_closed'=>1]);
 mod_check(count(iterator_to_array(cms_search_block_items('core-comment'),false))===2,'closed topic remains searchable');

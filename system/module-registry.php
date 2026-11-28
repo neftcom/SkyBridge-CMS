@@ -1,4 +1,6 @@
 <?php
+// require returns a value without modifying the caller's local variables.
+return (static function(bool $cmsRegistryRaw): array {
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
@@ -144,3 +146,4 @@ foreach($packages as $id=>$package) {
     } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}
 }
 return $registry;
+})(!empty($cmsRegistryRaw));

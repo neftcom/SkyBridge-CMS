@@ -56,7 +56,7 @@ function cms_content_moderation_query(string $state,string $type=''): array {
     $filter=$type===''?'':' AND e.type_key=?';
     if ($type!=='') cms_material_field_key($type);
     $sql="SELECT 'entry' AS kind,e.entry_id,0 AS comment_id,e.type_key,e.title,e.body,e.locale,e.state,
-        e.discussion_closed,e.revision,e.created_at,a.login AS author FROM core_content_entries e
+        e.discussion_closed,e.revision,e.created_at AS created_at,a.login AS author FROM core_content_entries e
         LEFT JOIN core_accounts a ON a.id=e.author_id WHERE e.state=?".$filter."
         UNION ALL SELECT 'comment',e.entry_id,c.id,e.type_key,e.title,c.body,c.locale,c.state,
         0,c.revision,c.created_at,a.login FROM core_content_comments c JOIN core_content_entries e ON e.entry_id=c.entry_id
@@ -68,7 +68,7 @@ function cms_content_moderation_page(PDO $db,string $state,string $type,int $num
     [$sql,$args]=cms_content_moderation_query($state,$type);
     $total=(int)cms_query($db,'SELECT count(*) FROM ('.$sql.')',$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,$sql.' ORDER BY created_at DESC,kind,entry_id,comment_id DESC LIMIT ? OFFSET ?',
+    $items=cms_query($db,'SELECT * FROM ('.$sql.') AS queue ORDER BY queue.created_at DESC,queue.kind,queue.entry_id,queue.comment_id DESC LIMIT ? OFFSET ?',
         [...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number','state','type');
 }

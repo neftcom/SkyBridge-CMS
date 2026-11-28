@@ -93,9 +93,15 @@ $post=['id'=>'first','metadata_revision'=>cms_meta_editor($db,$module,'first')['
 cms_meta_save_record($module,$post);fixture_reject(fn()=>cms_meta_save_record($module,$post));
 fixture_check(cms_meta_snapshot($db,$module,'first')['values']['number']==='9007199254740993','exact numeric value');
 fixture_check(count(cms_meta_public_values($db,$module,['first'])['first'])===1,'private field excluded');
+$visibleCategories=cms_meta_browse_categories($db,$module,$open);
+fixture_check(count($visibleCategories)===2&&isset($visibleCategories[$parent],$visibleCategories[$child]),'public category and ancestor');
+fixture_check(cms_meta_browse_categories($db,$module,$closed)===[],'closed catalog category privacy');
+$validFilter=cms_meta_browse_model($db,$module,$open,$block,['mc_'.$block=>$parent,'mf_'.$block=>'number','mv_'.$block=>'9007199254740993.00']);
+fixture_check(!$validFilter['invalid']&&$validFilter['value']==='9007199254740993','public typed filter');
 $filter=cms_meta_browse_model($db,$module,$open,$block,['mf_'.$block=>'secret','mv_'.$block=>'Private']);
 fixture_check($filter['invalid'],'private filter rejected');
 cms_catalog_save($module,['scope_key'=>$open,'title'=>'Open','revision'=>1]);
+fixture_check(cms_meta_browse_categories($db,$module,$open)===[],'closure revokes category labels');
 fixture_check(!cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'closure revokes files');
 fixture_check(iterator_to_array(cms_search_block_items($module,true),false)===[],'closure revokes sitemap');
 sps_storage_write_batch([$index=>''],[$index=>$row."\n"]);

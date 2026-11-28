@@ -8,6 +8,7 @@ foreach (cms_languages() as $id=>$name) {
     loc_check(cms_language($id)===$id,'known language');
     loc_check(cms_t('search',$id)!=='search','core translation '.$id);
     $registry=require DR.'/system/module-registry.php';
+    loc_check(cms_language($id)===$id&&cms_languages()[$id]===$name,'registry preserves language iterator');
     foreach ($registry as $module=>$entry) {
         $dict=cms_module_dictionary($module);
         loc_check(isset($dict['title'][$id],$dict['description'][$id]),'module catalog '.$module.'/'.$id);
@@ -17,6 +18,18 @@ foreach (cms_languages() as $id=>$name) {
     $instruction=cms_ai_language_instruction('chat',$id);
     loc_check(str_contains($instruction,CMS_AI_LANGUAGES[$id].' ('.$id.')'),'AI language '.$id);
     loc_check(str_contains($instruction,'evidence verbatim'),'source evidence retained');
+}
+// Repeat require in both modes with variable names used by the registry builder.
+foreach([false,true] as $raw) {
+    $scoped=(static function(bool $cmsRegistryRaw): array {
+        $id='sentinel-id';$definition=['sentinel-definition'];$package=['sentinel-package'];
+        $registry=['sentinel-registry'];$key='sentinel-key';$label='sentinel-label';
+        $expected=[$id,$definition,$package,$registry,$key,$label,$cmsRegistryRaw];
+        $result=require DR.'/system/module-registry.php';
+        loc_check([$id,$definition,$package,$registry,$key,$label,$cmsRegistryRaw]===$expected,'registry include scope isolation');
+        return $result;
+    })($raw);
+    loc_check(isset($scoped['ai-chat'],$scoped['base-minimal']),'registry return contract');
 }
 loc_check(cms_language_tag('de-DE')==='de'&&cms_language_tag('xx-XX')===null,'language tag');
 loc_check(cms_language_resolve('fr','en','it','ru')==='fr','explicit wins');
