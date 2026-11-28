@@ -1,0 +1,64 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/backup-validation.php';
+require dirname(__DIR__).'/system/backup-retention.php';
+$n=0;
+function ck($ok): void {global $n;if (!$ok) throw new LogicException('Selection check '.($n+1));++$n;}
+function rejected(callable $f): void {try {$f();}catch(RuntimeException|InvalidArgumentException|JsonException|TypeError $e){ck(true);return;}throw new LogicException('Unsafe selection accepted.');}
+$uid=str_repeat('a',32);$record=str_repeat('b',64);
+$scope=['module/news-digest/imports','content/article/album/records','page/'.$uid.'/history','content/*/empty/definition','module/contact-inbox/record/'.$record];
+$sorted=$scope;sort($sorted,SORT_STRING);
+ck(cms_backup_scope($scope)===$sorted);
+ck(cms_backup_scope_hash($scope)===cms_backup_scope_hash(array_reverse($scope)));
+ck(cms_backup_scope_hash($scope)!==cms_backup_scope_hash([$scope[0]]));
+foreach([[],['content/*/*/all'],['content/article/album/access'],['content/article/album/definition'],['page/../all'],['module/../all'],['module/ai-chat/table/core_accounts;DROP'],['module/ai-chat/record/short'],['content/a/b/unknown'],['module/telegram/all','module/telegram/all'],[[]],['a'=>1]] as $bad) rejected(fn()=>cms_backup_scope($bad));
+ck(cms_backup_sql_name('mod_ai_chat__turns')==='"mod_ai_chat__turns"');
+rejected(fn()=>cms_backup_sql_name('t";DROP'));
+$h=hash('sha256','fixture');
+$desc=static fn(array $cols,int $count,string $owner='@content')=>['count'=>$count,'owner'=>$owner,'schema_sha256'=>$h,'columns'=>$cols,'foreign_keys'=>[]];
+$manifest=['version'=>2,'kind'=>'selection','scope'=>['content/article/*/media'],'schema'=>24,
+    'tables'=>['core_media_claims'=>$desc(['path'],3),'core_media_references'=>$desc(['path','record_key'],1),'mod_ai_chat__turns'=>$desc(['id','blob'],1,'ai-chat')],
+    'modules'=>['ai-chat'=>['tables'=>['mod_ai_chat__turns']]],'external_count'=>1,'missing_media_count'=>1,
+    'files'=>['selection/records.jsonl'=>$h,'data/media/a.pdf'=>$h]];
+$rows=[
+    ['kind'=>'row','table'=>'core_media_claims','row'=>['path'=>'/files/a.pdf']],
+    ['kind'=>'row','table'=>'core_media_claims','row'=>['path'=>'/files/other.pdf']],
+    ['kind'=>'row','table'=>'core_media_claims','row'=>['path'=>'/files/missing.pdf']],
+    ['kind'=>'row','table'=>'core_media_references','row'=>['path'=>'/files/a.pdf','record_key'=>'fixture']],
+    ['kind'=>'row','table'=>'mod_ai_chat__turns','row'=>['id'=>1,'blob'=>['base64'=>base64_encode("0")]]],
+    ['kind'=>'external','source'=>'core_media_references','target'=>'media','key'=>['path'=>'/files/other.pdf']],
+    ['kind'=>'missing_media','path'=>'/files/missing.pdf']
+];
+function verify_fixture(array $manifest,array $rows): void {
+    $stream=fopen('php://temp','w+b');
+    try {foreach($rows as $row) cms_backup_stream_write($stream,$row);rewind($stream);cms_backup_stream_verify($stream,$manifest);}
+    finally {fclose($stream);}
+}
+verify_fixture($manifest,$rows);ck(true);
+$entries=[['name'=>'manifest.json','size'=>100],['name'=>'selection/records.jsonl','size'=>100],['name'=>'data/media/a.pdf','size'=>20]];
+ck(sps_backup_preflight($manifest,$entries,['data/media'],120)['bytes']===120);
+rejected(fn()=>sps_backup_preflight($manifest,$entries,['data/media'],119));
+$bad=$manifest;$bad['files']['data/private/core/site.sqlite3']=$h;
+rejected(fn()=>sps_backup_preflight($bad,[...$entries,['name'=>'data/private/core/site.sqlite3','size'=>1]],['data/media'],1000));
+$bad=$manifest;$bad['files']['selection/evil.php']=$h;
+rejected(fn()=>sps_backup_preflight($bad,[...$entries,['name'=>'selection/evil.php','size'=>1]],['data/media'],1000));
+$bad=$manifest;$bad['tables']['core_accounts']=$desc(['password_hash'],0);
+rejected(fn()=>cms_backup_selection_manifest($bad));
+$bad=$manifest;$bad['modules']=[];
+rejected(fn()=>cms_backup_selection_manifest($bad));
+$bad=$manifest;$bad['tables']['core_media_claims']['count']=2;
+rejected(fn()=>verify_fixture($bad,$rows));
+$bad=$manifest;$bad['external_count']=0;
+rejected(fn()=>verify_fixture($bad,$rows));
+$bad=$manifest;$bad['files']['data/media/unowned.pdf']=$h;
+rejected(fn()=>verify_fixture($bad,$rows));
+$bad=$rows;$bad[4]['row']['blob']=['base64'=>'!'];
+rejected(fn()=>verify_fixture($manifest,$bad));
+$bad=$rows;$bad[5]['key']['path']='/files/a.pdf';
+rejected(fn()=>verify_fixture($manifest,$bad));
+$bad=$manifest;$bad['tables']['core_records']=$desc(['space','record_key'],1);
+rejected(fn()=>verify_fixture($bad,[...$rows,['kind'=>'row','table'=>'core_records','row'=>['space'=>'private','record_key'=>'ai/connection.json']]]));
+$hash=cms_backup_scope_hash($scope);
+$ids=['2026-11-28-p'.$hash,'2026-11-27-p'.$hash,'2026-11-26-p'.$hash,'2026-11-26','2026-11-26-p'.str_repeat('c',64)];
+ck(sps_backup_retention_candidates($ids,$ids[0],2)===[$ids[2]]);
+echo "PASS: $n scoped backup format, ownership, coverage and retention checks.\n";

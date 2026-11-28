@@ -92,7 +92,13 @@ try {
 <details><summary>Когда создаются копии</summary><p>По умолчанию автоматическое копирование выключено. После включения копия создается при первом посещении главной панели за день или по команде планировщика <code>php <?=htmlspecialchars(DR.'/system/cli/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>. Число хранимых дат задается выше отдельно для каждого состава копии. Полная копия не удаляется при создании частичной. Полная копия может содержать пароли в виде хешей, ключи интеграций и обращения. Выборочная копия по модулям тоже может содержать секретные настройки. Не передавайте архив третьим лицам.</p></details>
 <?php require __DIR__.'/backup-selection-settings.php'; ?>
 <?php if ($dates): ?><h2>Сохраненные копии</h2><table class="tables"><thead><tr><th>Дата и состав</th><th>Размер</th><th>Действия</th></tr></thead><tbody>
-<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=sps_panel_h(substr($day,0,10))?><br><small><?=sps_panel_h(substr($day,10,2)==='-p'?'Выборочная копия · '.substr($day,12,12):implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small></td>
+<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=sps_panel_h(substr($day,0,10))?><br><small><?=sps_panel_h(substr($day,10,2)==='-p'?'Выборочная копия · '.substr($day,12,12):implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small>
+<?php if (substr($day,10,2)==='-p'&&($summary=sps_backup_archive_summary($dir.'/'.$day.'.zip'))): ?>
+<details><summary>Состав: <?=count($summary['scope'])?> групп · <?=sps_panel_h($summary['rows'])?> строк</summary>
+<ul><?php foreach($summary['scope'] as $item): ?><li><?=sps_panel_h($item)?></li><?php endforeach; ?></ul>
+<p>Внешних зависимостей: <?=sps_panel_h($summary['external'])?>. Отсутствующих вложений: <?=sps_panel_h($summary['missing'])?>.</p>
+<p>Сведения из описи; целостность проверяется отдельным действием.</p></details>
+<?php endif; ?></td>
 <td><?=$bytes===false?'Недоступен':sps_panel_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'verify','day'=>$day],'Проверить архив')?>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],'Пробное восстановление')?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>

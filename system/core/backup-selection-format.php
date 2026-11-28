@@ -61,11 +61,12 @@ function cms_backup_selection_manifest(array $manifest): void {
         }
         if (!in_array($table,cms_backup_core_tables(),true)) {
             $owner=$spec['owner']??null;
-            if (!is_string($owner)||!isset($manifest['modules'][$owner])||
+            if (!is_string($owner)||!is_array($manifest['modules'][$owner]??null)||
+                !in_array($table,$manifest['modules'][$owner]['tables']??[],true)||
                 !preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$owner)||
                 !str_starts_with($table,'mod_'.str_replace(['.','-'],'_',$owner).'__'))
                 throw new RuntimeException('Unowned exported table.');
-        } elseif (($spec['owner']??null)!=='@content'&&($spec['owner']??null)!=='@modules')
+        } elseif (($spec['owner']??null)!==(str_starts_with($table,'core_module_')?'@modules':'@content'))
             throw new RuntimeException('Invalid core table owner.');
     }
     if (!is_int($manifest['external_count']??null)||$manifest['external_count']<0||

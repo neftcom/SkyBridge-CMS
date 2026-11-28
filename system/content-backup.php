@@ -407,3 +407,21 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         fclose($mutex);
     }
 }
+
+/** Read the selection description for the archive list, not a verification receipt. */
+function sps_backup_archive_summary(string $path): ?array {
+    if (!class_exists('ZipArchive')||is_link($path)||!is_file($path)||realpath($path)!==$path) return null;
+    $zip=new ZipArchive();
+    if ($zip->open($path,ZipArchive::RDONLY)!==true) return null;
+    try {
+        $info=$zip->statName('manifest.json');
+        if (!$info||$info['size']>8*1024*1024) return null;
+        $raw=$zip->getFromName('manifest.json');
+        if (!is_string($raw)) return null;
+        $manifest=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+        cms_backup_selection_manifest($manifest);
+        return ['scope'=>$manifest['scope'],'rows'=>array_sum(array_column($manifest['tables'],'count')),
+            'external'=>$manifest['external_count'],'missing'=>$manifest['missing_media_count']];
+    } catch(Throwable $e) {return null;}
+    finally {$zip->close();}
+}

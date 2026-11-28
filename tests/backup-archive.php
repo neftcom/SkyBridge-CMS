@@ -18,12 +18,13 @@ function fixture_archive(string $path,array $files,array $manifest,?string $syml
         throw new RuntimeException('Fixture ZIP not saved');
 }
 mkdir(DR.'/data/media',0700,true);mkdir(DR.'/data/config');
-file_put_contents(DR.'/data/media/test.pdf','original bytes');file_put_contents(DR.'/data/config/config.dat','private fixture');
+file_put_contents(DR.'/data/media/test.pdf','original bytes');mkdir(DR.'/data/private',0700);file_put_contents(DR.'/data/private/test-secret.txt','private fixture');
 try {
     $gate=sps_backup_lock(false);
     zip_check(is_file(DR.'/data/temp/content-backup.lock'),'Backup gate initializes clean storage');
     fclose($gate);
     zip_check(sps_backup_daily()===null && !is_dir(DR.'/data/backups'),'Automatic backup disabled by default');
+    require_once dirname(__DIR__).'/system/core/db.php';cms_db();
     file_put_contents(DR.'/data/media/picture.png','image fixture');
     $day=sps_backup_create();$archive=sps_data_path('backups/'.$day.'.zip');
     zip_check(is_file($archive),'Real backup created');
@@ -45,14 +46,14 @@ try {
     sps_backup_policy_save(false,['images']);
     zip_check(sps_backup_policy()['keep_dates']===3,'old policy form keeps retention');
     zip_check(sps_backup_daily()===null,'Automatic backup can be turned off again');
-    symlink(DR.'/data/config/config.dat',DR.'/data/media/bad-link.txt');
+    symlink(DR.'/data/private/test-secret.txt',DR.'/data/media/bad-link.txt');
     zip_reject(fn()=>sps_backup_create(true));
     zip_check(hash_file('sha256',$archive)===$originalArchive,'Failed forced backup preserves previous copy');
     unlink(DR.'/data/media/bad-link.txt');
     $stage=DR.'/verified';$manifest=sps_backup_unpack($archive,$stage);
     zip_check($verified===$manifest,'Stream-only verification matches restore');
     zip_check(file_get_contents($stage.'/data/media/test.pdf')==='original bytes','Roundtrip');
-    zip_check(!file_exists($stage.'/data/config/config.dat'),'Secrets excluded');
+    zip_check(!file_exists($stage.'/data/private/test-secret.txt')&&is_file($stage.'/data/private/core/site.sqlite3'),'Unmanaged file excluded, database present');
     zip_check($manifest['files']['data/media/test.pdf']===hash('sha256','original bytes'),'Manifest digest');
     file_put_contents($stage.'/sentinel','keep');zip_reject(fn()=>sps_backup_unpack($archive,$stage));
     zip_check(file_get_contents($stage.'/sentinel')==='keep','Existing directory left alone');
@@ -68,7 +69,7 @@ try {
     zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Symlink rejected before writing');
     unlink($bad);$name='files/legacy.pdf';
     fixture_archive($bad,[$name=>'legacy'],['version'=>1,'files'=>[$name=>hash('sha256','legacy')]]);
-    sps_backup_unpack($bad,$target);zip_check(file_get_contents($target.'/'.$name)==='legacy','Old version-1 archive remains readable');
+    zip_reject(fn()=>sps_backup_unpack($bad,$target));zip_check(!file_exists($target),'Retired development path rejected');
     zip_reject(fn()=>sps_backup_day('2026-02-30'));
     zip_check(file_get_contents(DR.'/data/media/test.pdf')==='original bytes','Live data untouched');
     echo "PASS: $count real ZIP backup, restore and rejection checks.\n";

@@ -1,0 +1,53 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+define('DR',sys_get_temp_dir().'/cms-backup-select-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/media',0700,true);
+require dirname(__DIR__).'/system/content-backup.php';
+require_once dirname(__DIR__).'/system/core/backup-selection.php';
+require_once dirname(__DIR__).'/system/core/content.php';
+$n=0;function ck($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+try {
+    $db=cms_db();
+    $type=cms_content_type_save($db,['type_key'=>'backup-fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1]);
+    $other=cms_content_type_save($db,['type_key'=>'backup-other','title'=>'Other','revision'=>0,'enabled'=>1]);
+    $parent=cms_content_set_save($db,['set_key'=>'backup-parent','title'=>'Parent','kind'=>'catalog','revision'=>0]);
+    $child=cms_content_set_save($db,['set_key'=>'backup-child','title'=>'Child','kind'=>'category','revision'=>0,'parent_key'=>$parent]);
+    $outside=cms_content_set_save($db,['set_key'=>'backup-outside','title'=>'Outside','kind'=>'catalog','revision'=>0]);
+    $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,'title'=>'Selected','body'=>'','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$child]];
+    $a=cms_content_save($db,$post);
+    $b=cms_content_save($db,array_replace($post,['title'=>'Not selected','sets'=>[$outside]]));
+    $c=cms_content_save($db,array_replace($post,['type_key'=>$other,'type_revision'=>cms_content_type($db,$other)['revision'],'title'=>'Other type','sets'=>[$child]]));
+    cms_query($db,"INSERT INTO core_content_comments(entry_id,body,locale,state,created_at) VALUES(?,'Discussion','en','published',1)",[$a]);
+    file_put_contents(DR.'/data/media/selected.pdf','selected bytes');file_put_contents(DR.'/data/media/unrelated.pdf','unrelated bytes');
+    cms_query($db,"INSERT INTO core_media_claims(path) VALUES('/files/selected.pdf'),('/files/unrelated.pdf')");
+    foreach([[$a,'/files/selected.pdf'],[$b,'/files/unrelated.pdf']] as [$id,$path])
+        cms_query($db,"INSERT INTO core_media_references VALUES('@content','catalog',?,'fixture',?,0)",[$id,$path]);
+    cms_module_prepare('news-digest');
+    $prefix=cms_module_prefix('news-digest');
+    foreach(['settings.dat','other.dat'] as $key)
+        cms_query($db,'INSERT INTO '.$prefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',['module:news-digest',$key,'text','fixture '.$key]);
+    $catalog=cms_backup_catalog($db);
+    ck(isset($catalog['types'][$type]['sets'][$parent],$catalog['modules']['news-digest']['records'][hash('sha256','settings.dat')]),'dynamic owners and group hierarchy');
+    $scope=['content/'.$type.'/'.$parent.'/all','content/'.$type.'/'.$child.'/records','module/news-digest/record/'.hash('sha256','settings.dat')];
+    $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
+    $m=sps_backup_verify_archive($file);
+    ck($m['tables']['core_content_entries']['count']===1,'group and type intersection, overlapping scopes deduplicated');
+    ck($m['tables']['core_content_comments']['count']===1,'selected discussions');
+    ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
+    ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');
+    $stage=DR.'/verified';sps_backup_unpack($file,$stage);
+    $text=file_get_contents($stage.'/selection/records.jsonl');
+    ck(str_contains($text,'Selected')&&!str_contains($text,'Not selected')&&!str_contains($text,'Other type')&&!str_contains($text,'fixture other.dat'),'staged selected data');
+    ck(is_file($stage.'/manifest.json')&&file_get_contents($stage.'/data/media/selected.pdf')==='selected bytes','staged manifest and payload');
+    $mixed=sps_backup_create_selected(true,['content/*/'.$parent.'/records']);
+    $m2=sps_backup_verify_archive(DR.'/data/backups/'.$mixed.'.zip');
+    ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===2&&$m2['tables']['core_content_comments']['count']===0,'mixed group with records only');
+    ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
+    ck(is_file($file),'another selection preserves prior copy');
+    unlink(DR.'/data/media/selected.pdf');
+    $previous=hash_file('sha256',$file);
+    try {sps_backup_create_selected(true,$scope);throw new LogicException('Incomplete replacement accepted');} catch(RuntimeException $e) {}
+    ck(hash_file('sha256',$file)===$previous,'missing requested file preserves previous archive');
+    ck(cms_query($db,'SELECT count(*) FROM core_content_entries WHERE entry_id IN (?,?,?)',[$a,$b,$c])->fetchColumn()===3,'source data unchanged');
+    echo "PASS: $n SQLite/ZIP selection and staged restoration checks.\n";
+} finally {sps_backup_remove_tree(DR);}
