@@ -17,4 +17,15 @@ cap_check(count(cms_module_capability_registry('search'))===11);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
 cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
 cap_check(cms_module_package('site-editor')['storage']==='core');
+$media=$m;$media['capabilities']['media']=['api'=>1,'source'=>'scope'];
+cap_check(cms_module_manifest_validate($media,'notes')['capabilities']['media']['source']==='scope');
+$bad=$media;$bad['uses']=['search'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$media;$bad['storage']='none';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$media;$bad['capabilities']['media']['records']=[];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$catalog=$media;$catalog['storage']='records';$catalog['capabilities']['media']=['api'=>1,'source'=>'catalog','records'=>['txt-{id}.dat']];
+cap_check(cms_module_manifest_validate($catalog,'notes')['capabilities']['media']['source']==='catalog');
+foreach(['../{id}.dat','{id}.php','txt-*.dat','txt-{id}/{id}.dat'] as $pattern) {
+    $bad=$catalog;$bad['capabilities']['media']['records']=[$pattern];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
+cap_check(count(cms_module_capability_registry('media'))===9);
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

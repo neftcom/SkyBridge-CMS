@@ -2,7 +2,6 @@
 class Module {
     private static $definitions;
     private static $state;
-    private static $schemaRows;
     private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template'];
 
     public static function registry() {
@@ -47,24 +46,8 @@ class Module {
     public static function enabled($id) {
         if (!self::exists($id)) return false;
         try {
-            if (!self::requested($id)) return false;
             require_once dirname(__DIR__).'/core/db.php';
-            $package=cms_module_package($id);
-            $db=cms_db_exists()?cms_db():null;
-            if (self::$schemaRows===null) {
-                self::$schemaRows=$db?array_column($db->query('SELECT module_id,version,storage,table_prefix FROM core_module_schema')->fetchAll(),null,'module_id'):[];
-            }
-            foreach(cms_module_dependency_order($id) as $dep) {
-                if (!self::requested($dep)||!self::exists($dep)) return false;
-                $p=cms_module_package($dep);$row=self::$schemaRows[$dep]??null;
-                if ($row) {
-                    if (!$db) return false;
-                    cms_module_runtime_check($db,$p,$row);
-                }
-            }
-            // Built-in, default-active modules may initialize at first write;
-            // a newly deployed optional package starts disabled.
-            return true;
+            return cms_module_runtime_enabled($id,self::registry(),self::state(),cms_db_exists()?cms_db():null);
         } catch(Throwable $e) {return false;}
     }
     private static function checkDependencies(string $id): void {
@@ -89,7 +72,7 @@ class Module {
         require_once dirname(__DIR__).'/core/db.php';
         $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
         try {
-            self::$state=null;self::$schemaRows=null;
+            self::$state=null;
             cms_transaction($db,static function(PDO $db) use($id,$enable,$expected) {
                 $state=self::state();
                 if ((($state[$id]??false)===true)!==$expected) throw new DomainException('Состояние уже изменилось. Обновите список.');
@@ -100,18 +83,18 @@ class Module {
                 $state[$id]=$enable;
                 sps_storage_json_write(self::configPath('module-state.dat'),$state);
             });
-        } finally {self::$state=null;self::$schemaRows=null;fclose($lock);}
+        } finally {self::$state=null;fclose($lock);}
     }
     public static function prepareSchema(string $id): void {
         if (!self::exists($id)) throw new InvalidArgumentException('Unknown module.');
         require_once dirname(__DIR__).'/core/db.php';
         $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
         try {
-            self::$state=null;self::$schemaRows=null;
+            self::$state=null;
             cms_transaction($db,static function(PDO $db) use($id) {
                 self::checkDependencies($id);cms_module_prepare_inside($db,$id,true);
             });
-        } finally {self::$state=null;self::$schemaRows=null;fclose($lock);}
+        } finally {self::$state=null;fclose($lock);}
     }
     // Only deployment-owned mappings may share include-only hooks. Never use
     // request parameters as file paths or grant a role that was not declared.

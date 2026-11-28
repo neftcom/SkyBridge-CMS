@@ -32,6 +32,13 @@
       "types": [
         "jobs"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": [
+        "txt-{id}.dat"
+      ]
     }
   }
 }

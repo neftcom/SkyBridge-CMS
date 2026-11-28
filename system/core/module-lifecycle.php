@@ -118,6 +118,30 @@ function cms_module_runtime_check(PDO $db,array $p,array $r): void {
     if (isset($entries[$key])) return;
     cms_module_check_receipts($db,$p,$r);$entries[$key]=true;$checked[$db]=$entries;
 }
+// Runtime permission is shared by the page dispatcher and early media HTTP.
+// No module handler or localization code is loaded for an ACL decision.
+function cms_module_raw_registry(): array {
+    static $registry=null;
+    if ($registry!==null) return $registry;
+    $cmsRegistryRaw=true;
+    return $registry=require dirname(__DIR__).'/module-registry.php';
+}
+function cms_module_runtime_enabled(string $id,array $registry,array $state,?PDO $db): bool {
+    try {
+        foreach(cms_module_dependency_order($id) as $dep) {
+            $def=$registry[$dep]??null;
+            if (!is_array($def)||(!empty($def['optional'])&&($state[$dep]??false)!==true)) return false;
+            $p=cms_module_package($dep);
+            $dir=cms_module_code_root().'/'.$dep;
+            if (!is_dir($dir)||realpath($dir)!==$dir) return false;
+            $row=$db?cms_module_installed($db,$dep):null;
+            if ($row) cms_module_runtime_check($db,$p,$row);
+        }
+        // Default-active packages may initialize on first write. The media
+        // service additionally requires an installed schema for owners.
+        return true;
+    } catch(Throwable $e) {return false;}
+}
 function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void {
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);
 }

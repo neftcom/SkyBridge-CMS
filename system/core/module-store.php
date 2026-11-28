@@ -145,7 +145,9 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     [$records,$rowTable]=cms_store_tables($db,$a,true)??throw new RuntimeException('Missing module tables.');
     $format='text';$payload=$bytes;$rows=null;$items=null;
     $kind=str_starts_with($a['space'],'module:')?substr($a['space'],7):'';
-    if ($a['key']==='list.dat'&&in_array($kind,['newstape','scientific','jobs','events','documents','experts','advantages','gratitude'],true)) {
+    $media=cms_module_discovery()['packages'][$kind]['capabilities']['media']??null;
+    $mediaCatalog=($media['source']??null)==='catalog';
+    if ($a['key']==='list.dat'&&($mediaCatalog||in_array($kind,['newstape','scientific','jobs','events','documents','experts','advantages','gratitude'],true))) {
         require_once dirname(__DIR__).'/content-index.php';
         $rows=sps_content_index_decode($bytes,$kind==='events');$format='rows';$payload='';
     } elseif ($kind==='events'&&preg_match('/^cfg_[a-zA-Z0-9._-]+\.dat$/D',$a['key'])) {
@@ -167,6 +169,7 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     cms_query($db,'INSERT INTO '.$records.'(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,?)
         ON CONFLICT(space,record_key) DO UPDATE SET format=excluded.format,payload=excluded.payload,updated_at=excluded.updated_at,revision=revision+1',
         [$a['space'],$a['key'],$format,$payload,time()]);
+    $changed=[];
     if ($rows!==null||$items!==null) {
         $next=[];
         if ($items!==null) {
@@ -180,12 +183,16 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
             $fields=$kind==='events'?[$line]:explode('^',$line);
             $next[$fields[0]]=['position'=>$pos,'fields_json'=>json_encode($fields,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)];
         }
-        cms_store_sync_rows($db,$a,$next);
+        $changed=cms_store_sync_rows($db,$a,$next);
+    }
+    if ($mediaCatalog) {
+        require_once __DIR__.'/media-catalog.php';
+        cms_media_catalog_changed($db,$a,$changed);
     }
 }
 // Change only the affected rows. Reserve a disjoint position range during
 // reorder, so UNIQUE(space,key,position) remains true throughout the edit.
-function cms_store_sync_rows(PDO $db,array $a,array $next): void {
+function cms_store_sync_rows(PDO $db,array $a,array $next): array {
     [, $rowTable]=cms_store_tables($db,$a,true)??throw new RuntimeException('Missing module tables.');
     $old=[];$max=count($next);
     foreach(cms_query($db,'SELECT item_id,position,fields_json FROM '.$rowTable.' WHERE space=? AND record_key=?',[$a['space'],$a['key']]) as $row) {
@@ -193,16 +200,22 @@ function cms_store_sync_rows(PDO $db,array $a,array $next): void {
         $max=max($max,(int)$row['position']);
     }
     if ($max>intdiv(PHP_INT_MAX-1,2)) throw new RuntimeException('Invalid catalog position.');
-    $offset=$max+1;
+    $offset=$max+1;$changed=[];
     foreach($old as $id=>$value) {
-        if (!isset($next[$id])) cms_query($db,'DELETE FROM '.$rowTable.' WHERE space=? AND record_key=? AND item_id=?',[$a['space'],$a['key'],(string)$id]);
+        if (!isset($next[$id])) {
+            cms_query($db,'DELETE FROM '.$rowTable.' WHERE space=? AND record_key=? AND item_id=?',[$a['space'],$a['key'],(string)$id]);
+            $changed[]=(string)$id;
+        }
         elseif ($value['position']!==$next[$id]['position'])
             cms_query($db,'UPDATE '.$rowTable.' SET position=? WHERE space=? AND record_key=? AND item_id=?',[$offset+$value['position'],$a['space'],$a['key'],(string)$id]);
     }
     $q=$db->prepare('INSERT INTO '.$rowTable.'(space,record_key,item_id,position,fields_json) VALUES(?,?,?,?,?)
         ON CONFLICT(space,record_key,item_id) DO UPDATE SET position=excluded.position,fields_json=excluded.fields_json');
-    foreach($next as $id=>$value) if (($old[$id]??null)!==$value)
+    foreach($next as $id=>$value) if (($old[$id]??null)!==$value) {
         $q->execute([$a['space'],$a['key'],(string)$id,$value['position'],$value['fields_json']]);
+        if (($old[$id]['fields_json']??null)!==$value['fields_json']) $changed[]=(string)$id;
+    }
+    return $changed;
 }
 function cms_store_write(array $a,string $bytes): void {
     $db=cms_store_db($a['site'],true);
@@ -216,8 +229,18 @@ function cms_store_delete(array $a): bool {
     if (cms_store_default($a)!==null) throw new DomainException('Built-in record cannot be removed.');
     $db=cms_store_db($a['site']);
     if (!$db||!($tables=cms_store_tables($db,$a))) return false;
-    [$records]=$tables;
-    return cms_query($db,'DELETE FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->rowCount()===1;
+    [$records,$rowTable]=$tables;
+    $delete=static function(PDO $db) use($a,$records,$rowTable): bool {
+        $changed=[];
+        if ($a['key']==='list.dat') $changed=cms_query($db,'SELECT item_id FROM '.$rowTable.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchAll(PDO::FETCH_COLUMN);
+        $deleted=cms_query($db,'DELETE FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->rowCount()===1;
+        if ($deleted) {
+            require_once __DIR__.'/media-catalog.php';
+            cms_media_catalog_changed($db,$a,$changed);
+        }
+        return $deleted;
+    };
+    return $db->inTransaction()?$delete($db):cms_transaction($db,$delete);
 }
 function cms_store_exists(array $a): bool {
     cms_store_assert_clean($a);

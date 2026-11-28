@@ -35,6 +35,8 @@ core_reject($db,'INSERT INTO core_page_blocks(page_uid,module_id,position) VALUE
 core_reject($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','1','1','picture','missing',0],'file reference without claim');
 cms_query($db,'INSERT INTO core_media_claims(path) VALUES(?)',['fixture.png']);
 cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','1','1','picture','fixture.png',0]);
+cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','2','1','picture','fixture.png',0]);
+core_reject($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','1','1','picture','fixture.png',0],'duplicate within a scope');
 try {
     cms_transaction($db,static function(PDO $db) use($uid): void {
         cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',[$uid,'en','Example']);

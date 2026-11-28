@@ -32,6 +32,10 @@
       "types": [
         "gallery"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "scope"
     }
   }
 }

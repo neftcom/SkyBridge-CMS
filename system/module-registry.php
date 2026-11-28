@@ -197,9 +197,11 @@ foreach ($registry as $id=>&$definition) {
     $definition['health_files']=$health[$id] ?? [];
     if (($definition['block']['view']??null)==='materials') $definition['health_files'][]='modules/publication/block-model.php';
     $definition['extensions']=$extensions[$id] ?? [];
-    $definition['title']=cms_mt($id,'title',$definition['title']);
-    $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
-    foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
+    if (empty($cmsRegistryRaw)) {
+        $definition['title']=cms_mt($id,'title',$definition['title']);
+        $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
+        foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
+    }
 }
 unset($definition);
 $packages=cms_module_discovery()['packages'];
@@ -210,6 +212,10 @@ foreach($registry as $id=>&$definition) {
     $definition['requires']=$package['requires']??[];
     $definition['capabilities']=$package['capabilities']??[];
     $definition['uses']=$package['uses']??[];
+    if (($package['capabilities']['media']['source']??null)==='catalog') {
+        $definition['health_files'][]='modules/'.$id.'/media.php';
+        if (($definition['block']['view']??null)==='materials') $definition['health_files'][]='modules/publication/media-contract.php';
+    }
 }
 unset($definition);
 // A locally deployed, valid manifest can register a new optional module
@@ -218,10 +224,13 @@ foreach($packages as $id=>$package) {
     if (isset($registry[$id])) continue;
     try {
         $definition=cms_module_extension_definition($package);
-        $definition['title']=cms_mt($id,'title',$definition['title']);
-        $definition['description']=cms_mt($id,'description',$definition['description']);
+        if (empty($cmsRegistryRaw)) {
+            $definition['title']=cms_mt($id,'title',$definition['title']);
+            $definition['description']=cms_mt($id,'description',$definition['description']);
+        }
         $definition['capabilities']=$package['capabilities'];
         $definition['uses']=$package['uses'];
+        if (($package['capabilities']['media']['source']??null)==='catalog') $definition['health_files'][]='modules/'.$id.'/media.php';
         $registry[$id]=$definition;
     } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}
 }

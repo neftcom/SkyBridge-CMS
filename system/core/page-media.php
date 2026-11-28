@@ -1,0 +1,39 @@
+<?php
+require_once __DIR__.'/media-references.php';
+require_once dirname(__DIR__).'/storage/media-access.php';
+require_once dirname(__DIR__).'/page-composition.php';
+require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+
+// Keep references in inactive authored tabs as private claims too. The active
+// composition selects the potential public references; the read-side check
+// applies current conditional visibility, not a stored snapshot of it.
+function cms_page_media_refs(string $bytes,string $site): array {
+    $record=sps_article_decode($bytes);
+    $active=cms_page_authored_tabs($record);$refs=[];
+    $add=static function(string $html,bool $public) use(&$refs,$site): void {
+        foreach(sps_media_html_paths($html,$site) as $relative) {
+            $path=cms_media_url(sps_media_alias_target($site,$relative));
+            $refs[$path]=['path'=>$path,'public'=>$public||($refs[$path]['public']??false)];
+        }
+    };
+    $add($record['source_html'],!$active);
+    foreach($record['page_tabs']??[] as $tab) {
+        if (!is_array($tab)||!is_string($tab['html']??null)) throw new InvalidArgumentException('Invalid page tab.');
+        $add($tab['html'],false);
+    }
+    foreach($active as $tab) $add($tab['html'],true);
+    return $refs;
+}
+function cms_page_media_sync(PDO $db,string $uid,string $bytes): void {
+    $site=defined('DR')?DR:dirname(__DIR__,2);
+    cms_media_owner_replace_inside($db,'@page',$uid,$uid,cms_page_media_refs($bytes,$site));
+}
+function cms_page_media_public_paths(string $bytes,string $site): array {
+    $record=sps_article_decode($bytes);$tabs=cms_page_authored_tabs($record);
+    $htmls=$tabs?array_column($tabs,'html'):[sps_article_html($record)];
+    $out=[];
+    foreach($htmls as $html)
+        foreach(sps_media_html_paths(sps_competence_public_html($html,false,$site),$site) as $relative)
+            $out[cms_media_url(sps_media_alias_target($site,$relative))]=true;
+    return $out;
+}

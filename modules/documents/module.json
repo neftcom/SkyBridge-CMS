@@ -32,6 +32,13 @@
       "types": [
         "document"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": [
+        "txt-{id}.dat"
+      ]
     }
   }
 }

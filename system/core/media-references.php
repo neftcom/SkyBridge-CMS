@@ -1,12 +1,10 @@
 <?php
 require_once __DIR__.'/db.php';
 require_once dirname(__DIR__).'/page-routes.php';
+require_once __DIR__.'/media-identity.php';
 
 // File identity and visibility belong to the core. Modules submit references,
 // never paths on disk or a decision to bypass the core media endpoint.
-function cms_media_url(string $relative): string {
-    return '/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
-}
 function cms_media_read_existing(string $site): ?PDO {
     $path=sps_data_path('private/core/site.sqlite3',$site);
     if (!file_exists($path)) return null;
@@ -18,39 +16,97 @@ function cms_media_read_existing(string $site): ?PDO {
     $db->exec('PRAGMA query_only=ON');
     return $db;
 }
+// Public modules can declare scoped ownership, but cannot register a page
+// owner. Validate the entire replacement before changing anything.
 function cms_media_ref_replace(PDO $db,string $module,string $scope,string $record,array $references): void {
+    if (!cms_module_id_valid($module)||(cms_module_capabilities($module)['media']['source']??null)!=='scope')
+        throw new InvalidArgumentException('Module has no file-reference capability.');
+    $installed=cms_module_installed($db,$module);
+    if (!$installed) throw new DomainException('Module storage is not prepared.');
+    cms_module_runtime_check($db,cms_module_package($module),$installed);
+    cms_media_owner_replace_inside($db,$module,$scope,$record,$references);
+}
+function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references): void {
     if (!$db->inTransaction()) throw new LogicException('File references must share the record transaction.');
-    if (!preg_match('/^[a-z][a-z0-9._-]*$/D',$module) || $scope==='' || $record==='')
+    if ((!cms_module_id_valid($module)&&$module!=='@page')||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
         throw new InvalidArgumentException('Invalid media reference owner.');
-    cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND record_key=?',[$module,$record]);
+    $next=[];
     foreach($references as $field=>$ref) {
-        $path=$ref['path']??null;$public=$ref['public']??null;
-        if (!is_string($path)||!str_starts_with($path,'/files/')||!is_bool($public))
+        if (!is_array($ref)||!is_bool($ref['public']??null)||!cms_media_owner_key((string)$field))
             throw new InvalidArgumentException('Invalid media reference.');
-        cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES(?)',[$path]);
-        cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',
-            [$module,$scope,$record,(string)$field,$path,$public?1:0]);
+        $next[(string)$field]=['path'=>cms_media_reference_key($ref['path']??null),'public'=>$ref['public']];
+    }
+    $owner=[$module,$scope,$record];$old=[];
+    foreach(cms_query($db,'SELECT field_key,path,public FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=?',$owner) as $row)
+        $old[$row['field_key']]=['path'=>$row['path'],'public'=>(int)$row['public']===1];
+    foreach($old as $field=>$ref) if (!isset($next[$field]))
+        cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=? AND field_key=?',[...$owner,(string)$field]);
+    foreach($next as $field=>$ref) if (($old[$field]??null)!==$ref) {
+        cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES(?)',[$ref['path']]);
+        cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)
+            ON CONFLICT(module_id,scope_key,record_key,field_key) DO UPDATE SET path=excluded.path,public=excluded.public',
+            [...$owner,(string)$field,$ref['path'],$ref['public']?1:0]);
     }
 }
-function cms_media_marks(string $site,array $relatives,array $publishedPages): array {
-    $db=cms_media_read_existing($site);if (!$db||!$relatives) return [];
-    $urls=array_map('cms_media_url',$relatives);$marks=[];
-    $uids=[];$routes=sps_page_route_list($site);
-    foreach($publishedPages as $id) {
-        $meta=sps_page_read_metadata($id,$site,$routes);
-        if ($meta!==null&&$meta['public']) $uids[$meta['uid']]=true;
-    }
-    $state=sps_storage_json_read(sps_data_path('config/module-state.dat',$site),[]);
-    $scopes=[];
-    foreach($db->query('SELECT page_uid,module_id,scope_key FROM core_page_blocks WHERE enabled=1 AND scope_key<>\'\'') as $b)
-        if (isset($uids[$b['page_uid']])&&($state[$b['module_id']]??false)===true)
-            $scopes[$b['module_id']][$b['scope_key']]=true;
+function cms_media_module_state(PDO $db): array {
+    $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
+    $raw=$raw===false?(cms_store_defaults()['@core/module-state.dat']??'{}'):$raw;
+    $state=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($state)) throw new RuntimeException('Invalid module state.');
+    foreach($state as $id=>$active) if (!cms_module_id_valid($id)||!is_bool($active))
+        throw new RuntimeException('Invalid module state.');
+    return $state;
+}
+function cms_media_module_ready(PDO $db,string $module,array $registry,array $state): bool {
+    return cms_module_installed($db,$module)!==null&&cms_module_runtime_enabled($module,$registry,$state,$db);
+}
+// Only the requested identities are joined against live page placements.
+// Core pages use the same claims table but never enter the module registry.
+function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
+    $db??=cms_media_read_existing($site);if (!$db||!$relatives) return [];
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db));
+    $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
+    $registry=cms_module_raw_registry();$state=cms_media_module_state($db);$ready=[];$pagePaths=[];$catalogPaths=[];
+    $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
         $bind=implode(',',array_fill(0,count($chunk),'?'));
         foreach(cms_query($db,'SELECT path FROM core_media_claims WHERE path IN ('.$bind.')',$chunk) as $row)
             $marks[$row['path']]=false;
-        foreach(cms_query($db,'SELECT module_id,scope_key,path,public FROM core_media_references WHERE path IN ('.$bind.')',$chunk) as $row)
-            if ((int)$row['public']===1 && isset($scopes[$row['module_id']][$row['scope_key']])) $marks[$row['path']]=true;
+        $sql="SELECT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
+              LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
+              WHERE r.public=1 AND r.path IN (".$bind.") AND (
+                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module')
+                OR (r.module_id<>'@page' AND EXISTS (
+                    SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
+                    WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
+                    AND v.access=1 AND v.published=1 AND v.module='no/module'
+                )))";
+        foreach(cms_query($db,$sql,$chunk) as $row) {
+            $id=$row['module_id'];$path=$row['path'];
+            if ($marks[$path]??false) continue;
+            if ($id==='@page') {
+                require_once __DIR__.'/page-media.php';
+                $scope=$row['scope_key'];
+                if (!isset($pagePaths[$scope])) {
+                    $bytes=cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$scope])->fetchColumn();
+                    $pagePaths[$scope]=$bytes===false?[]:cms_page_media_public_paths($bytes,$site);
+                }
+                if (isset($pagePaths[$scope][$path])) $marks[$path]=true;
+                continue;
+            }
+            if (!isset($media[$id],$registry[$id]['block'])) continue;
+            $ready[$id]??=cms_media_module_ready($db,$id,$registry,$state);
+            if (!$ready[$id]) continue;
+            if ($media[$id]['source']==='catalog') {
+                if ($row['scope_key']!=='catalog') continue;
+                require_once __DIR__.'/media-catalog.php';
+                try {
+                    $record=$row['record_key'];
+                    $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,$record,true);
+                    if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
+                } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
+            } else $marks[$path]=true;
+        }
     }
     return $marks;
 }
@@ -60,8 +116,8 @@ function cms_media_usage_sources(string $site,array $relatives): array {
     foreach($relatives as $relative) $map[cms_media_url($relative)]=$relative;
     foreach(array_chunk(array_keys($map),400) as $chunk) {
         $bind=implode(',',array_fill(0,count($chunk),'?'));
-        foreach(cms_query($db,'SELECT path,module_id,record_key,field_key FROM core_media_references WHERE path IN ('.$bind.')',$chunk) as $r)
-            $out[$map[$r['path']]][]='SQLite: '.$r['module_id'].'/'.$r['record_key'].'/'.$r['field_key'];
+        foreach(cms_query($db,'SELECT path,module_id,scope_key,record_key,field_key FROM core_media_references WHERE path IN ('.$bind.')',$chunk) as $r)
+            $out[$map[$r['path']]][]='SQLite: '.$r['module_id'].'/'.$r['scope_key'].'/'.$r['record_key'].'/'.$r['field_key'];
     }
     return $out;
 }

@@ -75,7 +75,7 @@ function cms_material_item(string $module,array $row,bool $detail=false): ?array
             $refs=array_merge($refs,[$row[6]??''],sps_news_attachments_from_row($row));
         }
     } elseif ($module==='documents') {
-        $body=sps_record_read_bytes($dir.'/txt-'.$id.'.dat',true)??'';
+        $body=sps_competence_public_html(sps_record_read_bytes($dir.'/txt-'.$id.'.dat',true)??'',false);
         $refs=[$row[2]??''];
     } elseif ($module==='advantages') {
         $photo=$row[2]??'';

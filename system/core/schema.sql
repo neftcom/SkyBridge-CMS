@@ -121,7 +121,7 @@ CREATE TABLE core_media_references (
  field_key TEXT NOT NULL,
  path TEXT NOT NULL REFERENCES core_media_claims(path),
  public INTEGER NOT NULL CHECK(public IN (0,1)),
- PRIMARY KEY(module_id,record_key,field_key)
+ PRIMARY KEY(module_id,scope_key,record_key,field_key)
 ) STRICT;
 CREATE INDEX core_media_references_path ON core_media_references(path);
 CREATE INDEX core_page_blocks_scope ON core_page_blocks(module_id,scope_key,enabled);

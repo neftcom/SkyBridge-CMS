@@ -10,7 +10,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
     if (!str_starts_with($url,'/files/')) {http_response_code(404);return;}
     $rel=rawurldecode(substr($url,7));
-    if ($rel==='' || preg_match('~(?:^|/)\.|//|[\x00-\x1f\x7f\\\\:%?#<>"]~',$rel)) {http_response_code(404);return;}
+    if (!cms_media_relative_valid($rel)) {http_response_code(404);return;}
     $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
         'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));

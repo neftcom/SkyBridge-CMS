@@ -73,6 +73,8 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
     if ($previous===null) {
         $position=(int)$db->query('SELECT coalesce(max(position),-1)+1 FROM core_pages')->fetchColumn();
         cms_query($db,'INSERT INTO core_pages(slug,name,title,keywords,description,access,published,module,layout,sitemap,modified,body_json,position,uid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[...$args,$position,$p['uid']]);
+        require_once __DIR__.'/page-media.php';
+        cms_page_media_sync($db,$p['uid'],$p['body_json']);
         return;
     }
     if (!$old||$old['uid']!==$p['uid']||implode('<||>',cms_page_fields($old))!==$expectedRow||$old['body_json']!==$expectedBody)
@@ -83,12 +85,17 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
     }
     $q=cms_query($db,'UPDATE core_pages SET slug=?,name=?,title=?,keywords=?,description=?,access=?,published=?,module=?,layout=?,sitemap=?,modified=?,body_json=?,revision=revision+1 WHERE uid=? AND revision=?',[...$args,$p['uid'],(int)$old['revision']]);
     if ($q->rowCount()!==1) throw new DomainException('Page changed.');
+    require_once __DIR__.'/page-media.php';
+    cms_page_media_sync($db,$p['uid'],$p['body_json']);
 }
 function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
     if (!preg_match('/^page_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new LogicException('Page metadata and list require the page service.');
     $record=sps_article_bytes(sps_article_decode($bytes));
     if (cms_query($db,'UPDATE core_pages SET body_json=?,modified=?,revision=revision+1 WHERE slug=?',[$record,time(),$m[1]])->rowCount()!==1)
         throw new DomainException('Page not found.');
+    $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$m[1]])->fetchColumn();
+    require_once __DIR__.'/page-media.php';
+    cms_page_media_sync($db,$uid,$record);
 }
 function cms_page_delete(string $slug): bool {
     if (sps_page_protected_address($slug,$GLOBALS['Config']->indexPage??'index')) throw new DomainException('The main page cannot be deleted.');
@@ -100,6 +107,8 @@ function cms_page_delete(string $slug): bool {
         if ($uid===false) return false;
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Select another homepage for the registered subdomains first.');
         cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
+        require_once __DIR__.'/media-references.php';
+        cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
         return cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$uid])->rowCount()===1;
     });
 }

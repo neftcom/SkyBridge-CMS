@@ -34,6 +34,10 @@
       "types": [
         "experts"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "scope"
     }
   }
 }

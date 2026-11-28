@@ -24,6 +24,8 @@ function cms_block_contract(string $module): array {
         throw new RuntimeException('Declared search capability has no provider.');
     if (isset($capabilities['search'])&&$capabilities['search']['deduplicate']==='scope'&&!is_callable($provider['scope']??null))
         throw new RuntimeException('Declared scope search has no scope resolver.');
+    if (isset($capabilities['media'])&&!is_callable($provider['scope']??null))
+        throw new RuntimeException('Declared media capability has no scope resolver.');
     return $cache[$module]=['view'=>$contract['view']]+$provider;
 }
 function cms_block_types(): array {

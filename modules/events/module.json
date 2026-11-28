@@ -32,6 +32,14 @@
       "types": [
         "events"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": [
+        "cfg_{id}.dat",
+        "content_{id}.dat"
+      ]
     }
   }
 }

@@ -31,6 +31,11 @@
       "types": [
         "advantages"
       ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": []
     }
   }
 }

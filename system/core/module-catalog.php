@@ -33,6 +33,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
+    if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
+        ||($m['capabilities']['media']['source']==='catalog'&&$m['storage']!=='records')))
+        throw new InvalidArgumentException('Media references require the common file service and matching module storage.');
     // Only deployment-owned core components may claim core storage.
     if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
     if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
@@ -43,7 +46,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
 // Capability types are versioned core contracts, never executable names,
 // SQL fragments or permission grants. Absence means no participation.
 function cms_module_capabilities_validate($value,string $id): array {
-    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap']))
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media']))
         throw new InvalidArgumentException('Unknown module capability.');
     $out=[];
     if (array_key_exists('search',$value)) {
@@ -78,11 +81,29 @@ function cms_module_capabilities_validate($value,string $id): array {
             throw new InvalidArgumentException('Invalid sitemap capability.');
         $out['sitemap']=$s;
     }
+    if (array_key_exists('media',$value)) {
+        $media=$value['media'];
+        if (!is_array($media)||array_diff(array_keys($media),['api','source','records'])||
+            ($media['api']??null)!==1||!in_array($media['source']??null,['scope','catalog'],true))
+            throw new InvalidArgumentException('Invalid media reference capability.');
+        if ($media['source']==='scope') {
+            if (array_key_exists('records',$media)) throw new InvalidArgumentException('Scoped media has no record patterns.');
+        } else {
+            if (!is_array($media['records']??null)||!array_is_list($media['records']))
+                throw new InvalidArgumentException('Invalid media record patterns.');
+            foreach($media['records'] as $pattern)
+                if (!is_string($pattern)||!preg_match('/^[a-z][a-z0-9_-]*\{id\}\.dat$/D',$pattern))
+                    throw new InvalidArgumentException('Invalid media record pattern.');
+            if (count($media['records'])!==count(array_unique($media['records'])))
+                throw new InvalidArgumentException('Duplicate media record pattern.');
+        }
+        $out['media']=$media;
+    }
     return $out;
 }
 function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
 function cms_module_capability_registry(string $tool): array {
-    if (!in_array($tool,['search','sitemap'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    if (!in_array($tool,['search','sitemap','media'],true)) throw new InvalidArgumentException('Unknown core tool.');
     $out=[];
     foreach(cms_module_discovery()['packages'] as $id=>$p)
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
@@ -128,7 +149,8 @@ function cms_module_extension_definition(array $m): array {
     $group=$groups[$m['group']??'']??throw new InvalidArgumentException('Unknown module group.');
     $admin=$m['admin']??false;$block=$m['block']??false;
     if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block)) throw new InvalidArgumentException('Missing module entrypoint.');
-    if (isset($m['capabilities']['search'])&&!$block) throw new InvalidArgumentException('Search provider requires a public block.');
+    if ((isset($m['capabilities']['search'])||isset($m['capabilities']['media']))&&!$block)
+        throw new InvalidArgumentException('Public provider requires a block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'hooks'=>$admin?['admin']:[],
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
         'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
