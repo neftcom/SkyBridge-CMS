@@ -140,7 +140,7 @@ function sps_publication_admin_custom_form(array $state,?string $slug=null): voi
         'content'=>'summary','order'=>'latest','attachments'=>true]:$state['custom'][$slug];
     ?><form class="settings-fields" method="post" action="<?=$h(sps_admin_module_url('publication','feeds'))?>">
     <?=sps_publication_admin_hidden('save_feeds',$state)?>
-    <div class="settings-grid"><label>Адрес ленты<input name="slug" value="<?=$h($slug ?? '')?>" pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" maxlength="64" required <?=$slug!==null?'readonly':'placeholder="engineering"?>></label>
+    <div class="settings-grid"><label>Адрес ленты<input name="slug" value="<?=$h($slug ?? '')?>" pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" maxlength="64" required <?=$slug!==null?'readonly':'placeholder="engineering"'?>></label>
     <label>Название<input name="title" value="<?=$h($cfg['title'])?>" required></label>
     <label>Описание<input name="description" value="<?=$h($cfg['description'])?>"></label>
     <label>Число записей (0 — пустая лента)<input type="number" name="limit" value="<?=$h($cfg['limit'])?>" min="0" step="1" required></label></div>
