@@ -6,6 +6,17 @@ function cms_content_layout_modes(): array {
 function cms_content_layout_widths(): array {
     return ['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_width_wide'];
 }
+// All presentation enum values are deployment-owned, never user CSS or HTML.
+function cms_content_layout_enums(): array {
+    return [
+        'navigation'=>['pages','content_navigation',cms_content_layout_modes()],
+        'card_width'=>['normal','content_card_width',cms_content_layout_widths()],
+        'image_position'=>['top','content_image_position',['top'=>'content_image_top','left'=>'content_image_left','right'=>'content_image_right','none'=>'content_image_inline']],
+        'grid_columns'=>['auto','content_grid_columns',['auto'=>'content_auto','1'=>'content_columns_1','2'=>'content_columns_2','3'=>'content_columns_3','4'=>'content_columns_4']],
+        'scroll_height'=>['normal','content_scroll_height',['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_height_tall']],
+        'field_labels'=>['show','content_field_labels',['show'=>'yes','hide'=>'no']]
+    ];
+}
 function cms_content_layout_order($value,?array $known=null): string {
     if (!is_string($value)||!preg_match('//u',$value)) throw new InvalidArgumentException('Invalid display fields.');
     $value=trim($value);
@@ -28,13 +39,58 @@ function cms_content_layout_select(array $fields,string $order): array {
     foreach(explode("\n",$order) as $key) if (isset($fields[$key])) $out[$key]=$fields[$key];
     return $out;
 }
+function cms_content_layout_groups($value,?array $known=null): array {
+    if (!is_string($value)||!preg_match('//u',$value)||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$value))
+        throw new InvalidArgumentException('Invalid display groups.');
+    $out=[];$used=[];
+    foreach(preg_split('/\R/u',$value,-1,PREG_SPLIT_NO_EMPTY) as $line) {
+        if (trim($line)==='') continue;
+        $parts=explode('|',$line);
+        if (count($parts)!==2) throw new InvalidArgumentException('Use group title | field keys.');
+        $title=trim($parts[0]);$order=cms_content_layout_order($parts[1],$known);
+        if ($title===''||strlen($title)>4096||in_array($order,['*','-'],true)) throw new InvalidArgumentException('Invalid display group.');
+        $keys=explode("\n",$order);
+        foreach($keys as $key) {
+            if (isset($used[$key])) throw new InvalidArgumentException('Field is already grouped.');
+            $used[$key]=true;
+        }
+        $out[]=['title'=>$title,'keys'=>$keys];
+    }
+    return $out;
+}
+function cms_content_layout_group_text(array $groups): string {
+    return implode("\n",array_map(static fn($g)=>$g['title'].' | '.implode(' ',$g['keys']),$groups));
+}
+function cms_content_layout_sections(array $fields,string $groups): array {
+    $out=[];
+    foreach(cms_content_layout_groups($groups) as $g) {
+        $selected=[];
+        foreach($g['keys'] as $key) if (isset($fields[$key])) {$selected[$key]=$fields[$key];unset($fields[$key]);}
+        if ($selected) $out[]=['title'=>$g['title'],'fields'=>$selected];
+    }
+    if ($fields) array_unshift($out,['title'=>'','fields'=>$fields]);
+    return $out;
+}
+// A thumbnail is selected only from the authorized and projected map.
+function cms_content_layout_thumbnail(array &$fields,string $key): string {
+    foreach($fields as $id=>$field) if (($key==='*'||$id===$key)&&($field['field_type']??null)==='image'&&is_string($field['href']??null)&&$field['href']!=='') {
+        unset($fields[$id]);return $field['href'];
+    }
+    return '';
+}
 function cms_content_layout_config(array $config,?array $known=null): array {
-    $navigation=$config['navigation']??'pages';$width=$config['card_width']??'normal';
-    if (!is_string($navigation)||!isset(cms_content_layout_modes()[$navigation])||!is_string($width)||!isset(cms_content_layout_widths()[$width]))
-        throw new InvalidArgumentException('Invalid navigation or card width.');
-    $out=['navigation'=>$navigation,'card_width'=>$width,
-        'preview_fields'=>cms_content_layout_order($config['preview_fields']??'*',$known),
-        'detail_fields'=>cms_content_layout_order($config['detail_fields']??'*',$known)];
+    $out=[];
+    foreach(cms_content_layout_enums() as $key=>[$default,$label,$choices]) {
+        $v=$config[$key]??$default;
+        if (!is_string($v)||!isset($choices[$v])) throw new InvalidArgumentException('Invalid layout setting: '.$key);
+        $out[$key]=$v;
+    }
+    foreach(['preview_fields','detail_fields'] as $key) $out[$key]=cms_content_layout_order($config[$key]??'*',$known);
+    foreach(['preview_groups','detail_groups'] as $key) $out[$key]=cms_content_layout_group_text(cms_content_layout_groups($config[$key]??'',$known));
+    $image=cms_content_layout_order($config['image_field']??'*',$known);
+    if (str_contains($image,"\n")||($known!==null&&isset($known[$image]['field_type'])&&$known[$image]['field_type']!=='image'))
+        throw new InvalidArgumentException('Choose an image field.');
+    $out['image_field']=$image;
     foreach(['show_summary','show_type','show_date','show_author'] as $key) {
         $v=$config[$key]??'auto';
         if (!in_array($v,['auto','0','1',0,1],true)) throw new InvalidArgumentException('Invalid display setting.');

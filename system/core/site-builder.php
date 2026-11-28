@@ -75,7 +75,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             'visibility'=>'public','default_role'=>'member','view'=>$mode,'size'=>20,'comment_size'=>30,'show_fields'=>in_array($mode,['cards','table','feed'],true)?1:0,
             'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_layout_config([]);
     }
-    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'navigation'=>array_map('cms_t',cms_content_layout_modes()),'widths'=>array_map('cms_t',cms_content_layout_widths()),'languages'=>cms_languages()];
+    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
 }
 function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $enabled): string {
     $uid=bin2hex(random_bytes(16));$name=cms_h($title);

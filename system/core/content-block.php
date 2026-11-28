@@ -46,8 +46,12 @@ function cms_content_block_contract(): array {
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'preview_fields','label'=>cms_t('content_preview_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
             ['key'=>'detail_fields','label'=>cms_t('content_detail_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
-            ['key'=>'navigation','label'=>cms_t('content_navigation'),'type'=>'select','options'=>array_map('cms_t',cms_content_layout_modes()),'default'=>'pages','required'=>true],
-            ['key'=>'card_width','label'=>cms_t('content_card_width'),'type'=>'select','options'=>array_map('cms_t',cms_content_layout_widths()),'default'=>'normal','required'=>true],
+            ...array_map(static fn($key,$spec)=>['key'=>$key,'label'=>cms_t($spec[1]),'type'=>'select',
+                'options'=>array_map('cms_t',$spec[2]),'default'=>$spec[0],'required'=>true],
+                array_keys(cms_content_layout_enums()),array_values(cms_content_layout_enums())),
+            ['key'=>'image_field','label'=>cms_t('content_image_field'),'type'=>'text','default'=>'*'],
+            ['key'=>'preview_groups','label'=>cms_t('content_preview_groups'),'type'=>'textarea','default'=>''],
+            ['key'=>'detail_groups','label'=>cms_t('content_detail_groups'),'type'=>'textarea','default'=>''],
             ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',
                 'options'=>['auto'=>cms_t('content_auto'),'0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>'auto','required'=>true],
                 ['show_summary','show_type','show_date','show_author'],['description','content_types','material_date','content_author']),
@@ -97,13 +101,18 @@ function cms_content_block_contract(): array {
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
                     $card=!$detail&&in_array($c['view'],['cards','gallery'],true);
-                    $item['attributes']=$detail||($c['show_fields']??0)||$card?
+                    $thumb=!$detail&&$c['view']!=='table'&&$layout['image_position']!=='none'&&$layout['image_field']!=='-'&&
+                        ($card||$layout['image_field']!=='*'||$layout['image_position']!=='top');
+                    $item['attributes']=$detail||($c['show_fields']??0)||$thumb?
                         cms_content_display_fields($db,$item,$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
                     $item['image']='';
-                    if ($card) foreach($item['attributes'] as $key=>$f) if ($f['field_type']==='image'&&isset($f['href'])) {
-                        $item['image']=sps_image_variant_url($f['href'],'card');unset($item['attributes'][$key]);break;
+                    if ($thumb) {
+                        $image=cms_content_layout_thumbnail($item['attributes'],$layout['image_field']);
+                        if ($image!=='') $item['image']=sps_image_variant_url($image,'card');
                     }
                     if (!$detail&&!($c['show_fields']??0)) $item['attributes']=[];
+                    $item['attribute_sections']=cms_content_layout_sections($item['attributes'],$detail?$layout['detail_groups']:$layout['preview_groups']);
+                    $item['field_labels']=$layout['field_labels'];
                     if (!$detail&&$c['view']==='forum') $item['replies']=(int)$item['comments']?($counts[$item['id']]??0):0;
                     $item['date']=gmdate('Y-m-d',(int)($item['publish_at']?:$item['created_at']));
                     if ($detail) $item['body']=sps_publication_local_media_html($item['body']);

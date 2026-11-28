@@ -80,3 +80,21 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 .cms-content-window-horizontal .cms-material{flex:0 0 min(88%,var(--cms-card-width,16rem));min-width:0;scroll-snap-align:start}
  .cms-content-table{max-width:none;overflow-x:auto}.cms-content-table table{display:table;min-width:100%;max-width:none}.cms-content-table td{vertical-align:top;min-width:6rem;max-width:24rem;overflow-wrap:anywhere}.cms-content-window-horizontal>.cms-content-table{overflow:visible}.cms-content-table td .cms-content-image{max-width:12rem}
 .cms-content-window:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* Named layouts remain presentation only; use the actual container width. */
+.cms-content-window:not(.cms-content-window-horizontal){container-type:inline-size}
+.cms-content-window-vertical.cms-content-height-compact{max-block-size:clamp(12rem,38vh,26rem)}
+.cms-content-window-vertical.cms-content-height-wide{max-block-size:clamp(24rem,82vh,64rem)}
+.cms-content-cards.cms-content-grid-1{grid-template-columns:minmax(0,1fr)}
+.cms-content-cards.cms-content-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cms-content-cards.cms-content-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cms-content-cards.cms-content-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container (max-width:44rem){.cms-content-cards:is(.cms-content-grid-3,.cms-content-grid-4){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:27rem){.cms-content-cards:is(.cms-content-grid-2,.cms-content-grid-3,.cms-content-grid-4){grid-template-columns:minmax(0,1fr)}}
+.cms-card-content{min-width:0;flex:1 1 11rem}
+.cms-card-image-left,.cms-card-image-right{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.8rem}
+.cms-card-image-right{flex-direction:row-reverse}
+.cms-card-image-left>.cms-card-picture,.cms-card-image-right>.cms-card-picture{flex:1 1 7rem;max-width:12rem;min-width:0}
+.cms-card-picture{display:block}.cms-card-picture .cms-content-image{width:100%;margin:0 0 .6rem}
+.cms-field-section-title{font-size:1rem;margin:1rem 0 .3rem}
+.cms-field-labels-hidden{display:block!important}.cms-field-labels-hidden dt{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.cms-field-labels-hidden dd{margin:.35rem 0}

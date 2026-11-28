@@ -89,11 +89,11 @@ cms_site_builder_save($db,['sections'=>$disabled,'sections_complete'=>'1'],$prim
 generic_check(!cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'disable preserves data and revokes public placement');
 try {cms_site_builder_save($db,['sections'=>$plan,'sections_complete'=>'1'],$primary);throw new LogicException('Stale plan accepted');}
 catch (DomainException $expected) {generic_check(true,'stale builder token rejected');}
-$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';
+$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';$next[$forum['page_uid']]['grid_columns']='2';$next[$forum['page_uid']]['image_position']='right';
 cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
 generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'reenable retains identity and private visibility');
 $layoutRow=cms_site_builder_model($db,$primary)['rows'][$forum['page_uid']];
-generic_check($layoutRow['navigation']==='horizontal'&&$layoutRow['card_width']==='compact'&&$layoutRow['preview_fields']==='-','builder persists independent presentation settings');
+generic_check($layoutRow['navigation']==='horizontal'&&$layoutRow['card_width']==='compact'&&$layoutRow['preview_fields']==='-'&&$layoutRow['grid_columns']==='2'&&$layoutRow['image_position']==='right','builder persists independent presentation settings');
 $next=cms_site_builder_model($db,$primary,'forum')['rows'];$next['new-forum']=array_replace($next['new-forum'],['active'=>1,'title'=>'Second forum','moderated'=>0]);
 cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
 generic_check(count(cms_site_builder_rows($db))===4&&cms_content_type($db,$forum['type_key'])['moderated']===1,'new instance independent of existing forum');
