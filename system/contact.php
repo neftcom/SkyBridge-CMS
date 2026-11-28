@@ -57,13 +57,13 @@ try {$dir=sps_contact_dir();} catch (Throwable $error) {contact_reply('M');}
 if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');
 $id=bin2hex(random_bytes(16));
 $topic=contact_neutral_endpoint()?'':(sps_contact_topics()[$field('topic')] ?? '');
-$defaultEmail=contact_neutral_endpoint()?(string)($Config->adminEmail ?? ''):(string)($Config->emailAddress ?? '');
+$defaultEmail=contact_neutral_endpoint()?'':sps_contact_default_email($Config);
 $body=($topic!==''?'Тема: '.$topic."\n":'')."Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";
 if (!preg_match('//u',$body)) contact_reply('G');
 try {
     $settings=sps_contact_settings();
     $channel=sps_contact_choose($settings,$_POST['channel'] ?? null);
-    if ($channel==='') contact_reply('Q');
+    if ($channel==='' || (contact_neutral_endpoint() && $channel==='mail' && !filter_var($settings[$channel]['to'] ?? '',FILTER_VALIDATE_EMAIL))) contact_reply('Q');
     $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],$defaultEmail);
     sps_contact_enqueue($dir,$id,$record);
 

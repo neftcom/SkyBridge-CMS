@@ -1,5 +1,14 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
+require_once DR.'/system/site-templates.php';
+if (sps_site_theme_minimal()) {
+    // Preserve explicitly saved values, but do not inject the company's brand,
+    // address, verification codes or destination mailbox into a neutral site.
+    foreach (['metaY','linkFavicon1','linkFavicon2','linkLogo','headerBanner','titrBanner','txtBtn','imgBanner1','imgBanner2',
+        'address','numberPhone','emailAddress','mapsAPI','txtBtn2','blockUp','blockDown'] as $field)
+        if (!isset($Config->$field)) $Config->$field='';
+    return;
+}
 
 if(!isset($Config->metaY)) $Config->metaY = '<meta name="yandex-verification" content="54633c2abb85851b">';
 if(!isset($Config->linkFavicon1)) $Config->linkFavicon1 = '/sps-favicon-1.png';

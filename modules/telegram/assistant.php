@@ -25,9 +25,9 @@ function sps_assistant_contact(array $message,string $origin,string $receipt): s
     $body="Обращение через Telegram-помощника\n".($message['username']!==''?'Telegram: @'.$message['username']."\n":'')."\n".$text;
     $id=substr(hash('sha256','telegram-assistant:'.$receipt),0,32);
     $dir=sps_contact_dir();
-    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],$Config->emailAddress);
+    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],sps_contact_default_email($Config));
     sps_contact_enqueue($dir,$id,$record);
-    try {$ok=sps_contact_process($id,$Config->emailAddress);} catch(Throwable $e) {$ok=false;}
+    try {$ok=sps_contact_process($id,sps_contact_default_email($Config));} catch(Throwable $e) {$ok=false;}
     return $ok?'Обращение передано по настроенному каналу связи. Спасибо!':'Обращение сохранено в очереди сайта. Доставка еще не подтверждена.';
 }
 function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $items=null,?callable $model=null,?callable $contact=null): string {

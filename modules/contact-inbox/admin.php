@@ -17,11 +17,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             sps_site_write_picks($values,$_POST['revision'] ?? '');
             $message='Реквизиты сохранены.';
         } elseif ($act==='addcfg' && isset($_POST['settings'])) {
-            sps_contact_configure($_POST,$Config->emailAddress);
+            sps_contact_configure($_POST,sps_contact_default_email($Config));
             $message='Настройки доставки сохранены.';
         } elseif ($act==='index') {
             $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
-            $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',$Config->emailAddress,$action,$_POST['channel'] ?? '',
+            $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',sps_contact_default_email($Config),$action,$_POST['channel'] ?? '',
                 'sps_contact_send',$_POST['delivery_revision'] ?? '');
             $message=$action==='handled'?'Обращение обработано.':($done?'Обращение передано по всем выбранным каналам.':'Состояние доставки обновлено.');
         }
@@ -34,7 +34,7 @@ $state=sps_site_picks();
 $values=sps_site_requisite_values($state);
 $cfg=sps_contact_settings();
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
-$hints=['mail'=>$Config->emailAddress,'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
+$hints=['mail'=>sps_contact_default_email($Config),'telegram'=>'Числовой ID личного или закрытого чата','max'=>'ID закрытого чата или user:ID'];
 ?>
 <div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
@@ -65,7 +65,7 @@ $files=array_filter(glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_m
 if (!$files) echo '<p>Обращений в очереди нет.</p>';
 foreach ($files as $file) {
     if (!is_file($file)) continue;
-    try {$r=sps_contact_read($file,$Config->emailAddress,$revision);}
+    try {$r=sps_contact_read($file,sps_contact_default_email($Config),$revision);}
     catch (Throwable $error) {
         if (file_exists($file) || is_link($file)) echo '<p role="alert">Не удалось прочитать обращение '.$h(basename($file,'.dat')).'. Оно сохранено в очереди.</p>';
         continue;

@@ -68,7 +68,7 @@ class System
 		// Настройки поумолчанию
 		// 5.1.0
 		if(!isset($Config->header)) $Config->header = 'Заголовок';
-		if(!isset($Config->template)) $Config->template = 'deftpl';
+		if(!isset($Config->template)) $Config->template = 'base-minimal';
 		if(!isset($Config->slogan)) $Config->slogan = 'Добро пожаловать на наш сайт';
 		if(!isset($Config->wysiwyg) || $Config->wysiwyg === 'ckeditor_4.7.3_full') $Config->wysiwyg = 'site-editor';
 		if(!isset($Config->slashRule)) $Config->slashRule = 1;
