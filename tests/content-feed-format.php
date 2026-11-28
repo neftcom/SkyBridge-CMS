@@ -3,10 +3,10 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-feed-format.php';
 $n=0;
 function feed_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Feed check '.($n+1));++$n;}
-feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20,'feed_text'=>'summary','feed_attachments'=>0,'feed_order'=>'placement','feed_sources'=>'']);
+feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20,'feed_text'=>'summary','feed_attachments'=>0,'feed_title'=>'','feed_description'=>'','feed_order'=>'placement','feed_sources'=>'']);
 foreach (['off'=>[],'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json']] as $mode=>$formats)
     feed_check(cms_content_feed_formats(['feed_format'=>$mode])===$formats);
-foreach ([['feed_format'=>'bad'],['feed_size'=>0],['feed_size'=>201],['feed_size'=>true],['feed_size'=>[]],['feed_text'=>'html'],['feed_attachments'=>true],['feed_order'=>'bad'],['feed_sources'=>'1 OR 1=1'],['feed_sources'=>[]],['feed_sources'=>'0'],['feed_sources'=>'01']] as $bad) {
+foreach ([['feed_format'=>'bad'],['feed_size'=>0],['feed_size'=>201],['feed_size'=>true],['feed_size'=>[]],['feed_text'=>'html'],['feed_attachments'=>true],['feed_order'=>'bad'],['feed_sources'=>'1 OR 1=1'],['feed_sources'=>[]],['feed_sources'=>'0'],['feed_sources'=>'01'],['feed_sources'=>"1\0"],['feed_title'=>[]],['feed_description'=>str_repeat('x',16385)]] as $bad) {
     try {cms_content_feed_config($bad);throw new LogicException('Invalid feed accepted');}
     catch(InvalidArgumentException $expected) {feed_check(true);}
 }
@@ -28,6 +28,12 @@ feed_check(!str_contains(cms_content_feed_render(array_replace($m,['items'=>[]])
 feed_check(cms_content_feed_source_ids("12, 8\n12\t3")===[12,8,3]);
 feed_check(cms_content_feed_config(['feed_sources'=>'2 1 2'])['feed_sources']==="2\n1");
 feed_check(cms_content_feed_plain('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
+feed_check(cms_content_feed_plain('<table><tr><td>A</td><td>B</td></tr></table>')==="A\tB");
+$custom=cms_content_feed_config(['feed_title'=>' Title ','feed_description'=>'Description & <text>']);
+feed_check($custom['feed_title']==='Title'&&$custom['feed_description']==='Description & <text>');
+$described=$m+['description'=>$custom['feed_description']];
+feed_check(json_decode(cms_content_feed_render($described,'json'),true)['description']==='Description & <text>');
+feed_check(str_contains(cms_content_feed_render($described,'rss'),'<description>Description &amp;amp; &amp;lt;text&amp;gt;</description>'));
 $a=['url'=>'https://example.test/files/a.pdf','mime_type'=>'application/pdf','size_in_bytes'=>123,'title'=>'A & B'];
 $b=['url'=>'https://example.test/files/b.png','mime_type'=>'image/png','size_in_bytes'=>456];
 $bad=['url'=>'javascript:alert(1)','mime_type'=>'text/html','size_in_bytes'=>0];

@@ -72,7 +72,7 @@ function cms_content_union_from(PDO $db,array $selections,bool $public=true,?str
         [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor);
         $parts[]='('.$where.')';array_push($args,...$bind);
     }
-    $where=$parts?implode(' OR ',$parts):'0';
+    $where=$parts?'('.implode(' OR ',$parts).')':'0';
     $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
     if ($locale!==null) array_unshift($args,cms_language($locale));
     return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];

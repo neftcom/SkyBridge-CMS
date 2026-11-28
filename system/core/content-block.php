@@ -66,6 +66,8 @@ function cms_content_block_contract(): array {
                 'options'=>['auto'=>cms_t('content_auto'),'0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>'auto','required'=>true],
                 ['show_summary','show_type','show_date','show_author'],['description','content_types','material_date','content_author']),
             ['key'=>'feed_format','label'=>cms_t('content_feed_formats'),'type'=>'select','options'=>['off'=>cms_t('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>cms_t('content_feed_both')],'default'=>'off','required'=>true],
+            ['key'=>'feed_title','label'=>cms_t('content_feed_title'),'type'=>'text','default'=>''],
+            ['key'=>'feed_description','label'=>cms_t('content_feed_description'),'type'=>'textarea','default'=>''],
             ['key'=>'feed_size','label'=>cms_t('content_feed_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'feed_text','label'=>cms_t('content_feed_text'),'type'=>'select','options'=>['summary'=>cms_t('description'),'full'=>cms_t('content_feed_full')],'default'=>'summary','required'=>true],
             ['key'=>'feed_attachments','label'=>cms_t('content_feed_attachments'),'type'=>'checkbox','default'=>0],

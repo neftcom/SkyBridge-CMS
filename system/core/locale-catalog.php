@@ -1,5 +1,7 @@
 <?php
 return [
+    'content_feed_title'=>['ru'=>'Название ленты','en'=>'Feed title','de'=>'Feed-Titel','fr'=>'Titre du flux','it'=>'Titolo del feed','be'=>'Назва стужкі'],
+    'content_feed_description'=>['ru'=>'Описание ленты','en'=>'Feed description','de'=>'Feed-Beschreibung','fr'=>'Description du flux','it'=>'Descrizione del feed','be'=>'Апісанне стужкі'],
     'content_feed_text'=>['ru'=>'Содержимое ленты','en'=>'Feed text','de'=>'Feed-Inhalt','fr'=>'Texte du flux','it'=>'Testo del feed','be'=>'Змесціва стужкі'],
     'content_feed_full'=>['ru'=>'Полный текст','en'=>'Full text','de'=>'Volltext','fr'=>'Texte intégral','it'=>'Testo completo','be'=>'Поўны тэкст'],
     'content_feed_attachments'=>['ru'=>'Открытые вложения','en'=>'Public attachments','de'=>'Öffentliche Anhänge','fr'=>'Pièces jointes publiques','it'=>'Allegati pubblici','be'=>'Адкрытыя ўкладанні'],

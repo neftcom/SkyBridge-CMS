@@ -50,6 +50,7 @@ for test in ("component-format.php", "content-components.php", "content-order.ph
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "component-editor.mjs")]))
 print(check([node, str(root / "tests" / "digest-queue-refresh.mjs")]))
+print(check(["python3", str(root / "tests/content-order-sql.py")]))
 print(check(["python3", str(root / "tests/content-delivery-schema.py")]))
 print(check(["python3", str(root / "tests/content-import-schema.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feeds.php")]))

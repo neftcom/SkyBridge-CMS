@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/plain-text.php';
 // The format has no knowledge of storage, sessions, or specialized content types.
 function cms_content_feed_modes(): array {
     return ['off'=>'content_feed_off','rss'=>'RSS','json'=>'JSON Feed','both'=>'content_feed_both'];
@@ -7,7 +8,7 @@ function cms_content_feed_orders(): array {
     return ['placement'=>'content_feed_inherit','newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title','position'=>'position'];
 }
 function cms_content_feed_source_ids($value): array {
-    if (!is_string($value)||!preg_match('//u',$value)) throw new InvalidArgumentException('Invalid feed sources.');
+    $value=cms_plain_text($value,16384,true);
     $ids=[];
     foreach(preg_split('/[\s,]+/u',trim($value),-1,PREG_SPLIT_NO_EMPTY) as $token) {
         if (!preg_match('/^[1-9][0-9]*$/D',$token)||
@@ -28,6 +29,7 @@ function cms_content_feed_config(array $config): array {
         ||!is_string($order)||!isset(cms_content_feed_orders()[$order]))
         throw new InvalidArgumentException('Invalid feed projection.');
     return ['feed_format'=>$mode,'feed_size'=>$size,'feed_text'=>$text,'feed_attachments'=>(int)$attachments,
+        'feed_title'=>cms_plain_text($config['feed_title']??'',4096,true),'feed_description'=>cms_plain_text($config['feed_description']??'',16384,true),
         'feed_order'=>$order,'feed_sources'=>implode("\n",cms_content_feed_source_ids($config['feed_sources']??''))];
 }
 function cms_content_feed_formats(array $config): array {
@@ -59,6 +61,8 @@ function cms_content_feed_plain(string $html): string {
     if ($html===null) throw new RuntimeException('Invalid feed body.');
     $html=preg_replace('~<(?:br\b[^>]*|/(?:p|div|li|h[1-6]|tr|table|blockquote|pre|figcaption|section|article|dd|dt))\s*>~i',"\n",$html);
     if ($html===null) throw new RuntimeException('Invalid feed body.');
+    $html=preg_replace('~</(?:td|th)\s*>~i',"\t",$html);
+    if ($html===null) throw new RuntimeException('Invalid feed body.');
     $text=html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8');
     $text=str_replace(["\r\n","\r"],"\n",$text);
     $text=preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u','',$text);
@@ -88,6 +92,7 @@ function cms_content_feed_chunks(array $model,string $format): iterable {
         $encode=static fn($value)=>json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $header=['version'=>'https://jsonfeed.org/version/1.1','title'=>$model['title'],'home_page_url'=>$model['home'],
             'feed_url'=>$model['url'],'language'=>$model['locale']];
+        if (($model['description']??'')!=='') $header['description']=$model['description'];
         yield substr($encode($header),0,-1).',"items":[';
         $first=true;
         foreach($model['items'] as $r) {
@@ -104,7 +109,7 @@ function cms_content_feed_chunks(array $model,string $format): iterable {
     if ($format!=='rss') throw new InvalidArgumentException('Invalid feed format.');
     $x='cms_content_feed_xml';
     yield '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><channel>'.
-        '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.cms_content_feed_description($model['title']).'</description>'.
+        '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.cms_content_feed_description($model['description']??$model['title']).'</description>'.
         '<language>'.$x($model['locale']).'</language><atom:link href="'.$x($model['url']).'" rel="self" type="application/rss+xml"/>';
     foreach($model['items'] as $r) {
         $xml='<item><title>'.$x($r['title']).'</title><link>'.$x($r['url']).'</link>'.

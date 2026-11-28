@@ -24,6 +24,15 @@ if (!empty($GLOBALS['cms_host']['home_uid'])) {
     if ($home===null) {http_response_code(404);require DR.'/templates/404.html';ob_end_flush();return;}
     $Config->indexPage=$home;
 }
+if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
+    // Do not collect the complete feed in the global HTML/gzip buffer.
+    ob_end_clean();
+    require_once DR.'/system/core/content-feeds.php';
+    $route=cms_content_feed_route($publicPath);
+    if ($route===null) {http_response_code(404);header('Cache-Control: no-store');}
+    else cms_content_feed_serve($route);
+    return;
+}
 // A single request sees consistent page and section indexes and bodies.
 require_once __DIR__.'/system/page-routes.php';
 try {$publicReadLocks=sps_public_content_read_locks();}
@@ -33,13 +42,6 @@ catch (Throwable $error) {
     exit('Материалы временно недоступны.');
 }
 require_once DR.'/system/site-templates.php';
-if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
-    require_once DR.'/system/core/content-feeds.php';
-    $route=cms_content_feed_route($publicPath);
-    if ($route===null) {http_response_code(404);header('Cache-Control: no-store');}
-    else cms_content_feed_serve($route);
-    ob_end_flush();return;
-}
 if ($publicPath==='/sitemap.xml') {
     require_once DR.'/system/core/sitemap.php';
     cms_sitemap_serve($_GET);
