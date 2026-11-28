@@ -2,7 +2,7 @@
 require_once __DIR__.'/record-io.php';
 // All persistent and transient data belongs to the root-level data directory.
 function sps_data_root(?string $site=null): string {
-    $site=$site ?? DR;
+    $site=$site ?? (defined('DR')?DR:dirname(__DIR__,2));
     $root=rtrim($site,'/').'/data';
     if (is_link($root) || (file_exists($root) && realpath($root)!==$root))
         throw new RuntimeException('Недоступный каталог данных.');

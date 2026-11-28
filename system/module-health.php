@@ -34,7 +34,7 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     foreach ($def['extensions'] ?? [] as $name) if (!$extension($name)) $extensions[]=$name;
     $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
-        'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>$def['group']];
+        'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group']];
 }
 function sps_module_health_report(): array {
     $registry=Module::registry();$rows=[];

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/media-scope.php';
+require_once __DIR__.'/core/file-policy.php';
 require_once __DIR__.'/storage/image-variants.php';
 function sps_media_ini_bytes($name) {
     $raw = trim((string)ini_get($name));
@@ -8,11 +9,7 @@ function sps_media_ini_bytes($name) {
     return (int)$m[1] * (1024 ** $power);
 }
 function sps_media_total_limit() {
-    $dir=sps_module_data('file_manager');
-    $policy=sps_storage_json_read(is_file($dir.'/config.json')?$dir.'/config.json':$dir.'/defaults.json',['max_file_bytes'=>268435456]);
-    $limit=$policy['max_file_bytes'] ?? null;
-    if (!is_int($limit) || $limit<1) throw new RuntimeException('Некорректный предел размера файла.');
-    return $limit;
+    return cms_file_policy()['max_file_bytes'];
 }
 function sps_media_limits() {
     $site = sps_media_total_limit();
@@ -42,6 +39,7 @@ function sps_media_upload_name($name) {
         && preg_match('/^[\pL\pN _()-]+\.(?:pdf|jpe?g|png|webp|gif|zip|txt)$/iuD',$name);
 }
 function sps_media_publish($dest,$name,$tmp,$httpUpload) {
+    if (!cms_file_policy()['uploads_enabled']) return false;
     $stage=tempnam($dest,'.upload-');
     if (!$stage) return false;
     try {
@@ -54,6 +52,7 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload) {
     return true;
 }
 function sps_store_upload($directory,$name,$tmp) {
+    if (!cms_file_policy()['uploads_enabled']) return false;
     $dest=realpath($directory);
     [$limit]=sps_media_limits();
     if (!sps_media_upload_directory($dest) || !sps_media_upload_name($name) || !is_string($tmp) || !is_uploaded_file($tmp)
@@ -88,6 +87,7 @@ function sps_media_upload_rows(array $batch): array {
     return $rows;
 }
 function sps_media_store_batch(string $directory,array $batch): array {
+    if (!cms_file_policy()['uploads_enabled']) throw new CmsUploadForbidden('Загрузка файлов запрещена настройками хранилища.');
     $rows=sps_media_upload_rows($batch);
     if (!sps_media_upload_directory($directory)) throw new InvalidArgumentException('Папка недоступна.');
     [, $limit]=sps_media_limits();

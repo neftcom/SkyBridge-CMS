@@ -2,11 +2,11 @@
 // The registry remains the only source of module membership. Internal layouts
 // are not listed. Existing groups have stable, readable public navigation IDs.
 function sps_admin_module_groups(array $registry): array {
-    $known=['Материалы'=>'materials','Каналы и сервисы'=>'services','Устройство сайта'=>'structure'];
+    $known=['Ядро'=>'core','Материалы'=>'materials','Каналы и сервисы'=>'services','Устройство сайта'=>'structure'];
     $groups=[];
     foreach ($registry as $def) {
         if (!empty($def['internal'])) continue;
-        $label=$def['group'];
+        $label=!empty($def['core'])?'Ядро':$def['group'];
         $key=$known[$label] ?? 'group-'.substr(hash('sha256',$label),0,16);
         $groups[$key]=$label;
     }

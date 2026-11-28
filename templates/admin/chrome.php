@@ -11,6 +11,7 @@ function sps_panel_h($value) {return htmlspecialchars((string)$value,ENT_QUOTES|
 function sps_panel_links() {
     return [
         'index'=>[cms_t('overview'),'index.php','home'],
+        'core'=>[cms_t('core'),'core.php?view=blocks','setting'],
         'publications'=>[cms_t('publications'),'module.php?module=newstape','public'],
         'materials'=>[cms_t('materials'),'module.php?module=documents','pages'],
         'contacts'=>[cms_t('contacts'),'module.php?module=contact-inbox','users'],

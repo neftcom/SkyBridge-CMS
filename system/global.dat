@@ -53,6 +53,8 @@ try {sps_storage_assert_layout();} catch (Throwable $error) {
 
 
 
+require_once DR.'/system/core/hosts.php';
+try {cms_request_host();} catch (Throwable $error) {http_response_code(503);header('Cache-Control: no-store');exit('Site host unavailable.');}
 require_once DR.'/system/core/locale.php';
 try {cms_locale_http();} catch (Throwable $error) {http_response_code(503);exit('Language settings unavailable.');}
 
@@ -72,7 +74,12 @@ if($Config->errorReporting){
 
 // Правило переадресации с http на https
 if(!HTTPS && $Config->httpsRule){
-	header( 'Location: https://'.SERVER.REQUEST_URI, true, 301 );
+	$target=cms_current_origin();
+    if (!str_starts_with($target,'https://')) $target='https://'.substr($target,7);
+    require_once DR.'/system/request-core.php';
+    $requestTarget=sps_request_target($_SERVER['REQUEST_URI'] ?? '/');
+    if ($requestTarget===null) {http_response_code(400);exit;}
+    header('Location: '.$target.$requestTarget['path'].($requestTarget['query']!==''?'?'.$requestTarget['query']:''),true,301);
 	exit;
 }
 
@@ -117,7 +124,7 @@ $ADMIN_END_HTML = "\n".'<!-- Подключаемые расширения -->'.
 // Авторизация администратора
 require_once DR.'/system/admin-session.php';
 $status = sps_is_admin($Config) ? 'admin' : 'gost';
-if ($status==='admin' || isset($_COOKIE['sps_user']) || isset($_COOKIE['sps_admin'])) header('Cache-Control: private, no-store');
+if ($status==='admin' || isset($_COOKIE['__Host-cms_user']) || isset($_COOKIE['sps_admin'])) header('Cache-Control: private, no-store');
 if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'POST' && !sps_same_origin()) {
     http_response_code(403); exit;
 }
@@ -129,9 +136,9 @@ if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
 // Keep a complete multi-file edit together while a content backup takes its snapshot.
 if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
     && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
-        ['/vid/module.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
+        ['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
          '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php','/modules/file_manager/index.php','/modules/file_manager/upload.php',
-         '/modules/newstape/upload-media.php','/modules/site-editor/upload.php','/modules/site-editor/draft.php'],true)) {
+         '/vid/upload.php','/modules/site-editor/draft.php'],true)) {
     require_once DR.'/system/content-backup.php';
     // Destructive file actions must see one coherent view of all content and drafts.
     $exclusiveFiles=realpath($_SERVER['SCRIPT_FILENAME'] ?? '')===DR.'/vid/files.php'
@@ -150,7 +157,7 @@ if($Config->ipBanRule && $status != 'admin'){
 require_once DR.'/system/user-session.php';
 foreach (['user_login','user_password'] as $oldCookie) if (isset($_COOKIE[$oldCookie]))
     setcookie($oldCookie,'',['expires'=>time()-3600,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Lax']);
-$User=sps_user_session_user($_COOKIE['sps_user'] ?? null);
+$User=sps_user_session_user($_COOKIE['__Host-cms_user'] ?? null);
 if ($User->authorized) {
     if ($User->timeBan>time() && $status!=='admin') {
         http_response_code(403);header('Content-Type: text/html; charset=utf-8');

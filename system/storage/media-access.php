@@ -145,6 +145,8 @@ function sps_media_access_many(string $site,array $relatives): array {
             $state[$relative][$decision?'public':'hidden']=true;
         }
     };
+    require_once dirname(__DIR__).'/core/media-references.php';
+    foreach(cms_media_marks($site,array_keys($state),array_keys($pages)) as $path=>$public) $mark([$path],$public);
     // Check exact expert references, including hidden credentials outside the experts directory.
     $expertPage=isset($modules['experts']);
     foreach ($rowsFor('experts') as $line) {

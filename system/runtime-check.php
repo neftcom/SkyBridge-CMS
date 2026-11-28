@@ -3,12 +3,14 @@
 // environment variables, stored settings or credentials to the public.
 function sps_runtime_required_extensions(): array {
     return ['ctype','curl','dom','exif','fileinfo','filter','gd','hash','iconv','json',
-        'libxml','mbstring','openssl','session','simplexml','zip','zlib'];
+        'libxml','mbstring','openssl','pdo','pdo_sqlite','session','simplexml','zip','zlib'];
 }
 function sps_runtime_ini_enabled(string $name): bool {
     return filter_var(ini_get($name),FILTER_VALIDATE_BOOLEAN);
 }
 function sps_runtime_capabilities(): array {
+    require_once __DIR__.'/core/db.php';
+    $sqliteVersion=cms_sqlite_version();
     $gd=function_exists('gd_info')?gd_info():[];
     $pdf=false;
     foreach (['/usr/bin/pdftotext','/usr/local/bin/pdftotext'] as $path)
@@ -16,7 +18,7 @@ function sps_runtime_capabilities(): array {
     return [
         'version'=>PHP_VERSION,'version_id'=>PHP_VERSION_ID,'sapi'=>PHP_SAPI,
         'extensions'=>array_map('strtolower',get_loaded_extensions()),
-        'sqlite'=>class_exists('PDO') && in_array('sqlite',PDO::getAvailableDrivers(),true),
+        'sqlite'=>$sqliteVersion!==null,'sqlite_version'=>$sqliteVersion,
         'webp'=>!empty($gd['WebP Support']) && function_exists('imagewebp') && function_exists('imagecreatefromwebp'),
         'proc_open'=>function_exists('proc_open'),'pdftotext'=>$pdf,
         'mail'=>function_exists('mail'),
@@ -40,8 +42,9 @@ function sps_runtime_report(?array $caps=null,bool $release=false): array {
     $loaded=array_map('strtolower',$caps['extensions']);
     $missing=array_values(array_diff(sps_runtime_required_extensions(),$loaded));
     $add('extensions',$missing?'error':'ok','Расширения PHP',$missing?'Отсутствуют: '.implode(', ',$missing):'Все необходимые расширения доступны.');
-    $sqlite=!empty($caps['sqlite']);
-    $add('sqlite',$sqlite?'ok':'warn','Встроенная SQLite (необязательно)',$sqlite?'PDO_SQLITE доступен; сайт продолжает работать на файлах.':'PDO_SQLITE не обнаружен. На существующее файловое хранение это не влияет.');
+    require_once __DIR__.'/core/db.php';
+    $sqlite=($caps['sqlite'] ?? false) && is_string($caps['sqlite_version'] ?? null) && cms_sqlite_supported($caps['sqlite_version']);
+    $add('sqlite',$sqlite?'ok':'error','SQLite '.CMS_SQLITE_TARGET,($caps['sqlite_version'] ?? 'PDO_SQLITE отсутствует').'; требуется '.CMS_SQLITE_TARGET.' или новее.');
     $add('webp',$caps['webp']?'ok':'error','GD / WebP',$caps['webp']?'Чтение и запись WebP доступны.':'Включите GD с поддержкой WebP.');
     $sessions=$caps['session_cookies'] && !$caps['session_trans_sid'] && !$caps['session_auto_start'] && $caps['session_files'];
     $add('sessions',$sessions?'ok':'error','Сеансы администратора',$sessions?'Файловые сеансы, только cookie, без автоматического старта.':'Нужны session.save_handler=files, session.use_cookies=1, session.use_only_cookies=1, session.use_trans_sid=0, session.auto_start=0.');

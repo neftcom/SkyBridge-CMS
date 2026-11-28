@@ -102,6 +102,8 @@ function sps_admin_media_rename(string $path,$name,bool $directory): string {
     $target=dirname($path).'/'.$name;
     if ($path===$target) return $path;
     if (file_exists($target) || is_link($target)) throw new RuntimeException('Имя уже занято.');
+    require_once __DIR__.'/core/media-references.php';
+    cms_media_copy_claims($path,$target,$directory);
     if ($directory) {
         // All admin media mutations hold the existing content-backup gate.
         if (!@rename($path,$target)) throw new RuntimeException('Не удалось переименовать папку.');

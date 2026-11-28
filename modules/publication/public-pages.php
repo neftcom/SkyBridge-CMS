@@ -90,7 +90,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
     // The same link normalization applies to news, works, science and events.
     $body=sps_publication_local_media_html($body);
     $source=sps_site_file_url($source);
-    require DR.(sps_site_theme_minimal()?'/templates/base-minimal/publication.php':'/templates/sps-expert/publication.php');
+    require DR.'/templates/base-minimal/publication.php';
     return $html;
 }
 

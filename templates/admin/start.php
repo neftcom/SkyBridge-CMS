@@ -5,6 +5,7 @@ header("Cache-Control: no-store, no-cache, must-revalidate");
 header('X-XSS-Protection: 0');
 $activ = basename(SELF, '.php');
 require_once __DIR__.'/chrome.php';
+require_once DR.'/system/core/file-policy.php';
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -15,7 +16,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=sps_panel_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
-<link rel="icon" href="<?=sps_site_is_generic()?'data:,':'/templates/sps-expert/assets/images/favicon.svg?v=779dc9f'?>"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
 <script>
 //Транслитерация кириллицы в URL
 function urlRusLat(str) {
@@ -84,18 +85,19 @@ if ($status==='admin') {
     echo '<script type="module" src="/templates/admin/assets/preset-fields.js?v=5"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=21">
-</head><body class="sps-panel" id="body">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261128-1">
+</head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
     if ($activ!=='index' && http_response_code()<400) http_response_code(403);
     sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
+require DR.'/templates/admin/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<a class="panel-brand" href="/" target="_blank" rel="noopener"><?php if (!sps_site_is_generic()): ?><img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="26" height="26" alt=""><?php endif; ?><?=cms_h(cms_t('site_link'))?> ↗</a>
+<a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> ↗</a>
 <div class="panel-actions"><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"><?=cms_h(cms_t('logout'))?></button></form></div>
 </header>

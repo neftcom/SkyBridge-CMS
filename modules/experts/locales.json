@@ -1,26 +1,234 @@
 {
   "title": {
-    "ru": "Специалисты",
-    "en": "Specialists",
-    "de": "Fachleute",
-    "fr": "Spécialistes",
-    "it": "Specialisti",
-    "be": "Спецыялісты"
+    "ru": "Профили",
+    "en": "Profiles",
+    "de": "Profile",
+    "fr": "Profils",
+    "it": "Profili",
+    "be": "Профілі"
   },
   "description": {
-    "ru": "Профили специалистов и документы.",
-    "en": "Specialist profiles and documents.",
-    "de": "Fachprofile und Dokumente.",
-    "fr": "Profils et documents.",
-    "it": "Profili e documenti.",
-    "be": "Профілі спецыялістаў і дакументы."
+    "ru": "Универсальные каталоги с настраиваемыми полями.",
+    "en": "Universal catalogs with configurable fields.",
+    "de": "Universelle Kataloge mit konfigurierbaren Feldern.",
+    "fr": "Catalogues universels à champs configurables.",
+    "it": "Cataloghi universali con campi configurabili.",
+    "be": "Універсальныя каталогі з наладжвальнымі палямі."
   },
-  "technical.settings": {
-    "ru": "Настройки",
-    "en": "Settings",
-    "de": "Einstellungen",
-    "fr": "Paramètres",
-    "it": "Impostazioni",
-    "be": "Налады"
+  "collections": {
+    "ru": "Каталоги",
+    "en": "Collections",
+    "de": "Sammlungen",
+    "fr": "Collections",
+    "it": "Raccolte",
+    "be": "Каталогі"
+  },
+  "new_collection": {
+    "ru": "Новый каталог",
+    "en": "New collection",
+    "de": "Neue Sammlung",
+    "fr": "Nouvelle collection",
+    "it": "Nuova raccolta",
+    "be": "Новы каталог"
+  },
+  "records": {
+    "ru": "Карточки",
+    "en": "Records",
+    "de": "Einträge",
+    "fr": "Fiches",
+    "it": "Schede",
+    "be": "Карткі"
+  },
+  "add_profile": {
+    "ru": "Добавить карточку",
+    "en": "Add record",
+    "de": "Eintrag hinzufügen",
+    "fr": "Ajouter une fiche",
+    "it": "Aggiungi scheda",
+    "be": "Дадаць картку"
+  },
+  "fields": {
+    "ru": "Поля",
+    "en": "Fields",
+    "de": "Felder",
+    "fr": "Champs",
+    "it": "Campi",
+    "be": "Палі"
+  },
+  "new_field": {
+    "ru": "Новое поле",
+    "en": "New field",
+    "de": "Neues Feld",
+    "fr": "Nouveau champ",
+    "it": "Nuovo campo",
+    "be": "Новае поле"
+  },
+  "field_key": {
+    "ru": "Ключ поля",
+    "en": "Field key",
+    "de": "Feldschlüssel",
+    "fr": "Clé du champ",
+    "it": "Chiave campo",
+    "be": "Ключ поля"
+  },
+  "field_type": {
+    "ru": "Тип поля",
+    "en": "Field type",
+    "de": "Feldtyp",
+    "fr": "Type de champ",
+    "it": "Tipo campo",
+    "be": "Тып поля"
+  },
+  "position": {
+    "ru": "Порядок",
+    "en": "Order",
+    "de": "Reihenfolge",
+    "fr": "Ordre",
+    "it": "Ordine",
+    "be": "Парадак"
+  },
+  "choices": {
+    "ru": "Варианты выбора (по строке)",
+    "en": "Choices (one per line)",
+    "de": "Auswahl (je Zeile)",
+    "fr": "Choix (un par ligne)",
+    "it": "Scelte (una per riga)",
+    "be": "Варыянты (па радку)"
+  },
+  "required": {
+    "ru": "Обязательное",
+    "en": "Required",
+    "de": "Pflichtfeld",
+    "fr": "Obligatoire",
+    "it": "Obbligatorio",
+    "be": "Абавязковае"
+  },
+  "public": {
+    "ru": "Публичное",
+    "en": "Public",
+    "de": "Öffentlich",
+    "fr": "Public",
+    "it": "Pubblico",
+    "be": "Публічнае"
+  },
+  "archived": {
+    "ru": "Архивное",
+    "en": "Archived",
+    "de": "Archiviert",
+    "fr": "Archivé",
+    "it": "Archiviato",
+    "be": "Архіўнае"
+  },
+  "yes": {
+    "ru": "Да",
+    "en": "Yes",
+    "de": "Ja",
+    "fr": "Oui",
+    "it": "Sì",
+    "be": "Так"
+  },
+  "no": {
+    "ru": "Нет",
+    "en": "No",
+    "de": "Nein",
+    "fr": "Non",
+    "it": "No",
+    "be": "Не"
+  },
+  "delete": {
+    "ru": "Удалить",
+    "en": "Delete",
+    "de": "Löschen",
+    "fr": "Supprimer",
+    "it": "Elimina",
+    "be": "Выдаліць"
+  },
+  "type_text": {
+    "ru": "Строка",
+    "en": "Text",
+    "de": "Text",
+    "fr": "Texte",
+    "it": "Testo",
+    "be": "Радок"
+  },
+  "type_textarea": {
+    "ru": "Многострочный текст",
+    "en": "Long text",
+    "de": "Langtext",
+    "fr": "Texte long",
+    "it": "Testo lungo",
+    "be": "Шматрадковы тэкст"
+  },
+  "type_number": {
+    "ru": "Число",
+    "en": "Number",
+    "de": "Zahl",
+    "fr": "Nombre",
+    "it": "Numero",
+    "be": "Лік"
+  },
+  "type_date": {
+    "ru": "Дата",
+    "en": "Date",
+    "de": "Datum",
+    "fr": "Date",
+    "it": "Data",
+    "be": "Дата"
+  },
+  "type_boolean": {
+    "ru": "Да / нет",
+    "en": "Yes / no",
+    "de": "Ja / nein",
+    "fr": "Oui / non",
+    "it": "Sì / no",
+    "be": "Так / не"
+  },
+  "type_email": {
+    "ru": "Email",
+    "en": "Email",
+    "de": "E-Mail",
+    "fr": "E-mail",
+    "it": "Email",
+    "be": "Email"
+  },
+  "type_url": {
+    "ru": "Ссылка",
+    "en": "URL",
+    "de": "URL",
+    "fr": "URL",
+    "it": "URL",
+    "be": "Спасылка"
+  },
+  "type_file": {
+    "ru": "Файл",
+    "en": "File",
+    "de": "Datei",
+    "fr": "Fichier",
+    "it": "File",
+    "be": "Файл"
+  },
+  "type_image": {
+    "ru": "Изображение",
+    "en": "Image",
+    "de": "Bild",
+    "fr": "Image",
+    "it": "Immagine",
+    "be": "Выява"
+  },
+  "type_select": {
+    "ru": "Список вариантов",
+    "en": "Choice",
+    "de": "Auswahl",
+    "fr": "Choix",
+    "it": "Scelta",
+    "be": "Выбар"
+  },
+  "technical.fields": {
+    "ru": "Поля",
+    "en": "Fields",
+    "de": "Felder",
+    "fr": "Champs",
+    "it": "Campi",
+    "be": "Палі"
   }
 }

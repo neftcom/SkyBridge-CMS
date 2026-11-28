@@ -33,6 +33,7 @@ try {
                 http_response_code(409);throw new DomainException('Настройки изменились. Проверьте новые значения.');
             }
             $state['max_file_bytes']=$mb*1048576;
+            $state['uploads_enabled']=isset($_POST['uploads_enabled']);
             sps_storage_json_write($policyPath,$state);
         } finally {if (is_resource($lock)) fclose($lock);fclose($gate);}
         header('Location: setting.php?act=storage&view=upload&saved=1',true,303);exit;
@@ -40,13 +41,15 @@ try {
 } catch(Throwable $e) {$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():'Не удалось сохранить настройки.';}
 if (isset($_GET['saved'])) $notice='Настройки сохранены.';
 $state=sps_storage_json_read($policyPath);
-$limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
+$policy=cms_file_policy();$limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
 ?>
 <div class="content">
 <?php if ($notice!==''): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif; ?>
 <form method="post" action="setting.php?act=storage&amp;view=upload">
 <?=sps_admin_csrf_input()?>
 <input type="hidden" name="revision" value="<?=sps_panel_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
+<label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> Разрешить загрузку файлов администраторам</label>
+<p>Настройка действует на все модули, включая редакторы, галереи и дозагрузку. Пользовательская загрузка не предоставляется без отдельного разрешения ядра.</p>
 <label>Максимальный размер файла с дозагрузкой, МиБ <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
 <p>Обычная загрузка: <?=sps_panel_h(convert_size($single))?>. Размер запроса: <?=sps_panel_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=sps_panel_h(convert_size(sps_resume_block_size()))?>.</p>
 <button type="submit">Сохранить</button>

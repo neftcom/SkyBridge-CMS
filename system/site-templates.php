@@ -61,6 +61,5 @@ function sps_site_layout_editor_value($layout,string $theme): string {
 function sps_site_theme_minimal(?string $theme=null): bool {
     global $Config;
     $theme ??= $Config->template ?? '';
-    if (sps_site_is_generic()) return true;
-    return $theme!=='' && class_exists('Module') && method_exists('Module','registry') && !empty(Module::registry()[$theme]['theme']['minimal']);
+    return true;
 }

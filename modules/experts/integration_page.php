@@ -7,9 +7,6 @@ require_once __DIR__.'/profile.php';
 require_once __DIR__.'/publications.php';
 extract(sps_module_settings('experts')); 
 
-if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
-    header('Location: /'.rawurlencode($URI[1]), true, 301); exit;
-}
 $return = '';
 if ($MODULE_URI==='/') {
     $rows=sps_module_display_rows(sps_site_rows('experts'),$people_order);
@@ -57,9 +54,9 @@ if ($MODULE_URI==='/') {
     $return.='</div></article>';
     if ($documents && str_contains($return,'data-scan')) {
         $return.='<section id="expert-preview" class="sps-scan" hidden aria-label="Просмотр документа"></section>';
-        if (!sps_site_theme_minimal()) $page->endhtml.='<script defer src="/templates/sps-expert/scan.js?v=20261126-2"></script>';
+
     }
-    $back=sps_site_tab_link('company','specialists') ?: '/'.rawurlencode($page->id);
+    $back=sps_site_page_path($page->id);
     $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
 }
 return $return;

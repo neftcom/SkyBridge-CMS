@@ -5,7 +5,7 @@ const root=document.getElementById('news-media');
 if (root) {
   const form=root.closest('form'), token=root.dataset.token, preview=document.getElementById('news-preview');
   const cover=form.elements.link_prev, status=document.getElementById('news-media-status');
-  const theme=root.querySelector('[data-cover-theme]'), themeValues=new Set([...theme.options].map(o=>o.value));
+  const theme=root.querySelector('[data-cover-theme]'), themeValues=new Set([...(theme?.options||[])].map(o=>o.value));
   const files=document.getElementById('news-files'), list=document.getElementById('news-attachments');
   const newsId=()=>form.elements.id_news.value.trim();
   const owner=()=>form.elements.news_owner.value;
@@ -18,9 +18,9 @@ if (root) {
   const title=form.elements.namedItem('name_news');
   const rules=JSON.parse(root.dataset.coverRules);
   const auto=()=>automaticCover(rules,title?.value,rules.find(item=>!item.pattern)?.image||root.dataset.coverAuto);
-  const show=bindCoverPreview(preview,auto,()=>{status.textContent='Изображение недоступно — показана автоматическая обложка.';});
+  const show=bindCoverPreview(preview,auto,()=>{status.textContent='Изображение недоступно.';});
   const update=()=>{
-    const raw=cover.value.trim();theme.value=themeValues.has(raw)?raw:'';
+    const raw=cover.value.trim();if(theme)theme.value=themeValues.has(raw)?raw:'';
     preview.hidden=false;show(coverPhotoUrl(raw,themeValues,location.origin));
   };
   update();
@@ -34,7 +34,7 @@ if (root) {
     } catch(error){status.textContent=error.message||'Не удалось подготовить обложку.';}
   };
   const changeCover=value=>{cover.value=value;cover.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('sps-draft-change'));};
-  theme.addEventListener('change',()=>changeCover(theme.value));
+  theme?.addEventListener('change',()=>changeCover(theme.value));
   document.getElementById('news-default').onclick=()=>changeCover('');
   function attach(result) {
     if([...list.querySelectorAll('input')].some(input=>input.value===result.path)) return;
@@ -48,7 +48,7 @@ if (root) {
   form.addEventListener('sps-restore-attachments',event=>{list.replaceChildren();for(const path of event.detail||[])if(typeof path==='string'&&path.startsWith('/files/')){let name=path.split('/').pop();try{name=decodeURIComponent(name);}catch{}attach({path,name});}update();});
   document.getElementById('news-library').onclick=async()=>{const result=await pickFile('file'); if(result)attach(result);};
   async function batchUpload(batch){
-    if(!batch.length||form.hasAttribute('data-uploading'))return;
+    if(!files||!batch.length||form.hasAttribute('data-uploading'))return;
     const id=newsId();files.disabled=retry.disabled=true;
     try {
       await withMediaLock(form,async()=>{
@@ -60,7 +60,7 @@ if (root) {
     }catch(error){status.textContent=error.message||'Не удалось загрузить файлы.';}
     finally{files.value='';files.disabled=retry.disabled=false;}
   }
-  files.onchange=()=>void batchUpload(Array.from(files.files||[]));
+  if(files) files.onchange=()=>void batchUpload(Array.from(files.files||[]));
   retry.onclick=()=>void batchUpload(failedFiles.slice());
   drop.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';});
   drop.addEventListener('drop',e=>{e.preventDefault();void batchUpload(Array.from(e.dataTransfer?.files||[]));});

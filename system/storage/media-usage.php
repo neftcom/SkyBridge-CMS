@@ -92,6 +92,8 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
     $refs=array_fill_keys(array_unique($relatives),[]);$errors=[];$missing=[];$total=0;
     if (!$refs && !$checkMissing) return ['references'=>$refs,'errors'=>$errors,'missing'=>$missing];
     try {
+        require_once dirname(__DIR__).'/core/media-references.php';
+        foreach(cms_media_usage_sources($site,array_keys($refs)) as $relative=>$sources) $refs[$relative]=array_merge($refs[$relative],$sources);
         foreach (sps_usage_sources($site) as $file) {
             $label=substr($file,strlen($site)+1);
             $size=filesize($file);

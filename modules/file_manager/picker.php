@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     try {
         foreach (sps_media_store_batch($dir,$_FILES['userfile'] ?? []) as $entry)
             $notices[]=$entry['name'].' — '.$entry['message'];
-    } catch (InvalidArgumentException|RuntimeException $error) {$notices[]=$error->getMessage();}
+    } catch (InvalidArgumentException|RuntimeException|DomainException $error) {$notices[]=$error->getMessage();}
     $_SESSION['picker_notice'][$route.'?'.http_build_query($params).'/'.$folder]=$notices;
     header('Location: '.picker_url($folder),true,303); exit;
 }
@@ -55,10 +55,10 @@ foreach (sps_admin_media_children($dir) as $item) {
  / <a href="<?=picker_h(picker_url(implode('/',$parts)))?>"><?=picker_h($segment)?></a>
 <?php endforeach; ?>
 <?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../data/media'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener">Управление папкой</a><?php endif; ?></nav>
-<form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
+<?php if (cms_file_upload_enabled_for_request()): ?><form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="<?=picker_h($_SESSION['csrf'])?>">
 <input type="file" name="userfile[]" aria-label="Выбрать файлы" required multiple>
-<button>Загрузить</button><small>На файл с дозагрузкой <?=picker_h(convert_size(sps_media_total_limit()))?>. <?php if ($perFile): ?>Обычная загрузка <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form>
+<button>Загрузить</button><small>На файл с дозагрузкой <?=picker_h(convert_size(sps_media_total_limit()))?>. <?php if ($perFile): ?>Обычная загрузка <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form><?php else: ?><p><?=cms_h(cms_t('upload_disabled'))?></p><?php endif; ?>
 <?php foreach ($notices as $notice): ?><p role="status"><?=picker_h($notice)?></p><?php endforeach; ?>
 <input id="filter" type="search" aria-label="Найти в папке" placeholder="Найти в этой папке">
 <ul id="entries">

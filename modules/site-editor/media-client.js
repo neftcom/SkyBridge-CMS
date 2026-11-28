@@ -2,8 +2,8 @@ import {libraryPath} from '../file_manager/choose.js';
 export async function uploadNews(file,kind,token,newsId,owner) {
   if(!newsId || !/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(owner||'')) throw Error('Укажите ID новости и откройте актуальную форму редактора.');
   const data=new FormData();
-  data.append('kind',kind); data.append('csrf',token); data.append('news_id',newsId); data.append('news_owner',owner); data.append('file',file);
-  const response=await fetch('/modules/newstape/upload-media.php',{method:'POST',body:data});
+  data.append('scope','newstape'); data.append('kind',kind); data.append('csrf',token); data.append('news_id',newsId); data.append('news_owner',owner); data.append('file',file);
+  const response=await fetch('/vid/upload.php',{method:'POST',body:data});
   const result=await response.json().catch(()=>null);
   if (!response.ok || !libraryPath(result?.path)) throw Error(result?.error ||
     (response.status===413?'Размер загрузки превышает предел сервера.':'Файл не загружен. Проверьте соединение и размер файла.'));
@@ -26,7 +26,7 @@ export async function uploadForEditor(form,file,kind='file') {
   if(scope==='newstape')return uploadNews(file,kind,token,form.elements.id_news.value.trim(),form.elements.news_owner.value);
   const data=new FormData();
   data.set('scope',scope);data.set('kind',kind);data.set('csrf',token);data.set('file',file);
-  const response=await fetch('/modules/site-editor/upload.php',{method:'POST',body:data,credentials:'same-origin'});
+  const response=await fetch('/vid/upload.php',{method:'POST',body:data,credentials:'same-origin'});
   const result=await response.json().catch(()=>null);
   if(!response.ok||!libraryPath(result?.path))throw Error(result?.error||
     (response.status===413?'Размер файла превышает предел сервера. Для больших файлов используйте файловый менеджер.':'Не удалось загрузить файл.'));

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/admin-factor.php';
+require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/admin-credentials.php';
 require_once __DIR__.'/admin-actions.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
@@ -31,7 +32,7 @@ function sps_admin_login($config,$factor=null) {
     sps_session_start();
     if (!session_regenerate_id(true)) throw new RuntimeException('Не удалось обновить сессию.');
     $_SESSION = ['credential'=>hash('sha256', $config->adminPassword), 'last'=>time(),
-        'factor'=>$factor,'csrf'=>bin2hex(random_bytes(32))];
+        'factor'=>$factor,'origin'=>cms_current_origin(),'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
     $cookie=$_COOKIE['sps_admin'] ?? null;
@@ -44,7 +45,7 @@ function sps_is_admin($config) {
             || !hash_equals($credential,hash('sha256',$config->adminPassword))
             || !is_int($last) || $last>$now || $now-$last>(int)$config->timeAuth
             || !is_string($_SESSION['csrf'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf'])
-            || ($_SESSION['factor'] ?? null)!==sps_factor_marker()) return false;
+            || ($_SESSION['factor'] ?? null)!==sps_factor_marker() || ($_SESSION['origin'] ?? null)!==cms_current_origin()) return false;
         // Cross-site requests are rejected by the common bootstrap and must
         // not extend the lifetime of a valid session.
         if (!in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['cross-site','same-site'],true)

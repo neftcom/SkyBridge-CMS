@@ -147,23 +147,13 @@ class System
 	}
 	public static function listRunModules() {return Module::runList();}
 
-	public static function listEmailsUsers()
-	{
-		$array = json_decode(file_get_contents(sps_data_root().'/config/emails.dat'), true);
-		if(!$array){
-			$array = array();
-		}
-		return $array;
-	}
-
-
-	public static function updateListEmailsUsers($arr)
-	{
-		$arr = array_map('strtolower', $arr);
-		$arr = array_values($arr); // Переиндексировали числовые индексы 
-		return filefputs(sps_data_root().'/config/emails.dat', json_encode($arr, JSON_FLAGS), 'w+'); // Записали
-	}
-	
+	public static function listEmailsUsers() {
+        require_once dirname(__DIR__).'/core/accounts.php';
+        return array_column(cms_account_list(),'email');
+    }
+    public static function updateListEmailsUsers($arr) {
+        return is_array($arr) && array_values(array_unique(array_map('strtolower',$arr)))===self::listEmailsUsers();
+    }
 
 	public static function isBadMailDomain($email)
 	{
@@ -196,16 +186,11 @@ class System
 	}
 	
 
-	public static function listUsers()
-	{
-		$return = json_decode(file_get_contents(sps_data_root().'/users/list.dat'), true);
-		if(!$return){
-			$return = array();
-		}
-		return $return;
-	}
-	
-	
+	public static function listUsers() {
+        require_once dirname(__DIR__).'/core/accounts.php';
+        return array_column(cms_account_list(),'login');
+    }
+
 	public static function listPages()
 	{
 		require_once dirname(__DIR__).'/page-routes.php';

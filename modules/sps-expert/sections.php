@@ -241,41 +241,19 @@ function sps_site_tab_nav($id,$tabs,$active) {
 }
 // Common content renderer for the live tab and the read-only editorial preview.
 function sps_site_tab_body($id,array $active): string {
-    $minimal=sps_site_theme_minimal();
-    $legacyCompetences=!$minimal && (($id==='company' && $active['id']==='services') || $id==='services');
     $blocks=$active['blocks'] ?? [];$competenceHtml=null;
     if (in_array('competencies',$blocks,true))
-        $competenceHtml=sps_competence_missing_html($active['html'],sps_competence_catalog(),$legacyCompetences,$content);
-    else $content=sps_competence_public_html($active['html'],$legacyCompetences);
-    $extra=sps_site_render_blocks($blocks,$active['html'],$legacyCompetences,$competenceHtml);
-    $content=sps_publication_local_media_html($content);
-    $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
-    $body='<div class="sps-prose">'.$content.'</div>';
-    if ($minimal) return $body.$extra;
-    if ($appearance==='people-first') {
-        $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
-    } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])
-        && is_file(DR.'/templates/sps-expert/assets/images/laboratory.webp')) {
-        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/laboratory.webp" alt="Иллюстрация лабораторного неразрушающего контроля"></div>';
-    } elseif ($id==='expertise' && $active['id']==='overview'
-        && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])
-        && is_file(DR.'/templates/sps-expert/assets/images/expertise.webp')) {
-        $body='<div class="sps-lab-overview"><div>'.$body.$extra.'</div><img src="/templates/sps-expert/assets/images/expertise.webp" alt="Иллюстрация анализа проектной документации специалистами"></div>';
-    } else $body.=$extra;
-    return $body;
+        $competenceHtml=sps_competence_missing_html($active['html'],sps_competence_catalog(),false,$content);
+    else $content=sps_competence_public_html($active['html'],false);
+    return '<div class="sps-prose">'.sps_publication_local_media_html($content).'</div>'
+        .sps_site_render_blocks($blocks,$active['html'],false,$competenceHtml);
 }
 function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
-    $body=sps_site_tab_body($id,$active);
-    $reviewRedirect=$id==='company' && in_array($active['id'],['about','documents'],true)
-        && sps_site_page_public('reviews')?' data-reviews-url="/reviews"':'';
-    return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel"'.$reviewRedirect.' data-section="'.sps_site_h($id)
-        .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.$body
-        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=4" defer></script>';
+    return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)
+        .'" data-tab="'.sps_site_h($active['id']).'" aria-label="'.sps_site_h($active['title']).'">'.sps_site_tab_body($id,$active)
+        .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section>';
 }
-function sps_site_requisite_values($state) {
-    if (sps_site_is_generic()) return $state+['inn'=>'','ogrn'=>'','kpp'=>''];
-    return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];
-}
+function sps_site_requisite_values($state) {return $state+['inn'=>'','ogrn'=>'','kpp'=>''];}
 function sps_site_requisites() {
     $settings=sps_site_requisite_values(sps_site_picks());
     $html='';

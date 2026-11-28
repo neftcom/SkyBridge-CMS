@@ -1,50 +1,41 @@
 <?php
-require_once __DIR__.'/private-storage.php';
-
-// A token is random; only its SHA-256 is stored, never a password in a cookie.
-function sps_user_session_path($token): ?string {
-    if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D',$token)) return null;
-    return sps_data_path('private/user-sessions/'.hash('sha256',$token).'.json');
+require_once __DIR__.'/core/accounts.php';
+require_once __DIR__.'/core/hosts.php';
+function sps_user_session_key($token): ?string {
+    return is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
 }
 function sps_user_session_issue(User $user): string {
-    if (!$user->authorized || !System::validPath($user->login) || !is_string($user->password) ||
-        $user->timeBan>time() || !$user->emailChecked) throw new RuntimeException('Вход не разрешен.');
-    $dir=sps_private_area('user-sessions');
-    $lock=fopen($dir.'/issue.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Сессии недоступны.');
-    try {
-    // Keep the number of active tokens bounded; expired records are removed on login.
-    $count=0;
-    foreach (glob($dir.'/*.json') ?: [] as $file) {
-        if (is_link($file)) throw new RuntimeException('Недопустимый файл сессии.');
-        $state=sps_storage_json_read($file);
-        if (($state['expires'] ?? 0)<=time()) unlink($file);else ++$count;
-    }
-    if ($count>=10000) throw new RuntimeException('Хранилище сессий заполнено.');
-    $token=bin2hex(random_bytes(32));$path=sps_user_session_path($token);
-    sps_storage_json_write($path,['login'=>$user->login,'credential'=>hash('sha256',$user->password),'expires'=>time()+86400]);
+    if (!$user->authorized || !$user->emailChecked || $user->timeBan>time() || !is_int($user->id))
+        throw new RuntimeException('Login unavailable.');
+    $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
+    cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
+        cms_query($db,'DELETE FROM user_sessions WHERE expires_at<=?',[time()]);
+        $q=cms_query($db,'INSERT INTO user_sessions(token_hash,account_id,origin,expires_at)
+            SELECT ?,id,?,? FROM accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=?',
+            [sps_user_session_key($token),$origin,time()+86400,$user->id,$user->revision,time()]);
+        if ($q->rowCount()!==1) throw new RuntimeException('Account changed.');
+    });
     return $token;
-    } finally {fclose($lock);}
 }
 function sps_user_session_user($token): User {
+    $hash=sps_user_session_key($token);
+    if (!$hash) return new User();
     try {
-        $path=sps_user_session_path($token);
-        if (!$path || !is_file($path)) return new User();
-        $state=sps_storage_json_read($path);
-        if (!is_int($state['expires'] ?? null) || $state['expires']<=time() || !System::validPath($state['login'] ?? null)) return new User();
-        $account=User::getConfig($state['login']);
-        if (!$account || !is_string($account->password ?? null) || !is_string($state['credential'] ?? null) ||
-            !hash_equals($state['credential'],hash('sha256',$account->password))) return new User();
-        return User::fromAuthenticatedRecord($state['login'],$account);
+        if (!cms_db_exists()) return new User();
+        $row=cms_query(cms_db(),'SELECT a.* FROM user_sessions s JOIN accounts a ON a.id=s.account_id
+            WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=?',
+            [$hash,cms_current_origin(),time(),time()])->fetch();
+        if (!$row) return new User();
+        $record=cms_account_record($row);
+        return User::fromAuthenticatedRecord($record->login,$record);
     } catch (Throwable $e) {return new User();}
 }
 function sps_user_session_revoke($token): void {
-    $path=sps_user_session_path($token);
-    if ($path && is_file($path) && !is_link($path)) unlink($path);
+    $hash=sps_user_session_key($token);
+    if ($hash && cms_db_exists()) cms_query(cms_db(),'DELETE FROM user_sessions WHERE token_hash=? AND origin=?',[$hash,cms_current_origin()]);
 }
-// For the future personal account login endpoint. The current site has no public login form.
 function sps_user_login_with_password($login,$password): bool {
-    if (!HTTPS || !System::validPath($login) || !is_string($password) || strlen($password)>4096) return false;
+    if (!HTTPS || !is_string($login) || !is_string($password) || strlen($password)>4096) return false;
     require_once __DIR__.'/login-limit.php';
     $dir=sps_data_path('temp/user-login');
     if (sps_login_window($dir,IP,time())>0) return false;
@@ -52,7 +43,18 @@ function sps_user_login_with_password($login,$password): bool {
     if (!$user->authorized || !$user->emailChecked || $user->timeBan>time()) return false;
     $token=sps_user_session_issue($user);
     sps_login_window($dir,IP,time(),true);
-    sps_user_session_revoke($_COOKIE['sps_user'] ?? null);
-    setcookie('sps_user',$token,['expires'=>time()+86400,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+    sps_user_session_revoke($_COOKIE['__Host-cms_user'] ?? null);
+    setcookie('__Host-cms_user',$token,['expires'=>time()+86400,'path'=>'/','domain'=>'','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
     return true;
+}
+function cms_user_csrf(): string {
+    $token=$_COOKIE['__Host-cms_user'] ?? null;
+    if (!sps_user_session_key($token) || !($GLOBALS['User']->authorized ?? false)) return '';
+    return hash_hmac('sha256','cms-user-csrf:'.cms_current_origin(),$token);
+}
+function cms_user_require_post(): void {
+    $expected=cms_user_csrf();
+    if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || !HTTPS || !sps_same_origin() || $expected==='' ||
+        !is_string($_POST['csrf'] ?? null) || !hash_equals($expected,$_POST['csrf']))
+        throw new DomainException('Request denied.');
 }

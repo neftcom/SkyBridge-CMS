@@ -1,3 +1,5 @@
 {
-  "indexnow": false
+  "indexnow": false,
+  "experts": true,
+  "content-blocks": true
 }

@@ -3,6 +3,8 @@ require_once __DIR__.'/system/request-core.php';
 $spsTarget=sps_request_target($_SERVER['REQUEST_URI'] ?? '/');
 if ($spsTarget===null) {http_response_code(400);header('Cache-Control: no-store');return;}
 $publicPath=$spsTarget['path'];
+require_once __DIR__.'/system/core/hosts.php';
+try {cms_request_host();} catch (Throwable $error) {http_response_code(503);header('Cache-Control: no-store');exit('Site host unavailable.');}
 require_once __DIR__.'/system/site-text.php';
 require_once __DIR__.'/system/public-routes.php';
 if (is_string($publicPath) && sps_public_legacy_route(__DIR__,$publicPath)) return;
@@ -16,6 +18,12 @@ if (is_string($publicPath) && isset(sps_site_text_files()[$publicPath])) {
     return;
 }
 require __DIR__.'/system/global.dat';
+if (!empty($GLOBALS['cms_host']['home_uid'])) {
+    require_once DR.'/system/core/translations.php';
+    $home=cms_page_by_uid($GLOBALS['cms_host']['home_uid'],true);
+    if ($home===null) {http_response_code(404);require DR.'/templates/404.html';ob_end_flush();return;}
+    $Config->indexPage=$home;
+}
 // A single request sees consistent page and section indexes and bodies.
 require_once __DIR__.'/system/page-routes.php';
 try {$publicReadLocks=sps_public_content_read_locks();}
@@ -26,7 +34,7 @@ catch (Throwable $error) {
 }
 require_once DR.'/system/site-templates.php';
 if ($publicPath==='/search' && !Page::exists('search')) {
-    require DR.(sps_site_theme_minimal()?'/templates/base-minimal/search.php':'/templates/sps-expert/search.php');
+    require DR.'/templates/base-minimal/search.php';
     ob_end_flush();return;
 }
 

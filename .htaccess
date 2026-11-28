@@ -7,7 +7,7 @@ AddDefaultCharset UTF-8
     AddType image/svg+xml .svg
 </IfModule>
 
-<FilesMatch "(?i)\.(dat|ini|lock)$">
+<FilesMatch "(?i)\.(dat|ini|lock|sql|sqlite3|sqlite3-wal|sqlite3-shm|sqlite3-journal)$">
     Require all denied
 </FilesMatch>
 
@@ -53,15 +53,13 @@ RewriteRule ^(?:expert|pages)(?:/|$) index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
-RewriteRule ^modules/sps-expert/(compact\.css|tab-links\.js)$ templates/sps-expert/$1 [END]
-RewriteRule ^modules/sps-expert/((?:jquery[^/]*|style(?:\.min)?)\.(?:css|js))$ templates/sps-expert/assets/$1 [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 # CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]
 RewriteRule ^system(?:/|$) - [F,END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
-RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/(?:search|upload-media)|site-editor/(?:format|draft|upload)|file_manager/(?:index|upload)|publication/serve|contact-inbox/send)\.php$
+RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/search|site-editor/(?:format|draft)|file_manager/index|publication/serve|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f

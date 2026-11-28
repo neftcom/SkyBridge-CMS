@@ -6,14 +6,14 @@ require_once __DIR__.'/admin-row-mutations.php';
 
 // Hold a shared lock while an edit form reads its metadata, body and revision.
 function sps_admin_content_read($module,$act) {
-    if (!in_array($act,['index','editor'],true) || !in_array($module,['newstape','jobs','scientific','events','advantages','documents','experts','gratitude'],true)) return null;
+    if (!in_array($act,['index','editor'],true) || !in_array($module,['newstape','jobs','scientific','events','advantages','documents','gratitude'],true)) return null;
     try {return sps_storage_lock(sps_module_data($module).'/write.lock',false);}
     catch (RuntimeException $error) {http_response_code(503);exit('Раздел временно недоступен.');}
 }
 
 // All eight legacy content modules enter here before executing a write.
 function sps_admin_content_write($module,$act) {
-    if (!in_array($module,['newstape','scientific','jobs','events','experts','documents','advantages','gratitude'],true)
+    if (!in_array($module,['newstape','scientific','jobs','events','documents','advantages','gratitude'],true)
         || !in_array($act,['dell','up_link','down_link','addblock','edblock','addsettings','addcfg','visibility'],true)) return;
     sps_admin_post();
     $dir=sps_module_data($module);

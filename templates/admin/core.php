@@ -1,0 +1,72 @@
+<?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v; ?>
+<section class="content">
+<h2><?=$h($tr('core'))?></h2>
+<nav class="panel-tabs">
+<?php foreach($vm['views'] as $name): ?><a href="core.php?view=<?=$h($name)?>" <?=$v===$name?'aria-current="page"':''?>><?=$h($tr($name))?></a><?php endforeach; ?>
+</nav>
+<?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
+<p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?> </p>
+<?php if(!$vm['ready']) return; ?>
+<?php if(in_array($v,['blocks','translations'],true)): ?>
+<form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">
+<label><?=$h($tr('choose_page'))?><select name="page_uid"><?php foreach($vm['pages'] as $uid=>$p): ?><option value="<?=$h($uid)?>" <?=$uid===$vm['page_uid']?'selected':''?>><?=$h($p['label'])?></option><?php endforeach; ?></select></label>
+<?php if($v==='translations'): ?><label><?=$h($tr('language'))?><select name="language"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$vm['language']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label><?php endif; ?>
+<button><?=$h($tr('find'))?></button></form>
+<?php endif; ?>
+<?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
+<p><?=$h($tr('block_help'))?></p>
+<?php $next=0;foreach($vm['blocks'] as $b)$next=max($next,(int)$b['position']+1); ?>
+<?php $forms=$vm['blocks'];foreach($vm['types'] as $id=>$type)$forms[]=['id'=>0,'module_id'=>$id,'revision'=>0,'position'=>$next,'enabled'=>1,'config'=>[]]; ?>
+<?php foreach($forms as $b): $type=$vm['types'][$b['module_id']]??null;$c=$b['config']; ?>
+<details <?=$b['id']?'':'open'?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').($type['label']??$b['module_id']))?></summary>
+<?php if($type!==null): ?>
+<form method="post" action="<?=$h($base)?>" class="core-field-form">
+<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_block">
+<input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="module_id" value="<?=$h($b['module_id'])?>">
+<input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>">
+<label><?=$h($tr('title'))?><input name="config[title]" value="<?=$h($c['title']??'')?>"></label>
+<?php if($b['module_id']==='experts'): ?>
+<label><?=$h(cms_mt('experts','collections'))?><select name="config[collection]" required><option value=""></option>
+<?php foreach($type['options']['collections'] as $id=>$label): ?><option value="<?=$h($id)?>" <?=($c['collection']??0)===$id?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<?php if(!$type['options']['collections']): ?><p><a href="module.php?module=experts"><?=$h(cms_mt('experts','new_collection'))?></a></p><?php endif; ?>
+<label><?=$h($tr('records_per_page'))?><input name="config[size]" type="number" min="1" max="200" value="<?=$h($c['size']??20)?>"></label>
+<?php elseif($b['module_id']==='content-blocks'): ?><label><?=$h($tr('body'))?><textarea name="config[body]" required rows="5"><?=$h($c['body']??'')?></textarea></label><?php endif; ?>
+<label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($b['position'])?>" required></label>
+<label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label>
+<button><?=$h($tr('save'))?></button></form>
+<?php endif; ?>
+<?php if($b['id']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+</details><?php endforeach; ?>
+<?php elseif($v==='accounts'): ?>
+<?php $forms=$vm['accounts']['items'];$forms[]=['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0]; ?>
+<?php foreach($forms as $a): ?><details <?=$a['login']===''?'open':''?>><summary><?=$h($a['login']?:$tr('add_account'))?></summary>
+<form method="post" class="core-field-form" action="<?=$h($base)?>">
+<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>">
+<label><?=$h($tr('username'))?><input name="login" required value="<?=$h($a['login'])?>"></label>
+<label><?=$h($tr('email'))?><input type="email" name="email" required value="<?=$h($a['email'])?>"></label>
+<label><?=$h($tr('password'))?><input type="password" name="password" autocomplete="new-password" minlength="12" <?=$a['login']===''?'required':''?>></label>
+<label class="core-inline"><input type="checkbox" name="verified" <?=$a['email_checked']?'checked':''?>><?=$h($tr('verified_email'))?></label>
+<?php if($a['login']!==''): ?><label class="core-inline"><input type="checkbox" name="blocked" <?=$a['blocked']?'checked':''?>><?=$h($tr('blocked'))?></label><?php endif; ?>
+<button><?=$h($tr('save'))?></button></form>
+<?php if($a['login']!==''): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<nav class="core-inline"><?php if($vm['accounts']['number']>1): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']-1))?>">← <?=$h($tr('previous'))?></a><?php endif; ?><?=$h($vm['accounts']['number'])?> / <?=$h($vm['accounts']['pages'])?><?php if($vm['accounts']['number']<$vm['accounts']['pages']): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']+1))?>"><?=$h($tr('next'))?> →</a><?php endif; ?></nav>
+<?php elseif($v==='hosts'): ?>
+<p><?=$h($tr('primary_origin'))?>: <?=$h($vm['origin']?:'—')?>. <?=$h($tr('host_help'))?></p>
+<?php $forms=$vm['hosts'];$forms[]=['origin'=>'','locale'=>'en','home_uid'=>'','revision'=>0];foreach($forms as $host): ?>
+<details <?=$host['revision']?'':'open'?>><summary><?=$h($host['origin']?:$tr('add'))?></summary><form method="post" class="core-field-form" action="<?=$h($base)?>">
+<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_host"><input type="hidden" name="revision" value="<?=$h($host['revision'])?>">
+<label><?=$h($tr('origin'))?><input name="origin" type="url" required <?=$host['revision']?'readonly':''?> value="<?=$h($host['origin'])?>" placeholder="https://en.example.test"></label>
+<label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $id=>$name): ?><option value="<?=$h($id)?>" <?=$id===$host['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('choose_page'))?><select name="home_uid" required><option value=""></option><?php foreach($vm['pages'] as $uid=>$p): if(!$p['public'])continue;?><option value="<?=$h($uid)?>" <?=$uid===$host['home_uid']?'selected':''?>><?=$h($p['label'])?></option><?php endforeach; ?></select></label><button><?=$h($tr('save'))?></button></form>
+<?php if($host['revision']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_host"><input type="hidden" name="origin" value="<?=$h($host['origin'])?>"><input type="hidden" name="revision" value="<?=$h($host['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<?php elseif($v==='translations'&&$vm['page_uid']!==''): $t=$vm['translation']??['title'=>'','description'=>'','body'=>'','revision'=>0]; ?>
+<form method="post" class="core-field-form" action="<?=$h($base)?>">
+<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_translation"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="language" value="<?=$h($vm['language'])?>"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>">
+<label><?=$h($tr('title'))?><input name="title" value="<?=$h($t['title'])?>" required></label><label><?=$h($tr('description'))?><input name="description" value="<?=$h($t['description'])?>"></label>
+<label><?=$h($tr('body'))?><textarea name="body" rows="10"><?=$h($t['body'])?></textarea></label><button><?=$h($tr('save'))?></button></form>
+<?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_translation"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="language" value="<?=$h($vm['language'])?>"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+<?php elseif($v==='backups'): ?>
+<form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="snapshot"><button><?=$h($tr('snapshot'))?></button></form>
+<ul><?php foreach($vm['snapshots'] as $s): ?><li><a href="<?=$h($base.'&download='.rawurlencode($s['name']))?>"><?=$h($s['name'])?></a> · <?=$h($s['bytes'])?> B</li><?php endforeach; ?></ul>
+<?php endif; ?>
+</section>

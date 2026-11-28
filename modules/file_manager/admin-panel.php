@@ -34,9 +34,9 @@ $folderUrl=sps_admin_media_href($dir);
     $list=array_slice($items,($page-1)*$pageSize,$pageSize);
     ?>
 <div class="media-tools">
-<details><summary>Загрузить файлы</summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">
+<?php if (cms_file_upload_enabled_for_request()): ?><details><summary>Загрузить файлы</summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">
 <?=$folderFields.$hidden('act','upload')?><input type="file" name="userfile[]" multiple required aria-label="Выбрать файлы"><button type="submit">Загрузить</button>
-<small>С дозагрузкой на файл: <?=$h(convert_size(sps_media_total_limit()))?></small></form></details>
+<small>С дозагрузкой на файл: <?=$h(convert_size(sps_media_total_limit()))?></small></form></details><?php endif; ?>
 <details><summary>Создать папку</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_dir')?><label>Имя <input name="new_dir_name" required></label><button type="submit">Создать</button></form></details>
 <details><summary>Создать TXT</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_file')?><label>Имя <input name="new_file_name" placeholder="notes.txt" required></label><button type="submit">Создать</button></form></details>
 <?php if ($dir!==$root): ?><details><summary>Переименовать папку</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamedir')?><label>Новое имя <input name="new_name_dir" required value="<?=$h(basename($dir))?>"></label><button type="submit">Переименовать</button></form></details><?php endif; ?>

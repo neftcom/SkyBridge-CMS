@@ -9,7 +9,7 @@ require_once dirname(__DIR__,2).'/system/site-templates.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
     // The neutral template never falls back to the original company domain.
-    $url=(sps_site_is_generic() || sps_site_theme_minimal())?sps_site_origin_from_server():rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
+    $url=$GLOBALS['cms_host']['origin'] ?? sps_site_origin_from_server();
     if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $url)) throw new RuntimeException('SPS_SITE_URL');
     return $url;
 }

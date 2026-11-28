@@ -1,0 +1,63 @@
+<?php
+require dirname(__DIR__).'/system/global.dat';
+if ($status!=='admin') {http_response_code(403);exit;}
+require_once DR.'/system/core/admin.php';
+$views=['blocks','accounts','hosts','translations','backups'];
+$view=$_GET['view']??'blocks';
+if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
+$notice='';$error=false;
+$uid=$_GET['page_uid']??$_POST['page_uid']??'';
+$uid=is_string($uid)?$uid:'';
+$language=$_GET['language']??$_POST['language']??cms_locale();
+if(!is_string($language)||!isset(cms_languages()[$language]))$language=cms_locale();
+if (isset($_GET['download'])&&$view==='backups'&&($_SERVER['REQUEST_METHOD']??'')==='GET')cms_admin_snapshot_download($_GET['download']);
+try {
+    if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
+        sps_admin_post();
+        switch($view.':'.$act) {
+            case 'blocks:save_block': cms_block_save($_POST);break;
+            case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
+            case 'accounts:save_account': cms_admin_account_save($_POST);break;
+            case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
+            case 'hosts:save_host': cms_host_save((string)($_POST['origin']??''),cms_language($_POST['locale']??null),(string)($_POST['home_uid']??''),cms_block_int($_POST['revision']??0));break;
+            case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
+            case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
+            case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'backups:snapshot': cms_db_snapshot();break;
+            default: throw new InvalidArgumentException('Unknown action.');
+        }
+        header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1],'','&',PHP_QUERY_RFC3986),true,303);exit;
+    }
+} catch(Throwable $e) {
+    $error=true;$notice=$e instanceof PDOException?'Не удалось сохранить данные. Проверьте уникальность значений и доступность SQLite.':$e->getMessage();
+    http_response_code($e instanceof InvalidArgumentException?422:409);
+}
+if(isset($_GET['saved'])&&$notice==='')$notice=cms_t('saved');
+$vm=['view'=>$view,'views'=>$views,'notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'ready'=>false,'languages'=>cms_languages()];
+try {
+    $version=cms_sqlite_version();$vm['sqlite']=$version??'—';$vm['target']=CMS_SQLITE_TARGET;
+    if(!cms_sqlite_supported($version))throw new RuntimeException('Требуется PDO_SQLITE '.CMS_SQLITE_TARGET.' или новее.');
+    $vm['ready']=true;
+    if(in_array($view,['blocks','hosts','translations'],true)) {
+        $vm['pages']=cms_admin_pages();
+        if(!isset($vm['pages'][$uid]))$uid=array_key_first($vm['pages'])??'';
+        $vm['page_uid']=$uid;
+    }
+    switch($view) {
+        case 'blocks':
+            $vm['types']=cms_block_types();$vm['blocks']=$uid!==''?cms_block_rows($uid):[];break;
+        case 'accounts':
+            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);break;
+        case 'hosts':
+            $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
+        case 'translations':
+            $vm['language']=$language;$vm['translation']=$uid!==''?cms_translation($uid,$language):null;break;
+        case 'backups':
+            $vm['snapshots']=cms_admin_snapshots();break;
+    }
+} catch(Throwable $e) {
+    $vm['ready']=false;$vm['error']=true;$vm['notice']=$e instanceof PDOException?'SQLite недоступна.':$e->getMessage();
+}
+require DR.'/templates/admin/start.php';
+require DR.'/templates/admin/core.php';
+require DR.'/templates/admin/end.php';

@@ -43,7 +43,7 @@
           if (action === 'append') {
             body.append('offset',start); body.append('chunk',file.slice(start,start+block),'block');
           }
-          const response = await fetch('/modules/file_manager/upload.php',{method:'POST',body,credentials:'same-origin',signal:controller.signal});
+          const response = await fetch('/vid/upload.php',{method:'POST',body,credentials:'same-origin',signal:controller.signal});
           if (response.status === 403) throw Error('Войдите в панель и снова выберите тот же файл.');
           const result = await response.json();
           if (!response.ok) throw Error(result.error || 'Не удалось сохранить файл.');

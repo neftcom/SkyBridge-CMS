@@ -1,248 +1,48 @@
 <?php
-// Класс для пользователя
-class User
-{
-	public $login; // Логин 
-	public $password; // Пароль
-	public $email; // Почтовый ящик
-
-	public $emailChecked; // Подтвержден ли емайл
-	public $emailChecksum; // Контрольная сумма для проверки емайла
-
-	public $about; // Об пользователе
-	public $ip; // Последний ip пользователя
-	public $ua; // Последний ua пользователя
-	public $numPost; // Количество сообщений на сайте
-	public $causeBan; // Причина блокировки , показывается пользователю
-	public $timeBan; // значение функции time окончания блокировки
-	public $timeActive; // значение функции time последней активности пользователя
-	public $timeRegistration; // значение функции time при регистрации пользователя 
-	public $preferences; // Уровень преференций пользователя
-	public $salt; //
-	public $newPasswordChecksum; //
-	public $authorized = false; // Авторизирован ли пользователь: true - авторизирован; false - не авторизирован.
-	
-	public $data = array(); // Для хранения произвольных данных
-
-    // Passwords are verified on the server. A stored password hash is not a credential.
-    public static function passwordDigest(string $password): string {
-        return 'sps-v2:'.password_hash(hash('sha256',$password),PASSWORD_DEFAULT);
-    }
+require_once dirname(__DIR__).'/core/accounts.php';
+class User {
+    public $id,$login,$password,$email,$emailChecked,$emailChecksum,$about,$ip,$ua,$numPost,
+        $causeBan,$timeBan,$timeActive,$timeRegistration,$preferences,$salt,$newPasswordChecksum,$revision;
+    public bool $authorized=false;
+    public array $data=[];
+    public static function passwordDigest(string $password): string {return cms_account_password($password);}
     public function __construct($login=false,$password=false) {
-        if (!System::validPath($login) || !is_string($password) || $password==='' || strlen($password)>4096) return;
-        $account=self::getConfig($login);
-        if (!$account || !is_string($account->password ?? null)) return;
-        $stored=$account->password;
-        $modern=str_starts_with($stored,'sps-v2:');
-        if ($modern) $ok=password_verify(hash('sha256',$password),substr($stored,7));
-        elseif (preg_match('/^[a-f0-9]{32}$/D',$stored)) $ok=hash_equals($stored,cipherPass($password,$account->salt ?? ''));
-        else $ok=password_verify($password,$stored);
-        if (!$ok) return;
-        if (!$modern || password_needs_rehash(substr($stored,7),PASSWORD_DEFAULT)) {
-            $account->password=self::passwordDigest($password);
-            if (!self::setConfig($login,$account)) return;
-        }
-        $user=self::fromAuthenticatedRecord($login,$account);
-        foreach ($user as $key=>$value) $this->$key=$value;
+        if (!is_string($login) || !is_string($password)) return;
+        $record=cms_account_authenticate($login,$password);
+        if ($record) foreach (self::fromAuthenticatedRecord($record->login,$record) as $key=>$value) $this->$key=$value;
     }
     public static function fromAuthenticatedRecord(string $login,object $account): self {
         $user=new self();
-        // Only known properties can be loaded from account data.
-        foreach ($account as $key=>$value) if (property_exists($user,$key) && $key!=='authorized') $user->$key=$value;
-        $user->login=$login;$user->authorized=true;
-        $user->data=is_array($account->data ?? null)?$account->data:(array)($account->data ?? []);
+        foreach ($account as $key=>$value) if (property_exists($user,$key) && !in_array($key,['authorized','data'],true)) $user->$key=$value;
+        $user->data=(array)($account->data ?? []);$user->login=$login;$user->authorized=true;
         return $user;
     }
-
-	public function __get($name)
-	{
-		return isset($this->data[$name])?$this->data[$name]:false; 
-	}
-
-    public function __isset($name)
-	{
-		return isset($this->data[$name]); 
-	}
-
-    public function __set($name, $value)
-	{
-		$this->data[$name] = $value;
-	}
-
-    public function __unset($name)
-	{
-		unset($this->data[$name]); 
-	}
-
-	public function save()
-	{
-		if($this->authorized){
-			$return = filefputs(sps_data_root().'/users/user_'.$this->login.'.dat', json_encode($this, JSON_FLAGS), 'w+');
-		}else{$return = false;}
-		return $return;
-	}
-	
-	public static function registration($login, $password, $salt, $email)
-	{
-		if(is_string($login) && is_string($password) && is_string($email) && $login!=='' && $password!=='' && strlen($password)<=4096 && $email!==''){
-			if(strlen($login) < 36 && strlen($email) < 255){
-				if(System::validPath($login)){
-					if(User::exists($login, true)){
-						$return = 1;
-					}else{
-						$json = json_encode(array(
-												'login' => htmlspecialchars($login),
-												'password' => self::passwordDigest($password),
-												'salt' => $salt,
-												'email' => htmlspecialchars(strtolower($email)),
-												'emailChecked' => 0,
-												'emailChecksum' => random(100),
-												'newPasswordChecksum' => random(100),
-												'about' => '',
-												'ip' => IP,
-												'ua' => htmlspecialchars(substr(UA, 0, 255)),
-												'numPost' => 0,
-												'causeBan' => '',
-												'timeBan' => 0,
-												'timeActive' => time(),
-												'timeRegistration' => time(),
-												'data' => array(),
-												'preferences' => 0), JSON_FLAGS);
-							
-						$listUsers = System::listUsers(); // Получили список пользователей ввиде массива
-						array_push($listUsers, $login); // Добавили новый элемент массива в конец
-						
-						if(filefputs(sps_data_root().'/users/user_'.$login.'.dat', $json, 'w+') &&
-							filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+')){
-							
-							$return = 0;
-						}else{
-							$return = 2;
-						}
-
-						$listEmailsUsers = System::listEmailsUsers();
-						$listEmailsUsers[] = strtolower($email);
-						System::updateListEmailsUsers(array_unique($listEmailsUsers));
-
-					}
-				}else{$return = 4;}
-			}else{$return = 5;}
-		}else{
-			$return = 3;
-		}
-		return $return;
-	}
-	
-	public static function exists($login, $similar = false)
-	{
-		if($similar){
-			if (file_exists(sps_data_root().'/users/user_'.strtolower($login).'.dat') || // нижний регистр
-				file_exists(sps_data_root().'/users/user_'.strtoupper($login).'.dat') || // верхний регистр
-				file_exists(sps_data_root().'/users/user_'.lcfirst($login).'.dat') || // первый символ нижний регистр
-				file_exists(sps_data_root().'/users/user_'.ucfirst($login).'.dat') || // первый символ верхний регистр
-				file_exists(sps_data_root().'/users/user_'.$login.'.dat')){ // без преобразований
-				$return = true;
-			}else{
-				$return = false;
-			}
-
-		}else{
-			$return = file_exists(sps_data_root().'/users/user_'.$login.'.dat');
-		}
-		return $return;
-	}
-	
-	public static function delete($login, $dellEmail = true)
-	{
-		global $Config;
-		$return = false;
-		if(($CUser = User::getConfig($login)) !== false){
-			if(unlink(sps_data_root().'/users/user_'.$CUser->login.'.dat')){
-				$return = true;
-
-				// Удаление аватара
-				if(file_exists(sps_media_root().'/avatars/'.$CUser->login.'.jpg')){
-					unlink(sps_media_root().'/avatars/'.$CUser->login.'.jpg');
-				}
-
-				// Удаляем из списка
-				$listUsers = System::listUsers(); // Получили список пользователей ввиде массива
-				if(($key = array_search($CUser->login, $listUsers)) !== false){
-					unset($listUsers[$key]); // Удалили найденый элемент массива
-				}
-				$listUsers = array_values($listUsers); // Переиндексировали числовые индексы 
-				filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
-
-				if ($dellEmail){
-					// Удаляем емайл из списка
-					$listEmailsUsers = System::listEmailsUsers();
-					if(($key = array_search($CUser->email, $listEmailsUsers)) !== false){
-						unset($listEmailsUsers[$key]); // Удалили найденый элемент массива
-					}
-					System::updateListEmailsUsers($listEmailsUsers);
-				}
-			}
-			
-		}
-		return $return;
-	}
-	
-	
-	
-	public static function getConfig($login)
-	{
-		$return = false;
-		if (System::validPath($login) && file_exists(sps_data_root().'/users/user_'.$login.'.dat')){
-			if(($User = json_decode(file_get_contents(sps_data_root().'/users/user_'.$login.'.dat'))) != false ){
-				$User->authorized = false;
-
-				// // 5.1.8
-				// if(!isset($User->emailChecked)){$User->emailChecked = 0;}
-				// if(!isset($User->emailChecksum)){$User->emailChecksum = '';}
-				// if(!isset($User->newPasswordChecksum)){$User->newPasswordChecksum = '';}
-
-
-
-				$return = $User;
-			}
-		}
-		return $return;
-	}
-	
-	public static function setConfig($login, $config)
-	{
-		if(self::exists($login)){
-			
-			if($login !== $config->login){// если был изменен логин
-				if(self::exists($config->login) == false && System::validPath($config->login)){
-					
-					rename(sps_data_root().'/users/user_'.$login.'.dat',
-								sps_data_root().'/users/user_'.$config->login.'.dat');
-					
-					// Замена страницы в списке
-					$listUsers = System::listUsers(); // Получили список пользователей ввиде массива
-					if(($key = array_search($login, $listUsers)) !== false){
-						$listUsers[$key] = $config->login;
-					}
-					//$listUsers = array_values($listUsers); // Переиндексировали числовые индексы 
-					filefputs(sps_data_root().'/users/list.dat', json_encode($listUsers, JSON_FLAGS), 'w+'); // Записали
-					
-					$login = $config->login;
-					
-				}else{
-					$config->login = $login;
-				}
-			}
-			
-			if(isset($config->email)) $config->email = strtolower($config->email); // Всегда приводим емайл к нижнему регистру
-
-			$json = json_encode($config, JSON_FLAGS);
-			$return = filefputs(sps_data_root().'/users/user_'.$login.'.dat', $json, 'w+');
-			
-		}else{ $return = false; }
-		return $return;
-	}
-
+    public function __get($name) {return $this->data[$name] ?? false;}
+    public function __isset($name) {return isset($this->data[$name]);}
+    public function __set($name,$value) {$this->data[$name]=$value;}
+    public function __unset($name) {unset($this->data[$name]);}
+    public function save() {
+        if (!$this->authorized || !self::setConfig($this->login,$this)) return false;
+        ++$this->revision;return true;
+    }
+    public static function registration($login,$password,$salt,$email) {
+        if (!is_string($login) || !is_string($password) || !is_string($email)) return 3;
+        try {
+            if (self::exists($login,true)) return 1;
+            cms_account_create($login,$email,$password,false);return 0;
+        } catch (InvalidArgumentException $e) {return 4;}
+        catch (PDOException $e) {return 2;}
+    }
+    public static function exists($login,$similar=false) {return cms_account_get($login)!==null;}
+    public static function getConfig($login) {return cms_account_get($login) ?? false;}
+    public static function setConfig($login,$config) {
+        if (!is_string($login) || !is_object($config)) return false;
+        try {return cms_account_save($login,$config);}
+        catch (InvalidArgumentException|PDOException $e) {return false;}
+    }
+    public static function delete($login,$dellEmail=true) {
+        if (!is_string($login)) return false;
+        try {return cms_account_delete($login);}
+        catch (InvalidArgumentException|PDOException $e) {return false;}
+    }
 }
-
-?>
