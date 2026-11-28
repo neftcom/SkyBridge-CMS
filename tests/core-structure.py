@@ -23,7 +23,9 @@ for path in ("vid/file-picker.php", "vid/editor-draft.php", "vid/editor-format.p
              "system/core/file_manager/storage-settings.php", "system/core/file_manager/text-files.php",
              "system/core/file_manager/backup-settings.php", "system/core/site-editor/settings.php",
              "templates/admin/assets/core/site-editor/article-form.js",
-             "templates/admin/assets/core/file_manager/choose.js"):
+             "templates/admin/assets/core/file_manager/choose.js", "system/core/page-tabs.php",
+             "system/core/branding.php", "system/core/branding-format.php", "system/core/branding.sql",
+             "templates/admin/components/branding.php", "templates/admin/assets/branding.js"):
     assert path in paths, path
 for path in ("vid/iframefiles.php", "vid/include/storage.php", "vid/include/text-files.php",
              "vid/include/backups.php"):

@@ -1,7 +1,6 @@
 <?php
 require __DIR__.'/../system/admin-settings.php';
 require __DIR__.'/../system/admin-credentials.php';
-function cipherPass($pass,$salt=''){return md5(md5($pass).$pass.$salt);}
 $n=0;function check($ok,$name){global $n;if(!$ok) throw new RuntimeException($name);++$n;}
 $p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index'];
 function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
@@ -11,7 +10,13 @@ check(validate(array_replace($p,['slogan'=>'']))['slogan']==='','neutral optiona
 check(!array_key_exists('wysiwyg',validate(array_replace($p,['wysiwyg'=>'0']))),'editor cannot be selected or disabled');
 foreach (['timeAuth'=>'0','protocol'=>'javascript','timeZone'=>'Bad','gzip'=>'2','adminEmail'=>'bad','spaceCharacter'=>'/','indexPage'=>'missing','template'=>'missing','header'=>[],'slogan'=>"x\n",'ticketSalt'=>str_repeat('x',4097)] as $k=>$bad){try{validate(array_replace($p,[$k=>$bad]));throw new RuntimeException('accepted '.$k);}catch(InvalidArgumentException $e){check(true,$k);}}
 $q=(object)$v;$a=sps_admin_settings_revision($q);$q->adminPassword='new';check($a===sps_admin_settings_revision($q),'unrelated');$q->header='new';check($a!==sps_admin_settings_revision($q),'stale');
-$pass=str_repeat('x',72);$hash=password_hash($pass,PASSWORD_DEFAULT);check(sps_admin_password_valid($pass) && sps_admin_password_verify($pass,$hash),'72');check(!sps_admin_password_valid($pass.'x') && !sps_admin_password_verify($pass.'x',$hash),'no truncation');check(!sps_admin_password_valid("a\0b") && !sps_admin_password_verify("a\0b",$hash),'nul');check(!sps_admin_password_valid([]) && !sps_admin_password_verify([],$hash),'array');$legacy=cipherPass(cipherPass('old','salt'),'salt');check(sps_admin_password_verify('old',$legacy,'salt') && !sps_admin_password_verify('wrong',$legacy,'salt'),'legacy');
+$pass=str_repeat('x',100);$hash=cms_account_password($pass);
+check(sps_admin_password_valid($pass)&&sps_admin_password_verify($pass,$hash),'current password hash');
+check(sps_admin_password_valid($pass.'x')&&!sps_admin_password_verify($pass.'x',$hash),'no truncation');
+check(!sps_admin_password_valid(str_repeat('x',11))&&!sps_admin_password_valid(str_repeat('x',4097)),'bounds');
+check(!sps_admin_password_valid("a\0b")&&!sps_admin_password_verify("a\0b",$hash),'nul');
+check(!sps_admin_password_valid([])&&!sps_admin_password_verify([],$hash),'array');
+check(!sps_admin_password_verify($pass,password_hash($pass,PASSWORD_DEFAULT)),'retired format rejected');
 $loop=['REMOTE_ADDR'=>'127.0.0.1','SERVER_NAME'=>'localhost'];check(sps_admin_transport_allowed(false,$loop,'cli-server'),'local');check(!sps_admin_transport_allowed(false,$loop,'apache2handler'),'not proxy');check(!sps_admin_transport_allowed(false,array_replace($loop,['REMOTE_ADDR'=>'1.2.3.4']),'cli-server'),'remote');check(sps_admin_transport_allowed(true,[],'apache2handler'),'https');
 // Isolated security fixtures. No CMS, editor or network service required.
 define('DR',sys_get_temp_dir().'/sps-auth-'.bin2hex(random_bytes(8)));
