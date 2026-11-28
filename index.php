@@ -1,11 +1,11 @@
 <?php
 // Public HTTP entrypoint: validate the target, dispatch services, then render.
 require_once __DIR__.'/system/request-core.php';
-$target=sps_request_target($_SERVER['REQUEST_URI']??'/');
-if ($target===null) {
+$cmsPublicTarget=sps_request_target($_SERVER['REQUEST_URI']??'/');
+if ($cmsPublicTarget===null) {
     http_response_code(400);header('Cache-Control: no-store');return;
 }
-$publicPath=$target['path'];
+$publicPath=$cmsPublicTarget['path'];
 require_once __DIR__.'/system/core/hosts.php';
 try {cms_request_host();}
 catch(Throwable $error) {http_response_code(503);header('Cache-Control: no-store');exit('Site host unavailable.');}
@@ -75,7 +75,7 @@ try {
     $URI=$route['parts'];$MODULE_URI=$route['module'];
     $decision=cms_request_page_status($route,$publicPath,(string)$Config->indexPage,$Config->slashRule);
     if ($decision===301) {
-        $location=sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$target['query']:'');
+        $location=sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$cmsPublicTarget['query']:'');
         if ($location===null) {http_response_code(400);return;}
         header('Location: '.$location,true,301);return;
     }
@@ -117,6 +117,7 @@ try {
 } catch(Throwable $error) {
     error_log('CMS: public rendering unavailable: '.get_class($error));
     // Discard incomplete rendering rather than exposing partial page output.
+    while(ob_get_level()>$publicBuffer) if (!ob_end_clean()) break;
     if (ob_get_level()===$publicBuffer) ob_clean();
     http_response_code(503);header('Cache-Control: no-store');
     require DR.'/templates/500.html';
