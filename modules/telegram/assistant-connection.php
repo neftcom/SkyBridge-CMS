@@ -24,7 +24,8 @@ function sps_assistant_connection(string $action,array $post=[],?callable $trans
             if (!is_string($post['assistant_origin'] ?? null)) throw new InvalidArgumentException('Укажите HTTPS-адрес.');
             $origin=sps_bot_origin($post['assistant_origin']);
         }
-        $webhook=$origin.'/modules/telegram/assistant-hook.php';
+        if ($origin==='') throw new InvalidArgumentException('Укажите публичный HTTPS-адрес сайта.');
+        $webhook=sps_bot_origin($origin).'/modules/telegram/assistant-hook.php';
         $bot=sps_digest_bot_checked($api,$token,'getMe');
         if (!is_array($bot) || ($bot['is_bot'] ?? false)!==true) throw new RuntimeException('Telegram не подтвердил бота.');
         $info=sps_digest_bot_checked($api,$token,'getWebhookInfo');

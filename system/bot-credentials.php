@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/site-origin.php';
 
 function sps_bot_env(string $service): string {
     return match($service) {
@@ -104,14 +105,23 @@ function sps_bot_origin(string $value): string {
         throw new InvalidArgumentException('Укажите публичный HTTPS-адрес сайта без пути.');
     return 'https://'.strtolower($p['host']).(($p['port'] ?? 443)===443?'':':'.$p['port']);
 }
+function sps_bot_default_origin(?string $site=null): string {
+    if (!sps_site_is_generic($site)) return sps_bot_origin(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com');
+    $configured=sps_site_origin_configured($site);
+    if ($configured==='') {
+        try {$configured=sps_site_origin_from_server(null,'');} catch (Throwable $e) {return '';}
+    }
+    try {return sps_bot_origin($configured);} catch (InvalidArgumentException $e) {return '';}
+}
 function sps_bot_digest_config(?array $saved=null,?string $site=null): array {
     $saved ??=sps_bot_saved($site);
     $local=$saved['digest'] ?? null;
     $token=sps_bot_token('digest',$saved);
     $secret=$local['secret'] ?? (getenv('SPS_DIGEST_TELEGRAM_SECRET') ?: '');
-    $origin=sps_bot_origin(($local['origin'] ?? '') ?: (getenv('SPS_SITE_URL') ?: 'https://sps-expert.com'));
-    return ['token'=>$token,'secret'=>$secret,'origin'=>$origin,
-        'accept'=>$local['accept'] ?? ($token!=='' && preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$secret)===1)];
+    $origin=$local['origin'] ?? sps_bot_default_origin($site);
+    if ($origin!=='') $origin=sps_bot_origin($origin);
+    $accept=$origin!=='' && ($local['accept'] ?? ($token!=='' && preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$secret)===1));
+    return ['token'=>$token,'secret'=>$secret,'origin'=>$origin,'accept'=>$accept];
 }
 // Read only the protected credentials before CMS bootstrap, never a request body.
 function sps_bot_digest_authorized(string $provided,?string $site=null): bool {
@@ -127,12 +137,12 @@ function sps_bot_assistant_validate($value): void {
         || $value['daily']<1 || $value['daily']>10000 || $value['per_chat']<1 || $value['per_chat']>$value['daily']
         || ($value['accept'] && !preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$value['secret'])))
         throw new RuntimeException('Повреждены настройки Telegram-помощника.');
-    sps_bot_origin($value['origin']);
+    if ($value['origin']!=='' || $value['accept']) sps_bot_origin($value['origin']);
 }
 function sps_bot_assistant_config(?array $saved=null,?string $site=null): array {
     $saved ??=sps_bot_saved($site);
     $token=sps_bot_token('telegram',$saved);
-    $cfg=$saved['telegram']['assistant'] ?? ['origin'=>sps_bot_origin(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com'),
+    $cfg=$saved['telegram']['assistant'] ?? ['origin'=>sps_bot_default_origin($site),
         'secret'=>'','accept'=>false,'ai'=>false,'daily'=>100,'per_chat'=>10];
     sps_bot_assistant_validate($cfg);
     return array_replace($cfg,['token'=>$token]);

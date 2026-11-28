@@ -1,13 +1,16 @@
 <?php
+require_once dirname(__DIR__,2).'/system/site-profile.php';
 function sps_pub_cover_revision(): string {return 'science-natural-v6-20261125';}
 require_once dirname(__DIR__).'/jobs/topics.php';
 require_once dirname(__DIR__).'/newstape/cover-types.php';
 require_once dirname(__DIR__).'/scientific/cover-types.php';
 function sps_pub_cover_options(?string $module=null): array {
+    if (sps_site_is_generic()) return [];
     return match($module) {'newstape'=>sps_news_cover_catalog(),'scientific'=>sps_science_cover_catalog(),default=>sps_job_topics()};
 }
 // Automatic covers share the same registry in public cards, AI, and editors.
 function sps_pub_cover_auto(string $module,string $title,array $row=[]): string {
+    if (sps_site_is_generic()) return '';
     if ($module==='newstape') return sps_news_cover_auto($title);
     if ($module==='scientific') return sps_science_cover_auto($title);
     $topic=sps_job_topic($module==='jobs' && $row ? $row : ['', $title]);
@@ -16,6 +19,7 @@ function sps_pub_cover_auto(string $module,string $title,array $row=[]): string 
     return sps_job_topics()[$topic]['image'];
 }
 function sps_pub_cover_rules(string $module): array {
+    if (sps_site_is_generic()) return [];
     if (in_array($module,['newstape','scientific'],true)) return array_values(sps_pub_cover_options($module));
     $topics=sps_job_topics();$out=[];
     foreach (sps_job_topic_rules() as $id=>$pattern) $out[]=$topics[$id]+['pattern'=>$pattern];
@@ -35,13 +39,14 @@ function sps_pub_cover_theme(string $url): bool {
     return in_array($url,array_column(sps_job_topics(),'image'),true) || in_array($url,array_column(sps_news_cover_catalog(),'image'),true) || in_array($url,array_column(sps_science_cover_catalog(),'image'),true);
 }
 function sps_pub_cover_allowed(string $module,string $url): bool {
+    if (sps_site_is_generic()) return false;
     if ($module==='scientific') $url=sps_science_cover_saved($url);
     // Retain explicitly selected legacy photography; new document graphics belong to news only.
     return in_array($url,array_column(sps_job_topics(),'image'),true) ||
         (in_array($module,['newstape','scientific'],true) && in_array($url,array_column(sps_pub_cover_options($module),'image'),true));
 }
 function sps_pub_cover_url(string $module,string $photo,string $title,array $row=[]): string {
-    if ($module==='jobs') return sps_job_picture($row)['url'];
+    if ($module==='jobs' && !sps_site_is_generic()) return sps_job_picture($row)['url'];
     $photo=trim(html_entity_decode($photo,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     if ($module==='scientific') {
         if (in_array($photo,['','/modules/scientific/default.jpg','modules/scientific/default.jpg'],true)) return sps_science_cover_auto($title);
@@ -64,6 +69,7 @@ function sps_pub_cover_field($value,string $module): string {
 function sps_pub_cover_selector(string $value,?string $module=null): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $value=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if (sps_site_is_generic()) return '';
     if ($module==='scientific') $value=sps_science_cover_saved($value);
     $options=sps_pub_cover_options($module);
     if (in_array($module,['newstape','scientific'],true) && !in_array($value,array_column($options,'image'),true)) {

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/storage/paths.php';
+require_once __DIR__.'/site-profile.php';
 
 // Exact static aliases, separate from the CMS and its sessions.
 function sps_public_asset_aliases(): array {
@@ -52,6 +53,9 @@ function sps_public_legacy_route(string $root,string $path): bool {
     }
     $aliases=sps_public_asset_aliases();
     $file=null;$verification=false;
+    if (sps_site_is_generic($root) && in_array($path,['/favicon.svg','/sps-favicon-1.png','/googleb144fea6f243ba4f.html','/yandex_54633c2abb85851b.html'],true)) {
+        http_response_code(404);return true;
+    }
     if (isset($aliases[$path])) $file=$root.'/'.$aliases[$path];
     elseif (in_array($path,['/googleb144fea6f243ba4f.html','/yandex_54633c2abb85851b.html'],true)) {
         $verification=true;

@@ -273,6 +273,7 @@ function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
         .($active['id']===$tabs[0]['id']?$moduleHtml:'').'</section><script src="/templates/sps-expert/tab-links.js?v=4" defer></script>';
 }
 function sps_site_requisite_values($state) {
+    if (sps_site_is_generic()) return $state+['inn'=>'','ogrn'=>'','kpp'=>''];
     return $state+['inn'=>'9729305247','ogrn'=>'1217700072402','kpp'=>''];
 }
 function sps_site_requisites() {

@@ -29,7 +29,6 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
         $old=sps_bot_digest_config($state);
         $token=$action==='connect' && $input!==''?$input:$old['token'];
         $site=$action==='connect' && $origin!==null?sps_bot_origin($origin):$old['origin'];
-        $hook=sps_digest_bot_webhook($site);
         if ($action==='disable-local') {
             $state['digest']=['token'=>$old['token'],'origin'=>$old['origin'],'secret'=>'','accept'=>false];$save($state);
             return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0,'local_only'=>true];
@@ -38,6 +37,8 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
             $state['digest']=['token'=>'','origin'=>$site,'secret'=>'','accept'=>false];$save($state);
             return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0];
         }
+        if ($site==='') throw new InvalidArgumentException('Укажите публичный HTTPS-адрес сайта.');
+        $hook=sps_digest_bot_webhook($site);
         if (!sps_bot_valid_token('digest',$token)) throw new InvalidArgumentException('Укажите отдельный токен бота сбора новостей.');
         if ($action==='connect') {
             sps_bot_distinct('digest',$token,$state);

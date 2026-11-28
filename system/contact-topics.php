@@ -1,5 +1,7 @@
 <?php
+require_once __DIR__.'/site-profile.php';
 function sps_contact_topics() {
+    if (sps_site_is_generic()) return ['consultation'=>'Общее обращение'];
     return ['consultation'=>'Общая консультация','laboratory'=>'Лаборатория неразрушающего контроля',
         'expertise'=>'Негосударственная экспертиза результатов инженерных изысканий'];
 }
