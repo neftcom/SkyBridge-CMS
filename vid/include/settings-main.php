@@ -38,7 +38,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label>Перенаправление www <?=$select('wwwRule',['0'=>'Управляет сервер','1'=>'На адрес без www'],$Config->wwwRule)?></label>
 </div></details>
 <details class="settings-advanced"><summary>Безопасность и служебные настройки</summary><div class="settings-grid">
-<label>Время сеанса администратора <?=$select('timeAuth',['1800'=>'30 минут (рекомендуется)','10800'=>'3 часа','86400'=>'24 часа','259200'=>'3 дня','32000000'=>'Около года (не рекомендуется)'],$Config->timeAuth)?><small>Долгие сеансы повышают риск доступа с оставленного устройства.</small></label>
+<label>Время сеанса администратора <?=$select('timeAuth',['1800'=>'30 минут (рекомендуется)','10800'=>'3 часа','86400'=>'24 часа'],$Config->timeAuth)?><small>Повторный вход обязателен через 24 часа независимо от активности.</small></label>
 <label>Журнал PHP <?=$select('errorReporting',['0'=>'Обычный журнал','1'=>'Подробный журнал (без вывода посетителю)'],$Config->errorReporting)?></label>
 <label>Соль служебных токенов <input type="password" name="ticketSalt" value="<?=$h($decode($Config->ticketSalt))?>" autocomplete="off"><small>Меняйте только при необходимости; действующие токены могут стать недействительными.</small></label>
 </div></details>

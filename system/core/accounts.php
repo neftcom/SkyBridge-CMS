@@ -10,10 +10,11 @@ function cms_account_email($email): string {
         throw new InvalidArgumentException('Invalid email.');
     return strtolower($email);
 }
+function cms_account_password_algo(): string {return in_array('argon2id',password_algos(),true)?PASSWORD_ARGON2ID:PASSWORD_DEFAULT;}
 function cms_account_password(string $password): string {
     if (strlen($password)<12 || strlen($password)>4096 || str_contains($password,"\0"))
         throw new InvalidArgumentException('Password must contain 12–4096 bytes.');
-    return 'sps-v2:'.password_hash(hash('sha256',$password),PASSWORD_DEFAULT);
+    return 'sps-v2:'.password_hash(hash('sha256',$password),cms_account_password_algo());
 }
 function cms_account_get($login): ?object {
     try {$login=cms_account_login($login);} catch (InvalidArgumentException $e) {return null;}
@@ -71,9 +72,13 @@ function cms_account_save(string $old,object $record): bool {
 function cms_account_authenticate(string $login,string $password): ?object {
     if ($password==='' || strlen($password)>4096 || str_contains($password,"\0")) return null;
     $record=cms_account_get($login);
-    if (!$record || cms_access_owner(cms_db(),$record->id) || !str_starts_with($record->password,'sps-v2:') || !password_verify(hash('sha256',$password),substr($record->password,7))) return null;
-    if (password_needs_rehash(substr($record->password,7),PASSWORD_DEFAULT)) {
-        $record->password='sps-v2:'.password_hash(hash('sha256',$password),PASSWORD_DEFAULT);
+    // Spend comparable password-verification work for unknown/owner accounts.
+    $eligible=$record&&!cms_access_owner(cms_db(),$record->id)&&str_starts_with($record->password,'sps-v2:');
+    $dummy=cms_account_password_algo()==='argon2id'?'$argon2id$v=19$m=65536,t=4,p=1$WUZVM2YxUzZzekViOU80bQ$h+CfmrRYIyWFkcPIdCGEOrazbgA2jXaG1Qvz/INMnQo':'$2y$12$5rjklyGMaflo.W2g.BbWfufESuFMOjg58zRJ5KYfC3alWznmQPgHq';
+    $valid=password_verify(hash('sha256',$password),$eligible?substr($record->password,7):$dummy);
+    if (!$eligible||!$valid) return null;
+    if (password_needs_rehash(substr($record->password,7),cms_account_password_algo())) {
+        $record->password='sps-v2:'.password_hash(hash('sha256',$password),cms_account_password_algo());
         if (!cms_account_save($record->login,$record)) return null;
         $record=cms_account_get($record->login);
     }

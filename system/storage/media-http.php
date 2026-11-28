@@ -29,6 +29,8 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         clearstatcache(true);
         $original=$rel;
         $rel=sps_media_alias_target($site,$rel);
+        $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
+        if (!isset($types[$ext])) {http_response_code(404);return;}
         $path=sps_data_path('media/'.$rel,$site);
         if (!is_file($path) || realpath($path)!==$path) {http_response_code(404);return;}
         $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel,true);
@@ -68,6 +70,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         // identity and ctime without reading the entire file or exposing inode data.
         $tag='W/"'.hash('sha256',implode(':',[$stat['dev'],$stat['ino'],$size,$mtime,$stat['ctime'],$variantKey])).'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
+        if ($adminPreview) header('Cross-Origin-Resource-Policy: same-origin');
         header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, no-cache'));
         header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');
         if (in_array($ext,['zip','txt'],true)) header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode(basename($rel)));

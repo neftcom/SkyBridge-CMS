@@ -26,7 +26,7 @@ Options -Indexes -MultiViews
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "SAMEORIGIN"
-    Header always set Content-Security-Policy "base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    Header always set Content-Security-Policy "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
 
@@ -52,6 +52,9 @@ RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
+# Dotfiles, temporary copies and alternate executable extensions are not routes.
+RewriteRule (?:^|/)\. - [F,END,NC]
+RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|fcgi|sh|py)(?:/|$) - [F,END,NC]
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 # CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]

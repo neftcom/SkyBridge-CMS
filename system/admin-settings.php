@@ -21,7 +21,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (trim($values[$key])==='') throw new InvalidArgumentException('Заполните обязательные поля.');
     foreach (['slashRule'=>['1','2'],'uriRule'=>['1','2'],'gzip'=>['0','1'],'httpsRule'=>['0','1'],
         'wwwRule'=>['0','1'],'errorReporting'=>['0','1'],'idToLowerCase'=>['0','1'],
-        'timeAuth'=>['1800','10800','86400','259200','32000000'],'protocol'=>['http','https']] as $key=>$allowed) {
+        'timeAuth'=>['1800','10800','86400'],'protocol'=>['http','https']] as $key=>$allowed) {
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }
