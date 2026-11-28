@@ -74,12 +74,12 @@ try {
         } elseif ($act==='addcfg' && isset($_POST['disconnect'])) {
             sps_bot_lock(static function() use($service) {sps_tg_configure($service,'','',false,'pages',cms_language_settings()['default']);});
             echo '<p>Канал отключен.</p>';
-        } elseif ($act==='index' && isset($_POST['resolve'],$_POST['entry_id'],$_POST['attempt']) && in_array($_POST['resolve'],['posted','missing'],true)) {
-            sps_tg_resolve(cms_content_id($_POST['entry_id']),$_POST['resolve']==='posted',$service,cms_plain_text($_POST['attempt'],32));
+        } elseif ($act==='index' && isset($_POST['resolve'],$_POST['entry_id'],$_POST['attempt'],$_POST['receipt_channel']) && in_array($_POST['resolve'],['posted','missing'],true)) {
+            sps_tg_resolve(cms_content_id($_POST['entry_id']),$_POST['resolve']==='posted',$service,cms_plain_text($_POST['attempt'],32),cms_plain_text($_POST['receipt_channel'],256));
             echo '<p>Результат сверки сохранен.</p>';
         } elseif ($act==='index' && isset($_POST['publish'])) {
             $result=sps_tg_publish(cms_content_id($_POST['publish']),$max?'sps_max_content_send':'sps_tg_api',$service,
-                cms_delivery_source_id($_POST['source']??null),cms_language($_POST['delivery_locale']??null),cms_plain_text($_POST['proof']??null,64));
+                cms_delivery_source_id($_POST['source']??null),cms_language($_POST['delivery_locale']??null),cms_plain_text($_POST['proof']??null,64),false,cms_plain_text($_POST['expected_channel']??null,256));
             echo '<p role="status">'.tg_h($result==='sent'?'Материал отправлен.':'Материал уже отправлен.').'</p>';
         }
     }
@@ -125,7 +125,8 @@ return;
 }
 echo '<h2>Материалы в '.$label.'</h2>';
 echo '<p><a href="'.tg_h(sps_admin_module_url($service,'cfg')).'">Настройки подключения</a></p>';
-if ($cfg['channel']==='') {echo '<p>Канал не подключен.</p></div>';return;}
+if ($cfg['channel']==='') echo '<p>Канал не подключен.</p>';
+else {
 $sourceId=$_GET['source']??$_POST['source']??$cfg['source'];$locale=$_GET['delivery_locale']??$_POST['delivery_locale']??$cfg['locale'];
 if (!is_string($sourceId)||!isset($sources[$sourceId])) $sourceId='pages';
 if (!is_string($locale)||!isset(cms_languages()[$locale])) $locale=$cfg['locale'];
@@ -144,15 +145,16 @@ try {
         echo '<article><h3><a href="'.tg_h($item['url']).'" target="_blank" rel="noopener noreferrer">'.tg_h($item['title']).'</a></h3>';
         if ($state==='sent') echo '<p>Отправлено</p>';
         elseif ($state==='pending') echo '<p>Требуется сверка</p>';
-        else echo '<form method="post">'.$csrf.'<input type="hidden" name="source" value="'.tg_h($sourceId).'"><input type="hidden" name="delivery_locale" value="'.tg_h($locale).'"><input type="hidden" name="proof" value="'.tg_h($item['proof']).'"><button name="publish" value="'.tg_h($item['entry_id']).'">Отправить</button></form>';
+        else echo '<form method="post">'.$csrf.'<input type="hidden" name="expected_channel" value="'.tg_h($cfg['channel']).'"><input type="hidden" name="source" value="'.tg_h($sourceId).'"><input type="hidden" name="delivery_locale" value="'.tg_h($locale).'"><input type="hidden" name="proof" value="'.tg_h($item['proof']).'"><button name="publish" value="'.tg_h($item['entry_id']).'">Отправить</button></form>';
         echo '</article>';
     }
     foreach([-1=>'Назад',1=>'Дальше'] as $delta=>$name) if (($n=$page['number']+$delta)>=1&&$n<=$page['pages'])
         echo '<a href="?'.tg_h(http_build_query(['module'=>$service,'source'=>$sourceId,'delivery_locale'=>$locale,'p'=>$n],'','&',PHP_QUERY_RFC3986)).'">'.tg_h($name).'</a> ';
 } catch(Throwable $e) {echo '<p role="alert">Не удалось получить открытые материалы. Проверьте адрес сайта и источник.</p>';}
-foreach(cms_delivery_pending($db,$service,$cfg['channel']) as $row) {
-    echo '<form method="post">'.$csrf.'<input type="hidden" name="entry_id" value="'.tg_h($row['entry_id']).'"><input type="hidden" name="attempt" value="'.tg_h($row['attempt']).'">
-        <p>Сверьте отправку '.tg_h($row['entry_id']).' в канале перед повтором.</p>
+}
+foreach(cms_delivery_pending($db,$service) as $row) {
+    echo '<form method="post">'.$csrf.'<input type="hidden" name="entry_id" value="'.tg_h($row['entry_id']).'"><input type="hidden" name="attempt" value="'.tg_h($row['attempt']).'"><input type="hidden" name="receipt_channel" value="'.tg_h($row['channel']).'">
+        <p>Сверьте отправку '.tg_h($row['entry_id']).' в канале '.tg_h($row['channel']).' перед повтором.</p>
         <button name="resolve" value="posted">Публикация найдена</button>
         <button name="resolve" value="missing">В канале отсутствует, разрешить ручной повтор</button></form>';
 }

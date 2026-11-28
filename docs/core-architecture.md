@@ -1,6 +1,6 @@
 # SkyBridge CMS — текущая архитектура
 
-Ветка work/cms-base-minimal, актуализация 28.11.2026. Схема ядра SQLite v20 (CMS_DB_SCHEMA). Полная приемка не завершена.
+Ветка work/cms-base-minimal, актуализация 28.11.2026. Схема ядра SQLite v21 (CMS_DB_SCHEMA). Полная приемка не завершена.
 
 ## Границы
 

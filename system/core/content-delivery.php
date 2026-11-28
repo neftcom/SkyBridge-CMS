@@ -73,6 +73,8 @@ function cms_delivery_url(PDO $db,array $source,array $row,string $locale): stri
 }
 function cms_delivery_text(string $title,string $summary,string $url): string {
     // Limit only the external message projection; the content record is unchanged.
+    if (!preg_match('//u',$title)||!preg_match('//u',$summary)||$url===''||!str_starts_with($url,'https://')||preg_match('/[\x00-\x20\x7f]/',$url))
+        throw new InvalidArgumentException('Invalid distribution message.');
     $plain=static fn($s)=>trim(preg_replace('/[\s\x00-\x1f\x7f]+/u',' ',$s)??'');
     preg_match('/^.{0,240}/us',$plain($title),$t);
     preg_match('/^.{0,600}/us',$plain($summary),$s);
@@ -143,7 +145,7 @@ function cms_delivery_finish(PDO $db,string $service,string $channel,string $id,
         WHERE service=? AND channel=? AND entry_id=? AND attempt=? AND status='pending'",
         [$status,$message,time(),$service,$channel,cms_content_id($id),$attempt])->rowCount()!==1) throw new DomainException('Delivery changed.');
 }
-function cms_delivery_pending(PDO $db,string $service,string $channel): array {
-    return cms_query($db,"SELECT entry_id,attempt,source,updated_at FROM core_content_delivery_receipts WHERE service=? AND channel=? AND status='pending'
-        ORDER BY updated_at,entry_id",[$service,$channel])->fetchAll();
+function cms_delivery_pending(PDO $db,string $service): array {
+    return cms_query($db,"SELECT entry_id,channel,attempt,source,updated_at FROM core_content_delivery_receipts WHERE service=? AND status='pending'
+        ORDER BY updated_at,entry_id",[$service])->fetchAll();
 }

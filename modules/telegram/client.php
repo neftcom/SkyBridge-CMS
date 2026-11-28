@@ -24,7 +24,7 @@ function sps_tg_settings($service='telegram') {
     $file=sps_tg_dir($service).'/settings.dat';
     if (!cms_record_is_file($file)) return ['channel'=>'','auto'=>false,'public_url'=>'','source'=>'pages','locale'=>cms_language_settings()['default'],'scope'=>'','after_seq'=>0,'after_time'=>0];
     $cfg=json_decode(cms_record_contents($file),true,32,JSON_THROW_ON_ERROR);
-    if (!is_array($cfg)||!is_string($cfg['channel']??null)||!is_bool($cfg['auto']??null)||!is_string($cfg['scope']??null)
+    if (!is_array($cfg)||!is_string($cfg['channel']??null)||!is_bool($cfg['auto']??null)||!is_string($cfg['scope']??null)||!is_string($cfg['public_url']??null)
         ||!is_int($cfg['after_seq']??null)||$cfg['after_seq']<0||!is_int($cfg['after_time']??null)||$cfg['after_time']<0)
         throw new RuntimeException('Invalid current distribution configuration.');
     cms_delivery_source_id($cfg['source']??null);cms_language($cfg['locale']??null);
@@ -47,12 +47,13 @@ function sps_tg_connected($channel,$api='sps_tg_api') {
     return $id;
 }
 // Manual and scheduled delivery share the current content identity and receipt.
-function sps_tg_publish(string $id,$api='sps_tg_api',string $service='telegram',?string $sourceId=null,?string $locale=null,?string $proof=null,bool $automatic=false): string {
+function sps_tg_publish(string $id,$api='sps_tg_api',string $service='telegram',?string $sourceId=null,?string $locale=null,?string $proof=null,bool $automatic=false,?string $expectedChannel=null): string {
     if (!in_array($service,['telegram','max'],true)) throw new InvalidArgumentException('Invalid service.');
-    return sps_bot_lock(static function(array $state) use($id,$api,$service,$sourceId,$locale,$proof,$automatic) {
+    return sps_bot_lock(static function(array $state) use($id,$api,$service,$sourceId,$locale,$proof,$automatic,$expectedChannel) {
         $cfg=sps_tg_settings($service);$db=cms_db();
         if ($cfg['channel']===''||sps_bot_token($service,$state)==='') throw new DomainException('Подключите бота и канал.');
         if ($automatic&&!$cfg['auto']) return 'disabled';
+        if (!$automatic&&$expectedChannel!==$cfg['channel']) throw new DomainException('Канал изменился. Обновите список.');
         $source=cms_delivery_source($db,$automatic?$cfg['source']:cms_delivery_source_id($sourceId));
         $locale=$automatic?$cfg['locale']:cms_language($locale);
         if (!$source||($automatic&&!hash_equals($cfg['scope'],$source['scope']))) throw new DomainException('Выбранный источник изменился или недоступен.');
@@ -80,12 +81,11 @@ function sps_tg_auto_next(string $service,$api): ?string {
     return $id===null?null:sps_tg_publish($id,$api,$service,null,null,null,true);
 }
 
-function sps_tg_resolve(string $id,bool $alreadyPosted,string $service,string $attempt): void {
+function sps_tg_resolve(string $id,bool $alreadyPosted,string $service,string $attempt,string $channel): void {
     if (!preg_match('/^[a-f0-9]{32}$/D',$attempt)) throw new InvalidArgumentException('Unknown delivery.');
-    sps_bot_lock(static function() use($id,$alreadyPosted,$service,$attempt) {
-        $cfg=sps_tg_settings($service);
-        if ($cfg['channel']==='') throw new DomainException('Connect the channel.');
-        cms_delivery_finish(cms_db(),$service,$cfg['channel'],$id,$attempt,$alreadyPosted?'sent':'rejected');
+    if (!in_array($service,['telegram','max'],true)||$channel==='') throw new InvalidArgumentException('Unknown channel.');
+    sps_bot_lock(static function() use($id,$alreadyPosted,$service,$attempt,$channel) {
+        cms_delivery_finish(cms_db(),$service,$channel,$id,$attempt,$alreadyPosted?'sent':'rejected');
     });
 }
 function sps_tg_configure(string $service,string $channel,string $public,bool $auto,string $sourceId,string $locale): void {
