@@ -42,6 +42,15 @@ function cms_security_request_path(string $path): bool {
     if (preg_match('~%(?![0-9a-f]{2})|%(?:2f|5c|00|0[1-9a-f]|1[0-9a-f]|7f)~i',$path)) return false;
     $decoded=rawurldecode($path);
     if (!preg_match('//u',$decoded)||preg_match('~[\x00-\x1f\x7f\\\\]~',$decoded)||str_contains($decoded,'//')) return false;
-    foreach(explode('/',$decoded) as $segment) if ($segment==='.'||$segment==='..') return false;
+    foreach(explode('/',$decoded) as $segment) {
+        if ($segment==='.'||$segment==='..') return false;
+        // Ambiguous nested encodings of separators, control bytes or dot segments
+        // are never legitimate route components, even if an intermediary decodes again.
+        $next=$segment;
+        while (preg_match('/%[0-9a-f]{2}/i',$next)) {
+            $next=rawurldecode($next);
+            if ($next==='.'||$next==='..'||preg_match('~[/\\\\\x00-\x1f\x7f]~',$next)) return false;
+        }
+    }
     return true;
 }

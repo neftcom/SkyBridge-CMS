@@ -29,6 +29,10 @@ function cms_content_feed_path(int $id,string $format,string $locale): string {
 function cms_content_feed_xml(string $value): string {
     return htmlspecialchars($value,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED,'UTF-8');
 }
+// RSS descriptions can be interpreted as HTML after XML decoding.
+function cms_content_feed_description(string $value): string {
+    return cms_content_feed_xml(htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
+}
 function cms_content_feed_render(array $model,string $format): string {
     if ($format==='json') {
         return json_encode(['version'=>'https://jsonfeed.org/version/1.1','title'=>$model['title'],
@@ -41,10 +45,10 @@ function cms_content_feed_render(array $model,string $format): string {
     if ($format!=='rss') throw new InvalidArgumentException('Invalid feed format.');
     $x='cms_content_feed_xml';
     $xml='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'.
-        '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.$x($model['title']).'</description>'.
+        '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.cms_content_feed_description($model['title']).'</description>'.
         '<language>'.$x($model['locale']).'</language><atom:link href="'.$x($model['url']).'" rel="self" type="application/rss+xml"/>';
     foreach($model['items'] as $r) $xml.='<item><title>'.$x($r['title']).'</title><link>'.$x($r['url']).'</link>'.
-        '<guid isPermaLink="false">'.$x($r['id']).'</guid><description>'.$x($r['summary']).'</description>'.
+        '<guid isPermaLink="false">'.$x($r['id']).'</guid><description>'.cms_content_feed_description($r['summary']).'</description>'.
         '<pubDate>'.gmdate(DATE_RSS,$r['published']).'</pubDate></item>';
     return $xml.'</channel></rss>';
 }

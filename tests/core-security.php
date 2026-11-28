@@ -39,5 +39,5 @@ security_check(!cms_security_session_time(['created'=>$now+1,'last'=>$now],$now,
 security_check(!cms_security_session_time(['created'=>$now,'last'=>$now+1],$now,60));
 security_check(!cms_security_session_time(['created'=>(string)$now,'last'=>$now],$now,60));
 foreach (['/','/files/a%20b.pdf','/files/%D0%B0.pdf','/vid/core.php','/x/a..b'] as $path) security_check(cms_security_request_path($path));
-foreach (['/%2fetc','/a/%5Cz','/a/..','/a/%2E%2e/b','/a/./b','/a/%00','/a/%0a','/a/%7f','/a/%ff','/a/%','/a//b'] as $path) security_check(!cms_security_request_path($path));
+foreach (['/%2fetc','/a/%5Cz','/a/..','/a/%2E%2e/b','/a/./b','/a/%00','/a/%0a','/a/%7f','/a/%ff','/a/%','/a//b','/a/%252f','/a/%252e%252e/b','/a/%255c','/a/%2500','/a/%25252e%25252e/b'] as $path) security_check(!cms_security_request_path($path));
 echo "PASS: $n core security checks.\n";
