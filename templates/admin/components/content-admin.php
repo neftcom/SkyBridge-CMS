@@ -52,6 +52,11 @@ foreach($typeForms as $t): ?>
 <nav class="core-inline"><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0,'position'=>0]; ?>
 <h3><?=$h($e['revision']?$tr('edit'):$tr('content_new_entry'))?></h3>
+<?php if($receipt=$c['import_receipt']??null): ?>
+<details><summary>Import / <?=$h($receipt['source_key'])?></summary>
+<p><?=$h($receipt['source_url'])?></p><p><code><?=$h($receipt['source_identity'])?></code></p>
+<p><code><?=$h($receipt['evidence_sha256'])?></code> · <?=$h(gmdate('Y-m-d H:i',(int)$receipt['created_at']))?> UTC</p>
+</details><?php endif; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="cset" value="<?=$h($c['group'])?>"><input type="hidden" name="act" value="save_entry"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>">
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($e['title'])?>" required></label>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/content-import.php';
 require_once __DIR__.'/access.php';
 require_once dirname(__DIR__).'/public-search.php';
 
@@ -137,6 +138,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $out['members']=$entry?cms_content_members($db,$entry['entry_id']):($group!==''?[$group]:[]);
     if ($entry) {
         $id=$entry['entry_id'];
+        $out['import_receipt']=cms_content_import_for_entry($db,$id);
         $out['incoming']=cms_content_incoming_model($db,$id,filter_var($query['rp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
         $lang=$query['translation_locale']??'';
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
