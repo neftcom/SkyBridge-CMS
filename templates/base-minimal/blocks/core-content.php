@@ -1,9 +1,9 @@
 <?php
 require_once dirname(__DIR__,3).'/system/core/theme-contract.php';
 $m=$block['data'];$view=cms_theme_content_view($m);
-if ($view==='component') {require __DIR__.'/component.php';return;}
 $part=cms_theme_content_file(dirname(__DIR__),$view);
-if ($part===null) {require __DIR__.'/unavailable.php';return;}
+if ($part===null) {cms_theme_render_block(dirname(__DIR__),['id'=>$block['id'],'view'=>'unavailable','data'=>['title'=>$m['title']??'']]);return;}
+if ($view==='component') {require $part;return;}
 $form=$m['form'];
 ?>
 <section class="cms-block" id="block-<?=cms_h($block['id'])?>">

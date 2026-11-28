@@ -1,56 +1,35 @@
 <?php
-require('../system/global.dat');
-require(DR.'/templates/admin/start.php');
-if($status=='admin'){
-	if($act=='index'){?>
-		<div class="header">
-			<h2>Уведомления системы</h2>
-		</div>
-		
-		<div class="content">
-		
-		
-		<div class="slog" id="scroll" style="">
-		<?php
-			$file = file('../data/logs/notifications.dat');
-			foreach($file as $key => $value){
-				$arr = explode('|',trim($value),3);
-                if (count($arr)!==3) continue;
-                $color=preg_match('/^#[0-9a-f]{6}$/iD',$arr[0]) ? $arr[0] : '#333333';
-                echo '<div style="color: '.$color.'">'.htmlspecialchars($arr[1],ENT_QUOTES,'UTF-8').' - '.htmlspecialchars(html_entity_decode($arr[2],ENT_QUOTES,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</div>';
-			}
-		?>
-		</div>
-		<script type="text/javascript">
-			window.onload = function(){
-				document.getElementById('scroll').scrollTop = document.getElementById('scroll').scrollHeight;
-			}
-		</script>
-		<?=sps_admin_button('notifications.php',['act'=>'clear'],'Очистить уведомления',true)?> 
-		</div>
-		
-		<?php
-		
-	}
-	if($act=='clear'){
-        sps_admin_post();
-		filefputs('../data/logs/notifications.dat', '', 'w+');
-		System::notification('Выполнена полная очистка уведомлений', 'y');
-		echo'<div class="msg">Уведомления успешно очищены</div>';
-		?>
-		<script type="text/javascript">
-			setTimeout('window.location.href = \'notifications.php?\';', 3000);
-		</script>
-		<?php
-	}
-	
-}else{
-echo'<div class="msg">Необходимо выполнить авторизацию</div>';
-?>
-<script type="text/javascript">
-setTimeout('window.location.href = \'index.php?\';', 3000);
-</script>
-<?php
+require dirname(__DIR__).'/system/global.dat';
+if ($status!=='admin') {http_response_code(403);exit;}
+if (!in_array($act,['index','clear'],true)) {http_response_code(404);exit;}
+$path=sps_data_path('logs/notifications.dat');
+if ($act==='clear') {
+    sps_admin_post();
+    $lock=sps_storage_lock($path.'.lock',true);
+    try {sps_storage_atomic($path,'',true);}
+    finally {fclose($lock);}
+    System::notification('Журнал уведомлений очищен','y');
+    header('Location: notifications.php',true,303);exit;
 }
-require(DR.'/templates/admin/end.php');
+if (!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) {
+    header('Allow: GET, HEAD');http_response_code(405);exit;
+}
+$rows=[];
+$lock=sps_storage_lock($path.'.lock',false);
+try {if (is_file($path)&&!is_link($path)) $rows=file($path,FILE_IGNORE_NEW_LINES)?:[];}
+finally {fclose($lock);}
+require DR.'/templates/admin/start.php';
 ?>
+<div class="header"><h2>Уведомления системы</h2></div>
+<div class="content">
+<div class="slog" role="log" tabindex="0">
+<?php foreach($rows as $line):
+    $entry=explode('|',$line,3);
+    if (count($entry)!==3) continue;
+    $color=preg_match('/^#[0-9a-f]{6}$/iD',$entry[0])?$entry[0]:'#333333';
+    ?><div style="color: <?=cms_h($color)?>"><?=cms_h($entry[1])?> — <?=cms_h(html_entity_decode($entry[2],ENT_QUOTES|ENT_HTML5,'UTF-8'))?></div>
+<?php endforeach; ?>
+</div>
+<?=sps_admin_button('notifications.php',['act'=>'clear'],'Очистить уведомления',true)?>
+</div>
+<?php require DR.'/templates/admin/end.php';

@@ -56,57 +56,18 @@ class System
         } catch (RuntimeException|JsonException|InvalidArgumentException|DomainException $e) {return false;}
         finally {if (is_resource($lock)) fclose($lock);}
     }
-	public static function getConfig()
-	{
+    public static function getConfig() {
         require_once dirname(__DIR__).'/core/owner.php';
-        $Config=(object)cms_site_config();
-        self::$diskRecord=json_encode($Config,JSON_THROW_ON_ERROR);
-		// Настройки поумолчанию
-		// 5.1.0
-		if(!isset($Config->header)) $Config->header = 'Заголовок';
-		if(!isset($Config->template)) $Config->template = 'base-minimal';
-		if(!isset($Config->slogan)) $Config->slogan = 'Добро пожаловать на наш сайт';
-		if(!isset($Config->slashRule)) $Config->slashRule = 1;
-		if(!isset($Config->gzip)) $Config->gzip = 0;
-		if(!isset($Config->adminEmail)) $Config->adminEmail = 'example@example.com';
-		if(!isset($Config->adminStyleFile)) $Config->adminStyleFile = 'style_blue.css';
-		if(!isset($Config->timeAuth)) $Config->timeAuth = 1800;
-		if(!isset($Config->timeZone)) $Config->timeZone = 'default';
-		if(!isset($Config->adminPassword)) $Config->adminPassword = '';
-		if(!isset($Config->salt)) $Config->salt = '';
-		if(!isset($Config->ticketSalt)) $Config->ticketSalt = '';
-		// 5.1.3
-		if(!isset($Config->uriRule)) $Config->uriRule = 1;
-		// 5.1.4
-		if(!is_array($Config->ipBan ?? null)) $Config->ipBan = array();
-		// 5.1.8
-		if(!isset($Config->registration)) $Config->registration = 1;
-		if(!isset($Config->userEmailChecked)) $Config->userEmailChecked = 1;
-		if(!isset($Config->userNewPassword)) $Config->userNewPassword = 1;
-		// 5.1.9
-		if(!isset($Config->indexPage)) $Config->indexPage = 'index';
-		if(!isset($Config->userEmailChange)) $Config->userEmailChange = 1;
-		// 5.1.17
-		if(!isset($Config->ipBanRule)) $Config->ipBanRule = 0;
-		// 5.1.24
-		if(!isset($Config->protocol)) $Config->protocol = 'http';
-		if(!isset($Config->userAvatarUpload)) $Config->userAvatarUpload = 0;
-		if(!isset($Config->userAvatarSize)) $Config->userAvatarSize = 300;
-		if(!isset($Config->userAvatarDir)) $Config->userAvatarDir = 'files/avatars';
-		if(!isset($Config->userAvatarMinNumPost)) $Config->userAvatarMinNumPost = 0;
-		// 5.1.31
-		if(!isset($Config->httpsRule)) $Config->httpsRule = 0;
-		if(!isset($Config->wwwRule)) $Config->wwwRule = 0;
-		// 5.1.37
-		if(!isset($Config->errorReporting)) $Config->errorReporting = 0;
-		if(!isset($Config->idToLowerCase)) $Config->idToLowerCase = 0;
-		if(!isset($Config->spaceCharacter)) $Config->spaceCharacter = '_';
+        $stored=cms_site_config();
+        self::$diskRecord=json_encode($stored,JSON_THROW_ON_ERROR);
+        $defaults=json_decode(cms_store_defaults()['@core/config.dat'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($defaults)) throw new RuntimeException('Invalid site defaults.');
+        $values=array_replace($defaults,array_filter($stored,static fn($value)=>$value!==null));
+        if (!is_array($values['ipBan']??null)) $values['ipBan']=[];
+        self::$loadedValues=$values;
+        return (object)$values;
+    }
 
-		self::$loadedValues=get_object_vars($Config);
-		return $Config;
-	}
-	
-	
 	public static function getTimeZones()
 	{
 		return DateTimeZone::listIdentifiers(DateTimeZone::ALL);

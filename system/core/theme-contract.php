@@ -5,7 +5,7 @@ function cms_theme_content_views(): array {
     return ['list','cards','table','feed','forum','gallery','detail','component'];
 }
 function cms_theme_content_view(array $model): string {
-    if (isset($model['component'])) return 'component';
+    if (array_key_exists('component',$model)) return is_array($model['component'])?'component':'';
     $mode=$model['mode']??null;
     if (!is_string($mode)||!in_array($mode,['list','cards','table','feed','forum','gallery'],true)) return '';
     return !empty($model['detail'])?'detail':$mode;

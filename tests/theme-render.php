@@ -1,0 +1,87 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+define('DR',dirname(__DIR__));
+require DR.'/system/core/theme-contract.php';
+// The test exercises the actual presentation code without SQL or web sessions.
+// Model-provider, ACL and persistence scenarios run in the full generic gate.
+function cms_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function cms_t($k): string {return $k;}
+function cms_mt($module,$key): string {return $key;}
+function cms_content_locale(): string {return 'en';}
+function cms_content_choice_type(string $type): bool {return in_array($type,['choice','choices'],true);}
+function cms_content_choice_ids(string $type,$value): array {return [];}
+function cms_text_version($title,$translations,$locale,$max): string {return $title;}
+$root=DR.'/templates/base-minimal';$n=0;
+function theme_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function theme_render(array $model,string $view='core-content'): string {
+    global $root;ob_start();
+    try {cms_theme_render_block($root,['id'=>7,'view'=>$view,'data'=>$model]);return ob_get_contents();}
+    finally {ob_end_clean();}
+}
+$item=['id'=>'fixture','href'=>'/fixture?pi_7=fixture','title'=>'<Unsafe title>','locale'=>'en','summary'=>'Summary & text',
+    'body'=>'<p>Authorized body</p>','type_label'=>'Object','date'=>'2026-11-28','author'=>'Author',
+    'image'=>'/files/photo.png','replies'=>3,'attributes'=>['number'=>['title'=>'Number','field_type'=>'number','value'=>'42']]];
+$form=['allowed'=>true,'id'=>7,'revision'=>3,'csrf'=>'fixture-token','lang'=>'en'];
+$model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'notice'=>'','feeds'=>[],'back'=>'/fixture',
+    'flags'=>['type'=>true,'date'=>true,'author'=>true,'summary'=>true],
+    'layout'=>['navigation'=>'pages','card_width'=>'normal','image_position'=>'top','grid_columns'=>'auto','scroll_height'=>'normal'],
+    'columns'=>['number'=>'Number'],'group_attributes'=>false,'submission'=>null,'discussion'=>false,'closed'=>false,
+    'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
+    'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
+foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
+foreach(['list','cards','feed','forum','gallery','table'] as $mode) {
+    $html=theme_render(array_replace($model,['mode'=>$mode]));
+    theme_check(str_contains($html,'data-content-view="'.$mode.'"'),'mode '.$mode);
+    theme_check(str_contains($html,'&lt;Unsafe title&gt;')&&!str_contains($html,'<Unsafe title>'),'escape '.$mode);
+    theme_check(!str_contains($html,'Authorized body'),'no full body in collection '.$mode);
+    theme_check(str_contains($html,'bp_7=2#block-7'),'pagination '.$mode);
+    if ($mode==='table') theme_check(str_contains($html,'<table>')&&str_contains($html,'42')&&!str_contains($html,'photo.png'),'table fields');
+    if ($mode==='gallery'||$mode==='cards') theme_check(str_contains($html,'cms-content-cards')&&str_contains($html,'photo.png'),'image grid '.$mode);
+    if ($mode==='forum') theme_check(str_contains($html,'content_replies: 3'),'topic reply count');
+}
+$html=theme_render(array_replace($model,['mode'=>'feed','feeds'=>['rss'=>'/feeds/block-7/rss.xml','json'=>'/feeds/block-7/feed.json']]));
+theme_check(str_contains($html,'application/rss+xml')&&str_contains($html,'application/feed+json'),'feed links');
+$detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,'comments'=>[['id'=>1,'locale'=>'en','author'=>'Member','date'=>'2026-11-28','parent_id'=>null,'body'=>'<script>bad</script>']],
+    'comment_links'=>['next'=>'/fixture?ft_7=2#block-7-comments']]);
+$html=theme_render($detail);
+theme_check(str_contains($html,'data-content-view="detail"')&&str_contains($html,'<p>Authorized body</p>'),'detail HTML');
+theme_check(str_contains($html,'&lt;script&gt;bad&lt;/script&gt;')&&!str_contains($html,'<script>bad</script>'),'comment escaped');
+theme_check(str_contains($html,'name="act" value="content_comment"')&&str_contains($html,'name="csrf" value="fixture-token"'),'reply form');
+theme_check(!str_contains($html,'bp_7=2#block-7'),'no collection pagination in detail');
+$html=theme_render(array_replace($detail,['closed'=>true]));
+theme_check(str_contains($html,'content_closed')&&!str_contains($html,'value="content_comment"'),'closed discussion');
+$html=theme_render(array_replace($detail,['form'=>['allowed'=>false],'login'=>'/account.php']));
+theme_check(str_contains($html,'/account.php')&&!str_contains($html,'value="content_comment"'),'guest discussion');
+$sub=['fields'=>['note'=>['title'=>'Note','field_type'=>'textarea','required'=>true],
+    'flag'=>['title'=>'Flag','field_type'=>'boolean','required'=>false],
+    'date'=>['title'=>'Date','field_type'=>'date','required'=>false],
+    'choice'=>['title'=>'Choice','field_type'=>'choices','required'=>false,'options'=>['one'=>['title'=>'One','title_i18n'=>'{}']]]],
+    'revision'=>9,'pending'=>true];
+$html=theme_render(array_replace($model,['submission'=>$sub]));
+theme_check(str_contains($html,'value="content_submit"')&&str_contains($html,'name="type_revision" value="9"'),'submission revision');
+theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="values[flag]"')&&str_contains($html,'name="values[date]"')&&str_contains($html,'name="values[choice][]"'),'typed input partials');
+theme_check(str_contains($html,'content_pending'),'moderation notice');
+$html=theme_render(array_replace($model,['items'=>[],'login_submit'=>true,'login'=>'/account.php','form'=>['allowed'=>false]]));
+theme_check(str_contains($html,'empty')&&str_contains($html,'/account.php')&&!str_contains($html,'content_submit'),'empty guest collection');
+$component=['title'=>'Component','component'=>['direction'=>'row','align'=>'start','gap'=>'normal','nodes'=>[
+    ['role'=>'button','variant'=>'solid','size'=>'normal','color'=>'','contrast'=>'','href'=>'/target','action'=>'new_tab','icon'=>'none','text'=>'Go <now>'],
+    ['role'=>'image','size'=>'normal','href'=>'/files/photo.png','label'=>'Photo'],
+    ['role'=>'heading','text'=>'Heading'],['role'=>'rich','text'=>'<p>Approved</p>'],
+    ['role'=>'text','text'=>'Plain','boolean'=>false]]]];
+$html=theme_render($component);
+theme_check(str_contains($html,'rel="noopener noreferrer"')&&str_contains($html,'Go &lt;now&gt;')&&str_contains($html,'<p>Approved</p>'),'component nodes');
+theme_check(str_contains(theme_render(['title'=>'Text','body'=>'<plain>'],'text'),'&lt;plain&gt;'),'text block');
+theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'sitemap'),'href="/other"'),'sitemap block');
+theme_check(str_contains(theme_render(['title'=>'Chat','notice'=>'','form'=>['allowed'=>false],'login'=>'/account.php'],'chat'),'signin_required'),'guest chat');
+foreach(['../page','/etc/passwd','component','unknown','ext-missing',null,[]] as $bad)
+    theme_check(cms_theme_block_file($root,$bad)===null,'unsafe or missing view');
+theme_check(str_contains(theme_render(['title'=>'Bad'],'../page'),'unavailable'),'unknown view fallback');
+theme_check(str_contains(theme_render(array_replace($model,['mode'=>'../../page'])),'unavailable'),'unknown mode fallback');
+$tmp=sys_get_temp_dir().'/cms-theme-'.bin2hex(random_bytes(6));mkdir($tmp,0700);mkdir($tmp.'/blocks',0700);
+try {
+    symlink($root.'/blocks/text.php',$tmp.'/blocks/ext-fixture.php');
+    theme_check(cms_theme_block_file($tmp,'ext-fixture')===null,'symlink rejected');
+    unlink($tmp.'/blocks/ext-fixture.php');file_put_contents($tmp.'/blocks/ext-fixture.php','<?php echo "extension";');
+    theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical extension view');
+} finally {if (file_exists($tmp.'/blocks/ext-fixture.php')||is_link($tmp.'/blocks/ext-fixture.php')) unlink($tmp.'/blocks/ext-fixture.php');rmdir($tmp.'/blocks');rmdir($tmp);}
+echo "PASS: $n actual template contract and model-rendering checks.\n";
