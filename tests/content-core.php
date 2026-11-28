@@ -57,7 +57,7 @@ $models=cms_block_models($page);
 content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
 $contract=cms_content_block_contract();$layoutConfig=($contract['validate'])($content+['view'=>'table','show_fields'=>1,'navigation'=>'vertical','card_width'=>'wide','preview_fields'=>"phase\ncost\nsecret",'detail_fields'=>'phase','show_summary'=>0]);
 content_check(cms_content_selection_scope($layoutConfig)===cms_content_selection_scope($content),'presentation never changes query scope');
-$layoutBlock=['id'=>$b2,'config'=>$layoutConfig];$shown=($contract['model'])($layoutBlock,$page);
+$layoutBlock=array_replace(array_values(array_filter(cms_block_rows($uid),static fn($b)=>(int)$b['id']===$b2))[0],['config'=>$layoutConfig]);$shown=($contract['model'])($layoutBlock,$page);
 content_check(array_keys($shown['columns'])===['phase','cost']&&array_keys($shown['items'][0]['attributes'])===['phase','cost'],'table columns and preview order; private fields excluded');
 content_check($shown['layout']['navigation']==='vertical'&&!$shown['flags']['summary'],'scroll and summary configuration');
 $_GET=['pi_'.$b2=>$id];$detail=($contract['model'])($layoutBlock,$page);$_GET=[];

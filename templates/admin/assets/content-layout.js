@@ -1,5 +1,5 @@
 for (const tools of document.querySelectorAll('[data-content-field-tools]')) {
-    const form=tools.closest('form'), input=tools.parentElement.querySelector('[data-content-order]');
+    const form=tools.closest('form'), input=tools.closest('[data-content-order-editor]').querySelector('[data-content-order]');
     const type=form.querySelector('[name="config[type]"]'), select=tools.querySelector('[data-content-field-choice]');
     const catalog=JSON.parse(tools.dataset.options);
     function refresh() {
