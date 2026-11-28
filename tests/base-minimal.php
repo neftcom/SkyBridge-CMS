@@ -28,7 +28,7 @@ $Config=(object)['template'=>'base-minimal','header'=>'Тестовый &amp; с
 base_check(sps_contact_default_email($Config)==='','no implicit recipient');
 base_check(!sps_contact_channels(['mail'=>['enabled'=>true,'to'=>'']]),'unconfigured mail unavailable');
 base_check(array_keys(sps_contact_channels(['mail'=>['enabled'=>true,'to'=>'mail@example.test']]))===['mail'],'explicit mail configured');
-base_check(sps_contact_default_email((object)['template'=>'sps-expert','emailAddress'=>'mail@example.test'])==='mail@example.test','legacy explicit mailbox remains supported');
+base_check(sps_contact_default_email((object)['template'=>'sps-expert','emailAddress'=>'mail@example.test'])===(sps_site_is_generic()?'':'mail@example.test'),'installation profile governs fallback independently of theme');
 ob_start();
 base_minimal_head($Config,'Заголовок','Описание','https://example.test/');
 base_minimal_header($Config,new Page());

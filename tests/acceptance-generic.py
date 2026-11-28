@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Offline neutral-install gate; deliberately separate from legacy corpus tests."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+root = Path(__file__).resolve().parents[1]
+profile = json.loads((root / "data/config/site-profile.json").read_text(encoding="utf-8"))
+if profile.get("profile") != "generic":
+    raise SystemExit("Expected the clean generic installation profile")
+php = shutil.which("php")
+node = shutil.which("node")
+if not php or not node:
+    raise SystemExit("PHP and Node.js are required")
+
+def check(args):
+    result = subprocess.run(args, cwd=root, text=True, capture_output=True)
+    if result.returncode or result.stderr.strip():
+        raise SystemExit("FAILED: " + " ".join(map(str, args)) + "\n" + result.stdout + result.stderr)
+    return result.stdout.strip()
+
+php_files = [root / "index.php"]
+for folder in ("system", "modules", "templates", "vid", "tests"):
+    php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
+                     and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
+for path in php_files:
+    check([php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l", str(path)])
+js_files = [p for folder in ("modules", "templates", "vid")
+            for p in (root / folder).rglob("*.js")]
+for path in js_files:
+    result = subprocess.run([node, "--input-type=module", "--check"], cwd=root,
+                            input=path.read_text(encoding="utf-8"), text=True, capture_output=True)
+    if result.returncode or result.stderr.strip():
+        raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
+print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
+for test in ("generic-install.php", "site-templates.php", "base-minimal.php"):
+    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
+print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

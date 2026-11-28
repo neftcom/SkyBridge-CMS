@@ -12,6 +12,7 @@ if (sps_site_is_generic()) {
     template_check(sps_site_layout_handler('sps-expert','sps-expert.home')==='base-minimal','legacy global selection cannot activate company theme');
     template_check(sps_site_layout_handler('base-minimal','sps-expert.contacts')==='base-minimal.contacts','neutral contact migration');
     template_check(sps_site_layout_handler('base-minimal','def/template')==='base-minimal','ordinary neutral page');
+    template_check(sps_site_theme_minimal('sps-expert'),'generic profile prevents reactivation of company presentation');
     echo "PASS: clean profile and neutral layouts.\n";exit;
 }
 template_check(array_keys(sps_site_template_catalog())===['sps-expert','sps-expert-industrial','base-minimal'],'three installed themes');
