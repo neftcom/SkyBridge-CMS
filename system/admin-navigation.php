@@ -72,7 +72,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
     if (!$workspace || sps_admin_module_area($id,$act)==='modules') return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
     $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
-    $labels=['news'=>'Новости','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'Анонсы',
+    $labels=['news'=>'Новости','imports'=>'Импорт материалов','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'Анонсы',
         'showcase'=>'Витрина','channels'=>'Рассылка','inbox'=>'Входящие'];
     $tabs=[];$subtabs=[];$subactive=null;
     foreach (Module::registry() as $module=>$entry) {
@@ -83,7 +83,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
     if ($area==='contacts') {
         $tabs['requisites']=['Реквизиты',sps_admin_module_url($id,'requisites')];
         $group=sps_admin_view_for_action($act)==='requisites'?'requisites':'inbox';
-    } elseif ($group==='news') {
+    } elseif ($group==='imports') {
         [$subtabs,$subactive]=sps_admin_news_tabs(Module::isAdminPage('news-digest'),$id,
             sps_admin_view_for_action($act),$_GET['filter'] ?? null);
     } elseif ($group==='channels') {

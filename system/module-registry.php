@@ -79,7 +79,7 @@ foreach ($descriptions as $id=>$description) $registry[$id]['description']=$desc
 // Administrative ownership is independent of the module's physical directory.
 $workspaces=[
     'newstape'=>['publications','news','Новости'],
-    'news-digest'=>['publications','news','Подбор новостей'],
+    'news-digest'=>['publications','imports','Импорт материалов'],
     'jobs'=>['publications','jobs','Проекты'],
     'scientific'=>['publications','scientific','Исследования'],
     'events'=>['publications','events','Анонсы'],

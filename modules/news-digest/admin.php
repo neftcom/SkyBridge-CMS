@@ -43,7 +43,7 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
             $mode=$_POST['transfer_mode']??null;
             if (!is_string($mode)) throw new InvalidArgumentException('Выберите режим переноса.');
             $result=sps_digest_transfer_to_core($_POST['id']??null,$_POST['candidate_revision']??null,$m[1],$m[2],
-                $mode,($_POST['rights_confirmed']??null)==='1',$_POST['mapping']??'',$_POST['sets']??[]);
+                $mode,($_POST['rights_confirmed']??null)==='1',$_POST['mapping']??'',$_POST['sets']??[],$_POST['source_locale']??null);
             header('Location: core.php?'.http_build_query(['view'=>'content_records','ctype'=>$result['type_key'],
                 'entry_id'=>$result['entry_id']],'','&',PHP_QUERY_RFC3986),true,303);exit;
         }
@@ -79,7 +79,8 @@ $queues=sps_digest_queue_partition($s['items'],$receipts,static fn($item)=>($ite
         return '';
     });
 $items=sps_digest_sort_queue($queues[$filter],$s['sort_order']);
-$importDb=cms_db();$importTypes=cms_content_types($importDb,true);$importSets=cms_content_sets($importDb);
+$importDb=cms_db();$importTypes=cms_content_types($importDb,true);$importSets=cms_content_sets($importDb);$importFields=[];
+foreach($importTypes as $typeId=>$definition) $importFields[$typeId]=cms_content_fields($importDb,$typeId);
 $description=match($filter) {
     'ready'=>'Материалы и метаданные, готовые для переноса в общий конструктор.',
     'transferred'=>'Материалы с квитанцией переноса. Публикацией и каталогами управляет конструктор.',
@@ -147,10 +148,12 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <details><summary>Сопоставление полей (необязательно)</summary>
 <p>Укажите ключ поля выбранной структуры, затем = и ключ исходного значения: source_url, source_title, source_date, event_date, event_status, source_name, source_kind. Каждое сопоставление на отдельной строке. Типы проверяются ядром.</p>
 <label>Сопоставления<textarea name="mapping" rows="3" placeholder="date=event_date"></textarea></label>
-<?php foreach($importTypes as $typeId=>$definition): ?><details><summary><?=$h(cms_content_type_title($definition))?></summary><?php foreach(cms_content_fields($importDb,$typeId) as $key=>$field): if(!(int)$field['archived']): ?><p><code><?=$h($key)?></code> · <?=$h($field['title'])?> (<?=$h($field['field_type'])?>)</p><?php endif; endforeach; ?></details><?php endforeach; ?>
+<?php foreach($importTypes as $typeId=>$definition): ?><details><summary><?=$h(cms_content_type_title($definition))?></summary><?php foreach($importFields[$typeId] as $key=>$field): if(!(int)$field['archived']): ?><p><code><?=$h($key)?></code> · <?=$h($field['title'])?> (<?=$h($field['field_type'])?>)</p><?php endif; endforeach; ?></details><?php endforeach; ?>
 </details>
 <?php if($importSets): ?><label>Каталоги / группы <select name="sets[]" multiple><?php foreach($importSets as $key=>$group): ?><option value="<?=$h($key)?>"><?=$h($group['title'])?></option><?php endforeach; ?></select></label><?php endif; ?>
-<?php if($mode==='source'): ?><label><input type="checkbox" name="rights_confirmed" value="1" required> Подтверждаю право использовать исходные сведения.</label><?php endif; ?>
+<?php if($mode==='source'): ?><label>Язык исходных сведений <select name="source_locale">
+<?php foreach(cms_languages() as $code=>$name): ?><option value="<?=$h($code)?>" <?=$code===cms_locale()?'selected':''?>><?=$h($name)?></option><?php endforeach; ?>
+</select></label><label><input type="checkbox" name="rights_confirmed" value="1" required> Подтверждаю право использовать исходные сведения.</label><?php endif; ?>
 <button name="action" value="core-import">Создать черновик в конструкторе</button>
 </form></details>
 <?php endforeach; else: ?><p>Создайте активную структуру в конструкторе.</p><?php endif; ?>
@@ -161,4 +164,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 </article><?php endforeach; ?>
 <?php if(!$items): ?><p>В этом списке пока нет материалов.</p><?php endif; ?>
 <?php foreach ([-1=>'Назад',1=>'Дальше'] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
-</div></div><script src="/modules/news-digest/admin.js?v=9" type="module"></script>
+</div></div><script src="/modules/news-digest/admin.js?v=10" type="module"></script>

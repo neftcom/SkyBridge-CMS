@@ -17,7 +17,7 @@ function sps_digest_transfer_values(array $item,$mapping): array {
     }
     return $values;
 }
-function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string $mode='ai',$confirmed=false,$mapping='',$sets=[]): array {
+function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string $mode='ai',$confirmed=false,$mapping='',$sets=[],$sourceLocale=null): array {
     $id=cms_content_import_hash($id);$revision=cms_content_import_hash($revision);
     $key=cms_content_key($typeKey);$schema=cms_content_revision($typeRevision,1);
     if (!in_array($mode,['ai','source'],true)||($mode==='source'&&$confirmed!==true)) throw new InvalidArgumentException('Confirm the right to import source metadata.');
@@ -41,10 +41,10 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string
             $locale=cms_language_settings()['digest'];
         } else {
             if (!sps_digest_source_ready($item,$state)) throw new DomainException('Источник недоступен для переноса.');
-            $draft=['title'=>$item['title'],'summary'=>$item['excerpt']??'',
-                'paragraphs'=>preg_split('/\R+/u',$item['source_text']??($item['excerpt']??''))];
-            // No language inference; the owner can correct the draft in the editor.
-            $locale=cms_language_settings()['default'];
+            $text=$item['source_text']??'';
+            if ($text==='') $text=$item['excerpt']??'';
+            $draft=['title'=>$item['title'],'summary'=>$item['excerpt']??'','paragraphs'=>preg_split('/\R+/u',$text)];
+            $locale=cms_language($sourceLocale);
         }
         return cms_content_import_draft($db,'news-digest',$id,$revision,[
             'type_key'=>$key,'type_revision'=>$schema,'title'=>$draft['title'],'summary'=>$draft['summary'],

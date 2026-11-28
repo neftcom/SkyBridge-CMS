@@ -63,8 +63,9 @@ function sps_digest_text($value,$length) {
 function sps_digest_strong_keys(array $entry): array {
     $keys=sps_digest_journal_keys($entry);
     $url=$entry['url']??'';
-    $canonical=sps_digest_canonical_url($url);
-    if ($canonical!=='') $keys[]=$canonical;
+    // Do not turn looser queue matching heuristics into permanent identities.
+    $exact=sps_digest_url($url);
+    if ($exact!=='') $keys[]='exact-url:'.explode('#',$exact,2)[0];
     $stable=sps_digest_document_identity($url);
     if ($stable!=='') $keys[]=$stable;
     if (($entry['kind']??'')==='event'&&$url!=='') $keys[]='event:'.sps_digest_event_key($url);
@@ -109,7 +110,14 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             if (sps_digest_filter_reason($entry,$data)!=='') {++$filtered;continue;}
             $id=hash('sha256',$entry['url']);
             $keys=sps_digest_import_keys($entry);
-            if (isset($receipts[$id]) || sps_digest_alias_receipt($entry,$receiptAliases)) {++$skipped;continue;}
+            if (isset($receipts[$id]) || sps_digest_alias_receipt($entry,$receiptAliases)) {
+                // Update the observation, never the transferred content or its receipt.
+                if (isset($receipts[$id],$data['items'][$id])) {
+                    $before=$data['items'][$id];$after=sps_digest_source_refresh($before,$entry,time());
+                    if ($before!==$after) {++$updated;$data['items'][$id]=$after;}
+                }
+                ++$skipped;continue;
+            }
             if (!isset($data['items'][$id])) {
                 $matches=[];
                 foreach ($keys as $alias) {

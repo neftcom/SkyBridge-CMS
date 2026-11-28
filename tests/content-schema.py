@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-for name in ('schema.sql', 'content-schema.sql'):
+for name in ('schema.sql', 'content-schema.sql', 'content-import.sql'):
     db.executescript((root / name).read_text())
 n = 0
 

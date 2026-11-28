@@ -5,6 +5,7 @@ require_once __DIR__.'/upload-owner.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
 function sps_news_atomic($path,$body) { sps_article_atomic($path,$body); }
 function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,$post=[],$pagesLock=null) {
+    if ($candidate!==null&&$candidate!=='') throw new DomainException('Импорт выполняется только в конструкторе.');
     if (!System::validPath($id) || ($old!==null && !System::validPath($old))) throw new RuntimeException('Некорректный идентификатор.');
     $dir=sps_data_root().'/modules/newstape';
     [, $lines]=sps_content_index_read($dir.'/list.dat');
@@ -25,7 +26,6 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
         foreach ($lines as $existing) if (sps_news_ref(explode('^',$existing))===$fields[14])
             throw new RuntimeException('Этот черновик уже опубликован. Откройте сохраненную новость.');
     }
-    if ($candidate!==null&&$candidate!=='') throw new DomainException('Импорт выполняется только в конструкторе.');
     $fields[15]='';
     $fields[13]=$previous[13] ?? '';
     if ($relatedJson!==null) {

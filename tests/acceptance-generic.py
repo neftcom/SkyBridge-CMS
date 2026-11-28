@@ -46,11 +46,12 @@ print(check(["python3", str(root / "tests/asset-policy.py")]))
 print(check(["python3", str(root / "tests/core-structure.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")]))
-for test in ("component-format.php", "content-components.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-source-revisions.php"):
+for test in ("component-format.php", "content-components.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-source-revisions.php", "admin-news-tabs.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "component-editor.mjs")]))
 print(check([node, str(root / "tests" / "digest-queue-refresh.mjs")]))
 print(check(["python3", str(root / "tests/content-delivery-schema.py")]))
+print(check(["python3", str(root / "tests/content-import-schema.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feeds.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")]))
 print(check(["python3", str(root / "tests/retired-catalogs.py")]))

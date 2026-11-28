@@ -1,4 +1,4 @@
-import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=2';
+import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=3';
 (() => {
   const box=document.getElementById('news-digest');if(!box)return;
   const fetchBtn=box.querySelector('#digest-fetch'),ai=box.querySelector('#digest-ai'),scan=box.querySelector('#digest-scan'),
