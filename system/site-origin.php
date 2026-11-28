@@ -1,8 +1,9 @@
 <?php
+require_once __DIR__.'/site-profile.php';
 // Explicit deployment URL wins. Never use forwarded headers or paths as the canonical public origin.
 function sps_site_origin_from_server(?array $server=null,?string $configured=null): string {
     $server ??= $_SERVER;
-    $configured ??= (string)(getenv('SPS_SITE_URL') ?: '');
+    $configured ??= (string)(getenv('SPS_SITE_URL') ?: sps_site_profile_record()['origin']);
     if ($configured!=='') {
         $url=rtrim($configured,'/');
         if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD',$url)
@@ -20,4 +21,9 @@ function sps_site_origin_from_server(?array $server=null,?string $configured=nul
     $port=(int)$raw;
     $https=strcasecmp((string)($server['HTTPS'] ?? ''),'on')===0 || $port===443;
     return ($https?'https':'http').'://'.strtolower($host).($port===($https?443:80)?'':':'.$port);
+}
+
+function sps_site_origin_configured(?string $site=null): string {
+    $value=(string)(getenv('SPS_SITE_URL') ?: sps_site_profile_record($site)['origin']);
+    return $value===''?'':sps_site_origin_from_server([],$value);
 }

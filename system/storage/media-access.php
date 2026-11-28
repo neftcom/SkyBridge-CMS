@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/page-routes.php';
 require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
+require_once dirname(__DIR__).'/site-origin.php';
 require_once dirname(__DIR__).'/competencies.php';
 require_once dirname(__DIR__).'/editor-revision.php';
 
@@ -12,7 +13,10 @@ function sps_media_ref_path($url): string {
     // The visual editor also emits absolute same-site URLs. Do not trust HTTP_HOST.
     if (preg_match('~^https?://~i',$url)) {
         $parts=parse_url($url);
-        $origin=parse_url(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com');
+        try {
+            $configured=sps_site_origin_configured();
+            $origin=parse_url($configured!==''?$configured:(sps_site_is_generic()?sps_site_origin_from_server():'https://sps-expert.com'));
+        } catch (Throwable $e) {return '';}
         if (!$parts || isset($parts['user']) || isset($parts['pass'])) return '';
         if (!sps_publication_legacy_media_host($parts) && (!$origin ||
             strcasecmp($parts['host'] ?? '',$origin['host'] ?? '')!==0 ||

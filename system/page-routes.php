@@ -2,6 +2,7 @@
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/editor-revision.php';
+require_once __DIR__.'/site-profile.php';
 
 // The page assigned as the homepage has one canonical collection URL.
 // Path-based child routes keep the section slug; the root namespace contains
@@ -62,6 +63,7 @@ function sps_page_read_metadata($id,?string $site=null,?array $routes=null): ?ar
     } catch (RuntimeException $error) {return null;}
 }
 function sps_page_protected_address(string $slug,string $index='index'): bool {
+    if (sps_site_is_generic()) return strcasecmp($slug,$index)===0;
     return $slug===$index || in_array(strtolower($slug),[
         'index','company','services','experts','jobs','documents','scientific','news','contacts','events',
         'fz152','laboratory','expertise','publications','reviews'

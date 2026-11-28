@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/site-profile.php';
 // Normalize a stored HTTP(S) URL for rendering without changing its target,
 // escaping it exactly once at the HTML boundary. Preserve existing %HH escapes.
 function sps_publication_external_url($value): string {
@@ -14,6 +15,7 @@ function sps_publication_external_url($value): string {
 }
 // The historic published domain is a deployment-owned alias, not HTTP_HOST.
 function sps_publication_legacy_media_host(array $parts): bool {
+    if (sps_site_is_generic()) return false;
     $scheme=strtolower($parts['scheme'] ?? '');
     return in_array($scheme,['http','https'],true)
         && in_array(strtolower($parts['host'] ?? ''),['sps-expert.com','www.sps-expert.com'],true)
