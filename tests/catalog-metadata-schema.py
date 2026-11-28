@@ -29,7 +29,7 @@ def schema(module, file):
     sql = (root / file).read_text().replace("space TEXT NOT NULL,", f"space TEXT NOT NULL CHECK(space='module:{module}'),")
     return re.sub(r"\bcore_(record_rows|records|catalog_members|catalogs|catalog_by_item|material_[a-z_]+)\b", lambda m: prefix + m[1], sql)
 
-for module in ("fixture-a", "fixture-b"):
+for module in ("fixturea", "fixtureb"):
     for file in ("module-store.sql", "catalog-store.sql", "catalog-metadata.sql"):
         db.executescript(schema(module, file))
     p = "mod_" + module + "__"
@@ -40,8 +40,8 @@ for module in ("fixture-a", "fixture-b"):
     db.execute(f"INSERT INTO {p}catalogs(scope_key,title,title_i18n) VALUES('catalog','Title','{{\"de\":\"Titel\"}}')")
     db.execute(f"INSERT INTO {p}catalog_members SELECT 'catalog',space,record_key,item_id FROM {p}record_rows")
 
-p = "mod_fixture_a__"
-space = "module:fixture-a"
+p = "mod_fixturea__"
+space = "module:fixturea"
 a,b,c = ["k-"+x*32 for x in "abc"]
 db.execute(f"INSERT INTO {p}material_categories(category_key,title) VALUES(?, 'Root'), (?, 'Other')",(a,c))
 db.execute(f"INSERT INTO {p}material_categories(category_key,parent_key,title) VALUES(?,?,'Child')",(b,a))
@@ -50,7 +50,7 @@ check(db.execute(f"SELECT json_extract(title_i18n,'$.de') FROM {p}catalogs").fet
 reject(f"INSERT INTO {p}material_categories(category_key,parent_key,title) VALUES('missing','missing','Self')")
 reject(f"INSERT INTO {p}material_categories(category_key,parent_key,title) VALUES('x','absent','Unknown')")
 reject(f"INSERT INTO {p}material_category_links VALUES(?,?,'list.dat','first')",(b,space))
-reject(f"INSERT INTO {p}material_category_links VALUES(?,?,'list.dat','first')",(a,"module:fixture-b"))
+reject(f"INSERT INTO {p}material_category_links VALUES(?,?,'list.dat','first')",(a,"module:fixtureb"))
 reject(f"DELETE FROM {p}material_categories WHERE category_key=?",(a,))
 reject(f"DELETE FROM {p}material_categories WHERE category_key=?",(b,))
 for key,kind,public,filterable,archived in (("cost","number",1,1,0),("note","text",0,0,0),("old","text",1,1,1),("desc","text",1,1,0)):
@@ -62,7 +62,7 @@ reject(f"INSERT INTO {p}material_fields(field_key,title,field_type) VALUES('bad'
 reject(f"INSERT INTO {p}material_values VALUES('cost',?,'list.dat','absent','1')",(space,))
 reject(f"INSERT INTO {p}material_values VALUES('cost',?,'list.dat','second','')",(space,))
 reject(f"DELETE FROM {p}material_fields WHERE field_key='cost'")
-check(db.execute("SELECT count(*) FROM mod_fixture_b__material_values").fetchone()[0]==0,"module separation")
+check(db.execute("SELECT count(*) FROM mod_fixtureb__material_values").fetchone()[0]==0,"module separation")
 cat = f"""EXISTS (WITH RECURSIVE tree(key) AS (
     SELECT category_key FROM {p}material_categories WHERE category_key=?
     UNION SELECT c.category_key FROM {p}material_categories c JOIN tree t ON c.parent_key=t.key

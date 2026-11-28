@@ -177,7 +177,7 @@ mod_check(cms_content_entry($db,$topic)['author_id']===null,'forum record retain
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 $types=cms_block_types();
 foreach (['newstape','jobs','scientific','events','publication'] as $retired) {
-    mod_check(!isset($types[$retired],Module::registry()[$retired]),'retired provider absent');
+    mod_check(!isset($types[$retired])&&!isset(Module::registry()[$retired]),'retired provider absent');
     try {cms_block_contract($retired);throw new LogicException('Retired provider accepted');}
     catch(InvalidArgumentException $expected) {}
 }

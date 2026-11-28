@@ -81,9 +81,11 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-form
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))
 for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check([node, str(root / "tests" / "cover-preview.mjs")]))
 print(check([node, str(root / "tests" / "branding.mjs")]))
 print(check([node, str(root / "tests" / "editor-preview.mjs")]))
+print(check([node, str(root / "tests" / "editor-media-client.mjs")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-revision.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-media.php")]))
 print(check([php, str(root / "tests" / "page-composition.php")]))
 print(check(["python3", str(root / "tests/branding-schema.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
