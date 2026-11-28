@@ -1,180 +1,106 @@
 <?php
-// SkyBridge CMS: PHP 8.4 / SQLite.
-// Development version, not a production release.
-$version = '0.1.0-dev';
-
-
-
-
-// Выключение протоколирования ошибок для включения 0 заменить на "E_ALL ^ E_NOTICE" без кавычек
+// The request bootstrap exposes the application context to trusted controllers.
 ini_set('display_errors','0');
 ini_set('log_errors','1');
-// Keep deprecation warnings in the log; never expose them to visitors.
-error_reporting(E_ALL & ~E_NOTICE);
+error_reporting(E_ALL);
 if (!headers_sent()) header_remove('X-Powered-By');
 
+require_once __DIR__.'/request-core.php';
+$cmsRequest=sps_request_target($_SERVER['REQUEST_URI']??null);
+if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
 
-
-
-// Загрузка PHP функций 
+$version='0.1.0-dev';
+$cmsEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$cmsServer=$_SERVER;
+$cmsConstants=[
+    'DR'=>dirname(__DIR__),'VERSION'=>$version,'JSON_FLAGS'=>JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT,
+    'REQUEST_URI'=>$cmsEscape($cmsServer['REQUEST_URI']),'REFERER'=>$cmsEscape($cmsServer['HTTP_REFERER']??''),
+    'HOST'=>$cmsEscape($cmsServer['HTTP_HOST']??''),'UA'=>$cmsEscape($cmsServer['HTTP_USER_AGENT']??''),
+    'SELF'=>$cmsEscape($cmsServer['PHP_SELF']??''),'IP'=>(string)($cmsServer['REMOTE_ADDR']??''),
+    'SERVER'=>(string)($cmsServer['SERVER_NAME']??''),'PROTOCOL'=>(string)($cmsServer['SERVER_PROTOCOL']??''),
+    'HTTPS'=>strcasecmp((string)($cmsServer['HTTPS']??''),'on')===0||(string)($cmsServer['SERVER_PORT']??'')==='443'
+];
+foreach($cmsConstants as $name=>$value) if (!defined($name)) define($name,$value);
+unset($name,$value,$cmsConstants,$cmsEscape);
 require_once __DIR__.'/function.dat';
 require_once __DIR__.'/record-fields.php';
 
-
-
-
-// Подготовленные константы
-require_once __DIR__.'/request-core.php';
-if (sps_request_target($_SERVER['REQUEST_URI']??null)===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
-define('REQUEST_URI', htmlspecialchars($_SERVER['REQUEST_URI']));
-define('REFERER',     htmlspecialchars(isset($_SERVER['HTTP_REFERER'])?$_SERVER['HTTP_REFERER']:''));
-define('HOST',        htmlspecialchars($_SERVER['HTTP_HOST']));
-define('UA',          htmlspecialchars(isset($_SERVER['HTTP_USER_AGENT'])?$_SERVER['HTTP_USER_AGENT']:''));
-define('IP',          $_SERVER['REMOTE_ADDR']);
-define('DR',          dirname(__DIR__));
-define('SELF',        htmlspecialchars($_SERVER['PHP_SELF']));
-define('SERVER',      $_SERVER['SERVER_NAME']);
-define('PROTOCOL',    $_SERVER['SERVER_PROTOCOL']);
-define('HTTPS',       strcasecmp((string)($_SERVER['HTTPS'] ?? ''),'on')===0 || (string)($_SERVER['SERVER_PORT'] ?? '')==='443');
-define('VERSION',     $version);
-define('JSON_FLAGS',  JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
-
-
-
-
-// Автозагрузка классов
 spl_autoload_register(static function(string $class): void {
-    // Core classes are a deployment-owned set. Extensions may register
-    // their own autoloaders but cannot route a class name to a core path.
-    if (!in_array($class,['EngineStorage','Module','Page','System','User'],true)) return;
-    $file=DR.'/system/classes/'.$class.'.dat';
-    if (is_file($file)&&realpath($file)===$file) require_once $file;
+    static $files=['EngineStorage'=>'EngineStorage.dat','Module'=>'Module.dat','Page'=>'Page.dat',
+        'System'=>'System.dat','User'=>'User.dat'];
+    if (!isset($files[$class])) return;
+    $path=DR.'/system/classes/'.$files[$class];
+    if (realpath($path)===$path&&is_file($path)) require_once $path;
 });
-try {sps_storage_assert_layout();} catch (Throwable $error) {
-    error_log('SPS: storage layout is not ready'); http_response_code(503); exit('Хранилище требует обновления.');
+require_once __DIR__.'/core/hosts.php';
+require_once __DIR__.'/core/locale.php';
+try {
+    sps_storage_assert_layout();
+    cms_request_host();
+    cms_locale_http();
+    $Config=System::getConfig();
+} catch(Throwable $failure) {
+    error_log('CMS: bootstrap failed: '.get_class($failure));
+    header('Cache-Control: no-store');http_response_code(503);exit('Site configuration unavailable.');
 }
+if (!$Config->errorReporting) error_reporting(E_ALL & ~E_NOTICE);
 
-
-
-require_once DR.'/system/core/hosts.php';
-try {cms_request_host();} catch (Throwable $error) {http_response_code(503);header('Cache-Control: no-store');exit('Site host unavailable.');}
-require_once DR.'/system/core/locale.php';
-try {cms_locale_http();} catch (Throwable $error) {http_response_code(503);exit('Language settings unavailable.');}
-
-// Получение сохраненых настроек системы
-try {$Config = System::getConfig();} catch (Throwable $error) {
-    error_log('SPS: site configuration unavailable');http_response_code(503);exit('Конфигурация сайта недоступна.');
+$cmsSuffix=$cmsRequest['path'].($cmsRequest['query']!==''?'?'.$cmsRequest['query']:'');
+if (!HTTPS&&$Config->httpsRule) {
+    $cmsOrigin=cms_current_origin();
+    if (str_starts_with($cmsOrigin,'http://')) $cmsOrigin='https://'.substr($cmsOrigin,7);
+    header('Location: '.$cmsOrigin.$cmsSuffix,true,301);exit;
 }
-
-
-
-// Правило отображения PHP ошибок
-if($Config->errorReporting){
-	error_reporting(E_ALL);
+if ($Config->wwwRule&&($GLOBALS['cms_host']['primary']??false)&&str_starts_with(strtolower(SERVER),'www.')) {
+    $cmsOrigin=parse_url(cms_current_origin());
+    $cmsScheme=$Config->protocol==='http'?'http':'https';
+    $cmsHost=substr(SERVER,4);
+    if (is_array($cmsOrigin)&&isset($cmsOrigin['port'])) $cmsHost.=':'.$cmsOrigin['port'];
+    header('Location: '.cms_host_origin($cmsHost,$cmsScheme).$cmsSuffix,true,301);exit;
 }
-
-
-
-// Правило переадресации с http на https
-if(!HTTPS && $Config->httpsRule){
-	$target=cms_current_origin();
-    if (!str_starts_with($target,'https://')) $target='https://'.substr($target,7);
-    require_once DR.'/system/request-core.php';
-    $requestTarget=sps_request_target($_SERVER['REQUEST_URI'] ?? '/');
-    if ($requestTarget===null) {http_response_code(400);exit;}
-    header('Location: '.$target.$requestTarget['path'].($requestTarget['query']!==''?'?'.$requestTarget['query']:''),true,301);
-	exit;
+if ($Config->timeZone!=='default') date_default_timezone_set($Config->timeZone);
+ob_start($Config->gzip?'ob_gzhandler':null);
+$act=$_POST['act']??$_GET['act']??'index';
+if (!is_string($act)||preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$act)!==1) {
+    http_response_code(400);exit('Invalid action.');
 }
-
-
-
-// Правило переадресации с www на без www
-if($Config->wwwRule && ($GLOBALS['cms_host']['primary']??false)){
-	$arrDomain = explode('.', SERVER);
-	if($arrDomain[0] == 'www'){
-		array_shift($arrDomain);
-		header('Location: '.$Config->protocol.'://'.implode('.', $arrDomain).REQUEST_URI, true, 301);
-		exit;
-	}
+$ADMIN_HEAD_HTML='';
+$ADMIN_END_HTML='';
+require_once __DIR__.'/admin-session.php';
+$status=sps_is_admin($Config)?'admin':'gost';
+$cmsMethod=$cmsServer['REQUEST_METHOD']??'GET';
+$cmsFetchSite=$cmsServer['HTTP_SEC_FETCH_SITE']??'';
+if ($status==='admin') {
+    if ($cmsMethod==='POST'&&!sps_same_origin()) {http_response_code(403);exit;}
+    if (in_array($cmsFetchSite,['same-site','cross-site'],true)) $status='gost';
 }
+if ($status==='admin'||isset($_COOKIE['__Host-cms_user'])||isset($_COOKIE[cms_security_admin_cookie(HTTPS)]))
+    header('Cache-Control: private, no-store');
 
-
-
-// Включили буфер вывода
-ob_start($Config->gzip?'ob_gzhandler':null); 
-
-
-
-// Определили временную зону
-if($Config->timeZone != 'default'){
-	date_default_timezone_set($Config->timeZone);
+// Keep administrative file writes on the same side of the backup barrier.
+$cmsScript=realpath($cmsServer['SCRIPT_FILENAME']??'')?:'';
+$cmsRelative=str_starts_with($cmsScript,DR.'/')?substr($cmsScript,strlen(DR)):'';
+$cmsProtectedWrites=['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php',
+    '/vid/files.php','/vid/file-picker.php','/vid/history.php','/vid/upload.php','/vid/editor-draft.php',
+    '/vid/editor-format.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php'];
+if ($status==='admin'&&$cmsMethod==='POST'&&in_array($cmsRelative,$cmsProtectedWrites,true)) {
+    require_once __DIR__.'/content-backup.php';
+    $cmsFileWrite=$cmsRelative==='/vid/files.php'&&in_array($act,
+        ['dell','renamefile','renamedir','trash_restore','save_file','new_file','new_dir','chmod','upload'],true);
+    $contentBackupGate=sps_backup_lock($cmsFileWrite);
 }
-
-
-
-// act get/post параметр
-$act=$_POST['act'] ?? $_GET['act'] ?? 'index';
-if (!is_string($act) || !preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$act)) {http_response_code(400);exit('Некорректное действие.');}
-
-
-
-// Переменные для расширения админки
-$ADMIN_HEAD_HTML = "\n".'<!-- Подключаемые расширения -->'."\n";
-$ADMIN_END_HTML = "\n".'<!-- Подключаемые расширения -->'."\n";
-
-
-
-// Авторизация администратора
-require_once DR.'/system/admin-session.php';
-$status = sps_is_admin($Config) ? 'admin' : 'gost';
-if ($status==='admin' || isset($_COOKIE['__Host-cms_user']) || isset($_COOKIE[cms_security_admin_cookie(HTTPS)])) header('Cache-Control: private, no-store');
-if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'POST' && !sps_same_origin()) {
-    http_response_code(403); exit;
+if ($status!=='admin'&&$Config->ipBanRule&&in_array(IP,$Config->ipBan,true)) {
+    header('Content-Type: text/html; charset=utf-8');http_response_code(403);
+    require DR.'/templates/ipban.php';exit;
 }
-if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
-    && in_array($_SERVER['HTTP_SEC_FETCH_SITE'], ['cross-site', 'same-site'], true)) {
-    $status = 'gost';
+require_once __DIR__.'/user-session.php';
+$User=sps_user_session_user($_COOKIE['__Host-cms_user']??null);
+if ($User->authorized&&$User->timeBan>time()&&$status!=='admin') {
+    http_response_code(403);header('Content-Type: text/html; charset=utf-8');
+    require DR.'/templates/ban.php';exit;
 }
+if ($User->authorized&&$Config->userEmailChecked&&!$User->emailChecked) $User->authorized=false;
 
-// Keep a complete multi-file edit together while a content backup takes its snapshot.
-if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
-    && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
-        ['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/file-picker.php',
-         '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php',
-         '/vid/upload.php','/vid/editor-draft.php','/vid/editor-format.php'],true)) {
-    require_once DR.'/system/content-backup.php';
-    // Destructive file actions must see one coherent view of all content and drafts.
-    $exclusiveFiles=realpath($_SERVER['SCRIPT_FILENAME'] ?? '')===DR.'/vid/files.php'
-        && in_array($act,['dell','renamefile','renamedir','trash_restore','save_file','new_file','new_dir','chmod','upload'],true);
-    $contentBackupGate=sps_backup_lock($exclusiveFiles);
-}
-
-//  Если забанен IP пользователя
-if($Config->ipBanRule && $status != 'admin'){
-	if(in_array(IP, $Config->ipBan)){
-		header('Content-type: text/html; charset=utf-8'); 
-		require DR.'/templates/ipban.php'; ob_end_flush(); exit();
-	}
-}
-// Visitor sessions use opaque tokens only.
-require_once DR.'/system/user-session.php';
-$User=sps_user_session_user($_COOKIE['__Host-cms_user'] ?? null);
-if ($User->authorized) {
-    if ($User->timeBan>time() && $status!=='admin') {
-        http_response_code(403);header('Content-Type: text/html; charset=utf-8');
-        require DR.'/templates/ban.php';ob_end_flush();exit;
-    }
-    if ($Config->userEmailChecked && !$User->emailChecked) $User->authorized=false;
-}
-
-// Получение списка запускаемых модулей модулей
-$RunModules = System::listRunModules();
-foreach($RunModules->system as $value){
-	if(Module::isIntegrationSystem($value)){
-		require Module::pathRun($value, 'integration_system');
-	}
-}
-
-
-
-// Pure PHP bootstrap: no closing tag or accidental output.
+$RunModules=Module::runList();
+foreach($RunModules->system as $value)
+    if (Module::isIntegrationSystem($value)) require Module::pathRun($value,'integration_system');
