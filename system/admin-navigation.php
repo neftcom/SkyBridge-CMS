@@ -9,7 +9,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
-        'addcfg'=>'cfg','save_showcase'=>'cfg','save_feeds'=>'feeds','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop',
+        'addcfg'=>'cfg','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop',
         'addblock'=>'add_block','add2'=>'add','settings'=>'settings','save_catalog','delete_catalog'=>'catalogs',
         'save_category','delete_category','save_material_field','delete_material_field'=>'classification','save_metadata'=>'metadata',default=>$act
     };
@@ -72,7 +72,7 @@ function sps_admin_workspace_context(string $id,string $act): array {
     [$area,$group]=$workspace;
     $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
     $labels=['news'=>'Новости','imports'=>'Импорт материалов','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'Анонсы',
-        'showcase'=>'Витрина','channels'=>'Рассылка','inbox'=>'Входящие'];
+        'channels'=>'Рассылка','inbox'=>'Входящие'];
     $tabs=[];$subtabs=[];$subactive=null;
     foreach (Module::registry() as $module=>$entry) {
         $w=$entry['workspace'] ?? [];

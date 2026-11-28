@@ -32,7 +32,7 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-foreach (['experts','advantages','gratitude','documents','snippets'] as $retired) generic_check(!is_dir($root.'/modules/'.$retired)&&!is_dir($root.'/data/modules/'.$retired),'retired catalog absent '.$retired);
+foreach (['experts','advantages','gratitude','documents','snippets','sps-expert'] as $retired) generic_check(!is_dir($root.'/modules/'.$retired)&&!is_dir($root.'/data/modules/'.$retired),'retired catalog absent '.$retired);
 generic_check(sps_storage_json_read($root.'/data/modules/contact-inbox/settings.dat')['mail']['enabled']===false,'delivery disabled');
 $routes=sps_storage_json_read($root.'/data/pages/list.dat');
 generic_check($routes===['index'],'only one neutral starter page');

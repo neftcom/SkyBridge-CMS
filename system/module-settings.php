@@ -6,7 +6,7 @@ function sps_module_extra_defaults(string $id): array {
 }
 function sps_module_settings_fields($id) {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
-    if (isset($counts[$id])) return ['idPage',$counts[$id],'name_rss','description_rss','amt_rss'];
+    if (isset($counts[$id])) return ['idPage',$counts[$id]];
     throw new InvalidArgumentException('У модуля нет таких настроек.');
 }
 function sps_module_value($key,$value) {

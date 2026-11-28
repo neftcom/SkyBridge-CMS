@@ -33,7 +33,7 @@ catch (Throwable $error) {
     exit('Материалы временно недоступны.');
 }
 require_once DR.'/system/site-templates.php';
-if (str_starts_with($publicPath,'/feeds/block-')) {
+if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
     require_once DR.'/system/core/content-feeds.php';
     $route=cms_content_feed_route($publicPath);
     if ($route===null) {http_response_code(404);header('Cache-Control: no-store');}

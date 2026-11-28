@@ -50,4 +50,17 @@ for path in sorted(paths):
         continue
     body=(root/path).read_text(encoding="utf-8")
     assert not re.search(r"modules/sps-expert/|templates/sps-expert/|sps-expert\.contacts|sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
+# Feed and showcase management are no longer independently installable.
+assert not re.search(r"(?m)^\s*'publication'\s*=>",registry)
+assert "modules/publication/module.json" not in paths
+assert not any(p.startswith("data/modules/publication/") for p in paths)
+for path in ("modules/publication/feeds.php", "modules/publication/serve.php",
+             "modules/publication/output-settings.php", "modules/publication/output-admin.php"):
+    assert path not in paths and not (root/path).exists(), path
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
+        continue
+    body=(root/path).read_text(encoding="utf-8")
+    assert not re.search(r"sps_publication_(?:feed_(?:route|path|available|links|source|validate|pages|text|records)|footer_links|output|showcase|admin_feed)|sps_module_feed_config\b|modules/publication/serve\.php",body),path
+assert "publication/serve" not in (root/".htaccess").read_text()
 print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")

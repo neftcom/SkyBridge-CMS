@@ -9,10 +9,7 @@ function sps_admin_module_settings_schema(string $id): array {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
     if (isset($counts[$id])) return [
         'idPage'=>['Страница раздела','page'],
-        $counts[$id]=>['Количество материалов на странице архива','number'],
-        'name_rss'=>['Название ленты','text'],
-        'description_rss'=>['Описание ленты','textarea'],
-        'amt_rss'=>['Количество материалов в RSS и JSON','number']
+        $counts[$id]=>['Количество материалов на странице архива','number']
     ];
     throw new InvalidArgumentException('Неизвестный раздел настроек.');
 }
@@ -42,16 +39,6 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
     $write='addcfg';
     $url=sps_admin_module_url($id,$view);
     $values=sps_module_settings($id);
-    if ($action==='info') {
-        $key=array_search($id,sps_feed_modules(),true);
-        if ($key===false) {http_response_code(404);return;}
-        $section=sps_feed_section($id);
-        ?><section class="content"><h2>Ленты RSS и JSON</h2><p><?=$h(sps_text($values['name_rss']))?></p>
-        <?php if (!$section): ?><p role="status">Ленты пока недоступны: нет открытой страницы раздела.</p><?php else: ?>
-        <p><?=sps_publication_feed_links($key) ?: 'Оба формата выключены.'?></p>
-        <?php endif; ?><p><a href="<?=$h($url)?>">Название, описание, количество</a> · <a href="<?=$h(sps_admin_module_url('publication','feeds'))?>">Форматы и собственные ленты</a> · <a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a></p></section><?php
-        return;
-    }
     $message='';$failed=false;
     if ($action===$write) {
         sps_admin_post();
@@ -92,6 +79,6 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
     foreach ($options as $option=>$label): ?><option value="<?=$h($option)?>"<?=$value===(string)$option?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select>
     <?php else: ?><input type="<?=$def[1]==='number'?'number':'text'?>" name="<?=$h($name)?>" value="<?=$h($value)?>"<?=$def[1]==='number'?' min="0" step="1" required':''?>>
     <?php endif; ?></label><?php endif; endforeach; ?>
-    </div><div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a><?php if (in_array($id,sps_feed_modules(),true)): ?><a href="<?=$h(sps_admin_module_url($id,'info'))?>">RSS и JSON</a><a href="<?=$h(sps_admin_module_url('publication','cfg'))?>">Витрина публикаций</a><?php endif; ?></div>
+    </div><div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a><a href="core.php?view=blocks">Ленты и размещения конструктора</a></div>
     </form></section><?php
 }

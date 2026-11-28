@@ -76,7 +76,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?php require_once DR.'/system/core/catalogs.php'; if (cms_catalog_supported($kind)): $catalogForm=cms_catalog_form($kind,$edit?$id:null); require DR.'/templates/admin/components/catalog-membership.php'; endif; ?>
     <div class="page-editor-toolbar">
     <a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a>
-    <?php if (!$approval): ?><button type="submit">Сохранить</button><?php endif; ?>
+    <button type="submit">Сохранить</button>
     <?php if ($kind==='events' && $edit): ?><a href="history.php?kind=events&amp;id=<?=rawurlencode($id)?>" target="_blank" rel="noopener">История правок</a><?php endif; ?>
     </div>
     <div class="settings-grid">
@@ -113,7 +113,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?php require DR.'/templates/admin/components/wysiwyg.php';
 }
 function sps_admin_publication_screen(string $kind,string $act,$selectedRow=null): void {
-    if (in_array($act,['cfg','addcfg','info'],true)) {
+    if (in_array($act,['cfg','addcfg'],true)) {
         require_once DR.'/system/admin-module-settings.php';
         sps_admin_module_settings_screen($kind,$act);return;
     }

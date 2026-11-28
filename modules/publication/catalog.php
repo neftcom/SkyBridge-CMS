@@ -65,15 +65,10 @@ function sps_material_placement_pages(string $module,?string $preferred=null,?st
 }
 function sps_feed_section($module,$cfg=null) {
     if (!in_array($module,sps_feed_modules(),true)||!Module::enabled($module)) return null;
-    $cfg??=sps_module_feed_config($module);
+    $cfg??=['page'=>sps_module_settings($module)['idPage']];
     $placements=sps_material_placement_pages($module,$cfg['page']??null);
     if ($placements) return $placements[0];
     return null;
-}
-function sps_module_feed_config($module) {
-    if (!in_array($module,sps_feed_modules(),true)) throw new InvalidArgumentException('module');
-    extract(sps_module_settings($module));
-    return ['page'=>$idPage, 'title'=>sps_text($name_rss), 'description'=>sps_text($description_rss), 'limit'=>max(0,(int)$amt_rss)];
 }
 // Reuse the editorial index contract; no persistent cache or new storage.
 function sps_site_rows($module): array {
@@ -151,6 +146,4 @@ function sps_pub_event_date(array $record,DateTimeZone $zone): ?DateTimeImmutabl
     return $date && $date->format('d.m.Y')===$raw?$date:null;
 }
 require_once dirname(__DIR__).'/events/record.php';
-require_once __DIR__.'/output-settings.php';
-require_once __DIR__.'/feeds.php';
 require_once dirname(__DIR__,2).'/system/core/sitemap.php';

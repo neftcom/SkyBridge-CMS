@@ -9,17 +9,16 @@ $cards=static function($title,$hooks,$views=[],$writes=[]) use($listEdit,$listWr
         'views'=>array_merge($listEdit,$views),'writes'=>array_merge($listWrite,$writes)];
 };
 $registry=[
-    'newstape'=>$cards('Новости',['integration_page'],['cfg','info'],['addcfg']),
-    'jobs'=>$cards('Проекты',['integration_page'],['cfg','info'],['addcfg']),
-    'scientific'=>$cards('Исследования',['integration_page'],['cfg','info'],['addcfg']),
-    'events'=>$cards('События',['integration_page'],['cfg','info'],['addcfg']),
+    'newstape'=>$cards('Новости',['integration_page'],['cfg'],['addcfg']),
+    'jobs'=>$cards('Проекты',['integration_page'],['cfg'],['addcfg']),
+    'scientific'=>$cards('Исследования',['integration_page'],['cfg'],['addcfg']),
+    'events'=>$cards('События',['integration_page'],['cfg'],['addcfg']),
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
@@ -56,15 +55,14 @@ $registry['base-minimal']['theme']=[
 foreach (['base-minimal','base-minimal.contacts'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
-    'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
+    'newstape'=>'Редактирование новостей, обложек и вложений.',
     'jobs'=>'Каталог выполненных работ, тематики и фотографии объектов.',
     'scientific'=>'Научные публикации, тематические иллюстрации и архив.',
-    'events'=>'Анонсы мероприятий, публикации и ленты.',
+    'events'=>'Анонсы мероприятий.',
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
     'contact-inbox'=>'Обращения и каналы доставки.',
     'telegram'=>'Подключение канала Telegram и публикация материалов.',
     'max'=>'Подключение канала MAX и публикация материалов.',
-    'publication'=>'Состав и оформление витрины, стандартные и собственные RSS/JSON-ленты, ссылки в подвале.',
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
     'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
@@ -80,19 +78,17 @@ $workspaces=[
     'jobs'=>['publications','jobs','Проекты'],
     'scientific'=>['publications','scientific','Исследования'],
     'events'=>['publications','events','Анонсы'],
-    'publication'=>['publications','showcase','Витрина'],
     'telegram'=>['publications','channels','Telegram'],
     'max'=>['publications','channels','MAX'],
     'contact-inbox'=>['contacts','inbox','Обращения'],
 ];
 foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
-    'newstape'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
-    'jobs'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
-    'scientific'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
-    'events'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
+    'newstape'=>['cfg'=>'Настройки'],
+    'jobs'=>['cfg'=>'Настройки'],
+    'scientific'=>['cfg'=>'Настройки'],
+    'events'=>['cfg'=>'Настройки'],
     'news-digest'=>['cfg'=>'Настройки','sources'=>'Источники','filters'=>'Фильтры','prompts'=>'Промты ИИ','bot'=>'Telegram'],
-    'publication'=>['cfg'=>'Витрина','feeds'=>'Ленты'],
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
     'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
     'max'=>['cfg'=>'Подключение канала'],
@@ -105,7 +101,6 @@ foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 $registry['newstape']['http']=['search.php'=>['admin','GET']];
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
-$registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['contact-inbox']['http']=['send.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL
 // and owner are declared here, instead of duplicating settings screens.
@@ -121,22 +116,20 @@ $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connection
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
 $relations=[
-    'newstape'=>['publication'=>'Общий редактор публикаций и ленты','site-editor'=>'Редактор текста и черновики'],
-    'jobs'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
-    'scientific'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
-    'events'=>['publication'=>'Архив и ленты'],
+    'newstape'=>['site-editor'=>'Редактор текста и черновики'],
+    'jobs'=>['site-editor'=>'Редактор текста'],
+    'scientific'=>['site-editor'=>'Редактор текста'],
+    'events'=>['site-editor'=>'Редактор текста'],
     'news-digest'=>['site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
     'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
     'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
     'max'=>['contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
-    'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
-    'file_manager'=>['publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
+    'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
-    'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
     'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
@@ -149,7 +142,7 @@ $extensions=[
     'ai-chat'=>['pdo_sqlite','curl'],
     'news-digest'=>['curl','dom','mbstring','simplexml'],
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
-    'publication'=>['dom','mbstring'],'indexnow'=>[]
+    'indexnow'=>[]
 ];
 foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
