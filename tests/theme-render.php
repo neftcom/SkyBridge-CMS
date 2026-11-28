@@ -28,7 +28,7 @@ $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'n
     'columns'=>['number'=>'Number'],'group_attributes'=>false,'submission'=>null,'discussion'=>false,'closed'=>false,
     'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
     'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
-foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
+if (!in_array('--models-only',$argv,true)) foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
 foreach(['list','cards','feed','forum','gallery','table'] as $mode) {
     $html=theme_render(array_replace($model,['mode'=>$mode]));
     theme_check(str_contains($html,'data-content-view="'.$mode.'"'),'mode '.$mode);

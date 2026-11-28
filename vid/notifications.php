@@ -2,6 +2,7 @@
 require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
 if (!in_array($act,['index','clear'],true)) {http_response_code(404);exit;}
+require_once DR.'/system/storage-atomic.php';
 $path=sps_data_path('logs/notifications.dat');
 if ($act==='clear') {
     sps_admin_post();

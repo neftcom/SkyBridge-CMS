@@ -74,29 +74,25 @@ class System
 	}
 	
 	
-	public static function notification($text, $color='g')
-	{
-		if($color=='g')$color='#009900';
-		if($color=='r')$color='#ff0000';
-		if($color=='y')$color='#cc9900';
-        $path=sps_data_root().'/logs/notifications.dat';
-        $entry=$color.'|'.date('d.m.Y H:i').'|'.htmlspecialchars(specfilter(substr($text,0,5000)))."\n";
-        $lock=fopen($path.'.lock','c');
-        if (!$lock || !flock($lock,LOCK_EX)) return false;
+    public static function notification($text,$color='g'): bool {
+        require_once dirname(__DIR__).'/storage-atomic.php';
+        $lock=null;
         try {
-            if (is_file($path) && filesize($path)>102400) {
-                require_once __DIR__.'/../storage-atomic.php';
-                $rows=file($path);
-                sps_storage_atomic($path,implode('',array_slice($rows,intdiv(count($rows),3))).$entry);
+            $color=match($color) {'g'=>'#009900','r'=>'#ff0000','y'=>'#cc9900',default=>'#333333'};
+            $path=sps_data_path('logs/notifications.dat');
+            $lock=sps_storage_lock($path.'.lock',true);
+            if (is_link($path)) return false;
+            $entry=$color.'|'.date('d.m.Y H:i').'|'.htmlspecialchars(specfilter(substr((string)$text,0,5000)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\n";
+            if (is_file($path)&&filesize($path)>102400) {
+                $rows=file($path);if ($rows===false) return false;
+                sps_storage_atomic($path,implode('',array_slice($rows,intdiv(count($rows),3))).$entry,true);
                 return true;
             }
-            return file_put_contents($path,$entry,FILE_APPEND)!==false;
-        } finally {fclose($lock);}
-	}
-	
-	
-	
-	
+            return file_put_contents($path,$entry,FILE_APPEND)===strlen($entry);
+        } catch(Throwable $e) {return false;}
+        finally {if (is_resource($lock)) fclose($lock);}
+    }
+
 	public static function listModules() {
 		return array_values(array_filter(array_keys(Module::registry()),[Module::class,'enabled']));
 	}
