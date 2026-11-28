@@ -39,6 +39,8 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
             cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n)
                 SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input,CASE WHEN target_type=? THEN ? ELSE target_type END,title_i18n FROM core_content_fields WHERE type_key=?',
                 [$key,$preset,$key,$preset]);
+            cms_query($db,'INSERT INTO core_content_choice_options(type_key,field_key,option_key,title,title_i18n,position)
+                SELECT ?,field_key,option_key,title,title_i18n,position FROM core_content_choice_options WHERE type_key=?',[$key,$preset]);
         }
         $set='';
         if (isset($post['independent_catalog'])) {

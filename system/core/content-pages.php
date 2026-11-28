@@ -168,6 +168,8 @@ function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $ac
             $f['value']=implode("\n",array_column($links,'title'));
             if ($f['field_type']==='reference') $f['href']=$links[0]['href'];
             else $f['links']=$links;
+        } elseif (cms_content_choice_type($f['field_type'])) {
+            $f['value']=implode(', ',$f['choice_labels']);unset($f['choice_labels']);
         } elseif ($f['field_type']==='url') {
             $f['href']=cms_material_value('url',$f['value']);
         } elseif ($f['field_type']==='email') {

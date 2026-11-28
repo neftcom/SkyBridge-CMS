@@ -61,6 +61,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-te
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))

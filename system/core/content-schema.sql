@@ -15,7 +15,7 @@ CREATE TABLE core_content_fields (
  field_key TEXT NOT NULL,
  title TEXT NOT NULL,
  title_i18n TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(title_i18n) AND json_type(title_i18n)='object'),
- field_type TEXT NOT NULL CHECK(field_type IN ('text','textarea','number','date','boolean','url','email','file','image','reference','references')),
+ field_type TEXT NOT NULL CHECK(field_type IN ('text','textarea','number','date','boolean','url','email','file','image','reference','references','choice','choices')),
  required INTEGER NOT NULL DEFAULT 0 CHECK(required IN (0,1)),
  public INTEGER NOT NULL DEFAULT 0 CHECK(public IN (0,1)),
  searchable INTEGER NOT NULL DEFAULT 0 CHECK(searchable IN (0,1) AND searchable<=public AND (searchable=0 OR field_type NOT IN ('file','image','reference','references'))),
@@ -63,13 +63,13 @@ CREATE TRIGGER core_content_value_insert BEFORE INSERT ON core_content_values
 WHEN NOT EXISTS (
  SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key
  AND (f.field_type IN ('number','date'))=(NEW.order_key IS NOT NULL)
- AND f.field_type NOT IN ('reference','references')
+ AND f.field_type NOT IN ('reference','references','choice','choices')
 ) BEGIN SELECT RAISE(ABORT,'Invalid typed content value'); END;
 CREATE TRIGGER core_content_value_update BEFORE UPDATE ON core_content_values
 WHEN NOT EXISTS (
  SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key
  AND (f.field_type IN ('number','date'))=(NEW.order_key IS NOT NULL)
- AND f.field_type NOT IN ('reference','references')
+ AND f.field_type NOT IN ('reference','references','choice','choices')
 ) BEGIN SELECT RAISE(ABORT,'Invalid typed content value'); END;
 CREATE TABLE core_content_links (
  type_key TEXT NOT NULL,
@@ -106,6 +106,41 @@ WHEN OLD.type_key<>NEW.type_key AND EXISTS (
 ) BEGIN SELECT RAISE(ABORT,'Target type conflicts with content link'); END;
 CREATE TRIGGER core_content_field_kind BEFORE UPDATE OF field_type ON core_content_fields
 WHEN OLD.field_type<>NEW.field_type BEGIN SELECT RAISE(ABORT,'Field type is immutable'); END;
+-- Choice definitions and selected stable keys, shared by single/multiple fields.
+CREATE TABLE core_content_choice_options (
+ type_key TEXT NOT NULL,
+ field_key TEXT NOT NULL,
+ option_key TEXT NOT NULL CHECK(length(option_key) BETWEEN 1 AND 63 AND substr(option_key,1,1) GLOB '[a-z]' AND option_key NOT GLOB '*[^a-z0-9_-]*'),
+ title TEXT NOT NULL CHECK(length(title)>0),
+ title_i18n TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(title_i18n) AND json_type(title_i18n)='object'),
+ position INTEGER NOT NULL CHECK(position>=0),
+ PRIMARY KEY(type_key,field_key,option_key),
+ FOREIGN KEY(type_key,field_key) REFERENCES core_content_fields(type_key,field_key) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER core_content_choice_option_insert BEFORE INSERT ON core_content_choice_options
+WHEN NOT EXISTS(SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key AND f.field_type IN ('choice','choices'))
+BEGIN SELECT RAISE(ABORT,'Options require a choice field'); END;
+CREATE TRIGGER core_content_choice_option_identity BEFORE UPDATE OF type_key,field_key,option_key ON core_content_choice_options
+WHEN OLD.type_key<>NEW.type_key OR OLD.field_key<>NEW.field_key OR OLD.option_key<>NEW.option_key
+BEGIN SELECT RAISE(ABORT,'Choice option identity is immutable'); END;
+CREATE TABLE core_content_choice_values (
+ type_key TEXT NOT NULL,
+ entry_id TEXT NOT NULL,
+ field_key TEXT NOT NULL,
+ option_key TEXT NOT NULL,
+ position INTEGER NOT NULL CHECK(position>=0),
+ PRIMARY KEY(type_key,entry_id,field_key,option_key),
+ UNIQUE(type_key,entry_id,field_key,position),
+ FOREIGN KEY(type_key,entry_id) REFERENCES core_content_entries(type_key,entry_id) ON DELETE CASCADE,
+ FOREIGN KEY(type_key,field_key,option_key) REFERENCES core_content_choice_options(type_key,field_key,option_key) ON DELETE RESTRICT
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_content_choice_values_option ON core_content_choice_values(type_key,field_key,option_key,entry_id);
+CREATE TRIGGER core_content_choice_value_insert BEFORE INSERT ON core_content_choice_values
+WHEN NOT EXISTS(SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key
+ AND (f.field_type='choices' OR (f.field_type='choice' AND NEW.position=0)))
+BEGIN SELECT RAISE(ABORT,'Invalid choice cardinality'); END;
+CREATE TRIGGER core_content_choice_value_update BEFORE UPDATE ON core_content_choice_values
+BEGIN SELECT RAISE(ABORT,'Replace choice values transactionally'); END;
 CREATE TABLE core_content_sets (
  set_key TEXT PRIMARY KEY,
  parent_key TEXT REFERENCES core_content_sets(set_key) ON DELETE RESTRICT,

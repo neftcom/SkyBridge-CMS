@@ -29,7 +29,8 @@
 <label><?=cms_h(cms_t('description'))?><textarea name="summary" rows="2"></textarea></label>
 <label><?=cms_h(cms_t('message'))?><textarea name="body" rows="5" required></textarea></label>
 <?php foreach($sub['fields'] as $key=>$field): ?><label><?=cms_h($field['title'])?><?=!$sub['pending']&&$field['required']?' *':''?>
-<?php if($field['field_type']==='textarea'): ?><textarea name="values[<?=cms_h($key)?>]"></textarea>
+<?php if(cms_content_choice_type($field['field_type'])): $choiceField=$field;$choiceKey=$key;$choiceValue='';$choiceLocale=cms_content_locale();require dirname(__DIR__,2).'/components/content-choice-input.php'; ?>
+<?php elseif($field['field_type']==='textarea'): ?><textarea name="values[<?=cms_h($key)?>]"></textarea>
 <?php elseif($field['field_type']==='boolean'): ?><select name="values[<?=cms_h($key)?>]"><option value="">—</option><option value="1"><?=cms_h(cms_t('yes'))?></option><option value="0"><?=cms_h(cms_t('no'))?></option></select>
 <?php else: ?><input name="values[<?=cms_h($key)?>]" type="<?=cms_h(in_array($field['field_type'],['date','url','email'],true)?$field['field_type']:'text')?>">
 <?php endif; ?></label><?php endforeach; ?>
