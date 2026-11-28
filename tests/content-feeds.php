@@ -40,4 +40,58 @@ feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null,'privat
 cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key='article'");
 cms_content_save($db,array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']));
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')['items']===[],'revoked publication disappears');
-echo "PASS: anonymous feeds, placement and revocation.\n";
+// The same entry may be in two collections. A pin changes order, not membership.
+$type=cms_content_type_save($db,['type_key'=>'feed-fixture-type','title'=>'Feed fixture','revision'=>0,'enabled'=>1]);
+foreach ([['date','date',true],['visible_file','file',true],['private_file','file',false],['excluded_file','file',true]] as [$key,$kind,$public]) {
+    $def=['type_key'=>$type,'field_key'=>$key,'title'=>$key,'field_type'=>$kind,'type_revision'=>cms_content_type($db,$type)['revision']];
+    if ($public) $def['public']=1;
+    cms_content_field_save($db,$def);
+}
+$revision=cms_content_type($db,$type)['revision'];
+$sets=[];
+foreach (['feed-a','feed-b'] as $key) $sets[]=cms_content_set_save($db,['set_key'=>$key,'title'=>$key,'revision'=>0,'kind'=>'catalog']);
+foreach (['body','visible','private','excluded'] as $key)
+    file_put_contents(DR.'/data/media/'.$key.'.txt',"Attachment ".$key.".\n");
+$values=['date'=>'2027-01-03','visible_file'=>'/files/visible.txt','private_file'=>'/files/private.txt','excluded_file'=>'/files/excluded.txt'];
+$post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'A','summary'=>'Summary A',
+    'body'=>'<p>Complete &amp; text <a href="/files/body.txt">body</a></p>','locale'=>'en','state'=>'published','values'=>$values,'sets'=>$sets];
+$a=cms_content_save($db,$post);
+$b=cms_content_save($db,array_replace($post,['title'=>'B','body'=>'','values'=>array_replace($values,['date'=>'2027-01-01','visible_file'=>'','private_file'=>'','excluded_file'=>'']),'sets'=>[$sets[1]]]));
+$outside=cms_content_save($db,array_replace($post,['title'=>'Outside source','sets'=>[]]));
+$draft=cms_content_save($db,array_replace($post,['title'=>'Draft pin','state'=>'draft']));
+cms_content_translation_save($db,['entry_id'=>$a,'revision'=>1,'type_revision'=>$revision,'translation_locale'=>'de','title'=>'A Deutsch',
+    'summary'=>'Zusammenfassung','body'=>'<p>Vollständiger Text <a href="/files/body.txt">body</a></p>','values'=>[],'complete'=>'1']);
+$place=static function(int $position,array $config) use($uid): int {
+    return cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'enabled'=>1,'config'=>$config]);
+};
+$base=['type'=>$type,'view'=>'cards','detail_fields'=>"visible_file\nprivate_file"];
+$p1=$place(2,$base+['set'=>$sets[0]]);
+$p2=$place(3,$base+['set'=>$sets[1]]);
+$rootConfig=$base+['feed_format'=>'both','feed_sources'=>$p1."\n".$p2."\n".$p1,'feed_text'=>'full','feed_attachments'=>1,
+    'feed_title'=>'Combined','feed_description'=>'Two collections','feed_size'=>10,'order'=>'field_asc','sort_field'=>'date','pin'=>$draft];
+$root=$place(4,$rootConfig);
+$m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','de'));
+feed_contract_check($m['title']==='Combined'&&$m['description']==='Two collections','custom channel metadata');
+feed_contract_check(array_column($m['items'],'title')===['B','A Deutsch'],'union de-duplicates and applies date order; draft pin excluded');
+feed_contract_check(str_contains($m['items'][1]['url'],'pi_'.$p1.'='.$a),'first available source used for item URL');
+feed_contract_check($m['items'][1]['language']==='de'&&str_contains($m['items'][1]['text'],'Vollständiger Text'),'localized full text');
+feed_contract_check($m['items'][0]['language']==='en','untranslated body reports original language');
+$attachments=array_column($m['items'][1]['attachments'],'url');sort($attachments);
+feed_contract_check($attachments===['https://example.test/files/body.txt','https://example.test/files/visible.txt'],'only displayed, public, existing attachments');
+$update=static function(array $config) use($uid,$root,$db): void {
+    $row=cms_query($db,'SELECT revision FROM core_page_blocks WHERE id=?',[$root])->fetch();
+    cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$root,'revision'=>$row['revision'],'position'=>4,'enabled'=>1,'config'=>$config]);
+};
+$update(array_replace($rootConfig,['pin'=>$a]));
+$m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'rss','en'));
+feed_contract_check(array_column($m['items'],'title')===['A','B'],'public pin precedes sort');
+cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$p1]);
+$m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
+feed_contract_check(count($m['items'])===2&&str_contains($m['items'][0]['url'],'pi_'.$p2.'='.$a),'closed first source no longer selected');
+cms_query($db,"UPDATE core_content_fields SET public=0 WHERE type_key=? AND field_key='visible_file'",[$type]);
+$m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
+feed_contract_check(array_column($m['items'][0]['attachments'],'url')===['https://example.test/files/body.txt'],'file privacy rechecked at export');
+cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$p2]);
+$m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
+feed_contract_check($m['items']===[],'all explicit sources closed: never fall back to root selection');
+echo "PASS: anonymous feeds, union, localization, order, attachments and revocation.\n";
