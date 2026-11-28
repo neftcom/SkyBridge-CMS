@@ -10,9 +10,9 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
     if (!in_array($action,['chat_open','chat_invite','chat_accept','chat_decline','chat_leave','chat_claim','chat_remove','chat_block','chat_unblock','chat_read','chat_send','chat_clear'],true))
         throw new InvalidArgumentException('Unknown chat action.');
     if (!cms_block_actor_current($db,$block,$user)) return ['result'=>'unavailable'];
-    if (!cms_rate_reserve('chat-action',(string)$actor,in_array($action,['chat_open','chat_invite'],true)?10:120,60)) return ['result'=>'limit'];
+    if (!cms_rate_reserve(in_array($action,['chat_open','chat_invite'],true)?'chat-invite':'chat-action',(string)$actor,in_array($action,['chat_open','chat_invite'],true)?10:120,60)) return ['result'=>'limit'];
     $current=static function() use($db,$block,$user): void {
-        if (!cms_block_actor_current($db,$block,$user)) throw new DomainException('Chat placement changed.');
+        if (!cms_ai_module_active('ai-chat')||!cms_block_actor_current($db,$block,$user)) throw new DomainException('Chat placement changed.');
     };
     if (in_array($action,['chat_block','chat_unblock'],true)) {
         cms_transaction($db,static function() use($db,$current,$actor,$post,$action) {
@@ -70,12 +70,14 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
         if (!$r['new']||!$ask) return ['result'=>match($r['status']){'complete'=>'saved','pending'=>'busy',default=>'error'},'params'=>$params];
         try {
             $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$r['id'],(int)$c['context_turns']):[];
-            $messages=cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);
+            $messages=cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);unset($history);
+            $members=cms_chat_member_stamp($db,$chat);
             $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
             // Mixed chats deliberately send only the author's current text.
             $answer=cms_chat_reply($task==='private-chat'?cms_ai_model('ai-chat','private-chat',$messages):cms_ai_model('ai-chat','mixed-chat',$messages));
-            cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt) {
+            cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
                 $current();cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
+                if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
                 if (!hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision'])) throw new DomainException('Prompt changed.');
                 cms_chat_finish($db,$chat,$actor,$r['id'],$answer,$locale);
             });

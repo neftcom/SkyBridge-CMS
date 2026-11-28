@@ -22,7 +22,7 @@ function cms_chat_member(PDO $db,string $chat,int $actor,bool $active=true): ?ar
     cms_chat_id($chat);
     $row=cms_query($db,"SELECT c.*,m.role,m.state,m.visible_after,m.read_through,m.invited_by
         FROM mod_ai_chat__conversations c JOIN mod_ai_chat__members m USING(chat_id)
-        WHERE c.chat_id=? AND m.account_id=? AND m.state IN ('active','invited')",[$chat,$actor])->fetch();
+        WHERE c.chat_id=? AND m.account_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)",[$chat,$actor])->fetch();
     return !$row||($active&&$row['state']!=='active')?null:$row;
 }
 function cms_chat_require_member(PDO $db,string $chat,int $actor,bool $active=true): array {
@@ -75,7 +75,7 @@ function cms_chat_invite(PDO $db,string $chat,int $actor,$login): void {
     cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,invited_by,role,state,visible_after,read_through)
         VALUES(?,?,?,'member','invited',?,?) ON CONFLICT(chat_id,account_id) DO UPDATE SET
         invited_by=excluded.invited_by,role='member',state='invited',visible_after=excluded.visible_after,read_through=excluded.read_through
-        WHERE state='left'",[$chat,$peer,$actor,$tail,$tail]);
+        WHERE state IN ('left','invited')",[$chat,$peer,$actor,$tail,$tail]);
 }
 function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): void {
     cms_chat_write_required($db);
@@ -126,7 +126,7 @@ function cms_chat_inbox(PDO $db,int $actor,string $mode): array {
           WHERE x.chat_id=c.chat_id AND x.id>m.read_through AND (x.sender_id IS NULL OR x.sender_id<>m.account_id)) ELSE 0 END AS unread,
         CASE WHEN m.state='active' THEN (SELECT coalesce(max(id),0) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after) ELSE 0 END AS latest
         FROM mod_ai_chat__members m JOIN mod_ai_chat__conversations c USING(chat_id)
-        WHERE m.account_id=? AND m.state IN ('active','invited') ORDER BY latest DESC,c.created_at DESC,c.chat_id",[$actor])->fetchAll();
+        WHERE m.account_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id) ORDER BY latest DESC,c.created_at DESC,c.chat_id",[$actor])->fetchAll();
     return array_values(array_filter($rows,static fn($r)=>cms_chat_mode_allowed($mode,$r['kind'])));
 }
 function cms_chat_people(PDO $db,string $chat,int $actor): array {
@@ -198,7 +198,7 @@ function cms_chat_ai_history(PDO $db,string $chat,int $actor,int $before,int $tu
 }
 function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $answer,string $locale): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
-    if (!in_array($m['kind'],['ai','mixed'],true)) throw new DomainException('Conversation unavailable.');
+    if (!in_array($m['kind'],['ai','mixed'],true)||$message<=(int)$m['visible_after']) throw new DomainException('Conversation unavailable.');
     $job=cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE message_id=? AND chat_id=? AND actor_id=? AND status='pending'",[$message,$chat,$actor])->fetchColumn();
     if (!$job) throw new DomainException('AI request unavailable.');
     cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,kind,body,locale,reply_to,created_at) VALUES(?,'assistant',?,?,?,?)",[$chat,cms_plain_text($answer,65536),$locale,$message,time()]);

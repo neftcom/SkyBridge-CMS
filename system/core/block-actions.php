@@ -42,6 +42,7 @@ function cms_block_return(array $ctx,string $result,array $params=[]): string {
         require_once __DIR__.'/content.php';
         $query['pi_'.$id]=cms_content_id($params['pi_'.$id]);
     }
+    if ($ctx['block']['module_id']==='ai-chat'&&isset($params['ch_'.$id])&&is_string($params['ch_'.$id])&&preg_match('/^[a-f0-9]{32}$/D',$params['ch_'.$id])) $query['ch_'.$id]=$params['ch_'.$id];
     $locale=isset($_POST['ui_language'])&&is_string($_POST['ui_language'])&&isset(cms_languages()[$_POST['ui_language']])?$_POST['ui_language']:cms_locale();
     $query['lang']=$locale;
     return $ctx['path'].'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986).'#block-'.$id;

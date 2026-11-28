@@ -107,3 +107,5 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 [data-content-view=forum] .cms-material{padding-block:.65rem}[data-content-view=gallery] .cms-material{min-width:0}[data-content-view=gallery] .cms-card-picture{margin-inline:auto}[data-content-view=detail] .cms-material{border-bottom:0}
 
 .cms-component-group{min-width:0;max-width:100%;width:100%;box-sizing:border-box}.cms-component-row>.cms-component-group{width:auto;flex:1 1 14rem}
+
+.cms-chat-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1rem}.cms-chat-list{display:flex;flex-direction:column;gap:.45rem;min-width:0}.cms-chat-list>a{display:block;padding:.5rem;border:1px solid currentColor;border-radius:.3rem;overflow-wrap:anywhere}.cms-chat-list>a[aria-current]{font-weight:600}.cms-chat-list small{display:block;font-weight:400}.cms-chat-conversation{min-width:0;overflow-wrap:anywhere}.cms-chat-turn blockquote{margin:.5rem 0;padding-inline-start:.6rem;border-inline-start:2px solid currentColor}.cms-chat-turn blockquote p{margin:.2rem 0}@media(max-width:700px){.cms-chat-layout{grid-template-columns:1fr}}

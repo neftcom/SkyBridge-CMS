@@ -4,7 +4,7 @@ require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
-    'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
+    'ai-chat'=>['title'=>'Чаты','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
@@ -90,7 +90,7 @@ $relations=[
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
-    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
+    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
@@ -101,7 +101,7 @@ $health=[
     'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];
 $extensions=[
-    'ai-chat'=>['pdo_sqlite','curl'],
+    'ai-chat'=>['pdo_sqlite'],
     'news-digest'=>['curl','dom','mbstring','simplexml'],
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
     'indexnow'=>[]

@@ -1,19 +1,19 @@
 {
   "title": {
-    "ru": "Чат с ИИ",
-    "en": "AI chat",
-    "de": "KI-Chat",
-    "fr": "Chat IA",
-    "it": "Chat IA",
-    "be": "Чат са ШІ"
+    "ru": "Чаты",
+    "en": "Chats",
+    "de": "Chats",
+    "fr": "Discussions",
+    "it": "Chat",
+    "be": "Чаты"
   },
   "description": {
-    "ru": "Личные диалоги через общее подключение и промты ядра.",
-    "en": "Private conversations through shared AI connections and core prompts.",
-    "de": "Private Dialoge über gemeinsame KI-Verbindungen und Kern-Prompts.",
-    "fr": "Conversations privées via les connexions et prompts communs.",
-    "it": "Dialoghi privati tramite connessioni e prompt condivisi.",
-    "be": "Асабістыя дыялогі праз агульнае падключэнне і промпты ядра."
+    "ru": "Личные, групповые диалоги и общение с ИИ.",
+    "en": "Direct, group and AI conversations.",
+    "de": "Direkt-, Gruppen- und KI-Chats.",
+    "fr": "Discussions privées, de groupe et IA.",
+    "it": "Chat private, di gruppo e IA.",
+    "be": "Асабістыя, групавыя чаты і ШІ."
   },
   "context_turns": {
     "ru": "Предыдущих пар сообщений в контексте",
@@ -64,12 +64,12 @@
     "be": "Адправіць паведамленне і частку гісторыі наладжанаму пастаўшчыку ШІ."
   },
   "not_configured": {
-    "ru": "Подключение ИИ не настроено.",
-    "en": "AI connection is not configured.",
-    "de": "KI-Verbindung nicht eingerichtet.",
-    "fr": "Connexion IA non configurée.",
-    "it": "Connessione IA non configurata.",
-    "be": "Падключэнне ШІ не наладжана."
+    "ru": "Подключение ИИ не настроено или доступ не разрешён.",
+    "en": "AI connection unavailable or not approved.",
+    "de": "KI-Verbindung nicht verfügbar oder nicht freigegeben.",
+    "fr": "Connexion IA indisponible ou non autorisée.",
+    "it": "Connessione IA non disponibile o non autorizzata.",
+    "be": "Падключэнне ШІ недаступнае або не дазволена."
   },
   "clear": {
     "ru": "Очистить диалог",
@@ -80,11 +80,235 @@
     "be": "Ачысціць дыялог"
   },
   "confirm_clear": {
-    "ru": "Удалить всю мою историю в этом блоке.",
-    "en": "Delete my entire history in this block.",
-    "de": "Meinen gesamten Verlauf in diesem Block löschen.",
-    "fr": "Supprimer tout mon historique dans ce bloc.",
-    "it": "Eliminare tutta la mia cronologia in questo blocco.",
-    "be": "Выдаліць усю маю гісторыю ў гэтым блоку."
+    "ru": "Удалить этот личный диалог с ИИ.",
+    "en": "Delete this private AI conversation.",
+    "de": "Diesen privaten KI-Chat löschen.",
+    "fr": "Supprimer cette discussion privée avec l’IA.",
+    "it": "Elimina questa chat privata con IA.",
+    "be": "Выдаліць гэты асабісты чат са ШІ."
+  },
+  "mode": {
+    "ru": "Режим чата",
+    "en": "Chat mode",
+    "de": "Chatmodus",
+    "fr": "Mode de discussion",
+    "it": "Modalità chat",
+    "be": "Рэжым чата"
+  },
+  "all": {
+    "ru": "Все диалоги",
+    "en": "All conversations",
+    "de": "Alle Chats",
+    "fr": "Toutes les discussions",
+    "it": "Tutte le chat",
+    "be": "Усе дыялогі"
+  },
+  "users": {
+    "ru": "Только пользователи",
+    "en": "Users only",
+    "de": "Nur Nutzer",
+    "fr": "Utilisateurs uniquement",
+    "it": "Solo utenti",
+    "be": "Толькі карыстальнікі"
+  },
+  "ai": {
+    "ru": "Чат с ИИ",
+    "en": "AI chat",
+    "de": "KI-Chat",
+    "fr": "Chat IA",
+    "it": "Chat IA",
+    "be": "Чат са ШІ"
+  },
+  "direct": {
+    "ru": "Личный чат",
+    "en": "Direct chat",
+    "de": "Direktchat",
+    "fr": "Discussion privée",
+    "it": "Chat privata",
+    "be": "Асабісты чат"
+  },
+  "group": {
+    "ru": "Групповой чат",
+    "en": "Group chat",
+    "de": "Gruppenchat",
+    "fr": "Discussion de groupe",
+    "it": "Chat di gruppo",
+    "be": "Групавы чат"
+  },
+  "mixed": {
+    "ru": "Группа с ИИ",
+    "en": "Group with AI",
+    "de": "Gruppe mit KI",
+    "fr": "Groupe avec IA",
+    "it": "Gruppo con IA",
+    "be": "Група з ШІ"
+  },
+  "new": {
+    "ru": "Новый чат",
+    "en": "New chat",
+    "de": "Neuer Chat",
+    "fr": "Nouvelle discussion",
+    "it": "Nuova chat",
+    "be": "Новы чат"
+  },
+  "peer": {
+    "ru": "Логин пользователя",
+    "en": "User login",
+    "de": "Benutzername",
+    "fr": "Identifiant utilisateur",
+    "it": "Nome utente",
+    "be": "Лагін карыстальніка"
+  },
+  "choose": {
+    "ru": "Выберите или создайте чат.",
+    "en": "Select or create a chat.",
+    "de": "Chat auswählen oder erstellen.",
+    "fr": "Choisir ou créer une discussion.",
+    "it": "Seleziona o crea una chat.",
+    "be": "Выберыце або стварыце чат."
+  },
+  "invited": {
+    "ru": "Приглашение",
+    "en": "Invitation",
+    "de": "Einladung",
+    "fr": "Invitation",
+    "it": "Invito",
+    "be": "Запрашэнне"
+  },
+  "accept": {
+    "ru": "Принять",
+    "en": "Accept",
+    "de": "Annehmen",
+    "fr": "Accepter",
+    "it": "Accetta",
+    "be": "Прыняць"
+  },
+  "decline": {
+    "ru": "Отклонить",
+    "en": "Decline",
+    "de": "Ablehnen",
+    "fr": "Refuser",
+    "it": "Rifiuta",
+    "be": "Адхіліць"
+  },
+  "participants": {
+    "ru": "Участники",
+    "en": "Participants",
+    "de": "Teilnehmer",
+    "fr": "Participants",
+    "it": "Partecipanti",
+    "be": "Удзельнікі"
+  },
+  "invite": {
+    "ru": "Пригласить",
+    "en": "Invite",
+    "de": "Einladen",
+    "fr": "Inviter",
+    "it": "Invita",
+    "be": "Запрасіць"
+  },
+  "remove": {
+    "ru": "Исключить",
+    "en": "Remove member",
+    "de": "Mitglied entfernen",
+    "fr": "Exclure",
+    "it": "Rimuovi membro",
+    "be": "Выключыць"
+  },
+  "claim": {
+    "ru": "Принять управление свободной группой",
+    "en": "Claim ownerless group",
+    "de": "Verwaiste Gruppe übernehmen",
+    "fr": "Reprendre un groupe sans responsable",
+    "it": "Assumi gruppo senza proprietario",
+    "be": "Прыняць кіраванне групай без уладальніка"
+  },
+  "blocking": {
+    "ru": "Блокировки пользователей",
+    "en": "User blocking",
+    "de": "Nutzersperren",
+    "fr": "Blocage des utilisateurs",
+    "it": "Blocco utenti",
+    "be": "Блакіроўкі карыстальнікаў"
+  },
+  "block": {
+    "ru": "Заблокировать",
+    "en": "Block",
+    "de": "Sperren",
+    "fr": "Bloquer",
+    "it": "Blocca",
+    "be": "Заблакіраваць"
+  },
+  "unblock": {
+    "ru": "Разблокировать",
+    "en": "Unblock",
+    "de": "Entsperren",
+    "fr": "Débloquer",
+    "it": "Sblocca",
+    "be": "Разблакіраваць"
+  },
+  "refresh": {
+    "ru": "Обновить сообщения",
+    "en": "Refresh messages",
+    "de": "Nachrichten aktualisieren",
+    "fr": "Actualiser les messages",
+    "it": "Aggiorna messaggi",
+    "be": "Абнавіць паведамленні"
+  },
+  "mark_read": {
+    "ru": "Отметить прочитанным",
+    "en": "Mark as read",
+    "de": "Als gelesen markieren",
+    "fr": "Marquer comme lu",
+    "it": "Segna come letto",
+    "be": "Адзначыць прачытаным"
+  },
+  "quote": {
+    "ru": "Ответить на сообщение",
+    "en": "Reply to message",
+    "de": "Auf Nachricht antworten",
+    "fr": "Répondre au message",
+    "it": "Rispondi al messaggio",
+    "be": "Адказаць на паведамленне"
+  },
+  "ask_ai": {
+    "ru": "Попросить ИИ ответить на мое сообщение",
+    "en": "Ask AI to answer my message",
+    "de": "KI um Antwort auf meine Nachricht bitten",
+    "fr": "Demander à l’IA de répondre à mon message",
+    "it": "Chiedi all’IA di rispondere al mio messaggio",
+    "be": "Папрасіць ШІ адказаць на маё паведамленне"
+  },
+  "mixed_consent": {
+    "ru": "Разрешаю отправить ИИ только текст моего сообщения. Ответ увидят участники чата.",
+    "en": "Share only the text of my message with AI. Participants will see the reply.",
+    "de": "Nur meinen Nachrichtentext an KI senden. Die Antwort sehen die Teilnehmer.",
+    "fr": "Partager uniquement mon message avec l’IA. Les participants verront la réponse.",
+    "it": "Invia all’IA solo il mio messaggio. I partecipanti vedranno la risposta.",
+    "be": "Дазваляю перадаць ШІ толькі маё паведамленне. Адказ убачаць удзельнікі."
+  },
+  "waiting_peer": {
+    "ru": "Собеседник не принял приглашение или переписка недоступна.",
+    "en": "The invitation is pending or conversation is unavailable.",
+    "de": "Einladung offen oder Chat nicht verfügbar.",
+    "fr": "Invitation en attente ou discussion indisponible.",
+    "it": "Invito in attesa o chat non disponibile.",
+    "be": "Запрашэнне чакае або чат недаступны."
+  },
+  "leave": {
+    "ru": "Покинуть чат",
+    "en": "Leave chat",
+    "de": "Chat verlassen",
+    "fr": "Quitter la discussion",
+    "it": "Abbandona chat",
+    "be": "Пакінуць чат"
+  },
+  "deleted_account": {
+    "ru": "Удалённый пользователь",
+    "en": "Deleted account",
+    "de": "Gelöschtes Konto",
+    "fr": "Compte supprimé",
+    "it": "Account eliminato",
+    "be": "Выдалены карыстальнік"
   }
 }

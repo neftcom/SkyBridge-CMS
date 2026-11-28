@@ -14,7 +14,7 @@ class Module {
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
-require $source.'/modules/ai-chat/model.php';
+require $source.'/modules/ai-chat/actions.php';
 function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
 $uid=sps_page_read_metadata('index')['uid'];
 mod_check(!cms_db_exists(),'no database before first use');
@@ -162,17 +162,25 @@ try {cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$sel
 catch(DomainException $e){}
 $chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
 cms_chat_db();$prompt=sps_ai_prompt('chat','en');
-foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) cms_query($db,
-    "INSERT INTO mod_ai_chat__turns(block_id,account_id,request_key,locale,question,answer,status,prompt_revision,created_at) VALUES(?,?,?,?,?,?,'complete',?,?)",
-    [$chat,$owner,bin2hex(random_bytes(16)),'en',$body,'answer',$prompt['revision'],time()]);
-mod_check(count(cms_chat_history($db,$chat,$account,1,20)['items'])===1,'chat history isolation');
-$m=cms_chat_messages($db,$chat,$account,12,'question',$prompt);
+cms_query($db,"INSERT OR IGNORE INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
+$ids=[];
+foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) {
+    $ids[$owner]=cms_transaction($db,static function(PDO $db) use($owner,$body,$prompt) {
+        $chat=cms_chat_open($db,$owner,'ai','');
+        $job=['prompt_revision'=>$prompt['revision'],'stamp'=>str_repeat('a',64)];
+        $r=cms_chat_message($db,$chat,$owner,$body,'en',bin2hex(random_bytes(16)),null,$job);
+        cms_chat_finish($db,$chat,$owner,$r['id'],'answer','en');return $chat;
+    });
+}
+mod_check(count(cms_chat_history($db,$ids[$account],$account,1,20)['items'])===2,'chat history isolation');
+mod_check(cms_chat_member($db,$ids[$other],$account)===null,'foreign chat denied');
+$m=cms_chat_ai_input('ai',cms_chat_ai_history($db,$ids[$account],$account,PHP_INT_MAX,12),'question',$prompt,65536);
 mod_check(str_contains($m[1]['content'],'alice-private')&&!str_contains($m[1]['content'],'bob-private'),'chat context isolation');
-mod_check(cms_chat_reply('{"answer":"line one\nline two"}')==="line one\nline two",'multiline model result');
+mod_check(cms_chat_reply('{"answer":"line one\\nline two"}')==="line one\nline two",'multiline model result');
 try {cms_chat_reply('{"answer":"ok","secret":"bad"}');throw new LogicException('Invalid answer accepted');}
 catch(RuntimeException $e){}
 cms_query($db,'DELETE FROM core_accounts WHERE id=?',[$account]);
-mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
+mod_check(cms_query($db,'SELECT 1 FROM mod_ai_chat__conversations WHERE chat_id=?',[$ids[$account]])->fetchColumn()===false,'account deletion clears private chat');
 mod_check(cms_content_entry($db,$topic)['author_id']===null,'forum record retained without account link');
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 $types=cms_block_types();

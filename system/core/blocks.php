@@ -129,6 +129,10 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     $params=[];
     foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($v)&&preg_match('/^[1-9]\d*$/D',$v)) $params[$key]=$v;
     foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&sps_page_slug_valid($v)) $params[$key]=$v;
+    foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^ch_[1-9]\\d*$/D',$key)&&is_string($v)&&preg_match('/^[a-f0-9]{32}$/D',$v)) $params[$key]=$v;
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^ch_[1-9]\\d*$/D',$key)) {
+        if (is_string($v)&&preg_match('/^[a-f0-9]{32}$/D',$v)) $params[$key]=$v;else unset($params[$key]);
+    }
     $params+=cms_material_browse_query($_GET);
     foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key)) {
         $filter=cms_material_browse_query([$key=>$v]);

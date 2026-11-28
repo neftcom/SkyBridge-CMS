@@ -321,7 +321,7 @@ return [
     'send'=>['ru'=>'Отправить','en'=>'Send','de'=>'Senden','fr'=>'Envoyer','it'=>'Invia','be'=>'Адправіць'],
     'save'=>['ru'=>'Сохранить','en'=>'Save','de'=>'Speichern','fr'=>'Enregistrer','it'=>'Salva','be'=>'Захаваць'],
     'forum'=>['ru'=>'Форум','en'=>'Forum','de'=>'Forum','fr'=>'Forum','it'=>'Forum','be'=>'Форум'],
-    'chat'=>['ru'=>'Чат с ИИ','en'=>'AI chat','de'=>'KI-Chat','fr'=>'Chat IA','it'=>'Chat IA','be'=>'Чат са ШІ'],
+    'chat'=>['ru'=>'Чаты','en'=>'Chats','de'=>'Chats','fr'=>'Discussions','it'=>'Chat','be'=>'Чаты'],
     'gallery'=>['ru'=>'Галерея','en'=>'Gallery','de'=>'Galerie','fr'=>'Galerie','it'=>'Galleria','be'=>'Галерэя'],
     'blocks'=>['ru'=>'Блоки','en'=>'Blocks','de'=>'Blöcke','fr'=>'Blocs','it'=>'Blocchi','be'=>'Блокі'],
     'message'=>['ru'=>'Сообщение','en'=>'Message','de'=>'Nachricht','fr'=>'Message','it'=>'Messaggio','be'=>'Паведамленне'],
