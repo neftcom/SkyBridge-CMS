@@ -2,8 +2,7 @@
 require_once __DIR__.'/drafts.php';
 require_once dirname(__DIR__,2).'/system/core/content-import.php';
 
-// The editor, not AI, chooses the target definition. Source content is a
-// snapshot; successful transfer is not a publication receipt or channel send.
+// Owner chooses the target; transfer is not publication.
 function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision): array {
     $id=cms_content_import_hash($id);$revision=cms_content_import_hash($revision);
     $key=cms_content_key($typeKey);$schema=cms_content_revision($typeRevision,1);
@@ -22,8 +21,7 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision): arra
             throw new DomainException('Источник или черновик изменился. Обновите редакционную очередь.');
         $draft=$item['draft'];
         $url=$item['url']??'';
-        // Text-only/manual identities are not fabricated as external URLs.
-        if (!is_string($url)||!preg_match('~^https?://~i',$url)) $url='';
+         if (!is_string($url)||!preg_match('~^https?://~i',$url)) $url='';
         return cms_content_import_draft($db,'news-digest',$id,$revision,[
             'type_key'=>$key,'type_revision'=>$schema,'title'=>$draft['title'],'summary'=>$draft['summary'],
             'paragraphs'=>$draft['paragraphs'],'locale'=>cms_language_settings()['digest'],'source_url'=>$url

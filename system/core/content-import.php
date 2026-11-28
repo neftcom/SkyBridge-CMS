@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__.'/content.php';
 
-// Internal adapter contract. No public controller, network fetch, publication
-// authority or permission delegation. Callers must authorize the source action.
+// Trusted adapter API: caller authorizes; no fetch or publishing.
 function cms_content_import_hash($value): string {
     if (!is_string($value)||!preg_match('/^[a-f0-9]{64}$/D',$value))
         throw new InvalidArgumentException('Invalid import identity or evidence.');
@@ -11,12 +10,14 @@ function cms_content_import_hash($value): string {
 function cms_content_import_body($paragraphs): string {
     if (!is_array($paragraphs)||!array_is_list($paragraphs))
         throw new InvalidArgumentException('Invalid import paragraphs.');
-    $body=[];
+    $body='';
     foreach($paragraphs as $paragraph) {
         $text=cms_plain_text($paragraph,4000000,true);
-        if ($text!=='') $body[]='<p>'.htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+        if ($text==='') continue;
+        $body.=($body===''?'':"\n").'<p>'.htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+        if (strlen($body)>4000000) throw new InvalidArgumentException('Editorial body too large.');
     }
-    return implode("\n",$body);
+    return $body;
 }
 function cms_content_import_lookup(PDO $db,string $source,string $identity): ?array {
     return cms_query($db,'SELECT r.*,e.type_key,e.state,e.revision FROM core_content_import_receipts r
@@ -27,9 +28,7 @@ function cms_content_import_for_entry(PDO $db,string $id): ?array {
     return cms_query($db,'SELECT source_key,source_identity,evidence_sha256,source_url,created_at
         FROM core_content_import_receipts WHERE entry_id=?',[cms_content_id($id)])->fetch()?:null;
 }
-// First write claims the source identity before inspecting or writing content.
-// The receipt, record, field relations, media index and history commit together.
-// A changed source never overwrites an editor's content; review is explicit.
+// Claim first; commit receipt and record together. Never overwrite.
 function cms_content_import_draft(PDO $db,string $source,string $identity,string $evidence,array $input,?int $author=null): array {
     $source=cms_content_key($source);$identity=cms_content_import_hash($identity);$evidence=cms_content_import_hash($evidence);
     if (array_diff(array_keys($input),['type_key','type_revision','title','summary','paragraphs','locale','values','sets','source_url']))

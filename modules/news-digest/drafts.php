@@ -75,8 +75,7 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
 }
 function sps_digest_ready_candidate($id,$state=null): array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) throw new RuntimeException('Неизвестный материал.');
-    // Legacy candidate writers use this same gate while holding the digest lock.
-    // Once transferred, the constructor is the only editor for this candidate.
+    // The shared candidate gate prevents a second legacy write.
     require_once dirname(__DIR__,2).'/system/core/content-import.php';
     if (cms_content_import_lookup(cms_db(),'news-digest',$id))
         throw new DomainException('Материал передан в общий конструктор.');

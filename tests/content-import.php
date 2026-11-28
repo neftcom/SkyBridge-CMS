@@ -14,6 +14,7 @@ class Module {
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-import.php';
+require $source.'/system/core/content-query.php';
 function import_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
 function import_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid import accepted.');}
 $db=cms_db();$key=cms_content_type_save($db,['type_key'=>'import-fixture','title'=>'Fixture','revision'=>0,'enabled'=>1]);
