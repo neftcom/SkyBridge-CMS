@@ -86,5 +86,53 @@
     "fr": "La réception de messages n’est pas configurée.",
     "it": "La ricezione dei messaggi non è configurata.",
     "be": "Прыём паведамленняў яшчэ не наладжаны."
+  },
+  "result_delivered": {
+    "ru": "Сообщение доставлено.",
+    "en": "Message delivered.",
+    "de": "Nachricht zugestellt.",
+    "fr": "Message transmis.",
+    "it": "Messaggio consegnato.",
+    "be": "Паведамленне дастаўлена."
+  },
+  "result_queued": {
+    "ru": "Обращение принято и сохранено для доставки.",
+    "en": "Enquiry accepted and saved for delivery.",
+    "de": "Anfrage zur Zustellung gespeichert.",
+    "fr": "Demande enregistrée pour transmission.",
+    "it": "Richiesta salvata per la consegna.",
+    "be": "Зварот прыняты і захаваны для дастаўкі."
+  },
+  "result_invalid": {
+    "ru": "Проверьте заполнение формы.",
+    "en": "Check the form fields.",
+    "de": "Bitte prüfen Sie die Formularfelder.",
+    "fr": "Vérifiez les champs du formulaire.",
+    "it": "Controlla i campi del modulo.",
+    "be": "Праверце палі формы."
+  },
+  "result_denied": {
+    "ru": "Отправка не разрешена. Откройте страницу заново.",
+    "en": "Submission denied. Reload the page.",
+    "de": "Übermittlung abgelehnt. Seite neu laden.",
+    "fr": "Envoi refusé. Rechargez la page.",
+    "it": "Invio negato. Ricarica la pagina.",
+    "be": "Адпраўка забаронена. Абнавіце старонку."
+  },
+  "result_limit": {
+    "ru": "Слишком много обращений. Повторите позже.",
+    "en": "Too many submissions. Try again later.",
+    "de": "Zu viele Anfragen. Später erneut versuchen.",
+    "fr": "Trop de demandes. Réessayez plus tard.",
+    "it": "Troppe richieste. Riprova più tardi.",
+    "be": "Зашмат зваротаў. Паўтарыце пазней."
+  },
+  "result_unavailable": {
+    "ru": "Приём обращений временно недоступен.",
+    "en": "Submission service unavailable.",
+    "de": "Anfragedienst vorübergehend nicht verfügbar.",
+    "fr": "Service de demandes indisponible.",
+    "it": "Servizio non disponibile.",
+    "be": "Прыём зваротаў часова недаступны."
   }
 }

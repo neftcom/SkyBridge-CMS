@@ -1,8 +1,6 @@
 <?php
 if (!defined('DR')) {http_response_code(404);exit;}
-header('Content-type: text/html; charset=utf-8');
-header("Cache-Control: no-store, no-cache, must-revalidate");
-header('X-XSS-Protection: 0');
+foreach (['Cache-Control: private, no-store','Content-Type: text/html; charset=utf-8'] as $responseHeader) header($responseHeader);
 $activ = basename(SELF, '.php');
 require_once DR.'/system/core/login-policy.php';
 if ($status!=='admin'&&cms_owner_row()!==null) {
