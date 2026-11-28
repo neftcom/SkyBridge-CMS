@@ -1,66 +1,80 @@
 <?php
 require_once dirname(__DIR__).'/core/module-store.php';
-// Named module records use the shared SQLite repository.
+require_once dirname(__DIR__).'/storage-atomic.php';
+
+// Named records are addressed through the module namespace, never raw request
+// paths. The repository decides whether an address is a logical SQL record.
 class EngineStorage {
     public readonly string $storageDir;
     public readonly string $storage;
+    private readonly string $package;
 
     public function __construct($storage) {
-        if (!System::validPath($storage)) throw new InvalidArgumentException('Некорректное имя хранилища.');
-        $this->storageDir=sps_data_path('modules');
+        if (!is_string($storage)) throw new InvalidArgumentException('Invalid storage name.');
+        $id=str_starts_with($storage,'module.')?substr($storage,7):$storage;
+        if (!cms_module_id_valid($id)||cms_core_package($id)) throw new InvalidArgumentException('Invalid storage namespace.');
+        $this->package=$id;
         $this->storage=$storage;
+        $this->storageDir=sps_data_path('modules');
     }
-    private function directory() {
-        $name=str_starts_with($this->storage,'module.')?substr($this->storage,7):$this->storage;
-        $dir=sps_module_data($name);
-        if (realpath($this->storageDir)!==$this->storageDir || is_link($dir) || (cms_record_exists($dir) && !is_dir($dir)))
-            throw new RuntimeException('Недоступный каталог данных модуля.');
-        return $dir;
-    }
-    private function path($key) {
-        if (!System::validPath($key)) throw new InvalidArgumentException('Некорректное имя записи.');
-        $path=$this->directory().'/'.$key.'.dat';
-        if (is_link($path)) throw new RuntimeException('Недопустимая ссылка в хранилище.');
+    private function directory(): string {
+        $path=sps_module_data($this->package);
+        if (realpath($this->storageDir)!==$this->storageDir||is_link($path)||
+            (file_exists($path)&&!is_dir($path))) throw new RuntimeException('Invalid module directory.');
         return $path;
     }
-    public function exists() {return is_dir($this->directory());}
-    public function iss($key) {return cms_record_is_file($this->path($key));}
-    public function get($key) {return $this->iss($key)?cms_record_contents($this->path($key)):false;}
-    public function size($key) {return $this->iss($key)?cms_record_size($this->path($key)):false;}
-    public function time($key) {return $this->iss($key)?cms_record_time($this->path($key)):false;}
-    public function getArray($key) {return $this->iss($key)?cms_record_lines($this->path($key),FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES):false;}
-    public function delete($key) {return $this->iss($key) && cms_record_unlink($this->path($key));}
-    public function set($key,$value,$mode='w+') {
-        $dir=$this->directory();$path=$this->path($key);
-        if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) return false;
-        if (in_array($mode,['w','w+','wb','wb+'],true)) {
-            require_once dirname(__DIR__).'/storage-atomic.php';
-            sps_storage_atomic($path,$value);return true;
-        }
-        if (in_array($mode,['a','a+','ab','ab+'],true)) return cms_record_put_contents($path,$value,FILE_APPEND|LOCK_EX)===strlen($value);
-        return false;
+    private function record($key): string {
+        if (!System::validPath($key)) throw new InvalidArgumentException('Invalid record key.');
+        $target=$this->directory().'/'.$key.'.dat';
+        if (is_link($target)) throw new RuntimeException('Linked record.');
+        return $target;
+    }
+    public function exists(): bool {return is_dir($this->directory());}
+    public function iss($key): bool {return cms_record_is_file($this->record($key));}
+    public function get($key) {return cms_record_contents($this->record($key));}
+    public function size($key) {return cms_record_size($this->record($key));}
+    public function time($key) {return cms_record_time($this->record($key));}
+    public function getArray($key) {return cms_record_lines($this->record($key),FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);}
+    public function delete($key): bool {
+        $path=$this->record($key);
+        return cms_record_is_file($path)&&cms_record_unlink($path);
+    }
+    public function set($key,$value,$mode='w+'): bool {
+        if (!is_string($value)||!in_array($mode,['w','w+','wb','wb+','a','a+','ab','ab+'],true)) return false;
+        $path=$this->record($key);$dir=dirname($path);
+        if (!is_dir($dir)&&!mkdir($dir,0700,true)&&!is_dir($dir)) return false;
+        if ($mode[0]==='a') return cms_record_put_contents($path,$value,FILE_APPEND|LOCK_EX)===strlen($value);
+        sps_storage_atomic($path,$value);return true;
     }
     public function scan() {
         if (!$this->exists()) return false;
         $keys=[];
-        foreach (cms_store_glob($this->directory().'/*.dat') ?: [] as $file) {
-            $key=basename($file,'.dat');
-            if (System::validPath($key) && !is_link($file) && $this->iss($key)) $keys[]=$key;
+        foreach(cms_store_glob($this->directory().'/*.dat')?:[] as $path) {
+            $key=basename($path,'.dat');
+            if (System::validPath($key)&&!is_link($path)&&$this->iss($key)) $keys[]=$key;
         }
-        return $keys;
+        sort($keys,SORT_STRING);return $keys;
     }
-    public function deleteStorage() {throw new LogicException('Delete records through the owning module.');}
-    public function exportStorage($to) {
-        $keys=$this->scan();
-        if ($keys===false || !class_exists('ZipArchive') || is_link($to)) return false;
-        $zip=new ZipArchive();
-        if ($zip->open($to,ZipArchive::CREATE|ZipArchive::EXCL)!==true) return false;
-        $ok=$zip->addEmptyDir($this->storage);
-        foreach ($keys as $key) $ok=$ok && $zip->addFromString($this->storage.'/'.$key.'.dat',$this->get($key));
-        $closed=$zip->close();
-        if (!$ok || !$closed) {if (cms_record_is_file($to)) cms_record_unlink($to);return false;}
-        return true;
+    public function exportStorage($to): bool {
+        $list=$this->scan();
+        if ($list===false||!is_string($to)||is_link($to)||!class_exists('ZipArchive')) return false;
+        $archive=new ZipArchive();
+        if ($archive->open($to,ZipArchive::CREATE|ZipArchive::EXCL)!==true) return false;
+        $success=false;
+        try {
+            if (!$archive->addEmptyDir($this->storage)) return false;
+            foreach($list as $key) {
+                $body=$this->get($key);
+                if (!is_string($body)||!$archive->addFromString($this->storage.'/'.$key.'.dat',$body)) return false;
+            }
+            $success=$archive->close();return $success;
+        } finally {
+            if (!$success) {
+                try {@$archive->close();} catch(Throwable) {}
+                if (is_file($to)&&!is_link($to)) @unlink($to);
+            }
+        }
     }
-    // Legacy placeholder never implemented import. Use the verified content restore.
-    public function importStorage($from,$replace=false) {return false;}
+    public function deleteStorage() {throw new LogicException('Use module lifecycle and verified data deletion.');}
+    public function importStorage($from,$replace=false) {return false;} // restoration belongs to the verified backup service
 }

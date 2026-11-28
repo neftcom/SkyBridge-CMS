@@ -1,48 +1,61 @@
 <?php
 require_once dirname(__DIR__).'/core/accounts.php';
+
+// A request-local account projection. Authentication and persistence are
+// operations of the account repository, not a second user-file database.
 class User {
     public $id,$login,$password,$email,$emailChecked,$emailChecksum,$about,$ip,$ua,$numPost,
         $causeBan,$timeBan,$timeActive,$timeRegistration,$preferences,$salt,$newPasswordChecksum,$revision;
     public bool $authorized=false;
     public array $data=[];
-    public static function passwordDigest(string $password): string {return cms_account_password($password);}
+    private const PROFILE=['id','login','password','email','emailChecked','emailChecksum','about','ip','ua',
+        'numPost','causeBan','timeBan','timeActive','timeRegistration','preferences','salt','newPasswordChecksum','revision'];
+
     public function __construct($login=false,$password=false) {
-        if (!is_string($login) || !is_string($password)) return;
-        $record=cms_account_authenticate($login,$password);
-        if ($record) foreach (self::fromAuthenticatedRecord($record->login,$record) as $key=>$value) $this->$key=$value;
+        if (is_string($login)&&is_string($password)) {
+            $account=cms_account_authenticate($login,$password);
+            if ($account!==null) $this->load($account->login,$account);
+        }
+    }
+    private function load(string $login,object $row): void {
+        foreach(self::PROFILE as $name) if (property_exists($row,$name)) $this->$name=$row->$name;
+        $this->login=$login;$this->data=(array)($row->data??[]);
+        $this->authorized=true;
     }
     public static function fromAuthenticatedRecord(string $login,object $account): self {
-        $user=new self();
-        foreach ($account as $key=>$value) if (property_exists($user,$key) && !in_array($key,['authorized','data'],true)) $user->$key=$value;
-        $user->data=(array)($account->data ?? []);$user->login=$login;$user->authorized=true;
-        return $user;
+        $instance=new self();$instance->load($login,$account);return $instance;
     }
-    public function __get($name) {return $this->data[$name] ?? false;}
-    public function __isset($name) {return isset($this->data[$name]);}
-    public function __set($name,$value) {$this->data[$name]=$value;}
-    public function __unset($name) {unset($this->data[$name]);}
-    public function save() {
-        if (!$this->authorized || !self::setConfig($this->login,$this)) return false;
+    public static function passwordDigest(string $password): string {return cms_account_password($password);}
+    public function __get($name) {return $this->data[$name]??false;}
+    public function __isset($name): bool {return isset($this->data[$name]);}
+    public function __set($name,$value): void {$this->data[$name]=$value;}
+    public function __unset($name): void {unset($this->data[$name]);}
+    public function save(): bool {
+        if (!$this->authorized||!self::setConfig($this->login,$this)) return false;
         ++$this->revision;return true;
     }
-    public static function registration($login,$password,$salt,$email) {
-        if (!is_string($login) || !is_string($password) || !is_string($email)) return 3;
+    public static function registration($login,$password,$salt,$email): int {
+        if (!is_string($login)||!is_string($password)||!is_string($email)) return 3;
         try {
-            if (self::exists($login,true)) return 1;
+            if (cms_account_get($login)!==null) return 1;
             cms_account_create($login,$email,$password,false);return 0;
-        } catch (InvalidArgumentException $e) {return 4;}
-        catch (PDOException $e) {return 2;}
+        } catch(InvalidArgumentException) {return 4;}
+        catch(PDOException) {return 2;}
     }
-    public static function exists($login,$similar=false) {return cms_account_get($login)!==null;}
-    public static function getConfig($login) {return cms_account_get($login) ?? false;}
-    public static function setConfig($login,$config) {
-        if (!is_string($login) || !is_object($config)) return false;
+    public static function exists($login,$similar=false): bool {
+        return is_string($login)&&cms_account_get($login)!==null;
+    }
+    public static function getConfig($login) {
+        return is_string($login)?(cms_account_get($login)??false):false;
+    }
+    public static function setConfig($login,$config): bool {
+        if (!is_string($login)||!is_object($config)) return false;
         try {return cms_account_save($login,$config);}
-        catch (InvalidArgumentException|PDOException $e) {return false;}
+        catch(InvalidArgumentException|PDOException) {return false;}
     }
-    public static function delete($login,$dellEmail=true) {
+    public static function delete($login,$dellEmail=true): bool {
         if (!is_string($login)) return false;
         try {return cms_account_delete($login);}
-        catch (InvalidArgumentException|PDOException $e) {return false;}
+        catch(InvalidArgumentException|PDOException) {return false;}
     }
 }

@@ -1,32 +1,42 @@
 <?php
-// Shared runtime bootstrap and guarded filesystem operations.
-require_once __DIR__.'/core/module-store.php';
+// SkyBridge shared runtime entrypoint; filesystem helpers operate on data only.
 require_once __DIR__.'/storage/paths.php';
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/core/runtime-utilities.php';
+require_once __DIR__.'/storage-atomic.php';
 
+function cms_runtime_data_file($name): ?string {
+    if (!is_string($name)||$name===''||str_contains($name,"\0")) return null;
+    $directory=realpath(dirname($name));
+    $root=sps_data_root();
+    if (!$directory||($directory!==$root&&!str_starts_with($directory,$root.'/'))) return null;
+    $target=$directory.'/'.basename($name);
+    if (is_link($target)||is_dir($target)) return null;
+    return $target;
+}
 function filefputs($file,$bytes,$mode): bool {
-    if (!is_string($file)||!is_string($bytes)||!in_array($mode,['a','a+','w','w+'],true)||is_link($file)) return false;
+    if (!is_string($bytes)||!in_array($mode,['a','a+','w','w+'],true)) return false;
     try {
-        $root=sps_data_root();$parent=realpath(dirname($file));
-        if ($parent===false||($parent!==$root&&!str_starts_with($parent,$root.'/'))) return false;
-        $path=$parent.'/'.basename($file);
-        if (is_link($path)||(cms_record_exists($path)&&!cms_record_is_file($path))) return false;
-        if ($mode==='a'||$mode==='a+') return cms_record_put_contents($path,$bytes,FILE_APPEND|LOCK_EX)===strlen($bytes);
-        require_once __DIR__.'/storage-atomic.php';
-        sps_storage_atomic($path,$bytes,true);
+        $target=cms_runtime_data_file($file);
+        if ($target===null) return false;
+        if ($mode[0]==='a') return cms_record_put_contents($target,$bytes,LOCK_EX|FILE_APPEND)===strlen($bytes);
+        sps_storage_atomic($target,$bytes,true);
         return true;
-    } catch(Throwable $e) {return false;}
+    } catch(Throwable) {return false;}
 }
 function delldir($directory): bool {
-    if (!is_string($directory)||is_link($directory)||!is_dir($directory)) return false;
-    $root=sps_data_root();$real=realpath($directory);
-    if ($real===false||!str_starts_with($real,$root.'/')) return false;
+    if (!is_string($directory)||is_link($directory)) return false;
+    $start=realpath($directory);
+    if (!$start||!is_dir($start)||!str_starts_with($start,sps_data_root().'/')) return false;
     try {
-        foreach(new FilesystemIterator($real,FilesystemIterator::SKIP_DOTS) as $entry) {
-            $path=$entry->getPathname();
-            if ($entry->isDir()&&!$entry->isLink()) {if (!delldir($path)) return false;}
-            elseif (!cms_record_unlink($path)) return false;
+        $walk=new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($start,FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST);
+        foreach($walk as $node) {
+            $name=$node->getPathname();
+            $ok=$node->isLink()?unlink($name):($node->isDir()?rmdir($name):cms_record_unlink($name));
+            if (!$ok) return false;
         }
-        return rmdir($real);
-    } catch(Throwable $e) {return false;}
+        return rmdir($start);
+    } catch(Throwable) {return false;}
 }

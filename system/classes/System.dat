@@ -1,138 +1,103 @@
 <?php
+require_once dirname(__DIR__).'/core/owner.php';
+require_once dirname(__DIR__).'/storage-atomic.php';
 
-class System
-{
-	
-	public static function validPath($path)
-	{
-		return is_string($path) && preg_match('/^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$/D',$path) === 1;
-	}
-	
-	
-    private static $loadedValues=[];
-    private static $diskRecord='{}';
-    public static function saveConfig($config,?string $expectedCredentials=null) {
-        require_once dirname(__DIR__).'/core/owner.php';
-        $lock=null;
-        try {
-            $path=sps_data_path('config/config.dat');
-            $lock=sps_storage_lock($path.'.lock',true);
-            $db=cms_db();
-            return cms_transaction($db,static function(PDO $db) use($config,$expectedCredentials) {
-            $current=cms_site_config($db);
-            if ($expectedCredentials!==null) {
-                require_once __DIR__.'/../admin-credentials.php';
-                if (!hash_equals(sps_admin_credential_revision((object)$current),$expectedCredentials)) return false;
-            }
-            $before=$current;
-            $values=json_decode(json_encode($config,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
-            $loaded=json_decode(json_encode(self::$loadedValues,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
-            $disk=json_decode(self::$diskRecord,true,512,JSON_THROW_ON_ERROR);
-            $changes=[];
-            foreach ($values as $key=>$value) {
-                if (array_key_exists($key,$loaded) && $value===$loaded[$key]) continue;
-                $changes[$key]=$value;
-            }
-            // Password, legacy salt and recovery digest are one credential state.
-            // A concurrent change to any of them invalidates credential writes.
-            $credentials=['adminPassword','salt','adminRecoveryHash'];
-            if ($expectedCredentials===null&&array_intersect(array_keys($changes),$credentials)) return false;
-            if (array_intersect(array_keys($changes),$credentials)) {
-                foreach ($credentials as $key)
-                    if (($current[$key] ?? null)!==($disk[$key] ?? null)) return false;
-            }
-            foreach ($changes as $key=>$value) {
-                if (($current[$key] ?? null)!==($disk[$key] ?? null) && ($current[$key] ?? null)!==$value) return false;
-                $current[$key]=$value;
-                // Advance only the fields this caller actually saved. Unchanged
-                // fields may have been updated independently by another request.
-                $disk[$key]=$value;
-            }
-            if ($before!==$current) cms_site_config_write_inside($db,$current);
-            self::$diskRecord=json_encode((object)$disk,JSON_FLAGS|JSON_THROW_ON_ERROR);
-            self::$loadedValues=$values;
-            return true;
-            });
-        } catch (RuntimeException|JsonException|InvalidArgumentException|DomainException $e) {return false;}
-        finally {if (is_resource($lock)) fclose($lock);}
+class System {
+    private static ?array $loaded=null;
+    private static ?array $baseline=null;
+    private const CREDENTIALS=['adminPassword','salt','adminRecoveryHash'];
+
+    public static function validPath($path): bool {
+        return is_string($path)&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$path)===1;
     }
-    public static function getConfig() {
-        require_once dirname(__DIR__).'/core/owner.php';
+    private static function values($input): array {
+        $out=json_decode(json_encode($input,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+        if (!is_array($out)) throw new InvalidArgumentException('Invalid settings.');
+        return $out;
+    }
+    public static function getConfig(): object {
         $stored=cms_site_config();
-        self::$diskRecord=json_encode($stored,JSON_THROW_ON_ERROR);
         $defaults=json_decode(cms_store_defaults()['@core/config.dat'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($defaults)) throw new RuntimeException('Invalid site defaults.');
-        $values=array_replace($defaults,array_filter($stored,static fn($value)=>$value!==null));
-        if (!is_array($values['ipBan']??null)) $values['ipBan']=[];
-        self::$loadedValues=$values;
-        return (object)$values;
+        if (!is_array($defaults)) throw new RuntimeException('Invalid defaults.');
+        $view=$defaults;
+        foreach($stored as $key=>$value) if ($value!==null) $view[$key]=$value;
+        $view['ipBan']=is_array($view['ipBan']??null)?$view['ipBan']:[];
+        self::$loaded=$view;self::$baseline=$stored;
+        return (object)$view;
     }
-
-	public static function getTimeZones()
-	{
-		return DateTimeZone::listIdentifiers(DateTimeZone::ALL);
-	}
-	
-	
+    public static function saveConfig($config,?string $expectedCredentials=null): bool {
+        if (self::$loaded===null||self::$baseline===null) return false;
+        $guard=null;
+        try {
+            $wanted=self::values($config);
+            $base=self::$baseline;$shown=self::$loaded;
+            $dirty=[];
+            foreach($wanted as $key=>$value)
+                if (!array_key_exists($key,$shown)||$shown[$key]!==$value) $dirty[$key]=$value;
+            $credentials=(bool)array_intersect(array_keys($dirty),self::CREDENTIALS);
+            if ($credentials&&$expectedCredentials===null) return false;
+            $guard=sps_storage_lock(sps_data_path('config/config.dat').'.lock',true);
+            $accepted=cms_transaction(cms_db(),static function(PDO $db) use($base,$dirty,$credentials,$expectedCredentials) {
+                $latest=cms_site_config($db);
+                if ($expectedCredentials!==null) {
+                    require_once dirname(__DIR__).'/admin-credentials.php';
+                    if (!hash_equals(sps_admin_credential_revision((object)$latest),$expectedCredentials)) return null;
+                }
+                if ($credentials) foreach(self::CREDENTIALS as $field)
+                    if (($latest[$field]??null)!==($base[$field]??null)) return null;
+                $next=$latest;
+                foreach($dirty as $field=>$value) {
+                    if (($base[$field]??null)!==($latest[$field]??null)&&($latest[$field]??null)!==$value) return null;
+                    $next[$field]=$value;
+                }
+                if ($latest!==$next) cms_site_config_write_inside($db,$next);
+                return array_replace($base,$dirty);
+            });
+            if ($accepted===null) return false;
+            self::$baseline=$accepted;self::$loaded=$wanted;return true;
+        } catch(Throwable) {return false;}
+        finally {if (is_resource($guard)) fclose($guard);}
+    }
+    public static function getTimeZones(): array {return DateTimeZone::listIdentifiers(DateTimeZone::ALL);}
     public static function notification($text,$color='g'): bool {
-        require_once dirname(__DIR__).'/storage-atomic.php';
         $lock=null;
         try {
-            $color=match($color) {'g'=>'#009900','r'=>'#ff0000','y'=>'#cc9900',default=>'#333333'};
+            $palette=['g'=>'#009900','r'=>'#ff0000','y'=>'#cc9900'];
             $path=sps_data_path('logs/notifications.dat');
             $lock=sps_storage_lock($path.'.lock',true);
             if (is_link($path)) return false;
-            $entry=$color.'|'.date('d.m.Y H:i').'|'.htmlspecialchars(specfilter(substr((string)$text,0,5000)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\n";
+            $label=htmlspecialchars(specfilter(substr((string)$text,0,5000)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+            $line=implode('|',[$palette[$color]??'#333333',date('d.m.Y H:i'),$label])."\n";
             if (is_file($path)&&filesize($path)>102400) {
-                $rows=file($path);if ($rows===false) return false;
-                sps_storage_atomic($path,implode('',array_slice($rows,intdiv(count($rows),3))).$entry,true);
+                $lines=file($path);
+                if ($lines===false) return false;
+                sps_storage_atomic($path,implode('',array_slice($lines,intdiv(count($lines),3))).$line,true);
                 return true;
             }
-            return file_put_contents($path,$entry,FILE_APPEND)===strlen($entry);
-        } catch(Throwable $e) {return false;}
+            return file_put_contents($path,$line,FILE_APPEND)===strlen($line);
+        } catch(Throwable) {return false;}
         finally {if (is_resource($lock)) fclose($lock);}
     }
-
-	public static function listModules() {
-		return array_values(array_filter(array_keys(Module::registry()),[Module::class,'enabled']));
-	}
-	public static function listRunModules() {return Module::runList();}
-
-	public static function listEmailsUsers() {
+    public static function listModules(): array {
+        $active=[];foreach(array_keys(Module::registry()) as $id) if (Module::enabled($id)) $active[]=$id;
+        return $active;
+    }
+    public static function listRunModules() {return Module::runList();}
+    public static function listEmailsUsers(): array {
         require_once dirname(__DIR__).'/core/accounts.php';
         return array_column(cms_account_list(),'email');
     }
-    public static function updateListEmailsUsers($arr) {
-        return is_array($arr) && array_values(array_unique(array_map('strtolower',$arr)))===self::listEmailsUsers();
+    public static function updateListEmailsUsers($arr): bool {
+        return is_array($arr)&&array_values(array_unique(array_map('strtolower',$arr)))===self::listEmailsUsers();
     }
-
-	public static function listUsers() {
+    public static function listUsers(): array {
         require_once dirname(__DIR__).'/core/accounts.php';
         return array_column(cms_account_list(),'login');
     }
-
-	public static function listPages()
-	{
-		require_once dirname(__DIR__).'/page-routes.php';
-		return sps_page_route_list();
-	}
-
-
-	public static function addAdminHeadHtml($html)
-	{
-		global $ADMIN_HEAD_HTML;
-		$ADMIN_HEAD_HTML .= $html."\n";
-	}
-
-
-	public static function addAdminEndHtml($html)
-	{
-		global $ADMIN_END_HTML;
-		$ADMIN_END_HTML .= $html."\n";
-	}
-	
-	
-
+    public static function listPages(): array {
+        require_once dirname(__DIR__).'/page-routes.php';
+        return sps_page_route_list();
+    }
+    public static function addAdminHeadHtml($html): void {$GLOBALS['ADMIN_HEAD_HTML'].=(string)$html."\n";}
+    public static function addAdminEndHtml($html): void {$GLOBALS['ADMIN_END_HTML'].=(string)$html."\n";}
 }
-
-?>

@@ -1,71 +1,50 @@
-# Кодировка сервера
+# SkyBridge CMS deployment: private storage and explicit public entrypoints.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
 AddDefaultCharset UTF-8
 
-# Built-in interface icons are SVG. User media has its own HTTP handler.
+<FilesMatch "(?i)\.(?:dat|ini|lock|sql|sqlite3(?:-wal|-shm|-journal)?)$">
+    Require all denied
+</FilesMatch>
 <IfModule mod_mime.c>
     AddType image/svg+xml .svg
 </IfModule>
-
-<FilesMatch "(?i)\.(dat|ini|lock|sql|sqlite3|sqlite3-wal|sqlite3-shm|sqlite3-journal)$">
-    Require all denied
-</FilesMatch>
-
-# Начальный файл
-DirectoryIndex index.php
-
-# Запрет листинга если нет начального файла
-Options -Indexes -MultiViews
-
 <IfModule mod_headers.c>
-    # Defense in depth: PHP-FPM and Apache can use different header tables.
     Header onsuccess unset X-Powered-By
     Header always unset X-Powered-By
-    # Initial HSTS rollout. Enable a longer age at the public TLS endpoint
-    # after verifying HTTPS and redirects. Do not trust arbitrary proxy headers.
-    Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
     Header always set X-Content-Type-Options "nosniff"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "SAMEORIGIN"
-    Header always set Content-Security-Policy "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Content-Security-Policy "base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
+    Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
 </IfModule>
 
-# Страницы ошибок
-#-Нет права доступа
 ErrorDocument 401 /templates/401.html
-#-Запрещено
 ErrorDocument 403 /templates/403.html
-#-Не найдено
 ErrorDocument 404 /templates/404.html
-#-Внутренняя ошибка сервера
 ErrorDocument 500 /templates/500.html
 
-# Ссылки 
-RewriteEngine on
-RewriteBase /
-# Shared media and editor aliases, independent of the site's presentation.
-# Deny every direct data route; only the media handler exposes allowed files.
-RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
-RewriteRule ^files(?:/|$) index.php [END,NC]
-RewriteRule ^pages(?:/|$) index.php [END]
+RewriteEngine On
+# Well-known public text is the sole exception to the hidden path rule.
+RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
+RewriteRule (^|/)\. - [F,END,NC]
+RewriteRule ^(?:data|system|docs|tests|bin)(?:/|$) - [F,END,NC]
+RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|fcgi|sh|py)(?:/|$) - [F,END,NC]
+
+# These aliases must reach the authorization-aware public router, even if a
+# physical file or directory happens to share a name.
+RewriteRule ^(?:files|pages|feeds)(?:/|$) index.php [END,NC]
+RewriteRule ^sitemap\.xml$ index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
+RewriteRule ^vid/include(?:/|$) - [F,END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
-RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
-# Dotfiles, temporary copies and alternate executable extensions are not routes.
-RewriteRule (?:^|/)\. - [F,END,NC]
-RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|fcgi|sh|py)(?:/|$) - [F,END,NC]
-RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
-# CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
-RewriteRule ^system/cli(?:/|$) - [F,END,NC]
-RewriteRule ^system(?:/|$) - [F,END,NC]
-RewriteRule ^vid/include(?:/|$) - [F,END,NC]
+RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
+# A module's HTTP handlers are explicitly named; all include-only PHP is private.
 RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
-# Schema packages and manifests are deployment metadata, not public resources.
-RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
-RewriteRule ^sitemap\.xml$ index.php [END]
-RewriteRule ^feeds(?:/|$) index.php [END]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)/?$ /index.php [L]
+RewriteRule ^ index.php [END]

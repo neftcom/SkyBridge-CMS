@@ -1,1 +1,3 @@
+# No direct HTTP access to database, media, backups or private records.
+Options -Indexes
 Require all denied

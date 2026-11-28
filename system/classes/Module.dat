@@ -1,195 +1,174 @@
 <?php
-class Module {
-    private static $definitions;
-    private static $state;
-    private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template'];
+require_once dirname(__DIR__).'/core/module-catalog.php';
 
-    public static function registry() {
-        return self::$definitions ??= require dirname(__DIR__).'/module-registry.php';
+class Module {
+    private static ?array $catalog=null;
+    private const EVENTS=['admin','template','integration_page','integration_pages','integration_blok',
+        'integration_system','integration_end','integration_admin'];
+
+    public static function registry(): array {
+        return self::$catalog??=require dirname(__DIR__).'/module-registry.php';
     }
-    private static function dir($id) {
-        if (!System::validPath($id) || !isset(self::registry()[$id])) return false;
-        $path=DR.'/'.cms_package_relative($id);
-        return realpath($path)===$path && is_dir($path)?$path:false;
+    private static function definition($id): ?array {
+        return is_string($id)?(self::registry()[$id]??null):null;
     }
-    public static function asset($id,$name) {
-        $dir=self::dir($id);
-        if (!$dir || !is_string($name) || !preg_match('/^[a-z0-9_-]+\.[a-z0-9]+$/iD',$name)) return false;
-        $path=$dir.'/'.$name;
-        return realpath($path)===$path && is_file($path)?$path:false;
+    private static function canonical(string $relative,bool $directory=false): string|false {
+        $path=DR.'/'.$relative;
+        if (realpath($path)!==$path) return false;
+        return ($directory?is_dir($path):is_file($path))?$path:false;
     }
-    public static function exists($id) {
-        // A registered, canonical code directory is enough to identify the bundle.
-        // Individual handlers are still checked before dispatch and reported by missingHandlers().
-        return self::dir($id)!==false;
+    public static function exists($id): bool {
+        return self::definition($id)!==null&&self::canonical(cms_package_relative($id),true)!==false;
     }
-    private static function configPath($name) {
-        $dir=sps_data_root().'/config';$path=$dir.'/'.$name;
-        if (realpath($dir)!==$dir || is_link($path)) throw new RuntimeException('Недоступен каталог настроек модулей.');
+    public static function asset($id,$name): string|false {
+        if (!self::exists($id)||!is_string($name)||!preg_match('/^[a-z0-9_-]+\.[a-z0-9]+$/iD',$name)) return false;
+        return self::canonical(cms_package_relative($id).'/'.$name);
+    }
+    private static function statePath(string $file): string {
+        $root=sps_data_root().'/config';$path=$root.'/'.$file;
+        if (realpath($root)!==$root||is_link($path)) throw new RuntimeException('Module settings unavailable.');
         return $path;
     }
-    private static function state() {
-        if (self::$state!==null) return self::$state;
-        $file=self::configPath('module-state.dat');
-        $state=sps_storage_json_read($file);
-        if (!is_array($state)) throw new RuntimeException('Не удалось прочитать настройки модулей.');
-        foreach ($state as $id=>$enabled) if (!is_string($id) || !is_bool($enabled))
-            throw new RuntimeException('Некорректное состояние модулей.');
-        return self::$state=$state;
+    private static function state(): array {
+        $map=sps_storage_json_read(self::statePath('module-state.dat'));
+        if (!is_array($map)) throw new RuntimeException('Invalid module state.');
+        foreach($map as $name=>$value) if (!is_string($name)||!is_bool($value)) throw new RuntimeException('Invalid module state.');
+        return $map;
     }
-    // Requested state is distinct from installation or runtime readiness.
     public static function requested($id): bool {
-        if (!is_string($id) || !isset(self::registry()[$id])) return false;
-        if (empty(self::registry()[$id]['optional'])) return true;
-        return (self::state()[$id] ?? false)===true;
+        $def=self::definition($id);
+        return $def!==null&&(empty($def['optional'])||(self::state()[$id]??false)===true);
     }
-    public static function enabled($id) {
+    public static function enabled($id): bool {
         if (!self::exists($id)) return false;
         try {
             require_once dirname(__DIR__).'/core/db.php';
             return cms_module_runtime_enabled($id,self::registry(),self::state(),cms_db_exists()?cms_db():null);
-        } catch(Throwable $e) {return false;}
+        } catch(Throwable) {return false;}
     }
-    private static function checkDependencies(string $id): void {
+    private static function ready(string $id,array $state): void {
         foreach(cms_module_dependency_order($id) as $dep) {
-            if (!self::exists($dep)||($dep!==$id&&!self::requested($dep))) throw new DomainException('Enable the required module first: '.$dep);
-            if (self::missingHandlers($dep)) throw new DomainException('Incomplete module package: '.$dep);
-            foreach(self::registry()[$dep]['extensions']??[] as $extension)
-                if (!extension_loaded($extension)) throw new DomainException('Missing PHP extension: '.$extension);
+            $d=self::definition($dep);
+            if (!$d||!self::exists($dep)||($dep!==$id&&!empty($d['optional'])&&($state[$dep]??false)!==true))
+                throw new DomainException('Dependency unavailable: '.$dep);
+            if (self::missingHandlers($dep)) throw new DomainException('Incomplete package: '.$dep);
+            foreach($d['extensions']??[] as $name) if (!extension_loaded($name))
+                throw new DomainException('PHP extension required: '.$name);
         }
     }
-    private static function checkDisable(string $id): void {
-        foreach(self::registry() as $other=>$def) {
-            if ($other===$id||!self::requested($other)) continue;
-            try {$order=cms_module_dependency_order($other);}
-            catch(DomainException $e) {continue;}
-            if (in_array($id,$order,true)) throw new DomainException('Disable dependent module first: '.$other);
+    private static function noDependents(string $id,array $state): void {
+        foreach(self::registry() as $name=>$def) {
+            if ($name===$id||(!empty($def['optional'])&&($state[$name]??false)!==true)) continue;
+            try {$order=cms_module_dependency_order($name);} catch(DomainException) {continue;}
+            if (in_array($id,$order,true)) throw new DomainException('Active dependency: '.$name);
         }
     }
-    public static function setEnabled($id,$enable,$expected) {
-        if (!self::exists($id)||!empty(self::registry()[$id]['core'])||empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
-        if (!is_bool($enable)||!is_bool($expected)) throw new InvalidArgumentException('Некорректное состояние модуля.');
+    private static function change(string $id,?bool $next,?bool $expected): void {
         require_once dirname(__DIR__).'/core/db.php';
-        $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
+        $db=cms_db();
+        $guard=sps_storage_lock(self::statePath('module-state.lock'),true);
         try {
-            self::$state=null;
-            cms_transaction($db,static function(PDO $db) use($id,$enable,$expected) {
+            cms_transaction($db,static function(PDO $db) use($id,$next,$expected) {
                 $state=self::state();
-                if ((($state[$id]??false)===true)!==$expected) throw new DomainException('Состояние уже изменилось. Обновите список.');
-                if ($enable) {
-                    self::checkDependencies($id);
-                    cms_module_prepare_inside($db,$id,true);
-                } else self::checkDisable($id);
-                $state[$id]=$enable;
-                sps_storage_json_write(self::configPath('module-state.dat'),$state);
+                if ($expected!==null&&($state[$id]??false)!==$expected)
+                    throw new DomainException('Module state changed. Reload the page.');
+                if ($next===false) self::noDependents($id,$state);
+                else {self::ready($id,$state);cms_module_prepare_inside($db,$id,true);}
+                if ($next!==null) {
+                    $state[$id]=$next;
+                    sps_storage_json_write(self::statePath('module-state.dat'),$state);
+                }
             });
-        } finally {self::$state=null;fclose($lock);}
+        } finally {fclose($guard);}
+    }
+    public static function setEnabled($id,$enable,$expected): void {
+        $def=self::definition($id);
+        if (!$def||!self::exists($id)||!empty($def['core'])||empty($def['optional']))
+            throw new DomainException('Module cannot be switched.');
+        if (!is_bool($enable)||!is_bool($expected)) throw new InvalidArgumentException('Invalid requested state.');
+        self::change($id,$enable,$expected);
     }
     public static function prepareSchema(string $id): void {
         if (!self::exists($id)) throw new InvalidArgumentException('Unknown module.');
-        require_once dirname(__DIR__).'/core/db.php';
-        $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
-        try {
-            self::$state=null;
-            cms_transaction($db,static function(PDO $db) use($id) {
-                self::checkDependencies($id);cms_module_prepare_inside($db,$id,true);
-            });
-        } finally {self::$state=null;fclose($lock);}
+        self::change($id,null,null);
     }
-    // Only deployment-owned mappings may share include-only hooks. Never use
-    // request parameters as file paths or grant a role that was not declared.
-    public static function hookFile($id,$hook) {
-        if (!System::validPath($id) || !in_array($hook,self::HOOKS,true)) return false;
-        $def=self::registry()[$id] ?? null;
-        if (!$def || !in_array($hook,$def['hooks'],true)) return false;
-        return $def['hook_files'][$hook] ?? cms_package_relative($id).'/'.$hook.'.php';
+    public static function hookFile($id,$hook): string|false {
+        $d=self::definition($id);
+        if (!$d||!in_array($hook,self::EVENTS,true)||!in_array($hook,$d['hooks'],true)) return false;
+        return $d['hook_files'][$hook]??cms_package_relative($id).'/'.$hook.'.php';
     }
-    private static function hookPath($id,$hook) {
+    private static function hookPath($id,$hook): string|false {
         $relative=self::hookFile($id,$hook);
-        if ($relative===false || !self::dir($id)) return false;
-        $path=DR.'/'.$relative;
-        return realpath($path)===$path && is_file($path)?$path:false;
+        return $relative!==false&&self::exists($id)?self::canonical($relative):false;
     }
-    public static function has($id,$hook) {
-        return self::enabled($id) && self::hookPath($id,$hook)!==false;
+    public static function has($id,$hook): bool {
+        return self::hookPath($id,$hook)!==false&&self::enabled($id);
     }
-    public static function pathRun($id,$hook) {
-        $path=self::enabled($id)?self::hookPath($id,$hook):false;
-        if ($path===false) throw new RuntimeException('Обработчик модуля недоступен.');
+    public static function pathRun($id,$hook): string {
+        $path=self::hookPath($id,$hook);
+        if ($path===false||!self::enabled($id)) throw new RuntimeException('Module handler unavailable.');
         return $path;
     }
-    public static function runList() {
-        $list=(object)['system'=>[],'pages'=>[],'end'=>[]];
-        foreach (self::registry() as $id=>$definition) {
-            foreach (['system','pages','end'] as $event) {
-                $hook='integration_'.$event;
-                if (in_array($hook,$definition['hooks'],true) && self::has($id,$hook)) $list->{$event}[]=$id;
-            }
-        }
-        return $list;
+    public static function runList(): object {
+        $result=['system'=>[],'pages'=>[],'end'=>[]];
+        foreach(self::registry() as $id=>$d)
+            foreach(array_keys($result) as $phase)
+                if (in_array('integration_'.$phase,$d['hooks'],true)&&self::has($id,'integration_'.$phase)) $result[$phase][]=$id;
+        return (object)$result;
     }
-    public static function missingHandlers($id) {
-        $def=self::registry()[$id] ?? null;$missing=[];
-        if (!$def) return [];
-        require_once dirname(__DIR__).'/core/module-catalog.php';
-        $package=cms_module_discovery()['packages'][$id]??null;
-        if (!$package) $missing[]=cms_package_relative($id).'/module.json';
-        elseif ($package['storage']==='sql') {
-            for($v=1;$v<=$package['schema_version'];++$v) {
-                $relative=cms_package_relative($id).($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
-                $path=DR.'/'.$relative;
-                if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) $missing[]=$relative;
-            }
+    public static function missingHandlers($id): array {
+        $d=self::definition($id);if (!$d) return [];
+        $prefix=cms_package_relative($id);$needed=[];
+        $p=cms_module_discovery()['packages'][$id]??null;
+        if (!$p) $needed[]=$prefix.'/module.json';
+        elseif ($p['storage']==='sql') for($v=1;$v<=$p['schema_version'];++$v)
+            $needed[]=$prefix.($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
+        foreach($d['hooks'] as $hook) if (($path=self::hookFile($id,$hook))!==false) $needed[]=$path;
+        foreach(array_keys($d['http']??[]) as $name) $needed[]=$prefix.'/'.$name;
+        if (isset($d['block'])) {
+            $needed[]=$d['block']['provider'];
+            $needed[]='templates/base-minimal/blocks/'.$d['block']['view'].'.php';
         }
-        foreach ($def['hooks'] as $hook) if (!self::hookPath($id,$hook))
-            $missing[]=self::hookFile($id,$hook);
-        foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))
-            $missing[]=cms_package_relative($id).'/'.$file;
-        if (isset($def['block'])) {
-            $required=[$def['block']['provider']??'', 'templates/base-minimal/blocks/'.($def['block']['view']??'').'.php'];
-            foreach ($required as $relative) {
-                $path=DR.'/'.$relative;
-                if (!is_file($path)||realpath($path)!==$path) $missing[]=$relative;
-            }
-        }
-        return $missing;
+        return array_values(array_filter(array_unique($needed),static function($name) {
+            $path=self::canonical($name);return $path===false||!is_readable($path);
+        }));
     }
-    public static function guardHttp($file,$status,?callable $onDenied=null) {
-        $id=basename(dirname($file));$name=basename($file);$rule=self::registry()[$id]['http'][$name] ?? null;
-        if (!$rule || !self::enabled($id) || self::asset($id,$name)!==$file) {http_response_code(404);exit;}
-        $methods=$rule;$scope=array_shift($methods);
-        if ($scope!=='public' && $status!=='admin') $code=403;
-        elseif (!in_array($_SERVER['REQUEST_METHOD'],$methods,true)) {
-            header('Allow: '.implode(', ',$methods));$code=405;
-        } else return;
+    public static function guardHttp($file,$status,?callable $onDenied=null): void {
+        $id=basename(dirname($file));$name=basename($file);
+        $rule=self::definition($id)['http'][$name]??null;
+        if (!is_array($rule)||self::asset($id,$name)!==$file||!self::enabled($id)) {
+            http_response_code(404);exit;
+        }
+        [$scope]= $rule;$methods=array_slice($rule,1);
+        if ($scope!=='public'&&$status!=='admin') $code=403;
+        elseif (!in_array($_SERVER['REQUEST_METHOD']??'',$methods,true)) {$code=405;header('Allow: '.implode(', ',$methods));}
+        else return;
         http_response_code($code);
-        if ($onDenied) $onDenied($code);
+        if ($onDenied!==null) $onDenied($code);
         exit;
     }
-    public static function adminRequest($id,$act,$method) {
-        if (!self::has($id,'admin') || !is_string($act)) return 404;
-        $def=self::registry()[$id];
-        $read=$act==='index' || in_array($act,$def['views'] ?? [],true);
-        $write=in_array($act,$def['writes'] ?? [],true);
-        if (!$read && !$write) return 404;
-        if ($method==='POST') return $write?200:405;
-        if (in_array($method,['GET','HEAD'],true)) return $read?200:403;
-        return 405;
+    public static function adminRequest($id,$act,$method): int {
+        if (!is_string($act)||!self::has($id,'admin')) return 404;
+        $d=self::definition($id);
+        $read=$act==='index'||in_array($act,$d['views']??[],true);
+        $write=in_array($act,$d['writes']??[],true);
+        if (!$read&&!$write) return 404;
+        return match($method) {'POST'=>$write?200:405,'GET','HEAD'=>$read?200:403,default=>405};
     }
     public static function info($id) {
         if (!self::exists($id)) return false;
-        $def=self::registry()[$id];
-        return ['name'=>$def['title'],'indexname'=>$def['title'],'description'=>$def['description'] ?? '',
-            'version'=>'']+($def['menus'] ?? [])+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
+        $d=self::definition($id);
+        return ['name'=>$d['title'],'indexname'=>$d['title'],'description'=>$d['description']??'','version'=>'']
+            +($d['menus']??[])+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
     }
     public static function config($id) {return self::info($id);}
-    public static function isTemlate($id) {return self::has($id,'template');}
-    public static function isAdminPage($id) {return self::has($id,'admin');}
-    public static function isIntegrationPage($id) {return self::has($id,'integration_page');}
-    public static function isIntegrationBlok($id) {return self::has($id,'integration_blok');}
-    public static function isIntegrationPages($id) {return self::has($id,'integration_pages');}
-    public static function isIntegrationAdminIndex($id) {return self::has($id,'integration_admin');}
-    public static function isIntegrationSystem($id) {return self::has($id,'integration_system');}
-    public static function isIntegrationEnd($id) {return self::has($id,'integration_end');}
-    public static function icon($id) {return self::exists($id)?'/templates/admin/assets/module.svg':false;}
+    public static function isTemlate($id): bool {return self::has($id,'template');}
+    public static function isAdminPage($id): bool {return self::has($id,'admin');}
+    public static function isIntegrationPage($id): bool {return self::has($id,'integration_page');}
+    public static function isIntegrationBlok($id): bool {return self::has($id,'integration_blok');}
+    public static function isIntegrationPages($id): bool {return self::has($id,'integration_pages');}
+    public static function isIntegrationAdminIndex($id): bool {return self::has($id,'integration_admin');}
+    public static function isIntegrationSystem($id): bool {return self::has($id,'integration_system');}
+    public static function isIntegrationEnd($id): bool {return self::has($id,'integration_end');}
+    public static function icon($id): string|false {return self::exists($id)?'/templates/admin/assets/module.svg':false;}
 }

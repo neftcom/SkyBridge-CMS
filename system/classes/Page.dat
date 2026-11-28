@@ -1,268 +1,142 @@
 <?php
-require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__).'/page-routes.php';
-// Класс для страниц
-class Page
-{
-	public $id;
-    public $uid;
+require_once dirname(__DIR__).'/core/site-editor/article.php';
+
+// Page is a view of the current core_pages record. Navigation is read from
+// the core navigation service; it is not reconstructed from old text files.
+class Page {
+    public $id=null,$uid=null,$name='',$title='',$keywords='',$description='';
+    public $show='0',$access='0',$module='no/module',$time=0,$template='def/template';
+    public $headhtml='',$endhtml='',$content='',$header='',$slogan='',$indexPage='index';
+    public bool $published=false,$clear=false,$inSitemap=true;
     public ?int $publicationBlock=null;
     public ?string $publicationScope=null;
-	public $name;
-	public $title;
-	public $keywords;
-	public $description;
-	public $show;
-    public $access;
-    public $published = true;
-	public $module;
-	public $time;
-	public $headhtml;
-	public $endhtml;
-	public $content;
-	public $template;
-	public $clear = false;
-	public $inSitemap = true;
-	public $error = '<div style="border: 1px solid black; background-color: red; font: bold 16px Courier, sans-serif; text-align: center; color: white; padding: 10px;">Ошибка вывода модуля. Возможно, модуль был удален.</div>';
-	public $header;
-	public $slogan;
-	public $indexPage;
+    public $error='<p role="alert">Компонент страницы недоступен.</p>';
 
-
-
-	public function __construct($id, $Config = false, ?array $routes=null)
-	{
-        $meta=sps_page_read_metadata($id,null,$routes);
-        if ($meta!==null) {
-            $array=$meta['fields'];
-			$this->id = $id;
-            $this->uid=$meta['uid'];
-			$this->name = $array[0];
-			$this->title = $array[1];
-			$this->keywords = $array[2];
-			$this->description = $array[3];
-			$this->access = $array[4];
-            $this->published = trim($array[9] ?? '') !== 'hidden';
-            $this->show = $this->published ? $this->access : '0';
-			$this->inSitemap = ($array[8] ?? '1') === '1';
-			$this->module = $array[5];
-			$this->time = $array[6];
-			// 5.1
-			$this->template = isset($array[7]) && $array[7] != ''?$array[7]:'def/template';
-			
-
-			// Глобальные настройки
-			if($Config){
-				$this->header = $Config->header;
-				$this->slogan = $Config->slogan;
-				$this->indexPage = $Config->indexPage;
-			}
-		}
-	}
-	
-	
-	public function content()
-	{
-		return self::contentDat($this->id);
-	}
-
-
-	public function isIndexPage()
-	{
-		return $this->id == $this->indexPage?true:false;
-	}
-	
-	
-	public function visibleTo($user) {
-        require_once dirname(__DIR__).'/core/access.php';
-        require_once dirname(__DIR__).'/core/site-section-routes.php';
-        if (is_string($this->uid)&&cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$this->uid)||
-            !cms_content_page_scope_allowed(cms_db(),$this->uid,cms_content_access_actor($user)))) return false;
-        return $this->show==='1' || ($this->show==='2' && cms_user_can($user,'page.restricted'));
+    public function __construct($id,$Config=false,?array $routes=null) {
+        if (!sps_page_slug_valid($id)||($routes!==null&&!in_array($id,$routes,true))) return;
+        $row=cms_page_get($id);if (!$row) return;
+        $this->id=$row['slug'];$this->uid=$row['uid'];
+        foreach(['name','title','keywords','description','module'] as $key) $this->$key=$row[$key];
+        $this->access=(string)$row['access'];
+        $this->published=(bool)$row['published'];
+        $this->show=$this->published?$this->access:'0';
+        $this->time=(int)($row['modified']??0);
+        $this->template=$row['layout']?:'def/template';
+        $this->inSitemap=(bool)$row['sitemap'];
+        if (is_object($Config)) foreach(['header','slogan','indexPage'] as $key) $this->$key=$Config->$key??$this->$key;
     }
-
     public static function find($id,$Config=false,?array $routes=null): ?self {
-        $page=new self($id,$Config,$routes);
-        return $page->id===null?null:$page;
+        $view=new self($id,$Config,$routes);return $view->id===null?null:$view;
     }
-
-    public static function menuPageVisible($id,?array $routes=null) {
-        global $User;
-        return self::find($id,false,$routes)?->visibleTo($User) ?? false;
+    public static function exists($page): bool {return sps_page_slug_valid($page)&&cms_page_get($page)!==null;}
+    public function isIndexPage(): bool {return $this->id===$this->indexPage;}
+    public function visibleTo($user): bool {
+        if ($this->id===null||!$this->published) return false;
+        require_once dirname(__DIR__).'/core/site-section-routes.php';
+        if (cms_db_exists()) {
+            $db=cms_db();
+            if (!cms_site_section_page_allowed($db,$this->uid)||!cms_content_page_scope_allowed($db,$this->uid,cms_content_access_actor($user))) return false;
+        }
+        return $this->access==='1'||($this->access==='2'&&cms_user_can($user,'page.restricted'));
     }
-
-    public static function menuHttpUrl($target) {
+    public static function menuPageVisible($id,?array $routes=null): bool {
+        return self::find($id,false,$routes)?->visibleTo($GLOBALS['User']??null)??false;
+    }
+    public static function menuHttpUrl($target): string {
         if (!is_string($target)) return '';
         $url=trim(html_entity_decode($target,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-        if ($url==='' || preg_match('~[\x00-\x20\x7f<>"\x27\\\\]~',$url)) return '';
+        if ($url===''||preg_match('~[\x00-\x20\x7f<>"\x27\\\\]~',$url)) return '';
         $decoded=rawurldecode($url);
         if (preg_match('~[\x00-\x1f\x7f\\\\]~',$decoded)) return '';
-        if (str_starts_with($url,'/') && !str_starts_with($decoded,'//')) return $url;
+        if ($url[0]==='/') return str_starts_with($decoded,'//')?'':$url;
         $parts=parse_url($url);
-        if (!$parts || !in_array(strtolower($parts['scheme'] ?? ''),['http','https'],true)
-            || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return '';
+        if (!is_array($parts)||!in_array(strtolower($parts['scheme']??''),['http','https'],true)||
+            empty($parts['host'])||array_key_exists('user',$parts)||array_key_exists('pass',$parts)) return '';
         return $url;
     }
-
-    public static function menuLabel($target) {
+    public static function menuLabel($target): string {
         return htmlspecialchars(html_entity_decode((string)$target,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     }
-
-    public static function menuTargetId($type,$target,?array $routes=null) {
+    public static function menuTargetId($type,$target,?array $routes=null): ?string {
         if ($type==='page') return sps_page_slug_valid($target)?$target:null;
-        if ($type!=='http') return null;
-        $safe=self::menuHttpUrl($target);
-        if ($safe==='') return null;
+        if ($type!=='http'||($safe=self::menuHttpUrl($target))==='') return null;
         $url=parse_url($safe);
-        if ($url===false || (isset($url['scheme']) && !in_array(strtolower($url['scheme']),['http','https'],true))) return null;
+        if (!is_array($url)) return null;
         if (isset($url['host'])) {
             require_once dirname(__DIR__).'/site-origin.php';
-            $siteHost=parse_url(sps_site_origin_from_server(),PHP_URL_HOST);
-            if (!in_array(strtolower($url['host']),[strtolower($siteHost ?? ''),strtolower($_SERVER['SERVER_NAME'] ?? '')],true)) return null;
-        } elseif (!str_starts_with($url['path'] ?? '','/')) return null;
-        $path=trim($url['path'] ?? '', '/');
-        global $Config;
-        $id=$path===''?$Config->indexPage:rawurldecode(explode('/',$path,2)[0]);
-        return in_array($id,$routes??sps_page_route_list(),true)?$id:null;
+            $hosts=[parse_url(sps_site_origin_from_server(),PHP_URL_HOST),$_SERVER['SERVER_NAME']??''];
+            if (!in_array(strtolower($url['host']),array_map(static fn($v)=>strtolower((string)$v),$hosts),true)) return null;
+        }
+        $path=trim($url['path']??'','/');
+        $slug=$path===''?($GLOBALS['Config']->indexPage??'index'):rawurldecode(explode('/',$path,2)[0]);
+        return in_array($slug,$routes??sps_page_route_list(),true)?$slug:null;
     }
-
     public function menuModel(object $config): array {
         require_once dirname(__DIR__).'/core/navigation.php';
         return cms_nav_public_menu($this,$config);
     }
-	public function get_column($lr, $template_blok = '<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>')
-	{
-		$blok_data = @cms_record_lines(sps_data_root().'/navigation/'.$lr.'_bloks.dat') ?: [];
-        $routes=sps_page_route_list();
-		$bnom = count($blok_data);
-		for($bi = 0; $bi < $bnom; ++$bi){
-			$blok_cfg = explode('<||>',$blok_data[$bi]);
-			$content = '';
-			if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
-				if(cms_record_exists(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat')){
-					$link_data = cms_record_lines(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat');
-					$nom_0067 = count($link_data);
-					for($q = 0; $q < $nom_0067; ++$q){
-						$link_cfg = explode("<||>",$link_data[$q]);
-						$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '',$routes);
-						if ($target!==null && !self::menuPageVisible($target,$routes)) continue;
-						if($link_cfg[0] == 'page' && $target!==null){//если ссылка имеет тип На страницу движка
-							$tmp_url = $link_cfg[1]!=$this->indexPage?rawurlencode($link_cfg[1]):'';
-							$content.= '<div class="link"><a href="/'.$tmp_url.'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
-						}elseif($link_cfg[0] == 'http'){//если ссылка имеет тип Простая http ссылка
-							$safe=self::menuHttpUrl($link_cfg[1] ?? '');
-                            if ($safe!=='') $content.= '<div class="link"><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></div>';
-						}
-					}
-				}else{
-					$content = $this->error;
-				}
-			}elseif($blok_cfg[1] == 'html'){//если блок имеет тип HTML 
-				if(cms_record_exists(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat')){
-					$content = cms_record_contents(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat');
-				}else{
-					$content = $this->error;
-				}
-			}elseif($blok_cfg[1] == 'module'){//если блок имеет тип Модуль
-				if(Module::isIntegrationBlok($blok_cfg[0])){
-					$content = include(Module::pathRun($blok_cfg[0],'integration_blok'));
-				}else{$content = $this->error;}
-			}else{$content = $this->error;}
-			//Выводим по шаблону
-			$temp = str_replace('#name#',$blok_cfg[2],$template_blok);
-			echo str_replace('#content#',$content,$temp);
-		}
-	}
-	
-	public function clear(){$this->clear = true;}
-	
-	public function get_content(?array $record=null)
-	{
-		global $Config, $Page;
-		if (!$this->clear) echo self::contentDat($this->id,$record); 
-		echo $this->content;
-	}
-	
-	public function get_title(){echo $this->title;}
-	
-	public function get_description(){echo $this->description;}
-	
-	public function get_keywords(){echo $this->keywords;}
-	
-	public function get_name(){echo $this->name;}
-	
-	public function get_headhtml(){echo $this->headhtml;}
-	
-	public function get_endhtml(){echo $this->endhtml;}
-	
-	public function get_header(){echo $this->header;}
-	
-	public function get_slogan(){echo $this->slogan;}
-	
-	
-	
-	
-	public static function contentDat($page,?array $record=null)
-	{
-        require_once dirname(__DIR__).'/publication-links.php';
-        return sps_publication_local_media_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')));
-	}
-	
-	
-	public static function exists($page)
-    {
-        return sps_page_read_metadata($page)!==null;
+    public function get_column($lr,$template_blok='<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>'): void {
+        require_once dirname(__DIR__).'/core/navigation.php';
+        if (!in_array($lr,['left','right'],true)) return;
+        $config=$GLOBALS['Config']??(object)['indexPage'=>$this->indexPage];
+        foreach(cms_nav_groups() as $group) {
+            if ($group['side']!==$lr) continue;
+            $body='';
+            if ($group['kind']==='links') {
+                foreach(cms_nav_public_menu($this,$config,$group['group_id']) as $link)
+                    $body.='<div class="link"><a href="'.htmlspecialchars($link['href'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.
+                        htmlspecialchars($link['label'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</a></div>';
+            } elseif ($group['kind']==='html') $body=$group['content'];
+            elseif ($group['kind']==='module'&&Module::isIntegrationBlok($group['group_id'])) {
+                $result=include Module::pathRun($group['group_id'],'integration_blok');
+                $body=is_string($result)?$result:'';
+            } else $body=$this->error;
+            echo strtr($template_blok,['#name#'=>self::menuLabel($group['title']),'#content#'=>$body]);
+        }
     }
-
-    // The caller holds the pages write lock.
-    public static function delete($page)
-    {
-        global $Config;
-        if (!self::exists($page) || sps_page_protected_address($page,$Config->indexPage ?? 'index')) return false;
-        require_once dirname(__DIR__).'/core/db.php';
+    public function clear(): void {$this->clear=true;}
+    public function content(): string {return self::contentDat($this->id);}
+    public function get_content(?array $record=null): void {
+        if (!$this->clear) echo self::contentDat($this->id,$record);
+        echo $this->content;
+    }
+    public function get_title(): void {echo $this->title;}
+    public function get_description(): void {echo $this->description;}
+    public function get_keywords(): void {echo $this->keywords;}
+    public function get_name(): void {echo $this->name;}
+    public function get_headhtml(): void {echo $this->headhtml;}
+    public function get_endhtml(): void {echo $this->endhtml;}
+    public function get_header(): void {echo $this->header;}
+    public function get_slogan(): void {echo $this->slogan;}
+    public static function contentDat($page,?array $record=null): string {
+        if (!sps_page_slug_valid($page)) throw new InvalidArgumentException('Invalid page.');
+        require_once dirname(__DIR__).'/publication-links.php';
+        $record??=sps_article_read(sps_data_path('pages/page_'.$page.'.dat'));
+        return sps_publication_local_media_html(sps_article_html($record));
+    }
+    public static function delete($page): bool {
+        if (!self::exists($page)||sps_page_protected_address($page,$GLOBALS['Config']->indexPage??'index')) return false;
         return cms_page_delete($page);
     }
-
-	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true, $publishNew=true, ?string $renameFrom=null)
-	{
-		if($id == '') $id = (string)time();
-		// if($name == '') $name = 'Без имени'; // 5.1.34
-		if($module == '') $module = 'no/module';
-		
-		if(System::validPath($id)){
-			$return = false;
-			$inset = htmlspecialchars(specfilter($name)).'<||>'.
-					htmlspecialchars(specfilter($title)).'<||>'.
-					htmlspecialchars(specfilter($keywords)).'<||>'.
-					htmlspecialchars(specfilter($description)).'<||>'.
-					htmlspecialchars(specfilter($show)).'<||>'.
-					htmlspecialchars(specfilter($module)).'<||>'.
-					time().'<||>'.
-					htmlspecialchars(specfilter($template)).'<||>'.($inSitemap?'1':'0');
-			
-            $previous=$renameFrom ?? (self::exists($id)?$id:null);
-            if ($previous===null ? !$publishNew : !(new self($previous))->published) $inset.='<||>hidden';
-            require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
-            sps_history_page_write($id,$inset,$html,$renameFrom);
-            $return = true;
-		}else{
-			$return = false;
-		}
-		return $return;
-	}
-	
-	
-    public static function rename($id,$nid)
-    {
-        if (!self::exists($id) || !sps_page_slug_valid($nid) || $id===$nid || self::exists($nid)) return false;
-        require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
-        sps_history_page_write($nid,sps_editor_revision_file(sps_data_path('pages/cfg_'.$id.'.dat')),
-            sps_editor_revision_file(sps_data_path('pages/page_'.$id.'.dat')),$id);
+    public static function add($id,$name,$title,$keywords,$description,$show,$module,$template,$html,
+        $inSitemap=true,$publishNew=true,?string $renameFrom=null): bool {
+        $slug=$id===''?(string)time():$id;
+        if (!sps_page_slug_valid($slug)||!in_array((string)$show,['0','1','2'],true)) return false;
+        $previous=$renameFrom??(self::exists($slug)?$slug:null);
+        $published=$previous===null?(bool)$publishNew:(self::find($previous)?->published??false);
+        $clean=static fn($value)=>htmlspecialchars(specfilter($value),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $fields=array_map($clean,[$name,$title,$keywords,$description,$show,$module?:'no/module']);
+        array_push($fields,(string)time(),$clean($template),$inSitemap?'1':'0',$published?'':'hidden');
+        require_once dirname(__DIR__).'/core/site-editor/history.php';
+        sps_history_page_write($slug,implode('<||>',$fields),$html,$renameFrom);
         return true;
     }
-	
-	
-	
+    public static function rename($id,$nid): bool {
+        if (!self::exists($id)||!sps_page_slug_valid($nid)||$id===$nid||self::exists($nid)) return false;
+        require_once dirname(__DIR__).'/core/site-editor/history.php';
+        $record=cms_page_get($id);
+        sps_history_page_write($nid,implode('<||>',cms_page_fields($record)),$record['body_json'],$id);
+        return true;
+    }
 }
-
-?>
