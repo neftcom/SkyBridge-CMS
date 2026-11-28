@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__,3).'/modules/sps-expert/page-tabs.php';
+require_once dirname(__DIR__).'/page-tabs.php';
 function sps_page_block_fields(string $name,array $blocks): void {
     $blocks=sps_page_blocks_validate($blocks); ?>
     <div class="page-block-picker" data-page-blocks>

@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__,2).'/modules/publication/catalog.php';
-require_once dirname(__DIR__,2).'/modules/sps-expert/sections.php';
+require_once __DIR__.'/page-tabs.php';
+require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-pages.php';
 require_once __DIR__.'/content-media.php';
@@ -16,7 +16,7 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     $private=$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
     return ['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
-        'url'=>$private?null:sps_origin().$path,'private'=>$private,
+        'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'legacyBlocks'=>'','tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),'contact'=>false,
         'typed'=>['presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
@@ -30,7 +30,7 @@ if (isset($_GET['tab']) && !$page->clear && $MODULE_URI==='/' && !$active) {
 }
 $title=base_minimal_plain($page->title ?: $page->name);
 $heading=base_minimal_plain($page->name);
-$url=sps_origin().($MODULE_URI==='/'?sps_site_page_path($id):'/'.rawurlencode($id).$MODULE_URI);
+$url=cms_current_origin().($MODULE_URI==='/'?sps_site_page_path($id):'/'.rawurlencode($id).$MODULE_URI);
 $params=[];
 if ($active && $active['id']!==$tabs[0]['id']) {$params['tab']=$active['id'];$title=$active['title'].' · '.$title;}
 if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
@@ -58,7 +58,7 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
         $detail=$details[0];$item=$detail['item'];$title=$item['title'].' · '.$title;
         if ($item['summary']!=='') $description=$item['summary'];
         $params=['pi_'.$detail['block']=>$item['id']]+$params;
-        $url=sps_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
+        $url=cms_current_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
     } elseif ($requestedDetails>0) $private=true;
     return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'legacyBlocks'=>$legacyBlocks,'tabNav'=>$tabNav,'tabBody'=>$tabBody,

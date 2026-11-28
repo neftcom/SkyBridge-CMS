@@ -76,13 +76,11 @@ function sps_publication_admin_section(string $key,bool $withRecords=false): arr
 }
 function sps_publication_admin_showcase(array $state): void {
     $h='sps_panel_h';$labels=sps_publication_sections();$modules=sps_feed_modules();
-    $legacy=[];$legacyError=false;
-    try {$legacy=sps_site_picks();} catch (Throwable $e) {$legacyError=true;error_log('SPS: showcase selections unavailable');}
     ?><h2>Состав и вид витрины</h2><p>Эти настройки управляют обзорными блоками публикаций и вкладками общей страницы «Публикации». Они не скрывают самостоятельные страницы архивов и не меняют состав лент.</p>
     <form class="settings-fields" method="post" action="<?=$h(sps_admin_module_url('publication','cfg'))?>">
     <?=sps_publication_admin_hidden('save_showcase',$state)?>
     <?php foreach ($labels as $key=>$label): $cfg=$state['showcase'][$key];$name='sections['.$key.']';
-        $rawPin=$cfg['pin'] ?? (in_array($key,['jobs','scientific'],true)?($legacy[$key] ?? ''):'');
+        $rawPin=$cfg['pin'] ?? '';
         $pin=is_string($rawPin)||is_int($rawPin)?(string)$rawPin:'';
         $data=sps_publication_admin_section($key,true);
         $options=$data['options'];$page=$data['page'];
@@ -92,12 +90,11 @@ function sps_publication_admin_showcase(array $state): void {
     <?=sps_publication_admin_checkbox($name.'[enabled]','Показывать раздел на витрине',$cfg['enabled'])?>
     <?php if ($data['error']): ?><p role="alert">Не удалось прочитать каталог или настройки этого раздела. Остальные настройки доступны.</p>
     <?php elseif (!$page): ?><p class="comment">Нет открытой страницы раздела. Настройки сохраняются.</p><?php endif; ?>
-    <?php if ($legacyError && $cfg['pin']===null && in_array($key,['jobs','scientific'],true)): ?><p role="alert">Не удалось прочитать прежнюю подборку. Если ее не менять, прежний выбор сохранится.</p><?php endif; ?>
     <div class="settings-grid">
     <label>Вид<?=sps_publication_admin_select($name.'[mode]',['feature'=>'Одна публикация с перелистыванием','cards'=>'Список карточек'],$cfg['mode'])?></label>
     <label>Карточек в списке<input type="number" min="1" step="1" name="<?=$h($name.'[count]')?>" value="<?=$h($cfg['count'])?>" required></label>
     <label>Порядок<?=sps_publication_admin_select($name.'[order]',['auto'=>'Автоматический (ближайший анонс / актуальная публикация)','latest'=>'Новые первыми','oldest'=>'Старые первыми','title'=>'По названию'],$cfg['order'])?></label>
-    <label>Закрепить первым<?php if (($legacyError && $cfg['pin']===null) || $data['error']): ?>
+    <label>Закрепить первым<?php if ($data['error']): ?>
     <span>Недоступно до восстановления каталога. Сохраненный выбор не изменяется.</span>
     <?php else: ?><?=sps_publication_admin_select($name.'[pin]',$options,$pin)?><?php endif; ?></label>
     </div><div class="publication-option-grid">

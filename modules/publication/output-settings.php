@@ -217,9 +217,3 @@ function sps_publication_footer_links(?array $state=null): array {
         if ($key!=='' && sps_publication_feed_available($key,$format,$state)) $out[$format]=sps_publication_feed_path($key,$format);
     return $out;
 }
-
-// Shared stored showcase selections, also used by contact requisites.
-// Reading them does not require the public presentation template.
-function sps_site_picks(): array {
-    return sps_storage_json_read(sps_data_path('modules/sps-expert/showcase.dat'));
-}

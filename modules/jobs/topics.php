@@ -2,6 +2,8 @@
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 require_once dirname(__DIR__,2).'/system/site-profile.php';
+require_once dirname(__DIR__,2).'/system/public-media.php';
+require_once dirname(__DIR__,2).'/system/core/locale.php';
 // Topics are presentation data, independent of the public URL and the legacy RSS columns.
 function sps_job_topics(): array {
     return [
@@ -116,10 +118,10 @@ function sps_job_cards(array $rows,string $base): string {
         $photo=sps_job_picture($row);
         $summary=sps_article_teaser(sps_article_read($path));
         $href=$base.'?id-jobs='.rawurlencode($row[0]);
-        $html.='<li><a class="sps-job-card" href="'.sps_site_h($href).'">'
-            .($photo['url']!==''?'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.sps_site_h(sps_image_variant_url($photo['url'],'thumb')).'" alt=""></span>':'')
-            .'<span class="sps-job-card-copy"><strong>'.sps_site_h(sps_text($row[1])).'</strong>'
-            .($summary!==''?'<span class="sps-job-summary">'.sps_site_h($summary).'</span>':'')
+        $html.='<li><a class="sps-job-card" href="'.cms_h($href).'">'
+            .($photo['url']!==''?'<span class="sps-job-thumb"><img loading="lazy" decoding="async" src="'.cms_h(sps_image_variant_url($photo['url'],'thumb')).'" alt=""></span>':'')
+            .'<span class="sps-job-card-copy"><strong>'.cms_h(sps_text($row[1])).'</strong>'
+            .($summary!==''?'<span class="sps-job-summary">'.cms_h($summary).'</span>':'')
             .'<span class="sps-job-more">Подробнее →</span></span></a></li>';
     }
     return $html?'<ul class="sps-archive sps-job-cards">'.$html.'</ul>':'<p>Работы по выбранной тематике пока не опубликованы.</p>';

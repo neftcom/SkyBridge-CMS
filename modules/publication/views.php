@@ -3,6 +3,26 @@ require_once dirname(__DIR__,2).'/system/core/module-store.php';
 // Shared presentation for the four publication collections. Legacy adapters own
 // record formats and public URLs; the view does not write or migrate their data.
 require_once __DIR__.'/covers.php';
+require_once dirname(__DIR__,2).'/system/core/page-tabs.php';
+function sps_site_pub_choices() {
+    return ['news'=>['новость','Все новости'],'jobs'=>['работу','Все работы'],
+        'scientific'=>['материал','Все научные материалы'],'events'=>['анонс','Все анонсы']];
+}
+function sps_site_chosen_record($page,$tab,$today,?iterable $records=null) {
+    $pin=sps_publication_showcase($tab)['pin'] ?? '';
+    $chosen=null;$best=null;
+    foreach ($records ?? sps_records($page) as $item) {
+        if ($item['id']===$pin) return $item;
+        $rank=$item['date'] ?: $item['modified'];
+        if ($tab==='events') {
+            $date=sps_pub_event_date($item,$today->getTimezone());
+            if (!$date || $date<$today) continue;
+            $rank=-$date->getTimestamp();$item['event_date']=$date->format('d.m.Y');
+        }
+        if ($best===null || $rank>=$best) {$best=$rank;$chosen=$item;}
+    }
+    return $chosen;
+}
 require_once dirname(__DIR__,2).'/system/site-templates.php';
 require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 function sps_pub_records($page,?array $rows=null): array {
@@ -34,7 +54,7 @@ function sps_pub_preview_records($page,string $key,array $records): array {
     // Choose in original index order (ties retain the previous policy).
     $cfg=sps_publication_showcase($key);
     $chosen=$cfg['order']==='auto'?sps_site_chosen_record($page,$key,$now,$records):null;
-    $pin=$cfg['pin'] ?? (in_array($key,['jobs','scientific'],true)?(sps_site_picks()[$key] ?? ''):'');
+    $pin=$cfg['pin'] ?? '';
     if ($pin!=='' && isset($records[$pin])) $chosen=$records[$pin];
     $records=array_reverse($records,true);
     if ($cfg['order']!=='auto') $records=sps_publication_record_sort($records,$cfg['order']);

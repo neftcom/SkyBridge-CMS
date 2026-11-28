@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/jobs/topics.php';
+require_once dirname(__DIR__,2).'/system/public-media.php';
 // A cover is authored content, never a deployment-provided illustration.
 function sps_pub_cover_draft(string $module,string $photo,string $title,array $row=[]): string {
     return trim($photo);

@@ -7,11 +7,8 @@ export function previewImagePath(value,origin) {
     if(url.origin!==new URL(origin).origin||!['http:','https:'].includes(url.protocol)||url.username||url.password)return '';
     const decoded=decodeURIComponent(url.pathname);
     if(/(?:^|\/)\.|\/\/|[\x00-\x1f\x7f\\:%?#<>"]/.test(decoded))return '';
-    if(/^\/templates\/sps-expert\/assets\/images\/news\/(?:project|order-rtn|order-minstroy|order-minprirody|letter-minstroy|letter-mchs|government|law|order|letter|decree|gost|sp|pnst|xml|general)\.svg$/.test(decoded))return url.pathname;
-    if(/^\/templates\/sps-expert\/assets\/images\/scientific\/(?:geomechanics|shaft|junction|creep|tunnel|monitoring|patent)\.svg$/.test(decoded))return url.pathname;
     if(!/\.(?:png|jpe?g|webp|gif)$/i.test(decoded))return '';
     if(decoded.startsWith('/files/'))return '/vid/media-preview.php?path='+encodeURIComponent(url.pathname);
-    if(decoded.startsWith('/templates/sps-expert/assets/images/'))return url.pathname;
   }catch{}
   return '';
 }
@@ -80,7 +77,7 @@ export function previewDocument(model,origin=location.origin) {
   // necessary for the authenticated media preview, never allow-scripts.
   return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     +'<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;none&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39;; font-src &#39;self&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
-    +'<link rel="stylesheet" href="/templates/sps-expert/compact.css"><style>body{margin:0;font:16px/1.5 sans-serif;background:white}main.sps-inner{padding:1rem;overflow-wrap:anywhere}img{max-width:100%}td,th{padding:.25em;border:1px solid #ccc}.sps-preview-link{color:#182263;text-decoration:underline}.sps-tabs span{padding:.45rem .7rem}.sps-tabs [aria-current=page]{font-weight:bold;border-bottom:2px solid currentColor}.sps-preview-files{clear:both}</style></head><body class="sps-layout">'+clean.outerHTML+'</body></html>';
+    +'<link rel="stylesheet" href="/templates/base-minimal/style.css"><style>body{margin:0;font:16px/1.5 sans-serif;background:white}main.sps-inner{padding:1rem;overflow-wrap:anywhere}img{max-width:100%}td,th{padding:.25em;border:1px solid #ccc}.sps-preview-link{color:#182263;text-decoration:underline}.sps-tabs span{padding:.45rem .7rem}.sps-tabs [aria-current=page]{font-weight:bold;border-bottom:2px solid currentColor}.sps-preview-files{clear:both}</style></head><body class="sps-layout">'+clean.outerHTML+'</body></html>';
 }
 export function previewFrame() {
   const frame=document.createElement('iframe');frame.title='Предпросмотр материала';frame.setAttribute('sandbox','allow-same-origin');frame.className='sps-preview-frame';

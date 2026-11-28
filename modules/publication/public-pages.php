@@ -1,7 +1,8 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR')) {http_response_code(404);exit;}
-require_once dirname(__DIR__).'/sps-expert/sections.php';
+require_once dirname(__DIR__,2).'/system/core/page-tabs.php';
+require_once dirname(__DIR__,2).'/system/public-media.php';
 
 function sps_publication_missing() {
     http_response_code(404);

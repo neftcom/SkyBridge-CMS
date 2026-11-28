@@ -221,7 +221,7 @@ function sps_page_relink_files(array $list,string $from,string $to,array &$locks
 function sps_public_content_read_locks(?string $site=null): array {
     $locks=[];
     try {
-        foreach (array_merge(['pages'],sps_relink_directories(),['modules/sps-expert']) as $name) {
+        foreach (array_merge(['pages'],sps_relink_directories()) as $name) {
             $dir=sps_data_path($name,$site);
             if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',false);
         }

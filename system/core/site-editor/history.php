@@ -103,20 +103,6 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
     };
     $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
     [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
-    if (in_array($kind,['jobs','scientific'],true)) {
-        $showcase=sps_module_data('sps-expert');
-        if (is_dir($showcase)) {
-            $locks[]=sps_storage_lock($showcase.'/write.lock',true,false,true);
-            $path=sps_data_path('modules/sps-expert/showcase.dat');
-            if (cms_record_exists($path)) {
-                $raw=sps_editor_revision_file($path);$state=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
-                if (!is_array($state)) throw new RuntimeException('Поврежден каталог подборок.');
-                if (($state[$key] ?? null)===$old) {
-                    $state[$key]=$id;$files[$path]=json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);$expected[$path]=$raw;
-                }
-            }
-        }
-    }
     return [$files,$expected];
 }
 function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
