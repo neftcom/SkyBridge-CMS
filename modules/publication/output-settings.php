@@ -15,7 +15,7 @@ function sps_publication_output_defaults(): array {
     return ['showcase'=>$showcase,'feeds'=>$feeds,'custom'=>[],'footer'=>['rss'=>'news','json'=>'news']];
 }
 function sps_publication_slug($slug): bool {
-    return is_string($slug) && strlen($slug)<=64 && preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$slug)===1;
+    return is_string($slug) && strlen($slug)<=64 && !preg_match('/^block-[0-9]+$/D',$slug) && preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$slug)===1;
 }
 function sps_publication_count($value,int $min=0): int {
     if ((!is_int($value) && !is_string($value)) || !preg_match('/^\d+$/D',(string)$value)

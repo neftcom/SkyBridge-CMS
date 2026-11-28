@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-presets.php';
 require_once __DIR__.'/content-layout.php';
+require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/pages.php';
