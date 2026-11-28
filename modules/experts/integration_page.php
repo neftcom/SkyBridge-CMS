@@ -12,9 +12,9 @@ if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyachesl
 }
 $return = '';
 if ($MODULE_URI==='/') {
-    $rows=sps_site_rows('experts');
+    $rows=sps_module_display_rows(sps_site_rows('experts'),$people_order);
     $batch=max(1,(int)$amt_experts);
-    $columns=max(1,min(3,(int)$position_prev));
+    $columns=max(1,min(4,(int)$position_prev));
     $return='<div class="sps-staff-list" style="--staff-columns:'.$columns.'">'.sps_site_people($page->id,array_slice($rows,0,$batch),true);
     if (count($rows)>$batch) {
         $return.='<details class="sps-fold"><summary>Все специалисты</summary>'.sps_site_people($page->id,array_slice($rows,$batch),true).'</details>';

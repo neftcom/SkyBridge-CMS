@@ -154,7 +154,11 @@ function sps_publication_record_sort(array $records,string $order): array {
     if ($order==='index' || $order==='auto') return $records;
     uasort($records,static function($a,$b) use($order) {
         $ta=(int)($a['date'] ?: $a['modified']);$tb=(int)($b['date'] ?: $b['modified']);
-        if ($order==='title') $cmp=strnatcasecmp($a['title'],$b['title']);
+        if ($order==='title') {
+            $x=$a['title'];$y=$b['title'];
+            if (function_exists('mb_strtolower')) {$x=mb_strtolower($x,'UTF-8');$y=mb_strtolower($y,'UTF-8');}
+            $cmp=strnatcasecmp($x,$y);
+        }
         elseif ($ta===0 || $tb===0) $cmp=($ta===0)<=>($tb===0);
         else $cmp=$order==='oldest'?($ta<=>$tb):($tb<=>$ta);
         return $cmp ?: strcmp($a['guid'],$b['guid']);

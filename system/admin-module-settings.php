@@ -114,6 +114,6 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
     foreach ($options as $option=>$label): ?><option value="<?=$h($option)?>"<?=$value===(string)$option?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select>
     <?php else: ?><input type="<?=$def[1]==='number'?'number':'text'?>" name="<?=$h($name)?>" value="<?=$h($value)?>"<?=$def[1]==='number'?' min="0" step="1" required':''?>>
     <?php endif; ?></label><?php endif; endforeach; ?>
-    </div><div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a><?php if (in_array($id,sps_feed_modules(),true)): ?><a href="<?=$h(sps_admin_module_url($id,'info'))?>">RSS и JSON</a><?php endif; ?></div>
+    </div><div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a><?php if (in_array($id,sps_feed_modules(),true)): ?><a href="<?=$h(sps_admin_module_url($id,'info'))?>">RSS и JSON</a><a href="<?=$h(sps_admin_module_url('publication','cfg'))?>">Витрина публикаций</a><?php endif; ?></div>
     </form></section><?php
 }

@@ -73,13 +73,13 @@ function sps_site_doc_group_public(string $group): bool {
     return Module::isIntegrationPage('documents') && sps_document_group_public($group,'sps_site_page_public');
 }
 function sps_site_doc_group($row) {return sps_document_group($row);}
-function sps_site_document_row(string $name,string $url,string $body=''): string {
+function sps_site_document_row(string $name,string $url,string $body='',string $description='collapsed'): string {
     $title=sps_site_h(sps_text($name));
-    $body=sps_publication_local_media_html(sps_document_description_html($body,$name));
+    $body=$description==='title'?'':sps_publication_local_media_html(sps_document_description_html($body,$name));
     // Render the static marker in HTML. It must not depend on a cached
     // stylesheet or masquerade as a disclosure when there is no description.
     $info=$body!==''
-        ?'<details><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>'
+        ?'<details'.($description==='expanded'?' open':'').'><summary>'.$title.'</summary><div class="sps-prose">'.$body.'</div></details>'
         :'<div class="sps-document-static-title" style="position:relative;display:block;box-sizing:border-box;color:var(--sps-navy,#182263);font-family:var(--sps-font,inherit);font-size:inherit;line-height:1.35;font-weight:700;padding-block:.55rem;padding-inline-start:1.35em;padding-inline-end:.3rem;overflow-wrap:anywhere">'
         .'<svg aria-hidden="true" focusable="false" viewBox="0 0 50 66" style="position:absolute;inset-inline-start:.13em;top:1.225em;width:.5em;height:.66em;display:block;transform:translateY(-50%)"><path d="M0 0 50 33 0 66Z" fill="currentColor"/></svg>'
         .'<strong style="font:inherit;color:inherit">'.$title.'</strong></div>';
@@ -87,28 +87,36 @@ function sps_site_document_row(string $name,string $url,string $body=''): string
     return '<li>'.$info.($url?'<a class="sps-doc-open" aria-label="Открыть документ — '.$title.'" href="'.sps_site_h($url).'">'.sps_site_h($format ?: 'Открыть').' ↗</a>':'').'</li>';
 }
 function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
+    $cfg=sps_module_settings('documents');
+    $order=$cfg['doc_'.$group.'_order'] ?? 'catalog';
+    $description=$cfg['doc_'.$group.'_description'] ?? 'collapsed';
     $items='';
     foreach ($resources as $resource) {
         $url=sps_site_file_url($resource['url'] ?? '');
         if ($url!=='') $items.=sps_site_document_row($resource['label'],$url);
     }
-    foreach (sps_site_rows('documents') as $row) {
+    foreach (sps_module_display_rows(sps_site_rows('documents'),$order) as $row) {
         if (!sps_content_row_public('documents',$row) || $group!==sps_site_doc_group($row)) continue;
         $file=sps_data_root().'/modules/documents/txt-'.$row[0].'.dat';
-        $body=is_file($file)?trim(file_get_contents($file)):'';
+        $body=$description!=='title' && is_file($file)?trim(file_get_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
-        $items.=sps_site_document_row($row[1],$url,$body);
+        $items.=sps_site_document_row($row[1],$url,$body,$description);
     }
     foreach ($sectionLinks as $link) {
         $items.='<li class="sps-doc-section-link"><a href="'.sps_site_h($link['url']).'">'.sps_site_h($link['label']).'</a></li>';
     }
     return $items?'<ul class="sps-documents">'.$items.'</ul>':'<p>Документы пока не опубликованы.</p>';
 }
+function sps_site_review_heading(): string {
+    return sps_text(sps_module_settings('gratitude')['name_section']) ?: 'Отзывы заказчиков';
+}
 function sps_site_reviews($featured=false) {
+    $cfg=sps_module_settings('gratitude');
     $rows=sps_site_rows('gratitude');
-    if (!$rows || ($featured && sps_module_settings('gratitude')['show_section']!=='1')) return '';
+    if (!$rows || ($featured && ($cfg['show_section']!=='1' || (int)$cfg['amt_reviews']===0))) return '';
+    if (!$featured) $rows=sps_module_display_rows($rows,$cfg['review_archive_order']);
     $cards=sps_review_cards($rows,'sps_site_file_url','sps_text');
-    if ($featured) $cards=sps_review_home_card($cards);
+    if ($featured) $cards=sps_review_home_cards($cards,(int)$cfg['amt_reviews'],$cfg['review_home_order']);
     $html='';
     foreach ($cards as $card) {
         $url=$card['document'];$image=$card['image'];
@@ -126,11 +134,12 @@ function sps_site_page_public($id) {
 }
 function sps_site_people($pageId=null,$rows=null,$preview=false) {
     require_once dirname(__DIR__).'/experts/profile.php';
-    $pageId ??= sps_module_settings('experts')['id_page'];
+    $cfgDisplay=sps_module_settings('experts');
+    $pageId ??= $cfgDisplay['id_page'];
     $page=Page::find($pageId);
     if (!sps_site_page_available($page) || $page->module!=='experts') return '';
     $html='<ul class="sps-people">';
-    foreach ($rows ?? sps_site_rows('experts') as $row) {
+    foreach ($rows ?? sps_module_display_rows(sps_site_rows('experts'),$cfgDisplay['people_order']) as $row) {
         $profile='/'.rawurlencode($pageId).'/'.rawurlencode($row[0]);
         $name=sps_text($row[1]);
         $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$row[0].'.dat',['cfg_file'])['cfg_file'] ?? [];
@@ -138,7 +147,7 @@ function sps_site_people($pageId=null,$rows=null,$preview=false) {
         $html.='<li>'.($photo?'<a class="sps-person-photo" href="'.$profile.'">'.$photo.'</a>':'').'<div><a class="sps-person-name" href="'.$profile.'"><strong>'.sps_site_h($name).'</strong></a>'
             .'<span>'.sps_site_h(sps_text($row[2])).'</span>';
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
-        if ($preview && ($row[5] ?? '')==='1') {
+        if ($preview && $cfgDisplay['people_bio']==='1' && ($row[5] ?? '')==='1') {
             $bio=file_get_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
             if (is_string($bio) && trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.sps_publication_local_media_html(sps_competence_public_html($bio)).'</details>';
         }

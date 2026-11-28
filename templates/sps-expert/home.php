@@ -77,7 +77,7 @@ if (!$active) {
         </section><?php endif;?>
         <?php if ($reviewCard!==''): ?>
         <section class="sps-home-reviews" aria-labelledby="sps-reviews"><div class="sps-row-heading">
-            <h2 id="sps-reviews">Отзывы заказчиков</h2><?php if ($reviewLink): ?><a href="<?=sps_site_h($reviewLink)?>">Все отзывы</a><?php endif;?>
+            <h2 id="sps-reviews"><?=sps_site_h(sps_site_review_heading())?></h2><?php if ($reviewLink): ?><a href="<?=sps_site_h($reviewLink)?>">Все отзывы</a><?php endif;?>
         </div><?=$reviewCard?></section>
         <?php endif; ?>
     </div>
