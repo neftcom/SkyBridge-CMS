@@ -191,16 +191,3 @@ function sps_article_public_view(array $record,?string $site=null,bool $withTeas
 
 require_once dirname(__DIR__,3).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
-
-// Legacy lists store HTML attribute values. Canonicalize web and relative video links at both boundaries.
-function sps_article_video_field($value) {
-    if (!is_string($value)) return null;
-    $url=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    if ($url==='') return '';
-    if (preg_match('~[\x00-\x1f\x7f\\\\<>"\x27^]~',$url)) return null;
-    $parts=parse_url($url);
-    if ($parts===false || isset($parts['user']) || isset($parts['pass'])) return null;
-    if (isset($parts['scheme']) && (!in_array(strtolower($parts['scheme']),['http','https'],true) || empty($parts['host']))) return null;
-    if (str_starts_with($url,'//') && empty($parts['host'])) return null;
-    return htmlspecialchars($url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-}

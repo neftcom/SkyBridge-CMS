@@ -39,15 +39,6 @@ function sps_history_finish(?string $snapshot): void {
     if ($snapshot) foreach (array_slice(sps_history_versions(dirname($snapshot)),20) as $old)
         if (!@cms_record_unlink($old)) error_log('SPS: history retention cleanup failed');
 }
-function sps_history_install(array $files,array $expected,?string $snapshot,?array $catalogChange=null): void {
-    try {sps_storage_write_batch($files,$expected,$catalogChange);}
-    catch (Throwable $error) {
-        // Keep the recovery snapshot if even rollback itself failed.
-        if ($snapshot && !($error instanceof SpsStorageRollbackException) && cms_record_is_file($snapshot)) @cms_record_unlink($snapshot);
-        throw $error;
-    }
-    sps_history_finish($snapshot);
-}
 function sps_history_prepare($kind,$oldRow,$newRow,$previous,$bytes,&$snapshot) {
     $record=sps_article_decode($bytes);
     $lineage=$previous['history_id'] ?? null;
@@ -62,10 +53,6 @@ function sps_history_prepare($kind,$oldRow,$newRow,$previous,$bytes,&$snapshot) 
     }
     $record['history_id']=$lineage;$record['history_version']=$version;
     return sps_article_bytes($record);
-}
-// Install the body and its index together while the caller holds the section lock.
-function sps_history_write_pair($body,$bytes,$index,$indexBytes,$before,$snapshot) {
-    sps_history_install([$body=>$bytes,$index=>$indexBytes],[$body=>$before],$snapshot);
 }
 function sps_history_lock($dir,$exclusive=true) {
     return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);

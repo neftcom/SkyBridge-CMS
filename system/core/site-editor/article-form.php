@@ -2,6 +2,7 @@
 require_once __DIR__.'/article.php';
 require_once dirname(__DIR__,3).'/system/core/locale.php';
 function sps_article_form($kind,$record=null,$id=null) {
+    if ($kind!=='page') throw new InvalidArgumentException('Unknown editor kind.');
     $revision=$record===null?'':hash('sha256',sps_article_bytes($record));
     $record ??= sps_article_empty();
     $h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -16,12 +17,6 @@ function sps_article_form($kind,$record=null,$id=null) {
     <span role="status"></span>
     <input type="hidden" name="article_revision" value="<?=$h($revision)?>">
     <input type="hidden" name="article_layout" value="<?=$h($layout)?>">
-    <?php if ($kind!=='page'): ?><details><summary>Анонс и поиск</summary>
-    <p><label>Анонс для каталога<br><textarea name="article_summary" rows="2" cols="65"><?=$h($record['summary'])?></textarea></label></p>
-    <p><label>Поисковая фраза <input name="article_phrase" value="<?=$h($record['seo']['phrase'])?>"></label></p>
-    <p><label>Заголовок для поиска <input name="article_title" value="<?=$h($record['seo']['title'])?>"></label></p>
-    <p><label>Описание для поиска<br><textarea name="article_description" rows="2" cols="65"><?=$h($record['seo']['description'])?></textarea></label></p>
-    </details><?php endif; ?>
     </div><script type="module" src="/templates/admin/assets/core/site-editor/article-form.js?v=5"></script>
     <?php return ob_get_clean();
 }

@@ -222,26 +222,3 @@ function sps_public_content_read_locks(?string $site=null): array {
 }
 // Preserve query spelling, unrelated parameters, HTML separators and fragments.
 // Only exact, unambiguous local public record URLs may be changed.
-function cms_block_material_relink_url(string $url,array $placements,string $old,string $new,string $origin): string {
-    if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(\?[^#]*.*)$~isD',$url,$m)) return $url;
-    if ($m[1]!==''&&strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
-    if (preg_match('~[\x00-\x20\x7f<>]~',$url)||str_contains($url,'\\')) return $url;
-    [$query,$fragment]=array_pad(preg_split('~(?<!&)#~',$m[3],2),2,null);
-    $parts=preg_split('~(&amp;|&#0*38;|&#x0*26;|&)~i',substr($query,1),-1,PREG_SPLIT_DELIM_CAPTURE);
-    if ($parts===false) throw new RuntimeException('Invalid material address.');
-    $seen=[];$changed=false;
-    foreach($parts as $i=>&$part) {
-        if ($i%2) continue;
-        [$name,$value]=array_pad(explode('=',$part,2),2,null);
-        $decoded=urldecode($name);
-        if (preg_match('/[\x00-\x20\x7f]/',$decoded)) return $url;
-        if (preg_match('/^pi_[0-9]+\[/',$decoded)) return $url;
-        if (!preg_match('/^pi_([1-9][0-9]*)$/D',$decoded,$p)) continue;
-        if (isset($seen[$decoded])||$value===null) return $url;
-        $seen[$decoded]=true;
-        if (($placements[$p[1]]??null)!==$m[2]||urldecode($value)!==$old) continue;
-        $part=$name.'='.rawurlencode($new);$changed=true;
-    }
-    unset($part);
-    return $changed?$m[1].$m[2].'?'.implode('',$parts).($fragment!==null?'#'.$fragment:''):$url;
-}

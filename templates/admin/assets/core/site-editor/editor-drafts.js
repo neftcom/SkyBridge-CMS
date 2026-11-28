@@ -100,10 +100,10 @@
       if(busy||form.hasAttribute('data-uploading')||!pending||pending.context.base!==context.base)return;
       if(fingerprint()!==persisted&&!confirm('Заменить текущие несохраненные правки сохраненным черновиком?'))return;
       const data=pending.data;
-      const special=name=>name.startsWith('tab_')||name==='news_attachments[]'||name==='related_json';
+      const special=name=>name.startsWith('tab_');
       try{
         // Verify the shape and available fields before changing the form.
-        for(const name of ['page_blocks','tab_blocks[]','related_json'])for(const raw of data[name]||[]){
+        for(const name of ['page_blocks','tab_blocks[]'])for(const raw of data[name]||[]){
           if(!Array.isArray(JSON.parse(raw)))throw Error('Состав черновика поврежден. Скачайте его для ручного восстановления.');
         }
         for(const [name,values] of Object.entries(data)){
@@ -121,11 +121,6 @@
           if(Object.hasOwn(data,'tab_title[]'))form.dispatchEvent(new CustomEvent('sps-restore-tabs',{detail:data}));
           for(const input of controls('page_blocks'))input.dispatchEvent(new Event('sps-restore-blocks'));
         }
-        if(kind==='newstape'){
-          if(Object.hasOwn(data,'news_attachments[]'))form.dispatchEvent(new CustomEvent('sps-restore-attachments',{detail:data['news_attachments[]']}));
-          if(data.related_json?.length)form.dispatchEvent(new CustomEvent('sps-restore-related',{detail:JSON.parse(data.related_json[0])}));
-          for(const checkbox of controls('candidate_approved'))checkbox.checked=false;
-        }
         form.dispatchEvent(new Event('sps-restore-article'));
         for(const el of form.elements){
           if(el.tagName==='TEXTAREA')el.dispatchEvent(new Event('sps-reload-editor'));
@@ -136,7 +131,7 @@
         const recovered=capture();
         for(const [name,values] of Object.entries(data)){
           const actual=recovered[name]||[];
-          const structured=['page_blocks','tab_blocks[]','related_json'].includes(name);
+          const structured=['page_blocks','tab_blocks[]'].includes(name);
           const same=structured?actual.length===values.length&&actual.every((value,i)=>JSON.stringify(JSON.parse(value))===JSON.stringify(JSON.parse(values[i]))):
             JSON.stringify(actual)===JSON.stringify(values);
           if(!same)throw Error('Не удалось восстановить все поля. Сохраненный черновик оставлен без изменений; его можно скачать.');
