@@ -85,11 +85,7 @@ if($status=='admin'){
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
 				</div>';
 			echo sps_article_form('page',$article ?? null,null);
-            if($Config->wysiwyg){
-				if(Module::isWysiwyg($Config->wysiwyg)){
-					require Module::pathRun($Config->wysiwyg, 'wysiwyg');
-				}
-			}
+            require DR.'/templates/admin/components/wysiwyg.php';
 			echo'</div></section><section data-editor-panel="seo">
 			<table class="tblform"><tr>
 				<td class="tdleft">Титульный заголовок (title):</td>

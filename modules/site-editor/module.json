@@ -2,6 +2,10 @@
   "id": "site-editor",
   "api": 1,
   "schema_version": 1,
-  "storage": "records",
-  "requires": []
+  "storage": "core",
+  "requires": [],
+  "uses": [
+    "files",
+    "ai"
+  ]
 }

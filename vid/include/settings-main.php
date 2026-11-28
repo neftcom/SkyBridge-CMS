@@ -11,8 +11,6 @@ $select=static function(string $name,array $options,$value) use ($h): string {
 };
 $input=static fn($name,$value,$type='text')=>'<input type="'.$h($type).'" name="'.$h($name).'" value="'.$h($value).'" required>';
 $revision=sps_admin_settings_revision($Config);
-$editors=['0'=>'Без визуального редактора'];
-foreach (Module::registry() as $id=>$def) if (Module::isWysiwyg($id)) $editors[$id]=$def['title'];
 $zones=['default'=>'Настройки сервера'];
 foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 ?>
@@ -26,7 +24,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label>Слоган сайта <?=$input('slogan',$decode($Config->slogan))?></label>
 <label>Email администратора <?=$input('adminEmail',$Config->adminEmail,'email')?></label>
 <label>Часовой пояс <?=$select('timeZone',$zones,$Config->timeZone)?><small>Текущее время сайта: <?=$h(date('d.m.Y H:i'))?></small></label>
-<label>Визуальный редактор <?=$select('wysiwyg',$editors,$Config->wysiwyg)?></label>
+<p>Визуальный редактор WYSIWYG — встроенная служба ядра.</p>
 <label>Главная страница <?=$input('indexPage',$Config->indexPage)?></label>
 </div>
 <details class="settings-advanced"><summary>Адреса страниц и производительность</summary><div class="settings-grid">
@@ -47,7 +45,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <div class="page-editor-toolbar"><button type="submit">Сохранить параметры</button></div>
 </form></section>
 
-<section class="content"><h2>Настройки модулей</h2><p>Оформление, хранилище, резервное копирование и ИИ находятся внутри соответствующих модулей. Общие параметры сайта остаются здесь.</p>
+<section class="content"><h2>Настройки модулей</h2><p>Оформление задаётся шаблоном. Файловое хранилище, резервное копирование и ИИ — службы ядра.</p>
 <p><a href="modules.php?act=info&amp;module=sps-expert">Шаблон сайта</a> · <a href="modules.php?act=info&amp;module=file_manager">Файловый менеджер</a> · <a href="modules.php?act=info&amp;module=site-editor">Редактор текста и ИИ</a></p></section>
 <section class="content" aria-labelledby="runtime-heading">
 <h2 id="runtime-heading">Среда PHP</h2>

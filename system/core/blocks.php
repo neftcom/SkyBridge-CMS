@@ -19,6 +19,11 @@ function cms_block_contract(string $module): array {
     $provider=require $path;
     if (!is_array($provider) || !is_callable($provider['validate']??null) || !is_callable($provider['model']??null) || !is_callable($provider['options']??null))
         throw new RuntimeException('Incomplete block contract.');
+    $capabilities=cms_module_capabilities($module);
+    if (isset($capabilities['search'])&&!is_callable($provider['search']??null))
+        throw new RuntimeException('Declared search capability has no provider.');
+    if (isset($capabilities['search'])&&$capabilities['search']['deduplicate']==='scope'&&!is_callable($provider['scope']??null))
+        throw new RuntimeException('Declared scope search has no scope resolver.');
     return $cache[$module]=['view'=>$contract['view']]+$provider;
 }
 function cms_block_types(): array {

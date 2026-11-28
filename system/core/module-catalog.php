@@ -25,14 +25,68 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes'];
+    $keys=['id','api','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes','capabilities','uses'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
-    // Only the deployment-owned file service may own core logical records.
-    if ($m['storage']==='core'&&$id!=='file_manager') throw new InvalidArgumentException('Core storage is reserved.');
+    $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
+    require_once __DIR__.'/services.php';
+    $uses=cms_module_action_names($m['uses']??[]);
+    if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
+    $m['uses']=$uses;
+    // Only deployment-owned core components may claim core storage.
+    if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
+    if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
     if ($m['storage']!=='sql'&&$m['schema_version']!==1)
         throw new InvalidArgumentException('This storage contract has only one schema version.');
     return $m;
+}
+// Capability types are versioned core contracts, never executable names,
+// SQL fragments or permission grants. Absence means no participation.
+function cms_module_capabilities_validate($value,string $id): array {
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap']))
+        throw new InvalidArgumentException('Unknown module capability.');
+    $out=[];
+    if (array_key_exists('search',$value)) {
+        $s=$value['search'];
+        if (!is_array($s)||array_diff(array_keys($s),['api','source','deduplicate','types','files'])||
+            ($s['api']??null)!==1||($s['source']??null)!=='block'||
+            !in_array($s['deduplicate']??null,['placement','scope'],true)||
+            !is_bool($s['files']??false)||!is_array($s['types']??null)||!$s['types'])
+            throw new InvalidArgumentException('Invalid search capability.');
+        $shared=['page','news','jobs','scientific','events','experts','document','forum','gallery'];
+        foreach($s['types'] as $kind=>$type) {
+            if (!cms_module_id_valid($kind)||$kind==='all'||
+                (!in_array($kind,$shared,true)&&$kind!==$id&&!str_starts_with($kind,$id.'.'))||
+                !is_array($type)||array_diff(array_keys($type),['fields','label'])||
+                !is_array($type['fields']??null)||!array_is_list($type['fields'])||
+                array_filter($type['fields'],static fn($field)=>!is_string($field))||
+                !in_array('title',$type['fields'],true)||
+                array_diff($type['fields'],['title','summary','text'])||
+                count(array_unique($type['fields']))!==count($type['fields'])||
+                !is_string($type['label']??null)||!preg_match('/^[a-z][a-z0-9_.-]*$/D',$type['label']))
+                throw new InvalidArgumentException('Invalid search type or criteria.');
+        }
+        $out['search']=$s+['files'=>false];
+    }
+    if (array_key_exists('sitemap',$value)) {
+        $s=$value['sitemap'];
+        if (!is_array($s)||array_diff(array_keys($s),['api','types'])||
+            ($s['api']??null)!==1||!is_array($s['types']??null)||!array_is_list($s['types'])||!$s['types']||
+            array_filter($s['types'],static fn($type)=>!is_string($type))||
+            array_diff($s['types'],array_keys($out['search']['types']??[]))||
+            count(array_unique($s['types']))!==count($s['types']))
+            throw new InvalidArgumentException('Invalid sitemap capability.');
+        $out['sitemap']=$s;
+    }
+    return $out;
+}
+function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
+function cms_module_capability_registry(string $tool): array {
+    if (!in_array($tool,['search','sitemap'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    $out=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$p)
+        if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
+    return $out;
 }
 function cms_module_discovery(): array {
     static $result=null;
@@ -74,6 +128,7 @@ function cms_module_extension_definition(array $m): array {
     $group=$groups[$m['group']??'']??throw new InvalidArgumentException('Unknown module group.');
     $admin=$m['admin']??false;$block=$m['block']??false;
     if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block)) throw new InvalidArgumentException('Missing module entrypoint.');
+    if (isset($m['capabilities']['search'])&&!$block) throw new InvalidArgumentException('Search provider requires a public block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'hooks'=>$admin?['admin']:[],
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
         'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],

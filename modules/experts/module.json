@@ -5,5 +5,35 @@
   "storage": "sql",
   "requires": [
     "file_manager"
-  ]
+  ],
+  "uses": [
+    "wysiwyg",
+    "files",
+    "search",
+    "sitemap"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "experts": {
+          "fields": [
+            "title",
+            "summary",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": false
+    },
+    "sitemap": {
+      "api": 1,
+      "types": [
+        "experts"
+      ]
+    }
+  }
 }

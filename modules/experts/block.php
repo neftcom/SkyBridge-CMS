@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/model.php';
 return [
+    'search'=>'cms_profile_search',
     'scope'=>static fn(array $config): string=>(string)$config['collection'],
     'options'=>static function(): array {
         return ['collections'=>array_column(cms_profile_collections(),'label','id')];
@@ -24,7 +25,8 @@ return [
         $size=cms_block_int($cfg['size']??20,1);
         if ($size>200) throw new RuntimeException('Invalid block size.');
         $number=filter_var($_GET['bp_'.$block['id']]??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-        $rows=cms_profiles_page($db,$id,$number,$size,true);
+        $selected=array_key_exists('pi_'.$block['id'],$_GET)?(filter_var($_GET['pi_'.$block['id']],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0):null;
+        $rows=cms_profiles_page($db,$id,$number,$size,true,$selected);
         $fields=cms_profile_fields($db,$id);$fields=array_filter($fields,static fn($f)=>(int)$f['public']===1);
         $values=[];
         if ($rows['items']) {
@@ -34,7 +36,8 @@ return [
         }
         $items=[];
         foreach($rows['items'] as $p) {
-            $item=['title'=>$p['title'],'description'=>$p['description'],'fields'=>[]];
+            $item=['id'=>(string)$p['id'],'title'=>$p['title'],'description'=>$p['description'],'summary'=>$p['description'],'fields'=>[],
+                'href'=>cms_block_url(sps_site_page_path($page->id),(int)$block['id'],1,['pi_'.$block['id']=>(string)$p['id']]).'#block-'.$block['id']];
             foreach($fields as $f) {
                 $value=$values[$p['id']][$f['id']]??'';
                 if ($value==='') continue;
@@ -51,7 +54,8 @@ return [
         }
         $path=sps_site_page_path($page->id);
         return ['title'=>$cfg['title']!==''?$cfg['title']:cms_profile_label($collection['labels_json'],cms_content_locale()),
-            'items'=>$items,'number'=>$rows['number'],'pages'=>$rows['pages'],
+            'items'=>$items,'number'=>$rows['number'],'pages'=>$rows['pages'],'detail'=>$selected!==null,
+            'back'=>cms_block_url($path,(int)$block['id'],1,['pi_'.$block['id']=>null]).'#block-'.$block['id'],
             'previous'=>$rows['number']>1?cms_block_url($path,$block['id'],$rows['number']-1):null,
             'next'=>$rows['number']<$rows['pages']?cms_block_url($path,$block['id'],$rows['number']+1):null];
     }

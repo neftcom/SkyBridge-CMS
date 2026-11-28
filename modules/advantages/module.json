@@ -3,5 +3,34 @@
   "api": 1,
   "schema_version": 1,
   "storage": "records",
-  "requires": []
+  "requires": [],
+  "uses": [
+    "files",
+    "search",
+    "sitemap"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "advantages": {
+          "fields": [
+            "title",
+            "summary",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": false
+    },
+    "sitemap": {
+      "api": 1,
+      "types": [
+        "advantages"
+      ]
+    }
+  }
 }

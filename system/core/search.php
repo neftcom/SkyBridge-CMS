@@ -1,0 +1,94 @@
+<?php
+require_once __DIR__.'/search-blocks.php';
+require_once dirname(__DIR__).'/storage/pdf-search.php';
+require_once dirname(__DIR__).'/storage/media-access.php';
+require_once dirname(__DIR__).'/storage/media-aliases.php';
+require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__,2).'/modules/sps-expert/page-tabs.php';
+require_once dirname(__DIR__,2).'/modules/publication/catalog.php';
+
+function sps_search_add_document(array &$docs,$reference,string $title='',string $description='',bool $explicit=false): void {
+    if (!is_string($reference) || $reference==='') return;
+    $relative=sps_media_ref_path($reference);
+    if ($relative==='') return;
+    try {
+        $relative=sps_media_alias_target(DR,$relative);
+        if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
+        $path=sps_data_path('media/'.$relative);
+        if (!cms_record_is_file($path) || realpath($path)!==$path) return;
+        $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+    } catch(Throwable $error) {return;}
+    if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
+    $filename=basename($relative);
+    $docs[$relative]=['kind'=>'document','url'=>$url,'title'=>$title!==''?$title:$filename,
+        'summary'=>$description,'text'=>'','explicit'=>$explicit,'relative'=>$relative];
+}
+function sps_search_html_documents(array &$docs,string $html,string $title): void {
+    foreach (sps_media_html_paths($html) as $relative) {
+        if (strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') continue;
+        $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+        sps_search_add_document($docs,$url,'',$title);
+    }
+}
+
+function cms_search_page_items(bool $documents,array &$docs): iterable {
+    foreach(sps_sections() as $id=>$page) {
+        if ($page->module!=='no/module') continue;
+        $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
+        $tabs=sps_site_public_tabs($id,$record);
+        $url=sps_site_page_path($id);$title=sps_text($page->title?:$page->name);
+        $translation=!$tabs?cms_translation($page->uid,cms_content_locale()):null;
+        if ($translation!==null) {
+            yield ['kind'=>'page','url'=>cms_local_path($url),'title'=>$translation['title'],'summary'=>$translation['description'],'text'=>$translation['body']];
+            continue;
+        }
+        if (!$tabs) $tabs=[['id'=>'','title'=>'','html'=>sps_article_html($record)]];
+        foreach($tabs as $i=>$tab) {
+            $href=cms_local_path($url.($i?'?tab='.rawurlencode($tab['id']):''));
+            $name=$title.($tab['title']!==''?' · '.$tab['title']:'');
+            $html=sps_competence_public_html($tab['html']);
+            if ($documents) sps_search_html_documents($docs,$html,$name);
+            yield ['kind'=>'page','url'=>$href,'title'=>$name,'text'=>sps_search_plain($html)];
+        }
+    }
+}
+function sps_search_public_items(string $kind='all'): iterable {
+    if (!isset(sps_search_kinds()[$kind])) throw new InvalidArgumentException('Unknown search type.');
+    $documents=in_array($kind,['all','document'],true);$docs=[];
+    if (in_array($kind,['all','page','document'],true)) foreach(cms_search_page_items($documents,$docs) as $page)
+        if ($kind!=='document') yield $page;
+    $sink=$documents?static function($file,string $title) use (&$docs): void {
+        if (!is_array($file)||!is_string($file['url']??null)) return;
+        $label=$file['label']??'';
+        sps_search_add_document($docs,$file['url'],is_string($label)?$label:'',$title,true);
+    }:null;
+    yield from cms_search_block_items($kind,false,[],$sink);
+    if (!$docs) return;
+    $access=sps_media_access_many(DR,array_keys($docs));
+    foreach($docs as $relative=>$doc) {
+        if (empty($access[$relative]['allowed'])) continue;
+        $doc['text']=strtolower(pathinfo($relative,PATHINFO_EXTENSION))==='pdf'?sps_pdf_search_read(DR,$relative):'';
+        $doc['pdf_text']=$doc['text']!=='';
+        yield $doc;
+    }
+}
+// The controller prepares the view model; the template only displays it.
+function cms_search_view(array $query): array {
+    $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$results=[];$terms=[];$error='';
+    $labels=sps_search_kinds();
+    try {
+        $terms=sps_search_terms($q);
+        if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
+        $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if ($number===false) throw new InvalidArgumentException('Invalid result page.');
+        if ($terms) $results=sps_search_results(sps_search_public_items($kind),$terms,$kind);
+    } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('search_invalid');$number=1;}
+    catch(Throwable $e) {http_response_code(503);$error=cms_t('unavailable');$number=1;error_log('CMS: search unavailable');}
+    $q=is_string($q)&&strlen($q)<=480?$q:'';$kind=is_string($kind)&&isset($labels[$kind])?$kind:'all';
+    $total=count($results);$size=12;$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
+    $pager=static fn($p)=>cms_local_path('/search?'.http_build_query(['q'=>$q,'kind'=>$kind,'p'=>$p],'','&',PHP_QUERY_RFC3986));
+    return ['q'=>$q,'kind'=>$kind,'labels'=>$labels,'terms'=>$terms,'error'=>$error,'total'=>$total,
+        'items'=>array_slice($results,($number-1)*$size,$size),'number'=>$number,'pages'=>$pages,
+        'previous'=>$number>1?$pager($number-1):null,'next'=>$number<$pages?$pager($number+1):null,
+        'language'=>cms_content_locale()];
+}

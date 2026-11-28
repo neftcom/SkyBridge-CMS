@@ -6,7 +6,10 @@ function sps_module_registry_errors(array $registry): array {
     $errors=[];$routes=[];
     foreach(cms_module_discovery()['errors'] as $id=>$error) $errors[]=$id.': '.$error;
     foreach ($registry as $id=>$def) {
-        try {cms_module_dependency_order($id);} catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
+        try {
+            cms_module_dependency_order($id);
+            if (isset($def['capabilities']['search'])&&!isset($def['block'])) throw new RuntimeException('Search requires a block contract.');
+        } catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
         foreach ($def['relations'] ?? [] as $target=>$label)
             if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='') $errors[]=$id.': неверная связь '.$target;
         foreach ($def['technical_routes'] ?? [] as $view=>$url) {
@@ -37,7 +40,8 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     foreach ($def['extensions'] ?? [] as $name) if (!$extension($name)) $extensions[]=$name;
     $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
-        'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group']];
+        'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
+        'capabilities'=>$def['capabilities']??[]];
 }
 function sps_module_health_report(): array {
     $registry=Module::registry();$rows=[];

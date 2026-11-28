@@ -50,7 +50,7 @@ if ($status==='admin') {
                     // A previous form may still submit the global template, but
                     // a layout-specific module is never a global theme.
                     $post['template'] ??=sps_site_template_current($Config->template);
-                    $values=sps_admin_settings_validate($post,System::getTimeZones(),'sps_site_template_valid',[Module::class,'isWysiwyg'],[Page::class,'exists']);
+                    $values=sps_admin_settings_validate($post,System::getTimeZones(),'sps_site_template_valid',[Page::class,'exists']);
                     foreach ($values as $key=>$value) $next->$key=$value;
                 }
                 if (!System::saveConfig($next)) throw new RuntimeException('Не удалось сохранить настройки. Повторите операцию.');

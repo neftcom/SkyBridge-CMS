@@ -1,0 +1,67 @@
+<?php
+require_once __DIR__.'/blocks.php';
+require_once dirname(__DIR__).'/public-search.php';
+
+// Core owns scope, URLs and permission checks; reviewed providers supply
+// public records in declared fields, never SQL or arbitrary URLs in JSON.
+function cms_search_block_result(array $block,array $item,array $type): array {
+    $id=(int)$block['id'];$kind=$item['kind']??null;
+    if (!is_string($kind)||!is_string($item['title']??null)) throw new LogicException('Invalid search record.');
+    $params=[];
+    if (!is_array($item['params']??[])) throw new LogicException('Invalid search selectors.');
+    foreach($item['params']??[] as $key=>$value) {
+        if (!in_array($key,['pi','ft','bp'],true)||(!is_string($value)&&!is_int($value))) throw new LogicException('Invalid selector.');
+        $value=(string)$value;
+        if ($key==='pi'?!sps_page_slug_valid($value):!preg_match('/^[1-9]\d*$/D',$value)) throw new LogicException('Invalid selector.');
+        $params[$key.'_'.$id]=$value;
+    }
+    $anchor='block-'.$id;
+    if (isset($item['reply'])) {
+        if (!is_int($item['reply'])||$item['reply']<1||!isset($params['ft_'.$id])) throw new LogicException('Invalid reply selector.');
+        $anchor.='-reply-'.$item['reply'];
+    }
+    $url=sps_site_page_path($block['slug']).($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
+    $result=['kind'=>$kind,'url'=>cms_local_path($url,cms_content_locale()).'#'.$anchor,'modified'=>(int)($item['modified']??0)];
+    foreach($type['fields'] as $field) {
+        $value=$item[$field]??'';
+        if (!is_string($value)||!preg_match('//u',$value)) throw new LogicException('Invalid search field.');
+        $result[$field]=$value;
+    }
+    return $result+['summary'=>'','text'=>''];
+}
+function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null): iterable {
+    if (!cms_db_exists()) return;
+    $db=cms_db();
+    $registry=cms_module_capability_registry('search');
+    $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+          WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 ORDER BY p.position,b.position,b.id";
+    $seen=[];
+    foreach($db->query($sql) as $block) {
+        $module=$block['module_id'];$cap=$registry[$module]??null;
+        if (!$cap||!Module::enabled($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
+        $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_module_capabilities($module)['sitemap']['types']??[])):$cap['types'];
+        $files=!$sitemap&&$fileSink!==null&&$cap['files'];
+        if (!$types||($kind!=='all'&&!isset($types[$kind])&&!$files)) continue;
+        try {
+            $provider=cms_block_contract($module);
+            $package=cms_module_package($module);
+            if (in_array($package['storage'],['sql','records'],true)&&!cms_module_installed($db,$module)) continue;
+            $block['config']=json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR);
+            if (!is_array($block['config'])) throw new RuntimeException('Invalid placement settings.');
+            $scope=$block['scope_key'];
+            if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$scope) throw new RuntimeException('Invalid placement scope.');
+            $key=$module."\0".$scope;
+            if ($cap['deduplicate']==='scope'&&$scope!==''&&isset($seen[$key])) continue;
+            foreach(($provider['search'])($db,$block,$files?'all':$kind) as $item) {
+                if (!is_array($item)||!is_string($item['kind']??null)) throw new LogicException('Invalid provider record.');
+                $type=$types[$item['kind']]??null;
+                if (!$type) continue;
+                $result=cms_search_block_result($block,$item,$type);
+                if (trim($result['title'])==='') continue;
+                if ($files&&is_array($item['files']??null)) foreach($item['files'] as $file) $fileSink($file,$result['title']);
+                if ($kind==='all'||$kind===$result['kind']) yield $result;
+            }
+            if ($cap['deduplicate']==='scope'&&$scope!=='') $seen[$key]=true;
+        } catch(Throwable $e) {error_log('CMS: search provider unavailable: '.$module.' '.get_class($e));}
+    }
+}

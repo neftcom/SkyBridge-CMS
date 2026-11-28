@@ -3,7 +3,7 @@ class Module {
     private static $definitions;
     private static $state;
     private static $schemaRows;
-    private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template','wysiwyg'];
+    private const HOOKS=['admin','integration_page','integration_pages','integration_blok','integration_system','integration_end','integration_admin','template'];
 
     public static function registry() {
         return self::$definitions ??= require dirname(__DIR__).'/module-registry.php';
@@ -84,7 +84,7 @@ class Module {
         }
     }
     public static function setEnabled($id,$enable,$expected) {
-        if (!self::exists($id)||empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
+        if (!self::exists($id)||!empty(self::registry()[$id]['core'])||empty(self::registry()[$id]['optional'])) throw new RuntimeException('Этот модуль входит в состав сайта.');
         if (!is_bool($enable)||!is_bool($expected)) throw new InvalidArgumentException('Некорректное состояние модуля.');
         require_once dirname(__DIR__).'/core/db.php';
         $db=cms_db();$lock=sps_storage_lock(self::configPath('module-state.lock'),true);
@@ -200,7 +200,6 @@ class Module {
             'version'=>'']+($def['menus'] ?? [])+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
     }
     public static function config($id) {return self::info($id);}
-    public static function isWysiwyg($id) {return self::has($id,'wysiwyg');}
     public static function isTemlate($id) {return self::has($id,'template');}
     public static function isAdminPage($id) {return self::has($id,'admin');}
     public static function isIntegrationPage($id) {return self::has($id,'integration_page');}

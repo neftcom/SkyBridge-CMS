@@ -175,7 +175,12 @@ function sps_sitemap_rows() {
             }
         }
     }
-    yield from sps_material_sitemap_rows();
+    require_once dirname(__DIR__,2).'/system/core/search-blocks.php';
+    foreach(cms_search_block_items('all',true,$excluded) as $item) {
+        $key=['news'=>'map_news','jobs'=>'map_jobs','scientific'=>'map_scientific','events'=>'map_events','experts'=>'map_experts'][$item['kind']]??null;
+        if ($key!==null&&($map[$key]??'1')!=='1') continue;
+        yield ['url'=>sps_origin().explode('#',$item['url'],2)[0],'modified'=>$item['modified'],'title'=>$item['title'],'child'=>true];
+    }
 }
 function sps_material_sitemap_rows(): iterable {
     $map=sps_module_settings('mod.sitemap');

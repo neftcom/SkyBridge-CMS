@@ -32,7 +32,7 @@ $registry=[
     'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'site-editor'=>['title'=>'Редактор текста','group'=>'Устройство сайта','hooks'=>['wysiwyg']],
+    'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true],
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[],'core'=>true],
 ];
 
@@ -181,7 +181,7 @@ $health=[
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
-    'site-editor'=>['modules/site-editor/settings.php','system/ai/client.php','modules/site-editor/editor.js','system/ai/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
+    'site-editor'=>['modules/site-editor/settings.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
     'sps-expert'=>['templates/base-minimal/chrome.php','templates/base-minimal/style.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
     'mod.sitemap'=>['modules/publication/catalog.php']
@@ -210,6 +210,8 @@ foreach($registry as $id=>&$definition) {
     $definition['schema_version']=$package['schema_version']??null;
     $definition['storage']=$package['storage']??null;
     $definition['requires']=$package['requires']??[];
+    $definition['capabilities']=$package['capabilities']??[];
+    $definition['uses']=$package['uses']??[];
 }
 unset($definition);
 // A locally deployed, valid manifest can register a new optional module
@@ -220,6 +222,8 @@ foreach($packages as $id=>$package) {
         $definition=cms_module_extension_definition($package);
         $definition['title']=cms_mt($id,'title',$definition['title']);
         $definition['description']=cms_mt($id,'description',$definition['description']);
+        $definition['capabilities']=$package['capabilities'];
+        $definition['uses']=$package['uses'];
         $registry[$id]=$definition;
     } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}
 }

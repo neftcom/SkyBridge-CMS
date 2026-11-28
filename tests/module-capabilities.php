@@ -1,0 +1,20 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/core/module-catalog.php';
+function cap_check(bool $ok): void {if (!$ok) throw new LogicException('Capability check failed.');}
+function cap_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid capability accepted.');}
+$m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'sitemap'=>['api'=>1,'types'=>['notes']]]];
+cap_check(cms_module_manifest_validate($m,'notes')['uses']===$m['uses']);
+cap_check(cms_module_manifest_validate($m,'notes')['capabilities']['search']['files']===false);
+foreach(['core'=>true,'grants'=>['admin'],'storage'=>'core','uses'=>['missing']] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($m,[$k=>$v]),'notes'));
+foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'label'=>'title']],'deduplicate'=>'global','files'=>'yes'] as $k=>$v) {
+    $bad=$m;$bad['capabilities']['search'][$k]=$v;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
+$bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
+cap_check(count(cms_module_capability_registry('search'))===11);
+cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
+cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
+cap_check(cms_module_package('site-editor')['storage']==='core');
+echo "PASS: core capability declarations, ownership and rejection cases.\n";

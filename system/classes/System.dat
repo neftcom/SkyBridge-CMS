@@ -66,7 +66,6 @@ class System
 		if(!isset($Config->header)) $Config->header = 'Заголовок';
 		if(!isset($Config->template)) $Config->template = 'base-minimal';
 		if(!isset($Config->slogan)) $Config->slogan = 'Добро пожаловать на наш сайт';
-		if(!isset($Config->wysiwyg) || $Config->wysiwyg === 'ckeditor_4.7.3_full') $Config->wysiwyg = 'site-editor';
 		if(!isset($Config->slashRule)) $Config->slashRule = 1;
 		if(!isset($Config->gzip)) $Config->gzip = 0;
 		if(!isset($Config->adminEmail)) $Config->adminEmail = 'example@example.com';

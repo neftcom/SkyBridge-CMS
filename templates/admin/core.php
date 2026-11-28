@@ -29,6 +29,11 @@
 <?php endif; ?>
 <?php if($b['id']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 </details><?php endforeach; ?>
+<?php elseif($v==='services'): ?>
+<ul><?php foreach($vm['services'] as $id=>$label): ?><li><strong><?=cms_h(cms_t($label))?></strong> <code><?=cms_h($id)?></code></li><?php endforeach; ?></ul>
+<h3><?=cms_h(cms_t('search'))?></h3>
+<ul><?php foreach($vm['providers'] as $module=>$cap): ?><li><?=cms_h($module)?> · <?=cms_h(implode(', ',array_keys($cap['types'])))?></li><?php endforeach; ?></ul>
+<?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
 <?php elseif($v==='accounts'): ?>
 <?php $forms=$vm['accounts']['items'];$forms[]=['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0]; ?>
 <?php foreach($forms as $a): ?><details <?=$a['login']===''?'open':''?>><summary><?=$h($a['login']?:$tr('add_account'))?></summary>

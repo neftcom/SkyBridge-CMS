@@ -5,7 +5,7 @@
 <?php if($m['topic']): $t=$m['topic']; ?>
 <p><a href="<?=cms_h($m['back'])?>">← <?=cms_h($tr('topics'))?></a></p>
 <article class="cms-forum-post" lang="<?=cms_h($t['locale'])?>"><h3><?=cms_h($t['title'])?></h3><small><?=cms_h($t['author']??$tr('deleted_user'))?> · <?=cms_h($t['date'])?></small><p class="cms-preserve"><?=cms_h($t['body'])?></p></article>
-<?php foreach($m['items'] as $item): ?><article class="cms-forum-post" lang="<?=cms_h($item['locale'])?>"><small><?=cms_h($item['author']??$tr('deleted_user'))?> · <?=cms_h($item['date'])?></small><p class="cms-preserve"><?=cms_h($item['body'])?></p></article><?php endforeach; ?>
+<?php foreach($m['items'] as $item): ?><article class="cms-forum-post" id="block-<?=cms_h($block['id'])?>-reply-<?=cms_h($item['id'])?>" lang="<?=cms_h($item['locale'])?>"><small><?=cms_h($item['author']??$tr('deleted_user'))?> · <?=cms_h($item['date'])?></small><p class="cms-preserve"><?=cms_h($item['body'])?></p></article><?php endforeach; ?>
 <?php else: ?>
 <?php if(!$m['items']): ?><p><?=cms_h(cms_t('empty'))?></p><?php endif; ?>
 <ul class="cms-topic-list"><?php foreach($m['items'] as $item): ?><li><a href="<?=cms_h($item['href'])?>"><?=cms_h($item['title'])?></a> <small><?=cms_h($item['author']??$tr('deleted_user'))?> · <?=cms_h($item['date'])?> · <?=cms_h($tr('replies'))?>: <?=cms_h($item['replies'])?></small></li><?php endforeach; ?></ul>

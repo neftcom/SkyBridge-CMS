@@ -33,7 +33,12 @@ catch (Throwable $error) {
     exit('Материалы временно недоступны.');
 }
 require_once DR.'/system/site-templates.php';
-if ($publicPath==='/search' && !Page::exists('search')) {
+if ($publicPath==='/search') {
+    header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
+    if (!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);ob_end_flush();return;}
+    require_once DR.'/system/core/search.php';
+    $search=cms_search_view($_GET);
+    $page=new Page($Config->indexPage,$Config);$page->id='search';$page->module='no/module';
     require DR.'/templates/base-minimal/search.php';
     ob_end_flush();return;
 }

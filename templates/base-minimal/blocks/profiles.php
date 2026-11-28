@@ -1,10 +1,11 @@
 <?php $h='cms_h'; ?>
 <section class="cms-block cms-profiles" aria-labelledby="block-<?=$h($block['id'])?>">
 <h2 id="block-<?=$h($block['id'])?>"><?=$h($block['data']['title'])?></h2>
+<?php if (!empty($block['data']['detail'])): ?><p><a href="<?=$h($block['data']['back'])?>">← <?=$h(cms_t('all'))?></a></p><?php endif; ?>
 <?php if (!$block['data']['items']): ?><p><?=$h(cms_t('empty'))?></p><?php endif; ?>
 <?php foreach($block['data']['items'] as $item): ?>
 <article class="cms-profile">
-<h3><?=$h($item['title'])?></h3>
+<h3><a href="<?=$h($item['href'])?>"><?=$h($item['title'])?></a></h3>
 <?php if ($item['description']!==''): ?><p class="cms-preserve"><?=$h($item['description'])?></p><?php endif; ?>
 <?php if ($item['fields']): ?><dl>
 <?php foreach($item['fields'] as $field): ?><dt><?=$h($field['label'])?></dt><dd>

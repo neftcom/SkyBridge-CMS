@@ -36,6 +36,7 @@ if ($act==='info'&&isset($report['modules'][$id])) {
     $entry=$report['modules'][$id];$schemaModel=$entry['schema'];
     $schemaModel['can_prepare']=$entry['installed']&&!$entry['missing']&&!$entry['extensions']&&in_array($schemaModel['status'],['not-created','update','ready'],true);
     $schemaModel['module_id']=$id;$schemaModel['csrf']=$_SESSION['csrf']??'';
+    $capabilityModel=$entry['capabilities'];
 }
 $filter=$_GET['state'] ?? 'all';if (!in_array($filter,['all','ready','off','problem'],true)) $filter='all';
 $query=$_GET['q'] ?? '';if (!is_string($query)) $query='';$query=trim($query);
@@ -51,6 +52,7 @@ require DR.'/templates/admin/start.php';
     'Состояние'=>$labels[$row['state']],'Запрошенное состояние'=>$row['requested']===null?'Неизвестно':($row['requested']?'Включен':'Выключен')] as $name=>$v): ?>
 <dt><?=sps_panel_h($name)?></dt><dd><?=sps_panel_h($v)?></dd><?php endforeach;?></dl>
 <?php require DR.'/templates/admin/components/module-schema.php'; ?>
+<?php require DR.'/templates/admin/components/module-capabilities.php'; ?>
 <h2>Локальная диагностика</h2>
 <p><?=$row['installed']?'Каталог установлен.':'Каталог отсутствует.'?> <?=!$row['missing']?'Проверенные файлы на месте.':'Требуется восстановить комплект файлов.'?></p>
 <?php if ($row['missing']): ?><details open><summary>Отсутствующие или недоступные файлы (<?=count($row['missing'])?>)</summary><ul><?php foreach ($row['missing'] as $path): ?><li><code><?=sps_panel_h($path)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>

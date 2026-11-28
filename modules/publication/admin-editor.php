@@ -158,7 +158,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?php endif; ?>
     <div class="page-editor-toolbar"><button type="submit"><?=$h($submit)?></button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     </form></section><script type="module" src="/modules/publication/admin-editor.js?v=1"></script>
-    <?php if ($Config->wysiwyg && Module::isWysiwyg($Config->wysiwyg)) require Module::pathRun($Config->wysiwyg,'wysiwyg');
+    <?php require DR.'/templates/admin/components/wysiwyg.php';
 }
 function sps_admin_publication_publish_channels(string $id): array {
     $messages=[];

@@ -36,7 +36,12 @@ mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=
 $gallery=cms_block_save(['page_uid'=>$uid,'module_id'=>'gallery','block_id'=>0,'revision'=>0,'position'=>1,'enabled'=>1,'config'=>['album'=>$album,'size'=>20]]);
 mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>true],'placed album file public');
 mod_check(count(cms_media_usage_sources(DR,['fixture.png'])['fixture.png'])===1,'file use registered');
+require_once $source.'/system/core/search-blocks.php';
+$found=iterator_to_array(cms_search_block_items('gallery'),false);
+mod_check(count($found)===1&&str_contains($found[0]['url'],'pi_'.$gallery.'='),'gallery search links to an item');
+mod_check($found[0]['title']==='Fixture','gallery search caption');
 cms_block_delete($uid,$gallery,1);
+mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'removed gallery placement excluded');
 mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>false],'removed placement revokes public file');
 cms_forum_db();
 cms_query($db,'INSERT INTO mod_forum__topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);
@@ -49,6 +54,12 @@ $reply=(int)$db->lastInsertId();
 mod_check(cms_forum_slice($db,'general',$topic,1,20)['items']===[],'pending reply hidden');
 cms_forum_moderate(['kind'=>'reply','record'=>$reply,'revision'=>1,'state'=>'public']);
 mod_check(count(cms_forum_slice($db,'general',$topic,1,20)['items'])===1,'approved reply visible');
+$forum=cms_block_save(['page_uid'=>$uid,'module_id'=>'forum','position'=>1,'enabled'=>1,'config'=>['board'=>'general','size'=>1]]);
+$found=iterator_to_array(cms_search_block_items('forum'),false);
+mod_check(count($found)===2&&str_contains($found[1]['url'],'-reply-'.$reply),'forum topic and approved reply');
+cms_query($db,"UPDATE mod_forum__topics SET state='hidden' WHERE id=?",[$topic]);
+mod_check(iterator_to_array(cms_search_block_items('forum'),false)===[],'hidden topic excludes all replies');
+cms_query($db,"UPDATE mod_forum__topics SET state='public' WHERE id=?",[$topic]);
 $chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
 cms_chat_db();$prompt=sps_ai_prompt('chat','en');
 foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) cms_query($db,

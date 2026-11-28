@@ -202,10 +202,35 @@ function cms_profile_delete(int $collection,int $id,int $revision): void {
         cms_media_ref_replace($db,'experts',(string)$collection,(string)$id,[]);
     });
 }
-function cms_profiles_page(PDO $db,int $collection,int $number,int $size,bool $public=false): array {
-    $where='collection_id=?'.($public?' AND public=1':'');
-    $total=(int)cms_query($db,'SELECT count(*) FROM mod_experts__profiles WHERE '.$where,[$collection])->fetchColumn();
+function cms_profiles_page(PDO $db,int $collection,int $number,int $size,bool $public=false,?int $selected=null): array {
+    $where='collection_id=?'.($public?' AND public=1':'').($selected!==null?' AND id=?':'');
+    $args=$selected===null?[$collection]:[$collection,$selected];
+    $total=(int)cms_query($db,'SELECT count(*) FROM mod_experts__profiles WHERE '.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT * FROM mod_experts__profiles WHERE '.$where.' ORDER BY id DESC LIMIT ? OFFSET ?',[$collection,$size,($number-1)*$size])->fetchAll();
+    $rows=cms_query($db,'SELECT * FROM mod_experts__profiles WHERE '.$where.' ORDER BY id DESC LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
     return ['items'=>$rows,'total'=>$total,'number'=>$number,'pages'=>$pages];
+}
+
+function cms_profile_search(PDO $db,array $block,string $kind): iterable {
+    if (!in_array($kind,['all','experts'],true)) return;
+    $collection=cms_profile_id($block['config']['collection']??null);
+    $sql="SELECT p.id,p.title,p.description,p.updated_at,f.labels_json,f.value
+          FROM mod_experts__profiles p LEFT JOIN (
+            SELECT v.profile_id,v.collection_id,f.id,f.position,f.labels_json,v.value
+            FROM mod_experts__values v JOIN mod_experts__fields f
+            ON f.id=v.field_id AND f.collection_id=v.collection_id
+            WHERE f.public=1 AND f.archived=0 AND f.field_type NOT IN ('file','image')
+          ) f ON f.profile_id=p.id AND f.collection_id=p.collection_id
+          WHERE p.collection_id=? AND p.public=1 ORDER BY p.id,f.position,f.id";
+    $item=null;$id=null;
+    foreach(cms_query($db,$sql,[$collection]) as $r) {
+        if ($id!==$r['id']) {
+            if ($item!==null) yield $item;
+            $id=$r['id'];$item=['kind'=>'experts','params'=>['pi'=>(string)$id],
+                'title'=>$r['title'],'summary'=>$r['description'],'text'=>'','modified'=>(int)$r['updated_at']];
+        }
+        if ($r['labels_json']!==null&&$r['value']!=='')
+            $item['text'].=cms_profile_label($r['labels_json'],cms_content_locale()).': '.$r['value']."\n";
+    }
+    if ($item!==null) yield $item;
 }

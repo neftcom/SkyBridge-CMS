@@ -6,5 +6,27 @@
   "requires": [],
   "permissions": [
     "interact"
-  ]
+  ],
+  "uses": [
+    "users",
+    "wysiwyg",
+    "search"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "forum": {
+          "fields": [
+            "title",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": false
+    }
+  }
 }

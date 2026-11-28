@@ -1,6 +1,22 @@
 <?php
 require_once __DIR__.'/model.php';
 return [
+    'search'=>static function(PDO $db,array $block,string $kind): iterable {
+        if (!in_array($kind,['all','forum'],true)) return;
+        $board=$block['config']['board'];$size=cms_block_bounded_int($block['config']['size']??null,1,200,20);
+        $sql="SELECT id,title,body,created_at FROM mod_forum__topics WHERE board_key=? AND state='public' ORDER BY id";
+        foreach(cms_query($db,$sql,[$board]) as $t) yield ['kind'=>'forum','params'=>['ft'=>(int)$t['id']],
+            'title'=>$t['title'],'text'=>$t['body'],'modified'=>(int)$t['created_at']];
+        $sql="SELECT r.id,r.topic_id,t.title,r.body,r.created_at,row_number() OVER(PARTITION BY r.topic_id ORDER BY r.id) AS position
+              FROM mod_forum__replies r JOIN mod_forum__topics t ON t.id=r.topic_id
+              WHERE t.board_key=? AND t.state='public' AND r.state='public' ORDER BY r.topic_id,r.id";
+        foreach(cms_query($db,$sql,[$board]) as $r) {
+            $number=intdiv((int)$r['position']-1,$size)+1;$params=['ft'=>(int)$r['topic_id']];
+            if ($number>1) $params['bp']=$number;
+            yield ['kind'=>'forum','params'=>$params,'reply'=>(int)$r['id'],'title'=>$r['title'],
+                'text'=>$r['body'],'modified'=>(int)$r['created_at']];
+        }
+    },
     'scope'=>static fn(array $c): string=>$c['board'],
     'options'=>static fn()=>[],
     'fields'=>static fn(array $o)=>[

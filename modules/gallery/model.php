@@ -44,14 +44,27 @@ function cms_gallery_delete_item(array $post): void {
         cms_media_ref_replace($db,'gallery',(string)$album,(string)$id,[]);
     });
 }
-function cms_gallery_items(PDO $db,int $album,int $number,int $size,bool $public=false): array {
-    $where='album_id=?'.($public?' AND public=1':'');
-    $total=(int)cms_query($db,'SELECT count(*) FROM mod_gallery__items WHERE '.$where,[$album])->fetchColumn();
+function cms_gallery_items(PDO $db,int $album,int $number,int $size,bool $public=false,?int $selected=null): array {
+    $where='album_id=?'.($public?' AND public=1':'').($selected!==null?' AND id=?':'');
+    $args=$selected===null?[$album]:[$album,$selected];
+    $total=(int)cms_query($db,'SELECT count(*) FROM mod_gallery__items WHERE '.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT * FROM mod_gallery__items WHERE '.$where.' ORDER BY position,id LIMIT ? OFFSET ?',[$album,$size,($number-1)*$size])->fetchAll();
+    $rows=cms_query($db,'SELECT * FROM mod_gallery__items WHERE '.$where.' ORDER BY position,id LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
     foreach($rows as &$row) {
         try {$row['url']=cms_file_reference($row['image_url'],'image',false);$row['thumbnail']=sps_image_variant_url($row['url'],'card');}
         catch (InvalidArgumentException $e) {$row['url']='';}
     }
     unset($row);return ['items'=>$rows,'number'=>$number,'pages'=>$pages];
+}
+
+function cms_gallery_search(PDO $db,array $block,string $kind): iterable {
+    if (!in_array($kind,['all','gallery'],true)) return;
+    $album=(int)$block['config']['album'];
+    $label=cms_gallery_album($db,$album)['title'];
+    $sql="SELECT id,caption,image_url FROM mod_gallery__items WHERE album_id=? AND public=1 ORDER BY position,id";
+    foreach(cms_query($db,$sql,[$album]) as $r) {
+        if (trim($r['caption'])==='') continue;
+        try {$url=cms_file_reference($r['image_url'],'image',false);}catch(InvalidArgumentException $e){continue;}
+        yield ['kind'=>'gallery','params'=>['pi'=>(string)$r['id']],'title'=>$r['caption'],'summary'=>$label];
+    }
 }

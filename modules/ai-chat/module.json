@@ -6,5 +6,9 @@
   "requires": [],
   "permissions": [
     "interact"
+  ],
+  "uses": [
+    "ai",
+    "users"
   ]
 }
