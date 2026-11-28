@@ -21,7 +21,7 @@
 <input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="module_id" value="<?=$h($b['module_id'])?>">
 <input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>">
 <?php foreach(cms_admin_block_field_groups($b['fields']) as $label=>$fields): ?>
-<details class="settings-advanced" <?=$label==='settings'||$label==='content_query'?'open':''?>><summary><?=$h($tr($label))?></summary>
+<details class="settings-advanced" <?=$label==='settings'||$label==='admin_selection'||$label==='content_view'?'open':''?>><summary><?=$h($tr($label))?></summary>
 <?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($b['position'])?>" required></label>
 <label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label>

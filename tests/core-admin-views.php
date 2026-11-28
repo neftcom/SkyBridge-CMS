@@ -5,7 +5,7 @@ require dirname(__DIR__).'/system/core/services.php';
 $n=0;
 function core_view_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $groups=cms_core_admin_groups();$views=cms_core_admin_views();
-core_view_check(count($groups)===7,'seven groups');
+core_view_check(count($groups)===8,'eight functional groups');
 core_view_check(count($views)===24&&count(array_unique($views))===count($views),'single owner of every view');
 foreach($groups as $group=>$items) foreach($items as $view) core_view_check(cms_core_admin_group($view)===$group,'group '.$view);
 foreach(['file_settings','file_upload','text_files','backup_files','ai_connections','ai_prompts'] as $view) {
@@ -21,4 +21,14 @@ catch(InvalidArgumentException $expected) {core_view_check(true,'unknown view re
 core_view_check(cms_core_packages()===['file_manager','site-editor','content-blocks','mod.sitemap'],'fixed components');
 foreach(cms_core_packages() as $id) core_view_check(cms_core_package($id),'reserved '.$id);
 core_view_check(!cms_core_package('file-manager')&&!cms_core_package('../site-editor')&&!cms_core_package('notes'),'external IDs not reserved');
+foreach(['site_builder'=>'core','content_records'=>'materials','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'files','ai_connections'=>'ai','ai_prompts'=>'ai','search'=>'setting'] as $view=>$area)
+    core_view_check(cms_core_admin_area($view)===$area,'navigation owner '.$view);
+$keys=['title','type','filter_text','view','date_field','form_action','component_gap','feed_format','comment_size','extra_field'];
+$fields=array_map(static fn($key)=>['key'=>$key,'value'=>'fixture'], $keys);
+$g=cms_admin_block_field_groups($fields);
+$flat=array_column(array_merge(...array_values($g)),'key');sort($flat);sort($keys);
+core_view_check($flat===$keys,'all fields retained once');
+core_view_check(array_column($g['content_view'],'key')===['view','date_field'],'new agenda controls in view group');
+core_view_check(array_column($g['content_form'],'key')===['form_action','comment_size'],'form and discussion settings');
+core_view_check(array_column($g['content_feed_formats'],'key')===['feed_format'],'feeds independent');
 echo "PASS: $n core administration and ownership checks.\n";

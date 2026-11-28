@@ -62,7 +62,6 @@ function sps_panel_active($page,$module,$kind,$act='index') {
 // The same navigation definition is used on every view of a section.
 function sps_panel_context($page,$act,$module=null,$kind=null): array {
     $tabs=[];$active='index';$title='';$subtabs=[];$subactive=null;
-    $moduleUrl=static fn($id,$view='index')=>'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.$view);
     if ($page==='setting') {
         $area=sps_panel_active($page,$module,$kind,$act);
         $active=match($act) {'addsetting'=>'index','apply-template'=>'theme','access','addaccess'=>'login_settings','addpass'=>'pass',default=>$act};

@@ -11,9 +11,9 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===['overview','materials','services','structure'] && $all['active']==='overview','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===['overview',...array_keys(sps_admin_module_groups(Module::registry()))] && $all['active']==='overview','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
-foreach (['materials','services','structure'] as $group) {
+foreach (array_keys(sps_admin_module_groups(Module::registry())) as $group) {
     $_GET=['group'=>$group];
     $ctx=sps_panel_context('modules','index');
     module_tabs_check($ctx['active']===$group && $ctx['tabs']===$all['tabs'],'group navigation '.$group);
@@ -48,7 +48,23 @@ Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(array_keys($settings['tabs'])===['index','theme','factor','pass'],'theme belongs to global settings');
+module_tabs_check(array_keys($settings['tabs'])===['index','editors','search','sitemap','services'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
+foreach(cms_core_admin_views() as $view) {
+    $_GET=['view'=>$view];
+    $area=cms_core_admin_area($view);$ctx=sps_panel_context('core','index');
+    module_tabs_check(sps_panel_active('core',null,null)===$area&&isset(sps_panel_links()[$area]),'sidebar owner '.$view);
+    module_tabs_check($ctx['active']===$view&&$ctx['tabs'][$view][1]==='core.php?view='.$view,'canonical view '.$view);
+    module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===1,'unique current tab '.$view);
+}
+$_GET=[];
+foreach(['theme'=>'core','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
+    module_tabs_check(sps_panel_active('setting',null,null,$action)===$area,'settings owner '.$action);
+module_tabs_check(sps_panel_context('setting','access')['active']==='login_settings','sign-in settings');
+module_tabs_check(sps_panel_active('pages',null,null)==='core'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
+module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='publications','publication settings retain workspace');
+module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
+Module::$disabled=['news-digest','telegram','max','contact-inbox'];
+module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
 echo "PASS: $n module navigation checks.\n";

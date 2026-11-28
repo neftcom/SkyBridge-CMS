@@ -27,7 +27,7 @@ function cms_core_admin_area(string $view): string {
 // Fieldsets preserve the full POST contract, including fields in collapsed groups.
 function cms_admin_block_field_groups(array $fields): array {
     $groups=[
-        'content_query'=>['type','set','entry','filter_text','order','sort_field','pin'],
+        'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin'],
         'content_view'=>['view','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','navigation','card_width','image_position','image_field','date_field','grid_columns','scroll_height','field_labels','show_summary','show_type','show_date','show_author','size'],
         'content_component'=>['component_direction','component_align','component_gap','component_variant','component_size','component_color'],
         'content_form'=>['form_fields','form_phone_fields','form_audience','form_action','form_channel','form_reply_field','accept_entries','comment_size'],
