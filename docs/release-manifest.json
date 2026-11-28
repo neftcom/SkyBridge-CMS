@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "ed749e7bd932b9fa43ee59b9f885edf8e2c133c9",
+  "base_code_commit": "59b15a006f36990e8df054f9ff1e5b7e84790b16",
   "files": [
     {
       "path": ".gitignore",
@@ -11,8 +11,8 @@
     },
     {
       "path": ".htaccess",
-      "bytes": 3198,
-      "git_blob_sha1": "1d41a740423b0d58e1358d038c21fe315d80b633"
+      "bytes": 3187,
+      "git_blob_sha1": "c79fb3977c1ccce13cabcc26389f6131c823a2e3"
     },
     {
       "path": "account.php",
@@ -1596,8 +1596,8 @@
     },
     {
       "path": "system/admin-module-list.php",
-      "bytes": 2305,
-      "git_blob_sha1": "26decfc23497bb32f46e0dee55bee683f565a498"
+      "bytes": 2349,
+      "git_blob_sha1": "6a8f3e12e83cf3576c46a8d37fe35293845e5ce4"
     },
     {
       "path": "system/admin-module-settings.php",
@@ -1976,8 +1976,8 @@
     },
     {
       "path": "system/page-routes.php",
-      "bytes": 16275,
-      "git_blob_sha1": "c6989b8d6bd7c02c8ce011babf75fcc30397311d"
+      "bytes": 16150,
+      "git_blob_sha1": "45dc8682a2ffa1cbde3712b12e507d76895707bb"
     },
     {
       "path": "system/private-storage.php",
@@ -1991,8 +1991,8 @@
     },
     {
       "path": "system/public-routes.php",
-      "bytes": 3271,
-      "git_blob_sha1": "04c175b15b08b413b0a40594304c2699f5f8f772"
+      "bytes": 2708,
+      "git_blob_sha1": "c8a6e7dae8c1f5a967716fad008d0fb65e9aafa3"
     },
     {
       "path": "system/public-search.php",
@@ -2366,8 +2366,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 2130,
-      "git_blob_sha1": "c92e35b45b9f28b25cee1c3e88184b3a42adb7cb"
+      "bytes": 2241,
+      "git_blob_sha1": "c034b3738670f32e358f25a68963ce99cb997e80"
     },
     {
       "path": "tests/acceptance.py",
@@ -2493,6 +2493,11 @@
       "path": "tests/core-prompts.php",
       "bytes": 3834,
       "git_blob_sha1": "1aafcf24eaf128b8fa202bdcfe62f5e34b638bbf"
+    },
+    {
+      "path": "tests/core-sqlite.php",
+      "bytes": 3818,
+      "git_blob_sha1": "dde55cc07e4f7e74ee21d9a87903de38db00c620"
     },
     {
       "path": "tests/cover-consistency.php",
