@@ -11,8 +11,14 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check($all['tabs']===[] && $all['active']===null,'module list has no tabs');
-module_tabs_check(!str_contains(sps_panel_context_html($all),'class="panel-tabs"'),'no empty nav rendered');
+module_tabs_check(array_keys($all['tabs'])===['overview','materials','services','structure'] && $all['active']==='overview','module overview and registry groups');
+module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
+foreach (['materials','services','structure'] as $group) {
+    $_GET=['group'=>$group];
+    $ctx=sps_panel_context('modules','index');
+    module_tabs_check($ctx['active']===$group && $ctx['tabs']===$all['tabs'],'group navigation '.$group);
+}
+$_GET=[];
 module_tabs_check(sps_panel_links()['modules'][1]==='modules.php','sidebar owns list');
 foreach (Module::registry() as $id=>$def) {
     $details=sps_admin_module_tabs($id,'index',true);

@@ -513,10 +513,19 @@ def test(site, port, password):
             dest=panel('/vid/module.php?module='+module)
             assert dest.active_href==home and dest.section_links==baseline.section_links and dest.section_active==1,module
     module_list=panel('/vid/modules.php')
-    assert module_list.active_href=='modules.php' and module_list.section_links==[] and module_list.section_active==0
+    group_links=['modules.php','modules.php?group=materials','modules.php?group=services','modules.php?group=structure']
+    assert module_list.active_href=='modules.php' and module_list.section_links==group_links and module_list.section_active==1
     modules_html=req('/vid/modules.php')[2]
-    assert 'class="module-state"' in modules_html and 'class="sps-state-icon"' in modules_html
-    assert 'Настройки хранилища</a>' not in modules_html and 'Настройки ИИ</a>' not in modules_html
+    assert 'Подключения и сервисы' in modules_html and 'class="module-rows"' not in modules_html
+    for group,own,other in [('materials','newstape','telegram'),('services','telegram','documents'),('structure','file_manager','newstape')]:
+        url='/vid/modules.php?group='+group
+        group_panel=panel(url)
+        body=req(url)[2]
+        assert group_panel.section_links==group_links and group_panel.section_active==1
+        assert 'class="module-state"' in body and 'class="sps-state-icon"' in body
+        assert 'act=info&amp;module='+own in body and 'act=info&amp;module='+other not in body
+        assert 'Настройки хранилища</a>' not in body and 'Настройки ИИ</a>' not in body
+    assert 'Подключения и сервисы' in req('/vid/modules.php?group=unknown')[2]
     for name,definition in registry.items():
         for view in definition.get('technical',{}):
             details=panel('/vid/modules.php?act=info&module='+name)

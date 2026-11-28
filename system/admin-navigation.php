@@ -2,6 +2,7 @@
 // One navigation policy for all admin modules and their technical views.
 if (!defined('DR')) {http_response_code(404);exit;}
 require_once __DIR__.'/admin-news-tabs.php';
+require_once __DIR__.'/admin-module-list.php';
 function sps_admin_module_url(string $id,string $view='index'): string {
     return 'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.rawurlencode($view));
 }
@@ -53,7 +54,8 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
     return null;
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
-    // The sidebar owns navigation to the installed modules list.
+    // Group tabs exist only at the list level, never inside a module.
+    if ($id===null) return sps_admin_module_list_context(Module::registry(),$_GET['group'] ?? null);
     $tabs=[];$active=null;
     if ($id!==null && isset(Module::registry()[$id])) {
         $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];

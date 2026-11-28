@@ -1,0 +1,74 @@
+<?php
+// Read-only overview: do not contact providers, write configuration, or
+// return credentials, private addresses, raw exceptions, or webhook secrets.
+require_once __DIR__.'/storage/paths.php';
+require_once __DIR__.'/storage-atomic.php';
+function sps_module_connection_state(array $report,string $id,callable $read): string {
+    $row=$report['modules'][$id] ?? null;
+    if (!$row || !$row['installed']) return 'Модуль недоступен';
+    if ($row['requested']===false) return 'Модуль выключен';
+    if ($row['requested']!==true || $row['missing']) return 'Требуется проверка модуля';
+    try {return $read();}
+    catch (Throwable $e) {
+        error_log('SPS: module connection overview unavailable: '.$id.' '.get_class($e));
+        return 'Не удалось прочитать настройки';
+    }
+}
+function sps_module_connection_ai(array $state,array $active): string {
+    if (($state['active'] ?? null)==='none') return 'Основная модель не выбрана';
+    if (empty($active['configured'])) return 'Не настроено';
+    if (empty($active['enabled'])) return 'Выключено';
+    return !empty($active['verified'])?'Настроено, ранее проверено':'Настроено, требуется проверка';
+}
+function sps_module_connection_messenger(bool $token,array $settings): string {
+    if (!$token) return 'Токен не настроен';
+    if (!is_string($settings['channel'] ?? null) || $settings['channel']==='') return 'Токен настроен, канал не выбран';
+    return 'Канал настроен · '.(!empty($settings['auto'])?'автопубликация включена':'ручная публикация');
+}
+function sps_module_connection_webhook(array $config): string {
+    if (empty($config['token'])) return 'Токен не настроен';
+    return empty($config['accept'])?'Прием выключен':'Прием разрешен локально';
+}
+function sps_module_connections(array $report): array {
+    $rows=[];
+    $add=static function(string $title,string $id,string $view,callable $read) use(&$rows,$report) {
+        $rows[]=['title'=>$title,'state'=>sps_module_connection_state($report,$id,$read),
+            'url'=>sps_admin_module_tab_url($id,$view)];
+    };
+    $add('ИИ — основная модель','site-editor','ai',static function() {
+        require_once DR.'/modules/site-editor/profiles.php';
+        $state=sps_ai_profile_state();$active=sps_ai_active_connection();
+        return sps_module_connection_ai($state,$active);
+    });
+    foreach (['telegram'=>'Telegram — публикации','max'=>'MAX — публикации'] as $id=>$title) {
+        $add($title,$id,'cfg',static function() use($id) {
+            require_once DR.'/system/bot-credentials.php';
+            return sps_module_connection_messenger(sps_bot_token($id)!=='',
+                sps_storage_json_read(sps_data_path('modules/'.$id.'/settings.dat'),['channel'=>'','auto'=>false]));
+        });
+    }
+    $add('Telegram — ИИ-помощник','telegram','assistant',static function() {
+        require_once DR.'/system/bot-credentials.php';
+        $cfg=sps_bot_assistant_config();
+        return sps_module_connection_webhook($cfg).(!empty($cfg['accept'])&&!empty($cfg['token'])?' · ИИ '.(!empty($cfg['ai'])?'включен':'выключен'):'');
+    });
+    $add('Telegram — сбор новостей','news-digest','bot',static function() {
+        require_once DR.'/system/bot-credentials.php';
+        return sps_module_connection_webhook(sps_bot_digest_config());
+    });
+    $add('Источники новостей','news-digest','sources',static function() {
+        require_once DR.'/modules/news-digest/model.php';
+        $state=sps_digest_read();
+        return 'Включено источников: '.count(sps_digest_active_source_lines($state));
+    });
+    $add('Доставка обращений','contact-inbox','cfg',static function() {
+        require_once DR.'/modules/contact-inbox/public.php';
+        $channels=sps_contact_channels(sps_contact_public_settings());
+        return $channels?'Включены: '.implode(', ',$channels):'Нет включенных каналов';
+    });
+    $add('IndexNow','indexnow','index',static function() {
+        $key=(new EngineStorage('module.indexnow'))->get('key');
+        return is_string($key)&&preg_match('/^[a-zA-Z0-9-]{8,128}$/D',$key)?'Ключ настроен':'Ключ не создан';
+    });
+    return $rows;
+}

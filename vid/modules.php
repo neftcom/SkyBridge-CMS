@@ -3,6 +3,7 @@ require '../system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
 $notice='';
 require_once DR.'/system/module-health.php';
+require_once DR.'/system/admin-navigation.php';
 if ($_SERVER['REQUEST_METHOD']==='POST' && $act==='switch') {
     sps_admin_post();
     try {
@@ -14,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && $act==='switch') {
             throw new RuntimeException('Сначала устраните недостатки комплекта модуля или среды PHP.');
         Module::setEnabled($id,$next==='1',$next==='0');
         System::notification(($next==='1'?'Включен модуль ':'Отключен модуль ').$id);
-        header('Location: modules.php',true,303);exit;
+        header('Location: '.sps_admin_module_group_url(sps_admin_module_group_for($id,Module::registry())),true,303);exit;
     } catch (Throwable $e) {
         http_response_code(409);
         $notice=$e instanceof RuntimeException?$e->getMessage():'Не удалось сохранить состояние модуля.';
@@ -28,6 +29,8 @@ $report=sps_module_health_report();$labels=sps_module_health_labels();
 $filter=$_GET['state'] ?? 'all';if (!in_array($filter,['all','ready','off','problem'],true)) $filter='all';
 $query=$_GET['q'] ?? '';if (!is_string($query)) $query='';$query=trim($query);
 $counts=sps_module_health_summary($report['modules']);
+$groups=sps_admin_module_groups(Module::registry());
+$group=sps_admin_module_list_group($_GET['group'] ?? null,$groups);
 require DR.'/templates/admin/start.php';
 ?>
 <?php if ($act==='info'): $def=Module::registry()[$id];$row=$report['modules'][$id]; ?>
@@ -48,29 +51,36 @@ require DR.'/templates/admin/start.php';
 <?php endforeach; ?></tbody></table><p class="comment">Связи не включают и не выключают другие компоненты автоматически.</p><?php endif; ?>
 <?php if (!$row['optional']): ?><p>Основной компонент нельзя отключить целиком: отдельные функции и вывод материалов настраиваются внутри модулей.</p><?php elseif ($row['state']==='off'): ?><p>Для включения используйте значок в перечне модулей.</p><?php endif; ?></div>
 <?php else: ?><div class="content"><?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
+<?php if ($group==='overview'): ?>
 <p>Модулей: <?=$counts['total']?> · Локально готовы: <?=$counts['ready']?> · Выключены: <?=$counts['off']?> · Требуют проверки: <?=$counts['problem']?>.</p>
 <?php if ($report['registry_errors']): ?><details open><summary>Ошибки реестра (<?=count($report['registry_errors'])?>)</summary><ul><?php foreach ($report['registry_errors'] as $error): ?><li><?=sps_panel_h($error)?></li><?php endforeach; ?></ul></details><?php endif; ?>
-<form class="module-list-filter" method="get" action="modules.php"><label>Поиск <input type="search" name="q" value="<?=sps_panel_h($query)?>" placeholder="Название или идентификатор"></label><label>Состояние <select name="state">
+<h2>Подключения и сервисы</h2>
+<p class="comment">Состояние по сохраненным настройкам. Новые сетевые запросы не выполняются; актуальную доступность API проверяйте внутри соответствующего модуля.</p>
+<?php require_once DR.'/system/admin-module-connections.php'; ?>
+<table class="tables module-connections"><thead><tr><th>Подключение</th><th>Состояние</th></tr></thead><tbody>
+<?php foreach (sps_module_connections($report) as $connection): ?>
+<tr><td><a href="<?=sps_panel_h($connection['url'])?>"><?=sps_panel_h($connection['title'])?></a></td><td><?=sps_panel_h($connection['state'])?></td></tr>
+<?php endforeach; ?></tbody></table>
+<h2>Группы модулей</h2>
+<p><?php foreach ($groups as $key=>$label):
+    $groupCounts=sps_module_health_summary(sps_admin_module_list_rows($report['modules'],$label)); ?>
+<a href="<?=sps_panel_h(sps_admin_module_group_url($key))?>"><?=sps_panel_h($label)?> (<?=$groupCounts['total']?>)</a><?php if ($groupCounts['problem']): ?> — <a href="<?=sps_panel_h(sps_admin_module_group_url($key).'&state=problem')?>">проверить: <?=$groupCounts['problem']?></a><?php endif; ?>
+<?php if ($key!==array_key_last($groups)): ?> · <?php endif; ?>
+<?php endforeach; ?></p>
+<?php else: ?>
+<?php $items=sps_admin_module_list_rows($report['modules'],$groups[$group],$filter,$query); ?>
+<form class="module-list-filter" method="get" action="modules.php"><input type="hidden" name="group" value="<?=sps_panel_h($group)?>"><label>Поиск <input type="search" name="q" value="<?=sps_panel_h($query)?>" placeholder="Название или идентификатор"></label><label>Состояние <select name="state">
 <?php foreach (['all'=>'Все','ready'=>'Готовые','off'=>'Выключенные','problem'=>'Требуют проверки'] as $value=>$label): ?><option value="<?=$value?>" <?=$filter===$value?'selected':''?>><?=$label?></option><?php endforeach; ?></select></label><button>Показать</button></form>
-<?php $shown=0;$fold=static fn(string $text)=>function_exists('mb_strtolower')?mb_strtolower($text,'UTF-8'):strtolower($text);
-$groups=array_values(array_unique(array_column(Module::registry(),'group')));
-foreach ($groups as $group):
-    $items=array_filter($report['modules'],static function($row) use($group,$filter,$query,$fold) {
-        return !$row['internal'] && $row['group']===$group
-            && ($filter==='all' || ($filter==='problem'?sps_module_health_problem($row):$row['state']===$filter))
-            && ($query==='' || str_contains($fold($row['title'].' '.$row['id']),$fold($query)));
-    });
-    if (!$items) continue;$shown+=count($items);
-?>
-<section class="module-group"><h2><?=sps_panel_h($group)?></h2><ul class="module-rows">
+<?php if (!$items): ?><p>Модулей по заданному условию нет.</p><?php else: ?>
+<ul class="module-rows">
 <?php foreach ($items as $key=>$row):
 $active=$row['requested']===true;$ready=$row['installed'] && $active;$label=$labels[$row['state']];
 $toggle=$row['optional'] && $row['installed'] && $row['requested']!==null && ($active || (!$row['missing'] && !$row['extensions']));
 ?>
 <li><div><a href="modules.php?act=info&amp;module=<?=rawurlencode($key)?>"><?=sps_panel_h($row['title'])?></a><?php if (sps_module_health_problem($row)): ?> <small class="module-problem">— требуется проверка</small><?php endif; ?></div>
 <div class="module-state"><?php
-if ($toggle) echo sps_admin_button('modules.php',['module'=>$key,'act'=>'switch','enable'=>$active?'0':'1'],$label.($active?' — выключить':' — включить'),false,sps_admin_visibility_icon($active));
+if ($toggle) echo sps_admin_button(sps_admin_module_group_url($group),['module'=>$key,'act'=>'switch','enable'=>$active?'0':'1'],$label.($active?' — выключить':' — включить'),false,sps_admin_visibility_icon($active));
 else echo sps_admin_state_icon($ready,$label.(!$row['optional']?' · основной компонент':''));
-?></div></li><?php endforeach; ?></ul></section><?php endforeach; ?>
-<?php if (!$shown): ?><p>Модулей по заданному условию нет.</p><?php endif; ?></div><?php endif; ?>
+?></div></li><?php endforeach; ?></ul>
+<?php endif; endif; ?></div><?php endif; ?>
 <?php require DR.'/templates/admin/end.php';
