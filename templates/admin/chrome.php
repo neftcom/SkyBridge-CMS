@@ -18,36 +18,27 @@ function sps_panel_links() {
 function sps_panel_active($page,$module,$kind,$act='index') {
     if ($page==='history') return $kind==='page'?'pages':sps_admin_module_area($kind,'editor');
     if ($page==='module') return sps_admin_module_area($module,$act);
+    if ($page==='setting' && sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET')) return 'modules';
     return ['editor'=>'pages','notifications'=>'index'][$page] ?? $page;
 }
-// Storage is a subsection of Settings. Legacy routes retain their meaning.
+// Protected storage routes retain their meanings; tabs belong to File Manager.
 function sps_panel_storage_view($act,$view=null,$method='GET'): ?string {
     if ($act==='text-files' || $act==='backups') return $act;
     if ($act!=='storage') return null;
     if ($view===null) return $method==='POST'?'upload':'overview';
     return is_string($view) && in_array($view,['overview','upload'],true)?$view:null;
 }
-function sps_panel_storage_tabs(): array {
-    return [
-        'overview'=>['Состояние','setting.php?act=storage'],
-        'upload'=>['Загрузка файлов','setting.php?act=storage&view=upload'],
-        'text-files'=>['Служебные файлы','setting.php?act=text-files'],
-        'backups'=>['Резервные копии','setting.php?act=backups'],
-    ];
-}
 // The same navigation definition is used on every view of a section.
 function sps_panel_context($page,$act,$module=null,$kind=null): array {
     $tabs=[];$active='index';$title='';$subtabs=[];$subactive=null;
     $moduleUrl=static fn($id,$view='index')=>'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.$view);
     if ($page==='setting') {
+        $owner=sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if ($owner) return sps_admin_module_tabs($owner[0],$owner[1]);
         $title='Настройки';
-        foreach (['index'=>'Основные','storage'=>'Хранилище','factor'=>'Защита входа','ai'=>'Подключение ИИ','pass'=>'Пароль'] as $view=>$label)
+        foreach (['index'=>'Основные','factor'=>'Защита входа','pass'=>'Пароль'] as $view=>$label)
             $tabs[$view]=[$label,'setting.php'.($view==='index'?'':'?act='.$view)];
-        $active=match($act) {'addsetting'=>'index','addpass'=>'pass','text-files','backups'=>'storage',default=>$act};
-        if ($active==='storage') {
-            $subtabs=sps_panel_storage_tabs();
-            $subactive=sps_panel_storage_view($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
-        }
+        $active=match($act) {'addsetting'=>'index','addpass'=>'pass',default=>$act};
     } elseif ($page==='pages' || $page==='editor' || ($page==='history' && $kind==='page')) {
         $title='Страницы';
         $tabs=['index'=>['Список страниц','pages.php'],'add'=>['Создать страницу','editor.php?new_page=on']];

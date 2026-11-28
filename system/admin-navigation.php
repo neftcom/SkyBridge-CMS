@@ -19,26 +19,49 @@ function sps_admin_module_area($id,$act='index'): string {
     if (isset($definition['technical'][$view])) return 'modules';
     return $definition['workspace'][0] ?? 'modules';
 }
+function sps_admin_module_tab_url(string $id,string $view): string {
+    return Module::registry()[$id]['technical_routes'][$view] ?? sps_admin_module_url($id,$view);
+}
+function sps_admin_module_technical_tabs(string $id): array {
+    $def=Module::registry()[$id] ?? [];$tabs=[];
+    foreach ($def['technical'] ?? [] as $view=>$label)
+        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
+            $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
+    return $tabs;
+}
 function sps_admin_module_settings_url(string $id): ?string {
-    if (!Module::isAdminPage($id)) return null;
-    $views=Module::registry()[$id]['technical'] ?? [];
-    $first=array_key_first($views);
-    return $first===null?null:sps_admin_module_url($id,$first);
+    $tabs=sps_admin_module_technical_tabs($id);$first=reset($tabs);
+    return $first?$first[1]:null;
+}
+// Resolve the owner of the actual protected settings controller. No arbitrary
+// destination or request-supplied module name is used as a URL.
+function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): ?array {
+    if ($act==='storage') {
+        if ($view===null) $view=$method==='POST'?'upload':'overview';
+        if (!in_array($view,['overview','upload'],true)) return null;
+        return ['file_manager',$view==='upload'?'upload':'storage'];
+    }
+    if (in_array($act,['text-files','backups'],true)) return ['file_manager',$act];
+    if ($act==='ai') return ['site-editor',$view==='prompts'?'prompts':'ai'];
+    if ($act==='theme' || $act==='apply-template') return ['sps-expert','theme'];
+    return null;
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
     // The sidebar owns navigation to the installed modules list.
     $tabs=[];$active=null;
     if ($id!==null && Module::exists($id)) {
         $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];
-        if (Module::isAdminPage($id)) foreach (Module::registry()[$id]['technical'] ?? [] as $view=>$label)
-            $tabs['technical-'.$view]=[$label,sps_admin_module_url($id,$view)];
+        foreach (sps_admin_module_technical_tabs($id) as $view=>$tab)
+            $tabs['technical-'.$view]=$tab;
         $view=$id==='sps-expert' && $act==='settings'?'index':sps_admin_view_for_action($act);
         if ($id==='indexnow' && in_array($act,['add','clear'],true)) $view=($_POST['return_view'] ?? '')==='history'?'history':'index';
         $active=$details?'details':'technical-'.$view;
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
     }
     $quick=[];
-    if ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
+    if ($id!==null && isset(Module::registry()[$id]['work_url']))
+        $quick[]=['К рабочему разделу',Module::registry()[$id]['work_url']];
+    elseif ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
         $quick[]=['К материалам раздела',sps_admin_module_url($id)];
     return ['title'=>$id!==null && Module::exists($id)?Module::registry()[$id]['title']:'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
 }

@@ -44,10 +44,15 @@ class Module {
             throw new RuntimeException('Некорректное состояние модулей.');
         return self::$state=$state;
     }
+    // Requested state is distinct from installation or runtime readiness.
+    public static function requested($id): bool {
+        if (!is_string($id) || !isset(self::registry()[$id])) return false;
+        if (empty(self::registry()[$id]['optional'])) return true;
+        return (self::state()[$id] ?? false)===true;
+    }
     public static function enabled($id) {
         if (!self::exists($id)) return false;
-        if (empty(self::registry()[$id]['optional'])) return true;
-        try {return (self::state()[$id] ?? false)===true;}
+        try {return self::requested($id);}
         catch (Throwable $e) {return false;}
     }
     public static function setEnabled($id,$enable,$expected) {
@@ -97,7 +102,8 @@ class Module {
         return $list;
     }
     public static function missingHandlers($id) {
-        $def=self::registry()[$id];$missing=[];
+        $def=self::registry()[$id] ?? null;$missing=[];
+        if (!$def) return [];
         foreach ($def['hooks'] as $hook) if (!self::hookPath($id,$hook))
             $missing[]=self::hookFile($id,$hook);
         foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))

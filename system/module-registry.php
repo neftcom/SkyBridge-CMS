@@ -124,7 +124,9 @@ $technical=[
     'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
     'max'=>['cfg'=>'Подключение канала'],
     'mod.sitemap'=>['index'=>'Состояние','cfg'=>'Настройки'],
-    'sps-expert'=>['index'=>'Общие настройки','dop'=>'Дополнительные'],
+    'sps-expert'=>['theme'=>'Выбор оформления','index'=>'Общие настройки','dop'=>'Дополнительные'],
+    'file_manager'=>['storage'=>'Хранилище','upload'=>'Загрузка','text-files'=>'Служебные файлы','backups'=>'Резервные копии'],
+    'site-editor'=>['ai'=>'Подключения ИИ','prompts'=>'Промты ИИ'],
     'indexnow'=>['index'=>'Управление','history'=>'История'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
@@ -137,4 +139,59 @@ $registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['sps-expert.home']['http']=['send.php'=>['public','POST']];
 $registry['sps-expert.contacts']['http']=['send.php'=>['public','POST']];
+// A technical tab may use an existing protected controller. Its canonical URL
+// and owner are declared here, instead of duplicating settings screens.
+$registry['file_manager']['technical_routes']=[
+    'storage'=>'setting.php?act=storage','upload'=>'setting.php?act=storage&view=upload',
+    'text-files'=>'setting.php?act=text-files','backups'=>'setting.php?act=backups'];
+$registry['file_manager']['work_url']='files.php';
+$registry['site-editor']['technical_routes']=['ai'=>'setting.php?act=ai','prompts'=>'setting.php?act=ai&view=prompts'];
+$registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
+
+// Explicit integration relationships; a related optional service is not a
+// hard prerequisite for a public page. No implicit cascading activation.
+$relations=[
+    'newstape'=>['publication'=>'Общий редактор публикаций и ленты','site-editor'=>'Редактор текста и черновики','news-digest'=>'Редакционная очередь','telegram'=>'Рассылка','max'=>'Рассылка'],
+    'jobs'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
+    'scientific'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста','experts'=>'Связанные научные работы'],
+    'events'=>['publication'=>'Архив и ленты','news-digest'=>'Подбор анонсов'],
+    'documents'=>['file_manager'=>'Хранилище документов','sps-expert'=>'Вывод каталогов'],
+    'experts'=>['documents'=>'Документы и подтверждения','scientific'=>'Публикации','file_manager'=>'Файлы'],
+    'advantages'=>['sps-expert'=>'Каталог компетенций и главная страница','file_manager'=>'Иллюстрации'],
+    'gratitude'=>['sps-expert'=>'Блок отзывов','file_manager'=>'Сканы'],
+    'news-digest'=>['newstape'=>'Согласование и публикация','events'=>'Анонсы','site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
+    'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
+    'telegram'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
+    'max'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
+    'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
+    'mod.sitemap'=>['publication'=>'Общий каталог публичных адресов'],
+    'indexnow'=>['mod.sitemap'=>'Выбор адресов из карты'],
+    'snippets'=>['sps-expert'=>'Блоки шаблона'],
+    'sps-expert'=>['publication'=>'Витрина','documents'=>'Документы','experts'=>'Специалисты','gratitude'=>'Отзывы','advantages'=>'Компетенции','contact-inbox'=>'Контакты'],
+    'site-editor'=>['file_manager'=>'Выбор вложений'],
+    'file_manager'=>[]
+];
+$health=[
+    'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
+    'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
+    'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
+    'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
+    'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
+    'site-editor'=>['modules/site-editor/settings.php','modules/site-editor/model-client.php','modules/site-editor/editor.js','modules/site-editor/profiles.php','system/ai/prompts.php'],
+    'file_manager'=>['modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-resume.php','system/content-backup.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
+    'sps-expert'=>['templates/sps-expert/chrome.php','templates/sps-expert/compact.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php'],
+    'mod.sitemap'=>['modules/publication/catalog.php']
+];
+$extensions=[
+    'news-digest'=>['curl','dom','mbstring','simplexml'],
+    'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
+    'site-editor'=>['curl','dom','mbstring'],'file_manager'=>['fileinfo','gd','zip'],
+    'publication'=>['dom','mbstring'],'indexnow'=>[]
+];
+foreach ($registry as $id=>&$definition) {
+    $definition['relations']=$relations[$id] ?? [];
+    $definition['health_files']=$health[$id] ?? [];
+    $definition['extensions']=$extensions[$id] ?? [];
+}
+unset($definition);
 return $registry;
