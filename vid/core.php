@@ -2,7 +2,7 @@
 require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/admin.php';
-$views=['blocks','accounts','hosts','translations','backups'];
+$views=['blocks','accounts','access','hosts','translations','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;
@@ -19,6 +19,11 @@ try {
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
             case 'accounts:save_account': cms_admin_account_save($_POST);break;
             case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
+            case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'access:save_role': cms_access_role_save($_POST);break;
+            case 'access:save_group': cms_access_group_save($_POST);break;
+            case 'access:delete_role': cms_access_delete('role',$_POST);break;
+            case 'access:delete_group': cms_access_delete('group',$_POST);break;
             case 'hosts:save_host': cms_host_save((string)($_POST['origin']??''),cms_language($_POST['locale']??null),(string)($_POST['home_uid']??''),cms_block_int($_POST['revision']??0));break;
             case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
@@ -48,7 +53,8 @@ try {
             $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
             $vm['block_forms']=cms_admin_block_forms($blocks,$types);break;
         case 'accounts':
-            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);break;
+            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);$vm['access']=cms_access_model();break;
+        case 'access': $vm['access']=cms_access_model();break;
         case 'hosts':
             $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
         case 'translations':

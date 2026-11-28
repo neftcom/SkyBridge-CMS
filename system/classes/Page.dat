@@ -73,7 +73,8 @@ class Page
 	
 	
 	public function visibleTo($user) {
-        return $this->show==='1' || ($this->show==='2' && ($user->authorized ?? false) && ($user->preferences ?? 0)>0);
+        require_once dirname(__DIR__).'/core/access.php';
+        return $this->show==='1' || ($this->show==='2' && cms_user_can($user,'page.restricted'));
     }
 
     public static function find($id,$Config=false,?array $routes=null): ?self {

@@ -8,6 +8,7 @@ base_minimal_header($Config,$page);
 <?php if($vm['authorized']): ?>
 <p><?=cms_h($vm['login'])?></p><form method="post" action="/account.php">
 <input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>"><button><?=cms_h(cms_t('logout'))?></button></form>
+<?php if($vm['personal']!==null) require __DIR__.'/personal-files.php'; ?>
 <?php else: ?>
 <form class="base-form" method="post" action="/account.php" style="max-width:28rem">
 <input type="hidden" name="act" value="login"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">

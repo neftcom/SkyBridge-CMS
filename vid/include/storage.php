@@ -48,8 +48,8 @@ $policy=cms_file_policy();$limit=sps_media_total_limit();[$single,$batch]=sps_me
 <form method="post" action="setting.php?act=storage&amp;view=upload">
 <?=sps_admin_csrf_input()?>
 <input type="hidden" name="revision" value="<?=sps_panel_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
-<label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> Разрешить загрузку файлов администраторам</label>
-<p>Настройка действует на все модули, включая редакторы, галереи и дозагрузку. Пользовательская загрузка не предоставляется без отдельного разрешения ядра.</p>
+<label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> Разрешить загрузку файлов</label>
+<p>Настройка действует на все модули, включая редакторы, галереи и дозагрузку. Для личных файлов дополнительно необходимы права ядра и квота группы.</p>
 <label>Максимальный размер файла с дозагрузкой, МиБ <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
 <p>Обычная загрузка: <?=sps_panel_h(convert_size($single))?>. Размер запроса: <?=sps_panel_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=sps_panel_h(convert_size(sps_resume_block_size()))?>.</p>
 <button type="submit">Сохранить</button>

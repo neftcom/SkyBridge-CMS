@@ -1,6 +1,6 @@
 <?php
 require('../system/global.dat');
-if (!sps_admin_transport_allowed(HTTPS,$_SERVER) || $_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, $Config->ipBan)) {
+if (cms_current_origin()!==cms_primary_origin()||!sps_admin_transport_allowed(HTTPS,$_SERVER) || $_SERVER['REQUEST_METHOD'] !== 'POST' || !sps_same_origin() || in_array(IP, $Config->ipBan)) {
     http_response_code(403); exit;
 }
 function sps_login_notice($code,$loginNotice) {
@@ -25,12 +25,6 @@ if (!$valid) {
     http_response_code(403);
     System::notification('Отклонен вход в панель управления.', 'r');
     sps_login_notice(403,'Проверьте данные для входа.');
-}
-// Upgrade only after the second factor has succeeded. Long legacy passwords remain usable until changed.
-if (preg_match('/^[a-f0-9]{32}$/D',$hash) && sps_admin_password_valid($password)) {
-    $credentialRevision=sps_admin_credential_revision($Config);
-    $Config->adminPassword=password_hash($password,PASSWORD_DEFAULT);
-    if (!System::saveConfig($Config,$credentialRevision)) {http_response_code(409);exit('Настройки входа изменены. Повторите вход.');}
 }
 sps_login_window($rateDir,IP,time(),true);
 sps_admin_login($Config,$factor);

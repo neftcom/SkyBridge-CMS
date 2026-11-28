@@ -11,7 +11,7 @@ function sps_user_session_issue(User $user): string {
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
         cms_query($db,'DELETE FROM core_user_sessions WHERE expires_at<=?',[time()]);
         $q=cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at)
-            SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=?',
+            SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=? AND id NOT IN (SELECT account_id FROM core_site_owner)',
             [sps_user_session_key($token),$origin,time()+86400,$user->id,$user->revision,time()]);
         if ($q->rowCount()!==1) throw new RuntimeException('Account changed.');
     });
@@ -23,7 +23,7 @@ function sps_user_session_user($token): User {
     try {
         if (!cms_db_exists()) return new User();
         $row=cms_query(cms_db(),'SELECT a.* FROM core_user_sessions s JOIN core_accounts a ON a.id=s.account_id
-            WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=?',
+            WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=? AND a.id NOT IN (SELECT account_id FROM core_site_owner)',
             [$hash,cms_current_origin(),time(),time()])->fetch();
         if (!$row) return new User();
         $record=cms_account_record($row);
@@ -54,7 +54,8 @@ function cms_user_csrf(): string {
 }
 function cms_user_require_post(): void {
     $expected=cms_user_csrf();
-    if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || !HTTPS || !sps_same_origin() || $expected==='' ||
+    $current=sps_user_session_user($_COOKIE['__Host-cms_user']??null);
+    if (!$current->authorized||$current->id!==($GLOBALS['User']->id??null)||($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || !HTTPS || !sps_same_origin() || $expected==='' ||
         !is_string($_POST['csrf'] ?? null) || !hash_equals($expected,$_POST['csrf']))
         throw new DomainException('Request denied.');
 }

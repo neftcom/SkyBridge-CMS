@@ -6,7 +6,8 @@ import shutil
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
-profile = json.loads((root / "data/config/site-profile.json").read_text(encoding="utf-8"))
+defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
+profile = json.loads(defaults["@core/site-profile.json"])
 if profile.get("profile") != "generic":
     raise SystemExit("Expected the clean generic installation profile")
 php = shutil.which("php")
@@ -34,6 +35,10 @@ for path in js_files:
     if result.returncode or result.stderr.strip():
         raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
 print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
+# The exact installation inventory is verified, not a hand-maintained estimate.
+print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"]))
+print(check(["python3", str(root / "tests/package-budget.py")]))
+print(check(["python3", str(root / "tests/access-contract.py")]))
 for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
@@ -41,4 +46,5 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")]))
 print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/db.php';
+require_once __DIR__.'/access.php';
 function cms_account_login($login): string {
     if (!is_string($login) || strlen($login)>35 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$login))
         throw new InvalidArgumentException('Invalid login.');
@@ -40,17 +40,24 @@ function cms_account_create(string $login,string $email,string $password,bool $v
     $login=cms_account_login($login);$email=cms_account_email($email);
     $hash=cms_account_password($password);
     $db=cms_db();
-    cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
-    return (int)$db->lastInsertId();
+    if (strcasecmp($login,'owner')===0) throw new InvalidArgumentException('Reserved owner login.');
+    return cms_transaction($db,static function(PDO $db) use($login,$email,$hash,$verified) {
+        cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
+        $id=(int)$db->lastInsertId();
+        cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$id]);
+        return $id;
+    });
 }
 function cms_account_save(string $old,object $record): bool {
     if (!is_int($record->revision ?? null) || !is_int($record->id ?? null)) return false;
     $login=cms_account_login($record->login ?? null);$email=cms_account_email($record->email ?? null);
+    if (strcasecmp($login,'owner')===0) return false;
     $hash=$record->password ?? '';
     if (!is_string($hash) || !str_starts_with($hash,'sps-v2:') || password_get_info(substr($hash,7))['algo']===null)
         throw new InvalidArgumentException('Invalid account credential.');
     $checked=!empty($record->emailChecked)?1:0;$ban=max(0,(int)($record->timeBan ?? 0));
     return cms_transaction(cms_db(),static function(PDO $db) use ($old,$record,$login,$email,$hash,$checked,$ban) {
+        if (cms_access_owner($db,$record->id)) return false;
         $current=cms_query($db,'SELECT password_hash,email,email_checked,banned_until FROM core_accounts WHERE id=? AND login=? AND revision=?',[$record->id,$old,$record->revision])->fetch();
         if (!$current) return false;
         $changed=$current['password_hash']!==$hash || $current['email']!==$email || (int)$current['email_checked']!==$checked || (int)$current['banned_until']!==$ban;
@@ -64,7 +71,7 @@ function cms_account_save(string $old,object $record): bool {
 function cms_account_authenticate(string $login,string $password): ?object {
     if ($password==='' || strlen($password)>4096 || str_contains($password,"\0")) return null;
     $record=cms_account_get($login);
-    if (!$record || !str_starts_with($record->password,'sps-v2:') || !password_verify(hash('sha256',$password),substr($record->password,7))) return null;
+    if (!$record || cms_access_owner(cms_db(),$record->id) || !str_starts_with($record->password,'sps-v2:') || !password_verify(hash('sha256',$password),substr($record->password,7))) return null;
     if (password_needs_rehash(substr($record->password,7),PASSWORD_DEFAULT)) {
         $record->password='sps-v2:'.password_hash(hash('sha256',$password),PASSWORD_DEFAULT);
         if (!cms_account_save($record->login,$record)) return null;

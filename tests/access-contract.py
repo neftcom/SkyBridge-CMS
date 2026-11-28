@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""The trusted module contract exposes permission checks, not role management."""
+import json
+import re
+from pathlib import Path
+root = Path(__file__).resolve().parents[1]
+fields = {"id", "api", "schema_version", "storage", "requires", "permissions",
+          "title", "description", "group", "admin", "block", "views", "writes"}
+protected = re.compile(r"\b(?:core_roles|core_groups|core_role_permissions|core_group_roles|core_account_roles|core_account_groups|core_site_owner|cms_access_(?:assign|delete|role_save|group_save)|cms_owner_create_inside)\b", re.I)
+for path in (root / "modules").rglob("*"):
+    if not path.is_file():
+        continue
+    if path.name == "module.json":
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        assert set(manifest) <= fields, f"Unauthorized manifest fields: {path}"
+    elif path.suffix in {".php", ".dat", ".sql"}:
+        match = protected.search(path.read_text(encoding="utf-8"))
+        assert match is None, f"Module crosses core access boundary: {path}: {match.group(0) if match else ''}"
+print("PASS: module access contract source audit.")

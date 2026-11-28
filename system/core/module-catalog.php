@@ -25,6 +25,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
+    $keys=['id','api','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes'];
+    if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
+    $m['permissions']=cms_module_action_names($m['permissions']??[]);
     // Only the deployment-owned file service may own core logical records.
     if ($m['storage']==='core'&&$id!=='file_manager') throw new InvalidArgumentException('Core storage is reserved.');
     if ($m['storage']!=='sql'&&$m['schema_version']!==1)

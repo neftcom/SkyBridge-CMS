@@ -26,7 +26,7 @@ function sps_admin_recovery_reset(object $config,$code,$password,$confirmation,c
         || empty($config->adminPassword) || !hash_equals($stored,sps_admin_recovery_digest((string)$config->adminPassword,$raw))) return false;
     if (!sps_admin_password_valid($password) || !is_string($confirmation) || $password!==$confirmation) return false;
     $next=clone $config;
-    $next->adminPassword=password_hash($password,PASSWORD_DEFAULT);
+    $next->adminPassword=cms_account_password($password);
     $next->adminRecoveryHash='';
     // System::saveConfig uses optimistic comparison and the config write lock.
     // Both fields must change in the same transaction; concurrent reuse fails.

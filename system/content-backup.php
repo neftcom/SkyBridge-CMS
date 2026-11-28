@@ -13,7 +13,7 @@ function sps_backup_lock($exclusive) {
 // A missing policy (including an upgrade from an older release) is disabled.
 function sps_backup_categories(): array {
     return [
-        'articles'=>'База SQLite (включая настройки и учетные данные), страницы и меню',
+        'articles'=>'База SQLite, настройки, учетные данные и личные файлы',
         'images'=>'Изображения (включая загруженные)',
         'files'=>'Прочие загруженные файлы (PDF, документы, видео, архивы)',
         'trash'=>'Корзина загруженных файлов (целиком)'
@@ -76,6 +76,17 @@ function sps_backup_is_image(string $name): bool {
 }
 function sps_backup_files(?array $include=null) {
     $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
+    // Database and private file payloads are one backup category.
+    if (in_array('articles',$scope,true)) {
+        require_once __DIR__.'/core/db.php';
+        if (cms_db_exists()) foreach(cms_db()->query('SELECT file_id,bytes,sha256 FROM core_user_files ORDER BY file_id') as $row) {
+            $id=$row['file_id'];
+            if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('Invalid private file identity.');
+            $name='data/private/user-files/'.$id;$path=DR.'/'.$name;
+            if (realpath($path)!==$path||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']) throw new RuntimeException('Missing or damaged private file.');
+            yield $name;
+        }
+    }
     foreach (sps_backup_folders() as $folder) {
         if ($folder==='data/media') {
             if (!in_array('images',$scope,true) && !in_array('files',$scope,true)) continue;
@@ -211,6 +222,16 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                     }
                 }
             } finally {if (is_resource($out)) fclose($out);fclose($in);}
+        }
+        if ($dest!==null&&isset($manifest['files']['data/private/core/site.sqlite3'])) {
+            $db=cms_db_connect($dest.'/data/private/core/site.sqlite3');$db->exec('PRAGMA query_only=ON');
+            $expected=[];
+            foreach($db->query('SELECT file_id,bytes,sha256 FROM core_user_files') as $row) {
+                $name='data/private/user-files/'.$row['file_id'];$expected[$name]=true;$path=$dest.'/'.$name;
+                if (!preg_match('/^[a-f0-9]{32}$/D',$row['file_id'])||!isset($manifest['files'][$name])||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']||!chmod($path,0600)) throw new RuntimeException('Private file does not match restored database.');
+            }
+            foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
+            $db=null;
         }
         return $manifest;
     } catch (Throwable $e) {

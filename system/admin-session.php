@@ -29,9 +29,12 @@ function sps_session_start() {
 }
 function sps_admin_login($config,$factor=null) {
     $factor ??= $_SESSION['factor'] ?? '';
+    $owner=cms_owner_row();
+    if (!$owner||!cms_access_current(cms_db(),(int)$owner['id'])||!hash_equals($owner['password_hash'],(string)$config->adminPassword)||$owner['factor_marker']!==$factor||cms_current_origin()!==cms_primary_origin())
+        throw new RuntimeException('Owner credentials changed.');
     sps_session_start();
     if (!session_regenerate_id(true)) throw new RuntimeException('Не удалось обновить сессию.');
-    $_SESSION = ['credential'=>hash('sha256', $config->adminPassword), 'last'=>time(),
+    $_SESSION = ['account_id'=>(int)$owner['id'],'credential'=>hash('sha256', $owner['password_hash']), 'last'=>time(),
         'factor'=>$factor,'origin'=>cms_current_origin(),'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
@@ -40,9 +43,11 @@ function sps_is_admin($config) {
         || !preg_match('/^[a-zA-Z0-9,-]{1,256}$/D',$cookie)) return false;
     try {
         sps_session_start();
+        $owner=cms_owner_row();
+        if (!$owner||($_SESSION['account_id']??null)!==(int)$owner['id']||!cms_access_current(cms_db(),(int)$owner['id'])||cms_current_origin()!==cms_primary_origin()) return false;
         $now=time();$last=$_SESSION['last'] ?? null;$credential=$_SESSION['credential'] ?? null;
         if (!is_string($credential) || !is_string($config->adminPassword ?? null) || $config->adminPassword===''
-            || !hash_equals($credential,hash('sha256',$config->adminPassword))
+            || !hash_equals($credential,hash('sha256',$owner['password_hash']))
             || !is_int($last) || $last>$now || $now-$last>(int)$config->timeAuth
             || !is_string($_SESSION['csrf'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf'])
             || ($_SESSION['factor'] ?? null)!==sps_factor_marker() || ($_SESSION['origin'] ?? null)!==cms_current_origin()) return false;
@@ -66,7 +71,7 @@ function sps_same_origin() {
         .(isset($parts['port']) ? ':'.$parts['port'] : '')) === $expected;
 }
 function sps_admin_post() {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
+    if (($GLOBALS['status']??'')!=='admin'||!sps_is_admin($GLOBALS['Config'])||!sps_same_origin()||($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
         || !is_string($_SESSION['csrf']) || !is_string($_POST['csrf'] ?? null)
         || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
         http_response_code(403); exit('Запрос отклонен.');

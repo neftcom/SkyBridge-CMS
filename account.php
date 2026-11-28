@@ -3,10 +3,12 @@ require __DIR__.'/system/global.dat';
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 if (!HTTPS) {http_response_code(403);exit('HTTPS required.');}
 require_once DR.'/templates/base-minimal/chrome.php';
+require_once DR.'/system/core/personal-files.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 $notice='';$error=false;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 try {
+    if (isset($_GET['download'])) cms_personal_download($_GET['download']);
     if ($method==='POST') {
         if (!sps_same_origin()) throw new DomainException('Request denied.');
         if ($act==='login'&&!$User->authorized) {
@@ -20,10 +22,13 @@ try {
             cms_user_require_post();
             sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
             setcookie('__Host-cms_user','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+        } elseif ($User->authorized&&$act==='delete_file') {
+            cms_personal_delete($_POST['file_id']??null);
         } else throw new DomainException('Request denied.');
         header('Location: '.cms_local_path('/account.php'),true,303);exit;
     }
 } catch(Throwable $e) {
+    if (isset($_GET['download'])) {http_response_code(404);exit;}
     $error=true;$notice=$e instanceof DomainException?$e->getMessage():cms_t('unavailable');
     http_response_code($e instanceof DomainException?403:503);
 }
@@ -31,6 +36,9 @@ $csrf=$User->authorized?cms_user_csrf():bin2hex(random_bytes(32));
 if (!$User->authorized) setcookie('__Host-cms_login',$csrf,['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 $vm=['title'=>cms_t('account'),'login'=>$User->authorized?(string)$User->login:'',
     'authorized'=>$User->authorized,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf];
+$vm['personal']=null;
+try {$vm['personal']=cms_personal_model($User,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);}
+catch(Throwable $e){$vm['notice']=cms_t('unavailable');$vm['error']=true;}
 $page=Page::find($Config->indexPage,$Config);
 if (!$page) {http_response_code(503);exit;}
 require DR.'/templates/base-minimal/account.php';

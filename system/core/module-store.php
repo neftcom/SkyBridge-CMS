@@ -18,7 +18,7 @@ function cms_store_address(string $path): ?array {
         $space='pages';$key=$a[1];
     } elseif (preg_match('~^navigation/([a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
         $space='navigation';$key=$a[1];
-    } elseif (preg_match('~^config/(module-state\.dat|languages\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
     } elseif (preg_match('~^history/((?:page|newstape|jobs|scientific|events)/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
@@ -136,6 +136,10 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     if ($a['space']==='pages') {cms_page_body_write_inside($db,$a,$bytes);return;}
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';cms_nav_record_write($db,$a,$bytes);return;}
     if ($a['key']==='defaults.json') throw new DomainException('Built-in defaults are read-only.');
+    if ($a['space']==='core'&&$a['key']==='config.dat') {
+        $config=json_decode($bytes,true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($config)||array_intersect(['adminEmail','adminPassword','adminRecoveryHash'],array_keys($config))) throw new InvalidArgumentException('Owner credentials belong to the account store.');
+    }
     if (!preg_match('//u',$bytes)||str_contains($bytes,"\0")) throw new InvalidArgumentException('Logical records must be UTF-8 text.');
     [$records,$rowTable]=cms_store_tables($db,$a,true)??throw new RuntimeException('Missing module tables.');
     $format='text';$payload=$bytes;$rows=null;$items=null;

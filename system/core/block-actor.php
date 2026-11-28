@@ -9,7 +9,8 @@ function cms_block_actor_current(PDO $db,array $block,object $user): bool {
     $hash=sps_user_session_key($_COOKIE['__Host-cms_user']??null);
     if (!$hash) return false;
     $a=cms_query($db,'SELECT 1 FROM core_accounts a JOIN core_user_sessions s ON s.account_id=a.id WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=? AND s.token_hash=? AND s.origin=? AND s.expires_at>?',[(int)$user->id,time(),$hash,cms_current_origin(),time()])->fetchColumn();
-    if (!$b||!$a) return false;
+    require_once __DIR__.'/access.php';
+    if (!$b||!$a||!cms_access_allowed($db,(int)$user->id,'module.'.$block['module_id'].'.interact')) return false;
     $slug=cms_page_by_uid($block['page_uid']);
     $p=$slug===null?null:Page::find($slug,$GLOBALS['Config']??false);
     return $p!==null&&$p->visibleTo($user);

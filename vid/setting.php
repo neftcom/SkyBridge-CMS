@@ -31,7 +31,7 @@ if ($status==='admin') {
                 if (isset($_POST['confirm_password']) && $_POST['new_cfg_password']!==$_POST['confirm_password'])
                     throw new InvalidArgumentException('Новые пароли не совпадают.');
                 $next=clone $Config;
-                $next->adminPassword=password_hash($_POST['new_cfg_password'],PASSWORD_DEFAULT);
+                $next->adminPassword=cms_account_password($_POST['new_cfg_password']);
                 $next->adminRecoveryHash='';
                 if (!System::saveConfig($next,sps_admin_credential_revision($Config))) throw new RuntimeException('Настройки изменились. Повторите операцию.');
                 $Config=$next;sps_admin_login($Config);

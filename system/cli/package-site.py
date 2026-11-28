@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a pinned SPS-Expertise GitHub ZIP or clean tree; optionally create a flat ZIP."""
+"""Verify a SkyBridge CMS GitHub ZIP or clean tree; optionally create a flat ZIP."""
 import argparse
 import hashlib
 import json
@@ -10,9 +10,10 @@ import tempfile
 import zipfile
 
 MANIFEST = 'docs/release-manifest.json'
-REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'data/config/config.dat',
+REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'system/core/module-defaults.json',
             'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php'}
-LIMIT = 2 * 1024**3
+SOURCE_LIMIT = 2 * 1024**3
+INSTALL_LIMIT = 2_000_000
 MANIFEST_LIMIT = 4 * 1024**2
 
 
@@ -42,8 +43,9 @@ def manifest_records(raw):
                 or any(c not in '0123456789abcdef' for c in sha)):
             raise ValueError('Invalid manifest record: ' + str(path))
         expected[path] = (size, sha)
-    if not REQUIRED <= expected.keys() or sum(v[0] for v in expected.values()) > LIMIT:
+    if not REQUIRED <= expected.keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
         raise ValueError('Incomplete or excessive manifest')
+    install_records(expected)  # enforce the budget even on source verification
     # A path cannot be both a file and an ancestor of a file.
     names = set(expected) | {MANIFEST}
     for name in names:
@@ -132,8 +134,12 @@ def archive_members(src):
 def install_records(expected):
     # Exclude development-only files. Preserve data placeholders, .htaccess,
     # the CLI tools and every other file from the verified source inventory.
-    return {path: record for path, record in expected.items()
-            if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+    selected = {path: record for path, record in expected.items()
+                if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+    size = sum(record[0] for record in selected.values())
+    if size > INSTALL_LIMIT:
+        raise ValueError(f'Installation budget exceeded: {size} > {INSTALL_LIMIT} bytes (unpacked)')
+    return selected
 
 
 def verified_zip(source, target=None, *, install=False):
@@ -178,6 +184,8 @@ def verify(source, target=None):
 
 def verify_install(source, expected):
     selected = install_records(expected)
+    if Path(source).stat().st_size > INSTALL_LIMIT:
+        raise ValueError('Installation ZIP exceeds 2,000,000 bytes')
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         if set(members) != selected.keys():

@@ -40,8 +40,14 @@
 <label class="core-inline"><input type="checkbox" name="verified" <?=$a['email_checked']?'checked':''?>><?=$h($tr('verified_email'))?></label>
 <?php if($a['login']!==''): ?><label class="core-inline"><input type="checkbox" name="blocked" <?=$a['blocked']?'checked':''?>><?=$h($tr('blocked'))?></label><?php endif; ?>
 <button><?=$h($tr('save'))?></button></form>
-<?php if($a['login']!==''): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<?php if($a['login']!==''): ?>
+<form method="post" class="core-field-form" action="<?=$h($base)?>">
+<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="assign_access"><input type="hidden" name="account_id" value="<?=$h($a['id'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>">
+<?php foreach(['roles'=>'role_options','groups'=>'group_options'] as $key=>$options): ?><fieldset><legend><?=$h($tr($key))?></legend><?php foreach($vm['access'][$options] as $id=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($key)?>[]" value="<?=$h($id)?>" <?=in_array($id,$a[$key],true)?'checked':''?>><?=$h($label)?></label><?php endforeach; ?></fieldset><?php endforeach; ?>
+<button><?=$h($tr('save_access'))?></button></form>
+<form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>"><label class="core-inline"><input type="checkbox" name="confirm_files" value="1"><?=$h($tr('confirm_files'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
 <nav class="core-inline"><?php if($vm['accounts']['number']>1): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']-1))?>">← <?=$h($tr('previous'))?></a><?php endif; ?><?=$h($vm['accounts']['number'])?> / <?=$h($vm['accounts']['pages'])?><?php if($vm['accounts']['number']<$vm['accounts']['pages']): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']+1))?>"><?=$h($tr('next'))?> →</a><?php endif; ?></nav>
+<?php elseif($v==='access'): require __DIR__.'/access.php'; ?>
 <?php elseif($v==='hosts'): ?>
 <p><?=$h($tr('primary_origin'))?>: <?=$h($vm['origin']?:'—')?>. <?=$h($tr('host_help'))?></p>
 <?php $forms=$vm['hosts'];$forms[]=['origin'=>'','locale'=>'en','home_uid'=>'','revision'=>0];foreach($forms as $host): ?>

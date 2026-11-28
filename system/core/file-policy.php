@@ -12,10 +12,12 @@ function cms_file_policy(?array $saved=null): array {
 }
 function cms_file_upload_allowed(string $actor,?array $policy=null): bool {
     $policy=cms_file_policy($policy);
-    // Only administrators can upload to the public content library at present.
-    // Future visitor uploads require an explicit permission, owner and private
-    // storage scope; enabling administrator uploads never grants visitor access.
-    return $actor==='admin' && $policy['uploads_enabled'];
+    if (!$policy['uploads_enabled']) return false;
+    if ($actor==='admin') return true;
+    if ($actor!=='user') return false;
+    require_once __DIR__.'/access.php';
+    $user=$GLOBALS['User']??null;
+    return cms_user_can($user,'files.private')&&cms_user_can($user,'files.upload')&&cms_access_quota(cms_db(),$user->id)>0;
 }
 class CmsUploadForbidden extends DomainException {}
 function cms_file_require_upload(string $actor): void {

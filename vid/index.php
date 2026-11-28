@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php endif; ?></div>
 <div class="content">
 <?php if (function_exists('sps_backup_enabled') && sps_backup_enabled() && is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
-<?php if (!is_writable(sps_data_root().'/config/config.dat') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
+<?php if (!is_writable(sps_data_root().'/private') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
 <section><h2>Публикации</h2><ul class="panel-list">

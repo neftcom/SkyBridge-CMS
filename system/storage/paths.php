@@ -41,5 +41,5 @@ function sps_storage_assert_layout(): void {
     $root=sps_data_root();
     $layout=sps_storage_json_read($root.'/layout.json');
     if (($layout['schema'] ?? '')!=='sps.storage' || ($layout['version'] ?? 0)!==2)
-        throw new RuntimeException('Требуется миграция хранилища (system/cli/migrate-storage.php).');
+        throw new RuntimeException('Неизвестная структура хранилища. Разверните чистый комплект в отдельном корне.');
 }

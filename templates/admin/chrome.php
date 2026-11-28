@@ -97,9 +97,10 @@ function sps_panel_context_html(array $context): string {
 }
 function sps_panel_login($notice='') { ?>
 <main class="login-screen"><form class="login-card" action="in.php" method="post">
-<?php if (!sps_site_is_generic()): ?><img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="38" height="38" alt=""><?php endif; ?><p class="site-name"><?=sps_panel_h(sps_panel_site_name())?></p><h1>Вход в панель</h1>
+<p>SkyBridge CMS</p><p class="site-name"><?=sps_panel_h(sps_panel_site_name())?></p><h1>Вход в панель</h1>
 <?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
+<?php if(cms_owner_row()===null): ?><p><a href="setup.php"><?=cms_h(cms_t('setup'))?></a></p><?php else: ?>
 <label>Пароль администратора<input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>
-<button type="submit">Войти</button><a href="newpassword.php">Забыли пароль?</a><a href="/">На сайт</a></form></main>
+<button type="submit">Войти</button><a href="newpassword.php">Забыли пароль?</a><?php endif; ?><a href="/">На сайт</a></form></main>
 <?php }

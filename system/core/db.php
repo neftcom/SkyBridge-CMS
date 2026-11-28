@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=4;
+const CMS_DB_SCHEMA=5;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -17,6 +17,7 @@ function cms_db_path(): string {return sps_data_path('private/core/site.sqlite3'
 function cms_db_exists(): bool {
     $path=cms_db_path();
     if (file_exists($path) && !is_file($path)) throw new RuntimeException('Invalid database path.');
+    if (is_link($path)||(is_file($path)&&realpath($path)!==$path)) throw new RuntimeException('Invalid database location.');
     return is_file($path);
 }
 function cms_db_connect(string $file): PDO {
@@ -40,11 +41,16 @@ function cms_db_initialize(PDO $db): void {
         throw new RuntimeException('Unknown database schema; use an empty store for this distribution.');
     $schema=file_get_contents(__DIR__.'/schema.sql');
     $records=file_get_contents(__DIR__.'/module-store.sql');
+    $access=file_get_contents(__DIR__.'/access-schema.sql');
+    if ($access===false) throw new RuntimeException('Missing access schema.');
     if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access) {
         $db->exec($schema);
         $db->exec($records);
+        $db->exec($access);
+        require_once __DIR__.'/access.php';
+        cms_access_initialize($db);
         require_once __DIR__.'/pages.php';
         cms_page_initialize($db);
         $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);

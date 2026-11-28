@@ -2,8 +2,10 @@
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 require $source.'/system/install-site.php';
+require_once $source.'/system/admin-credentials.php';
 $n=0;function generic_check($ok,$msg): void {global $n;if (!$ok) throw new LogicException($msg);++$n;}
 $root=sys_get_temp_dir().'/cms-init-test-'.bin2hex(random_bytes(8));mkdir($root,0700);
+define('DR',$root);
 register_shutdown_function(static function() use($root) {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}rmdir($root);
@@ -17,7 +19,7 @@ foreach ($it as $file) {
     if ($file->isDir()) {if (!is_dir($dest)) mkdir($dest,0700,true);}
     else {if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);copy($file->getPathname(),$dest);}
 }
-$config=sps_storage_json_read($root.'/data/config/config.dat');
+$config=cms_site_config();
 generic_check($config['adminPassword']==='' && $config['salt']==='' && $config['ticketSalt']==='' && $config['adminEmail']==='','no installed credentials');
 generic_check($config['template']==='base-minimal','neutral theme default');
 foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $id) {
@@ -41,18 +43,21 @@ foreach ($routes as $id) {
     $record=sps_storage_json_read($root.'/data/pages/page_'.$id.'.dat');
     generic_check($record['schema']==='sps.article' && $record['composition_version']===1,'current page format');
 }
-$before=file_get_contents($root.'/data/config/config.dat');
+$before=cms_site_config();
 try {sps_install_site($root,'Fixture','admin@example.test','http://example.test','invalid-password');throw new LogicException('HTTP accepted');}
-catch (InvalidArgumentException $expected) {generic_check(file_get_contents($root.'/data/config/config.dat')===$before,'bad input does not write');}
+catch (InvalidArgumentException $expected) {generic_check(cms_site_config()===$before,'bad input does not write');}
 $password='fixture-'.bin2hex(random_bytes(12));
 sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password);
-$after=sps_storage_json_read($root.'/data/config/config.dat');
-generic_check(password_verify($password,$after['adminPassword']),'new password hash');
+$after=cms_site_config();
+generic_check(sps_admin_password_verify($password,$after['adminPassword']),'new password hash');
 generic_check(strlen($after['salt'])===64 && strlen($after['ticketSalt'])===64 && $after['salt']!==$after['ticketSalt'],'fresh independent salts');
 generic_check($after['header']==='Новый &amp; сайт' && $after['adminEmail']==='admin@example.test','configured identity');
 generic_check(sps_site_profile_record($root)['origin']==='https://example.test','configured origin');
-generic_check((fileperms($root.'/data/config/config.dat')&0077)===0,'credentials mode 0600');
+generic_check((fileperms(cms_db_path())&0077)===0,'credentials mode 0600');
 generic_check((fileperms($root.'/data/private')&0077)===0,'private directory 0700');
 try {sps_install_site($root,'Second','admin@example.test','https://example.test','different-password');throw new LogicException('reset accepted');}
-catch (RuntimeException $expected) {generic_check(sps_storage_json_read($root.'/data/config/config.dat')===$after,'repeat setup rejected');}
+catch (DomainException $expected) {generic_check(cms_site_config()===$after,'repeat setup rejected');}
+generic_check(!file_exists($root.'/data/config/config.dat'),'no separate physical credential file');
+generic_check(cms_owner_row()['email']==='admin@example.test','owner in unified accounts');
+generic_check(cms_account_authenticate('owner',$password)===null,'owner cannot bypass factor via visitor login');
 echo "PASS: $n clean seed and installation checks.\n";

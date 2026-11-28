@@ -3,5 +3,8 @@
   "api": 1,
   "schema_version": 1,
   "storage": "sql",
-  "requires": []
+  "requires": [],
+  "permissions": [
+    "interact"
+  ]
 }

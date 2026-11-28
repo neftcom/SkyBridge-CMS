@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/accounts.php';
+require_once __DIR__.'/access-admin.php';
 require_once __DIR__.'/hosts.php';
 function cms_admin_pages(): array {
     $out=[];$routes=sps_page_route_list();
@@ -13,10 +14,14 @@ function cms_admin_pages(): array {
 }
 function cms_admin_account_page(int $number,int $size=50): array {
     if (!cms_db_exists()) return ['items'=>[],'pages'=>1,'number'=>1,'total'=>0];
-    $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn();
+    $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner)')->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT login,email,email_checked,banned_until,revision FROM core_accounts ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
-    foreach($rows as &$row) $row['blocked']=(int)$row['banned_until']>time();
+    $rows=cms_query($db,'SELECT id,login,email,email_checked,banned_until,revision FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner) ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
+    foreach($rows as &$row) {
+        $row['blocked']=(int)$row['banned_until']>time();
+        $row['roles']=cms_query($db,'SELECT role_id FROM core_account_roles WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
+        $row['groups']=cms_query($db,'SELECT group_id FROM core_account_groups WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
+    }
     unset($row);return ['items'=>$rows,'pages'=>$pages,'number'=>$number,'total'=>$total];
 }
 function cms_admin_account_save(array $post): void {
@@ -36,8 +41,23 @@ function cms_admin_account_save(array $post): void {
 }
 function cms_admin_account_delete(array $post): void {
     $login=cms_account_login($post['old_login']??null);$revision=cms_block_int($post['revision']??0,1);
-    if (!cms_db_exists() || cms_query(cms_db(),'DELETE FROM core_accounts WHERE login=? AND revision=?',[$login,$revision])->rowCount()!==1)
-        throw new DomainException('Account changed.');
+    require_once __DIR__.'/personal-files.php';
+    $db=cms_db();$row=cms_query($db,'SELECT id FROM core_accounts WHERE login=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$login,$revision])->fetch();
+    if (!$row) throw new DomainException('Account changed.');
+    $id=(int)$row['id'];$lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$id.'.lock',true);
+    try {
+        $files=cms_transaction($db,static function(PDO $db) use($id,$revision,$post) {
+            $files=cms_query($db,'SELECT file_id FROM core_user_files WHERE account_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
+            if ($files&&($post['confirm_files']??null)!=='1') throw new DomainException(cms_t('confirm_files'));
+            cms_query($db,'DELETE FROM core_user_files WHERE account_id=?',[$id]);
+            if (cms_query($db,'DELETE FROM core_accounts WHERE id=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$id,$revision])->rowCount()!==1) throw new DomainException('Account changed.');
+            return $files;
+        });
+        foreach($files as $file) {
+            $path=cms_personal_path($file);
+            if (is_file($path)&&!unlink($path)) error_log('CMS: private file cleanup required');
+        }
+    } finally {fclose($lock);}
 }
 function cms_admin_hosts(): array {
     return cms_db_exists()?cms_db()->query('SELECT * FROM core_site_hosts ORDER BY origin')->fetchAll():[];

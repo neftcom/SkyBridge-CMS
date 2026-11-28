@@ -1,7 +1,7 @@
 <?php
-// Целевая среда SPS-Expertise: PHP 8.4.28 и последующие исправления 8.4.
-// Номер унаследованного ядра; версия PHP проверяется отдельно в настройках.
-$version = '5.1.37';
+// SkyBridge CMS: PHP 8.4 / SQLite.
+// Development version, not a production release.
+$version = '0.1.0-dev';
 
 
 
