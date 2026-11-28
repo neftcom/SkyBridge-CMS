@@ -117,6 +117,8 @@ $publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['re
 cms_content_save($db,$publish);
 content_check(cms_content_values($db,'forum',$topic['entry_id'],true)['related']['value']===$photo,'reference stored once');
 content_check(cms_content_public_location($db,$photo)!==null,'related object public location');
+content_check(cms_content_incoming_model($db,$photo,1)['total']===1,'reverse model');
+content_check(cms_content_reference_choices($db,['ctype'=>'forum','field'=>'related','entry_id'=>$topic['entry_id'],'q'=>'Photo'])['total']===1,'target picker respects declared type');
 $invalid=array_replace($publish,['revision'=>3,'values'=>['related'=>$topic['entry_id']]]);
 content_reject(fn()=>cms_content_save($db,$invalid));
 $entry=cms_content_entry($db,$photo);
@@ -129,6 +131,19 @@ content_check(!isset(cms_module_discovery()['packages']['gallery']),'no independ
 content_check(!isset(cms_block_types()['gallery']),'no duplicate gallery provider');
 $entries=cms_content_page($db,['type'=>$gallery['type'],'set'=>$gallery['set'],'order'=>'position'],1,20,false);
 content_check($entries['total']===1&&$entries['items'][0]['entry_id']===$photo,'shared gallery data retained');
+$otherPhoto=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Other photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+cms_content_field_save($db,['type_key'=>'forum','field_key'=>'many','type_revision'=>cms_content_type($db,'forum')['revision'],
+    'title'=>'Many','field_type'=>'references','public'=>1,'target_type'=>$gallery['type']]);
+$publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['revision']=3;$publish['values']=['related'=>$photo,'many'=>$otherPhoto."\n".$photo];
+cms_content_save($db,$publish);
+content_check(cms_content_values($db,'forum',$topic['entry_id'])['many']['value']===$otherPhoto."\n".$photo,'ordered relations read once');
+content_check(cms_content_incoming_model($db,$photo,1)['total']===2,'reverse lookup across field cardinalities');
+$shown=cms_content_display_fields($db,cms_content_entry($db,$topic['entry_id']),'en');
+content_check(!isset($shown['related'])&&count($shown['many']['links'])===1&&$shown['many']['links'][0]['title']==='Other photo','hidden targets excluded individually');
+$invalid=array_replace($publish,['revision'=>4,'values'=>['related'=>$photo,'many'=>$photo."\n".$photo]]);
+content_reject(fn()=>cms_content_save($db,$invalid));
+content_check(cms_content_entry($db,$topic['entry_id'])['revision']===4,'failed write keeps revision');
+
 // Typed pages use the same object and enforce page privacy in all placements.
 $profileType=cms_content_type_save($db,['type_key'=>'specialist','title'=>'Specialist','revision'=>0,'enabled'=>1]);
 foreach([['department','text',1],['secret','text',0],['attachment','file',1]] as [$field,$kind,$public]) {

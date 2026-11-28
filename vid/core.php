@@ -10,6 +10,14 @@ require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder.php';
+if (($_GET['reference_picker']??null)==='1') {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
+    try {echo json_encode(cms_content_reference_choices(cms_db(),$_GET),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
+    catch(InvalidArgumentException $e) {http_response_code(400);echo '{}';}
+    catch(Throwable $e) {http_response_code(503);echo '{}';error_log('CMS: reference picker unavailable');}
+    exit;
+}
 $views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','section_access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}

@@ -25,7 +25,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     }
     foreach($fields as $key=>$f) {
         if (isset($fixed[$key])) continue;
-        if ((int)$f['public']&&(int)$f['author_input']&&!cms_content_media_type($f['field_type'])&&$f['field_type']!=='reference') $form[$key]=$f;
+        if ((int)$f['public']&&(int)$f['author_input']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type'])) $form[$key]=$f;
         elseif ((int)$f['required']) $pending=true; // an editor must fill internal required data
     }
     foreach($conditions as $c) {

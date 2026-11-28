@@ -156,11 +156,17 @@ function cms_content_location_href(array $location,string $id,string $locale): s
 function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null): array {
     $fields=cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,false,$locale);
     foreach($fields as $key=>&$f) {
-        if ($f['field_type']==='reference') {
-            $id=$f['value'];
-            $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
-            if (!$location) {unset($fields[$key]);continue;}
-            $f['href']=cms_content_location_href($location,$id,$locale);$f['value']=$location['title'];
+        if (cms_content_reference_type($f['field_type'])) {
+            $links=[];
+            foreach(cms_content_reference_ids($f['field_type'],$f['value']) as $id) {
+                $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
+                if ($location) $links[]=['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']];
+            }
+            if (!$links) {unset($fields[$key]);continue;}
+            // Never send hidden IDs, inaccessible titles or raw relation values to a template.
+            $f['value']=implode("\n",array_column($links,'title'));
+            if ($f['field_type']==='reference') $f['href']=$links[0]['href'];
+            else $f['links']=$links;
         } elseif ($f['field_type']==='url') {
             $f['href']=cms_material_value('url',$f['value']);
         } elseif ($f['field_type']==='email') {

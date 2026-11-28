@@ -20,10 +20,24 @@ function cms_content_revision($value,int $min=0): int {
 function cms_content_preset_keys(): array {
     return ['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'];
 }
-function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference'];}
+function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference','references'];}
 function cms_content_media_type(string $type): bool {return in_array($type,['file','image'],true);}
+function cms_content_reference_type(string $type): bool {return in_array($type,['reference','references'],true);}
+function cms_content_reference_ids(string $type,$value): array {
+    if (!cms_content_reference_type($type)||!is_string($value)||!preg_match('//u',$value))
+        throw new InvalidArgumentException('Invalid content references.');
+    if ($value==='') return [];
+    $ids=$type==='reference'?[$value]:preg_split('/\R/u',$value,-1,PREG_SPLIT_NO_EMPTY);
+    $out=[];
+    foreach($ids as $id) {
+        $id=cms_content_id(trim($id));
+        if (isset($out[$id])) throw new InvalidArgumentException('Duplicate content reference.');
+        $out[$id]=true;
+    }
+    return array_keys($out);
+}
 function cms_content_field_value(string $type,$value): string {
-    if ($type==='reference') return $value===''?'':cms_content_id($value);
+    if (cms_content_reference_type($type)) return implode("\n",cms_content_reference_ids($type,$value));
     if (!cms_content_media_type($type)) return cms_material_value($type,$value);
     if ($value==='') return '';
     require_once __DIR__.'/file-references.php';
@@ -91,13 +105,13 @@ function cms_content_field_save(PDO $db,array $post): string {
     $position=cms_content_revision($post['position']??0);
     $required=isset($post['required'])?1:0;$public=isset($post['public'])?1:0;
     $searchable=isset($post['searchable'])?1:0;$archived=isset($post['archived'])?1:0;$authorInput=isset($post['author_input'])?1:0;
-    if (!in_array($type,cms_content_field_types(),true)||(($searchable||$authorInput)&&(!$public||cms_content_media_type($type)||$type==='reference'))) throw new InvalidArgumentException('Invalid field definition.');
+    if (!in_array($type,cms_content_field_types(),true)||(($searchable||$authorInput)&&(!$public||cms_content_media_type($type)||cms_content_reference_type($type)))) throw new InvalidArgumentException('Invalid field definition.');
     $target=$post['target_type']??'';
     $target=$target===''?null:cms_content_key($target);
-    if ($target!==null&&$type!=='reference') throw new InvalidArgumentException('Target type requires a reference field.');
+    if ($target!==null&&!cms_content_reference_type($type)) throw new InvalidArgumentException('Target type requires a reference field.');
     return cms_transaction($db,static function(PDO $db) use($key,$field,$revision,$title,$type,$position,$required,$public,$searchable,$archived,$authorInput,$target,$post) {
         if ($target!==null&&!cms_content_type($db,$target)) throw new DomainException('Target type unavailable.');
-        if ($target!==null&&cms_query($db,'SELECT 1 FROM core_content_values v JOIN core_content_entries e ON e.entry_id=v.reference_id
+        if ($target!==null&&cms_query($db,'SELECT 1 FROM core_content_links v JOIN core_content_entries e ON e.entry_id=v.target_id
             WHERE v.type_key=? AND v.field_key=? AND e.type_key<>? LIMIT 1',[$key,$field,$target])->fetchColumn()!==false)
             throw new DomainException('Existing references have a different type.');
         if (cms_query($db,'UPDATE core_content_types SET revision=revision+1 WHERE type_key=? AND revision=?',[$key,$revision])->rowCount()!==1)
@@ -106,7 +120,8 @@ function cms_content_field_save(PDO $db,array $post): string {
         $labels=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):($old['title_i18n']??'{}');
         if ($old&&$old['field_type']!==$type) throw new DomainException('Create a new field for a different data type.');
         if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.state='published'
-            AND NOT EXISTS(SELECT 1 FROM core_content_values v WHERE v.type_key=e.type_key AND v.entry_id=e.entry_id AND v.field_key=?) LIMIT 1",[$key,$field])->fetchColumn()!==false)
+            AND NOT EXISTS(SELECT 1 FROM core_content_values v WHERE v.type_key=e.type_key AND v.entry_id=e.entry_id AND v.field_key=?)
+            AND NOT EXISTS(SELECT 1 FROM core_content_links l WHERE l.type_key=e.type_key AND l.entry_id=e.entry_id AND l.field_key=?) LIMIT 1",[$key,$field,$field])->fetchColumn()!==false)
             throw new DomainException('Populate this field before making it required.');
         cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(type_key,field_key) DO UPDATE SET title=excluded.title,required=excluded.required,public=excluded.public,
@@ -148,14 +163,27 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
         $args[]=cms_language($locale);$value='coalesce(tr.value,v.value)';
         $join=' LEFT JOIN core_content_value_translations tr ON tr.type_key=v.type_key AND tr.entry_id=v.entry_id AND tr.field_key=v.field_key AND tr.locale=?';
     }
-    $sql='SELECT v.field_key,'.$value.' AS value,f.title,f.title_i18n,f.field_type FROM core_content_values v JOIN core_content_fields f
+    $sql='SELECT v.field_key,'.$value.' AS value,f.title,f.title_i18n,f.field_type,f.position FROM core_content_values v JOIN core_content_fields f
           ON f.type_key=v.type_key AND f.field_key=v.field_key'.$join.' WHERE v.type_key=? AND v.entry_id=?';
     if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
     if ($search) $sql.=' AND f.searchable=1';
     $rows=cms_query($db,$sql.' ORDER BY f.position,f.field_key',[...$args,$key,$id])->fetchAll();
+    if (!$search) {
+        $links=[];
+        $sql='SELECT l.field_key,l.target_id,f.title,f.title_i18n,f.field_type,f.position FROM core_content_links l
+            JOIN core_content_fields f USING(type_key,field_key) WHERE l.type_key=? AND l.entry_id=?';
+        if ($public) $sql.=' AND f.public=1 AND f.archived=0';
+        foreach(cms_query($db,$sql.' ORDER BY f.position,l.field_key,l.position',[$key,$id]) as $link) {
+            $field=$link['field_key'];$target=$link['target_id'];unset($link['target_id']);
+            if (!isset($links[$field])) $links[$field]=$link+['value'=>$target];
+            else $links[$field]['value'].="\n".$target;
+        }
+        $rows=array_merge($rows,array_values($links));
+        usort($rows,static fn($a,$b)=>((int)$a['position']<=>(int)$b['position'])?:strcmp($a['field_key'],$b['field_key']));
+    }
     foreach($rows as &$f) {
         if ($locale!==null) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
-        unset($f['title_i18n']);
+        unset($f['title_i18n'],$f['position']);
     }
     unset($f);
     return array_column($rows,null,'field_key');
@@ -187,9 +215,9 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
         foreach($active as $field=>$f) {
             $value=cms_content_field_value($f['field_type'],$values[$field]);
             if ($value===''&&(int)$f['required']&&$state==='published') throw new InvalidArgumentException('Missing required field: '.$field);
-            if ($value!==''&&$f['field_type']==='reference') {
-                $target=cms_content_entry($db,$value);
-                if (!$target||$value===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
+            if (cms_content_reference_type($f['field_type'])) foreach(cms_content_reference_ids($f['field_type'],$value) as $related) {
+                $target=cms_content_entry($db,$related);
+                if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
                     throw new DomainException('Invalid related object.');
             }
             if ($value!=='') $normalized[$field]=$value;
@@ -204,10 +232,17 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
         } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,position=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=?',
             [$title,$body,$summary,$locale,$state,$date,$now,$closed,$position,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
         foreach($active as $field=>$f) {
-            if (isset($normalized[$field]))
-                cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key,reference_id) VALUES(?,?,?,?,?,?)
-                    ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key,reference_id=excluded.reference_id',
-                    [$key,$id,$field,$normalized[$field],cms_content_order_key($f['field_type'],$normalized[$field]),$f['field_type']==='reference'?$normalized[$field]:null]);
+            if (cms_content_reference_type($f['field_type'])) {
+                $next=cms_content_reference_ids($f['field_type'],$normalized[$field]??'');
+                $before=cms_query($db,'SELECT target_id FROM core_content_links WHERE type_key=? AND entry_id=? AND field_key=? ORDER BY position',[$key,$id,$field])->fetchAll(PDO::FETCH_COLUMN);
+                if ($before!==$next) {
+                    cms_query($db,'DELETE FROM core_content_links WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
+                    foreach($next as $pos=>$target) cms_query($db,'INSERT INTO core_content_links(type_key,entry_id,field_key,target_id,position) VALUES(?,?,?,?,?)',[$key,$id,$field,$target,$pos]);
+                }
+            } elseif (isset($normalized[$field]))
+                cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key) VALUES(?,?,?,?,?)
+                    ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key',
+                    [$key,$id,$field,$normalized[$field],cms_content_order_key($f['field_type'],$normalized[$field])]);
             else cms_query($db,'DELETE FROM core_content_values WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
         }
         $old=cms_content_members($db,$id);

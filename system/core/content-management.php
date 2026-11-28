@@ -67,7 +67,7 @@ function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string
         $values=array_replace(array_fill_keys(array_keys($fields),''),array_intersect_key($current,$fields));
         // A delegated editor may edit public scalar characteristics, but
         // does not acquire the global file manager or hidden references.
-        $editable=array_filter($fields,static fn($f)=>(int)$f['public']&&!cms_content_media_type($f['field_type'])&&$f['field_type']!=='reference');
+        $editable=array_filter($fields,static fn($f)=>(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
         $input=$post['values']??[];
         if (!is_array($input)||array_diff_key($input,$editable)||array_diff_key($editable,$input))
             throw new InvalidArgumentException('Incomplete content fields.');
@@ -122,7 +122,7 @@ function cms_content_manage_model(PDO $db,int $actor,array $query): array {
             $entry=cms_content_manage_entry($db,$key,$query['entry_id']);
             $out['entry']=$entry;$out['type_revision']=$type['revision'];
             $out['fields']=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&
-                !cms_content_media_type($f['field_type'])&&$f['field_type']!=='reference');
+                !cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
             $out['values']=array_intersect_key(array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'),$out['fields']);
         }
     }

@@ -38,7 +38,7 @@ function cms_content_condition_normalize(array $c,array $fields,bool $public=tru
     if (!in_array($op,['=','>','>=','<','<=','~'],true)||
         ($op==='~'&&!in_array($kind,['text','textarea'],true))||
         (!in_array($op,['=','~'],true)&&!in_array($kind,['date','number'],true))||
-        in_array($kind,['file','image','reference'],true))
+        in_array($kind,['file','image','reference','references'],true))
         throw new InvalidArgumentException('Operator unavailable for field type.');
     $c['value']=cms_material_value($kind,$c['value']);
     if ($c['value']===''||preg_match('/\R/u',$c['value'])) throw new InvalidArgumentException('Empty or multiline filter.');
