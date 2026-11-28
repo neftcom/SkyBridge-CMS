@@ -2,14 +2,17 @@
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 if ($storageView==='overview') {
     $folders=['config','pages','navigation','modules','media','users','history','logs','private','backups','temp','cache'];
+    $free=@disk_free_space(sps_data_root());$total=@disk_total_space(sps_data_root());
     ?>
     <div class="content">
-    <p>Единый каталог данных: <strong>data/</strong>. Публичные ссылки на вложения: /files/…</p>
+    <h2>Состояние хранилища</h2><p>Единый каталог данных: <strong>data/</strong>. Публичные ссылки на вложения: /files/…</p>
+    <?php if ($free!==false && $total!==false): ?><p>Свободное место на разделе: <strong><?=sps_panel_h(convert_size($free))?></strong> из <?=sps_panel_h(convert_size($total))?>. Это объем всего дискового раздела, не квота аккаунта хостинга.</p><?php endif; ?>
     <table class="tables"><thead><tr><th>Область</th><th>Состояние</th></tr></thead><tbody>
     <?php foreach ($folders as $folder): $path=sps_data_path($folder); ?>
     <tr><td>data/<?=sps_panel_h($folder)?>/</td><td><?=is_dir($path)?(is_writable($path)?'Доступна для записи':'Только чтение'):'Создается по необходимости'?></td></tr>
     <?php endforeach; ?></tbody></table>
-    <p>Управление содержимым сайта — в разделе «Файлы» бокового меню.</p>
+    <div class="page-editor-toolbar"><a href="files.php">Файлы сайта</a><a href="files.php?act=audit">Связи и дубли</a><a href="files.php?act=trash">Корзина</a></div>
+    <p>Настройки загрузки, служебных файлов и резервного копирования находятся в соседних вкладках.</p>
     </div>
     <?php return;
 }

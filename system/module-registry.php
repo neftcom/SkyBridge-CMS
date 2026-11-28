@@ -178,7 +178,7 @@ $health=[
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
     'site-editor'=>['modules/site-editor/settings.php','modules/site-editor/model-client.php','modules/site-editor/editor.js','modules/site-editor/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
-    'file_manager'=>['modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-resume.php','system/content-backup.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
+    'file_manager'=>['modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
     'sps-expert'=>['templates/sps-expert/chrome.php','templates/sps-expert/compact.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
     'mod.sitemap'=>['modules/publication/catalog.php']
 ];

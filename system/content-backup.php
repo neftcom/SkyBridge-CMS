@@ -2,6 +2,7 @@
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/backup-validation.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/backup-retention.php';
 
 function sps_backup_lock($exclusive) {
     $dir=sps_data_path('temp');
@@ -30,17 +31,24 @@ function sps_backup_selection($value): array {
 }
 function sps_backup_policy(): array {
     $path=sps_data_path('private/backup-policy.json');
-    $default=['enabled'=>false,'include'=>array_keys(sps_backup_categories())];
+    $default=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
     if (!file_exists($path)) return $default;
     if (!is_file($path)) throw new RuntimeException('Недоступны настройки копирования.');
     $stored=sps_storage_json_read($path);
     if (!is_bool($stored['enabled'] ?? null)) throw new RuntimeException('Повреждены настройки копирования.');
-    return ['enabled'=>$stored['enabled'],'include'=>sps_backup_selection($stored['include'] ?? null)];
+    return ['enabled'=>$stored['enabled'],'include'=>sps_backup_selection($stored['include'] ?? null),
+        'keep_dates'=>sps_backup_retention($stored['keep_dates'] ?? 7)];
 }
-function sps_backup_policy_save(bool $enabled,array $include): void {
+function sps_backup_policy_save(bool $enabled,array $include,?int $keep=null): void {
     $include=sps_backup_selection($include);
     $dir=sps_private_mkdir(sps_data_path('private'));
-    sps_storage_json_write($dir.'/backup-policy.json',['enabled'=>$enabled,'include'=>$include]);
+    $lock=sps_storage_lock($dir.'/backup-policy.lock',true);
+    try {
+        if ($keep===null) {
+            try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=7;}
+        }
+        sps_storage_json_write($dir.'/backup-policy.json',['enabled'=>$enabled,'include'=>$include,'keep_dates'=>sps_backup_retention($keep)]);
+    } finally {fclose($lock);}
 }
 function sps_backup_enabled(): bool {
     try {return sps_backup_policy()['enabled'];}
@@ -241,11 +249,13 @@ function sps_backup_create($force=false,?array $include=null) {
         } finally {unset($zip);fclose($gate);}
         sps_backup_verify_archive($tmp);
         if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
-        // Retention failure must not report a verified, installed copy as failed.
-        $dates=[];
-        foreach (sps_backup_list($dir) as $old) {
-            $dates[substr($old,0,10)]=true;
-            if (count($dates)>7 && !@unlink($dir.'/'.$old.'.zip')) error_log('SPS: backup retention cleanup deferred');
+        // Only a newly verified archive can trigger retention. A partial backup
+        // never removes a full backup or another scope. Damaged policy => keep all.
+        try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
+        foreach (sps_backup_retention_candidates(sps_backup_list($dir),$day,$keep) as $old) {
+            $candidate=$dir.'/'.$old.'.zip';
+            if (!is_link($candidate) && is_file($candidate) && !@unlink($candidate))
+                error_log('SPS: backup retention cleanup deferred');
         }
         return $day;
     } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}
