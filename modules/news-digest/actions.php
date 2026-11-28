@@ -112,8 +112,10 @@ function sps_digest_score_next($transport=null,?string $target=null) {
             if ($target!==null && $target!==$id) continue;
             if(isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || ($item['review']['profile'] ?? '')===$profile)continue;
             $evidence=sps_digest_evidence($item);$sourceRevision=sps_digest_source_revision($item);
+            $aiStamp=$transport===null?cms_ai_permission_stamp('news-digest','selection'):null;
             $review=sps_digest_ai($s['topics'],$item,$transport,$prompt,$s);
-            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence,$sourceRevision) {
+            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence,$sourceRevision,$aiStamp) {
+                if ($aiStamp!==null) cms_ai_assert_stamp('news-digest','selection',$aiStamp);
                 if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
                 if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || isset(sps_digest_receipts()[$id]))
                     throw new RuntimeException('Состояние материала изменилось во время оценки. Результат не сохранен.');

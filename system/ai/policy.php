@@ -22,7 +22,9 @@ function cms_ai_resolve(string $module,string $task): ?array {
     $decl=cms_ai_requests()[$module][$task]??null;
     if ($decl===null||!cms_ai_module_active($module)) return null;
     $saved=sps_ai_saved();$grant=cms_ai_grants($saved)[$module][$task]??null;
-    return cms_ai_binding($module,$task,$decl,$grant,cms_ai_connections($saved),true);
+    $binding=cms_ai_binding($module,$task,$decl,$grant,cms_ai_connections($saved),cms_ai_master_enabled($saved));
+    if ($binding!==null) $binding['stamp']=hash('sha256',$binding['stamp'].':'.cms_ai_epoch($saved));
+    return $binding;
 }
 function cms_ai_allowed(string $module,string $task): bool {
     try {return cms_ai_resolve($module,$task)!==null;}catch(Throwable $e){return false;}
@@ -36,17 +38,20 @@ function cms_ai_assert_stamp(string $module,string $task,string $stamp): void {
 // Called only by the centralized admin controller following its POST/CSRF
 // and secure transport checks. Each edit has an optimistic revision.
 function cms_ai_permission_save(array $post): void {
-    $module=$post['module_id']??null;$task=$post['ai_task']??null;$profile=$post['ai_profile']??null;$revision=$post['permission_revision']??null;
+    $module=$post['module_id']??null;$task=$post['ai_task']??null;$profile=$post['ai_profile']??null;$revision=$post['permission_revision']??null;$choices=$post['choice_revision']??null;
     if (!cms_module_id_valid($module)||!cms_ai_task_key($task)||!is_string($profile)||!cms_ai_hex($revision,64))
         throw new InvalidArgumentException('Invalid AI authorization request.');
-    sps_ai_write(static function(array $saved) use($module,$task,$profile,$revision): array {
+    sps_ai_write(static function(array $saved) use($module,$task,$profile,$revision,$choices): array {
         $grants=cms_ai_grants($saved);$old=$grants[$module][$task]??null;
         if (!hash_equals(cms_ai_permission_revision($old),$revision)) throw new DomainException('AI permission changed. Refresh the page.');
         if ($profile==='deny') {
             unset($grants[$module][$task]);if (empty($grants[$module])) unset($grants[$module]);
         } else {
             $decl=cms_ai_requests()[$module][$task]??throw new DomainException('Module no longer requests this access.');
-            $c=cms_ai_connections($saved)[$profile]??null;
+            $connections=cms_ai_connections($saved);
+            if (!cms_ai_hex($choices,64)||!hash_equals(cms_ai_choice_revision($decl,$connections),$choices))
+                throw new DomainException('AI request or available destinations changed. Refresh the page.');
+            $c=$connections[$profile]??null;
             if (!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready']))
                 throw new DomainException('Select a configured, enabled connection.');
             $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),

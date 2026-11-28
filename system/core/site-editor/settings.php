@@ -23,7 +23,9 @@ try {
         }
         if ($promptsView) throw new InvalidArgumentException('Действие доступно во вкладке подключений.');
         if (!$secureInput) throw new RuntimeException('Откройте панель управления по HTTPS.');
-        if ($action==='permission-save') {
+        if ($action==='master-save') {
+            cms_ai_master_save($_POST);
+        } elseif ($action==='permission-save') {
             cms_ai_permission_save($_POST);
         } elseif (is_string($action) && str_starts_with($action,'profile-')) {
             sps_ai_profile_change($action,$_POST,'sps_ai_check');

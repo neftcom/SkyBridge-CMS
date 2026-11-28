@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Every deployed inference caller declares its own task; no old unscoped alias."""
+import json,re
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+calls=[]
+for folder in ("modules","system","vid","templates"):
+    for path in (root/folder).rglob("*"):
+        if not path.is_file() or path.suffix not in (".php",".dat"): continue
+        rel=path.relative_to(root).as_posix()
+        raw=path.read_text(encoding="utf-8")
+        assert not re.search(r"\bsps_editor_model\b",raw),rel
+        if rel!="system/ai/client.php":
+            assert not re.search(r"\bsps_ai_request\s*\(",raw),rel
+        if rel=="system/ai/client.php":continue
+        for match in re.finditer(r"\bcms_ai_model\s*\(",raw):
+            call=re.match(r"cms_ai_model\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
+            assert call,rel
+            owner,task=call.groups()
+            package=root/("system/core" if owner=="site-editor" else "modules")/owner
+            assert path.is_relative_to(package),(rel,owner)
+            declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"]
+            assert task in declaration,(owner,task)
+            calls.append((owner,task))
+assert {("site-editor","article-format"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat")} <= set(calls)
+print(f"PASS: {len(calls)} deployed inference callsites have scoped manifest owners.")

@@ -1,6 +1,9 @@
 <?php
 // Declarative requests are not grants. No provider credentials or executable
 // parameters are accepted from a package manifest.
+function sps_ai_fingerprint(array $c): string {
+    return hash('sha256',json_encode([$c['url'],$c['model'],$c['key']],JSON_THROW_ON_ERROR));
+}
 function cms_ai_task_key($key): bool {
     return is_string($key)&&preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$key)===1;
 }
@@ -32,7 +35,7 @@ function cms_ai_hex($value,int $length): bool {
     return is_string($value)&&strlen($value)===$length&&preg_match('/^[a-f0-9]+$/D',$value)===1;
 }
 function cms_ai_grants(array $saved): array {
-    $raw=$saved['grants']??[];
+    $raw=array_key_exists('grants',$saved)?$saved['grants']:[];
     if (!is_array($raw)||($raw&&array_is_list($raw))) throw new RuntimeException('Invalid AI permissions.');
     foreach($raw as $module=>$tasks) {
         if (!is_string($module)||!preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$module)||

@@ -1,0 +1,48 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/ai/policy-format.php';
+$n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('AI policy check '.($n+1));++$n;}
+function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){ck(true);return;}throw new LogicException('Expected rejection');}
+$decl=['data'=>'private-own','description'=>'Own dialogue'];
+$request=['api'=>1,'tasks'=>['private-chat'=>$decl]];
+ck(cms_ai_declaration($request)===$request);
+foreach([[],['api'=>2,'tasks'=>$request['tasks']],['api'=>1,'tasks'=>[]],
+    ['api'=>1,'tasks'=>['../bad'=>$decl]],['api'=>1,'tasks'=>['private-chat'=>$decl+['grant'=>true]]],
+    ['api'=>1,'tasks'=>['private-chat'=>['data'=>'all','description'=>'All data']]],
+    ['api'=>1,'tasks'=>['private-chat'=>['data'=>'private-own','description'=>"x\nsecret"]]]
+] as $bad) reject(fn()=>cms_ai_declaration($bad));
+ck(!cms_ai_master_enabled([])&&cms_ai_master_enabled(['master_enabled'=>true]));
+reject(fn()=>cms_ai_master_enabled(['master_enabled'=>'yes']));
+ck(cms_ai_epoch([])==='');reject(fn()=>cms_ai_epoch(['execution_epoch'=>'oops']));
+ck(cms_ai_grants([])===[]);reject(fn()=>cms_ai_grants(['grants'=>null]));
+$profile='ai-'.str_repeat('a',24);
+$c=['url'=>'https://example.test/chat/completions','model'=>'fixture','key'=>'test-key','ready'=>true,'deepseek'=>false];
+$g=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash('ai-chat','private-chat',$decl),
+    'destination'=>sps_ai_fingerprint($c),'generation'=>str_repeat('b',32)];
+$connections=[$profile=>$c,'legacy'=>array_replace($c,['key'=>'other-key'])];
+ck(cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g]]])['ai-chat']['private-chat']===$g);
+reject(fn()=>cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g+['key'=>'leak']]]]));
+$bind=static fn($grant=$g,$declaration=$decl,$active=true,$choices=$connections)=>cms_ai_binding('ai-chat','private-chat',$declaration,$grant,$choices,$active);
+ck($bind()['connection']===$c);
+ck($bind(null)===null&&$bind($g,null)===null&&$bind($g,$decl,false)===null);
+ck(cms_ai_binding('other','private-chat',$decl,$g,$connections,true)===null);
+ck(cms_ai_binding('ai-chat','mixed-chat',$decl,$g,$connections,true)===null);
+ck($bind($g,array_replace($decl,['data'=>'explicit-message']))===null);
+foreach(['url'=>'https://other.test/chat/completions','model'=>'other','key'=>'rotated','ready'=>false] as $key=>$v)
+    ck($bind($g,$decl,true,[$profile=>array_replace($c,[$key=>$v])])===null);
+ck($bind($g,$decl,true,['legacy'=>$connections['legacy']])===null);
+ck(cms_ai_choice_revision($decl,$connections)===cms_ai_choice_revision($decl,array_reverse($connections,true)));
+ck(cms_ai_choice_revision($decl,$connections)!==cms_ai_choice_revision($decl,[$profile=>array_replace($c,['key'=>'new'])]));
+ck(cms_ai_permission_revision($g)!==cms_ai_permission_revision(array_replace($g,['generation'=>str_repeat('c',32)])));
+$reply=['choices'=>[['message'=>['content'=>'{"answer":"ok"}']]]];$called=0;
+$send=static function($conn,$url,$payload) use(&$called,$reply,$c) {
+    ++$called;ck($conn===$c&&$url===$c['url']&&$payload['model']===$c['model']);return $reply;
+};
+ck(cms_ai_exchange([],static fn()=>$bind(),$send)==='{"answer":"ok"}');
+reject(fn()=>cms_ai_exchange([],static fn()=>null,$send));ck($called===1);
+foreach([null,$bind(array_replace($g,['generation'=>str_repeat('d',32)]))] as $after) {
+    $phase=0;$resolve=static function() use(&$phase,$bind,$after) {return ++$phase===1?$bind():$after;};
+    reject(fn()=>cms_ai_exchange([],$resolve,$send));
+}
+reject(fn()=>cms_ai_exchange([],static fn()=>$bind(),static fn()=>['choices'=>[]]));
+echo "PASS: $n declaration, approval, destination and revocation checks.\n";

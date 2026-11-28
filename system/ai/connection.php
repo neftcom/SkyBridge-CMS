@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/core/module-store.php';
+require_once __DIR__.'/policy-format.php';
 const SPS_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const SPS_DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 
@@ -16,9 +17,6 @@ function sps_ai_saved() {
         || (isset($record['verified']) && (!is_string($record['verified']) || !preg_match('/^[a-f0-9]{64}$/D',$record['verified']))))
         throw new RuntimeException('Не удалось прочитать настройки подключения ИИ.');
     return $record;
-}
-function sps_ai_fingerprint(array $c): string {
-    return hash('sha256',json_encode([$c['url'],$c['model'],$c['key']],JSON_THROW_ON_ERROR));
 }
 function sps_ai_connection($saved=null) {
     $saved ??=sps_ai_saved();
@@ -41,6 +39,7 @@ function sps_ai_write(callable $change): array {
     $lock=sps_storage_lock($dir.'/write.lock',true);
     try {
         $saved=$change(sps_ai_saved());
+        $saved['execution_epoch']=bin2hex(random_bytes(16));
         sps_storage_json_write($dir.'/connection.json',$saved);
         return sps_ai_connection($saved);
     } finally {flock($lock,LOCK_UN);fclose($lock);}

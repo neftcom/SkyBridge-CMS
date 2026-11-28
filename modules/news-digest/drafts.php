@@ -64,8 +64,10 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
                 (!sps_digest_manual($item) && (!sps_digest_review_supported($item) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
                 sps_digest_draft_current($item,$s,$scoreProfile)) continue;
             $sourceRevision=sps_digest_source_revision($item);
+            $aiStamp=$transport===null?cms_ai_permission_stamp('news-digest','draft'):null;
             $draft=sps_digest_draft_ai($item,$transport,$prompt);
-            sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile,$sourceRevision) {
+            sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile,$sourceRevision,$aiStamp) {
+                if ($aiStamp!==null) cms_ai_assert_stamp('news-digest','draft',$aiStamp);
                 $item=$now['items'][$id] ?? null;
                 if (!$item || $item['dismissed'] || isset(sps_digest_receipts()[$id]))
                     throw new RuntimeException('Состояние материала изменилось. Черновик не сохранен.');

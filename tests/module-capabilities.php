@@ -41,4 +41,11 @@ $bad=$multi;$bad['capabilities']['media']['source']='scope';unset($bad['capabili
 $bad=$multi;$bad['capabilities']['search']['deduplicate']='placement';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_capability_registry('catalogs')===[]);
 foreach(cms_module_capability_registry('catalogs') as $id=>$def) cap_check(cms_module_package($id)['schema_version']===3);
+$ai=$m;$ai['uses'][]='ai';$ai['capabilities']['ai']=['api'=>1,'tasks'=>['summarize'=>['data'=>'editorial','description'=>'Summarize selected material']]];
+cap_check(cms_module_manifest_validate($ai,'notes')['capabilities']['ai']['tasks']['summarize']['data']==='editorial');
+$bad=$ai;unset($bad['capabilities']['ai']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$ai;$bad['uses']=$m['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$ai;$bad['capabilities']['ai']['tasks']['summarize']['granted']=true;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$requests=cms_module_capability_registry('ai');
+cap_check(isset($requests['site-editor']['tasks']['article-format'],$requests['news-digest']['tasks']['selection'],$requests['news-digest']['tasks']['draft'],$requests['telegram']['tasks']['assistant'],$requests['ai-chat']['tasks']['private-chat'],$requests['ai-chat']['tasks']['mixed-chat']));
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

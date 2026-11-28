@@ -35,31 +35,39 @@ try {
     profile_check(sps_ai_profile_state()['active']==='none' && !sps_ai_active_connection()['ready'],'removal stops requests');
     $action('profile-select',$first);
     profile_check(sps_ai_active_connection()['key']==='fixture-first','other key intact');
-    profile_check((fileperms($root.'/data/private/ai/connection.json')&0777)===0600,'private settings');
+    profile_check((fileperms(cms_db_path())&0777)===0600&&!file_exists($root.'/data/private/ai/connection.json'),'private logical settings');
+    $post=['module_id'=>'site-editor','ai_task'=>'article-format','ai_profile'=>$first,
+        'permission_revision'=>cms_ai_permission_revision(null),
+        'choice_revision'=>cms_ai_choice_revision(cms_ai_requests()['site-editor']['article-format'],cms_ai_connections(sps_ai_saved()))];
+    cms_ai_permission_save($post);
+    profile_check(!cms_ai_allowed('site-editor','article-format'),'master disabled by default');
+    cms_ai_master_save(['master_enabled'=>'1','execution_epoch'=>cms_ai_epoch(sps_ai_saved())]);
+    profile_check(cms_ai_allowed('site-editor','article-format')&&!cms_ai_allowed('news-digest','selection'),'only explicit task permitted');
+    $resolve=static fn()=>cms_ai_resolve('site-editor','article-format');
     $messages=[['role'=>'user','content'=>'fixture']];
     $reply=['choices'=>[['message'=>['content'=>'{"ok":true}']]]];
-    profile_check(sps_editor_model($messages,static function($c,$url,$payload) use($reply,$messages) {
-        profile_check($url===SPS_DEEPSEEK_URL && $payload['messages']===$messages && $payload['model']==='deepseek-flash','selected connection payload');
+    profile_check(cms_ai_exchange($messages,$resolve,static function($c,$url,$payload) use($reply,$messages) {
+        profile_check($url===SPS_DEEPSEEK_URL&&$payload['messages']===$messages&&$payload['model']==='deepseek-flash','approved connection payload');
         return $reply;
-    })==='{"ok":true}','stable connection accepts response');
-    profile_reject(fn()=>sps_editor_model($messages,static function() use($action,$first,$reply) {
-        $action('profile-toggle',$first,['enabled'=>'0']);return $reply;
+    })==='{"ok":true}','stable grant accepts response');
+    profile_reject(fn()=>cms_ai_exchange($messages,$resolve,static function() use($action,$first,$reply) {
+        $action('profile-toggle',$first,['enabled'=>'0']);$action('profile-toggle',$first,['enabled'=>'1']);return $reply;
     }));
-    profile_check(!sps_ai_active_connection()['ready'],'disable during request');
-    $action('profile-toggle',$first,['enabled'=>'1']);
-    profile_reject(fn()=>sps_editor_model($messages,static function() use($action,$first,$reply) {
+    profile_check(cms_ai_allowed('site-editor','article-format'),'same connection resumes after explicit enable');
+    profile_reject(fn()=>cms_ai_exchange($messages,$resolve,static function() use($action,$first,$reply) {
         $action('profile-replace',$first,['api_key'=>'fixture-rotated']);return $reply;
     }));
-    profile_check(sps_ai_active_connection()['key']==='fixture-rotated','rotation preserved, response rejected');
-    $file=$root.'/data/private/ai/connection.json';$lock=dirname($file).'/write.lock';
-    $bytes=file_get_contents($file);unlink($lock);symlink($file,$lock);
+    profile_check(!cms_ai_allowed('site-editor','article-format'),'rotation requires new approval');
+    profile_reject(fn()=>cms_ai_permission_save($post)); // stale grant/choices
+    $grant=cms_ai_grants(sps_ai_saved())['site-editor']['article-format'];
+    cms_ai_permission_save(array_replace($post,['ai_profile'=>'deny','permission_revision'=>cms_ai_permission_revision($grant)]));
+    profile_check(!cms_ai_allowed('site-editor','article-format'),'revoked');
+    $path=$root.'/data/private/ai/connection.json';$lock=dirname($path).'/write.lock';
+    $bytes=cms_record_contents($path);unlink($lock);symlink(cms_db_path(),$lock);
     profile_reject(fn()=>$action('profile-toggle',$first,['enabled'=>'0']));
-    profile_check(file_get_contents($file)===$bytes,'linked lock preserves key');
+    profile_check(cms_record_contents($path)===$bytes,'linked lock preserves key');
     unlink($lock);mkdir($lock);profile_reject(fn()=>$action('profile-toggle',$first,['enabled'=>'0']));rmdir($lock);
-    profile_check(file_get_contents($file)===$bytes,'directory lock preserves key');
-    rename($file,$file.'.saved');mkdir($file,0700);
-    profile_reject(fn()=>sps_ai_saved());
-    rmdir($file);rename($file.'.saved',$file);
+    profile_check(cms_record_contents($path)===$bytes,'directory lock preserves key');
     echo "PASS: multi-provider profiles, explicit selection, key isolation, rollback and removal.\n";
 } finally {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
