@@ -5,6 +5,7 @@ require_once __DIR__.'/media-identity.php';
 function cms_branding_path($value,string $kind): string {
     if (!in_array($kind,['logo','icon'],true)) throw new InvalidArgumentException('Invalid site image kind.');
     if ($value==='') return '';
+    if (!is_string($value)||preg_match('/%(?:2f|5c|25)/i',$value)) throw new InvalidArgumentException('Invalid site image path.');
     $path=cms_media_reference_key($value);
     $ext=strtolower(pathinfo(rawurldecode($path),PATHINFO_EXTENSION));
     if (!in_array($ext,$kind==='icon'?['png','webp']:['png','webp','jpg','jpeg','gif'],true))

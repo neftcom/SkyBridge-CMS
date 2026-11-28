@@ -8,7 +8,7 @@ branding_check(cms_branding_path('','logo')==='','empty logo');
 branding_check(cms_branding_path('/files/My logo.png','logo')==='/files/My%20logo.png','canonical local path');
 branding_check(cms_branding_path('/files/icon.WEBP','icon')==='/files/icon.WEBP','icon format');
 branding_check(cms_branding_path('/files/photo.jpg','logo')==='/files/photo.jpg','photo logo');
-foreach(['https://example.test/a.png','//example.test/a.png','/data/a.png','/files/../a.png','/files/%2e%2e/a.png','/files/a%252f.png','/files/a.png?x=1','/files/a.png#x','/files/a.svg','/files/a.php','/files/a%00.png','/files/a%3f.png','/files/a%ZZ.png',[],null] as $path)
+foreach(['https://example.test/a.png','//example.test/a.png','/data/a.png','/files/../a.png','/files/%2e%2e/a.png','/files/a%252f.png','/files/site%2fa.png','/files/site%5ca.png','/files/a.png?x=1','/files/a.png#x','/files/a.svg','/files/a.php','/files/a%00.png','/files/a%3f.png','/files/a%ZZ.png',[],null] as $path)
     branding_reject(fn()=>cms_branding_path($path,'logo'));
 branding_reject(fn()=>cms_branding_path('/files/a.jpg','icon'));
 branding_reject(fn()=>cms_branding_path('/files/a.png','unknown'));
