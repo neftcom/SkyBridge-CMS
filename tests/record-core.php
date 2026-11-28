@@ -9,8 +9,8 @@ $n=0;
 function core_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function core_reject(callable $fn): void {try {$fn();} catch (RuntimeException|JsonException $e) {core_check(true,'Rejected invalid record');return;}throw new LogicException('Accepted invalid record');}
 $root=sys_get_temp_dir().'/sps-record-core-'.bin2hex(random_bytes(10));
-mkdir($root,0700);mkdir($root.'/data');mkdir($root.'/data/modules');mkdir($root.'/data/modules/fixture');
-$path=$root.'/data/modules/fixture/list.dat';
+mkdir($root,0700);
+$path=$root.'/fixture.dat';
 try {
     core_check(sps_record_read_bytes($path,true)===null,'Absent optional');
     core_reject(fn()=>sps_record_read_bytes($path));
@@ -35,7 +35,6 @@ try {
         file_put_contents($path,$bad);
         core_reject(fn()=>sps_content_index_fields($path));
     }
-    file_put_contents($path,"event-1\r\nevent-2\n");
     file_put_contents($path,'{"hello":"world"}');
     core_check(sps_storage_json_read($path)===['hello'=>'world'],'JSON reader');
     core_check(sps_storage_json_read($path.'.missing',['x'=>1])===['x'=>1],'JSON default');
@@ -49,5 +48,5 @@ try {
 } finally {
     if (is_link($path)||is_file($path)) unlink($path);
     elseif (is_dir($path)) rmdir($path);
-    rmdir(dirname($path));rmdir($root.'/data/modules');rmdir($root.'/data');rmdir($root);
+    rmdir($root);
 }

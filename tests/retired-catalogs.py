@@ -65,7 +65,7 @@ for path in sorted(paths):
 assert "publication/serve" not in (root/".htaccess").read_text()
 
 # No executable or asset references to a retired package or old editor services.
-old = re.compile(r"modules/(?:newstape|jobs|scientific|events|publication)/|sps_(?:event_record_|event_history_|editor_publication_revision|admin_row_|admin_content_(?:read|write|actions)|article_save_row|history_publication_relinks|content_trash_|publication_relink_url)|system/(?:admin-content|admin-row-mutations|admin-module-settings|module-settings|content-visibility|content-trash)\\.php")
+old = re.compile(r"modules/(?:newstape|jobs|scientific|events|publication)/|sps_(?:event_record_|event_history_|editor_publication_revision|admin_row_|admin_content_(?:read|write|actions)|article_save_row|history_publication_relinks|content_trash_|publication_relink_url)|(?:admin-content|admin-row-mutations|admin-module-settings|module-settings|content-visibility|content-trash)\.php")
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json", ".css", ".html"):
         continue
@@ -73,10 +73,11 @@ for path in sorted(paths):
     assert not old.search(body), (path, old.search(body).group(0) if old.search(body) else "")
 assert "newstape/search" not in (root / ".htaccess").read_text()
 assert "'event'" not in (root / "system/core/module-store.sql").read_text()
-print("PASS: physical legacy retirement and executable reference audit.")
 
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
         continue
     body = (root / path).read_text(encoding="utf-8")
     assert not re.search(r"newstape/media-aliases|sps_media_alias_target|sps_news_upload_|news-names\.php|media-aliases\.php", body), path
+
+print("PASS: physical legacy retirement and executable reference audit.")

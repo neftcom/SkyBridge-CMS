@@ -5,15 +5,15 @@ require_once dirname(__DIR__).'/system/admin-module-connections.php';
 $n=0;function group_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $registry=require dirname(__DIR__).'/system/module-registry.php';
 $groups=sps_admin_module_groups($registry);
-group_check(array_keys($groups)===['materials','services','structure'],'existing groups');
+group_check(array_keys($groups)===['services'],'existing groups');
 $context=sps_admin_module_list_context($registry);
-group_check(array_keys($context['tabs'])===['overview','materials','services','structure'] && $context['active']==='overview','overview first');
+group_check(array_keys($context['tabs'])===['overview','services'] && $context['active']==='overview','overview first');
 group_check(sps_admin_module_list_context($registry,'services')['active']==='services','services active');
 group_check(sps_admin_module_list_context($registry,['bad'])['active']==='overview','invalid group');
 group_check(sps_admin_module_group_for('indexnow',$registry)==='services','switch returns to group');
 group_check(sps_admin_module_group_url('services')==='modules.php?group=services','canonical group URL');
 $extended=$registry;$extended['fixture']=['group'=>'Новая группа'];
-group_check(count(sps_admin_module_groups($extended))===4,'new groups automatic');
+group_check(count(sps_admin_module_groups($extended))===2,'new groups automatic');
 $rows=[];
 foreach($registry as $id=>$def) $rows[$id]=['id'=>$id,'title'=>$def['title'],'group'=>$def['group'],'internal'=>!empty($def['internal']),'state'=>$id==='indexnow'?'off':($id==='telegram'?'degraded':'ready')];
 foreach($groups as $key=>$label) {
@@ -22,8 +22,8 @@ foreach($groups as $key=>$label) {
 }
 group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'off'))===['indexnow'],'state filter');
 group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'problem'))===['telegram'],'diagnostic filter');
-group_check(array_keys(sps_admin_module_list_rows($rows,$groups['materials'],'all','newstape'))===['newstape'],'query scoped');
-group_check(!isset(sps_admin_module_list_rows($rows,$groups['structure'])['sps-expert.home']),'internal excluded');
+group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'all','news-digest'))===['news-digest'],'query scoped');
+group_check(!isset($registry['sps-expert.home']),'internal excluded');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
 group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
 $report['modules']['fixture']['requested']=false;

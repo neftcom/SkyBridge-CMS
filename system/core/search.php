@@ -2,7 +2,6 @@
 require_once __DIR__.'/search-blocks.php';
 require_once dirname(__DIR__).'/storage/pdf-search.php';
 require_once dirname(__DIR__).'/storage/media-access.php';
-require_once dirname(__DIR__).'/storage/media-aliases.php';
 require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__).'/page-composition.php';
 
@@ -11,7 +10,6 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
     $relative=sps_media_ref_path($reference);
     if ($relative==='') return;
     try {
-        $relative=sps_media_alias_target(DR,$relative);
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
         $path=sps_data_path('media/'.$relative);
         if (!cms_record_is_file($path) || realpath($path)!==$path) return;

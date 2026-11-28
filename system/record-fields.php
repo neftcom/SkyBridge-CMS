@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/module-settings.php';
+require_once __DIR__.'/storage/record-io.php';
 // Legacy .dat files contain literal assignments. Only the named fields are read.
 function sps_fields($path,array $allowed) {
     $data=sps_record_read_bytes($path,true) ?? '';

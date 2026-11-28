@@ -50,6 +50,7 @@ return static function(array $snapshot,bool $rendered): array {
     return [$row[2]=>['path'=>$row[2],'public'=>true]];
 };
 PHP);
+file_put_contents(DR.'/templates/base-minimal/blocks/ext-fixture-catalog.php','<?php /* test-only view */');
 require DR.'/system/core/db.php';
 require DR.'/system/classes/System.dat';
 require DR.'/system/classes/Module.dat';
