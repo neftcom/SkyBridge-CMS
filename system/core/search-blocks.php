@@ -68,6 +68,7 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             }
             $block['config']=json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (!is_array($block['config'])) throw new RuntimeException('Invalid placement settings.');
+            if ($module==='@content'&&($block['config']['view']??'')==='form') continue;
             $scope=$block['scope_key'];
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$scope) throw new RuntimeException('Invalid placement scope.');
             $key=$module."\0".$scope;

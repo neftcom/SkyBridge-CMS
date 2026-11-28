@@ -11,7 +11,7 @@ template_check(array_keys(sps_site_template_catalog())===['base-minimal'],'only 
 template_check(!is_dir(dirname(__DIR__).'/templates/sps-expert'),'old corporate template removed');
 template_check(!is_dir(dirname(__DIR__).'/templates/sps-expert-industrial'),'old industrial template removed');
 template_check(sps_site_layout_handler('base-minimal','def/template')==='base-minimal','ordinary neutral page');
-template_check(sps_site_layout_handler('base-minimal','base-minimal.contacts')==='base-minimal.contacts','contact layout');
+template_check(!sps_site_layout_valid('base-minimal.contacts','base-minimal')&&!isset(Module::registry()['base-minimal.contacts']),'dedicated contact layout retired');
 template_check(sps_site_layout_handler('missing','../bad')==='base-minimal','unknown layout not executed');
 template_check(!sps_site_template_valid('sps-expert'),'corporate theme cannot be selected');
 Module::$missing=['base-minimal'];

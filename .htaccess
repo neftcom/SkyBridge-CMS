@@ -42,7 +42,7 @@ RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
 RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
 # A module's HTTP handlers are explicitly named; all include-only PHP is private.
-RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|contact-inbox/send)\.php$
+RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 
 RewriteCond %{REQUEST_FILENAME} !-f

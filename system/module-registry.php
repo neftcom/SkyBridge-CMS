@@ -13,7 +13,6 @@ $registry=[
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
@@ -25,13 +24,13 @@ $registry['base-minimal']['theme']=[
     'label'=>'Базовый — минимализм',
     'directory'=>'templates/base-minimal',
     'minimal'=>true,
-    'layouts'=>['base-minimal.contacts'=>'Страница с формой обратной связи'],
+    'layouts'=>[],
     'required_files'=>[
         ...cms_theme_required_files(),
-        'modules/base-minimal.contacts/template.php','modules/contact-inbox/send.php','system/site-origin.php'
+        'system/site-origin.php'
     ]
 ];
-foreach (['base-minimal','base-minimal.contacts'] as $id)
+foreach (['base-minimal'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
@@ -41,7 +40,6 @@ $descriptions=[
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
     'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
-    'base-minimal.contacts'=>'Нейтральная страница с общей формой обратной связи.',
     'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
     'file_manager'=>'Файлы сайта, загрузка, выбор изображений и управление хранилищем.'
 ];
@@ -67,7 +65,6 @@ foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
-$registry['contact-inbox']['http']=['send.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL
 // and owner are declared here, instead of duplicating settings screens.
 $registry['file_manager']['technical_routes']=[

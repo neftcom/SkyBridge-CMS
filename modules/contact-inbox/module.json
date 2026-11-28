@@ -5,6 +5,9 @@
   "storage": "records",
   "requires": [],
   "uses": [
-    "users"
+    "content",
+    "database",
+    "backups",
+    "forms"
   ]
 }

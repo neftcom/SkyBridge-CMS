@@ -81,3 +81,7 @@ for path in sorted(paths):
     assert not re.search(r"newstape/media-aliases|sps_media_alias_target|sps_news_upload_|news-names\.php|media-aliases\.php", body), path
 
 print("PASS: physical legacy retirement and executable reference audit.")
+
+# Contact is a constructor placement and a delivery service, not a theme.
+for obsolete in ('modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php'):
+    assert not (root / obsolete).exists(), obsolete

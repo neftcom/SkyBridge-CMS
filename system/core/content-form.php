@@ -40,7 +40,7 @@ function cms_content_form_delivery(array $d): array {
     if ($d['config']['form_action']==='store') return [];
     if (!Module::enabled('contact-inbox')) throw new DomainException('Delivery service unavailable.');
     require_once dirname(__DIR__,2).'/modules/contact-inbox/delivery.php';
-    $settings=sps_contact_settings();$channels=sps_contact_channels($settings);
+    $settings=sps_contact_public_settings();$channels=sps_contact_channels($settings);
     $fixed=$d['config']['form_channel'];
     if ($fixed!=='choose') $channels=array_intersect_key($channels,[$fixed=>true]);
     if (!$channels) throw new DomainException('No configured delivery channel.');

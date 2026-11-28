@@ -18,7 +18,7 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     return ['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'legacyBlocks'=>'','tabNav'=>'','tabBody'=>'',
-        'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),'contact'=>false,
+        'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),
         'typed'=>['presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
@@ -63,6 +63,5 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
     return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'legacyBlocks'=>$legacyBlocks,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',
-        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models,
-        'contact'=>!$page->clear&&$MODULE_URI==='/'&&sps_site_layout_handler($Config->template,$page->template)==='base-minimal.contacts'];
+        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models];
 }

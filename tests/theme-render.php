@@ -90,6 +90,15 @@ foreach(['../page','/etc/passwd','component','unknown','ext-missing',null,[]] as
     theme_check(cms_theme_block_file($root,$bad)===null,'unsafe or missing view');
 theme_check(str_contains(theme_render(['title'=>'Bad'],'../page'),'unavailable'),'unknown view fallback');
 theme_check(str_contains(theme_render(array_replace($model,['mode'=>'../../page'])),'unavailable'),'unknown mode fallback');
+$formModel=['mode'=>'form','title'=>'<Write only>','notice'=>'','login'=>null,'form_input'=>[
+    'fields'=>['email'=>['type'=>'email','label'=>'Email','required'=>true],
+        'tags'=>['type'=>'choices','label'=>'Tags','required'=>false,'options'=>['a'=>'<A>']]],
+    'id'=>7,'revision'=>3,'schema'=>9,'csrf'=>'fixture-token','lang'=>'en','checks'=>'email=a@example.test',
+    'channels'=>['mail'=>'Email']]];
+$html=theme_render($formModel);
+theme_check(str_contains($html,'data-content-view="form"')&&str_contains($html,'value="form_submit"')&&str_contains($html,'name="values[tags][]"'),'universal form with typed fields');
+theme_check(str_contains($html,'&lt;Write only&gt;')&&str_contains($html,'&lt;A&gt;')&&str_contains($html,'name="delivery_consent"'),'form escapes labels and requires delivery consent');
+theme_check(!str_contains(theme_render(array_replace($formModel,['form_input'=>null])),'value="form_submit"'),'unavailable form has no POST action');
 $tmp=sys_get_temp_dir().'/cms-theme-'.bin2hex(random_bytes(6));mkdir($tmp,0700);mkdir($tmp.'/blocks',0700);
 try {
     symlink($root.'/blocks/text.php',$tmp.'/blocks/ext-fixture.php');
