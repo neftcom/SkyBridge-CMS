@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/blocks.php';
-require_once __DIR__.'/access.php';
+require_once __DIR__.'/content-access.php';
+require_once __DIR__.'/content.php';
 require_once dirname(__DIR__).'/user-session.php';
 // Verify the current placement, page, user session and revision, not just an ID.
 function cms_block_action_context(array $post,object $user,object $config): array {
@@ -8,20 +9,27 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     if (!$user->authorized || !is_int($user->id)) throw new DomainException('Request denied.');
     $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['block_revision']??null,1);
     $row=cms_query(cms_db(),'SELECT * FROM core_page_blocks WHERE id=? AND enabled=1 AND revision=?',[$id,$revision])->fetch();
-    if (!$row || !cms_block_available($row['module_id']) || !cms_user_can($user,cms_block_permission($row['module_id']))) throw new DomainException('Block unavailable.');
+    if (!$row || !cms_block_available($row['module_id'])) throw new DomainException('Block unavailable.');
+    $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+    $permission='comment';$entry=null;
+    if ($row['module_id']==='@content') {
+        if (($post['act']??null)==='content_submit') $permission='submit';
+        elseif (($post['act']??null)==='content_comment') $entry=cms_content_id($post['entry_id']??null);
+        else throw new DomainException('Block action unavailable.');
+    }
+    if (!cms_content_access_block(cms_db(),$user->id,$row,$permission,$entry)) throw new DomainException('Block unavailable.');
     $slug=cms_page_by_uid($row['page_uid']);
     $page=$slug===null?null:Page::find($slug,$config);
     if (!$page || !$page->visibleTo($user)) throw new DomainException('Block unavailable.');
-    $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
     $provider=cms_block_contract($row['module_id']);
     if (!is_callable($provider['action']??null)) throw new DomainException('Block action unavailable.');
     $home=$GLOBALS['cms_host']['home_uid']??'';
     $path=sps_site_page_path($slug,$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
     return ['block'=>$row,'provider'=>$provider,'path'=>$path];
 }
-function cms_block_form(array $block): array {
+function cms_block_form(array $block,string $permission='comment',?string $entryId=null): array {
     $user=$GLOBALS['User']??null;
-    $ok=defined('HTTPS')&&HTTPS&&($user->authorized??false)&&is_int($user->id??null)&&cms_user_can($user,cms_block_permission($block['module_id']));
+    $ok=defined('HTTPS')&&HTTPS&&($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_content_access_block(cms_db(),$user->id,$block,$permission,$entryId);
     if ($ok) header('Cache-Control: private, no-store');
     return ['allowed'=>$ok,'id'=>(int)$block['id'],'revision'=>(int)$block['revision'],
         'csrf'=>$ok?cms_user_csrf():'','lang'=>cms_locale()];

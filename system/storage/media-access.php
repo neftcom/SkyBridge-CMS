@@ -36,7 +36,7 @@ function sps_media_ref_path($url,?string $site=null): string {
                 $host=($parts['host']??'').(isset($parts['port'])?':'.$parts['port']:'');
                 $candidate=cms_host_origin($host,$scheme);
                 $db=cms_store_db($site??(defined('DR')?DR:dirname(__DIR__,2)));
-                $match=$db!==null&&cms_host_is_subdomain($candidate,$configured)&&
+                $match=$db!==null&&$scheme==='https'&&
                     cms_query($db,'SELECT 1 FROM core_site_hosts WHERE origin=?',[$candidate])->fetchColumn()!==false;
             }
             if (!$match) return '';
@@ -73,7 +73,7 @@ REGEX;
     }
     return array_keys($out);
 }
-function sps_media_access_many(string $site,array $relatives): array {
+function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
     require_once dirname(__DIR__).'/core/media-references.php';
     $requested=[];$aliasMap=null;$canonical=[];
     foreach($relatives as $relative) {
@@ -82,7 +82,7 @@ function sps_media_access_many(string $site,array $relatives): array {
         $requested[$relative]=$target;$canonical[$target]=true;
     }
     if (!$requested) return [];
-    $marks=cms_media_marks($site,array_keys($canonical));$out=[];
+    $marks=cms_media_marks($site,array_keys($canonical),null,$authenticated);$out=[];
     foreach($requested as $relative=>$target) {
         $url=cms_media_url($target);
         // Keep the existing general library sharing policy. Editorial
@@ -94,6 +94,6 @@ function sps_media_access_many(string $site,array $relatives): array {
     }
     return $out;
 }
-function sps_media_access(string $site,string $relative): array {
-    return sps_media_access_many($site,[$relative])[$relative];
+function sps_media_access(string $site,string $relative,bool $authenticated=false): array {
+    return sps_media_access_many($site,[$relative],$authenticated)[$relative];
 }

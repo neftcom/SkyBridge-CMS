@@ -6,7 +6,10 @@ require_once __DIR__.'/locale.php';
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
 function cms_block_available(string $id): bool {return $id==='@content'||Module::enabled($id);}
-function cms_block_permission(string $id): string {return $id==='@content'?'content.interact':'module.'.$id.'.interact';}
+function cms_block_permission(string $id): string {
+    if ($id==='@content') throw new LogicException('Content permissions require a structure.');
+    return 'module.'.$id.'.interact';
+}
 function cms_block_contract(string $module): array {
     if ($module==='@content') {
         require_once __DIR__.'/content-block.php';
@@ -145,7 +148,7 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
 }
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
-    if (cms_db_exists()&&!cms_site_section_page_allowed(cms_db(),$page->uid)) return [];
+    if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
         if (!cms_block_available($block['module_id'])) continue;

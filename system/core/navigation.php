@@ -182,7 +182,7 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
             $current=($page->id??null)===$target->id;
             if ($label===''&&cms_db_exists()) {
                 require_once __DIR__.'/content-pages.php';
-                $entry=cms_content_page_entry(cms_db(),$target->uid,cms_content_locale());
+                $entry=cms_content_page_entry(cms_db(),$target->uid,cms_content_locale(),cms_content_access_actor($user));
                 if ($entry) $label=$entry['title'];
             }
             if ($target->id==='index'&&$label===cms_page_seed()['name']) $label=html_entity_decode(strip_tags($target->name),ENT_QUOTES|ENT_HTML5,'UTF-8');

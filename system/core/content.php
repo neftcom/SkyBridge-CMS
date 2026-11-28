@@ -4,6 +4,7 @@ require_once __DIR__.'/content-conditions.php';
 require_once __DIR__.'/localized-text.php';
 require_once __DIR__.'/content-language.php';
 require_once __DIR__.'/content-discussion.php';
+require_once __DIR__.'/content-access.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -242,8 +243,9 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
     $body=cms_plain_text($body,65536);
-    $entry=cms_content_public_entry($db,$selection,$id);
+    $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
+    cms_content_access_require($db,$actor,$entry['type_key'],'comment');
     if ($parent!==null&&cms_query($db,"WITH RECURSIVE ancestors(id,parent_id,state) AS (
         SELECT id,parent_id,state FROM core_content_comments WHERE id=? AND entry_id=?
         UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_comments c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?

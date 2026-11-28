@@ -9,7 +9,7 @@
 <label><?=$h($tr('content_presets'))?><select name="preset" required><?php foreach($vm['presets'] as $key=>$preset): ?><option value="<?=$h($key)?>"><?=$h($preset['title'].' · '.$preset['label'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('title'))?><input name="title"></label>
 <label class="core-inline"><input type="checkbox" name="independent_catalog" checked><?=$h($tr('content_preset_catalog'))?></label>
-<label class="core-inline"><input type="checkbox" name="independent_type"><?=$h($tr('content_preset_type'))?></label>
+<label class="core-inline"><input type="checkbox" name="independent_type" checked><?=$h($tr('content_preset_type'))?></label>
 <label class="core-inline"><input type="checkbox" name="enabled" checked><?=$h($tr('enabled'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('add'))?></button></form>
 </section>

@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=13;
+const CMS_DB_SCHEMA=14;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -46,6 +46,8 @@ function cms_db_initialize(PDO $db): void {
     $languages=file_get_contents(__DIR__.'/content-language.sql');
     $sections=file_get_contents(__DIR__.'/site-sections.sql');
     $pages=file_get_contents(__DIR__.'/content-pages.sql');
+    $scoped=file_get_contents(__DIR__.'/content-access.sql');
+    if ($scoped===false) throw new RuntimeException('Missing scoped access schema.');
     if ($pages===false) throw new RuntimeException('Missing typed page schema.');
     if ($sections===false) throw new RuntimeException('Missing site section schema.');
     if ($languages===false) throw new RuntimeException('Missing content language schema.');
@@ -53,7 +55,7 @@ function cms_db_initialize(PDO $db): void {
     if ($access===false) throw new RuntimeException('Missing access schema.');
     if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped) {
         $db->exec($schema);
         $db->exec($records);
         $db->exec($access);
@@ -61,6 +63,7 @@ function cms_db_initialize(PDO $db): void {
         $db->exec($languages);
         $db->exec($sections);
         $db->exec($pages);
+        $db->exec($scoped);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';

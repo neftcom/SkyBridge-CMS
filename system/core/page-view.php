@@ -6,18 +6,21 @@ require_once __DIR__.'/content-pages.php';
 require_once __DIR__.'/content-media.php';
 function cms_page_view(object $page,object $Config,string $MODULE_URI): ?array {
 $id=$page->id;
+$actor=cms_content_access_actor($GLOBALS['User']??null);
+$scopedPrivate=cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid);
+if ($scopedPrivate&&!cms_content_page_scope_allowed(cms_db(),$page->uid,$actor)) return null;
 if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     if ($MODULE_URI!=='/'||isset($_GET['tab'])) return null;
-    $locale=cms_content_locale();$entry=cms_content_page_entry(cms_db(),$page->uid,$locale);
+    $locale=cms_content_locale();$entry=cms_content_page_entry(cms_db(),$page->uid,$locale,$actor);
     if (!$entry) return null;
-    $private=($page->show??'0')!=='1';
+    $private=$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
     return ['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:sps_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'legacyBlocks'=>'','tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),'contact'=>false,
         'typed'=>['presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
-            'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale)]];
+            'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
 $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
 $tabs=!$page->clear && $MODULE_URI==='/'?sps_site_public_tabs($id,$record):[];
@@ -32,7 +35,7 @@ $params=[];
 if ($active && $active['id']!==$tabs[0]['id']) {$params['tab']=$active['id'];$title=$active['title'].' · '.$title;}
 if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
 if ($params) $url.='?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
-$private=($page->show ?? '0')!=='1';
+$private=$scopedPrivate||($page->show ?? '0')!=='1';
 
     $translation=!$page->clear && !$tabs?cms_translation($page->uid,cms_content_locale()):null;
     $description=base_minimal_plain($page->description);

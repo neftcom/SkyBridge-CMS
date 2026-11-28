@@ -59,17 +59,19 @@ function cms_content_block_contract(): array {
         'model'=>static function(array $block,object $page): ?array {
             $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
+                $actor=cms_content_access_actor($GLOBALS['User']??null);
+                if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
                 $locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
                 if ($detail) try {$selected=cms_content_id($_GET['pi_'.$id]);}catch(InvalidArgumentException $e){}
                 $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
-                    cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale);
+                    cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor);
                 $counts=!$detail&&$c['view']==='forum'?cms_content_reply_counts($db,array_column($slice['items'],'entry_id')):[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];
                     $item['href']=$item['page_slug']!==null&&!(int)$item['comments']?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
-                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_display_fields($db,$item,$locale):[];
+                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_display_fields($db,$item,$locale,$actor):[];
                     $item['image']='';$item['files']=[];
                     if ($detail||in_array($c['view'],['cards','gallery'],true)) foreach(cms_content_media_fields($db,$item['type_key'],$item['id'],true,$locale) as $ref) {
                         if ($ref['kind']==='image'&&$item['image']==='') $item['image']=sps_image_variant_url($ref['path'],'card');
@@ -96,8 +98,8 @@ function cms_content_block_contract(): array {
                     $links[$k]=$n>=1&&$n<=$comments['pages']?cms_block_url($path,$id,1,['ft_'.$id=>$n,'pi_'.$id=>$selected]).'#block-'.$id.'-comments':null;
                 $submission=!$detail?cms_content_submission_model($db,$c):null;
                 $canSubmit=$submission!==null;
-                $form=($discussion||$canSubmit)?cms_block_form($block):['allowed'=>false];
-                if (!$form['allowed']||!cms_user_can($GLOBALS['User']??null,'content.submit')) $submission=null;
+                $form=$discussion?cms_block_form($block,'comment',$selected):($canSubmit?cms_block_form($block,'submit'):['allowed'=>false]);
+                if (!$form['allowed']) $submission=null;
                 if ($submission) {
                     $fields=$submission['fields'];
                     foreach($fields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
@@ -140,7 +142,7 @@ function cms_content_block_contract(): array {
             if ($action==='content_submit') {
                 if (!cms_rate_reserve('content-submit',(string)$user->id,5,60)) return ['result'=>'limit'];
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {
-                    if (!cms_block_actor_current($db,$block,$user)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
+                    if (!cms_block_actor_current($db,$block,$user,'submit')||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                         throw new DomainException('Placement changed.');
                     $r=cms_content_submit_inside($db,$block['config'],$user->id,$post);
                     return $r['state']==='published'?['result'=>'saved','params'=>['pi_'.$block['id']=>$r['id']]]:['result'=>'pending'];
@@ -151,7 +153,7 @@ function cms_content_block_contract(): array {
             $parent=($post['parent_id']??'')===''?null:cms_content_revision($post['parent_id'],1);
             if (!cms_rate_reserve('content-comment',(string)$user->id,20,60)) return ['result'=>'limit','params'=>['pi_'.$block['id']=>$id]];
             return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$id,$parent,$post) {
-                if (!cms_block_actor_current($db,$block,$user)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
+                if (!cms_block_actor_current($db,$block,$user,'comment',$id)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                     throw new DomainException('Placement changed.');
                 $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()));
                 $state=cms_query($db,'SELECT state FROM core_content_comments WHERE id=?',[$comment])->fetchColumn();

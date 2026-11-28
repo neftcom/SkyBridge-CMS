@@ -38,9 +38,8 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
 }
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
-    if (!cms_access_allowed($db,$actor,'content.interact')||!cms_access_allowed($db,$actor,'content.submit'))
-        throw new DomainException('Submission not allowed.');
     $m=cms_content_submission_model($db,$c);
+    if ($m) cms_content_access_require($db,$actor,$m['type']['type_key'],'submit');
     if (!$m||cms_content_revision($post['type_revision']??null,1)!==(int)$m['type']['revision'])
         throw new DomainException('Submission form changed.');
     $input=$post['values']??[];

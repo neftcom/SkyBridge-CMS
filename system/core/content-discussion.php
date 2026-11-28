@@ -60,10 +60,14 @@ function cms_content_moderation_page(PDO $db,string $state,string $type,int $num
     return compact('items','total','pages','number','state','type');
 }
 function cms_content_moderate_entry(PDO $db,array $post): void {
+    cms_transaction($db,static fn(PDO $db)=>cms_content_moderate_entry_inside($db,$post));
+}
+function cms_content_moderate_entry_inside(PDO $db,array $post): void {
+    if (!$db->inTransaction()) throw new LogicException('Moderation transaction required.');
     $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
     $state=cms_content_moderation_state($post['state']??null);
     $state=$state==='hidden'?'archived':$state;$closed=isset($post['discussion_closed'])?1:0;
-    cms_transaction($db,static function(PDO $db) use($id,$rev,$state,$closed) {
+    {
         $entry=cms_content_entry($db,$id);
         if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
         if ($state==='published') {
@@ -80,5 +84,5 @@ function cms_content_moderate_entry(PDO $db,array $post): void {
             WHERE entry_id=? AND revision=?',[$state,$closed,time(),$id,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
         cms_content_history_append($db,$id);
-    });
+    }
 }

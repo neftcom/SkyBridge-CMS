@@ -117,23 +117,27 @@ function cms_content_page_admin_model(PDO $db,?array $entry,string $key,bool $cr
     return $model;
 }
 // The requested route and published content are checked independently.
-function cms_content_page_entry(PDO $db,string $uid,string $locale): ?array {
+function cms_content_page_entry(PDO $db,string $uid,string $locale,?int $actor=null): ?array {
+    [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
     $row=cms_query($db,'SELECT e.*,cp.presentation'.cms_content_translation_columns(true).' FROM core_content_pages cp
         JOIN core_content_entries e ON e.entry_id=cp.entry_id JOIN core_content_types t ON t.type_key=e.type_key
         LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
-        WHERE cp.page_uid=? AND t.enabled=1 AND e.state=\'published\' AND e.publish_at<=?', [cms_language($locale),$uid,time()])->fetch();
+        WHERE cp.page_uid=? AND t.enabled=1 AND e.state=\'published\' AND e.publish_at<=? AND '.$read, [cms_language($locale),$uid,time(),...$args])->fetch();
     return $row?cms_content_localize_row($row):null;
 }
 // Public list membership cannot bypass the access/state of a canonical page.
-function cms_content_page_public_gate(): string {
+function cms_content_page_public_gate(PDO $db,?int $actor=null): string {
+    $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     return "NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_pages pg ON pg.uid=cp.page_uid
-        WHERE cp.entry_id=e.entry_id AND (pg.access<>1 OR pg.published=0))";
+        WHERE cp.entry_id=e.entry_id AND (pg.access NOT IN ($allowed) OR pg.published=0))";
 }
-function cms_content_page_location(PDO $db,string $id,?string $locale=null): ?array {
+function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int $actor=null): ?array {
+    [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
+    $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $row=cms_query($db,"SELECT p.slug,e.title,cp.page_uid FROM core_content_pages cp
         JOIN core_pages p ON p.uid=cp.page_uid JOIN core_content_entries e ON e.entry_id=cp.entry_id
-        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.entry_id=? AND p.access=1 AND p.published=1
-        AND t.enabled=1 AND e.state='published' AND e.publish_at<=?",[$id,time()])->fetch();
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.entry_id=? AND p.access IN ($allowed) AND p.published=1
+        AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".$read,[$id,time(),...$args])->fetch();
     if (!$row) return null;
     if ($locale!==null) {
         $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();
@@ -149,12 +153,12 @@ function cms_content_location_href(array $location,string $id,string $locale): s
     return cms_local_path($path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):''),$locale).
         ($location['block']===null?'':'#block-'.$location['block']);
 }
-function cms_content_display_fields(PDO $db,array $entry,string $locale): array {
+function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null): array {
     $fields=cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,false,$locale);
     foreach($fields as $key=>&$f) {
         if ($f['field_type']==='reference') {
             $id=$f['value'];
-            $location=cms_content_public_location($db,$id,$locale,true)??cms_content_public_location($db,$id,$locale);
+            $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
             if (!$location) {unset($fields[$key]);continue;}
             $f['href']=cms_content_location_href($location,$id,$locale);$f['value']=$location['title'];
         } elseif ($f['field_type']==='url') {

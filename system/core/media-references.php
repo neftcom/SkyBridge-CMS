@@ -62,12 +62,13 @@ function cms_media_module_ready(PDO $db,string $module,array $registry,array $st
 }
 // Only the requested identities are joined against live page placements.
 // Core pages use the same claims table but never enter the module registry.
-function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
+function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authenticated=false): array {
     $db??=cms_media_read_existing($site);if (!$db||!$relatives) return [];
-    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db));
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db,$authenticated));
     $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
     $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
-    require_once __DIR__.'/site-section-routes.php';$ready=[];$pagePaths=[];$catalogPaths=[];
+    require_once __DIR__.'/site-section-routes.php';
+    $actor=$authenticated?cms_content_access_session_actor($db):null;$ready=[];$pagePaths=[];$catalogPaths=[];
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
         $bind=implode(',',array_fill(0,count($chunk),'?'));
@@ -76,7 +77,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
         $sql="SELECT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (".$bind.") AND (
-                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql().")
+                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
                 OR (r.module_id<>'@page' AND (r.scope_key='catalog' OR EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
@@ -88,6 +89,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
             if ($id==='@page') {
                 require_once __DIR__.'/page-media.php';
                 $scope=$row['scope_key'];
+                if (!cms_content_page_scope_allowed($db,$scope,$actor)) continue;
                 if (!isset($pagePaths[$scope])) {
                     $bytes=cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$scope])->fetchColumn();
                     $pagePaths[$scope]=$bytes===false?[]:cms_page_media_public_paths($bytes,$site);
@@ -99,7 +101,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
                 require_once __DIR__.'/content-query.php';
                 require_once __DIR__.'/content-media.php';
                 $record=$row['record_key'];
-                if ($row['scope_key']==='catalog'&&cms_content_has_public_placement($db,$record)) {
+                if ($row['scope_key']==='catalog'&&cms_content_public_location($db,$record,null,false,$actor)!==null) {
                     $entry=cms_content_entry($db,$record);
                     if ($entry&&isset(cms_content_current_media($db,$entry,$site,true)[$path])) $marks[$path]=true;
                 }

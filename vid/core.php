@@ -7,9 +7,10 @@ require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
 require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/core/content-admin.php';
+require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder.php';
-$views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
+$views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','section_access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;$contentReturn=[];
@@ -32,6 +33,11 @@ try {
             case 'accounts:save_account': cms_admin_account_save($_POST);break;
             case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
             case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'section_access:save_default':
+            case 'section_access:save_scope_role':
+            case 'section_access:assign_account':
+            case 'section_access:assign_group':
+                $contentReturn=['ctype'=>cms_content_access_admin_save($_POST)];break;
             case 'access:save_role': cms_access_role_save($_POST);break;
             case 'access:save_group': cms_access_group_save($_POST);break;
             case 'access:delete_role': cms_access_delete('role',$_POST);break;
@@ -98,6 +104,7 @@ try {
         case 'accounts':
             $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);$vm['access']=cms_access_model();break;
         case 'access': $vm['access']=cms_access_model();break;
+        case 'section_access': $vm['scoped_access']=cms_content_access_admin_model(cms_db(),$_GET+$_POST);break;
         case 'hosts':
             $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
         case 'translations':

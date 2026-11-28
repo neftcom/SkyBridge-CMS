@@ -31,7 +31,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         $rel=sps_media_alias_target($site,$rel);
         $path=sps_data_path('media/'.$rel,$site);
         if (!is_file($path) || realpath($path)!==$path) {http_response_code(404);return;}
-        $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel);
+        $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel,true);
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
         if (!$adminPreview && $original!==$rel) {
             header('Cache-Control: private, no-store');

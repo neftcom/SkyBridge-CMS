@@ -4,6 +4,7 @@ header('Cache-Control: private, no-store');header('Content-Type: text/html; char
 if (!HTTPS) {http_response_code(403);exit('HTTPS required.');}
 require_once DR.'/templates/base-minimal/chrome.php';
 require_once DR.'/system/core/personal-files.php';
+require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 $notice='';$error=false;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
@@ -22,6 +23,13 @@ try {
             cms_user_require_post();
             sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
             setcookie('__Host-cms_user','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+        } elseif ($User->authorized&&in_array($act,['scope_settings','scope_edit_entry','scope_moderate_entry','scope_moderate_comment'],true)) {
+            $type=cms_content_key($_POST['manage_type']??null);
+            require_once DR.'/system/content-backup.php';
+            $lock=sps_backup_lock(false);
+            try {$params=cms_content_manage_action(cms_db(),$User->id,$type,$act,$_POST);}
+            finally {fclose($lock);}
+            header('Location: '.cms_local_path('/account.php?'.http_build_query(['manage_type'=>$type,'saved'=>1]+$params)),true,303);exit;
         } elseif ($User->authorized&&$act==='delete_file') {
             cms_personal_delete($_POST['file_id']??null);
         } else throw new DomainException('Request denied.');
@@ -36,6 +44,11 @@ $csrf=$User->authorized?cms_user_csrf():bin2hex(random_bytes(32));
 if (!$User->authorized) setcookie('__Host-cms_login',$csrf,['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 $vm=['title'=>cms_t('account'),'login'=>$User->authorized?(string)$User->login:'',
     'authorized'=>$User->authorized,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf];
+$vm['management']=null;
+if ($User->authorized) {
+    try {$vm['management']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_manage_model($db,$User->id,$_GET));}
+    catch(Throwable $e) {http_response_code(403);$vm['notice']=cms_t('access_denied');$vm['error']=true;}
+}
 $vm['personal']=null;
 try {$vm['personal']=cms_personal_model($User,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);}
 catch(Throwable $e){$vm['notice']=cms_t('unavailable');$vm['error']=true;}
