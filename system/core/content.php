@@ -312,8 +312,7 @@ function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size
     $cte='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' ';
     $args=[$id];$total=(int)cms_query($db,$cte.'SELECT count(*) FROM visible',$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,$cte.'SELECT c.id,c.parent_id,c.body,c.locale,c.created_at,a.login AS author FROM visible v JOIN core_content_comments c ON c.id=v.id
-        LEFT JOIN core_accounts a ON a.id=c.author_id ORDER BY c.id LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
+    $items=cms_query($db,cms_content_comment_list_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number');
 }
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null): int {

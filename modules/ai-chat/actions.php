@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/model.php';
+require_once __DIR__.'/search.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 function cms_chat_reply($raw): string {
@@ -7,7 +8,7 @@ function cms_chat_reply($raw): string {
 }
 function cms_chat_action(array $block,object $user,string $action,array $post): array {
     $db=cms_chat_db();$id=(int)$block['id'];$actor=(int)$user->id;$c=$block['config'];$mode=$c['mode']??'all';
-    if (!in_array($action,['chat_open','chat_invite','chat_accept','chat_decline','chat_leave','chat_claim','chat_remove','chat_block','chat_unblock','chat_read','chat_send','chat_clear'],true))
+    if (!in_array($action,['chat_open','chat_invite','chat_accept','chat_decline','chat_leave','chat_claim','chat_remove','chat_block','chat_unblock','chat_read','chat_send','chat_clear','chat_search'],true))
         throw new InvalidArgumentException('Unknown chat action.');
     if (!cms_block_actor_current($db,$block,$user)) return ['result'=>'unavailable'];
     if (!cms_rate_reserve(in_array($action,['chat_open','chat_invite'],true)?'chat-invite':'chat-action',(string)$actor,in_array($action,['chat_open','chat_invite'],true)?10:120,60)) return ['result'=>'limit'];
@@ -31,6 +32,15 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
     $chat=cms_chat_id($post['chat_id']??null);$m=cms_chat_require_member($db,$chat,$actor,false);
     if (!cms_chat_mode_allowed($mode,$m['kind'])) throw new DomainException('Conversation unavailable.');
     $params=['ch_'.$id=>$chat];
+    if ($action==='chat_search') {
+        $size=cms_block_bounded_int($c['size']??null,1,200,20);
+        $search=cms_transaction($db,static function() use($db,$current,$chat,$actor,$post,$size) {
+            $current();
+            return cms_chat_search($db,$chat,$actor,$post['search_term']??null,
+                cms_block_int($post['search_page']??'1',1),$size);
+        });
+        return ['result'=>'saved','params'=>$params,'view'=>'chat-search','search'=>$search,'chat'=>$chat];
+    }
     if ($action!=='chat_send') {
         cms_transaction($db,static function() use($db,$current,$chat,$actor,$action,$post) {
             $current();

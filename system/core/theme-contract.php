@@ -38,7 +38,7 @@ function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
     $files=['chrome.php','page.php','style.css','search.php','account.php','contact.php','personal-files.php','content-management.php',
         'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
-        'blocks/pagination.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
+        'blocks/pagination.php','blocks/chat-search.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
         'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php'];
     foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';
     return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','system/core/theme-contract.php'];

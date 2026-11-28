@@ -22,6 +22,19 @@ function cms_content_comment_search_rows(PDO $db,array $selection,string $locale
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     yield from cms_query($db,cms_content_comment_search_sql($from),$args);
 }
+// Quotes are projected from the currently visible same-thread parent, not
+// copied into the child's storage. Hidden ancestors revoke all descendants.
+function cms_content_comment_list_sql(): string {
+    return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).
+        ' SELECT c.id,c.parent_id,c.body,c.locale,c.created_at,a.login AS author,
+            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author
+        FROM visible v JOIN core_content_comments c ON c.id=v.id AND c.entry_id=v.entry_id
+        LEFT JOIN core_accounts a ON a.id=c.author_id
+        LEFT JOIN visible pv ON pv.id=c.parent_id AND pv.entry_id=c.entry_id
+        LEFT JOIN core_content_comments p ON p.id=pv.id AND p.entry_id=pv.entry_id
+        LEFT JOIN core_accounts pa ON pa.id=p.author_id
+        ORDER BY c.id LIMIT ? OFFSET ?';
+}
 function cms_content_comment_number(int $position,int $size): int {
     if ($position<1||$size<1) throw new InvalidArgumentException('Invalid discussion position.');
     return intdiv($position-1,$size)+1;

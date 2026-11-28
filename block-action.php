@@ -6,7 +6,17 @@ if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {header('Allow: POST');http_respo
 try {$ctx=cms_block_action_context($_POST,$User,$Config);}
 catch(Throwable $e){http_response_code(403);exit(cms_t('unavailable'));}
 try {
-    $response=($ctx['provider']['action'])($ctx['block'],$User,$act,$_POST);
+    $action=$_POST['act']??null;
+    if (!is_string($action)) throw new InvalidArgumentException('Invalid block action.');
+    $response=($ctx['provider']['action'])($ctx['block'],$User,$action,$_POST);
+    if (($response['view']??null)==='chat-search'&&$ctx['block']['module_id']==='ai-chat'&&$action==='chat_search') {
+        $form=cms_block_form($ctx['block']);
+        if (!$form['allowed']) throw new DomainException('Conversation unavailable.');
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
+        require DR.'/templates/base-minimal/blocks/chat-search.php';
+        exit;
+    }
     $result=$response['result']??'saved';
     if (!in_array($result,['saved','pending','error','limit','busy','unavailable'],true)) $result='error';
     $params=$response['params']??[];

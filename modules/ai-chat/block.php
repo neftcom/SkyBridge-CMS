@@ -36,7 +36,11 @@ return [
                 unset($row);
                 if ($selected&&$selected['state']==='active') {
                     $chat=$selected['chat_id'];
-                    $history=cms_chat_history($db,$chat,$actor,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20));
+                    $size=cms_block_bounded_int($c['size']??null,1,200,20);
+                    $number=cms_block_number($id);
+                    $target=filter_var($_GET['cm_'.$id]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                    if ($target!==false) $number=cms_chat_history_target($db,$chat,$actor,$target,$size)??$number;
+                    $history=cms_chat_history($db,$chat,$actor,$number,$size);
                     $people=cms_chat_people($db,$chat,$actor);$send=cms_chat_can_send($db,$selected,$actor);
                     if (in_array($selected['kind'],['ai','mixed'],true))
                         $ready=cms_ai_allowed('ai-chat',$selected['kind']==='ai'?'private-chat':'mixed-chat');
@@ -48,7 +52,7 @@ return [
         return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','title'),'items'=>$history['items'],'form'=>$form,
             'inbox'=>$inbox,'selected'=>$selected,'people'=>$people,'send'=>$send,'ready'=>$ready,'kinds'=>$kinds,
             'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>$form['allowed']?bin2hex(random_bytes(16)):'',
-            'login'=>cms_local_path('/account.php',cms_locale()),'refresh'=>cms_block_url($path,$id,1). '#block-'.$id]
+            'login'=>cms_local_path('/account.php',cms_locale()),'refresh'=>cms_block_url($path,$id,1,$selected?['ch_'.$id=>$selected['chat_id']]:[]). '#block-'.$id]
             +cms_block_pagination($path,$id,$history['number'],$history['pages'],$selected?['ch_'.$id=>$selected['chat_id']]:[]);
     }
 ];

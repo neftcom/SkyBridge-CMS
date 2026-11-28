@@ -46,6 +46,10 @@ $detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,
 $html=theme_render($detail);
 theme_check(str_contains($html,'data-content-view="detail"')&&str_contains($html,'<p>Authorized body</p>'),'detail HTML');
 theme_check(str_contains($html,'&lt;script&gt;bad&lt;/script&gt;')&&!str_contains($html,'<script>bad</script>'),'comment escaped');
+$quoted=$detail;
+$quoted['comments'][0]=array_replace($quoted['comments'][0],['parent_id'=>7,'quote_body'=>'<script>quoted</script>','quote_locale'=>'de','quote_author'=>'<b>Parent</b>']);
+$qh=theme_render($quoted);
+theme_check(str_contains($qh,'&lt;script&gt;quoted&lt;/script&gt;')&&!str_contains($qh,'<script>quoted</script>')&&str_contains($qh,'&lt;b&gt;Parent&lt;/b&gt;'),'forum quote escaped');
 theme_check(str_contains($html,'name="act" value="content_comment"')&&str_contains($html,'name="csrf" value="fixture-token"'),'reply form');
 theme_check(!str_contains($html,'bp_7=2#block-7'),'no collection pagination in detail');
 $html=theme_render(array_replace($detail,['closed'=>true]));

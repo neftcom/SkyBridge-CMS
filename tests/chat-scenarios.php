@@ -54,7 +54,17 @@ $own=$write(fn()=>cms_chat_message($db,$group,$bob,'SELECTED-MIXED','en',bin2hex
 $reply=$write(fn()=>cms_chat_message($db,$group,$alice,'reply','en',bin2hex(random_bytes(16)),$own['id']));
 $history=cms_chat_history($db,$group,$bob,1,20)['items'];
 ck(count($history)===2&&$history[1]['quote_body']==='SELECTED-MIXED');
+$found=$write(fn()=>cms_chat_search($db,$group,$bob,'SELECTED',1,1));
+ck($found['total']===1&&(int)$found['items'][0]['id']===$own['id']);
+ck($write(fn()=>cms_chat_search($db,$group,$bob,'OLD-GROUP-HISTORY',1,20))['total']===0);
+ck($write(fn()=>cms_chat_search($db,$group,$bob,'PRIVATE-DIRECT',1,20))['total']===0);
+ck($write(fn()=>cms_chat_search($db,$group,$bob,'%',1,20))['total']===0);
+ck($write(fn()=>cms_chat_history_target($db,$group,$bob,$own['id'],1))===2);
+ck($write(fn()=>cms_chat_history_target($db,$group,$bob,$first['id'],1))===null);
+ck($write(fn()=>cms_chat_history_target($db,$group,$bob,$old['id'],1))===null);
+reject(fn()=>$write(fn()=>cms_chat_search($db,$group,$carol,'SELECTED',1,20)));
 $write(fn()=>cms_chat_remove_member($db,$group,$alice,'bob'));
+reject(fn()=>$write(fn()=>cms_chat_search($db,$group,$bob,'SELECTED',1,20)));
 ck(cms_chat_member($db,$group,$bob)===null);
 reject(fn()=>cms_chat_history($db,$group,$bob,1,20));
 $private=$write(fn()=>cms_chat_open($db,$alice,'ai','Private AI'));

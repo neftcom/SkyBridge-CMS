@@ -37,6 +37,10 @@
 <?php elseif(in_array($chat['kind'],['group','mixed'],true)): ?>
 <form method="post" action="/block-action.php"><?php require __DIR__.'/action-fields.php'; ?><input type="hidden" name="chat_id" value="<?=cms_h($chat['chat_id'])?>"><button name="act" value="chat_claim"><?=cms_h($tr('claim'))?></button></form>
 <?php endif; ?></details><?php endif; ?>
+<form action="/block-action.php" method="post" class="base-form">
+<?php require __DIR__.'/action-fields.php'; ?><input type="hidden" name="act" value="chat_search"><input type="hidden" name="chat_id" value="<?=cms_h($chat['chat_id'])?>">
+<label><?=cms_h($tr('search_messages'))?><input type="search" name="search_term" required autocomplete="off"></label>
+<small><?=cms_h($tr('search_literal'))?></small><button><?=cms_h(cms_t('search'))?></button></form>
 <?php foreach($m['items'] as $message): ?>
 <article class="cms-chat-turn" id="chat-<?=cms_h($block['id'])?>-<?=cms_h($message['id'])?>" lang="<?=cms_h($message['locale'])?>">
 <small><?=cms_h($message['kind']==='assistant'?$tr('ai'):($message['author']??$tr('deleted_account')))?> · <?=cms_h(gmdate('Y-m-d H:i',(int)$message['created_at']))?> UTC</small>

@@ -310,5 +310,45 @@
     "fr": "Compte supprimé",
     "it": "Account eliminato",
     "be": "Выдалены карыстальнік"
+  },
+  "search_messages": {
+    "ru": "Поиск по сообщениям",
+    "en": "Search messages",
+    "de": "Nachrichten suchen",
+    "fr": "Rechercher des messages",
+    "it": "Cerca messaggi",
+    "be": "Пошук паведамленняў"
+  },
+  "search_literal": {
+    "ru": "Точное совпадение с учётом регистра",
+    "en": "Literal, case-sensitive match",
+    "de": "Exakte Suche mit Groß-/Kleinschreibung",
+    "fr": "Correspondance exacte, sensible à la casse",
+    "it": "Corrispondenza esatta, distingue maiuscole e minuscole",
+    "be": "Дакладнае супадзенне з улікам рэгістра"
+  },
+  "search_empty": {
+    "ru": "Сообщения не найдены.",
+    "en": "No matching messages.",
+    "de": "Keine passenden Nachrichten.",
+    "fr": "Aucun message trouvé.",
+    "it": "Nessun messaggio trovato.",
+    "be": "Паведамленні не знойдзены."
+  },
+  "search_back": {
+    "ru": "Вернуться к диалогу",
+    "en": "Back to conversation",
+    "de": "Zurück zum Chat",
+    "fr": "Retour à la discussion",
+    "it": "Torna alla conversazione",
+    "be": "Вярнуцца да дыялогу"
+  },
+  "search_open": {
+    "ru": "Открыть сообщение",
+    "en": "Open message",
+    "de": "Nachricht öffnen",
+    "fr": "Ouvrir le message",
+    "it": "Apri messaggio",
+    "be": "Адкрыць паведамленне"
   }
 }

@@ -7,6 +7,7 @@ $from=" FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.ty
 $queries=['search'=>cms_content_comment_search_sql($from),
     'visible'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT id FROM visible ORDER BY id',
     'position'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT count(*) FROM visible WHERE id<=?',
+    'list'=>cms_content_comment_list_sql(),
     'queue_pending'=>cms_content_moderation_query('pending','forum'),
     'queue_hidden'=>cms_content_moderation_query('hidden',''),
     'page_numbers'=>array_map(static fn($n)=>cms_content_comment_number($n,2),[1,2,3,4,5])];
