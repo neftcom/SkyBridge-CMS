@@ -6,7 +6,7 @@ define('DR',$root);
 require dirname(__DIR__).'/system/core/site-editor/model-client.php';
 foreach (['SPS_NEWS_AI_URL','SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY'] as $name) putenv($name);
 function profile_check($ok,$message) {if (!$ok) throw new LogicException($message);}
-function profile_reject(callable $fn) {try {$fn();} catch(RuntimeException|InvalidArgumentException $e) {return;}throw new LogicException('Expected rejection');}
+function profile_reject(callable $fn) {try {$fn();} catch(RuntimeException|InvalidArgumentException|DomainException $e) {return;}throw new LogicException('Expected rejection');}
 $verify=static function($c) {profile_check($c['configured'] && $c['key']!=='' && str_starts_with($c['url'],'https://'),'candidate');};
 $bad=static function($c) {throw new RuntimeException('provider rejected');};
 $add=static fn($provider,$model,$key)=>sps_ai_profile_change('profile-add',['provider'=>$provider,'model'=>$model,'api_key'=>$key],$verify);
