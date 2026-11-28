@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "79ed02318abacd797641b04fe30f901feb1c26a0",
+  "base_code_commit": "ea1ab54b3eb9f7d3da31702c30a8bf9b4caa60ab",
   "files": [
     {
       "path": ".gitignore",
@@ -236,8 +236,8 @@
     },
     {
       "path": "docs/core-open-items.md",
-      "bytes": 54065,
-      "git_blob_sha1": "77520beebc5d1912871096e99e63653adfa6081d"
+      "bytes": 55483,
+      "git_blob_sha1": "5da690dcf7baf51120e5c5a933ad7ac076c14b91"
     },
     {
       "path": "docs/core-services.md",
@@ -631,8 +631,8 @@
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 17574,
-      "git_blob_sha1": "c4f24a1c1cdaed3683fd5e8283d2912f4017b2f7"
+      "bytes": 17510,
+      "git_blob_sha1": "6324f3ae7a2e68bfae06ce570ba564b1a9d001ca"
     },
     {
       "path": "modules/news-digest/ai.php",
@@ -646,8 +646,8 @@
     },
     {
       "path": "modules/news-digest/content-import.php",
-      "bytes": 2097,
-      "git_blob_sha1": "d20997a69d0395e37fdb89f8f6d048d6375dfc0f"
+      "bytes": 1927,
+      "git_blob_sha1": "ca4b01feeec62a043d0404a90ba3f7e5243c9cf8"
     },
     {
       "path": "modules/news-digest/dedup.php",
@@ -656,8 +656,8 @@
     },
     {
       "path": "modules/news-digest/drafts.php",
-      "bytes": 7214,
-      "git_blob_sha1": "4b73f55888e88290c94cf28a2cd37ccd28487d98"
+      "bytes": 7117,
+      "git_blob_sha1": "38a88b6f304b493acc8da06cbe01840b045bf4e9"
     },
     {
       "path": "modules/news-digest/event-candidates.php",
@@ -1466,8 +1466,8 @@
     },
     {
       "path": "system/core/content-import.php",
-      "bytes": 5013,
-      "git_blob_sha1": "9d103762d4ab188d92cccf21963b967aec9aa868"
+      "bytes": 4873,
+      "git_blob_sha1": "b92ded04dc5fd289564b3bca7d179551c578d745"
     },
     {
       "path": "system/core/content-language.php",
@@ -2835,9 +2835,14 @@
       "git_blob_sha1": "9b89f42f52d3e675ff8600f123daea8015ea620b"
     },
     {
+      "path": "tests/content-import-format.php",
+      "bytes": 1229,
+      "git_blob_sha1": "d512b9be5f3000c64b939ad5b69dfd9fef579e20"
+    },
+    {
       "path": "tests/content-import.php",
-      "bytes": 4113,
-      "git_blob_sha1": "354f3dbdba386fa8daca009c95f3b87d4dadd666"
+      "bytes": 4163,
+      "git_blob_sha1": "29938aa7d7794cde67a39ea2d00cf111cefc9ae5"
     },
     {
       "path": "tests/content-language.php",
