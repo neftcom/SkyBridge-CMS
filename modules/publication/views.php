@@ -2,6 +2,7 @@
 // Shared presentation for the four publication collections. Legacy adapters own
 // record formats and public URLs; the view does not write or migrate their data.
 require_once __DIR__.'/covers.php';
+require_once dirname(__DIR__,2).'/system/site-templates.php';
 require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 function sps_pub_records($page,?array $rows=null): array {
     $records=[];
@@ -27,7 +28,7 @@ function sps_pub_card($page,array $record,array $row): array {
         $body=$cut.'…';
     }
     return ['id'=>$id,'url'=>substr($record['url'],strlen(sps_origin())),'title'=>$record['title'],
-        'date'=>$date,'summary'=>$body,'photo'=>sps_pub_cover_url($module,$photo,$record['title'],$row)];
+        'date'=>$date,'summary'=>$body,'photo'=>sps_site_theme_minimal()?'':sps_pub_cover_url($module,$photo,$record['title'],$row)];
 }
 function sps_pub_preview_records($page,string $key,array $records): array {
     $now=new DateTimeImmutable('today',new DateTimeZone('Europe/Moscow'));
@@ -70,6 +71,7 @@ function sps_pub_nav_button(string $rel,?string $url,string $label): string {
 function sps_pub_preview($page,string $key): string {
     $rows=sps_site_rows($page->module);$records=sps_pub_preview_records($page,$key,sps_pub_records($page,$rows));$total=count($records);
     $cfg=sps_publication_showcase($key);
+    if (sps_site_theme_minimal()) $cfg['show_image']=false;
     if ($cfg['mode']==='cards') {
         [$one,$all]=sps_site_pub_choices()[$key];
         global $Snippet;
@@ -103,6 +105,7 @@ function sps_pub_preview($page,string $key): string {
 }
 function sps_pub_archive_cards($page,array $records,array $rows,?array $display=null): string {
     $display ??= ['show_image'=>true,'show_date'=>true,'show_summary'=>true];
+    if (sps_site_theme_minimal()) $display['show_image']=false;
     $html='';
     foreach ($records as $record) {
         $card=sps_pub_card($page,$record,$rows[$record['id']] ?? [$record['id']]);

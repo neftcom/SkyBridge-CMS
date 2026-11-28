@@ -38,17 +38,17 @@ function sps_search_page_parts($page,array $record): iterable {
         foreach($tabs as $i=>$tab) yield [
             'url'=>sps_site_page_path($page->id).($i?'?tab='.rawurlencode($tab['id']):''),
             'title'=>sps_text($page->name).' · '.$tab['title'],'html'=>$tab['html'],
-            'legacy'=>($page->id==='company' && $tab['id']==='services') || $page->id==='services',
+            'legacy'=>!sps_site_theme_minimal() && (($page->id==='company' && $tab['id']==='services') || $page->id==='services'),
             'blocks'=>$tab['blocks'] ?? []
         ];
     } else yield ['url'=>sps_site_page_path($page->id),'title'=>sps_text($page->name),
-        'html'=>sps_article_html($record),'legacy'=>in_array($page->id,['company','services'],true),'blocks'=>$record['page_blocks'] ?? []];
+        'html'=>sps_article_html($record),'legacy'=>!sps_site_theme_minimal() && in_array($page->id,['company','services'],true),'blocks'=>$record['page_blocks'] ?? []];
 }
 function sps_search_public_items(string $kind='all'): iterable {
     $wantDocs=in_array($kind,['all','document'],true);
     $docs=[];$groups=[];$presentation=false;$sections=sps_sections();$origin=sps_origin();
     foreach ($sections as $id=>$page) {
-        if (!in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) continue;
+        if (!in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts','base-minimal','base-minimal.contacts'],true)) continue;
         if (in_array($kind,['all','page','document'],true)) {
             $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
             foreach (sps_search_page_parts($page,$record) as $part) {

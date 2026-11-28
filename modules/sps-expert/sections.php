@@ -115,11 +115,12 @@ function sps_site_reviews($featured=false) {
     foreach ($cards as $card) {
         $url=$card['document'];$image=$card['image'];
         $name=sps_site_h($card['name']);
-        $scan=$image?'<img src="'.sps_site_h(sps_image_variant_url($image,'large')).'" alt="" loading="lazy" decoding="async">':'';
+        $minimal=sps_site_theme_minimal();
+        $scan=!$minimal && $image?'<img src="'.sps_site_h(sps_image_variant_url($image,'large')).'" alt="" loading="lazy" decoding="async">':'';
         if ($scan!=='' && $url!=='') $scan='<a class="sps-review-scan" aria-label="Открыть письмо — '.$name.'" href="'.sps_site_h($url).'">'.$scan.'</a>';
         $html.='<article class="sps-review">'.$scan
             .'<div class="sps-review-copy"><h3>'.$name.'</h3>'
-            .($url?'<a href="'.sps_site_h($url).'">Открыть письмо (PDF)</a>':'').'</div></article>';
+            .($url?'<a href="'.sps_site_h($url).'">Открыть письмо (PDF)</a>':($minimal && $image?'<a href="'.sps_site_h($image).'">Открыть скан</a>':'')).'</div></article>';
     }
     return $html;
 }
@@ -240,7 +241,8 @@ function sps_site_tab_nav($id,$tabs,$active) {
 }
 // Common content renderer for the live tab and the read-only editorial preview.
 function sps_site_tab_body($id,array $active): string {
-    $legacyCompetences=($id==='company' && $active['id']==='services') || $id==='services';
+    $minimal=sps_site_theme_minimal();
+    $legacyCompetences=!$minimal && (($id==='company' && $active['id']==='services') || $id==='services');
     $blocks=$active['blocks'] ?? [];$competenceHtml=null;
     if (in_array('competencies',$blocks,true))
         $competenceHtml=sps_competence_missing_html($active['html'],sps_competence_catalog(),$legacyCompetences,$content);
@@ -249,6 +251,7 @@ function sps_site_tab_body($id,array $active): string {
     $content=sps_publication_local_media_html($content);
     $appearance=sps_page_tab_appearance($active['appearance'] ?? 'standard');
     $body='<div class="sps-prose">'.$content.'</div>';
+    if ($minimal) return $body.$extra;
     if ($appearance==='people-first') {
         $body=$extra.(trim($active['html'])!==''?'<details class="sps-team-background"><summary>Научные школы и кадровый потенциал</summary>'.$body.'</details>':'');
     } elseif ($appearance==='lab-overview' && !preg_match('~<(?:img|picture|figure)\b~i',$active['html'])

@@ -76,7 +76,10 @@ function sps_publication_page($page,$uri,$moduleUri) {
             }
         }
     }
-    if ($module==='jobs') {
+    if (sps_site_theme_minimal()) {
+        // Covers belong to presentation, not article content. Do not select or load them.
+        $photo='';
+    } elseif ($module==='jobs') {
         $picture=sps_job_picture($row);
         $photo=$picture['url'];$jobIllustration=$picture['illustration'];
         $jobTopic=sps_job_topic($row);
@@ -87,7 +90,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
     // The same link normalization applies to news, works, science and events.
     $body=sps_publication_local_media_html($body);
     $source=sps_site_file_url($source);
-    require DR.'/templates/sps-expert/publication.php';
+    require DR.(sps_site_theme_minimal()?'/templates/base-minimal/publication.php':'/templates/sps-expert/publication.php');
     return $html;
 }
 

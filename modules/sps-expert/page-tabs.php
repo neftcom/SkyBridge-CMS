@@ -5,6 +5,7 @@ require_once dirname(__DIR__,2).'/system/page-composition.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__).'/publication/output-settings.php';
+require_once dirname(__DIR__,2).'/system/site-templates.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -40,7 +41,17 @@ function sps_site_tabs($id,$record) {
 
 // Public output can hide a section without changing stored tabs or editor forms.
 function sps_site_public_tabs($id,array $record): array {
-    $tabs=sps_site_tabs($id,$record);
+    // The base theme displays authored composition only. A page name by itself
+    // must not synthesize a company-specific tab or block in a fresh site.
+    if (sps_site_theme_minimal() && !array_key_exists('composition_version',$record)) {
+        $tabs=($record['page_view'] ?? '')==='tabs'?($record['page_tabs'] ?? []):[];
+        if (!is_array($tabs)) throw new RuntimeException('Повреждены вкладки страницы.');
+        foreach ($tabs as &$tab) {
+            $tab['blocks']=sps_page_blocks_validate($tab['blocks'] ?? []);
+            $tab['appearance']='standard';
+        }
+        unset($tab);
+    } else $tabs=sps_site_tabs($id,$record);
     if ($id!=='publications') return $tabs;
     $state=sps_publication_output();$keys=sps_publication_sections();
     return array_values(array_filter($tabs,static fn($tab)=>!isset($keys[$tab['id']]) || sps_publication_showcase_enabled($tab['id'],$state)));
