@@ -1073,11 +1073,10 @@
     }
   ],
   "manual_review_priority": [
-    "system/classes/Page.dat",
-    "system/global.dat",
-    "vid/editor.php",
-    "system/classes/System.dat",
-    "index.php"
+    "system/contact.php",
+    "templates/base-minimal/contact.php",
+    "system/contact-topics.php",
+    "other renamed source"
   ],
-  "notes": "2026-11-29: all 24 same-path candidates changed in four commits; no exact nonempty imported deployment blobs. Functional acceptance and independent provenance/rights remain unverified. Original notice retained."
+  "notes": "2026-11-29: all 24 same-path candidates changed in four commits; no exact nonempty imported deployment blobs. Functional acceptance and independent provenance/rights remain unverified. Original notice retained.\nTargeted review located a copied transliteration block in the renamed admin start template; replaced with new slug.js. Contact protocol review remains open."
 }

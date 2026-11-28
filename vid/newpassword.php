@@ -49,7 +49,7 @@ if ($method==='POST') {
     }
 }
 ?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Восстановление доступа</title><link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css"></head>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Восстановление доступа</title><link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css"></head>
 <body class="sps-panel"><main class="login-screen"><section class="login-card">
 <h1><?=$admin?'Одноразовый резервный код':'Восстановление доступа'?></h1>
 <?php if($message!==''): ?><p role="status"><?=cms_h($message)?></p><?php endif; ?>

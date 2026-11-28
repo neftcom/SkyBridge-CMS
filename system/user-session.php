@@ -2,6 +2,7 @@
 require_once __DIR__.'/core/accounts.php';
 require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/core/login-policy.php';
+require_once __DIR__.'/core/owner.php';
 function sps_user_session_key($token): ?string {
     return is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
 }
@@ -10,6 +11,7 @@ function sps_user_session_issue(User $user): string {
         throw new RuntimeException('Login unavailable.');
     $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
+        if (!cms_login_public_accounts((object)cms_site_config($db))) throw new DomainException('Public accounts disabled.');
         cms_query($db,'DELETE FROM core_user_sessions WHERE expires_at<=?',[time()]);
         $q=cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at)
             SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=? AND id NOT IN (SELECT account_id FROM core_site_owner)',

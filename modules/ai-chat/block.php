@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/actions.php';
+require_once dirname(__DIR__,2).'/system/core/login-policy.php';
 return [
     'options'=>static fn()=>[],
     'fields'=>static fn(array $o)=>[

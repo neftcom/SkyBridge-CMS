@@ -13,14 +13,18 @@ function cms_owner_login_attempt(object $config,string $entry,$login,$password,$
     $tokenOk=$entry==='public'?cms_security_token_match($_COOKIE['__Host-cms_login']??null,$csrf):
         sps_admin_login_token_valid($csrf);
     if (!$tokenOk) return 'denied';
-    $directory=sps_data_path('temp/admin-login');
+    $directory=sps_data_path('temp/admin-login');$policyGuard=null;
     try {
+        $policyGuard=sps_storage_lock(sps_data_path('config/config.dat').'.lock',false);
+        $live=(object)cms_site_config();
+        if (!cms_login_owner_entry_allowed($entry,$live)||!hash_equals(cms_login_private_path($config),cms_login_private_path($live))) return 'denied';
+        $config=$live;
         $wait=sps_login_window($directory,IP,time());
         if ($wait>0) {header('Retry-After: '.$wait);return 'limit';}
         $valid=sps_admin_password_verify($password,(string)$config->adminPassword,(string)($config->salt??''));
-        if (!$valid||!cms_login_owner_identity($login,$config)) return 'denied';
+        if (!$valid||!cms_login_owner_identity($login,$config)) {System::notification('Отклонена попытка входа.','r');return 'denied';}
         $factor=sps_factor_auth($factorCode);
-        if ($factor===false) return 'denied';
+        if ($factor===false) {System::notification('Отклонена попытка входа.','r');return 'denied';}
         sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
         setcookie('__Host-cms_user','',['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
         sps_login_window($directory,IP,time(),true);
@@ -31,7 +35,7 @@ function cms_owner_login_attempt(object $config,string $entry,$login,$password,$
     } catch(Throwable $failure) {
         error_log('CMS: owner login failed: '.get_class($failure));
         return 'unavailable';
-    }
+    } finally {if (is_resource($policyGuard)) fclose($policyGuard);}
 }
 function cms_owner_login_status(string $result): int {
     return match($result) {'ok'=>200,'limit'=>429,'unavailable'=>503,default=>403};

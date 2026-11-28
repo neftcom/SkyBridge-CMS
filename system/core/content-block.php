@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/login-policy.php';
 require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/content-feeds.php';
