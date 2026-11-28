@@ -103,28 +103,6 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
     };
     $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
     [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
-    $experts=sps_module_data('experts');
-    if ($kind!=='events' && is_dir($experts)) {
-        $index=sps_data_path('modules/experts/list.dat');
-        if (cms_record_exists($index)) {
-            [$raw,$rows]=sps_content_index_read($index);$changed=false;
-            foreach ($rows as &$line) {
-                $fields=explode('^',$line);
-                if (!isset($fields[6])) continue;
-                $refs=explode(',',$fields[6]);
-                if (!in_array($from,$refs,true)) continue;
-                $next=[];$seen=false;
-                foreach ($refs as $ref) {
-                    if ($ref===$from || $ref===$to) {
-                        if (!$seen) {$next[]=$to;$seen=true;}
-                    } else $next[]=$ref;
-                }
-                $fields[6]=implode(',',$next);$line=implode('^',$fields);$changed=true;
-            }
-            unset($line);
-            if ($changed) {$files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;}
-        }
-    }
     if (in_array($kind,['jobs','scientific'],true)) {
         $showcase=sps_module_data('sps-expert');
         if (is_dir($showcase)) {

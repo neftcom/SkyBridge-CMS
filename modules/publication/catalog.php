@@ -1,8 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/core/catalogs.php';
-require_once dirname(__DIR__).'/site-editor/article.php';
-require_once dirname(__DIR__,2).'/system/competencies.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
 require_once dirname(__DIR__,2).'/system/public-search.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
@@ -87,7 +86,7 @@ function sps_site_rows($module): array {
 function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
     $module=$page->module;
     $queries=['newstape'=>'id-news','jobs'=>'id-jobs','scientific'=>'id-scientific'];
-    if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
+    if (!isset($queries[$module]) && $module!=='events') return;
     if ($latest!==null && $latest<=0) return;
     $dir=sps_module_data($module);
     if (cms_catalog_supported($module)) {
@@ -116,8 +115,6 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             $modified=(int)($event['last_edit_date'] ?? 0);
             $file=$dir.'/content_'.$id.'.dat'; $image=$event['link_img'] ?? '';
             $type=$event['imagetype'] ?? ''; $size=(int)($event['length'] ?? 0);
-        } elseif ($module==='experts') {
-            $modified=(int)($f[4] ?? 0); $file=$dir.'/prev-'.$id.'.dat';
         } else {
             $offset=['newstape'=>7,'jobs'=>4,'scientific'=>6][$module];
             $date=strtotime(($f[$offset] ?? '').' '.($f[$offset+1] ?? '')) ?: 0;
@@ -126,14 +123,14 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
-        if (!cms_record_is_file($file) || is_link($file) || ($module==='experts' && (!cms_record_is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
+        if (!cms_record_is_file($file) || is_link($file)) continue;
         $summary='';
         if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
                 $view=sps_article_public_view($article,null,false);
                 $body=sps_search_plain($view['html']);$summary=$view['summary'];
-            } else $body=sps_search_plain(sps_competence_public_html(cms_record_contents($file)));
+            } else $body=sps_search_plain(cms_record_contents($file));
         }
         $url=$origin.cms_local_path($path,cms_content_locale());
         $guid=isset($page->publicationBlock)?'urn:cms:'.hash('sha256',cms_primary_record_origin()."\0".$module."\0".$id):(isset($queries[$module])?$origin.$base.'?id='.rawurlencode($id):$url);

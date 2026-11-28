@@ -48,7 +48,7 @@ $hints=['mail'=>sps_contact_default_email($Config),'telegram'=>'Числовой
 <p><label>Файл справки <input id="requisites-file" name="requisites_file" value="<?=$h($state['requisites_file'] ?? '')?>"></label>
 <button type="button" data-file-field="requisites-file">Выбрать или загрузить</button></p>
 <p>Если файл не выбран, посетителю доступна справка для печати из реквизитов выше.</p>
-<script type="module" src="/modules/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></div>
+<script type="module" src="/templates/admin/assets/core/file_manager/pick-field.js"></script><button name="requisites">Сохранить реквизиты</button></form></div>
 <?php return; elseif ($view==='cfg'): ?>
 <h2>Каналы доставки обращений</h2>
 <form class="settings-fields" method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">

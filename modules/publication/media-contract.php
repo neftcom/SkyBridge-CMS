@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/storage/media-access.php';
 require_once dirname(__DIR__,2).'/system/content-visibility.php';
-require_once dirname(__DIR__).'/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__).'/newstape/attachments.php';
 
 // Project the module's actual current data into core-owned file identities.
@@ -21,7 +21,6 @@ function cms_material_media_refs(string $module,array $snapshot,bool $rendered):
             $links=[$event['link_img']??'',$event['link_file']??'',$event['link_source']??''];
         }
         $html=$body['payload']??'';
-        if ($rendered) $html=sps_competence_public_html($html,false,$site);
     } elseif (in_array($module,['newstape','jobs','scientific'],true)) {
         $body=$records['txt-'.$id.'.dat']??null;$public=$public&&$body!==null;
         $cols=match($module) {'newstape'=>[3,4,5,6],'jobs'=>[2,3],default=>[3,4,5]};
@@ -31,12 +30,7 @@ function cms_material_media_refs(string $module,array $snapshot,bool $rendered):
             $article=sps_article_decode($body['payload']);
             $html=$rendered?sps_article_public_view($article,$site,false)['html']:$article['source_html'];
         }
-    } elseif ($module==='documents') {
-        $links=[$row[2]??''];$html=$records['txt-'.$id.'.dat']['payload']??'';
-        if ($rendered) $html=sps_competence_public_html($html,false,$site);
-    } elseif ($module==='advantages') $links=[$row[2]??''];
-    elseif ($module==='gratitude') $links=[$row[2]??'',$row[3]??''];
-    else throw new LogicException('Unknown material media provider.');
+    } else throw new LogicException('Unknown material media provider.');
     $refs=[];
     $add=static function(string $relative) use(&$refs,$public,$site): void {
         if ($relative==='') return;

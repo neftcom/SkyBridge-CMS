@@ -4,7 +4,6 @@ require_once dirname(__DIR__).'/page-routes.php';
 require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/site-origin.php';
-require_once dirname(__DIR__).'/competencies.php';
 require_once dirname(__DIR__).'/editor-revision.php';
 require_once dirname(__DIR__).'/core/media-identity.php';
 

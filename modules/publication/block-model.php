@@ -6,7 +6,7 @@ require_once dirname(__DIR__,2).'/system/publication-links.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once __DIR__.'/catalog.php';
 
-function cms_material_modules(): array {return ['newstape','jobs','scientific','events','documents','advantages','gratitude'];}
+function cms_material_modules(): array {return ['newstape','jobs','scientific','events'];}
 function cms_material_index(PDO $db,string $module): ?string {
     if (!in_array($module,cms_material_modules(),true)) throw new InvalidArgumentException('Unknown material module.');
     $a=cms_store_address(sps_module_data($module).'/list.dat');
@@ -68,7 +68,7 @@ function cms_material_item(string $module,array $row,bool $detail=false): ?array
         if ($raw===null||$text===null) return null;
         $event=sps_event_record_decode($raw);
         $title=sps_text($event['name_event']);$date=sps_text($event['data_event']);$photo=$event['link_img'];
-        $body=sps_competence_public_html($text,false);$refs=[$event['link_file'],$event['link_source']];
+        $body=$text;$refs=[$event['link_file'],$event['link_source']];
     } elseif (in_array($module,['newstape','jobs','scientific'],true)) {
         $raw=sps_record_read_bytes($dir.'/txt-'.$id.'.dat',true);
         if ($raw===null) return null;
@@ -80,14 +80,7 @@ function cms_material_item(string $module,array $row,bool $detail=false): ?array
             require_once dirname(__DIR__).'/newstape/attachments.php';
             $refs=array_merge($refs,[$row[6]??''],sps_news_attachments_from_row($row));
         }
-    } elseif ($module==='documents') {
-        $body=sps_competence_public_html(sps_record_read_bytes($dir.'/txt-'.$id.'.dat',true)??'',false);
-        $refs=[$row[2]??''];
-    } elseif ($module==='advantages') {
-        $photo=$row[2]??'';
-    } elseif ($module==='gratitude') {
-        $photo=$row[2]??'';$refs=[$row[3]??''];
-    }
+    } else throw new InvalidArgumentException('Unknown material module.');
     if ($summary==='') {
         $summary=sps_article_plain($body);
         if (function_exists('mb_substr')&&mb_strlen($summary,'UTF-8')>280) $summary=mb_substr($summary,0,280,'UTF-8').'…';
@@ -124,7 +117,7 @@ function cms_material_contract(string $module): array {
                     $files[]=['url'=>cms_media_url($path),'label'=>''];
                 $modified=0;
                 if ($module==='events') $modified=max((int)cms_record_time($dir.'/cfg_'.$item['id'].'.dat'),(int)cms_record_time($dir.'/content_'.$item['id'].'.dat'));
-                elseif (in_array($module,['newstape','jobs','scientific','documents'],true)) $modified=(int)cms_record_time($dir.'/txt-'.$item['id'].'.dat');
+                elseif (in_array($module,['newstape','jobs','scientific'],true)) $modified=(int)cms_record_time($dir.'/txt-'.$item['id'].'.dat');
                 $text=sps_search_plain($item['body']);
                 foreach(cms_meta_public_values($db,$module,[$item['id']])[$item['id']]??[] as $attribute)
                     $text.="\n".$attribute['label'].': '.$attribute['value'];

@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__).'/page-routes.php';
 // Класс для страниц
 class Page
@@ -204,9 +204,8 @@ class Page
 	
 	public static function contentDat($page,?array $record=null)
 	{
-		require_once dirname(__DIR__).'/competencies.php';
         require_once dirname(__DIR__).'/publication-links.php';
-        return sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')),false));
+        return sps_publication_local_media_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')));
 	}
 	
 	
@@ -243,7 +242,7 @@ class Page
 			
             $previous=$renameFrom ?? (self::exists($id)?$id:null);
             if ($previous===null ? !$publishNew : !(new self($previous))->published) $inset.='<||>hidden';
-            require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
+            require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
             sps_history_page_write($id,$inset,$html,$renameFrom);
             $return = true;
 		}else{
@@ -256,7 +255,7 @@ class Page
     public static function rename($id,$nid)
     {
         if (!self::exists($id) || !sps_page_slug_valid($nid) || $id===$nid || self::exists($nid)) return false;
-        require_once dirname(__DIR__,2).'/modules/site-editor/history.php';
+        require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
         sps_history_page_write($nid,sps_editor_revision_file(sps_data_path('pages/cfg_'.$id.'.dat')),
             sps_editor_revision_file(sps_data_path('pages/page_'.$id.'.dat')),$id);
         return true;

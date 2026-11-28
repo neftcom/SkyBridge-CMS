@@ -2,26 +2,12 @@
 require_once __DIR__.'/storage/paths.php';
 // Shipped JSON defaults and the independently stored JSON override share one module data directory.
 function sps_module_extra_defaults(string $id): array {
-    return match($id) {
-        'gratitude'=>['review_home_order'=>'random','review_archive_order'=>'catalog'],
-        'experts'=>['people_order'=>'catalog','people_bio'=>'1'],
-        'documents'=>['doc_company_order'=>'catalog','doc_company_description'=>'collapsed',
-            'doc_council_order'=>'catalog','doc_council_description'=>'collapsed',
-            'doc_laboratory_order'=>'catalog','doc_laboratory_description'=>'collapsed',
-            'doc_expertise_order'=>'catalog','doc_expertise_description'=>'collapsed'],
-        default=>[]
-    };
+    return [];
 }
 function sps_module_settings_fields($id) {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
     if (isset($counts[$id])) return ['idPage',$counts[$id],'name_rss','description_rss','amt_rss'];
-    $base=match ($id) {
-        'gratitude'=>['name_section','amt_reviews','show_section'],
-        'experts'=>['id_page','position_prev','amt_experts'],
-        'documents'=>[],
-        default=>throw new InvalidArgumentException('У модуля нет таких настроек.')
-    };
-    return array_merge($base,array_keys(sps_module_extra_defaults($id)));
+    throw new InvalidArgumentException('У модуля нет таких настроек.');
 }
 function sps_module_value($key,$value) {
     if (!is_string($value)) return null;
@@ -29,14 +15,7 @@ function sps_module_value($key,$value) {
         if (!ctype_digit($value) || filter_var(ltrim($value,'0') ?: '0',FILTER_VALIDATE_INT)===false) return null;
         return (string)(int)$value;
     }
-    if (in_array($key,['id_page','idPage'],true)) return System::validPath($value)?$value:null;
-    if ($key==='position_prev') return in_array($value,['2','3','4'],true)?$value:null;
-    if ($key==='review_home_order') return in_array($value,['random','reverse','catalog'],true)?$value:null;
-    if (in_array($key,['review_archive_order','people_order'],true) || preg_match('/^doc_(?:company|council|laboratory|expertise)_order$/D',$key))
-        return in_array($value,['catalog','reverse','title'],true)?$value:null;
-    if (preg_match('/^doc_(?:company|council|laboratory|expertise)_description$/D',$key))
-        return in_array($value,['collapsed','expanded','title'],true)?$value:null;
-    if (in_array($key,['show_section','people_bio'],true)) return in_array($value,['0','1'],true)?$value:null;
+    if ($key==='idPage') return System::validPath($value)?$value:null;
     return htmlspecialchars(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }
 function sps_module_settings_path($id) {
@@ -54,7 +33,7 @@ function sps_module_settings($id) {
     $out=[];
     foreach ($keys as $key) {
         $v=sps_module_value($key,$data[$key] ?? null);
-        $out[$key]=$v ?? ($extra[$key] ?? (str_starts_with($key,'amt_')?'1':($key==='position_prev'?'3':'')));
+        $out[$key]=$v ?? ($extra[$key] ?? (str_starts_with($key,'amt_')?'1':''));
     }
     return $out;
 }

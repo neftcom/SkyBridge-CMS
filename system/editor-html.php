@@ -19,11 +19,6 @@ function sps_editor_html_validate($html): void {
             throw new RuntimeException('Редакционный HTML содержит запрещенный элемент.');
         foreach ($node->attributes as $attribute) {
             $name=strtolower($attribute->name);$value=$attribute->value;
-            if ($name==='data-competence') {
-                if ($tag!=='li' || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value) || $node->getElementsByTagName('li')->length)
-                    throw new RuntimeException('Связь компетенции допустима только в отдельном пункте списка.');
-                continue;
-            }
             if (!in_array($name,$attributes,true) && !preg_match('/^aria-[a-z-]+$/D',$name) && !($tag==='meta' && $name==='charset'))
                 throw new RuntimeException('Редакционный HTML содержит запрещенный атрибут.');
             if (in_array($name,['href','src'],true)) {

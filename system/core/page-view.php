@@ -44,7 +44,7 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
         if ($translation!==null) {
             $title=$heading=$translation['title'];$description=$translation['description'];
             $bodyHtml='';
-        } else $bodyHtml=sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record)));
+        } else $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
     }
     $legacyBlocks='';
     $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id']):'';
@@ -52,7 +52,7 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
     $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];
     $details=[];$requestedDetails=0;
     foreach($_GET as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)) ++$requestedDetails;
-    foreach($models as $model) if (in_array($model['view'],['materials','profiles','gallery','core-content'],true)&&!empty($model['data']['detail'])&&count($model['data']['items'])===1)
+    foreach($models as $model) if (in_array($model['view'],['materials','core-content'],true)&&!empty($model['data']['detail'])&&count($model['data']['items'])===1)
         $details[]=['block'=>$model['id'],'item'=>$model['data']['items'][0]];
     if ($requestedDetails===1&&count($details)===1) {
         $detail=$details[0];$item=$detail['item'];$title=$item['title'].' · '.$title;

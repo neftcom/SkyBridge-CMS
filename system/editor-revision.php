@@ -24,16 +24,4 @@ function sps_editor_publication_revision_input(string $kind,$id): string {
     return '<input type="hidden" name="publication_revision" value="'.sps_editor_publication_revision($kind,$id).'">';
 }
 
-// Complete revisions for catalog cards; visibility is part of their index row.
-// Used under the same lock as the publication edit forms.
-function sps_editor_card_revision(string $module,$id): string {
-    if (!in_array($module,['advantages','documents','gratitude','experts'],true) || !System::validPath($id))
-        throw new RuntimeException('Карточка не найдена.');
-    $dir=sps_data_root().'/modules/'.$module;
-    $rows=sps_content_index_map($dir.'/list.dat');
-    if (isset($rows[$id])) return sps_content_record_revision($module,$dir,$rows[$id]);
-    throw new RuntimeException('Карточка удалена или изменена.');
-}
-function sps_editor_card_revision_input(string $module,$id): string {
-    return '<input type="hidden" name="content_revision" value="'.sps_editor_card_revision($module,$id).'">';
-}
+

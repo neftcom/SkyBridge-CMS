@@ -3,9 +3,8 @@ require_once __DIR__.'/search-blocks.php';
 require_once dirname(__DIR__).'/storage/pdf-search.php';
 require_once dirname(__DIR__).'/storage/media-access.php';
 require_once dirname(__DIR__).'/storage/media-aliases.php';
-require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once dirname(__DIR__).'/page-composition.php';
-require_once dirname(__DIR__).'/competencies.php';
 
 function sps_search_add_document(array &$docs,$reference,string $title='',string $description='',bool $explicit=false): void {
     if (!is_string($reference) || $reference==='') return;
@@ -80,7 +79,7 @@ function cms_search_page_items(bool $documents,array &$docs,?int $actor=null): i
         foreach($tabs as $i=>$tab) {
             $href=cms_local_path($url.($i?'?tab='.rawurlencode($tab['id']):''));
             $name=$title.($tab['title']!==''?' · '.$tab['title']:'');
-            $html=sps_competence_public_html($tab['html']);
+            $html=$tab['html'];
             if ($documents) sps_search_html_documents($docs,$html,$name);
             yield $common+['url'=>$href,'title'=>$name,'summary'=>sps_search_plain($page['description']),'text'=>sps_search_plain($html)];
         }

@@ -22,9 +22,8 @@ function sps_preview_page(array $record,string $page,int $selected): array {
             'html'=>sps_site_tab_body($page,$active)];
     }
     if ($selected!==0) throw new InvalidArgumentException('Вкладка больше недоступна.');
-    $source=sps_article_html($record);$legacy=in_array($page,['company','services'],true);
-    return ['tabs'=>[],'selected'=>0,'html'=>'<div class="sps-prose">'.sps_competence_public_html($source,$legacy)
-        .'</div>'.sps_site_render_blocks($record['page_blocks'] ?? [],$source,$legacy)];
+    sps_page_blocks_validate($record['page_blocks']??[]);
+    return ['tabs'=>[],'selected'=>0,'html'=>'<div class="sps-prose">'.sps_article_html($record).'</div>'];
 }
 function sps_preview_model(array $context,array $post,?array $previous,int $selected=0): array {
     $kind=$context['kind'];
@@ -53,8 +52,7 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
                 require_once dirname(__DIR__,3).'/system/editor-html.php';
                 sps_editor_html_validate($source);
             }
-            require_once dirname(__DIR__,3).'/system/competencies.php';
-            $model['html']=sps_competence_public_html($source);
+            $model['html']=$source;
             $model['subtitle']=$post['data_event'] ?? '';
             $model['cover']=$post['link_img'] ?? '';
         } else {

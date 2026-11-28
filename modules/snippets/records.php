@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/storage/paths.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
-require_once dirname(__DIR__).'/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 
 function sps_snippet_types(): array {
     return ['text'=>'Текст / ссылка','textarea'=>'Многострочный текст','pic'=>'Изображение','color'=>'Цвет'];

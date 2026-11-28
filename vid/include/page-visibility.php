@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
-require_once DR.'/modules/site-editor/history.php';
+require_once DR.'/system/core/site-editor/history.php';
 
 function sps_page_visibility_button($page,bool $icon=false,?string $revision=null) {
     $revision ??= sps_history_current('page',$page->id)['revision'];

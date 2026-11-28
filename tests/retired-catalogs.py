@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""The retired domain-specific presentations are not installable packages."""
+from pathlib import Path
+import json
+import re
+root = Path(__file__).resolve().parents[1]
+retired = {"experts", "documents", "advantages", "gratitude"}
+manifest = json.loads((root / "docs/release-manifest.json").read_text())
+paths = {entry["path"] for entry in manifest["files"]}
+for name in retired:
+    assert not any(p.startswith((f"modules/{name}/", f"data/modules/{name}/")) for p in paths), name
+defaults = json.loads((root / "system/core/module-defaults.json").read_text())
+assert not any(k.split("/")[0] in retired for k in defaults)
+assert not retired.intersection(json.loads(defaults["@core/module-state.dat"]))
+for path in ("data/config/bad_mail_domains.dat", "data/config/good_mail_domains.dat", "data/config/time_zones.dat",
+             "data/config/emails.dat", "data/users/list.dat", "system/competencies.php",
+             "system/admin-catalog.php", "system/admin-catalog-editor.php", "system/admin-catalog-records.php",
+             "modules/sps-expert/section-seeds.php", "templates/admin/profiles.php", "templates/base-minimal/blocks/profiles.php"):
+    assert path not in paths, path
+registry = (root / "system/module-registry.php").read_text()
+for name in retired:
+    assert not re.search(r"(?m)^\s*'" + name + r"'\s*=>", registry), name
+# Preset definitions survive, unlike physical modules and data records.
+constructor = (root / "system/core/content-presets.php").read_text()
+for key in ("profiles", "documents", "advantages", "reviews"):
+    assert "'" + key + "'=>" in constructor, key
+print("PASS: retired physical catalogs, current generic definitions, no inherited seed lists.")

@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
-require_once dirname(__DIR__).'/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require dirname(__DIR__,2).'/system/global.dat';
 Module::guardHttp(__FILE__,$status);
 require_once __DIR__.'/related.php';

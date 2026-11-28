@@ -13,10 +13,10 @@ foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'l
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
-cap_check(count(cms_module_capability_registry('search'))===9);
+cap_check(count(cms_module_capability_registry('search'))===5);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
 cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
-cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
+foreach (['experts','documents','advantages','gratitude'] as $retired) cap_check(!isset(cms_module_discovery()['packages'][$retired]));
 cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['sitemap']['types'],true));
 foreach(cms_core_packages() as $id) {
     cap_check(cms_module_package($id)['storage']==='core');
@@ -33,12 +33,12 @@ cap_check(cms_module_manifest_validate($catalog,'notes')['capabilities']['media'
 foreach(['../{id}.dat','{id}.php','txt-*.dat','txt-{id}/{id}.dat'] as $pattern) {
     $bad=$catalog;$bad['capabilities']['media']['records']=[$pattern];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
-cap_check(count(cms_module_capability_registry('media'))===8);
+cap_check(count(cms_module_capability_registry('media'))===4);
 $multi=$catalog;$multi['schema_version']=3;$multi['capabilities']['catalogs']=['api'=>1];
 cap_check(cms_module_manifest_validate($multi,'notes')['capabilities']['catalogs']['api']===1);
 foreach(['schema_version'=>1,'storage'=>'sql'] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($multi,[$k=>$v]),'notes'));
 $bad=$multi;$bad['capabilities']['media']['source']='scope';unset($bad['capabilities']['media']['records']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$multi;$bad['capabilities']['search']['deduplicate']='placement';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-cap_check(count(cms_module_capability_registry('catalogs'))===7);
+cap_check(count(cms_module_capability_registry('catalogs'))===4);
 foreach(cms_module_capability_registry('catalogs') as $id=>$def) cap_check(cms_module_package($id)['schema_version']===3);
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

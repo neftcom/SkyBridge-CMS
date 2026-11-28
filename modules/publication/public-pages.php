@@ -44,7 +44,7 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $page->description=$event['description_event'];
         $page->keywords=$event['keywords_event'];
         $date=$event['data_event'];
-        $body=sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat'));
+        $body=cms_record_contents($dir.'/content_'.$id.'.dat');
         $files[]=$event['link_file'];$source=$event['link_source'];
     } else {
         $rows=sps_site_rows($module);

@@ -147,7 +147,7 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     $kind=str_starts_with($a['space'],'module:')?substr($a['space'],7):'';
     $media=cms_module_discovery()['packages'][$kind]['capabilities']['media']??null;
     $mediaCatalog=($media['source']??null)==='catalog';
-    if ($a['key']==='list.dat'&&($mediaCatalog||in_array($kind,['newstape','scientific','jobs','events','documents','experts','advantages','gratitude'],true))) {
+    if ($a['key']==='list.dat'&&($mediaCatalog||in_array($kind,['newstape','scientific','jobs','events'],true))) {
         require_once dirname(__DIR__).'/content-index.php';
         $rows=sps_content_index_decode($bytes,$kind==='events');$format='rows';$payload='';
     } elseif ($kind==='events'&&preg_match('/^cfg_[a-zA-Z0-9._-]+\.dat$/D',$a['key'])) {

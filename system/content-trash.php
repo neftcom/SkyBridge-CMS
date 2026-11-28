@@ -5,7 +5,7 @@ require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/core/catalogs.php';
 
 function sps_content_trash_kinds(): array {
-    return ['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'];
+    return ['newstape','jobs','scientific','events'];
 }
 function sps_content_trash_root(string $dir,bool $create=true): string {
     $root=$dir.'/trash';

@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
+    public static function enabled($id): bool {return in_array($id,['content-blocks','mod.sitemap','ai-chat','newstape','jobs','scientific','events'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
@@ -39,11 +39,10 @@ cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$gallery]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'disabled gallery file private');
 cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$gallery]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'enabled gallery placement public');
-cms_module_prepare('experts');
 cms_transaction($db,static function(PDO $db) {
-    cms_media_ref_replace($db,'experts','scope-a','shared-id',['photo'=>['path'=>'/files/scope-a.png','public'=>false]]);
-    cms_media_ref_replace($db,'experts','scope-b','shared-id',['photo'=>['path'=>'/files/scope-b.png','public'=>false]]);
-    cms_media_ref_replace($db,'experts','scope-a','shared-id',[]);
+    cms_media_owner_replace_inside($db,'@content','scope-a','shared-id',['photo'=>['path'=>'/files/scope-a.png','public'=>false]]);
+    cms_media_owner_replace_inside($db,'@content','scope-b','shared-id',['photo'=>['path'=>'/files/scope-b.png','public'=>false]]);
+    cms_media_owner_replace_inside($db,'@content','scope-a','shared-id',[]);
 });
 mod_check(count(cms_media_usage_sources(DR,['scope-b.png'])['scope-b.png'])===1,'same record key in different scopes independent');
 mod_check(cms_media_marks(DR,['scope-a.png','scope-b.png'])===['/files/scope-a.png'=>false,'/files/scope-b.png'=>false]||
@@ -91,30 +90,26 @@ mod_check(!sps_media_access(DR,'page-active.pdf')['allowed'],'unpublished page r
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
-// A body written before the catalog row must not become an unclaimed
-// public file, and every record write participates in the same transaction.
-$docList=cms_store_address(DR.'/data/modules/documents/list.dat');
-$docBody=cms_store_address(DR.'/data/modules/documents/txt-fixture-doc.dat');
-cms_store_write($docBody,'<p><a href="/files/doc-body.pdf">Body</a></p>');
-mod_check(sps_media_access(DR,'doc-body.pdf')===['allowed'=>false,'controlled'=>true],'unlisted body file private');
-cms_store_write($docList,"fixture-doc^Fixture^/files/doc-main.pdf^company^hidden\n");
-$doc=cms_block_save(['page_uid'=>$uid,'module_id'=>'documents','position'=>2,'enabled'=>1,'config'=>['size'=>20]]);
-mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed']&&!sps_media_access(DR,'doc-main.pdf')['allowed'],'hidden material blocks all references');
-cms_store_write($docList,"fixture-doc^Fixture^/files/doc-main.pdf^company^\n");
-mod_check(sps_media_access(DR,'doc-body.pdf')['allowed']&&sps_media_access(DR,'doc-main.pdf')['allowed'],'public catalog record allows both links');
+// Document entries use the same content and file ownership contract.
+file_put_contents(DR.'/data/media/doc-main.pdf','main');
+file_put_contents(DR.'/data/media/doc-body.pdf','body');
+$docPost=['type_key'=>'documents','type_revision'=>cms_content_type($db,'documents')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture document',
+    'body'=>'<p><a href="/files/doc-body.pdf">Body</a></p>','summary'=>'','locale'=>'en','state'=>'draft','values'=>['attachment'=>'/files/doc-main.pdf'],'sets'=>[]];
+$docId=cms_content_save($db,$docPost);
+$doc=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>['type'=>'documents','view'=>'table','show_fields'=>1,'size'=>20]]);
+mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed']&&!sps_media_access(DR,'doc-main.pdf')['allowed'],'draft document hides references');
+$docPost=array_replace($docPost,['entry_id'=>$docId,'revision'=>1,'state'=>'published']);
+cms_content_save($db,$docPost);
+mod_check(sps_media_access(DR,'doc-body.pdf')['allowed']&&sps_media_access(DR,'doc-main.pdf')['allowed'],'published constructor record allows both links');
 cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$doc]);
-mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed'],'disabled placement revokes catalog file');
+mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed'],'disabled placement revokes document file');
 cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$doc]);
-try {
-    cms_transaction($db,static function(PDO $db) use($docList) {
-        cms_store_write_inside($db,$docList,'');
-        throw new RuntimeException('fixture rollback');
-    });
-} catch(RuntimeException $e) {if ($e->getMessage()!=='fixture rollback') throw $e;}
+$docPost=array_replace($docPost,['revision'=>2,'state'=>'archived']);
+try {cms_transaction($db,static function(PDO $db) use($docPost) {cms_content_save($db,$docPost);throw new RuntimeException('fixture rollback');});}
+catch(RuntimeException $e) {if ($e->getMessage()!=='fixture rollback') throw $e;}
 mod_check(sps_media_access(DR,'doc-main.pdf')['allowed'],'rollback preserves original ACL');
-cms_store_write($docList,'');
-mod_check(!sps_media_access(DR,'doc-main.pdf')['allowed']&&!sps_media_access(DR,'doc-body.pdf')['allowed'],'deleted catalog row revokes both references');
-cms_store_delete($docBody);
+cms_content_save($db,$docPost);
+mod_check(!sps_media_access(DR,'doc-main.pdf')['allowed']&&!sps_media_access(DR,'doc-body.pdf')['allowed'],'archived constructor record revokes references');
 cms_block_delete($uid,$doc,1);
 require_once $source.'/system/core/sitemap.php';
 $GLOBALS['cms_host']=['origin'=>'https://example.test','locale'=>'en','home_uid'=>'','primary'=>true];

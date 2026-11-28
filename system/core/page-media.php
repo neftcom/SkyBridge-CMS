@@ -2,7 +2,7 @@
 require_once __DIR__.'/media-references.php';
 require_once dirname(__DIR__).'/storage/media-access.php';
 require_once dirname(__DIR__).'/page-composition.php';
-require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 
 // Keep references in inactive authored tabs as private claims too. The active
 // composition selects the potential public references; the read-side check
@@ -33,7 +33,7 @@ function cms_page_media_public_paths(string $bytes,string $site): array {
     $htmls=$tabs?array_column($tabs,'html'):[sps_article_html($record)];
     $out=[];
     foreach($htmls as $html)
-        foreach(sps_media_html_paths(sps_competence_public_html($html,false,$site),$site) as $relative)
+        foreach(sps_media_html_paths($html,$site) as $relative)
             $out[cms_media_url(sps_media_alias_target($site,$relative))]=true;
     return $out;
 }

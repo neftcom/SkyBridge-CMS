@@ -13,12 +13,8 @@ $registry=[
     'jobs'=>$cards('Проекты',['integration_page'],['cfg','info'],['addcfg']),
     'scientific'=>$cards('Исследования',['integration_page'],['cfg','info'],['addcfg']),
     'events'=>$cards('События',['integration_page'],['cfg','info'],['addcfg']),
-    'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
-    'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile','translation'],'writes'=>['save_collection','save_field','save_profile','delete_profile','save_translation'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
-    'advantages'=>$cards('Компетенции',[],[],['visibility']),
-    'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','requisites'],'writes'=>['index','addcfg','save_requisites']],
     'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
@@ -35,7 +31,7 @@ $registry=[
 ];
 
 // The material modules expose the same registered block contract.
-foreach (['newstape','jobs','scientific','events','documents','advantages','gratitude'] as $id) {
+foreach (['newstape','jobs','scientific','events'] as $id) {
     $registry[$id]['block']=['provider'=>'modules/'.$id.'/block.php','view'=>'materials'];
     array_push($registry[$id]['views'],'catalogs','classification','metadata');
     array_push($registry[$id]['writes'],'save_catalog','delete_catalog','save_category','delete_category','save_material_field','delete_material_field','save_metadata');
@@ -44,8 +40,6 @@ foreach (['newstape','jobs','scientific','events','documents','advantages','grat
 // Shared include-only hooks. Public HTTP endpoints remain module-specific.
 foreach (['newstape','jobs','scientific','events'] as $id)
     $registry[$id]['hook_files']=['admin'=>'modules/publication/admin.php','integration_page'=>'modules/publication/integration_page.php'];
-foreach (['documents','advantages','gratitude'] as $id)
-    $registry[$id]['hook_files']=['admin'=>'system/admin-catalog.php'];
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
 
 // Only the neutral theme is distributed by this branch.
@@ -69,10 +63,6 @@ $descriptions=[
     'jobs'=>'Каталог выполненных работ, тематики и фотографии объектов.',
     'scientific'=>'Научные публикации, тематические иллюстрации и архив.',
     'events'=>'Анонсы мероприятий, публикации и ленты.',
-    'documents'=>'Документы сайта, категории и управление доступностью.',
-    'experts'=>'Универсальные каталоги с настраиваемыми полями.',
-    'advantages'=>'Компетенции компании и их вывод на сайте.',
-    'gratitude'=>'Отзывы и благодарственные письма.',
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
     'contact-inbox'=>'Обращения, каналы доставки и реквизиты.',
     'telegram'=>'Подключение канала Telegram и публикация материалов.',
@@ -98,10 +88,6 @@ $workspaces=[
     'publication'=>['publications','showcase','Витрина'],
     'telegram'=>['publications','channels','Telegram'],
     'max'=>['publications','channels','MAX'],
-    'documents'=>['materials','documents','Документы'],
-    'experts'=>['materials','experts','Профили'],
-    'advantages'=>['materials','advantages','Компетенции'],
-    'gratitude'=>['materials','gratitude','Отзывы'],
     'snippets'=>['materials','snippets','Текстовые фрагменты'],
     'contact-inbox'=>['contacts','inbox','Обращения'],
 ];
@@ -111,9 +97,6 @@ $technical=[
     'jobs'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
     'scientific'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
     'events'=>['cfg'=>'Настройки','info'=>'RSS и JSON'],
-    'documents'=>['cfg'=>'Настройки каталогов'],
-    'experts'=>['fields'=>'Поля'],
-    'gratitude'=>['cfg'=>'Настройки'],
     'news-digest'=>['cfg'=>'Настройки','sources'=>'Источники','filters'=>'Фильтры','prompts'=>'Промты ИИ','bot'=>'Telegram'],
     'publication'=>['cfg'=>'Витрина','feeds'=>'Ленты'],
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
@@ -148,25 +131,20 @@ $registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 $relations=[
     'newstape'=>['publication'=>'Общий редактор публикаций и ленты','site-editor'=>'Редактор текста и черновики','news-digest'=>'Редакционная очередь','telegram'=>'Рассылка','max'=>'Рассылка'],
     'jobs'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
-    'scientific'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста','experts'=>'Связанные научные работы'],
+    'scientific'=>['publication'=>'Витрина и архив','site-editor'=>'Редактор текста'],
     'events'=>['publication'=>'Архив и ленты','news-digest'=>'Подбор анонсов'],
-    'documents'=>['file_manager'=>'Хранилище документов','sps-expert'=>'Вывод каталогов'],
-    'experts'=>['file_manager'=>'Файлы и изображения'],
-    'advantages'=>['sps-expert'=>'Каталог услуг','file_manager'=>'Иллюстрации'],
-    'gratitude'=>['sps-expert'=>'Блок отзывов','file_manager'=>'Сканы'],
     'news-digest'=>['newstape'=>'Согласование и публикация','events'=>'Анонсы','site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
     'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
     'telegram'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
     'max'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
     'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
     'snippets'=>['sps-expert'=>'Блоки шаблона'],
-    'sps-expert'=>['publication'=>'Витрина','documents'=>'Документы','experts'=>'Специалисты','gratitude'=>'Отзывы','advantages'=>'Компетенции','contact-inbox'=>'Контакты'],
+    'sps-expert'=>['publication'=>'Витрина','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
-    'file_manager'=>['documents'=>'Файлы документов','publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
+    'file_manager'=>['publication'=>'Вложения публикаций','site-editor'=>'Файлы редактора']
 ];
 $health=[
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
-    'experts'=>['modules/experts/model.php','modules/experts/schema.sql','modules/experts/block.php','templates/admin/profiles.php','templates/base-minimal/blocks/profiles.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
     'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
@@ -182,7 +160,6 @@ $extensions=[
     'ai-chat'=>['pdo_sqlite','curl'],
     'news-digest'=>['curl','dom','mbstring','simplexml'],
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
-    'experts'=>['pdo_sqlite'],'site-editor'=>['curl','dom','mbstring'],'file_manager'=>['fileinfo','gd','zip'],
     'publication'=>['dom','mbstring'],'indexnow'=>[]
 ];
 foreach ($registry as $id=>&$definition) {

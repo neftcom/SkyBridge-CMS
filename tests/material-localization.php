@@ -10,10 +10,9 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','file_manager'],true);}
+    public static function enabled($id): bool {return in_array($id,['file_manager'],true);}
 }
 require $source.'/system/core/blocks.php';
-require $source.'/modules/experts/model.php';
 require $source.'/system/core/content-query.php';
 function loc_material_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
 function loc_material_reject(callable $fn): void {
@@ -21,36 +20,36 @@ function loc_material_reject(callable $fn): void {
     throw new LogicException('Invalid or stale translation accepted.');
 }
 $db=cms_db();
-sps_storage_json_write(DR.'/data/config/module-state.dat',['experts'=>true]);
 sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
-$cid=cms_profile_save_collection(['labels'=>['en'=>'People','de'=>'Personen']]);
-$public=cms_profile_save_field(['collection'=>$cid,'field_key'=>'bio','field_type'=>'textarea','labels'=>['en'=>'Biography','de'=>'Biografie'],'public'=>1]);
-$private=cms_profile_save_field(['collection'=>$cid,'field_key'=>'private_note','field_type'=>'text','labels'=>['en'=>'Private']]);
-$num=cms_profile_save_field(['collection'=>$cid,'field_key'=>'number','field_type'=>'number','labels'=>['en'=>'Number'],'public'=>1]);
-$schema=(int)cms_profile_collection($db,$cid)['revision'];
-$id=cms_profile_save(['collection'=>$cid,'schema_revision'=>$schema,'title'=>'Original','description'=>'Summary','public'=>1,
-    'values'=>[$public=>'Biography source',$private=>'Private source',$num=>'42']]);
-$input=['collection'=>$cid,'profile'=>$id,'schema_revision'=>$schema,'revision'=>1,'translation_locale'=>'de',
-    'title'=>'Titel','description'=>'Zusammenfassung','values'=>[$public=>'Deutscher Text',$private=>'Privater Text']];
-cms_profile_save_translation($input);
-loc_material_reject(fn()=>cms_profile_save_translation($input));
-$invalid=array_replace($input,['revision'=>2,'values'=>[$num=>'99']]);
-loc_material_reject(fn()=>cms_profile_save_translation($invalid));
-loc_material_check(cms_profile_get($db,$cid,$id)['values'][$num]==='42','numeric value unchanged');
+$type='profiles';
+foreach(['bio'=>'textarea','private_note'=>'text','number'=>'number'] as $key=>$kind) {
+    $def=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$key,'title'=>$key,'field_type'=>$kind];
+    if($key!=='private_note') $def+=['public'=>1,'searchable'=>1];
+    if($key==='bio') {$def['title']='Biography';$def['translations']=['de'=>'Biografie'];}
+    cms_content_field_save($db,$def);
+}
+$schema=cms_content_type($db,$type)['revision'];
+$id=cms_content_save($db,['type_key'=>$type,'type_revision'=>$schema,'entry_id'=>'','revision'=>0,'title'=>'Original','summary'=>'Summary','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>'','bio'=>'Biography source','private_note'=>'Private source','number'=>'42'],'sets'=>[]]);
+$input=['entry_id'=>$id,'type_revision'=>$schema,'revision'=>1,'translation_locale'=>'de','title'=>'Titel','summary'=>'Zusammenfassung','body'=>'','values'=>['bio'=>'Deutscher Text','private_note'=>'Privater Text'],'complete'=>'1'];
+cms_content_translation_save($db,$input);
+loc_material_reject(fn()=>cms_content_translation_save($db,$input));
+$invalid=array_replace($input,['revision'=>2,'values'=>['number'=>'99']]);
+loc_material_reject(fn()=>cms_content_translation_save($db,$invalid));
+loc_material_check(cms_content_values($db,$type,$id)['number']['value']==='42','numeric value unchanged');
 $uid=sps_page_read_metadata('index')['uid'];
-$block=cms_block_save(['page_uid'=>$uid,'module_id'=>'experts','position'=>1,'enabled'=>1,'config'=>['collection'=>$cid]]);
+$block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>['type'=>$type,'view'=>'cards','show_fields'=>1]]);
 $page=(object)['id'=>'index','uid'=>$uid];
 $_GET['lang']='de';$_COOKIE['cms_lang']='en';
 $model=cms_block_models($page)[0]['data']['items'][0];
-loc_material_check($model['title']==='Titel'&&$model['description']==='Zusammenfassung','public metadata uses URL language');
-loc_material_check(array_column($model['fields'],'value')===['Deutscher Text','42'],'localized visible text only');
+loc_material_check($model['title']==='Titel'&&$model['summary']==='Zusammenfassung','public metadata uses URL language');
+loc_material_check(array_column($model['attributes'],'value')===['Deutscher Text','42'],'localized visible text only');
 require_once $source.'/system/core/search-blocks.php';
-$found=iterator_to_array(cms_search_block_items('experts'),false);
+$found=iterator_to_array(cms_search_block_items('core-content'),false);
 loc_material_check(count($found)===1&&$found[0]['title']==='Titel'&&str_contains($found[0]['text'],'Biografie: Deutscher Text')&&!str_contains($found[0]['text'],'Privater'),'search matches rendered content and excludes private text');
 $_GET['lang']='fr';
-$found=iterator_to_array(cms_search_block_items('experts'),false);
+$found=iterator_to_array(cms_search_block_items('core-content'),false);
 loc_material_check($found[0]['title']==='Original'&&str_contains($found[0]['text'],'Biography source'),'missing translation falls back');
-cms_profile_save_translation(array_replace($input,['revision'=>2,'title'=>'','description'=>'','values'=>[$public=>'']]));
+cms_content_translation_save($db,array_replace($input,['revision'=>2,'title'=>'','summary'=>'','values'=>['bio'=>'','private_note'=>'']]));
 $_GET['lang']='de';
 loc_material_check(cms_block_models($page)[0]['data']['items'][0]['title']==='Original','clear selected language only');
 cms_block_delete($uid,$block,1);

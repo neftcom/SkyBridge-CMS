@@ -176,14 +176,14 @@ function sps_relink_menu(string $bytes,callable $resolve,?string $from=null,?str
 // The same live editable bodies and menu files are visited for both page
 // and publication renames. The caller holds all relevant write locks.
 function sps_relink_directories(): array {
-    return ['navigation','modules/documents','modules/events','modules/jobs','modules/newstape','modules/scientific','modules/experts'];
+    return ['navigation','modules/events','modules/jobs','modules/newstape','modules/scientific'];
 }
 function sps_relink_paths(array $list,?string $skipPage=null,?string $skipBody=null): array {
     $root=sps_data_root();$paths=[];
     foreach ($list as $slug) if ($slug!==$skipPage) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
     foreach (cms_store_glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
     foreach (cms_store_glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
-    foreach (['documents'=>'txt-','events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-','experts'=>'prev-'] as $module=>$prefix) {
+    foreach (['events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'] as $module=>$prefix) {
         $index=sps_data_path('modules/'.$module.'/list.dat');
         if (!cms_record_exists($index)) continue;
         [, $lines]=sps_content_index_read($index,$module==='events');
@@ -221,7 +221,7 @@ function sps_page_relink_files(array $list,string $from,string $to,array &$locks
 function sps_public_content_read_locks(?string $site=null): array {
     $locks=[];
     try {
-        foreach (array_merge(['pages'],sps_relink_directories(),['modules/advantages','modules/gratitude','modules/sps-expert']) as $name) {
+        foreach (array_merge(['pages'],sps_relink_directories(),['modules/sps-expert']) as $name) {
             $dir=sps_data_path($name,$site);
             if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',false);
         }

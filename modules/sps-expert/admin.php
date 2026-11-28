@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/settings-records.php';
-require_once DR.'/system/admin-catalog-editor.php';
+require_once DR.'/system/core/admin-media-url.php';
 $h='sps_panel_h';$url='module.php?module=sps-expert';
 $group=in_array($act,['dop','adddop'],true)?'advanced':'main';
 $view=$group==='advanced'?'&act=dop':'';
@@ -24,7 +24,7 @@ $input=static fn($name,$label,$type='text')=>'<label>'.$h($label).'<input type="
 $textarea=static fn($name,$label,$rows=3)=>'<label>'.$h($label).'<textarea name="'.$h($name).'" rows="'.$rows.'">'.$h(sps_theme_settings_display($Config,$name)).'</textarea></label>';
 $image=static function($name,$label,$scope,$number) use($Config,$h) {
     $value=sps_theme_settings_display($Config,$name);
-    $preview=sps_admin_catalog_image($value);
+    $preview=cms_admin_media_url($value);
     if (str_starts_with($preview,'/files/')) $preview='/vid/media-preview.php?path='.rawurlencode($preview);
     $id='inputimg'.$number;
     return '<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="'.$h($name).'" id="'.$id.'" data-preset-scope="'.$h($scope).'" value="'.$h($value).'"></label>'

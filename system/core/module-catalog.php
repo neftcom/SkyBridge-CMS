@@ -67,7 +67,7 @@ function cms_module_capabilities_validate($value,string $id): array {
             !in_array($s['deduplicate']??null,['placement','scope'],true)||
             !is_bool($s['files']??false)||!is_array($s['types']??null)||!$s['types'])
             throw new InvalidArgumentException('Invalid search capability.');
-        $shared=['page','news','jobs','scientific','events','experts','document','forum','gallery'];
+        $shared=['page','news','jobs','scientific','events','document','forum','gallery'];
         foreach($s['types'] as $kind=>$type) {
             if (!cms_module_id_valid($kind)||$kind==='all'||
                 (!in_array($kind,$shared,true)&&$kind!==$id&&!str_starts_with($kind,$id.'.'))||

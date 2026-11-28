@@ -12,9 +12,12 @@ function cms_content_presets(): array {
 }
 function cms_content_preset_model(PDO $db): array {
     $out=[];$types=cms_content_types($db,true);
-    foreach(cms_content_presets() as $key=>$view) if (isset($types[$key]))
-        $out[$key]=['title'=>cms_content_type_title($types[$key]),'view'=>$view,
+    $presets=cms_content_presets();
+    foreach($types as $key=>$type) {
+        $view=$presets[$key]??'list';
+        $out[$key]=['title'=>cms_content_type_title($type),'view'=>$view,
             'label'=>cms_t(cms_content_view_labels()[$view])];
+    }
     return $out;
 }
 function cms_content_view_labels(): array {
@@ -24,7 +27,8 @@ function cms_content_view_labels(): array {
 function cms_content_preset_create(PDO $db,string $uid,array $post): array {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete preset form.');
     $preset=cms_content_key($post['preset']??null);
-    $mode=cms_content_presets()[$preset]??'list';
+    $requested=$post['view']??'';$mode=$requested===''?(cms_content_presets()[$preset]??'list'):$requested;
+    if (!is_string($mode)||!isset(cms_content_view_labels()[$mode])) throw new InvalidArgumentException('Invalid content view.');
     $title=cms_plain_text($post['title']??'',4096,true);
     $write=static function(PDO $db) use($uid,$post,$preset,$mode,$title): array {
         $type=cms_content_type($db,$preset);

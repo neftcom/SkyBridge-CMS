@@ -22,7 +22,7 @@ foreach ($it as $file) {
 $config=cms_site_config();
 generic_check($config['adminPassword']==='' && $config['salt']==='' && $config['ticketSalt']==='' && $config['adminEmail']==='','no installed credentials');
 generic_check($config['template']==='base-minimal','neutral theme default');
-foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $id) {
+foreach (['newstape','jobs','scientific','events'] as $id) {
     $path=$root.'/data/modules/'.$id.'/list.dat';
     generic_check(!file_exists($path)&&sps_record_read_bytes($path)==='','empty logical module index '.$id);
 }
@@ -31,7 +31,8 @@ generic_check(!file_exists($root.'/data/private/core/site.sqlite3'),'clean seed 
 generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media');
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
-generic_check(sps_storage_json_read($root.'/data/users/list.dat')===[],'empty users');
+generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
+foreach (['experts','advantages','gratitude','documents'] as $retired) generic_check(!is_dir($root.'/modules/'.$retired)&&!is_dir($root.'/data/modules/'.$retired),'retired catalog absent '.$retired);
 generic_check(sps_storage_json_read($root.'/data/modules/contact-inbox/settings.dat')['mail']['enabled']===false,'delivery disabled');
 $routes=sps_storage_json_read($root.'/data/pages/list.dat');
 generic_check($routes===['index'],'only one neutral starter page');

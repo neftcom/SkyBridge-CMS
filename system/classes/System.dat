@@ -82,7 +82,6 @@ class System
 		// 5.1.8
 		if(!isset($Config->registration)) $Config->registration = 1;
 		if(!isset($Config->userEmailChecked)) $Config->userEmailChecked = 1;
-		if(!isset($Config->userEmailFilterList)) $Config->userEmailFilterList = 1;
 		if(!isset($Config->userNewPassword)) $Config->userNewPassword = 1;
 		// 5.1.9
 		if(!isset($Config->indexPage)) $Config->indexPage = 'index';
@@ -110,7 +109,7 @@ class System
 	
 	public static function getTimeZones()
 	{
-		return file(sps_data_root().'/config/time_zones.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		return DateTimeZone::listIdentifiers(DateTimeZone::ALL);
 	}
 	
 	
@@ -149,37 +148,6 @@ class System
     public static function updateListEmailsUsers($arr) {
         return is_array($arr) && array_values(array_unique(array_map('strtolower',$arr)))===self::listEmailsUsers();
     }
-
-	public static function isBadMailDomain($email)
-	{
-		$domain = stristr(strtolower($email), '@');
-		return in_array($domain, file(sps_data_root().'/config/bad_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
-	}
-
-
-	public static function isGoodMailDomain($email)
-	{
-		$return = false;
-		$domain = stristr(strtolower($email), '@');
-		if(!file_exists(sps_data_root().'/config/good_mail_domains.dat')){
-			$text = '@mail.ru'."\r\n".
-					'@inbox.ru'."\r\n".
-					'@list.ru'."\r\n".
-					'@bk.ru'."\r\n".
-					'@internet.ru'."\r\n".
-					'@yandex.ru'."\r\n".
-					'@ya.ru'."\r\n".
-					'@rambler.ru'."\r\n".
-					'@vk.com'."\r\n".
-					'@yahoo.com'."\r\n".
-					'@hotmail.com'."\r\n".
-					'@outlook.com'."\r\n".
-					'@gmail.com'."\r\n";
-			filefputs(sps_data_root().'/config/good_mail_domains.dat', $text, 'w+'); // Записали
-		}
-		return in_array($domain, file(sps_data_root().'/config/good_mail_domains.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
-	}
-	
 
 	public static function listUsers() {
         require_once dirname(__DIR__).'/core/accounts.php';

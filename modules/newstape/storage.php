@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__).'/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 require_once __DIR__.'/related.php';
 require_once __DIR__.'/upload-owner.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';

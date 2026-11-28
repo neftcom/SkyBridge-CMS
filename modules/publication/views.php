@@ -15,7 +15,7 @@ function sps_pub_card($page,array $record,array $row): array {
     if ($module==='events') {
         $fields=$record['event'];
         $date=sps_text($fields['data_event'] ?? '');
-        $body=sps_article_plain(sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat')));
+        $body=sps_article_plain(cms_record_contents($dir.'/content_'.$id.'.dat'));
     } else {
         $date=$module==='jobs'?'':sps_text($row[2] ?? '');
         $body=sps_article_public_view(sps_article_read($dir.'/txt-'.$id.'.dat'))['teaser'];

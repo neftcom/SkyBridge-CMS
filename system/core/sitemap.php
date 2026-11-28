@@ -3,7 +3,7 @@ require_once __DIR__.'/search-blocks.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/sitemap-format.php';
 require_once dirname(__DIR__).'/page-composition.php';
-require_once dirname(__DIR__,2).'/modules/site-editor/article.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 
 // The sitemap is a core service. The HTML block is an optional consumer.
 // Search exclusions must not affect XML discovery; each tool has its policy.

@@ -179,9 +179,8 @@ function sps_article_teaser($record) {
 // Explicit competence bindings apply in detail views, cards, feeds, search,
 // and the publication preview; unrelated historical text is not keyword-filtered.
 function sps_article_public_view(array $record,?string $site=null,bool $withTeaser=true): array {
-    require_once dirname(__DIR__,3).'/system/competencies.php';
     $rendered=sps_article_html($record);
-    $html=sps_competence_public_html($rendered,false,$site);
+    $html=$rendered;
     $view=['html'=>$html,'summary'=>$record['summary']];
     if ($withTeaser) {
         $teaserRecord=$html===$rendered?$record:array_replace($record,['source_html'=>$html]);

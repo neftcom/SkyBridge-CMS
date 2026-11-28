@@ -7,6 +7,7 @@
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="create_preset"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>">
 <label><?=$h($tr('content_presets'))?><select name="preset" required><?php foreach($vm['presets'] as $key=>$preset): ?><option value="<?=$h($key)?>"><?=$h($preset['title'].' · '.$preset['label'])?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_view'))?><select name="view"><option value=""><?=$h($tr('content_auto'))?></option><?php foreach(cms_content_view_labels() as $mode=>$label): ?><option value="<?=$h($mode)?>"><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('title'))?><input name="title"></label>
 <label class="core-inline"><input type="checkbox" name="independent_catalog" checked><?=$h($tr('content_preset_catalog'))?></label>
 <label class="core-inline"><input type="checkbox" name="independent_type" checked><?=$h($tr('content_preset_type'))?></label>

@@ -51,10 +51,8 @@ function sps_content_record_id(string $kind,string $row): string {
 function sps_content_record_files(string $kind,string $id): array {
     if (!sps_content_id_valid($id)) throw new RuntimeException('Некорректный ID записи.');
     return match($kind) {
-        'newstape','scientific','jobs','documents'=>['txt-'.$id.'.dat'],
+        'newstape','scientific','jobs'=>['txt-'.$id.'.dat'],
         'events'=>['cfg_'.$id.'.dat','content_'.$id.'.dat'],
-        'experts'=>['cfg-'.$id.'.dat','prev-'.$id.'.dat'],
-        'advantages','gratitude'=>[],
         default=>throw new InvalidArgumentException('Неизвестный раздел материалов.')
     };
 }
