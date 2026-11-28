@@ -51,24 +51,28 @@ function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_ma
     sps_storage_json_write(sps_contact_dir().'/settings.dat',$settings);
 }
 
-// Bound the durable queue under a dedicated lock. Existing delivery receipts remain intact.
+// Persist queue and canonical form entry in one SQLite transaction. The
+// record key is derived from the entry ID; no network call holds this lock.
+function cms_contact_enqueue_inside(PDO $db,string $id,array $record): void {
+    if (!$db->inTransaction()||!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new LogicException('Invalid delivery transaction.');
+    $path=sps_contact_dir().'/'.$id.'.dat';
+    $a=cms_store_address($path)??throw new LogicException('Missing delivery namespace.');
+    [$table]=cms_store_tables($db,$a,true);
+    $stats=cms_query($db,"SELECT count(*) AS total,coalesce(sum(length(CAST(payload AS BLOB))),0) AS bytes
+        FROM ".$table." WHERE space=? AND length(record_key)=36 AND substr(record_key,33)='.dat'
+        AND substr(record_key,1,32) NOT GLOB '*[^0-9a-f]*'",[$a['space']])->fetch();
+    $bytes=json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    if ((int)$stats['total']>=1000||(int)$stats['bytes']+strlen($bytes)>64*1024*1024)
+        throw new RuntimeException('Delivery queue full.');
+    if (cms_query($db,'SELECT 1 FROM '.$table.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn()!==false)
+        throw new DomainException('Delivery already exists.');
+    cms_store_write_inside($db,$a,$bytes);
+}
 function sps_contact_enqueue($dir,$id,$record) {
-    if ($dir!==sps_contact_dir() || !is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id))
-        throw new InvalidArgumentException('Некорректное обращение.');
-    $lock=sps_storage_lock($dir.'/queue.lock',true);
-    try {
-        $files=cms_store_glob($dir.'/[a-f0-9]*.dat') ?: [];$count=0;$bytes=0;
-        foreach ($files as $file) if (preg_match('/^[a-f0-9]{32}\.dat$/D',basename($file))) {
-            if (is_link($file) || !cms_record_is_file($file) || ($length=cms_record_size($file))===false)
-                throw new RuntimeException('Недопустимый файл очереди.');
-            ++$count;$bytes+=$length;
-        }
-        $size=strlen(json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
-        if ($count>=1000 || $bytes+$size>64*1024*1024) throw new RuntimeException('Очередь обращений заполнена.');
-        $path=$dir.'/'.$id.'.dat';
-        if (cms_record_exists($path) || is_link($path)) throw new RuntimeException('Обращение уже существует.');
-        sps_storage_json_write($path,$record);
-    } finally {fclose($lock);}
+    if ($dir!==sps_contact_dir()) throw new InvalidArgumentException('Invalid delivery namespace.');
+    $db=cms_db();
+    $write=static fn(PDO $db)=>cms_contact_enqueue_inside($db,$id,$record);
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function sps_contact_record($body,$reply,$settings,$defaultEmail) {
     $targets=[];

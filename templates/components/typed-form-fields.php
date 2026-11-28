@@ -5,8 +5,9 @@
 <label><?=cms_h($field['label'])?>
 <?php if($kind==='textarea'): ?>
 <textarea name="<?=cms_h($name)?>" rows="5" <?=$required?'required':''?><?php if(is_int($maxlength)): ?> maxlength="<?=$maxlength?>"<?php endif; ?>></textarea>
-<?php elseif($kind==='choice'||$kind==='boolean'): $options=$kind==='boolean'?['1'=>cms_t('yes'),'0'=>cms_t('no')]:$field['options']; ?>
-<select name="<?=cms_h($name)?>" <?=$required?'required':''?>><option value="">—</option>
+<?php elseif(in_array($kind,['choice','choices','boolean'],true)): $options=$kind==='boolean'?['1'=>cms_t('yes'),'0'=>cms_t('no')]:$field['options'];$multiple=$kind==='choices'; ?>
+<?php if($multiple): ?><input type="hidden" name="<?=cms_h($name.'[]')?>" value=""><?php endif; ?>
+<select name="<?=cms_h($name.($multiple?'[]':''))?>" <?=$required?'required':''?> <?=$multiple?'multiple':''?>><?php if(!$multiple): ?><option value="">—</option><?php endif; ?>
 <?php foreach($options as $option=>$label): ?><option value="<?=cms_h($option)?>"><?=cms_h($label)?></option><?php endforeach; ?>
 </select>
 <?php else: $inputType=match($kind) {'phone'=>'tel','email'=>'email','date'=>'date','url'=>'url',default=>'text'}; ?>

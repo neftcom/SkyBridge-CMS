@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/material-value.php';
+require_once __DIR__.'/content-choices.php';
 
 // Normalize a declared input projection, not arbitrary fields supplied by
 // the browser. The same scalar representation can be persisted in core.
@@ -14,7 +15,15 @@ function cms_form_values(array $fields,$input): array {
         $maximum=$field['max_bytes']??16384;
         if (!is_string($kind)||!is_int($maximum)||$maximum<1||$maximum>262144)
             throw new InvalidArgumentException('Invalid form definition.');
-        $value=cms_plain_text($input[$key]??'',$maximum,true);
+        $raw=array_key_exists($key,$input)?$input[$key]:'';
+        if ($kind==='choices') {
+            $ids=cms_content_choice_ids('choices',$raw);
+            foreach($ids as $id) if (!isset($field['options'][$id])) throw new InvalidArgumentException('Invalid option.');
+            $raw=implode("\n",$ids);
+            if ($raw===''&&!empty($field['required'])) throw new InvalidArgumentException('Required field: '.$key);
+            $result[$key]=cms_plain_text($raw,$maximum,true);continue;
+        }
+        $value=cms_plain_text($raw,$maximum,true);
         if ($value===''&&!empty($field['required'])) throw new InvalidArgumentException('Required field: '.$key);
         if ($value!=='') {
             if ($kind!=='textarea'&&preg_match('/[\r\n\t]/',$value))

@@ -3,6 +3,10 @@ require __DIR__.'/system/global.dat';
 require_once DR.'/system/core/block-actions.php';
 header('Cache-Control: private, no-store');
 if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {header('Allow: POST');http_response_code(405);exit;}
+if (($_POST['act']??null)==='form_submit') {
+    require_once DR.'/system/core/content-form.php';
+    cms_content_form_submit_http($_POST,$Config);
+}
 try {$ctx=cms_block_action_context($_POST,$User,$Config);}
 catch(Throwable $e){http_response_code(403);exit(cms_t('unavailable'));}
 try {

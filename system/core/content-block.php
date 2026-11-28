@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/content-form.php';
 require_once __DIR__.'/login-policy.php';
 require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-components.php';
@@ -28,18 +29,20 @@ function cms_content_layout_known(PDO $db,string $type): array {
     if ($type!=='') return cms_content_fields($db,$type);
     return array_fill_keys($db->query('SELECT DISTINCT field_key FROM core_content_fields')->fetchAll(PDO::FETCH_COLUMN),true);
 }
-function cms_content_block_views(): array {return cms_content_view_labels()+['component'=>'content_component'];}
+function cms_content_block_views(): array {return cms_content_view_labels()+['component'=>'content_component','form'=>'content_form'];}
 function cms_content_block_contract(): array {
     return [
         'view'=>'core-content',
         'options'=>static function(): array {
-            $types=[];$sets=[];$fieldOptions=[''=>[]];
+            $types=[];$sets=[];$fieldOptions=[''=>[]];$formFieldOptions=[''=>[]];
             if (cms_db_exists()) {
                 $db=cms_db();$fieldOptions=cms_content_layout_catalog($db);
+                foreach($db->query('SELECT f.type_key,f.field_key,f.field_type,f.title,f.title_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key) WHERE t.enabled=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key') as $f)
+                    if(cms_form_input_kind($f['field_type'])) $formFieldOptions[$f['type_key']][$f['field_key']]=cms_text_version($f['title'],$f['title_i18n'],cms_locale(),4096);
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
                 foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
             } else foreach(cms_content_preset_keys() as $key) $types[$key]=cms_t('ctype_'.$key);
-            return compact('types','sets','fieldOptions');
+            return compact('types','sets','fieldOptions','formFieldOptions');
         },
         'fields'=>static fn(array $o)=>[
             ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
@@ -54,6 +57,12 @@ function cms_content_block_contract(): array {
             ['key'=>'sort_field','label'=>cms_t('content_sort_field'),'type'=>'text','default'=>''],
             ['key'=>'pin','label'=>cms_t('content_pin'),'type'=>'text','default'=>''],
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_block_views()),'default'=>'list','required'=>true],
+            ['key'=>'form_fields','label'=>cms_t('form_fields'),'type'=>'ordered_fields','options'=>$o['formFieldOptions']??[],'default'=>'-'],
+            ['key'=>'form_phone_fields','label'=>cms_t('form_phone_fields'),'type'=>'text','default'=>'-'],
+            ['key'=>'form_audience','label'=>cms_t('form_audience'),'type'=>'select','options'=>['registered'=>cms_t('form_registered'),'public'=>cms_t('form_public')],'default'=>'registered'],
+            ['key'=>'form_action','label'=>cms_t('form_action'),'type'=>'select','options'=>['store'=>cms_t('form_store'),'deliver'=>cms_t('form_deliver')],'default'=>'store'],
+            ['key'=>'form_channel','label'=>cms_t('form_channel'),'type'=>'select','options'=>['choose'=>cms_t('form_choose_channel'),'mail'=>'Email','telegram'=>'Telegram','max'=>'MAX'],'default'=>'choose'],
+            ['key'=>'form_reply_field','label'=>cms_t('form_reply_field'),'type'=>'text','default'=>''],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'preview_fields','label'=>cms_t('content_preview_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
             ['key'=>'detail_fields','label'=>cms_t('content_detail_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
@@ -81,6 +90,7 @@ function cms_content_block_contract(): array {
         'validate'=>static function($c): array {
             if (!is_array($c)) throw new InvalidArgumentException('Invalid content placement.');
             $s=cms_content_selection($c);$db=cms_db();
+            if (($c['view']??'')==='form') return cms_content_form_validate($db,$c);
             if ($s['type']!=='') {
                 $type=cms_content_type($db,$s['type']);
                 if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
@@ -116,7 +126,7 @@ function cms_content_block_contract(): array {
             if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
             foreach(cms_content_feed_source_ids($config['feed_sources']) as $sourceId) {
                 $source=cms_query($db,"SELECT config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$sourceId])->fetchColumn();
-                if ($source===false||((json_decode($source,true,32,JSON_THROW_ON_ERROR)['view']??'')==='component'))
+                if ($source===false||in_array(json_decode($source,true,32,JSON_THROW_ON_ERROR)['view']??'',['component','form'],true))
                     throw new DomainException('Choose existing collection placements for the feed.');
             }
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
@@ -127,6 +137,7 @@ function cms_content_block_contract(): array {
             $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
                 $actor=cms_content_access_actor($GLOBALS['User']??null);
+                if (($c['view']??'')==='form') return cms_content_form_model($db,$block,$actor,cms_content_locale());
                 if (($c['view']??'')==='component') return cms_component_model($db,$c,cms_content_locale(),$actor);
                 if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
                 $layout=cms_content_layout_config($c);$locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
@@ -202,6 +213,7 @@ function cms_content_block_contract(): array {
         },
         'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null): iterable {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
+            if (($block['config']['view']??'')==='form') return;
             $locale=cms_content_locale();
             $component=($block['config']['view']??'')==='component';
             if ($component&&!cms_component_model($db,$block['config'],$locale,$actor)) return;
@@ -220,7 +232,7 @@ function cms_content_block_contract(): array {
             }
         },
         'action'=>static function(array $block,object $user,string $action,array $post): array {
-            if (($block['config']['view']??'')==='component') throw new DomainException('Component actions are navigation only.');
+            if (in_array($block['config']['view']??'',['component','form'],true)) throw new DomainException('Use the declared placement action.');
             if ($action==='content_submit') {
                 if (!cms_rate_reserve('content-submit',(string)$user->id,5,60)) return ['result'=>'limit'];
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {

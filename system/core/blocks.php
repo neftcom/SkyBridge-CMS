@@ -105,7 +105,7 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $config=($provider['validate'])($post['config']??[]);
     if ($id&&$module==='@content') {
         $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
-        if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||$config['view']==='component')) throw new DomainException('The site builder owns this section type and catalog.');
+        if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');

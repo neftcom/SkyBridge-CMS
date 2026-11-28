@@ -23,7 +23,7 @@ function cms_delivery_source(PDO $db,string $source): ?array {
     if (!$row) return null;
     try {
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($config)||($config['view']??'')==='component'||cms_content_selection_scope($config)!==$row['scope_key']) return null;
+        if (!is_array($config)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) return null;
         if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
         if ($row['host_origin']!==null&&
             cms_query($db,'SELECT 1 FROM core_site_hosts WHERE origin=? AND home_uid=?',[$row['host_origin'],$row['uid']])->fetchColumn()===false) return null;

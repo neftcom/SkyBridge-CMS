@@ -24,6 +24,7 @@ function cms_content_selection_scope(array $input): string {
     return hash('sha256',json_encode($s,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null): array {
+    if ($public&&($selection['view']??'')==='form') return ['0',[]];
     $s=cms_content_selection($selection);$args=[];$where=[];
     if ($public) {
         $where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();
