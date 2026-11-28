@@ -75,6 +75,8 @@ class Page
 	
 	public function visibleTo($user) {
         require_once dirname(__DIR__).'/core/access.php';
+        require_once dirname(__DIR__).'/core/site-section-routes.php';
+        if (is_string($this->uid)&&cms_db_exists()&&!cms_site_section_page_allowed(cms_db(),$this->uid)) return false;
         return $this->show==='1' || ($this->show==='2' && cms_user_can($user,'page.restricted'));
     }
 

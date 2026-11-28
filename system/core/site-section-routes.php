@@ -1,0 +1,29 @@
+<?php
+require_once __DIR__.'/db.php';
+function cms_site_section_host_key(): string {
+    $host=$GLOBALS['cms_host']??null;
+    return $host&&!($host['primary']??false)?(string)$host['origin']:'';
+}
+function cms_site_section_route(PDO $db,string $uid): ?array {
+    return cms_query($db,'SELECT s.host_origin,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
+}
+function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): bool {
+    $row=cms_site_section_route($db,$uid);
+    return !$row||((int)$row['enabled']===1&&(int)$row['type_enabled']===1&&($row['host_origin']??'')===($host??cms_site_section_host_key()));
+}
+function cms_site_section_public_link(array $row,string $primary): ?string {
+    if ((int)$row['access']!==1||!(int)$row['published']||!(int)$row['enabled']||!(int)$row['type_enabled']) return null;
+    return $row['host_origin']!==null?$row['host_origin'].'/':$primary.'/'.rawurlencode($row['slug']);
+}
+// Trusted page alias only. Bind host as a value before executing the query.
+function cms_site_section_visible_sql(): string {
+    return "NOT EXISTS(SELECT 1 FROM core_site_sections s
+        JOIN core_page_blocks sb ON sb.id=s.block_id JOIN core_content_types st ON st.type_key=s.type_key
+        WHERE s.page_uid=p.uid AND (sb.enabled=0 OR st.enabled=0 OR coalesce(s.host_origin,'')<>?))";
+}
+function cms_site_section_active_sql(string $alias='p'): string {
+    if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
+    return "NOT EXISTS(SELECT 1 FROM core_site_sections s
+        JOIN core_page_blocks sb ON sb.id=s.block_id JOIN core_content_types st ON st.type_key=s.type_key
+        WHERE s.page_uid=$alias.uid AND (sb.enabled=0 OR st.enabled=0))";
+}

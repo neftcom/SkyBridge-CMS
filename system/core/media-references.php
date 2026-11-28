@@ -66,7 +66,8 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
     $db??=cms_media_read_existing($site);if (!$db||!$relatives) return [];
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db));
     $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
-    $registry=cms_module_raw_registry();$state=cms_media_module_state($db);$ready=[];$pagePaths=[];$catalogPaths=[];
+    $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
+    require_once __DIR__.'/site-section-routes.php';$ready=[];$pagePaths=[];$catalogPaths=[];
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
         $bind=implode(',',array_fill(0,count($chunk),'?'));
@@ -75,11 +76,11 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
         $sql="SELECT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (".$bind.") AND (
-                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module')
+                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql().")
                 OR (r.module_id<>'@page' AND (r.scope_key='catalog' OR EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
-                    AND v.access=1 AND v.published=1 AND v.module='no/module'
+                    AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v')."
                 ))))";
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];
@@ -114,11 +115,11 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
                     $record=$row['record_key'];
                     require_once __DIR__.'/catalogs.php';
                     if (cms_catalog_supported($id)&&!cms_catalog_public_placement($db,$id,$record)) continue;
-                    if (!cms_catalog_supported($id)&&cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' LIMIT 1",[$id])->fetchColumn()===false) continue;
+                    if (!cms_catalog_supported($id)&&cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id])->fetchColumn()===false) continue;
                     $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,$record,true);
                     if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
                 } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
-            } elseif ($row['scope_key']!=='catalog'||cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key=? AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' LIMIT 1",[$id,$row['scope_key']])->fetchColumn()!==false) $marks[$path]=true;
+            } elseif ($row['scope_key']!=='catalog'||cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key=? AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id,$row['scope_key']])->fetchColumn()!==false) $marks[$path]=true;
         }
     }
     return $marks;

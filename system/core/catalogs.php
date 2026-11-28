@@ -152,12 +152,13 @@ function cms_catalog_delete(string $module,array $post): void {
     });
 }
 function cms_catalog_public_placement(PDO $db,string $module,string $id): bool {
+    require_once __DIR__.'/site-section-routes.php';
     $p=cms_catalog_prefix($module);
     if (!cms_catalog_ready($db,$module)) return false;
     $sql='SELECT 1 FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key
           JOIN core_page_blocks b ON b.module_id=? AND b.scope_key=m.scope_key AND b.enabled=1 AND json_extract(b.config_json,\'$.catalog\')=b.scope_key
           JOIN core_pages p ON p.uid=b.page_uid AND p.access=1 AND p.published=1 AND p.module=\'no/module\'
-          WHERE m.item_id=? AND c.public=1 LIMIT 1';
+          WHERE m.item_id=? AND c.public=1 AND '.cms_site_section_active_sql().' LIMIT 1';
     return cms_query($db,$sql,[$module,$id])->fetchColumn()!==false;
 }
 // All public selection paths use this indexed membership predicate.

@@ -79,6 +79,8 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
     }
     if (!$old||$old['uid']!==$p['uid']||implode('<||>',cms_page_fields($old))!==$expectedRow||$old['body_json']!==$expectedBody)
         throw new DomainException('Page changed.');
+    if ($p['module']!=='no/module'&&cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$p['uid']])->fetchColumn()!==false)
+        throw new DomainException('A site builder page must use core content blocks.');
     if ($p['access']!==1||$p['published']!==1) {
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$p['uid']])->fetchColumn()!==false)
             throw new DomainException('Select another public homepage for the registered subdomains first.');
@@ -105,6 +107,7 @@ function cms_page_delete(string $slug): bool {
         // and navigation entries cascade by immutable UID.
         $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$slug])->fetchColumn();
         if ($uid===false) return false;
+        if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Select another homepage for the registered subdomains first.');
         cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
         require_once __DIR__.'/media-references.php';

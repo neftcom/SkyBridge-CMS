@@ -86,7 +86,7 @@ if(!HTTPS && $Config->httpsRule){
 
 
 // Правило переадресации с www на без www
-if($Config->wwwRule){
+if($Config->wwwRule && ($GLOBALS['cms_host']['primary']??false)){
 	$arrDomain = explode('.', SERVER);
 	if($arrDomain[0] == 'www'){
 		array_shift($arrDomain);

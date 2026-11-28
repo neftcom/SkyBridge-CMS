@@ -125,3 +125,4 @@ CREATE TABLE core_media_references (
 ) STRICT;
 CREATE INDEX core_media_references_path ON core_media_references(path);
 CREATE INDEX core_page_blocks_scope ON core_page_blocks(module_id,scope_key,enabled);
+

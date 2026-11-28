@@ -8,7 +8,8 @@ require_once DR.'/system/core/search-policy.php';
 require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-presets.php';
-$views=['services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
+require_once DR.'/system/core/site-builder.php';
+$views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;$contentReturn=[];
@@ -21,6 +22,7 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         switch($view.':'.$act) {
+            case 'site_builder:save_sections': cms_site_builder_save(cms_db(),$_POST,cms_primary_origin());break;
             case 'blocks:create_preset':
                 $created=cms_content_preset_create(cms_db(),$uid,$_POST);
                 $contentReturn=['created_block'=>$created['block_id']];
@@ -67,6 +69,9 @@ try {
         $vm['page_uid']=$uid;
     }
     switch($view) {
+        case 'site_builder':
+            $new=$_GET['new_type']??'';
+            $vm['builder']=cms_site_builder_model(cms_db(),cms_primary_origin(),is_string($new)?$new:'');break;
         case 'content_types':
         case 'content_groups':
         case 'content_records':

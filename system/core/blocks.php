@@ -100,6 +100,10 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $enabled=isset($post['enabled'])?1:0;
     $provider=cms_block_contract($module);
     $config=($provider['validate'])($post['config']??[]);
+    if ($id&&$module==='@content') {
+        $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
+        if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key'])) throw new DomainException('The site builder owns this section type and catalog.');
+    }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');
     $json=json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
@@ -114,6 +118,7 @@ function cms_block_save_inside(PDO $db,array $post): int {
     return $id;
 }
 function cms_block_delete(string $uid,int $id,int $revision): void {
+    if (cms_query(cms_db(),'SELECT 1 FROM core_site_sections WHERE block_id=?',[$id])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
     if (cms_query(cms_db(),'DELETE FROM core_page_blocks WHERE page_uid=? AND id=? AND revision=?',[$uid,$id,$revision])->rowCount()!==1)
         throw new DomainException('Block changed.');
 }
@@ -139,6 +144,8 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     return $pagePath.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
 }
 function cms_block_models(object $page): array {
+    require_once __DIR__.'/site-section-routes.php';
+    if (cms_db_exists()&&!cms_site_section_page_allowed(cms_db(),$page->uid)) return [];
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
         if (!cms_block_available($block['module_id'])) continue;

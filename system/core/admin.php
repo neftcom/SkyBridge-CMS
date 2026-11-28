@@ -60,7 +60,7 @@ function cms_admin_account_delete(array $post): void {
     } finally {fclose($lock);}
 }
 function cms_admin_hosts(): array {
-    return cms_db_exists()?cms_db()->query('SELECT * FROM core_site_hosts ORDER BY origin')->fetchAll():[];
+    return cms_db_exists()?cms_db()->query('SELECT h.* FROM core_site_hosts h WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.host_origin=h.origin) ORDER BY h.origin')->fetchAll():[];
 }
 function cms_admin_snapshots(): array {
     $dir=sps_data_path('private/core-backups');

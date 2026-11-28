@@ -169,7 +169,15 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
         $label=$link['label'];$current=false;
         if ($link['page_uid']!==null) {
             $target=Page::find($link['slug'],$config);
-            if (!$target||!$target->visibleTo($user)) continue;
+            if (!$target) continue;
+            require_once __DIR__.'/site-section-routes.php';
+            $route=cms_db_exists()?cms_site_section_route(cms_db(),$target->uid):null;
+            if ($route&&($route['host_origin']??'')!==cms_site_section_host_key()) {
+                $href=cms_site_section_public_link($route,cms_primary_origin());
+                if ($href===null) continue;
+                $out[]=['href'=>$href,'label'=>$label,'current'=>false];continue;
+            }
+            if (!$target->visibleTo($user)) continue;
             $href=cms_local_path(sps_site_page_path($target->id,$config->indexPage??'index'));
             $current=($page->id??null)===$target->id;
             if ($target->id==='index'&&$label===cms_page_seed()['name']) $label=html_entity_decode(strip_tags($target->name),ENT_QUOTES|ENT_HTML5,'UTF-8');

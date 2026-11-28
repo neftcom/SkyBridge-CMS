@@ -24,14 +24,14 @@ function cms_content_view_labels(): array {
 function cms_content_preset_create(PDO $db,string $uid,array $post): array {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete preset form.');
     $preset=cms_content_key($post['preset']??null);
-    $mode=cms_content_presets()[$preset]??throw new InvalidArgumentException('Unknown preset.');
+    $mode=cms_content_presets()[$preset]??'list';
     $title=cms_plain_text($post['title']??'',4096,true);
-    return cms_transaction($db,static function(PDO $db) use($uid,$post,$preset,$mode,$title): array {
+    $write=static function(PDO $db) use($uid,$post,$preset,$mode,$title): array {
         $type=cms_content_type($db,$preset);
         if (!$type||!(int)$type['enabled']) throw new DomainException('Preset type unavailable.');
         $key=$preset;$name=$title!==''?$title:$type['title'];
         if (isset($post['independent_type'])) {
-            $key=$preset.'-'.bin2hex(random_bytes(8));
+            $key=substr($preset,0,46).'-'.bin2hex(random_bytes(8));
             // Copy only the definition and field schema, never data, users or rights.
             cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated)
                 SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated FROM core_content_types WHERE type_key=?',
@@ -53,5 +53,6 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
         if (isset($post['enabled'])) $input['enabled']=1;
         $block=cms_block_save_inside($db,$input);
         return ['block_id'=>$block,'type'=>$key,'set'=>$set];
-    });
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
 }

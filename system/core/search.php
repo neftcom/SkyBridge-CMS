@@ -34,8 +34,9 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
 function cms_search_page_rows(): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
-    yield from $db->query("SELECT uid,slug,name,title,description,modified,body_json FROM core_pages
-        WHERE access=1 AND published=1 AND module='no/module' ORDER BY position,uid");
+    require_once __DIR__.'/site-section-routes.php';
+    yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json FROM core_pages p
+        WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",[cms_site_section_host_key()]);
 }
 function cms_search_page_items(bool $documents,array &$docs): iterable {
     foreach(cms_search_page_rows() as $page) {

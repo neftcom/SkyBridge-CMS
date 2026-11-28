@@ -79,11 +79,15 @@ function cms_content_block_contract(): array {
                         if (cms_content_media_type($attribute['field_type'])) {unset($item['attributes'][$field]);continue;}
                         if ($attribute['field_type']!=='reference') continue;
                         $target=$attribute['value'];
-                        if (!array_key_exists($target,$related)) $related[$target]=cms_content_public_location($db,$target,$locale);
+                        if (!array_key_exists($target,$related)) $related[$target]=(cms_content_public_location($db,$target,$locale,true)??cms_content_public_location($db,$target,$locale));
                         $location=$related[$target];
                         if (!$location) {unset($item['attributes'][$field]);continue;}
                         $attribute['value']=$location['title'];
-                        $attribute['href']=cms_local_path(sps_site_page_path($location['slug']).'?'.http_build_query(['pi_'.$location['block']=>$target],'','&',PHP_QUERY_RFC3986),cms_content_locale()).'#block-'.$location['block'];
+                        $foreign=($location['section_uid']??null)!==null&&($location['host_origin']??'')!==cms_site_section_host_key();
+                        $targetPath=$foreign?($location['host_origin']!==null?$location['host_origin'].'/':cms_primary_origin().'/'.rawurlencode($location['slug'])):sps_site_page_path($location['slug']);
+                        $params=['pi_'.$location['block']=>$target];
+                        if ($foreign) $params['lang']=$locale;
+                        $attribute['href']=cms_local_path($targetPath.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986),$locale).'#block-'.$location['block'];
                     }
                     unset($attribute);
                     $item['date']=gmdate('Y-m-d',(int)($item['publish_at']?:$item['created_at']));

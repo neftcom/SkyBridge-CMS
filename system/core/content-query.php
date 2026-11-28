@@ -86,10 +86,11 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 }
 // The current configuration and visibility decide whether a file can be
 // delivered. No cached placement or stored public flag is sufficient.
-function cms_content_public_location(PDO $db,string $id,?string $locale=null): ?array {
+function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false): ?array {
     $id=cms_content_id($id);
-    foreach($db->query("SELECT b.id,b.scope_key,b.config_json,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' ORDER BY p.position,b.position,b.id") as $b) {
+    require_once __DIR__.'/site-section-routes.php';
+    foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql())." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {
         try {
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
@@ -99,7 +100,7 @@ function cms_content_public_location(PDO $db,string $id,?string $locale=null): ?
                     $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();
                     if (is_string($translated)&&$translated!=='') $title=$translated;
                 }
-                return ['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$title];
+                return ['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$title,'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid']];
             }
         } catch(InvalidArgumentException|JsonException $e) {continue;}
     }

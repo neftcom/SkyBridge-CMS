@@ -73,6 +73,11 @@ if($spsRoute['trailing']){
 
 //Обработка страниц
 if($Page = Page::find($URI[1], $Config)){
+    require_once DR.'/system/core/site-section-routes.php';
+    $section=cms_db_exists()?cms_site_section_route(cms_db(),$Page->uid):null;
+    if ($section&&(!cms_site_section_page_allowed(cms_db(),$Page->uid)||($section['host_origin']!==null&&$publicPath!=='/'))) {
+        http_response_code(404);require DR.'/templates/404.html';ob_end_flush();return;
+    }
 	$page = $Page;// Склонировали для совместимости со старыми расширениями
 	
 	if($Page->visibleTo($User) || $status==='admin'){

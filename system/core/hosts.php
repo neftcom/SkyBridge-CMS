@@ -28,7 +28,8 @@ function cms_host_is_subdomain(string $origin,string $primary): bool {
 function cms_host_resolve(string $origin,string $primary,array $aliases): ?array {
     $origin=cms_origin_normalize($origin);$primary=cms_origin_normalize($primary);
     if ($origin===$primary) return ['origin'=>$origin,'locale'=>null,'home_uid'=>'','primary'=>true];
-    if (!cms_host_is_subdomain($origin,$primary)) return null;
+    // Only explicit HTTPS registrations are authoritative, including independent domains.
+    if (!str_starts_with($origin,'https://')||!str_starts_with($primary,'https://')) return null;
     $row=$aliases[$origin] ?? null;
     return $row===null?null:array_replace($row,['origin'=>$origin,'primary'=>false]);
 }
@@ -45,8 +46,8 @@ function cms_request_host(): void {
     $candidate=$actual;
     if (!$https && str_starts_with($primary,'https://')) $candidate='https://'.substr($actual,7);
     $aliases=[];
-    if ($candidate!==$primary && $configured!=='' && cms_host_is_subdomain($candidate,$primary) && cms_db_exists()) {
-        $record=cms_query(cms_db(),'SELECT origin,locale,home_uid FROM core_site_hosts WHERE origin=?',[$candidate])->fetch();
+    if ($candidate!==$primary && $configured!=='' && str_starts_with($candidate,'https://') && cms_db_exists()) {
+        $record=cms_query(cms_db(),'SELECT h.origin,h.locale,h.home_uid FROM core_site_hosts h JOIN core_pages p ON p.uid=h.home_uid WHERE h.origin=? AND p.access=1 AND p.published=1 AND NOT EXISTS(SELECT 1 FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key WHERE s.host_origin=h.origin AND (b.enabled=0 OR t.enabled=0))',[$candidate])->fetch();
         if ($record) $aliases[$candidate]=$record;
     }
     $row=cms_host_resolve($candidate,$primary,$aliases);
@@ -56,12 +57,14 @@ function cms_request_host(): void {
 }
 function cms_host_save(string $origin,string $locale,string $uid,int $revision): void {
     $origin=cms_origin_normalize($origin);$primary=sps_site_origin_configured();
-    if ($primary==='' || !cms_host_is_subdomain($origin,$primary) || !preg_match('/^[a-f0-9]{32}$/D',$uid))
-        throw new InvalidArgumentException('Register an HTTPS subdomain and select a published page.');
+    if ($primary==='' || !str_starts_with($origin,'https://') || $origin===cms_origin_normalize($primary) || !preg_match('/^[a-f0-9]{32}$/D',$uid))
+        throw new InvalidArgumentException('Register a distinct HTTPS host and select a published page.');
     require_once __DIR__.'/translations.php';
     $locale=cms_language($locale);
     $db=cms_db();
     cms_transaction($db,static function(PDO $db) use($uid,$origin,$locale,$revision) {
+        if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=? OR host_origin=?',[$uid,$origin])->fetchColumn()!==false)
+            throw new DomainException('Use the site builder for managed sections.');
         if (!cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND access=1 AND published=1',[$uid])->fetchColumn())
             throw new InvalidArgumentException('Select a published homepage.');
         if ($revision===0) cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
@@ -72,6 +75,8 @@ function cms_host_save(string $origin,string $locale,string $uid,int $revision):
 function cms_host_delete(string $origin,int $revision): void {
     $origin=cms_origin_normalize($origin);$db=cms_db();
     cms_transaction($db,static function(PDO $db) use($origin,$revision) {
+        if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE host_origin=?',[$origin])->fetchColumn()!==false)
+            throw new DomainException('Use the site builder for managed sections.');
         if (cms_query($db,'DELETE FROM core_site_hosts WHERE origin=? AND revision=?',[$origin,$revision])->rowCount()!==1)
             throw new DomainException('Host settings changed.');
         cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);

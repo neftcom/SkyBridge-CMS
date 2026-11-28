@@ -66,8 +66,9 @@ function cms_sitemap_save(array $input,$revision): void {
 function cms_sitemap_page_rows(): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
-    yield from $db->query("SELECT uid,slug,name,title,modified,body_json,module FROM core_pages
-        WHERE access=1 AND published=1 AND sitemap=1 ORDER BY position,uid");
+    require_once __DIR__.'/site-section-routes.php';
+    yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module FROM core_pages p
+        WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",[cms_site_section_host_key()]);
 }
 function sps_sitemap_rows(): iterable {
     $policy=cms_sitemap_policy();$origin=cms_current_origin();$seen=[];

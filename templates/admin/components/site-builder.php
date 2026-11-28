@@ -1,0 +1,33 @@
+<?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$tabs=['sections'=>'site_builder_sections','addresses'=>'site_builder_addresses','views'=>'content_view','rules'=>'site_builder_rules']; ?>
+<section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
+<h3><?=$h($tr('site_builder'))?></h3>
+<nav class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
+<p><?=$h($tr('site_builder_preserve'))?></p>
+<?php foreach($tabs as $tab=>$label): ?>
+<section data-builder-pane="<?=$h($tab)?>"><h4><?=$h($tr($label))?></h4>
+<?php if($tab==='addresses'): ?><p><code><?=$h($builder['primary'])?></code> · <?=$h($tr('site_builder_dns'))?></p><?php endif; ?>
+<?php foreach($builder['rows'] as $r): $n='sections['.$r['id'].']'; ?>
+<fieldset class="site-builder-row" data-builder-row="<?=$h($r['id'])?>" data-builder-existing="<?=$r['token']!==''?1:0?>"><legend><span data-builder-name><?=$h($r['title'])?></span> · <?=$h($builder['presets'][$r['preset']]??$r['preset'])?></legend>
+<?php if($tab==='sections'): ?>
+<input type="hidden" name="<?=$h($n.'[token]')?>" value="<?=$h($r['token'])?>">
+<label class="core-inline"><?=$h($tr('enabled'))?><select data-builder-active name="<?=$h($n.'[active]')?>"><option value="0" <?=$r['active']?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$r['active']?'selected':''?>><?=$h($tr('yes'))?></option></select></label>
+<label><?=$h($tr('title'))?><input data-builder-title name="<?=$h($n.'[title]')?>" value="<?=$h($r['title'])?>" required></label>
+<?php if(isset($r['records_url'])): ?><div><a href="<?=$h($r['records_url'])?>"><?=$h($tr('content_records'))?></a> · <a href="<?=$h($r['type_url'])?>"><?=$h($tr('content_types'))?></a></div><?php endif; ?>
+<?php elseif($tab==='addresses'): ?>
+<label><?=$h($tr('site_builder_slug'))?><input data-builder-slug name="<?=$h($n.'[slug]')?>" value="<?=$h($r['slug'])?>" required></label>
+<label><?=$h($tr('site_builder_addresses'))?><select data-builder-mode name="<?=$h($n.'[mode]')?>"><?php foreach(['path','subdomain','domain'] as $mode): ?><option value="<?=$h($mode)?>" <?=$mode===$r['mode']?'selected':''?>><?=$h($tr('site_builder_'.$mode))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('site_builder_host'))?><input data-builder-host name="<?=$h($n.'[host]')?>" placeholder="https://example.test" value="<?=$h($r['host'])?>"></label>
+<output data-builder-address></output>
+<label data-builder-host-language><?=$h($tr('site_builder_host_language'))?><select name="<?=$h($n.'[locale]')?>"><?php foreach($builder['languages'] as $code=>$name): ?><option value="<?=$h($code)?>" <?=$code===$r['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<?php elseif($tab==='views'): ?>
+<label><?=$h($tr('content_view'))?><select name="<?=$h($n.'[view]')?>"><?php foreach($builder['views'] as $key=>$name): ?><option value="<?=$h($key)?>" <?=$key===$r['view']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
+<label><?=$h($tr('content_comment_page_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[comment_size]')?>" value="<?=$h($r['comment_size'])?>" required></label>
+<?php else: ?>
+<?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated','show_fields'=>'material_show_fields'] as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><select name="<?=$h($n.'['.$key.']')?>"><option value="0" <?=$r[$key]?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$r[$key]?'selected':''?>><?=$h($tr('yes'))?></option></select></label><?php endforeach; ?>
+<?php endif; ?>
+</fieldset><?php endforeach; ?>
+</section><?php endforeach; ?>
+<input type="hidden" name="sections_complete" value="1">
+</section>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=1"></script>

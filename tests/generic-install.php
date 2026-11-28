@@ -47,7 +47,39 @@ $before=cms_site_config();
 try {sps_install_site($root,'Fixture','admin@example.test','http://example.test','invalid-password');throw new LogicException('HTTP accepted');}
 catch (InvalidArgumentException $expected) {generic_check(cms_site_config()===$before,'bad input does not write');}
 $password='fixture-'.bin2hex(random_bytes(12));
-sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password);
+$primary='https://example.test';
+$plan=cms_site_builder_model(null,$primary);
+generic_check(count($plan['rows'])===12,'installer offers all stock types');
+$rows=$plan['rows'];
+$rows['new-forum']['active']=1;
+$rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'mode'=>'subdomain','host'=>'https://gallery.example.test','locale'=>'de']);
+$rows['new-news']=array_replace($rows['new-news'],['active'=>1,'mode'=>'domain','host'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
+$broken=$rows;$broken['new-news']['slug']='search';
+try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1']);throw new LogicException('Invalid section plan accepted');}
+catch (InvalidArgumentException $expected) {
+    generic_check(cms_owner_row()===null&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
+}
+sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1']);
+$db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
+generic_check(count($sections)===3&&count(array_unique(array_column($sections,'type_key')))===3&&count(array_unique(array_column($sections,'set_key')))===3,'independent installed sections');
+$forum=$byPreset['forum'];$gallery=$byPreset['gallery'];$news=$byPreset['news'];
+generic_check($forum['host_origin']===null&&$gallery['host_origin']==='https://gallery.example.test'&&$news['host_origin']==='https://news-example.test','all three addressing modes');
+generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&!cms_site_section_page_allowed($db,$gallery['page_uid'],'')&&cms_site_section_page_allowed($db,$gallery['page_uid'],$gallery['host_origin']),'host-bound section routing');
+generic_check(cms_host_resolve('https://news-example.test',$primary,['https://news-example.test'=>['home_uid'=>$news['page_uid'],'locale'=>'en']])['home_uid']===$news['page_uid']&&cms_host_resolve('https://unknown.test',$primary,[])===null,'only registered alternate hosts');
+generic_check((int)$forum['allow_create']===1&&(int)$gallery['allow_create']===0,'independent creation policies');
+$entry=cms_content_save($db,['type_key'=>$forum['type_key'],'type_revision'=>$forum['type_revision'],'entry_id'=>'','revision'=>0,'title'=>'Topic','body'=>'<p>Text</p>','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$forum['set_key']]]);
+$plan=cms_site_builder_model($db,$primary)['rows'];$disabled=$plan;$disabled[$forum['page_uid']]['active']=0;
+cms_site_builder_save($db,['sections'=>$disabled,'sections_complete'=>'1'],$primary);
+generic_check(!cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'disable preserves data and revokes public placement');
+try {cms_site_builder_save($db,['sections'=>$plan,'sections_complete'=>'1'],$primary);throw new LogicException('Stale plan accepted');}
+catch (DomainException $expected) {generic_check(true,'stale builder token rejected');}
+$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';
+cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
+generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_public_entry($db,['type'=>$forum['type_key']],$entry)!==null,'reenable retains identity');
+$next=cms_site_builder_model($db,$primary,'forum')['rows'];$next['new-forum']=array_replace($next['new-forum'],['active'=>1,'title'=>'Second forum','moderated'=>0]);
+cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
+generic_check(count(cms_site_builder_rows($db))===4&&cms_content_type($db,$forum['type_key'])['moderated']===1,'new instance independent of existing forum');
+generic_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'section foreign keys');
 $after=cms_site_config();
 generic_check(sps_admin_password_verify($password,$after['adminPassword']),'new password hash');
 generic_check(strlen($after['salt'])===64 && strlen($after['ticketSalt'])===64 && $after['salt']!==$after['ticketSalt'],'fresh independent salts');

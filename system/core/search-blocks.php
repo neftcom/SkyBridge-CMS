@@ -35,10 +35,11 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
     if (!cms_db_exists()) return;
     $db=cms_db();
     $registry=$providers??cms_search_registry($sitemap);
+    require_once __DIR__.'/site-section-routes.php';
     $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-          WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 ORDER BY p.position,b.position,b.id";
+          WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];
-    foreach($db->query($sql) as $block) {
+    foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
         $module=$block['module_id'];$cap=$registry[$module]??null;
         if (!$cap||!cms_block_available($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];

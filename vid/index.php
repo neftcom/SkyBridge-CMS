@@ -1,17 +1,19 @@
 <?php
 require '../system/global.dat';
 require DR.'/templates/admin/start.php';
+require_once DR.'/system/core/site-builder.php';
+$sections=cms_db_exists()?cms_site_builder_rows(cms_db()):[];
 if ($_SERVER['REQUEST_METHOD']==='GET') {
     require_once DR.'/system/content-backup.php';
     if (sps_backup_enabled()) register_shutdown_function('sps_backup_dashboard');
 }
 ?>
 <div class="menu_page panel-quick-create" aria-label="Быстрое создание">
-<?php foreach (['news','projects','scientific','events','article','gallery','forum','profiles'] as $type): ?>
-<a class="button" href="<?=cms_h('core.php?view=content_records&ctype='.$type)?>">+ <?=cms_h(cms_t('ctype_'.$type))?></a>
+<?php foreach($sections as $section): if(!$section['published']||!$section['enabled']||!$section['type_enabled']) continue; ?>
+<a class="button" href="<?=cms_h('core.php?'.http_build_query(['view'=>'content_records','ctype'=>$section['type_key'],'cset'=>$section['set_key']]))?>">+ <?=cms_h(html_entity_decode($section['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a>
 <?php endforeach; ?>
 
-<a class="button" href="core.php?view=blocks"><?=cms_h(cms_t('content_presets'))?></a>
+<a class="button" href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder'))?></a>
 <a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('content_records'))?></a>
 <a class="button" href="editor.php?new_page=on">+ Страница</a>
 </div>
@@ -26,7 +28,8 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
 <section><h2><?=cms_h(cms_t('content_records'))?></h2><ul class="panel-list">
-<?php foreach(['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'] as $type): ?><li><a href="<?=cms_h('core.php?view=content_records&ctype='.$type)?>"><?=cms_h(cms_t('ctype_'.$type))?></a></li><?php endforeach; ?>
+<?php foreach($sections as $section): ?><li><a href="<?=cms_h('core.php?'.http_build_query(['view'=>'content_records','ctype'=>$section['type_key'],'cset'=>$section['set_key']]))?>"><?=cms_h(html_entity_decode($section['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a><?php if(!$section['published']||!$section['enabled']||!$section['type_enabled']): ?> · <?=cms_h(cms_t('content_hidden'))?><?php endif; ?></li><?php endforeach; ?>
+<?php if(!$sections): ?><li><a href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder_add'))?></a></li><?php endif; ?>
 </ul></section>
 <section><h2>Работа с сайтом</h2><ul class="panel-list">
 <li><a href="core.php?view=content_types"><?=cms_h(cms_t('content_types'))?></a></li>
