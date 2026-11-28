@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/content-conditions.php';
 require_once __DIR__.'/localized-text.php';
 require_once __DIR__.'/content-language.php';
+require_once __DIR__.'/content-discussion.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -222,26 +223,21 @@ function cms_content_reply_counts(PDO $db,array $ids): array {
     if (!$ids) return [];
     $ids=array_map('cms_content_id',array_values(array_unique($ids)));
     $bind=implode(',',array_fill(0,count($ids),'?'));
-    $sql="WITH RECURSIVE visible(entry_id,id) AS (
-        SELECT entry_id,id FROM core_content_comments WHERE entry_id IN ($bind) AND parent_id IS NULL AND state='published'
-        UNION ALL SELECT c.entry_id,c.id FROM core_content_comments c JOIN visible v ON c.entry_id=v.entry_id AND c.parent_id=v.id WHERE c.state='published'
-    ) SELECT entry_id,count(*) AS total FROM visible GROUP BY entry_id";
+    $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root("entry_id IN ($bind)")).
+        ' SELECT entry_id,count(*) AS total FROM visible GROUP BY entry_id';
     return array_map('intval',array_column(cms_query($db,$sql,$ids)->fetchAll(),'total','entry_id'));
 }
 function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size=30): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
     $id=cms_content_id($id);
-    $cte="WITH RECURSIVE visible(id) AS (
-        SELECT id FROM core_content_comments WHERE entry_id=? AND parent_id IS NULL AND state='published'
-        UNION ALL SELECT c.id FROM core_content_comments c JOIN visible v ON c.parent_id=v.id WHERE c.entry_id=? AND c.state='published'
-    ) ";
-    $args=[$id,$id];$total=(int)cms_query($db,$cte.'SELECT count(*) FROM visible',$args)->fetchColumn();
+    $cte='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' ';
+    $args=[$id];$total=(int)cms_query($db,$cte.'SELECT count(*) FROM visible',$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,$cte.'SELECT c.id,c.parent_id,c.body,c.created_at,a.login AS author FROM visible v JOIN core_content_comments c ON c.id=v.id
+    $items=cms_query($db,$cte.'SELECT c.id,c.parent_id,c.body,c.locale,c.created_at,a.login AS author FROM visible v JOIN core_content_comments c ON c.id=v.id
         LEFT JOIN core_accounts a ON a.id=c.author_id ORDER BY c.id LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number');
 }
-function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body): int {
+function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
     $body=cms_plain_text($body,65536);
@@ -252,8 +248,8 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
         UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_comments c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?
         ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors",[$parent,$id,$id])->fetchColumn()!=1)
         throw new DomainException('Parent comment unavailable.');
-    cms_query($db,'INSERT INTO core_content_comments(entry_id,parent_id,author_id,body,state,created_at) VALUES(?,?,?,?,?,?)',
-        [$id,$parent,$actor,$body,(int)$entry['moderated']?'pending':'published',time()]);
+    cms_query($db,'INSERT INTO core_content_comments(entry_id,parent_id,author_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',
+        [$id,$parent,$actor,$body,cms_language($locale??$entry['locale']),(int)$entry['moderated']?'pending':'published',time()]);
     return (int)$db->lastInsertId();
 }
 function cms_content_comment_moderate(PDO $db,array $post): void {

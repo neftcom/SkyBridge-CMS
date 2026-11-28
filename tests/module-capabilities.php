@@ -13,10 +13,11 @@ foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'l
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
-cap_check(count(cms_module_capability_registry('search'))===10);
+cap_check(count(cms_module_capability_registry('search'))===9);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
-cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&isset(cms_tool_registry('search')['@content']));
+cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
 cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
+cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['sitemap']['types'],true));
 cap_check(cms_module_package('site-editor')['storage']==='core');
 $media=$m;$media['capabilities']['media']=['api'=>1,'source'=>'scope'];
 cap_check(cms_module_manifest_validate($media,'notes')['capabilities']['media']['source']==='scope');

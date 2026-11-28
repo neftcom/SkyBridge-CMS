@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Exercise the actual core discussion SQL on SQLite, without PDO_SQLITE."""
+import json
+import sqlite3
+import subprocess
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+q = json.loads(subprocess.check_output(['php', str(root/'tests/content-discussion-query.php')]))
+db = sqlite3.connect(':memory:', isolation_level=None)
+db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
+for name in ('schema.sql','content-schema.sql','content-language.sql'):
+    db.executescript((root/'system/core'/name).read_text())
+n = 0
+
+def check(ok, label):
+    global n
+    assert ok, label
+    n += 1
+
+for kind in ('forum','article'):
+    db.execute('INSERT INTO core_content_types(type_key,title,comments) VALUES(?,?,1)',(kind,kind))
+db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('board','Board','catalog')")
+ids = {}
+for key,kind,state,group,at in [('a','forum','published',True,0),('b','forum','pending',True,0),('c','forum','archived',True,0),('d','forum','published',False,0),('e','article','published',True,0),('f','forum','published',True,100)]:
+    id_ = ids[key] = 'c-'+key*32
+    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',(id_,kind,key,'Body','en',state,at,1,1))
+    if group:
+        db.execute("INSERT INTO core_content_members(set_key,entry_id) VALUES('board',?)",(id_,))
+db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",(ids['a'],))
+
+def comment(key,state,parent=None,locale='en'):
+    return db.execute('INSERT INTO core_content_comments(entry_id,parent_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?)',(ids[key],parent,'Reply',locale,state,2)).lastrowid
+
+a = comment('a','published')
+b = comment('a','published',a,'de')
+hidden = comment('a','hidden')
+comment('a','published',hidden)
+pending = comment('a','pending')
+comment('a','published',pending)
+for key in 'bcdef':
+    comment(key,'published')
+rows = db.execute(q['search'],('de',50,'forum','board')).fetchall()
+check([(r[1],r[4],r[5]) for r in rows]==[(a,'Titel',1),(b,'Titel',2)],'search sees only live public board threads and localizes titles')
+check(db.execute(q['visible'],(ids['a'],)).fetchall()==[(a,),(b,)],'visible subtree')
+check(db.execute(q['position'],(ids['a'],b)).fetchone()[0]==2,'visible comment position')
+check(q['page_numbers']==[1,1,2,2,3],'pagination')
+check(db.execute(q['queue_pending'][0],q['queue_pending'][1]).fetchall()[0][0]=='entry','moderation queue includes pending entry')
+queue=db.execute(q['queue_pending'][0],q['queue_pending'][1]).fetchall()
+check(len(queue)==2 and {r[0] for r in queue}=={'entry','comment'},'one queue for pending entries and replies')
+check(len(db.execute(q['queue_hidden'][0],q['queue_hidden'][1]).fetchall())==2,'archived entry and hidden reply')
+db.execute("UPDATE core_content_comments SET state='hidden' WHERE id=?",(a,))
+check(db.execute(q['search'],('de',50,'forum','board')).fetchall()==[],'hide ancestor revokes all search descendants')
+db.execute("UPDATE core_content_comments SET state='published' WHERE id=?",(a,))
+db.execute("UPDATE core_content_entries SET discussion_closed=1 WHERE entry_id=?",(ids['a'],))
+check(len(db.execute(q['search'],('de',50,'forum','board')).fetchall())==2,'closed discussion remains readable')
+db.execute("UPDATE core_content_types SET comments=0 WHERE type_key='forum'")
+check(db.execute(q['search'],('de',50,'forum','board')).fetchall()==[],'disabled discussions not indexed')
+db.execute("UPDATE core_content_types SET comments=1 WHERE type_key='forum'")
+db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(ids['a'],))
+check(db.execute(q['search'],('de',50,'forum','board')).fetchall()==[],'archived entry hides replies')
+try:
+    comment('a','pending',locale='xx')
+    raise AssertionError('unsupported language')
+except sqlite3.IntegrityError:
+    check(True,'language constraint')
+check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
+print(f'PASS: {n} discussion SQL and query-contract checks; SQLite {sqlite3.sqlite_version}')

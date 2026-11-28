@@ -22,7 +22,7 @@ function sps_panel_links() {
     ];
 }
 function sps_panel_active($page,$module,$kind,$act='index') {
-    if ($page==='core'&&in_array($_GET['view']??'',['content_records','content_types','content_groups'],true)) return 'materials';
+    if ($page==='core'&&in_array($_GET['view']??'',['content_records','content_types','content_groups','content_moderation'],true)) return 'materials';
     if ($page==='history') return $kind==='page'?'pages':sps_admin_module_area($kind,'editor');
     if ($page==='module') return sps_admin_module_area($module,$act);
     if ($page==='setting' && sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET')) return 'modules';

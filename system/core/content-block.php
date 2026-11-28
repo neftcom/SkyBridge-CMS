@@ -28,7 +28,8 @@ function cms_content_block_contract(): array {
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_view_labels()),'default'=>'list','required'=>true],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
-            ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true]
+            ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
+            ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>30,'required'=>true]
         ],
         'validate'=>static function($c): array {
             if (!is_array($c)) throw new InvalidArgumentException('Invalid content placement.');
@@ -50,7 +51,7 @@ function cms_content_block_contract(): array {
             $accept=$c['accept_entries']??0;$showFields=$c['show_fields']??0;
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
-                'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20)];
+                'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
@@ -91,12 +92,13 @@ function cms_content_block_contract(): array {
                 }
                 unset($item);
                 $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments'];
-                $comments=$discussion?cms_content_visible_comments($db,$selected,cms_block_number($id,'ft_')):['items'=>[],'pages'=>1,'number'=>1];
+                $comments=$discussion?cms_content_visible_comments($db,$selected,cms_block_number($id,'ft_'),cms_block_bounded_int($c['comment_size']??null,1,200,30)):['items'=>[],'pages'=>1,'number'=>1];
                 $links=[];
                 foreach(['previous'=>$comments['number']-1,'next'=>$comments['number']+1] as $k=>$n)
                     $links[$k]=$n>=1&&$n<=$comments['pages']?cms_block_url($path,$id,1,['ft_'.$id=>$n,'pi_'.$id=>$selected]).'#block-'.$id.'-comments':null;
                 $submission=!$detail?cms_content_submission_model($db,$c):null;
-                $form=($discussion||$submission)?cms_block_form($block):['allowed'=>false];
+                $canSubmit=$submission!==null;
+                $form=($discussion||$canSubmit)?cms_block_form($block):['allowed'=>false];
                 if (!$form['allowed']||!cms_user_can($GLOBALS['User']??null,'content.submit')) $submission=null;
                 if ($submission) {
                     $fields=$submission['fields'];
@@ -105,6 +107,8 @@ function cms_content_block_contract(): array {
                     $submission=['fields'=>$fields,'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
                 }
                 $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];
+                foreach($comments['items'] as &$comment) $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';
+                unset($comment);
                 $title=$c['title']??'';
                 if ($title==='') {
                     $type=$c['type']!==''?cms_content_type($db,$c['type']):null;
@@ -113,18 +117,24 @@ function cms_content_block_contract(): array {
                 }
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
-                    'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
+                    'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'login'=>!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
             });
         },
         'search'=>static function(PDO $db,array $block,string $kind): iterable {
-            if (!in_array($kind,['all','core-content'],true)) return;
+            if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             $locale=cms_content_locale();
-            foreach(cms_content_public_entries($db,$block['config'],$locale) as $entry) {
+            if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale) as $entry) {
                 $text=sps_search_plain($entry['body']);$files=[];
                 foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value) $text.="\n".$value['title'].': '.$value['value'];
                 foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
                 yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
+            }
+            if ($kind!=='core-content') {
+                $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
+                foreach(cms_content_comment_search_rows($db,$block['config'],$locale) as $comment)
+                    yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
+                        'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>$comment['body'],'modified'=>(int)$comment['created_at']];
             }
         },
         'action'=>static function(array $block,object $user,string $action,array $post): array {
@@ -144,9 +154,11 @@ function cms_content_block_contract(): array {
             return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$id,$parent,$post) {
                 if (!cms_block_actor_current($db,$block,$user)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                     throw new DomainException('Placement changed.');
-                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null);
+                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()));
                 $state=cms_query($db,'SELECT state FROM core_content_comments WHERE id=?',[$comment])->fetchColumn();
-                return ['result'=>$state==='pending'?'pending':'saved','params'=>['pi_'.$block['id']=>$id]];
+                $params=['pi_'.$block['id']=>$id];
+                if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,30));
+                return ['result'=>$state==='pending'?'pending':'saved','params'=>$params];
             });
         }
     ];

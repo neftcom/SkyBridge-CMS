@@ -30,6 +30,7 @@
 <?php endif; ?>
 <?php if($b['id']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 </details><?php endforeach; ?>
+<?php elseif($v==='content_moderation'): require __DIR__.'/components/content-moderation.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
 <?php elseif($v==='services'): ?>
 <ul><?php foreach($vm['services'] as $id=>$label): ?><li><strong><?=cms_h(cms_t($label))?></strong> <code><?=cms_h($id)?></code></li><?php endforeach; ?></ul>

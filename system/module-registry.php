@@ -16,7 +16,6 @@ $registry=[
     'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
     'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile','translation'],'writes'=>['save_collection','save_field','save_profile','delete_profile','save_translation'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
-    'forum'=>['title'=>'Форум','group'=>'Каналы и сервисы','hooks'=>['admin'],'writes'=>['moderate'],'optional'=>true,'block'=>['provider'=>'modules/forum/block.php','view'=>'forum']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/content-blocks/block.php','view'=>'text']],
     'advantages'=>$cards('Компетенции',[],[],['visibility']),
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
@@ -140,7 +139,6 @@ $registry['file_manager']['technical_routes']=[
     'storage'=>'setting.php?act=storage','upload'=>'setting.php?act=storage&view=upload',
     'text-files'=>'setting.php?act=text-files','backups'=>'setting.php?act=backups'];
 $registry['file_manager']['work_url']='files.php';
-$registry['forum']['work_url']='module.php?module=forum';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['mod.sitemap']['work_url']='core.php?view=blocks';
@@ -170,7 +168,6 @@ $relations=[
 ];
 $health=[
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
-    'forum'=>['modules/forum/model.php','modules/forum/schema.sql','modules/forum/block.php','templates/admin/forum.php','templates/base-minimal/blocks/forum.php'],
     'experts'=>['modules/experts/model.php','modules/experts/schema.sql','modules/experts/block.php','templates/admin/profiles.php','templates/base-minimal/blocks/profiles.php'],
     'content-blocks'=>['modules/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
@@ -184,7 +181,7 @@ $health=[
     'mod.sitemap'=>['system/core/sitemap.php','modules/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];
 $extensions=[
-    'ai-chat'=>['pdo_sqlite','curl'],'forum'=>['pdo_sqlite'],
+    'ai-chat'=>['pdo_sqlite','curl'],
     'news-digest'=>['curl','dom','mbstring','simplexml'],
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
     'experts'=>['pdo_sqlite'],'site-editor'=>['curl','dom','mbstring'],'file_manager'=>['fileinfo','gd','zip'],

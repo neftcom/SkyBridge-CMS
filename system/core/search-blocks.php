@@ -17,9 +17,10 @@ function cms_search_block_result(array $block,array $item,array $type): array {
         $params[$key.'_'.$id]=$value;
     }
     $anchor='block-'.$id;
-    if (isset($item['reply'])) {
-        if (!is_int($item['reply'])||$item['reply']<1||!isset($params['ft_'.$id])) throw new LogicException('Invalid reply selector.');
-        $anchor.='-reply-'.$item['reply'];
+    if (isset($item['comment'])) {
+        if ($block['module_id']!=='@content'||$kind!=='core-comment'||!is_int($item['comment'])||$item['comment']<1||
+            !isset($params['pi_'.$id],$params['ft_'.$id])) throw new LogicException('Invalid comment selector.');
+        $anchor.='-comment-'.$item['comment'];
     }
     $url=sps_site_page_path($block['slug']).($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
     $result=['kind'=>$kind,'url'=>cms_local_path($url,cms_content_locale()).'#'.$anchor,'modified'=>(int)($item['modified']??0)];
@@ -55,7 +56,8 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$scope) throw new RuntimeException('Invalid placement scope.');
             $key=$module."\0".$scope;
             if ($cap['deduplicate']==='scope'&&$scope!==''&&isset($seen[$key])) continue;
-            foreach(($provider['search'])($db,$block,$files?'all':$kind) as $item) {
+            $requested=$module==='@content'&&$sitemap?'core-content':($files?'all':$kind);
+            foreach(($provider['search'])($db,$block,$requested) as $item) {
                 if (!is_array($item)||!is_string($item['kind']??null)) throw new LogicException('Invalid provider record.');
                 $type=$types[$item['kind']]??null;
                 if (!$type) continue;
@@ -64,7 +66,7 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
                 if ($files&&is_array($item['files']??null)) foreach($item['files'] as $file) $fileSink($file,$result['title']);
                 if ($kind==='all'||$kind===$result['kind']) {
                     if ($module==='@content') {
-                        $identity=cms_content_id($item['params']['pi']??null);
+                        $identity=cms_content_id($item['params']['pi']??null).':'.($item['comment']??0);
                         if (isset($seenEntries[$identity])) continue;
                         $seenEntries[$identity]=true;
                     }

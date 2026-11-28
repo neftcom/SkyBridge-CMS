@@ -1,0 +1,84 @@
+<?php
+require_once __DIR__.'/material-value.php';
+// The seed is trusted SQL from core callers, never a request parameter.
+function cms_content_comment_tree(string $seed): string {
+    return "visible(entry_id,id) AS ($seed
+        UNION ALL SELECT c.entry_id,c.id FROM core_content_comments c
+        JOIN visible v ON c.entry_id=v.entry_id AND c.parent_id=v.id WHERE c.state='published')";
+}
+function cms_content_comment_root(string $where): string {
+    return "SELECT entry_id,id FROM core_content_comments WHERE parent_id IS NULL AND state='published' AND ".$where;
+}
+function cms_content_comment_search_sql(string $from): string {
+    $selected="selected AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title".$from." AND t.comments=1)";
+    $root=cms_content_comment_root('entry_id IN (SELECT entry_id FROM selected)');
+    return 'WITH RECURSIVE '.$selected.','.cms_content_comment_tree($root).'
+        SELECT c.entry_id,c.id,c.body,c.created_at,s.title,
+            row_number() OVER(PARTITION BY c.entry_id ORDER BY c.id) AS position
+        FROM visible v JOIN core_content_comments c ON c.id=v.id
+        JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.entry_id,c.id';
+}
+function cms_content_comment_search_rows(PDO $db,array $selection,string $locale): iterable {
+    [$from,$args]=cms_content_from($db,$selection,true,null,$locale);
+    yield from cms_query($db,cms_content_comment_search_sql($from),$args);
+}
+function cms_content_comment_number(int $position,int $size): int {
+    if ($position<1||$size<1) throw new InvalidArgumentException('Invalid discussion position.');
+    return intdiv($position-1,$size)+1;
+}
+function cms_content_comment_page(PDO $db,string $entry,int $comment,int $size): int {
+    $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).
+        ' SELECT count(*) FROM visible WHERE id<=?';
+    $position=(int)cms_query($db,$sql,[cms_content_id($entry),$comment])->fetchColumn();
+    return cms_content_comment_number(max(1,$position),$size);
+}
+function cms_content_moderation_state($state): string {
+    if (!is_string($state)||!in_array($state,['pending','published','hidden'],true))
+        throw new InvalidArgumentException('Invalid moderation state.');
+    return $state;
+}
+function cms_content_moderation_query(string $state,string $type=''): array {
+    $state=cms_content_moderation_state($state);
+    $entryState=$state==='hidden'?'archived':$state;
+    $filter=$type===''?'':' AND e.type_key=?';
+    if ($type!=='') cms_material_field_key($type);
+    $sql="SELECT 'entry' AS kind,e.entry_id,0 AS comment_id,e.type_key,e.title,e.body,e.locale,e.state,
+        e.discussion_closed,e.revision,e.created_at,a.login AS author FROM core_content_entries e
+        LEFT JOIN core_accounts a ON a.id=e.author_id WHERE e.state=?".$filter."
+        UNION ALL SELECT 'comment',e.entry_id,c.id,e.type_key,e.title,c.body,c.locale,c.state,
+        0,c.revision,c.created_at,a.login FROM core_content_comments c JOIN core_content_entries e ON e.entry_id=c.entry_id
+        LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.state=?".$filter;
+    return [$sql,$type===''?[$entryState,$state]:[$entryState,$type,$state,$type]];
+}
+function cms_content_moderation_page(PDO $db,string $state,string $type,int $number,int $size=40): array {
+    if ($size<1) throw new InvalidArgumentException('Invalid page size.');
+    [$sql,$args]=cms_content_moderation_query($state,$type);
+    $total=(int)cms_query($db,'SELECT count(*) FROM ('.$sql.')',$args)->fetchColumn();
+    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
+    $items=cms_query($db,$sql.' ORDER BY created_at DESC,kind,entry_id,comment_id DESC LIMIT ? OFFSET ?',
+        [...$args,$size,($number-1)*$size])->fetchAll();
+    return compact('items','total','pages','number','state','type');
+}
+function cms_content_moderate_entry(PDO $db,array $post): void {
+    $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
+    $state=cms_content_moderation_state($post['state']??null);
+    $state=$state==='hidden'?'archived':$state;$closed=isset($post['discussion_closed'])?1:0;
+    cms_transaction($db,static function(PDO $db) use($id,$rev,$state,$closed) {
+        $entry=cms_content_entry($db,$id);
+        if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
+        if ($state==='published') {
+            $type=cms_content_type($db,$entry['type_key']);
+            if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
+            $values=cms_content_values($db,$entry['type_key'],$id);
+            foreach(cms_content_fields($db,$entry['type_key']) as $key=>$f) {
+                if ((int)$f['archived']) continue;
+                if ((int)$f['required']&&!isset($values[$key])) throw new DomainException('Missing required field: '.$key);
+                if (isset($values[$key])) cms_content_field_value($f['field_type'],$values[$key]['value']);
+            }
+        }
+        if (cms_query($db,'UPDATE core_content_entries SET state=?,discussion_closed=?,updated_at=?,revision=revision+1
+            WHERE entry_id=? AND revision=?',[$state,$closed,time(),$id,$rev])->rowCount()!==1)
+            throw new DomainException('Content changed.');
+        cms_content_history_append($db,$id);
+    });
+}

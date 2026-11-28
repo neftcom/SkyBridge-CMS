@@ -8,7 +8,7 @@ require_once DR.'/system/core/search-policy.php';
 require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-presets.php';
-$views=['services','content_types','content_groups','content_records','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
+$views=['services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;$contentReturn=[];
@@ -70,6 +70,7 @@ try {
         case 'content_types':
         case 'content_groups':
         case 'content_records':
+        case 'content_moderation':
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'services':
             $vm['services']=cms_core_services();

@@ -10,21 +10,20 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
+    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
-require $source.'/modules/forum/model.php';
 require $source.'/modules/ai-chat/model.php';
 function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
 $uid=sps_page_read_metadata('index')['uid'];
 mod_check(!cms_db_exists(),'no database before first use');
 $types=cms_block_types();
-mod_check(isset($types['@content'],$types['forum'],$types['ai-chat'])&&!isset($types['gallery']),'registered block types');
+mod_check(isset($types['@content'],$types['ai-chat'])&&!isset($types['gallery'])&&!isset($types['forum']),'registered block types');
 mod_check(!cms_db_exists(),'options do not create an empty store');
 foreach($types as $t) mod_check(count(cms_block_field_models($t,[]))>=1,'generic fields');
 $db=cms_db();
-sps_storage_json_write(DR.'/data/config/module-state.dat',['forum'=>true,'ai-chat'=>true]);
+sps_storage_json_write(DR.'/data/config/module-state.dat',['ai-chat'=>true]);
 sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
 $account=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
@@ -135,23 +134,37 @@ cms_block_delete($uid,$mapBlock,1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'removed placement revokes public file');
-cms_forum_db();
-cms_query($db,'INSERT INTO mod_forum__topics(board_key,account_id,title,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',['general',$account,'Topic','Text','en','pending',time()]);
-$topic=(int)$db->lastInsertId();
-mod_check(cms_forum_topic($db,'general',$topic)===null,'pending topic hidden');
-cms_forum_moderate(['kind'=>'topic','record'=>$topic,'revision'=>1,'state'=>'public']);
-mod_check(cms_forum_topic($db,'general',$topic)!==null&&cms_forum_topic($db,'other',$topic)===null,'board isolation');
-cms_query($db,'INSERT INTO mod_forum__replies(topic_id,account_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?)',[$topic,$other,'Hidden reply','en','pending',time()]);
-$reply=(int)$db->lastInsertId();
-mod_check(cms_forum_slice($db,'general',$topic,1,20)['items']===[],'pending reply hidden');
-cms_forum_moderate(['kind'=>'reply','record'=>$reply,'revision'=>1,'state'=>'public']);
-mod_check(count(cms_forum_slice($db,'general',$topic,1,20)['items'])===1,'approved reply visible');
-$forum=cms_block_save(['page_uid'=>$uid,'module_id'=>'forum','position'=>1,'enabled'=>1,'config'=>['board'=>'general','size'=>1]]);
-$found=iterator_to_array(cms_search_block_items('forum'),false);
-mod_check(count($found)===2&&str_contains($found[1]['url'],'-reply-'.$reply),'forum topic and approved reply');
-cms_query($db,"UPDATE mod_forum__topics SET state='hidden' WHERE id=?",[$topic]);
-mod_check(iterator_to_array(cms_search_block_items('forum'),false)===[],'hidden topic excludes all replies');
-cms_query($db,"UPDATE mod_forum__topics SET state='public' WHERE id=?",[$topic]);
+$board=cms_content_set_save($db,['set_key'=>'board','title'=>'Board','revision'=>0,'kind'=>'catalog']);
+$otherBoard=cms_content_set_save($db,['set_key'=>'other-board','title'=>'Other','revision'=>0,'kind'=>'catalog']);
+$selection=['type'=>'forum','set'=>$board];
+$topic=cms_content_save($db,['type_key'=>'forum','type_revision'=>cms_content_type($db,'forum')['revision'],
+    'entry_id'=>'','revision'=>0,'title'=>'Topic','summary'=>'','body'=>'<p>Text</p>','locale'=>'en','state'=>'pending','values'=>[],'sets'=>[$board]],$account);
+mod_check(cms_content_public_entry($db,$selection,$topic)===null,'pending topic hidden');
+mod_check(cms_content_moderation_page($db,'pending','forum',1)['total']===1,'shared moderation queue');
+cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>1,'state'=>'published']);
+mod_check(cms_content_public_entry($db,$selection,$topic)!==null&&cms_content_public_entry($db,['type'=>'forum','set'=>$otherBoard],$topic)===null,'board isolation');
+$reply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,null,'Hidden reply','en'));
+mod_check(cms_content_visible_comments($db,$topic)['items']===[],'pending reply hidden');
+mod_check(cms_content_moderation_page($db,'pending','forum',1)['items'][0]['comment_id']===$reply,'pending reply in shared queue');
+cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
+$nested=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,$reply,'Nested reply','de'));
+cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$nested,'revision'=>1,'state'=>'published']);
+mod_check(count(cms_content_visible_comments($db,$topic)['items'])===2,'approved replies visible');
+$forum=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,
+    'config'=>$selection+['view'=>'forum','size'=>1,'comment_size'=>1,'accept_entries'=>1]]);
+$found=iterator_to_array(cms_search_block_items('core-comment'),false);
+mod_check(count($found)===2&&str_contains($found[1]['url'],'-comment-'.$nested)&&str_contains($found[1]['url'],'ft_'.$forum.'=2'),'reply search includes correct page and anchor');
+mod_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'topic search distinct from replies');
+mod_check(iterator_to_array(cms_search_block_items('core-comment',true),false)===[],'replies not in sitemap');
+cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>2,'state'=>'hidden']);
+mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden ancestor excludes nested search results');
+cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>3,'state'=>'published']);
+cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>2,'state'=>'hidden']);
+mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden topic excludes all replies');
+cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>3,'state'=>'published','discussion_closed'=>1]);
+mod_check(count(iterator_to_array(cms_search_block_items('core-comment'),false))===2,'closed topic remains searchable');
+try {cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,null,'Closed'));throw new LogicException('Closed topic accepted');}
+catch(DomainException $e){}
 $chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
 cms_chat_db();$prompt=sps_ai_prompt('chat','en');
 foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) cms_query($db,
@@ -165,7 +178,7 @@ try {cms_chat_reply('{"answer":"ok","secret":"bad"}');throw new LogicException('
 catch(RuntimeException $e){}
 cms_query($db,'DELETE FROM core_accounts WHERE id=?',[$account]);
 mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
-mod_check(cms_forum_topic($db,'general',$topic)['account_id']===null,'forum record retained without account link');
+mod_check(cms_content_entry($db,$topic)['author_id']===null,'forum record retained without account link');
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 require_once $source.'/modules/publication/block-model.php';
 $index=sps_module_data('newstape').'/list.dat';

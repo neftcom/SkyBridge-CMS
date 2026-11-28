@@ -1,0 +1,19 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/core/content-discussion.php';
+$from=" FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key
+ LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
+ WHERE t.enabled=1 AND e.state='published' AND e.publish_at<=? AND e.type_key=? AND e.entry_id IN (SELECT entry_id FROM core_content_members WHERE set_key=?)";
+$queries=['search'=>cms_content_comment_search_sql($from),
+    'visible'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT id FROM visible ORDER BY id',
+    'position'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT count(*) FROM visible WHERE id<=?',
+    'queue_pending'=>cms_content_moderation_query('pending','forum'),
+    'queue_hidden'=>cms_content_moderation_query('hidden',''),
+    'page_numbers'=>array_map(static fn($n)=>cms_content_comment_number($n,2),[1,2,3,4,5])];
+foreach(['draft','bad'] as $bad) {
+    try {cms_content_moderation_query($bad);throw new LogicException('Invalid state accepted');}
+    catch(InvalidArgumentException $e){}
+}
+try {cms_content_moderation_query('pending',"forum' OR 1=1");throw new LogicException('Invalid type accepted');}
+catch(InvalidArgumentException $e){}
+echo json_encode($queries,JSON_THROW_ON_ERROR);

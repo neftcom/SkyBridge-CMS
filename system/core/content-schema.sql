@@ -114,6 +114,7 @@ CREATE TABLE core_content_comments (
  parent_id INTEGER,
  author_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
  body TEXT NOT NULL CHECK(length(body)>0),
+ locale TEXT NOT NULL DEFAULT 'ru' CHECK(locale IN ('ru','en','de','fr','it','be')),
  state TEXT NOT NULL CHECK(state IN ('pending','published','hidden')),
  created_at INTEGER NOT NULL,
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
@@ -122,3 +123,5 @@ CREATE TABLE core_content_comments (
  FOREIGN KEY(entry_id,parent_id) REFERENCES core_content_comments(entry_id,id) ON DELETE CASCADE
 ) STRICT;
 CREATE INDEX core_content_comments_entry ON core_content_comments(entry_id,parent_id,state,id);
+CREATE INDEX core_content_comments_moderation ON core_content_comments(state,created_at,id);
+CREATE INDEX core_content_entries_moderation ON core_content_entries(state,created_at,entry_id);
