@@ -207,6 +207,24 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         $m['inventory']=$inv;
     }
     unset($m);
+    // Form entries and their pending contact-inbox delivery records share
+    // an identity. Include the queue record without exporting the module's
+    // unrelated messages, credentials, or settings.
+    $contact=$catalog['modules']['contact-inbox']??null;
+    if ($contact&&$contact['storage']==='records') {
+        $table=cms_module_prefix('contact-inbox').'records';
+        if (!in_array($table,$contact['tables'],true)) throw new RuntimeException('Invalid delivery owner.');
+        $linked=cms_query($db,'SELECT r.record_key FROM '.cms_backup_sql_name($table)." r
+            JOIN backup_entries e ON r.record_key=substr(e.entry_id,3)||'.dat'
+            WHERE r.space=?",['module:contact-inbox'])->fetchAll(PDO::FETCH_COLUMN);
+        if ($linked) {
+            $m=$modules['contact-inbox']??['tables'=>[],'records'=>[],'groups'=>[],
+                'placements'=>false,'media'=>false,'imports'=>false,'delivery'=>false,'inventory'=>$contact];
+            foreach($linked as $key) $m['records'][$key]=true;
+            $modules['contact-inbox']=$m;
+            cms_query($db,'INSERT OR IGNORE INTO backup_module_refs VALUES(?)',['contact-inbox']);
+        }
+    }
     // Expand only metadata dependencies. Imported objects are explicit
     // contributions; targets of ordinary object links remain external.
     $db->exec("INSERT OR IGNORE INTO backup_types SELECT e.type_key,0 FROM core_content_entries e JOIN backup_entries s USING(entry_id);
@@ -374,6 +392,20 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
     foreach($queries as $table=>[$where,$args,$owner])
         $tables[$table]=cms_backup_emit_table($db,$out,$table,$where,$args,$owner);
     $external=cms_backup_external_keys($db,$out,$queries,$tables);
+    $contactTable=cms_module_prefix('contact-inbox').'records';
+    if (isset($queries[$contactTable])) {
+        [$where,$args]=$queries[$contactTable];
+        // Selecting a queue without its original must explicitly name the
+        // missing canonical entry; historical unrelated records do not match.
+        $sql='SELECT e.entry_id,t.record_key FROM '.cms_backup_sql_name($contactTable)." t
+            JOIN core_content_entries e ON t.record_key=substr(e.entry_id,3)||'.dat'
+            WHERE ($where) AND t.space='module:contact-inbox'
+            AND e.entry_id NOT IN (SELECT entry_id FROM backup_entries)";
+        foreach(cms_query($db,$sql,$args) as $row) {
+            cms_backup_stream_write($out,['kind'=>'external','source'=>$contactTable,
+                'target'=>'core_content_entries','key'=>$row]);++$external;
+        }
+    }
     // Non-FK relationships include delivery tombstones and references to
     // selected files whose actual bytes were intentionally not requested.
     foreach([
@@ -391,6 +423,15 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
             continue;
         }
         $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if (($c['view']??'')==='form'&&($c['form_action']??'')==='deliver') {
+            $delivery=$modules['contact-inbox']??null;
+            $settings=$delivery&&(in_array($contactTable,$delivery['selected_tables'],true)||
+                in_array('settings.dat',$delivery['selected_records'],true));
+            if (!$settings) {
+                cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks',
+                    'target'=>'module','key'=>['module_id'=>'contact-inbox','record_key'=>'settings.dat','block_id'=>(int)$row['id']]]);++$external;
+            }
+        }
         foreach(['entry','pin'] as $key) if (!empty($c[$key])&&
             cms_query($db,'SELECT 1 FROM backup_entries WHERE entry_id=?',[$c[$key]])->fetchColumn()===false) {
             cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks','target'=>'core_content_entries','key'=>['entry_id'=>$c[$key],'block_id'=>(int)$row['id'],'field'=>$key]]);++$external;

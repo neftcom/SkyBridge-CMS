@@ -27,6 +27,12 @@ try {
     foreach(['settings.dat','other.dat'] as $key)
         cms_query($db,'INSERT INTO '.$prefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',['module:news-digest',$key,'text','fixture '.$key]);
     $catalog=cms_backup_catalog($db);
+    cms_module_prepare('contact-inbox');
+    $contactPrefix=cms_module_prefix('contact-inbox');
+    foreach([substr($a,2).'.dat',substr($b,2).'.dat','settings.dat'] as $key)
+        cms_query($db,'INSERT INTO '.$contactPrefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',
+            ['module:contact-inbox',$key,'json','{"fixture":true}']);
+    $catalog=cms_backup_catalog($db);
     ck(isset($catalog['types'][$type]['sets'][$parent],$catalog['modules']['news-digest']['records'][hash('sha256','settings.dat')]),'dynamic owners and group hierarchy');
     $scope=['content/'.$type.'/'.$parent.'/all','content/'.$type.'/'.$child.'/records','module/news-digest/record/'.hash('sha256','settings.dat')];
     $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
@@ -34,6 +40,7 @@ try {
     ck($m['tables']['core_content_entries']['count']===1,'group and type intersection, overlapping scopes deduplicated');
     ck($m['tables']['core_content_comments']['count']===1,'selected discussions');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
+    ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
     ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');
     $stage=DR.'/verified';sps_backup_unpack($file,$stage);
     $text=file_get_contents($stage.'/selection/records.jsonl');
