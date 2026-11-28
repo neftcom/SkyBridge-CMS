@@ -39,4 +39,5 @@ for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "g
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
 print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

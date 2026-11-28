@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 // Map complete legacy sections on first use; authored tab bodies stay in the page record.
 function sps_site_seed_sections($html, $titles, $headingTabs) {
     $tabs = [];
@@ -30,11 +31,11 @@ function sps_site_seed_council_links($html) {
     if (!Page::exists($pageId)) return $html;
     $page = new Page($pageId);
     $dir = sps_data_root().'/modules/experts';
-    if ($page->show !== '1' || $page->module !== 'experts' || !is_file($dir.'/list.dat')) return $html;
+    if ($page->show !== '1' || $page->module !== 'experts' || !cms_record_is_file($dir.'/list.dat')) return $html;
     $profiles = [];
-    foreach (file($dir.'/list.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $row) {
+    foreach (cms_record_lines($dir.'/list.dat', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $row) {
         [$id, $name] = array_pad(explode('^', $row, 3), 2, '');
-        if (!System::validPath($id) || !is_file($dir.'/cfg-'.$id.'.dat')) continue;
+        if (!System::validPath($id) || !cms_record_is_file($dir.'/cfg-'.$id.'.dat')) continue;
         if (!preg_match('/^([\p{L}-]+)\s+(\p{L})[\p{L}-]+\s+(\p{L})[\p{L}-]+$/u', trim($name), $m)) continue;
         $key = $m[1].' '.$m[2].'.'.$m[3].'.';
         $profiles[$key][] = '/'.rawurlencode($pageId).'/'.rawurlencode($id);

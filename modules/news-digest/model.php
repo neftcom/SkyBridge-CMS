@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
@@ -11,21 +12,17 @@ require_once __DIR__.'/source-revisions.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_digest_defaults() {
-    if (sps_site_is_generic()) return ['sources'=>[],'topics'=>[],'items'=>[],'sort_order'=>'relevance',
+    return ['sources'=>[],'topics'=>[],'items'=>[],'sort_order'=>'relevance',
         'source_catalog_revision'=>1,'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],
         'telegram_editors'=>[],'telegram_ai_permissions'=>[],'disabled_sources'=>[]];
-    return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
-        'topics'=>['ai-geomechanics'=>['name'=>'ИИ в геомеханике','criteria'=>'Применение ИИ и машинного обучения для геомеханических моделей, прогноза деформаций и мониторинга массива.'],
-                   'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],
-        'items'=>[],'sort_order'=>'relevance','source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],'telegram_editors'=>[],'telegram_ai_permissions'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
 function sps_digest_read(?string &$raw=null) {
     $file=sps_digest_dir().'/catalog.dat';$raw=null;
-    if (is_link($file) || (file_exists($file) && !is_file($file)))
+    if (is_link($file) || (cms_record_exists($file) && !cms_record_is_file($file)))
         throw new RuntimeException('Недоступен каталог подбора.');
-    if (is_file($file)) {
-        $bytes=@file_get_contents($file);
+    if (cms_record_is_file($file)) {
+        $bytes=@cms_record_contents($file);
         if ($bytes===false) throw new RuntimeException('Недоступен каталог подбора.');
         $raw=$bytes;
         $state=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
@@ -152,7 +149,7 @@ function sps_digest_catalogs($state,?array $published=null) {
     foreach ($state['items'] as $key=>$item) {
         if (empty($item['published']) || !isset($published[$key])) continue;
         $file=sps_data_path('modules/newstape/txt-'.$published[$key].'.dat');
-        if (!is_file($file)) continue;
+        if (!cms_record_is_file($file)) continue;
         foreach ($item['published'] as $topic) if (isset($state['topics'][$topic])) $catalogs[$topic][$key]=$item;
     }
     $ordered=[];
@@ -188,9 +185,9 @@ function sps_digest_catalog_html($page,$topic,$state) {
 
 function sps_digest_news_rows(): array {
     $file=sps_module_data('newstape').'/list.dat';
-    if (is_link($file) || (file_exists($file) && !is_file($file)))
+    if (is_link($file) || (cms_record_exists($file) && !cms_record_is_file($file)))
         throw new RuntimeException('Недоступен список опубликованных новостей.');
-    if (!is_file($file)) return [];
+    if (!cms_record_is_file($file)) return [];
     [, $rows]=sps_content_index_read($file);
     return $rows;
 }

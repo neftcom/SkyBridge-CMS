@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/module-store.php';
 require_once dirname(__DIR__).'/storage/paths.php';
 require_once dirname(__DIR__).'/site-profile.php';
 require_once __DIR__.'/language.php';
@@ -8,7 +9,7 @@ require_once __DIR__.'/language.php';
 function sps_ai_prompt_library(): array {
     static $library=null;
     if ($library!==null) return $library;
-    $raw=file_get_contents(__DIR__.'/prompt-library.json');
+    $raw=cms_record_contents(__DIR__.'/prompt-library.json');
     if ($raw===false) throw new RuntimeException('Prompt library unavailable.');
     $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($data)) throw new RuntimeException('Invalid prompt library.');
@@ -111,7 +112,7 @@ function sps_ai_prompt(string $id,?string $language=null,?string $locale=null): 
             ($state['id'] ?? null)!==$id || ($state['locale'] ?? null)!==$locale)
             throw new RuntimeException('Invalid saved prompt.');
         $editable=sps_ai_prompt_text($state['text'] ?? null,32000);
-    } elseif (is_file($path)) throw new RuntimeException('Empty saved prompt.');
+    } elseif (cms_record_is_file($path)) throw new RuntimeException('Empty saved prompt.');
     $contract=sps_ai_prompt_contract($def['contract'],$output);
     // Put the mandatory contract first and last-bound editorial instructions in
     // a clearly marked section. An application-side validator remains mandatory.
@@ -136,7 +137,7 @@ function sps_ai_prompt_save(string $id,$value,$revision,bool $reset=false,?strin
         if (!is_string($revision) || !hash_equals($current['revision'],$revision))
             throw new DomainException('Промт изменился. Откройте его заново.');
         if ($value===$current['standard']) {
-            if (is_file($path) && !unlink($path)) throw new RuntimeException('Не удалось сбросить инструкции.');
+            if (cms_record_is_file($path) && !cms_record_unlink($path)) throw new RuntimeException('Не удалось сбросить инструкции.');
         } else {
             sps_storage_json_write($path,['schema'=>'cms.ai.prompt','version'=>1,'id'=>$id,'locale'=>$locale,'text'=>$value]);
         }

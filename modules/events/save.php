@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/site-editor/history.php';
 require_once __DIR__.'/record.php';
 
@@ -33,7 +34,7 @@ function sps_event_save($previous,$id,string $record,string $content,$pagesLock=
         [$oldRow,$lineage]=sps_event_history_split($oldCfg);
         $oldBody=sps_editor_revision_file($dir.'/content_'.$previous.'.dat');
     }
-    if ($previous!==$id && (file_exists($cfg) || is_link($cfg) || file_exists($body) || is_link($body)))
+    if ($previous!==$id && (cms_record_exists($cfg) || is_link($cfg) || cms_record_exists($body) || is_link($body)))
         throw new RuntimeException('Целевой адрес события уже занят файлом.');
     if ($content!==$oldBody) {
         require_once dirname(__DIR__,2).'/system/editor-html.php';
@@ -63,7 +64,7 @@ function sps_event_save($previous,$id,string $record,string $content,$pagesLock=
         sps_history_install($files+$relinks,$expected+$prior,$snapshot);
         if ($previous!==null && $previous!==$id) foreach (['cfg_','content_'] as $prefix) {
             $path=$dir.'/'.$prefix.$previous.'.dat';
-            if (is_file($path) && !@unlink($path)) error_log('SPS: deferred cleanup of renamed event');
+            if (cms_record_is_file($path) && !@cms_record_unlink($path)) error_log('SPS: deferred cleanup of renamed event');
         }
     } finally {foreach (array_reverse($locks) as $lock) fclose($lock);}
 }

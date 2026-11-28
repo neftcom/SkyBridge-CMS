@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/module-store.php';
 const SPS_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const SPS_DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 
@@ -8,10 +9,8 @@ function sps_ai_settings_dir($forWrite = true) {
 }
 function sps_ai_saved() {
     $dir=sps_ai_settings_dir(false);$path=$dir.'/connection.json';
-    if (!file_exists($path) && !is_link($path)) return ['model'=>SPS_DEEPSEEK_MODELS[0],'key'=>'','enabled'=>true];
-    if (is_link($path) || !is_file($path) || (fileperms($dir)&0077)!==0 || (fileperms($path)&0077)!==0)
-        throw new RuntimeException('Проверьте права доступа к закрытому каталогу (0700) и файлу подключения (0600).');
-    $record=json_decode((string)@file_get_contents($path),true);
+    if (!cms_record_exists($path)) return ['model'=>SPS_DEEPSEEK_MODELS[0],'key'=>'','enabled'=>true];
+    $record=sps_storage_json_read($path);
     if (!is_array($record) || !in_array($record['model'] ?? '',SPS_DEEPSEEK_MODELS,true)
         || !is_string($record['key'] ?? null) || !is_bool($record['enabled'] ?? null)
         || (isset($record['verified']) && (!is_string($record['verified']) || !preg_match('/^[a-f0-9]{64}$/D',$record['verified']))))
@@ -40,17 +39,11 @@ function sps_ai_write(callable $change): array {
     if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Установите для закрытого каталога права 0700.');
     require_once dirname(__DIR__,2).'/system/storage-atomic.php';
     $lock=sps_storage_lock($dir.'/write.lock',true);
-    $tmp=null;
     try {
         $saved=$change(sps_ai_saved());
-        $tmp=tempnam($dir,'.settings-');$bytes=json_encode($saved,JSON_THROW_ON_ERROR);
-        if (!$tmp || dirname($tmp)!==$dir || !chmod($tmp,0600) || file_put_contents($tmp,$bytes)!==strlen($bytes)
-            || !rename($tmp,$dir.'/connection.json')) throw new RuntimeException('Не удалось сохранить настройки подключения.');
-        $tmp=null;return sps_ai_connection($saved);
-    } finally {
-        if ($tmp && is_file($tmp)) unlink($tmp);
-        flock($lock,LOCK_UN);fclose($lock);
-    }
+        sps_storage_json_write($dir.'/connection.json',$saved);
+        return sps_ai_connection($saved);
+    } finally {flock($lock,LOCK_UN);fclose($lock);}
 }
 function sps_ai_save_settings($post,?callable $verify=null) {
     return sps_ai_write(static function($saved) use($post,$verify) {

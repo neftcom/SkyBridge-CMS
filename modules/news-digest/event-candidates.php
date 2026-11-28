@@ -1,9 +1,10 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once __DIR__.'/model.php';
 require_once dirname(__DIR__).'/events/record.php';
 function sps_digest_event_published(): array {
     $dir=sps_module_data('events');$out=[];
-    foreach (is_file($dir.'/list.dat')?(file($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[] as $id) {
+    foreach (cms_record_is_file($dir.'/list.dat')?(cms_record_lines($dir.'/list.dat',FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: []):[] as $id) {
         if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) continue;
         $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
         $url=sps_digest_event_key($event['link_source']);

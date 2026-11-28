@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once __DIR__.'/sections.php';
 require_once dirname(__DIR__,2).'/system/public-search.php';
 require_once dirname(__DIR__,2).'/system/storage/pdf-search.php';
@@ -17,7 +18,7 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
         $relative=sps_media_alias_target(DR,$relative);
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
         $path=sps_data_path('media/'.$relative);
-        if (!is_file($path) || realpath($path)!==$path) return;
+        if (!cms_record_is_file($path) || realpath($path)!==$path) return;
         $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
     } catch(Throwable $error) {return;}
     if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
@@ -84,13 +85,13 @@ function sps_search_public_items(string $kind='all'): iterable {
             $title=$item['title'];$summary='';$refs=[];
             if ($type==='events') {
                 $fields=$item['event'];
-                $html=file_get_contents($dir.'/content_'.$recordId.'.dat');
+                $html=cms_record_contents($dir.'/content_'.$recordId.'.dat');
                 $refs=[$fields['link_file'],$fields['link_source']];
             } elseif ($type==='experts') {
                 if (in_array($recordId,['lukyanov-aleksandr-sergeevich','mityashin-vyacheslav-aleksandrovich'],true)) continue;
                 $cfg=sps_fields($dir.'/cfg-'.$recordId.'.dat',['cfg_file'])['cfg_file'] ?? [];
                 $title=sps_text($cfg[1] ?? $title);$summary=sps_text($cfg[2] ?? '');
-                $html=file_get_contents($dir.'/prev-'.$recordId.'.dat');
+                $html=cms_record_contents($dir.'/prev-'.$recordId.'.dat');
                 if (($cfg[8] ?? '')==='1') foreach ([4,9,5] as $key) $summary.=' '.sps_text($cfg[$key] ?? '');
                 if ($wantDocs) {
                     $credentials=[];
@@ -125,7 +126,7 @@ function sps_search_public_items(string $kind='all'): iterable {
     if ($groups) foreach(sps_site_rows('documents') as $row) {
         if (!sps_content_row_public('documents',$row) || !isset($groups[sps_site_doc_group($row)])) continue;
         $path=sps_data_path('modules/documents/txt-'.$row[0].'.dat');
-        $html=is_file($path)?sps_document_description_html(file_get_contents($path),$row[1]):'';
+        $html=cms_record_is_file($path)?sps_document_description_html(cms_record_contents($path),$row[1]):'';
         $body=sps_search_plain($html);
         sps_search_add_document($docs,$row[2] ?? '',sps_text($row[1]),$body,true);
         sps_search_html_documents($docs,$html,sps_text($row[1]));

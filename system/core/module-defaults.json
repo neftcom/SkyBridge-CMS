@@ -1,0 +1,23 @@
+{
+  "advantages/list.dat": "",
+  "documents/list.dat": "",
+  "events/list.dat": "",
+  "experts/list.dat": "",
+  "gratitude/list.dat": "",
+  "jobs/list.dat": "",
+  "newstape/list.dat": "",
+  "scientific/list.dat": "",
+  "contact-inbox/settings.dat": "{\n  \"mail\": {\n    \"enabled\": false,\n    \"to\": \"\"\n  },\n  \"telegram\": {\n    \"enabled\": false,\n    \"to\": \"\",\n    \"public_url\": \"\"\n  },\n  \"max\": {\n    \"enabled\": false,\n    \"to\": \"\",\n    \"public_url\": \"\"\n  }\n}\n",
+  "events/defaults.json": "{\n  \"idPage\": \"events\",\n  \"amt_events\": \"10\",\n  \"name_rss\": \"События\",\n  \"description_rss\": \"События\",\n  \"amt_rss\": \"20\"\n}\n",
+  "experts/defaults.json": "{\n  \"id_page\": \"experts\",\n  \"position_prev\": \"3\",\n  \"amt_experts\": \"3\"\n}\n",
+  "file_manager/defaults.json": "{\n  \"max_file_bytes\": 268435456,\n  \"uploads_enabled\": true\n}\n",
+  "gratitude/defaults.json": "{\n  \"name_section\": \"Отзывы\",\n  \"amt_reviews\": \"1\",\n  \"show_section\": \"0\"\n}\n",
+  "indexnow/listHistory.dat": "[]\n",
+  "jobs/defaults.json": "{\n  \"idPage\": \"jobs\",\n  \"amt_jobs\": \"10\",\n  \"name_rss\": \"Работы\",\n  \"description_rss\": \"Работы\",\n  \"amt_rss\": \"20\"\n}\n",
+  "mod.sitemap/defaults.json": "{\n  \"filtr_page\": \"\",\n  \"show_style\": \"1\"\n}\n",
+  "newstape/defaults.json": "{\n  \"idPage\": \"news\",\n  \"amt_news\": \"10\",\n  \"name_rss\": \"Новости\",\n  \"description_rss\": \"Новости\",\n  \"amt_rss\": \"20\"\n}\n",
+  "scientific/defaults.json": "{\n  \"idPage\": \"scientific\",\n  \"amt_development\": \"10\",\n  \"name_rss\": \"Научные публикации\",\n  \"description_rss\": \"Научные публикации\",\n  \"amt_rss\": \"20\"\n}\n",
+  "snippets/snippets.dat": "[]\n",
+  "@core/module-state.dat": "{\n  \"indexnow\": false,\n  \"experts\": true,\n  \"content-blocks\": true,\n  \"gallery\": false,\n  \"forum\": false,\n  \"ai-chat\": false\n}\n",
+  "@core/languages.json": "{\n  \"default\": \"ru\",\n  \"digest\": \"ru\"\n}\n"
+}

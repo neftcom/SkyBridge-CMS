@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once __DIR__.'/page-tabs.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
@@ -53,7 +54,7 @@ function sps_site_file_url($value) {
         $relative=sps_media_ref_path($value);
         if ($relative==='') return '';
         require_once DR.'/system/storage/media-aliases.php';
-        try {$relative=sps_media_alias_target(DR,$relative);$file=sps_data_path('media/'.$relative);if (!is_file($file) || realpath($file)!==$file) return '';}
+        try {$relative=sps_media_alias_target(DR,$relative);$file=sps_data_path('media/'.$relative);if (!cms_record_is_file($file) || realpath($file)!==$file) return '';}
         catch (Throwable $error) {return '';}
         return '/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
     }
@@ -92,7 +93,7 @@ function sps_site_documents($group,array $sectionLinks=[],array $resources=[]) {
     foreach (sps_module_display_rows(sps_site_rows('documents'),$order) as $row) {
         if (!sps_content_row_public('documents',$row) || $group!==sps_site_doc_group($row)) continue;
         $file=sps_data_root().'/modules/documents/txt-'.$row[0].'.dat';
-        $body=$description!=='title' && is_file($file)?trim(file_get_contents($file)):'';
+        $body=$description!=='title' && cms_record_is_file($file)?trim(cms_record_contents($file)):'';
         $url=sps_site_file_url($row[2] ?? '');
         $items.=sps_site_document_row($row[1],$url,$body,$description);
     }
@@ -143,7 +144,7 @@ function sps_site_people($pageId=null,$rows=null,$preview=false) {
             .'<span>'.sps_site_h(sps_text($row[2])).'</span>';
         if (sps_expert_public_documents($row,$cfg)) $html.='<a class="sps-person-docs" href="'.$profile.'/documents">Документы</a>';
         if ($preview && $cfgDisplay['people_bio']==='1' && ($row[5] ?? '')==='1') {
-            $bio=file_get_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
+            $bio=cms_record_contents(sps_data_root().'/modules/experts/prev-'.$row[0].'.dat');
             if (is_string($bio) && trim($bio)!=='') $html.='<details><summary>Краткая справка</summary>'.sps_publication_local_media_html(sps_competence_public_html($bio)).'</details>';
         }
         $html.='</div></li>';

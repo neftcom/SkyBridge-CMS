@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/core/db.php';
 require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once dirname(__DIR__,2).'/system/core/translations.php';
@@ -32,11 +33,6 @@ function cms_profile_label(string $raw,?string $locale=null): string {
     return $labels[$locale] ?? $labels['ru'] ?? $labels['en'] ?? reset($labels);
 }
 function cms_profiles_db(): PDO {
-    // The branch has no shipped profile records. A deployed file catalog with
-    // real records must be migrated explicitly, never hidden or overwritten.
-    $old=sps_data_path('modules/experts/list.dat');
-    if (is_file($old) && trim(sps_record_read_bytes($old))!=='')
-        throw new RuntimeException('This distribution requires an empty profile catalog; existing data is not imported.');
     return cms_module_db('experts');
 }
 function cms_profile_collections(): array {

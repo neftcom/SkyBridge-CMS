@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 // Shared presentation for the four publication collections. Legacy adapters own
 // record formats and public URLs; the view does not write or migrate their data.
 require_once __DIR__.'/covers.php';
@@ -14,7 +15,7 @@ function sps_pub_card($page,array $record,array $row): array {
     if ($module==='events') {
         $fields=$record['event'];
         $date=sps_text($fields['data_event'] ?? '');
-        $body=sps_article_plain(sps_competence_public_html(file_get_contents($dir.'/content_'.$id.'.dat')));
+        $body=sps_article_plain(sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat')));
         $photo=$fields['link_img'] ?? '';
     } else {
         $date=$module==='jobs'?'':sps_text($row[2] ?? '');

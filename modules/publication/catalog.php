@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
@@ -74,7 +75,7 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
         $path=isset($queries[$module]) ? $collection.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
-            if (!is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
+            if (!cms_record_is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !cms_record_is_file($dir.'/content_'.$id.'.dat')) continue;
             $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
             $title=$event['name_event'] ?? ''; $date=strtotime(($event['data_for_rss'] ?? '').' '.($event['time_for_rss'] ?? '')) ?: 0;
             $modified=(int)($event['last_edit_date'] ?? 0);
@@ -90,14 +91,14 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
-        if (!is_file($file) || is_link($file) || ($module==='experts' && (!is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
+        if (!cms_record_is_file($file) || is_link($file) || ($module==='experts' && (!cms_record_is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
         $summary='';
         if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
                 $view=sps_article_public_view($article,null,false);
                 $body=sps_search_plain($view['html']);$summary=$view['summary'];
-            } else $body=sps_search_plain(sps_competence_public_html(file_get_contents($file)));
+            } else $body=sps_search_plain(sps_competence_public_html(cms_record_contents($file)));
         }
         $url=$origin.$path;
         $guid=isset($queries[$module]) ? $origin.$base.'?id='.rawurlencode($id) : $url;

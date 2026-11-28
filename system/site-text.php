@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
 // Keys are public routes. Storage names are deployment-owned constants.
@@ -10,8 +11,8 @@ function sps_site_text_read($root,$route) {
     $dir=sps_data_path('config/site-files',$root);
     $path=$dir.'/'.$name;
     if (is_link($dir) || is_link($path)) throw new RuntimeException('Недоступен каталог служебных файлов.');
-    if (!is_file($path)) return null;
-    if (realpath($path)!==$path || ($value=file_get_contents($path))===false) throw new RuntimeException('Не удалось прочитать файл.');
+    if (!cms_record_is_file($path)) return null;
+    if (realpath($path)!==$path || ($value=cms_record_contents($path))===false) throw new RuntimeException('Не удалось прочитать файл.');
     return $value;
 }
 function sps_site_text_revision($value) {

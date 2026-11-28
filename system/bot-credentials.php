@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/site-origin.php';
@@ -18,11 +19,7 @@ function sps_bot_valid_token(string $service,string $token): bool {
 }
 function sps_bot_saved(?string $site=null): array {
     $file=sps_data_path('private/messengers/connection.json',$site);
-    if (!file_exists($file)) return [];
-    $dir=dirname($file);
-    if (!is_file($file) || realpath($dir)!==$dir || (fileperms($dir)&0077)!==0 || (fileperms($file)&0077)!==0
-        || (fileperms(dirname($dir))&0077)!==0)
-        throw new RuntimeException('Недоступно защищенное хранилище ботов.');
+    if (!cms_record_exists($file)) return [];
     $data=sps_storage_json_read($file);
     foreach ($data as $service=>$entry) {
         if (!in_array($service,['telegram','max','digest'],true) || !is_array($entry)
@@ -58,13 +55,7 @@ function sps_bot_lock(callable $change) {
     try {
         $state=sps_bot_saved();
         return $change($state,static function(array $value) use($dir): void {
-            $tmp=tempnam($dir,'.connection-');
-            try {
-                $bytes=json_encode($value,JSON_THROW_ON_ERROR);
-                if (!$tmp || dirname($tmp)!==$dir || !chmod($tmp,0600) || file_put_contents($tmp,$bytes)!==strlen($bytes)
-                    || !rename($tmp,$dir.'/connection.json')) throw new RuntimeException('Не удалось сохранить подключение бота.');
-                $tmp=null;
-            } finally {if ($tmp && is_file($tmp)) unlink($tmp);}
+            sps_storage_json_write($dir.'/connection.json',$value);
         });
     } finally {fclose($lock);}
 }

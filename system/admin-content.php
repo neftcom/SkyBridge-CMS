@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/content-visibility.php';
 require_once __DIR__.'/storage-atomic.php';
@@ -97,12 +98,12 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
     }
     if ($id===null) {
         $id=(string)time();
-        while (isset($used[$id]) || file_exists($dir.'/txt-'.$id.'.dat')) $id=(string)((int)$id+1);
+        while (isset($used[$id]) || cms_record_exists($dir.'/txt-'.$id.'.dat')) $id=(string)((int)$id+1);
         $position=count($rows);
     } elseif (!System::validPath($id) || $position===false) throw new RuntimeException('Документ больше недоступен.');
     $body=$dir.'/txt-'.$id.'.dat';
     if (is_link($body)) throw new RuntimeException('Недопустимый файл документа.');
-    $old=is_file($body)?file_get_contents($body):null;
+    $old=cms_record_is_file($body)?cms_record_contents($body):null;
     if ($old===false) throw new RuntimeException('Не удалось прочитать документ.');
     $marker=sps_content_visibility_marker('documents',isset($rows[$position])?explode('^',$rows[$position]):[],$visibility);
     $rows[$position]=implode('^',$marker==='hidden'?[$id,$name,$link,$group,'hidden','']:[$id,$name,$link,$group,'']);

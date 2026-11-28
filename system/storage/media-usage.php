@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/media-aliases.php';
@@ -27,7 +28,7 @@ function sps_usage_inventory(string $site): array {
         $relative=sps_usage_relative($site,$path);
         // Service markers are not editable files or cleanup candidates.
         if (preg_match('~(?:^|/)\.|\.lock$~',$relative)) continue;
-        $bytes=filesize($path);
+        $bytes=cms_record_size($path);
         if ($bytes===false) throw new RuntimeException('Не удалось прочитать размер файла.');
         $files[$relative]=['bytes'=>$bytes,'path'=>$path];
     }
@@ -51,14 +52,15 @@ function sps_usage_text(string $raw): string {
     return $raw."\n".$text;
 }
 function sps_usage_sources(string $site): iterable {
-    foreach (['pages','navigation','modules','history','private/editor-drafts'] as $relative) {
+    yield from cms_store_paths($site);
+    foreach (['pages','navigation'] as $relative) {
         $dir=sps_data_path($relative,$site);
         if (!is_dir($dir)) continue;
         foreach(sps_usage_tree($dir) as $file)
             if (preg_match('/\.(?:dat|json|txt|html?|ini)$/iD',$file)) yield $file;
     }
     $config=sps_data_path('config/config.dat',$site);
-    if (is_file($config)) yield $config;
+    if (cms_record_is_file($config)) yield $config;
     // Literal references in deployed templates and modules are also protected.
     foreach (['templates','modules'] as $relative) {
         $dir=$site.'/'.$relative;
@@ -83,7 +85,7 @@ REGEX;
         try {
             $target=sps_media_alias_target($site,$relative);
             $path=sps_data_path('media/'.$target,$site);
-            if (!is_file($path) || realpath($path)!==$path) $missing[$relative]=true;
+            if (!cms_record_is_file($path) || realpath($path)!==$path) $missing[$relative]=true;
         } catch(Throwable $error) {$missing[$relative]=true;}
     }
     return array_keys($missing);
@@ -96,11 +98,11 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
         foreach(cms_media_usage_sources($site,array_keys($refs)) as $relative=>$sources) $refs[$relative]=array_merge($refs[$relative],$sources);
         foreach (sps_usage_sources($site) as $file) {
             $label=substr($file,strlen($site)+1);
-            $size=filesize($file);
+            $size=cms_record_size($file);
             if ($size===false || $size>16*1024*1024 || $total+$size>256*1024*1024) {
                 $errors[]='Не проверен источник: '.$label;continue;
             }
-            $raw=file_get_contents($file);
+            $raw=cms_record_contents($file);
             if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
             $total+=$size;
             if (preg_match('~^data/modules/([^/]+)/trash/([a-f0-9]{32})\.json$~D',$label,$match)) {
@@ -164,7 +166,7 @@ function sps_usage_assert_movable(string $site,array $paths): void {
                 if (preg_match('~(?:^|/)\.|\.lock$~',$name)) throw new RuntimeException('Папка содержит служебный файл.');
                 $files[]=$name;
             }
-        } elseif (is_file($path)) $files[]=$relative;
+        } elseif (cms_record_is_file($path)) $files[]=$relative;
         else throw new RuntimeException('Неизвестный объект.');
     }
     foreach ($seen as $relative=>$unused) foreach ($seen as $other=>$unused2)

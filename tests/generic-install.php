@@ -20,8 +20,12 @@ foreach ($it as $file) {
 $config=sps_storage_json_read($root.'/data/config/config.dat');
 generic_check($config['adminPassword']==='' && $config['salt']==='' && $config['ticketSalt']==='' && $config['adminEmail']==='','no installed credentials');
 generic_check($config['template']==='base-minimal','neutral theme default');
-foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $id)
-    generic_check(file_get_contents($root.'/data/modules/'.$id.'/list.dat')==='','empty module index '.$id);
+foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $id) {
+    $path=$root.'/data/modules/'.$id.'/list.dat';
+    generic_check(!file_exists($path)&&sps_record_read_bytes($path)==='','empty logical module index '.$id);
+}
+generic_check(!file_exists($root.'/data/config/module-state.dat')&&!file_exists($root.'/data/config/languages.json'),'module settings have no physical record files');
+generic_check(!file_exists($root.'/data/private/core/site.sqlite3'),'clean seed contains no initialized database');
 generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media');
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');

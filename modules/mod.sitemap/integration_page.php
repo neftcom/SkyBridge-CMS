@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR')) {http_response_code(403);exit;}
  
 if (!class_exists('System')) exit; // Запрет прямого доступа
@@ -6,7 +7,7 @@ if (!class_exists('System')) exit; // Запрет прямого доступа
 extract(sps_module_settings('mod.sitemap'));
 
 if($show_style == 0){
-$page->headhtml.= '<style>'.file_get_contents(DR.'/modules/mod.sitemap/style.css').'</style>';
+$page->headhtml.= '<style>'.cms_record_contents(DR.'/modules/mod.sitemap/style.css').'</style>';
 }
 
 $Page->clear(); // Очистили страницу

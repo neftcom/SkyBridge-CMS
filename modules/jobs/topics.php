@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/storage/image-variants.php';
 require_once dirname(__DIR__,2).'/system/site-profile.php';
 // Topics are presentation data, independent of the public URL and the legacy RSS columns.
@@ -75,9 +76,9 @@ function sps_job_photo_field($value): string {
 function sps_job_photo_meta(string $photo): array {
     if (!str_starts_with($photo,'/files/')) return ['',''];
     $file=sps_data_path('media/'.rawurldecode(substr($photo,7)));
-    if (!is_file($file) || is_link($file)) return ['',''];
+    if (!cms_record_is_file($file) || is_link($file)) return ['',''];
     $type=mime_content_type($file);
-    return is_string($type) && str_starts_with($type,'image/')?[(string)filesize($file),$type]:['',''];
+    return is_string($type) && str_starts_with($type,'image/')?[(string)cms_record_size($file),$type]:['',''];
 }
 function sps_job_editor_fields(array $row=[]): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -111,7 +112,7 @@ function sps_job_cards(array $rows,string $base): string {
     $html='';
     foreach ($rows as $row) {
         $path=sps_module_data('jobs').'/txt-'.$row[0].'.dat';
-        if (!is_file($path)) continue;
+        if (!cms_record_is_file($path)) continue;
         $photo=sps_job_picture($row);
         $summary=sps_article_teaser(sps_article_read($path));
         $href=$base.'?id-jobs='.rawurlencode($row[0]);

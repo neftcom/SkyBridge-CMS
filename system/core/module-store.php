@@ -1,0 +1,273 @@
+<?php
+// Logical record repository. Legacy editorial interfaces still identify
+// records by names, but these namespaces have only one durable backend: SQLite.
+// Actual files (uploads, code, lock files, caches) keep filesystem semantics.
+function cms_store_address(string $path): ?array {
+    if (!preg_match('~^(/[^\x00-\x1f]*?)/data/(.+)$~D',$path,$m)) return null;
+    $site=$m[1];$relative=$m[2];
+    if (str_contains($relative,'\\')||preg_match('~(?:^|/)(?:\.{1,2}|)(?:/|$)~',$relative)) {
+        if (str_starts_with($relative,'modules/')||str_starts_with($relative,'history/')||str_starts_with($relative,'private/')) throw new InvalidArgumentException('Invalid record address.');
+        return null;
+    }
+    if (preg_match('~^modules/([a-z0-9][a-z0-9._-]*)/(.+\.(?:dat|json|txt|html?|ini))$~D',$relative,$a)) {
+        if (!in_array($a[1],['advantages','contact-inbox','documents','events','experts','file_manager','gratitude','indexnow','jobs','max','mod.sitemap','news-digest','newstape','publication','scientific','site-editor','snippets','sps-expert','telegram','gallery','forum','ai-chat','content-blocks'],true)) throw new InvalidArgumentException('Unknown module namespace.');
+        $space='module:'.$a[1];$key=$a[2];
+    } elseif (preg_match('~^config/(module-state\.dat|languages\.json)$~D',$relative,$a)) {
+        $space='core';$key=$a[1];
+    } elseif (preg_match('~^history/((?:page|newstape|jobs|scientific|events)/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
+        $space='history';$key=$a[1];
+    } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
+        $space='drafts';$key=$a[1];
+    } elseif (preg_match('~^private/(ai/(?:connection\.json|prompts/(?:ru|en|de|fr|it|be)/[a-z][a-z0-9-]*\.json)|messengers/connection\.json|telegram-assistant/state\.json|backup-policy\.json)$~D',$relative,$a)) {
+        $space='private';$key=$a[1];
+    } else return null;
+    if (!preg_match('~^[a-zA-Z0-9_-][a-zA-Z0-9._/-]*$~D',$key)||preg_match('~(?:^|/)\.|//~',$key))
+        throw new InvalidArgumentException('Invalid logical record key.');
+    return ['site'=>$site,'relative'=>$relative,'space'=>$space,'key'=>$key];
+}
+function cms_store_defaults(): array {
+    static $defaults=null;
+    if ($defaults!==null) return $defaults;
+    $raw=file_get_contents(__DIR__.'/module-defaults.json');
+    if ($raw===false) throw new RuntimeException('Missing built-in defaults.');
+    $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($data)) throw new RuntimeException('Invalid built-in defaults.');
+    foreach($data as $key=>$bytes) if (!is_string($key)||!is_string($bytes)) throw new RuntimeException('Invalid default record.');
+    return $defaults=$data;
+}
+function cms_store_default(array $a): ?string {
+    if ($a['space']==='core') return cms_store_defaults()['@core/'.$a['key']]??null;
+    if (!str_starts_with($a['space'],'module:')) return null;
+    return cms_store_defaults()[substr($a['space'],7).'/'.$a['key']]??null;
+}
+function cms_store_relative(string $space,string $key): string {
+    return match(true) {
+        str_starts_with($space,'module:')=>'modules/'.substr($space,7).'/'.$key,
+        $space==='core'=>'config/'.$key,
+        $space==='history'=>'history/'.$key,
+        $space==='drafts'=>'private/editor-drafts/'.$key,
+        $space==='private'=>'private/'.$key,
+        default=>throw new RuntimeException('Unknown record namespace.')
+    };
+}
+function cms_store_db(string $site,bool $write=false): ?PDO {
+    require_once __DIR__.'/db.php';
+    $local=defined('DR')?DR:dirname(__DIR__,2);
+    if ($site===$local) return $write||cms_db_exists()?cms_db():null;
+    if ($write) throw new RuntimeException('Cannot write another site.');
+    static $cache=[];
+    if (isset($cache[$site])) return $cache[$site];
+    $path=sps_data_path('private/core/site.sqlite3',$site);
+    if (!is_file($path)) return null;
+    if (realpath($path)!==$path||(fileperms($path)&0077)!==0) throw new RuntimeException('Invalid record database.');
+    $db=cms_db_connect($path);cms_db_require_version($db);
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA)
+        throw new RuntimeException('Unknown record schema.');
+    $db->exec('PRAGMA query_only=ON');
+    return $cache[$site]=$db;
+}
+function cms_store_assert_clean(array $a): void {
+    // Refuse an accidental deployment over a legacy record. No imported data.
+    $path=sps_data_path($a['relative'],$a['site']);
+    if (file_exists($path)||is_link($path)) throw new RuntimeException('This distribution requires empty module data directories.');
+}
+function cms_store_read(array $a): ?string {
+    cms_store_assert_clean($a);
+    $db=cms_store_db($a['site']);
+    if (!$db) return cms_store_default($a);
+    $row=cms_query($db,'SELECT format,payload FROM module_records WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetch();
+    if (!$row) return cms_store_default($a);
+    if ($row['format']==='event') {
+        require_once dirname(__DIR__,2).'/modules/events/record.php';
+        $record=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
+        $bytes=sps_event_record_encode($record['fields']);
+        return $record['lineage']===null?$bytes:sps_event_history_attach($bytes,$record['lineage']);
+    }
+    if ($row['format']==='digest') {
+        $head=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($head)||($head['items']??null)!==[]) throw new RuntimeException('Invalid digest head.');
+        foreach(cms_query($db,'SELECT item_id,fields_json FROM module_record_rows WHERE space=? AND record_key=? ORDER BY position',[$a['space'],$a['key']]) as $item) {
+            $head['items'][$item['item_id']]=json_decode($item['fields_json'],true,64,JSON_THROW_ON_ERROR);
+        }
+        return json_encode($head,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    }
+    if ($row['format']!=='rows') return $row['payload'];
+    $lines=[];
+    foreach(cms_query($db,'SELECT fields_json FROM module_record_rows WHERE space=? AND record_key=? ORDER BY position',[$a['space'],$a['key']]) as $item) {
+        $fields=json_decode($item['fields_json'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($fields)||!array_is_list($fields)||!$fields) throw new RuntimeException('Invalid stored record fields.');
+        $lines[]=implode('^',$fields);
+    }
+    return $lines?implode("\n",$lines)."\n":'';
+}
+function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
+    if (!$db->inTransaction()) throw new LogicException('Record transaction required.');
+    cms_store_assert_clean($a);
+    if ($a['key']==='defaults.json') throw new DomainException('Built-in defaults are read-only.');
+    if (!preg_match('//u',$bytes)||str_contains($bytes,"\0")) throw new InvalidArgumentException('Logical records must be UTF-8 text.');
+    $format='text';$payload=$bytes;$rows=null;$items=null;
+    $kind=str_starts_with($a['space'],'module:')?substr($a['space'],7):'';
+    if ($a['key']==='list.dat'&&in_array($kind,['newstape','scientific','jobs','events','documents','experts','advantages','gratitude'],true)) {
+        require_once dirname(__DIR__).'/content-index.php';
+        $rows=sps_content_index_decode($bytes,$kind==='events');$format='rows';$payload='';
+    } elseif ($kind==='events'&&preg_match('/^cfg_[a-zA-Z0-9._-]+\.dat$/D',$a['key'])) {
+        require_once dirname(__DIR__,2).'/modules/events/record.php';
+        [$record,$lineage]=sps_event_history_split($bytes);
+        $fields=sps_event_record_decode($record);$canonical=sps_event_record_encode($fields);
+        if ($record!==$canonical) throw new InvalidArgumentException('Noncanonical event record.');
+        $format='event';$payload=json_encode(['fields'=>$fields,'lineage'=>$lineage],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    } elseif ($kind==='news-digest'&&$a['key']==='catalog.dat') {
+        $head=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($head)||!is_array($head['items']??null)) throw new InvalidArgumentException('Invalid digest catalog.');
+        $items=$head['items'];$head['items']=[];
+        $format='digest';$payload=json_encode($head,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    } else {
+        $v=json_decode($bytes,true,512);
+        if (json_last_error()===JSON_ERROR_NONE&&is_array($v)) $format='json';
+        elseif (str_ends_with($a['key'],'.json')) throw new InvalidArgumentException('Invalid JSON record.');
+    }
+    cms_query($db,'INSERT INTO module_records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,?)
+        ON CONFLICT(space,record_key) DO UPDATE SET format=excluded.format,payload=excluded.payload,updated_at=excluded.updated_at,revision=revision+1',
+        [$a['space'],$a['key'],$format,$payload,time()]);
+    if ($rows!==null||$items!==null) {
+        $next=[];
+        if ($items!==null) {
+            $pos=0;
+            foreach($items as $id=>$item) {
+                if (!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)||!is_array($item)) throw new InvalidArgumentException('Invalid digest candidate.');
+                $next[$id]=['position'=>$pos++,'fields_json'=>json_encode($item,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)];
+            }
+        }
+        foreach($rows??[] as $pos=>$line) {
+            $fields=$kind==='events'?[$line]:explode('^',$line);
+            $next[$fields[0]]=['position'=>$pos,'fields_json'=>json_encode($fields,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)];
+        }
+        cms_store_sync_rows($db,$a,$next);
+    }
+}
+// Change only the affected rows. Reserve a disjoint position range during
+// reorder, so UNIQUE(space,key,position) remains true throughout the edit.
+function cms_store_sync_rows(PDO $db,array $a,array $next): void {
+    $old=[];$max=count($next);
+    foreach(cms_query($db,'SELECT item_id,position,fields_json FROM module_record_rows WHERE space=? AND record_key=?',[$a['space'],$a['key']]) as $row) {
+        $old[$row['item_id']]=['position'=>(int)$row['position'],'fields_json'=>$row['fields_json']];
+        $max=max($max,(int)$row['position']);
+    }
+    if ($max>intdiv(PHP_INT_MAX-1,2)) throw new RuntimeException('Invalid catalog position.');
+    $offset=$max+1;
+    foreach($old as $id=>$value) {
+        if (!isset($next[$id])) cms_query($db,'DELETE FROM module_record_rows WHERE space=? AND record_key=? AND item_id=?',[$a['space'],$a['key'],(string)$id]);
+        elseif ($value['position']!==$next[$id]['position'])
+            cms_query($db,'UPDATE module_record_rows SET position=? WHERE space=? AND record_key=? AND item_id=?',[$offset+$value['position'],$a['space'],$a['key'],(string)$id]);
+    }
+    $q=$db->prepare('INSERT INTO module_record_rows(space,record_key,item_id,position,fields_json) VALUES(?,?,?,?,?)
+        ON CONFLICT(space,record_key,item_id) DO UPDATE SET position=excluded.position,fields_json=excluded.fields_json');
+    foreach($next as $id=>$value) if (($old[$id]??null)!==$value)
+        $q->execute([$a['space'],$a['key'],(string)$id,$value['position'],$value['fields_json']]);
+}
+function cms_store_write(array $a,string $bytes): void {
+    $db=cms_store_db($a['site'],true);
+    if ($db->inTransaction()) cms_store_write_inside($db,$a,$bytes);
+    else cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$a,$bytes));
+}
+function cms_store_delete(array $a): bool {
+    cms_store_assert_clean($a);
+    if (cms_store_default($a)!==null) throw new DomainException('Built-in record cannot be removed.');
+    $db=cms_store_db($a['site'],true);
+    return cms_query($db,'DELETE FROM module_records WHERE space=? AND record_key=?',[$a['space'],$a['key']])->rowCount()===1;
+}
+function cms_store_exists(array $a): bool {
+    cms_store_assert_clean($a);
+    if (cms_store_default($a)!==null) return true;
+    $db=cms_store_db($a['site']);
+    return $db!==null&&cms_query($db,'SELECT 1 FROM module_records WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn()!==false;
+}
+function cms_store_time(array $a): int|false {
+    cms_store_assert_clean($a);$db=cms_store_db($a['site']);
+    $value=$db?cms_query($db,'SELECT updated_at FROM module_records WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn():false;
+    return $value!==false?(int)$value:(cms_store_default($a)!==null?0:false);
+}
+function cms_store_paths(string $site,bool $includePrivate=false): iterable {
+    $db=cms_store_db($site);
+    if (!$db) return;
+    $sql='SELECT space,record_key FROM module_records'.($includePrivate?'':" WHERE space<>'private'").' ORDER BY space,record_key';
+    foreach($db->query($sql) as $row) yield $site.'/data/'.cms_store_relative($row['space'],$row['record_key']);
+}
+function cms_store_glob(string $pattern,int $flags=0): array|false {
+    $dir=dirname($pattern);
+    $probe=str_ends_with($dir,'/private/editor-drafts')?str_repeat('0',64).'.json':
+        (str_contains($dir,'/data/history/')?'00000000-000000-000000-00000000.dat':'probe.dat');
+    $a=cms_store_address($dir.'/'.$probe);
+    if ($a===null) return glob($pattern,$flags);
+    if ($flags&~(GLOB_NOSORT|GLOB_NOCHECK)) throw new InvalidArgumentException('Unsupported record enumeration flag.');
+    $out=[];$name=basename($pattern);$prefix=dirname($a['key']);$prefix=$prefix==='.'?'':$prefix.'/';
+    $db=cms_store_db($a['site']);
+    if ($db) {
+        foreach(cms_query($db,'SELECT record_key FROM module_records WHERE space=? AND substr(record_key,1,?)=? ORDER BY record_key',[$a['space'],strlen($prefix),$prefix]) as $row) {
+            $tail=substr($row['record_key'],strlen($prefix));
+            if (!str_contains($tail,'/')&&fnmatch($name,$tail)) $out[]=$dir.'/'.$tail;
+        }
+    }
+    if (str_starts_with($a['space'],'module:')) {
+        $p=substr($a['space'],7).'/'.$prefix;
+        foreach(cms_store_defaults() as $key=>$v) if (str_starts_with($key,$p)) {
+            $tail=substr($key,strlen($p));$path=$dir.'/'.$tail;
+            if (!str_contains($tail,'/')&&fnmatch($name,$tail)&&!in_array($path,$out,true)) $out[]=$path;
+        }
+    }
+    if (!($flags&GLOB_NOSORT)) sort($out,SORT_STRING);
+    return !$out&&($flags&GLOB_NOCHECK)?[$pattern]:$out;
+}
+function cms_record_exists($path): bool {
+    $a=is_string($path)?cms_store_address($path):null;
+    return $a===null?file_exists($path):cms_store_exists($a);
+}
+function cms_record_is_file($path): bool {
+    $a=is_string($path)?cms_store_address($path):null;
+    return $a===null?is_file($path):cms_store_exists($a);
+}
+function cms_record_contents($path,...$args): string|false {
+    $a=is_string($path)?cms_store_address($path):null;
+    if ($a===null) return file_get_contents($path,...$args);
+    $v=cms_store_read($a);
+    if ($v===null) return false;
+    if (isset($args[2])||isset($args[3])) return isset($args[3])?substr($v,(int)($args[2]??0),(int)$args[3]):substr($v,(int)$args[2]);
+    return $v;
+}
+function cms_record_size($path): int|false {
+    $a=is_string($path)?cms_store_address($path):null;
+    if ($a===null) return filesize($path);
+    $v=cms_store_read($a);return $v===null?false:strlen($v);
+}
+function cms_record_time($path): int|false {
+    $a=is_string($path)?cms_store_address($path):null;
+    return $a===null?filemtime($path):cms_store_time($a);
+}
+function cms_record_unlink($path): bool {
+    $a=is_string($path)?cms_store_address($path):null;
+    return $a===null?unlink($path):cms_store_delete($a);
+}
+function cms_record_lines($path,int $flags=0,$context=null): array|false {
+    $a=is_string($path)?cms_store_address($path):null;
+    if ($a===null) return $context===null?file($path,$flags):file($path,$flags,$context);
+    $raw=cms_store_read($a);if ($raw===null) return false;
+    if ($raw==='') return [];
+    $lines=explode("\n",$raw);$last=array_pop($lines);$out=[];
+    foreach($lines as $line) {
+        if (($flags&FILE_SKIP_EMPTY_LINES)&&rtrim($line,"\r")==='') continue;
+        $out[]=($flags&FILE_IGNORE_NEW_LINES)?rtrim($line,"\r"):$line."\n";
+    }
+    if ($last!=='') $out[]=($flags&FILE_IGNORE_NEW_LINES)?rtrim($last,"\r"):$last;
+    return $out;
+}
+function cms_record_put_contents($path,$data,int $flags=0,$context=null): int|false {
+    $a=is_string($path)?cms_store_address($path):null;
+    if ($a===null) return $context===null?file_put_contents($path,$data,$flags):file_put_contents($path,$data,$flags,$context);
+    if (!is_string($data)) throw new InvalidArgumentException('Invalid logical record content.');
+    $db=cms_store_db($a['site'],true);
+    $write=static function(PDO $db) use($a,$data,$flags) {
+        $bytes=($flags&FILE_APPEND)?(cms_store_read($a)??'').$data:$data;
+        cms_store_write_inside($db,$a,$bytes);return strlen($data);
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
+}

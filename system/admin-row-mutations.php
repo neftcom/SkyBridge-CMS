@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/content-visibility.php';
 require_once __DIR__.'/storage-atomic.php';
@@ -49,6 +50,6 @@ function sps_admin_row_apply(string $kind,string $dir,string $act,array $post): 
     sps_storage_write_batch([$index=>sps_content_index_bytes($plan['rows'])],[$index=>$raw]);
     foreach ($plan['files'] as $name) {
         $file=$dir.'/'.$name;
-        if ((is_file($file)||is_link($file)) && !@unlink($file)) error_log('SPS: deferred cleanup of removed record in '.$kind);
+        if ((cms_record_is_file($file)||is_link($file)) && !@cms_record_unlink($file)) error_log('SPS: deferred cleanup of removed record in '.$kind);
     }
 }

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/module-store.php';
 require_once dirname(__DIR__).'/page-routes.php';
 require_once __DIR__.'/media-aliases.php';
 require_once dirname(__DIR__).'/publication-links.php';
@@ -42,7 +43,7 @@ function sps_media_page_public(string $site,string $id): bool {
 }
 function sps_media_rows(string $site,string $module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat',$site);
-    if (!is_file($path)) return [];
+    if (!cms_record_is_file($path)) return [];
     [, $rows]=sps_content_index_read($path,$module==='events');
     return $rows;
 }
@@ -77,8 +78,8 @@ REGEX;
     return array_keys($out);
 }
 function sps_media_body_paths(string $file,?string $site=null,?string $documentTitle=null): array {
-    if (!is_file($file) || is_link($file) || filesize($file)>8000000) return [];
-    $raw=file_get_contents($file);
+    if (!cms_record_is_file($file) || is_link($file) || cms_record_size($file)>8000000) return [];
+    $raw=cms_record_contents($file);
     if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
     if ($documentTitle!==null) return sps_media_html_paths(sps_document_description_html($raw,$documentTitle,$site));
     $article=json_decode($raw,true);
@@ -103,7 +104,7 @@ function sps_media_record_exists(string $site,string $module,string $id): bool {
         'newstape','jobs','scientific'=>['txt-'.$id.'.dat'],
         default=>[]
     };
-    foreach ($files as $file) if (!is_file(sps_data_path('modules/'.$module.'/'.$file,$site))) return false;
+    foreach ($files as $file) if (!cms_record_is_file(sps_data_path('modules/'.$module.'/'.$file,$site))) return false;
     return true;
 }
 function sps_media_access_many(string $site,array $relatives): array {

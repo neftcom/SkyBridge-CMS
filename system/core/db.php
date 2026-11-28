@@ -3,7 +3,7 @@ require_once dirname(__DIR__).'/private-storage.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=1;
+const CMS_DB_SCHEMA=2;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -38,9 +38,12 @@ function cms_db_initialize(PDO $db): void {
     if ($version!==0 || (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)
         throw new RuntimeException('Unknown database schema; use an empty store for this distribution.');
     $schema=file_get_contents(__DIR__.'/schema.sql');
+    $records=file_get_contents(__DIR__.'/module-store.sql');
+    if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records) {
         $db->exec($schema);
+        $db->exec($records);
         $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     });
 }
@@ -63,8 +66,7 @@ function cms_db(): PDO {
     // old file account store is not silently discarded or imported.
     $lock=sps_storage_lock($dir.'/schema.lock',true);
     try {
-        $legacy=sps_storage_json_read(sps_data_path('users/list.dat'));
-        if ($legacy || glob(sps_data_path('users').'/user_*.dat')) throw new RuntimeException('This distribution requires a new, empty account store; existing data is not imported.');
+        if (is_file(sps_data_path('users/list.dat')) && sps_storage_json_read(sps_data_path('users/list.dat')) || glob(sps_data_path('users').'/user_*.dat')) throw new RuntimeException('This distribution requires a new, empty account store; existing data is not imported.');
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('SQLite '.CMS_SQLITE_TARGET.' or newer is required.');
         $mask=umask(0077);
         try {$candidate=cms_db_connect($path);} finally {umask($mask);}

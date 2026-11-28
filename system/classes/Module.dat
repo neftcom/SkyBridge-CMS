@@ -31,14 +31,7 @@ class Module {
     private static function state() {
         if (self::$state!==null) return self::$state;
         $file=self::configPath('module-state.dat');
-        if (file_exists($file) && !is_file($file)) throw new RuntimeException('Недоступен файл состояния модулей.');
-        if (!is_file($file)) {
-            $legacy=self::configPath('modules.dat');
-            if (file_exists($legacy) && !is_file($legacy)) throw new RuntimeException('Недоступен прежний список модулей.');
-            $old=is_file($legacy)?json_decode(file_get_contents($legacy),true):null;
-            return self::$state=['indexnow'=>is_array($old['system'] ?? null) && in_array('indexnow',$old['system'],true)];
-        }
-        $state=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+        $state=sps_storage_json_read($file);
         if (!is_array($state)) throw new RuntimeException('Не удалось прочитать настройки модулей.');
         foreach ($state as $id=>$enabled) if (!is_string($id) || !is_bool($enabled))
             throw new RuntimeException('Некорректное состояние модулей.');

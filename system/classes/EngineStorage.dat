@@ -1,5 +1,6 @@
 <?php
-// Flat named values for legacy modules. Keep storage and keys inside the data tree.
+require_once dirname(__DIR__).'/core/module-store.php';
+// Named module records use the shared SQLite repository.
 class EngineStorage {
     public readonly string $storageDir;
     public readonly string $storage;
@@ -12,7 +13,7 @@ class EngineStorage {
     private function directory() {
         $name=str_starts_with($this->storage,'module.')?substr($this->storage,7):$this->storage;
         $dir=sps_module_data($name);
-        if (realpath($this->storageDir)!==$this->storageDir || is_link($dir) || (file_exists($dir) && !is_dir($dir)))
+        if (realpath($this->storageDir)!==$this->storageDir || is_link($dir) || (cms_record_exists($dir) && !is_dir($dir)))
             throw new RuntimeException('Недоступный каталог данных модуля.');
         return $dir;
     }
@@ -23,12 +24,12 @@ class EngineStorage {
         return $path;
     }
     public function exists() {return is_dir($this->directory());}
-    public function iss($key) {return is_file($this->path($key));}
-    public function get($key) {return $this->iss($key)?file_get_contents($this->path($key)):false;}
-    public function size($key) {return $this->iss($key)?filesize($this->path($key)):false;}
-    public function time($key) {return $this->iss($key)?filemtime($this->path($key)):false;}
-    public function getArray($key) {return $this->iss($key)?file($this->path($key),FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES):false;}
-    public function delete($key) {return $this->iss($key) && unlink($this->path($key));}
+    public function iss($key) {return cms_record_is_file($this->path($key));}
+    public function get($key) {return $this->iss($key)?cms_record_contents($this->path($key)):false;}
+    public function size($key) {return $this->iss($key)?cms_record_size($this->path($key)):false;}
+    public function time($key) {return $this->iss($key)?cms_record_time($this->path($key)):false;}
+    public function getArray($key) {return $this->iss($key)?cms_record_lines($this->path($key),FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES):false;}
+    public function delete($key) {return $this->iss($key) && cms_record_unlink($this->path($key));}
     public function set($key,$value,$mode='w+') {
         $dir=$this->directory();$path=$this->path($key);
         if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) return false;
@@ -36,29 +37,28 @@ class EngineStorage {
             require_once dirname(__DIR__).'/storage-atomic.php';
             sps_storage_atomic($path,$value);return true;
         }
-        if (in_array($mode,['a','a+','ab','ab+'],true)) return file_put_contents($path,$value,FILE_APPEND|LOCK_EX)===strlen($value);
+        if (in_array($mode,['a','a+','ab','ab+'],true)) return cms_record_put_contents($path,$value,FILE_APPEND|LOCK_EX)===strlen($value);
         return false;
     }
     public function scan() {
         if (!$this->exists()) return false;
         $keys=[];
-        foreach (scandir($this->directory()) as $file) {
-            if (!str_ends_with($file,'.dat')) continue;
-            $key=substr($file,0,-4);
-            if (System::validPath($key) && !is_link($this->directory().'/'.$file) && $this->iss($key)) $keys[]=$key;
+        foreach (cms_store_glob($this->directory().'/*.dat') ?: [] as $file) {
+            $key=basename($file,'.dat');
+            if (System::validPath($key) && !is_link($file) && $this->iss($key)) $keys[]=$key;
         }
         return $keys;
     }
-    public function deleteStorage() {return $this->exists() && delldir($this->directory());}
+    public function deleteStorage() {throw new LogicException('Delete records through the owning module.');}
     public function exportStorage($to) {
         $keys=$this->scan();
         if ($keys===false || !class_exists('ZipArchive') || is_link($to)) return false;
         $zip=new ZipArchive();
         if ($zip->open($to,ZipArchive::CREATE|ZipArchive::EXCL)!==true) return false;
         $ok=$zip->addEmptyDir($this->storage);
-        foreach ($keys as $key) $ok=$ok && $zip->addFile($this->path($key),$this->storage.'/'.$key.'.dat');
+        foreach ($keys as $key) $ok=$ok && $zip->addFromString($this->storage.'/'.$key.'.dat',$this->get($key));
         $closed=$zip->close();
-        if (!$ok || !$closed) {if (is_file($to)) unlink($to);return false;}
+        if (!$ok || !$closed) {if (cms_record_is_file($to)) cms_record_unlink($to);return false;}
         return true;
     }
     // Legacy placeholder never implemented import. Use the verified content restore.

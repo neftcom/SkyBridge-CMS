@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/modules/publication/catalog.php';
 $dir=sps_data_root().'/modules/indexnow';
@@ -24,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
                 $key=bin2hex(random_bytes(16));sps_article_atomic($dir.'/key.dat',$key);
             }
             $ctx=stream_context_create(['http'=>['ignore_errors'=>true,'timeout'=>5,'follow_location'=>0]]);
-            $result=@file_get_contents('https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$url,'key'=>$key]),false,$ctx);
+            $result=@cms_record_contents('https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$url,'key'=>$key]),false,$ctx);
             $headers=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header ?? []);
             $ok=$result!==false && preg_match('~^HTTP/\S+ (200|202)\b~',$headers[0] ?? '');
             $history=json_decode($store->get('listHistory') ?: '[]',true,512,JSON_THROW_ON_ERROR);

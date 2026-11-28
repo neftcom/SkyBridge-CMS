@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/storage-atomic.php';
 
@@ -8,7 +9,7 @@ function sps_content_trash_kinds(): array {
 function sps_content_trash_root(string $dir,bool $create=true): string {
     $root=$dir.'/trash';
     if (is_link($root) || realpath($dir)!==$dir) throw new RuntimeException('Недопустимый каталог корзины.');
-    if (!file_exists($root) && !$create) return $root;
+    if (!cms_record_exists($root) && !$create) return $root;
     if (!is_dir($root) && !mkdir($root,0700) && !is_dir($root)) throw new RuntimeException('Корзина недоступна.');
     if (realpath($root)!==$root) throw new RuntimeException('Недопустимый каталог корзины.');
     return $root;
@@ -60,9 +61,8 @@ function sps_content_trash_read(string $kind,string $dir,string $token): array {
 // or retain all article bodies in memory.
 function sps_content_trash_entries(string $kind,string $dir): array {
     $root=sps_content_trash_root($dir,false);$entries=[];$errors=[];
-    if (!is_dir($root)) return compact('entries','errors');
-    foreach (new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $file) {
-        $name=$file->getFilename();
+    foreach (cms_store_glob($root.'/*.json') ?: [] as $file) {
+        $name=basename($file);
         if (!preg_match('/^[a-f0-9]{32}\.json$/D',$name)) continue;
         try {
             $r=sps_content_trash_read($kind,$dir,basename($name,'.json'));
@@ -94,13 +94,13 @@ function sps_content_trash_restore(string $kind,string $dir,string $token,$revis
         $path=$dir.'/'.$name;
         // Interrupted deletion may leave an identical body behind. Reuse
         // that exact file; never replace an occupied, different destination.
-        $before=(file_exists($path)||is_link($path))?sps_editor_revision_file($path):null;
+        $before=(cms_record_exists($path)||is_link($path))?sps_editor_revision_file($path):null;
         if($before!==null && $before!==$bytes) throw new RuntimeException('Исходный файл уже существует.');
         $files[$path]=$bytes;$expected[$path]=$before;
     }
     array_splice($rows,min($r['position'],count($rows)),0,[$r['row']]);
     $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;
     sps_storage_write_batch($files,$expected);
-    if(!@unlink($r['path'])) error_log('SPS: restored record; trash entry requires cleanup');
+    if(!@cms_record_unlink($r['path'])) error_log('SPS: restored record; trash entry requires cleanup');
     return $r['id'];
 }

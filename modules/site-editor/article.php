@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__,2).'/system/storage/record-io.php';
 // Article bodies are migrated individually. The section index still owns the public ID and title.
 function sps_article_empty($source='') {
@@ -202,7 +203,7 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=n
     $lines=$current;$ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
     if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Этот ID уже занят.');
     $body=$dir.'/txt-'.$id.'.dat';
-    if ($old!==$id && (file_exists($body)||is_link($body))) throw new RuntimeException('Целевой адрес уже занят файлом.');
+    if ($old!==$id && (cms_record_exists($body)||is_link($body))) throw new RuntimeException('Целевой адрес уже занят файлом.');
     $before=null;$snapshot=null;$pos=false;
     if ($old!==null) {
         $pos=array_search($old,$ids,true);
@@ -227,7 +228,7 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=n
         $files=[$body=>$bytes,$file=>$next]+$files;
         $expected=[$body=>$old===$id?$before:null,$file=>$indexBytes]+$expected;
         sps_history_install($files,$expected,$snapshot);
-        if ($old!==null && $old!==$id && !@unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
+        if ($old!==null && $old!==$id && !@cms_record_unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
     } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 

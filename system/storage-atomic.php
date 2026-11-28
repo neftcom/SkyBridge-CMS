@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__.'/storage/record-io.php';
 function sps_storage_atomic($path,$body,$keepAccess=false) {
+    $a=is_string($path)?cms_store_address($path):null;
+    if ($a!==null) {if (!is_string($body)) throw new InvalidArgumentException('Invalid record.');cms_store_write($a,$body);return;}
     if (!is_string($path) || is_link($path) || (file_exists($path) && !is_file($path)) || !is_dir(dirname($path)))
         throw new RuntimeException('Недопустимый файл хранилища.');
     $tmp=tempnam(dirname($path),'.sps-');
@@ -29,6 +31,42 @@ function sps_storage_atomic($path,$body,$keepAccess=false) {
 // and does not claim crash-atomicity across multiple filesystem renames.
 class SpsStorageRollbackException extends RuntimeException {}
 function sps_storage_write_batch(array $files,array $expected=[]): void {
+    $records=[];$disk=[];$before=[];
+    foreach($files as $path=>$bytes) {
+        if (!is_string($path)||!is_string($bytes)) throw new InvalidArgumentException('Invalid batch record.');
+        $a=cms_store_address($path);
+        if ($a===null) $disk[$path]=$bytes;
+        else $records[$path]=[$a,$bytes];
+    }
+    if (!$records) {sps_storage_write_batch_disk($disk,$expected);return;}
+    $site=reset($records)[0]['site'];$db=cms_store_db($site,true);
+    if ($db->inTransaction()&&$disk) throw new LogicException('Mixed nested batch.');
+    $write=static function(PDO $db) use($records,$disk,$expected,$site,&$before) {
+        foreach($records as $path=>[$a,$bytes]) {
+            if ($a['site']!==$site) throw new LogicException('Cross-site batch.');
+            $raw=cms_store_read($a);
+            if (array_key_exists($path,$expected)&&$raw!==$expected[$path]) throw new RuntimeException('Logical record changed.');
+            if ($raw!==$bytes) cms_store_write_inside($db,$a,$bytes);
+        }
+        foreach($disk as $path=>$bytes) $before[$path]=sps_record_read_bytes($path,true);
+        if ($disk) sps_storage_write_batch_disk($disk,$expected);
+    };
+    if ($db->inTransaction()) {$write($db);return;}
+    $diskDone=false;
+    $db->beginTransaction();
+    try {$write($db);$diskDone=true;$db->commit();}
+    catch(Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        // SQL writes are atomic. Remaining filesystem pages/navigation still
+        // require compensating rollback if a final DB commit fails.
+        if ($diskDone) foreach($before as $path=>$raw) {
+            if ($raw===null) {if (is_file($path)&&!unlink($path)) throw new SpsStorageRollbackException('Disk rollback failed.',0,$e);}
+            else sps_storage_atomic($path,$raw);
+        }
+        throw $e;
+    }
+}
+function sps_storage_write_batch_disk(array $files,array $expected=[]): void {
     $before=[];$written=[];
     foreach ($files as $path=>$bytes) {
         if (!is_string($path) || !is_string($bytes) || is_link($path)

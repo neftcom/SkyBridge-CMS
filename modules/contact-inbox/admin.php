@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 require_once dirname(__DIR__).'/sps-expert/sections.php';
@@ -61,13 +62,13 @@ $hints=['mail'=>sps_contact_default_email($Config),'telegram'=>'Числовой
 <?php return; endif; ?>
 <p><a href="module.php?module=contact-inbox&amp;act=cfg">Настройки доставки</a></p>
 <?php
-$files=array_filter(glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
+$files=array_filter(cms_store_glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
 if (!$files) echo '<p>Обращений в очереди нет.</p>';
 foreach ($files as $file) {
-    if (!is_file($file)) continue;
+    if (!cms_record_is_file($file)) continue;
     try {$r=sps_contact_read($file,sps_contact_default_email($Config),$revision);}
     catch (Throwable $error) {
-        if (file_exists($file) || is_link($file)) echo '<p role="alert">Не удалось прочитать обращение '.$h(basename($file,'.dat')).'. Оно сохранено в очереди.</p>';
+        if (cms_record_exists($file) || is_link($file)) echo '<p role="alert">Не удалось прочитать обращение '.$h(basename($file,'.dat')).'. Оно сохранено в очереди.</p>';
         continue;
     }
     $id=$h(basename($file,'.dat'));$hidden=$csrf.'<input type="hidden" name="id" value="'.$id.'">'

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 
 $service=$MODULE ?? 'telegram';
@@ -119,8 +120,8 @@ if ($cfg['channel'] && ($page=sps_feed_section('newstape'))) {
         echo '<option value="'.tg_h($r['id']).'">'.tg_h($r['title']).'</option>';
     echo '</select></label> <button>Опубликовать</button></form>';
 }
-foreach (glob(sps_tg_dir($service).'/post-*.dat') ?: [] as $file) {
-    $r=json_decode(file_get_contents($file),true);
+foreach (cms_store_glob(sps_tg_dir($service).'/post-*.dat') ?: [] as $file) {
+    $r=json_decode(cms_record_contents($file),true);
     if (($r['status'] ?? '')!=='pending' || $r['channel']!==$cfg['channel']) continue;
     echo '<form method="post">'.$csrf.'<input type="hidden" name="news_id" value="'.tg_h($r['news']).'"><input type="hidden" name="receipt" value="'.tg_h(basename($file,'.dat')).'">
         <p>Проверьте в канале новость '.tg_h($r['news']).' перед повтором.</p>

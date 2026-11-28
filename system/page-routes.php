@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/editor-revision.php';
@@ -54,7 +55,7 @@ function sps_page_read_metadata($id,?string $site=null,?array $routes=null): ?ar
     try {
         $config=sps_data_path('pages/cfg_'.$id.'.dat',$site);
         $body=sps_data_path('pages/page_'.$id.'.dat',$site);
-        if (!is_file($config)||!is_file($body)) return null;
+        if (!cms_record_is_file($config)||!cms_record_is_file($body)) return null;
         $raw=sps_record_read_bytes($config);
         $fields=explode('<||>',$raw);
         if (count($fields)<7||!in_array($fields[4],['0','1','2'],true)) return null;
@@ -191,11 +192,11 @@ function sps_relink_directories(): array {
 function sps_relink_paths(array $list,?string $skipPage=null,?string $skipBody=null): array {
     $root=sps_data_root();$paths=[];
     foreach ($list as $slug) if ($slug!==$skipPage) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
-    foreach (glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
-    foreach (glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
+    foreach (cms_store_glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
+    foreach (cms_store_glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
     foreach (['documents'=>'txt-','events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-','experts'=>'prev-'] as $module=>$prefix) {
         $index=sps_data_path('modules/'.$module.'/list.dat');
-        if (!file_exists($index)) continue;
+        if (!cms_record_exists($index)) continue;
         [, $lines]=sps_content_index_read($index,$module==='events');
         foreach ($lines as $line) {
             $id=sps_content_record_id($module,$line);

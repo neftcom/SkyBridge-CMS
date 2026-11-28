@@ -18,8 +18,6 @@ require $source.'/modules/forum/model.php';
 require $source.'/modules/ai-chat/model.php';
 function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
 foreach(['list.dat','cfg_index.dat','page_index.dat'] as $f) copy($source.'/data/pages/'.$f,DR.'/data/pages/'.$f);
-file_put_contents(DR.'/data/config/module-state.dat','{"gallery":true,"forum":true,"ai-chat":true}');
-file_put_contents(DR.'/data/config/languages.json','{"default":"en","digest":"en"}');
 $uid=sps_page_read_metadata('index')['uid'];
 mod_check(!cms_db_exists(),'no database before first use');
 $types=cms_block_types();
@@ -27,6 +25,8 @@ mod_check(isset($types['gallery'],$types['forum'],$types['ai-chat']),'registered
 mod_check(!cms_db_exists(),'options do not create an empty store');
 foreach($types as $t) mod_check(count(cms_block_field_models($t,[]))>=1,'generic fields');
 $db=cms_db();
+sps_storage_json_write(DR.'/data/config/module-state.dat',['gallery'=>true,'forum'=>true,'ai-chat'=>true]);
+sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
 $account=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
 $album=cms_gallery_save_album(['title'=>'Gallery','album'=>0,'revision'=>0]);
