@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "ea1ab54b3eb9f7d3da31702c30a8bf9b4caa60ab",
+  "base_code_commit": "9a1469f7cfba342347f6e3250a7230c589610732",
   "files": [
     {
       "path": ".gitignore",
@@ -196,13 +196,13 @@
     },
     {
       "path": "docs/base-minimal-engine.md",
-      "bytes": 2126,
-      "git_blob_sha1": "213472eb796bd99217a5c0dc9f2162d1104f46dd"
+      "bytes": 2274,
+      "git_blob_sha1": "db7261013f34e79c1a76df9a92c2acbeed9d4338"
     },
     {
       "path": "docs/clean-install.md",
-      "bytes": 3240,
-      "git_blob_sha1": "1ca35ae41a791a31b9c90080ac0888818a33c259"
+      "bytes": 3732,
+      "git_blob_sha1": "853e8fdcd3a17a3d5c752cd1e575e26736502508"
     },
     {
       "path": "docs/company-competency-list-20261126.md",
@@ -221,8 +221,8 @@
     },
     {
       "path": "docs/core-architecture.md",
-      "bytes": 19373,
-      "git_blob_sha1": "2a2234cce900696f81ca787ae7d23d1b8bafa5ca"
+      "bytes": 19663,
+      "git_blob_sha1": "cf3281e752334e970f81e424bb6601b08247818d"
     },
     {
       "path": "docs/core-content.md",
@@ -236,8 +236,8 @@
     },
     {
       "path": "docs/core-open-items.md",
-      "bytes": 55483,
-      "git_blob_sha1": "5da690dcf7baf51120e5c5a933ad7ac076c14b91"
+      "bytes": 56578,
+      "git_blob_sha1": "335278ceb65f65636e374238fff322bed523152b"
     },
     {
       "path": "docs/core-services.md",
@@ -256,8 +256,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 36889,
-      "git_blob_sha1": "b3276f5a5bf0e9b408c69af21c0541d9a82b77c5"
+      "bytes": 37561,
+      "git_blob_sha1": "ddf6c795012b9d6245226c8902afd8510f2f2f08"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -271,8 +271,8 @@
     },
     {
       "path": "docs/generic-install.md",
-      "bytes": 16583,
-      "git_blob_sha1": "522c03522b0536cc2c32bb14bf98b6f915c035b8"
+      "bytes": 16841,
+      "git_blob_sha1": "80c12447e4d744ae1497c77549453c69d6f6ac86"
     },
     {
       "path": "docs/home-hero-menu.md",
@@ -1276,8 +1276,8 @@
     },
     {
       "path": "system/cli/package-site.py",
-      "bytes": 12068,
-      "git_blob_sha1": "da06fad3a36efa264dedf3fc3348b1857af95224"
+      "bytes": 12739,
+      "git_blob_sha1": "4ecbc339ca5c9dbc52e45f6708c76712076f5ca9"
     },
     {
       "path": "system/cli/runtime-check.php",
@@ -3161,8 +3161,8 @@
     },
     {
       "path": "tests/package-budget.py",
-      "bytes": 2077,
-      "git_blob_sha1": "701d734e8f5404fcfb2d0f697034fa77b539e5da"
+      "bytes": 2394,
+      "git_blob_sha1": "8e135bb45f01b3ba62447df51995574ed714385f"
     },
     {
       "path": "tests/page-composition.php",
@@ -3221,8 +3221,8 @@
     },
     {
       "path": "tests/release-package.py",
-      "bytes": 5550,
-      "git_blob_sha1": "69e26e6bb3e56776ca0eb48d52f30188cf687cc7"
+      "bytes": 7045,
+      "git_blob_sha1": "09a47f5b0be266d64e4bf428ab632eade7decfc7"
     },
     {
       "path": "tests/request-core.php",
