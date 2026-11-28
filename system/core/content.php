@@ -20,7 +20,7 @@ function cms_content_revision($value,int $min=0): int {
 function cms_content_preset_keys(): array {
     return ['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'];
 }
-function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference','references'];}
+function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference','references','choice','choices'];}
 function cms_content_media_type(string $type): bool {return in_array($type,['file','image'],true);}
 function cms_content_reference_type(string $type): bool {return in_array($type,['reference','references'],true);}
 function cms_content_reference_ids(string $type,$value): array {
@@ -38,6 +38,7 @@ function cms_content_reference_ids(string $type,$value): array {
 }
 function cms_content_field_value(string $type,$value): string {
     if (cms_content_reference_type($type)) return implode("\n",cms_content_reference_ids($type,$value));
+    if (cms_content_choice_type($type)) return implode("\n",cms_content_choice_ids($type,$value));
     if (!cms_content_media_type($type)) return cms_material_value($type,$value);
     if ($value==='') return '';
     require_once __DIR__.'/file-references.php';
@@ -95,8 +96,14 @@ function cms_content_type_save(PDO $db,array $post): string {
     });
 }
 function cms_content_fields(PDO $db,string $key): array {
-    $rows=cms_query($db,'SELECT * FROM core_content_fields WHERE type_key=? ORDER BY position,field_key',[cms_content_key($key)])->fetchAll();
-    return array_column($rows,null,'field_key');
+    $rows=array_column(cms_query($db,'SELECT * FROM core_content_fields WHERE type_key=? ORDER BY position,field_key',[cms_content_key($key)])->fetchAll(),null,'field_key');
+    $choices=array_filter($rows,static fn($f)=>cms_content_choice_type($f['field_type']));
+    if ($choices) {
+        foreach($choices as $field=>$f) $rows[$field]['options']=[];
+        foreach(cms_query($db,'SELECT field_key,option_key,title,title_i18n,position FROM core_content_choice_options WHERE type_key=? ORDER BY field_key,position,option_key',[$key]) as $o)
+            $rows[$o['field_key']]['options'][$o['option_key']]=$o;
+    }
+    return $rows;
 }
 function cms_content_field_save(PDO $db,array $post): string {
     $key=cms_content_key($post['type_key']??null);$field=cms_content_key($post['field_key']??null);
@@ -121,12 +128,27 @@ function cms_content_field_save(PDO $db,array $post): string {
         if ($old&&$old['field_type']!==$type) throw new DomainException('Create a new field for a different data type.');
         if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.state='published'
             AND NOT EXISTS(SELECT 1 FROM core_content_values v WHERE v.type_key=e.type_key AND v.entry_id=e.entry_id AND v.field_key=?)
-            AND NOT EXISTS(SELECT 1 FROM core_content_links l WHERE l.type_key=e.type_key AND l.entry_id=e.entry_id AND l.field_key=?) LIMIT 1",[$key,$field,$field])->fetchColumn()!==false)
+            AND NOT EXISTS(SELECT 1 FROM core_content_links l WHERE l.type_key=e.type_key AND l.entry_id=e.entry_id AND l.field_key=?)
+            AND NOT EXISTS(SELECT 1 FROM core_content_choice_values cv WHERE cv.type_key=e.type_key AND cv.entry_id=e.entry_id AND cv.field_key=?) LIMIT 1",[$key,$field,$field,$field])->fetchColumn()!==false)
             throw new DomainException('Populate this field before making it required.');
         cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(type_key,field_key) DO UPDATE SET title=excluded.title,required=excluded.required,public=excluded.public,
             searchable=excluded.searchable,archived=excluded.archived,position=excluded.position,author_input=excluded.author_input,target_type=excluded.target_type,title_i18n=excluded.title_i18n',
             [$key,$field,$title,$type,$required,$public,$searchable,$archived,$position,$authorInput,$target,$labels]);
+        if (cms_content_choice_type($type)) {
+            $options=array_key_exists('options_text',$post)?cms_content_choice_parse($post['options_text']):($old['options']??[]);
+            if (!$options) throw new InvalidArgumentException('Define at least one choice option.');
+            foreach($old['options']??[] as $option=>$o) if (!isset($options[$option])) {
+                if (cms_query($db,'SELECT 1 FROM core_content_choice_values WHERE type_key=? AND field_key=? AND option_key=? LIMIT 1',[$key,$field,$option])->fetchColumn()!==false)
+                    throw new DomainException('Choice option is in use: '.$option);
+                cms_query($db,'DELETE FROM core_content_choice_options WHERE type_key=? AND field_key=? AND option_key=?',[$key,$field,$option]);
+            }
+            $pos=0;
+            foreach($options as $option=>$o)
+                cms_query($db,'INSERT INTO core_content_choice_options(type_key,field_key,option_key,title,title_i18n,position) VALUES(?,?,?,?,?,?)
+                    ON CONFLICT(type_key,field_key,option_key) DO UPDATE SET title=excluded.title,title_i18n=excluded.title_i18n,position=excluded.position',
+                    [$key,$field,$option,$o['title'],$o['title_i18n'],$pos++]);
+        } elseif (cms_plain_text($post['options_text']??'',262144,true)!=='') throw new InvalidArgumentException('Options require a choice field.');
         return $field;
     });
 }
@@ -179,8 +201,23 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
             else $links[$field]['value'].="\n".$target;
         }
         $rows=array_merge($rows,array_values($links));
-        usort($rows,static fn($a,$b)=>((int)$a['position']<=>(int)$b['position'])?:strcmp($a['field_key'],$b['field_key']));
     }
+    $choices=[];
+    $sql='SELECT v.field_key,v.option_key,o.title AS option_title,o.title_i18n AS option_i18n,f.title,f.title_i18n,f.field_type,f.position
+        FROM core_content_choice_values v JOIN core_content_choice_options o USING(type_key,field_key,option_key)
+        JOIN core_content_fields f USING(type_key,field_key) WHERE v.type_key=? AND v.entry_id=?';
+    if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
+    if ($search) $sql.=' AND f.searchable=1';
+    foreach(cms_query($db,$sql.' ORDER BY f.position,v.field_key,v.position',[$key,$id]) as $o) {
+        $field=$o['field_key'];$option=$o['option_key'];
+        $label=$locale===null?$o['option_title']:cms_text_version($o['option_title'],$o['option_i18n'],$locale,4096);
+        unset($o['option_title'],$o['option_i18n'],$o['option_key']);
+        if (!isset($choices[$field])) $choices[$field]=$o+['value'=>'','choice_labels'=>[]];
+        $choices[$field]['value'].=($choices[$field]['value']===''?'':"\n").($search?$label:$option);
+        $choices[$field]['choice_labels'][]=$label;
+    }
+    $rows=array_merge($rows,array_values($choices));
+    usort($rows,static fn($a,$b)=>((int)$a['position']<=>(int)$b['position'])?:strcmp($a['field_key'],$b['field_key']));
     foreach($rows as &$f) {
         if ($locale!==null) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
         unset($f['title_i18n'],$f['position']);
@@ -215,6 +252,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
         foreach($active as $field=>$f) {
             $value=cms_content_field_value($f['field_type'],$values[$field]);
             if ($value===''&&(int)$f['required']&&$state==='published') throw new InvalidArgumentException('Missing required field: '.$field);
+            if (cms_content_choice_type($f['field_type'])) cms_content_choice_validate($f,$value);
             if (cms_content_reference_type($f['field_type'])) foreach(cms_content_reference_ids($f['field_type'],$value) as $related) {
                 $target=cms_content_entry($db,$related);
                 if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
@@ -238,6 +276,13 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
                 if ($before!==$next) {
                     cms_query($db,'DELETE FROM core_content_links WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
                     foreach($next as $pos=>$target) cms_query($db,'INSERT INTO core_content_links(type_key,entry_id,field_key,target_id,position) VALUES(?,?,?,?,?)',[$key,$id,$field,$target,$pos]);
+                }
+            } elseif (cms_content_choice_type($f['field_type'])) {
+                $next=cms_content_choice_ids($f['field_type'],$normalized[$field]??'');
+                $before=cms_query($db,'SELECT option_key FROM core_content_choice_values WHERE type_key=? AND entry_id=? AND field_key=? ORDER BY position',[$key,$id,$field])->fetchAll(PDO::FETCH_COLUMN);
+                if ($before!==$next) {
+                    cms_query($db,'DELETE FROM core_content_choice_values WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
+                    foreach($next as $pos=>$option) cms_query($db,'INSERT INTO core_content_choice_values(type_key,entry_id,field_key,option_key,position) VALUES(?,?,?,?,?)',[$key,$id,$field,$option,$pos]);
                 }
             } elseif (isset($normalized[$field]))
                 cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key) VALUES(?,?,?,?,?)

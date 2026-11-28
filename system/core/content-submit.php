@@ -19,8 +19,14 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
         catch(InvalidArgumentException $e) {return null;}
         $conditions[]=$condition;$key=$condition['field'];
         if ($condition['op']==='=') {
-            if (isset($fixed[$key])&&$fixed[$key]!==$condition['value']) return null;
-            $fixed[$key]=$condition['value'];
+            if ($fields[$key]['field_type']==='choices') {
+                $ids=cms_content_choice_ids('choices',$fixed[$key]??'');
+                if (!in_array($condition['value'],$ids,true)) $ids[]=$condition['value'];
+                $fixed[$key]=implode("\n",$ids);
+            } else {
+                if (isset($fixed[$key])&&$fixed[$key]!==$condition['value']) return null;
+                $fixed[$key]=$condition['value'];
+            }
         }
     }
     foreach($fields as $key=>$f) {

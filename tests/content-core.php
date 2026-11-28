@@ -188,4 +188,26 @@ content_check(cms_content_page_binding($db,$profile)['uid']===$pageUid&&cms_page
 cms_content_page_remove($db,['entry_id'=>$profile,'revision'=>2,'page_revision'=>3,'confirm_remove'=>'1']);
 content_check(cms_content_page_binding($db,$profile)===null&&cms_content_entry($db,$profile)['state']==='archived','remove address archives rather than loses data');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'typed page foreign keys');
+// Any type can declare single and multiple choices with stable keys.
+$choiceType=cms_content_type_save($db,['type_key'=>'choice-fixture','title'=>'Choice fixture','revision'=>0,'enabled'=>1]);
+$choiceOptions="alpha | Alpha | Альфа | Alpha | Alpha-DE\nbeta | Beta | Бета | Beta | Beta-DE";
+foreach(['status'=>'choice','skills'=>'choices','private'=>'choices'] as $field=>$kind) {
+    $def=['type_key'=>$choiceType,'type_revision'=>cms_content_type($db,$choiceType)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind,'options_text'=>$choiceOptions];
+    if ($field!=='private') $def+=['public'=>1,'searchable'=>1,'author_input'=>1];
+    cms_content_field_save($db,$def);
+}
+$choicePost=['type_key'=>$choiceType,'type_revision'=>cms_content_type($db,$choiceType)['revision'],'entry_id'=>'','revision'=>0,
+    'title'=>'Choice fixture','body'=>'','summary'=>'','locale'=>'en','state'=>'published','values'=>['status'=>'alpha','skills'=>['','beta','alpha'],'private'=>['beta']],'sets'=>[]];
+$choiceEntry=cms_content_save($db,$choicePost);
+content_check(cms_content_values($db,$choiceType,$choiceEntry)['skills']['value']==="beta\nalpha",'stable multi-choice keys');
+content_check(cms_content_page($db,['type'=>$choiceType,'filter_text'=>"skills=alpha\nskills=beta"],1,20)['total']===1,'multiple choice AND filter');
+content_check(cms_content_page($db,['type'=>$choiceType,'filter_text'=>'skills=unknown'],1,20)['total']===0,'unknown choice fails closed');
+content_check(cms_content_page($db,['type'=>$choiceType,'filter_text'=>'private=beta'],1,20)['total']===0,'private choice fails closed');
+$choicePublic=cms_content_display_fields($db,cms_content_entry($db,$choiceEntry),'de');
+content_check($choicePublic['status']['value']==='Alpha-DE'&&$choicePublic['skills']['value']==='Beta-DE, Alpha-DE'&&!isset($choicePublic['private']),'localized public options');
+$choiceSearch=cms_content_values($db,$choiceType,$choiceEntry,true,true,'de');
+content_check($choiceSearch['skills']['value']==="Beta-DE\nAlpha-DE"&&!isset($choiceSearch['private']),'search uses authorized translated choice labels');
+content_reject(fn()=>cms_content_save($db,array_replace($choicePost,['values'=>['status'=>'unknown','skills'=>[],'private'=>[]]])));
+content_reject(fn()=>cms_content_field_save($db,['type_key'=>$choiceType,'type_revision'=>cms_content_type($db,$choiceType)['revision'],'field_key'=>'status','title'=>'Status','field_type'=>'choice','options_text'=>'beta | Beta']));
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'choice integrity');
 echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";

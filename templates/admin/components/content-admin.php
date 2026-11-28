@@ -28,6 +28,7 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
 <details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($f['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
 <label><?=$h($tr('material_field_type'))?><select name="field_type"><?php foreach($c['field_types'] as $ft): ?><option value="<?=$h($ft)?>" <?=$ft===$f['field_type']?'selected':''?>><?=$h($tr('material_type_'.$ft))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_choice_options'))?><textarea name="options_text" rows="5"><?=$h(cms_content_choice_text($f['options']??[]))?></textarea><small><?=$h($tr('content_choice_options_help'))?></small></label>
 <label><?=$h($tr('content_target_type'))?><select name="target_type"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['types'] as $tk=>$t): ?><option value="<?=$h($tk)?>" <?=$tk===$f['target_type']?'selected':''?>><?=$h(cms_content_type_title($t))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($f['position'])?>"></label>
 <?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$f[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
@@ -67,6 +68,7 @@ foreach($typeForms as $t): ?>
 <?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
 <?php elseif(cms_content_reference_type($f['field_type'])): $rid='content-reference-'.$k; ?>
 <?php if($f['field_type']==='reference'): ?><input id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><?php else: ?><textarea id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea><?php endif; ?>
+<?php elseif(cms_content_choice_type($f['field_type'])): $choiceField=$f;$choiceKey=$k;$choiceValue=$value;$choiceLocale=cms_locale();require dirname(__DIR__,2).'/components/content-choice-input.php'; ?>
 <?php elseif($f['field_type']==='textarea'): ?><textarea name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea>
 <?php elseif($f['field_type']==='boolean'): ?><select name="values[<?=$h($k)?>]"><option value="">—</option><?php foreach(['0'=>'no','1'=>'yes'] as $n=>$label): ?><option value="<?=$h($n)?>" <?=(string)$n===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select>
 <?php else: ?><input type="<?=$h(in_array($f['field_type'],['date','url','email'],true)?$f['field_type']:'text')?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>">

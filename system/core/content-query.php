@@ -43,6 +43,10 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
             try {$c=cms_content_condition_normalize($c,$fields,$public);}
             catch(InvalidArgumentException $e) {return ['0',[]];}
             $key=$c['field'];$op=$c['op'];$value=$c['value'];
+            if (cms_content_choice_type($fields[$key]['field_type'])) {
+                $where[]='EXISTS (SELECT 1 FROM core_content_choice_values cv WHERE cv.entry_id=e.entry_id AND cv.type_key=e.type_key AND cv.field_key=? AND cv.option_key=?)';
+                $args[]=$key;$args[]=$value;continue;
+            }
             $condition=match($op) {
                 '='=>'v.value=?',
                 '~'=>'instr(v.value,?)>0',
