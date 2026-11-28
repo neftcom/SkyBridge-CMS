@@ -31,4 +31,19 @@ foreach ([
 }
 request_check(sps_request_page_parts('/news',0,'index'),null);
 request_check(sps_request_page_parts('news',1,'index'),null);
+$home='index';
+foreach ([
+    ['/','/',1,200],['/index','/index',1,404],['/index?x=1','/index',1,404],
+    ['/index/','/index/',1,301],['/item/','/item/',2,404],['/item/','/item/',0,200],
+    ['/item?x=1','/item',1,200]
+] as [$uri,$path,$rule,$want])
+    request_check(cms_request_page_status(sps_request_page_parts($uri,1,$home),$path,$home,$rule),$want);
+$normal=sps_request_page_parts('/item',1,$home);$nested=sps_request_page_parts('/item/extra',1,$home);
+request_check(cms_request_page_allowed($normal,'/item','no/module',true,true,false),true);
+request_check(cms_request_page_allowed($nested,'/item/extra','no/module',true,true,false),false);
+request_check(cms_request_page_allowed($nested,'/item/extra','fixture',true,true,false),true);
+request_check(cms_request_page_allowed($normal,'/item','no/module',false,true,false),false);
+request_check(cms_request_page_allowed($normal,'/item','no/module',true,false,false),false);
+request_check(cms_request_page_allowed($normal,'/item','no/module',true,true,true),false);
+request_check(cms_request_page_allowed(sps_request_page_parts('/',1,$home),'/','no/module',true,true,true),true);
 echo "PASS: $count request-core checks\n";

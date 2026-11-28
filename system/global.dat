@@ -43,12 +43,13 @@ define('JSON_FLAGS',  JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
 
 
 // Автозагрузка классов
-function autoloader($class) {
-	if(file_exists(DR.'/system/classes/' . $class . '.dat')){
-		require DR.'/system/classes/' . $class . '.dat';
-	}
-}
-spl_autoload_register('autoloader');
+spl_autoload_register(static function(string $class): void {
+    // Core classes are a deployment-owned set. Extensions may register
+    // their own autoloaders but cannot route a class name to a core path.
+    if (!in_array($class,['EngineStorage','Module','Page','System','User'],true)) return;
+    $file=DR.'/system/classes/'.$class.'.dat';
+    if (is_file($file)&&realpath($file)===$file) require_once $file;
+});
 try {sps_storage_assert_layout();} catch (Throwable $error) {
     error_log('SPS: storage layout is not ready'); http_response_code(503); exit('Хранилище требует обновления.');
 }
@@ -155,10 +156,8 @@ if($Config->ipBanRule && $status != 'admin'){
 		require DR.'/templates/ipban.php'; ob_end_flush(); exit();
 	}
 }
-// Visitor sessions use opaque tokens. Old password-hash cookies are no longer accepted.
+// Visitor sessions use opaque tokens only.
 require_once DR.'/system/user-session.php';
-foreach (['user_login','user_password'] as $oldCookie) if (isset($_COOKIE[$oldCookie]))
-    setcookie($oldCookie,'',['expires'=>time()-3600,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Lax']);
 $User=sps_user_session_user($_COOKIE['__Host-cms_user'] ?? null);
 if ($User->authorized) {
     if ($User->timeBan>time() && $status!=='admin') {

@@ -20,3 +20,17 @@ function sps_request_page_parts(string $legacyUri,$rule,string $index): ?array {
     return ['parts'=>$parts,'module'=>'/'.implode('/',array_slice($parts,2)),
         'trailing'=>$parts[array_key_last($parts)]===''];
 }
+
+// Public routing policy is independent of page rendering and installed extensions.
+function cms_request_page_status(array $route,string $path,string $home,$slashRule): int {
+    if (!empty($route['trailing'])) {
+        if ($slashRule==1) return 301;
+        if ($slashRule==2) return 404;
+    }
+    // Query parameters must not turn a noncanonical homepage alias into a page.
+    return $path==='/'.$home?404:200;
+}
+function cms_request_page_allowed(array $route,string $path,string $module,bool $visible,bool $sectionAllowed,bool $hostBound): bool {
+    return $visible&&$sectionAllowed&&(!$hostBound||$path==='/')&&
+        ($module!=='no/module'||!isset($route['parts'][2]));
+}
