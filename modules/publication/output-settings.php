@@ -173,7 +173,7 @@ function sps_publication_feed_links(string $key): string {
     $out='';
     foreach (['rss'=>'RSS','json'=>'JSON'] as $format=>$label)
         if (sps_publication_feed_available($key,$format))
-            $out.='<a href="'.htmlspecialchars(sps_publication_feed_path($key,$format),ENT_QUOTES,'UTF-8').'">'.$label.'</a>';
+            $out.=($out!==''?' · ':'').'<a href="'.htmlspecialchars(sps_publication_feed_path($key,$format),ENT_QUOTES,'UTF-8').'">'.$label.'</a>';
     return $out;
 }
 function sps_publication_footer_links(?array $state=null): array {

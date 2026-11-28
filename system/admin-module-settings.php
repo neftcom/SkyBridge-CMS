@@ -9,15 +9,32 @@ function sps_admin_module_settings_schema(string $id): array {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
     if (isset($counts[$id])) return [
         'idPage'=>['Страница раздела','page'],
-        $counts[$id]=>['Количество материалов в видимом блоке','number'],
+        $counts[$id]=>['Количество материалов на странице архива','number'],
         'name_rss'=>['Название ленты','text'],
         'description_rss'=>['Описание ленты','textarea'],
         'amt_rss'=>['Количество материалов в RSS и JSON','number']
     ];
+    $orders=['catalog'=>'Порядок каталога','reverse'=>'Последние добавленные первыми','title'=>'По названию'];
+    if ($id==='documents') {
+        $schema=[];
+        foreach (['company'=>'Общий каталог','council'=>'Документы НТС','laboratory'=>'Лаборатория','expertise'=>'Негосэкспертиза'] as $group=>$label) {
+            $schema['doc_'.$group.'_order']=[$label.' — порядок','select',$orders];
+            $schema['doc_'.$group.'_description']=[$label.' — описание','select',['collapsed'=>'Сворачиваемое описание','expanded'=>'Открытое описание','title'=>'Только название и ссылка']];
+        }
+        return $schema;
+    }
     return match($id) {
-        'experts'=>['id_page'=>['Страница специалистов','page'],'position_prev'=>['Количество колонок','select',['2'=>'Две','3'=>'Три','4'=>'Четыре']],'amt_experts'=>['Количество специалистов в блоке','number']],
-        'gratitude'=>['show_section'=>['Показывать случайный отзыв на главной','checkbox']],
-        'mod.sitemap'=>['show_style'=>['Использовать стили шаблона','checkbox'],'filtr_page'=>['Исключаемые страницы (идентификаторы через запятую)','textarea']],
+        'experts'=>['id_page'=>['Страница специалистов','page'],'position_prev'=>['Количество колонок','select',['2'=>'Две','3'=>'Три','4'=>'Четыре']],'amt_experts'=>['Количество специалистов в блоке','number'],
+            'people_order'=>['Порядок карточек','select',$orders],'people_bio'=>['Показывать краткую справку в списке (если разрешена в карточке)','checkbox']],
+        'gratitude'=>['show_section'=>['Показывать отзывы на главной','checkbox'],
+            'name_section'=>['Название блока отзывов','text'],'amt_reviews'=>['Количество отзывов на главной','number'],
+            'review_home_order'=>['Выбор отзывов на главной','select',['random'=>'Случайные','reverse'=>'Последние добавленные','catalog'=>'Первые в каталоге']],
+            'review_archive_order'=>['Порядок полного архива','select',$orders]],
+        'mod.sitemap'=>['show_style'=>['Использовать стили шаблона','checkbox'],'filtr_page'=>['Исключаемые страницы (идентификаторы через запятую)','textarea'],
+            'map_tabs'=>['Вкладки информационных страниц','checkbox'],'map_news'=>['Карточки новостей','checkbox'],
+            'map_jobs'=>['Карточки выполненных работ','checkbox'],'map_scientific'=>['Научные публикации','checkbox'],
+            'map_events'=>['Анонсы мероприятий','checkbox'],'map_topics'=>['Тематические каталоги новостей','checkbox'],
+            'map_experts'=>['Карточки специалистов','checkbox'],'map_expert_docs'=>['Документы специалистов (при включенных карточках)','checkbox']],
         default=>throw new InvalidArgumentException('Неизвестный раздел настроек.')
     };
 }
@@ -25,6 +42,8 @@ function sps_admin_module_settings_input(string $id,array $post,array $current):
     if ($id==='events' && !array_key_exists('amt_events',$post) && array_key_exists('amt_news',$post))
         $post['amt_events']=$post['amt_news']; // previous event form
     foreach (sps_admin_module_settings_schema($id) as $key=>$def) {
+        if (!isset($post['expanded_settings']) && !array_key_exists($key,$post)
+            && (isset(sps_module_extra_defaults($id)[$key]) || ($id==='gratitude' && in_array($key,['name_section','amt_reviews'],true)))) continue;
         if ($def[1]==='checkbox') {
             $value=$post[$key] ?? '0';
             if (!is_string($value) || !in_array($value,['0','1','x'],true))
@@ -75,6 +94,9 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
     <?php if ($message!==''): ?><p role="<?=$failed?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
     <form method="post" action="<?=$h(sps_admin_module_url($id))?>" class="settings-fields">
     <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="<?=$h($write)?>"><input type="hidden" name="settings_revision" value="<?=$h(sps_module_settings_revision($id))?>">
+    <input type="hidden" name="expanded_settings" value="1">
+    <?php if ($id==='documents'): ?><p>Настройки меняют только оформление каждого каталога. Видимость и доступ к файлам задаются в карточках документов и страницах.</p><?php endif; ?>
+    <?php if ($id==='mod.sitemap'): ?><p>Управление составом HTML- и XML-карты сайта. Исключение из карты не закрывает доступ к странице.</p><?php endif; ?>
     <div class="settings-grid">
     <?php foreach ($schema as $name=>$def): $value=html_entity_decode($values[$name],ENT_QUOTES|ENT_HTML5,'UTF-8'); ?>
     <?php if ($def[1]==='checkbox'): ?><label class="settings-checkbox"><span><input type="checkbox" name="<?=$h($name)?>" value="1"<?=$value==='1'?' checked':''?>> <?=$h($def[0])?></span></label>

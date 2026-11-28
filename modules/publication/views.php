@@ -72,8 +72,11 @@ function sps_pub_preview($page,string $key): string {
     $cfg=sps_publication_showcase($key);
     if ($cfg['mode']==='cards') {
         [$one,$all]=sps_site_pub_choices()[$key];
+        global $Snippet;
+        $reference=$key==='jobs'?sps_site_file_url($Snippet->referencing ?? ''):'';
         return sps_pub_archive_cards($page,array_slice($records,0,$cfg['count']),$rows,$cfg)
-            .'<div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a></div>'
+            .'<div class="sps-pub-controls"><div class="sps-pub-all"><a href="'.sps_site_h(sps_site_page_path($page->id)).'">'.$all.'</a>'
+            .($reference!==''?'<a href="'.sps_site_h($reference).'">Референс-лист</a>':'').'</div>'
             .'<div class="sps-pub-feeds">'.sps_publication_feed_links($key).'</div></div>';
     }
     $pos=filter_var($_GET['item-'.$key] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>max(1,$total)]]);

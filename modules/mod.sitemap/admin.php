@@ -16,6 +16,10 @@ echo'
 
 <div class="content">';
 	
-echo '<p><a href="/sitemap.xml">Открыть карту сайта</a></p><p>Карта формируется из общедоступных страниц и карточек при каждом запросе. В редакторе страницы можно исключить весь раздел. Порядок верхнего меню меняется только в разделе «Меню сайта».</p></div>';
+require_once DR.'/modules/publication/catalog.php';
+$pages=0;$children=0;
+foreach (sps_sitemap_rows() as $row) {if ($row['child']) ++$children;else ++$pages;}
+echo '<h2>Состояние карты сайта</h2><p>Страниц: '.$pages.' · Вкладок и карточек: '.$children.' · Всего адресов: '.($pages+$children).'</p>';
+echo '<p><a href="/sitemap.xml" target="_blank" rel="noopener">Открыть XML-карту сайта</a> · <a href="module.php?module=mod.sitemap&amp;act=cfg">Настроить состав</a></p><p>Карта формируется из доступных страниц и включенных категорий материалов. Исключение из карты не удаляет материал и не закрывает страницу. Порядок верхнего меню меняется в разделе «Меню сайта».</p></div>';
 }
 

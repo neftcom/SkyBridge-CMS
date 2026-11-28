@@ -50,8 +50,8 @@ function sps_publication_admin_select(string $name,array $options,string $select
     foreach ($options as $key=>$label) $html.='<option value="'.$h($key).'"'.((string)$key===$selected?' selected':'').'>'.$h($label).'</option>';
     return $html.'</select>';
 }
-function sps_publication_admin_checkbox(string $name,string $label,bool $on): string {
-    return '<label class="settings-checkbox"><span><input type="checkbox" name="'.sps_panel_h($name).'" value="1"'.($on?' checked':'').'> '.sps_panel_h($label).'</span></label>';
+function sps_publication_admin_checkbox(string $name,string $label,bool $on,string $value='1'): string {
+    return '<label class="settings-checkbox"><span><input type="checkbox" name="'.sps_panel_h($name).'" value="'.sps_panel_h($value).'"'.($on?' checked':'').'> '.sps_panel_h($label).'</span></label>';
 }
 function sps_publication_admin_showcase(array $state): void {
     $h='sps_panel_h';$labels=sps_publication_sections();$modules=sps_feed_modules();
@@ -84,7 +84,7 @@ function sps_publication_admin_showcase(array $state): void {
 function sps_publication_admin_feed_fields(array $cfg): void {
     $h='sps_panel_h';
     ?><div class="publication-option-grid"><?php foreach (['rss'=>'RSS','json'=>'JSON'] as $key=>$label)
-        echo sps_publication_admin_checkbox('formats[]',$label,in_array($key,$cfg['formats'],true)); ?>
+        echo sps_publication_admin_checkbox('formats[]',$label,in_array($key,$cfg['formats'],true),$key); ?>
     <?=sps_publication_admin_checkbox('attachments','Добавлять обложки в ленту',$cfg['attachments'])?></div>
     <div class="settings-grid">
     <label>Текст<?=sps_publication_admin_select('content',['legacy'=>'RSS — аннотация, JSON — полный текст','summary'=>'Краткая аннотация','full'=>'Полный текст'],$cfg['content'])?></label>

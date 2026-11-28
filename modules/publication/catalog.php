@@ -182,25 +182,27 @@ function sps_feed($key,$format) {
 }
 function sps_sitemap_rows() {
     global $Config;
-    $filtr_page=sps_module_settings('mod.sitemap')['filtr_page'] ?? '';
+    $map=sps_module_settings('mod.sitemap');$filtr_page=$map['filtr_page'] ?? '';
     $excluded=array_map('trim',explode(',',$filtr_page));
     foreach (sps_sections() as $id=>$page) {
         if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
         yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
-        if (in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
+        if ($map['map_tabs']==='1' && in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
             require_once dirname(__DIR__).'/sps-expert/page-tabs.php';
             $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
             foreach (array_slice(sps_site_public_tabs($id,$record),1) as $tab)
                 yield ['url'=>sps_origin().sps_site_page_path($id).'?tab='.rawurlencode($tab['id']),
                     'modified'=>(int)$page->time,'title'=>$tab['title'].' · '.sps_text($page->name),'child'=>true];
         }
-        if ($page->module==='newstape') {
+        if ($page->module==='newstape' && $map['map_topics']==='1') {
             require_once dirname(__DIR__).'/news-digest/model.php';
             $state=sps_digest_read();$groups=sps_digest_catalogs($state);
             $base=sps_origin().'/'.rawurlencode($id).'/topics';
             if($groups) yield ['url'=>$base,'modified'=>0,'title'=>'Каталоги по темам','child'=>true];
             foreach($groups as $slug=>$items) yield ['url'=>$base.'/'.$slug,'modified'=>max(array_column($items,'edited')),'title'=>$state['topics'][$slug]['name'],'child'=>true];
         }
+        $childKey=['newstape'=>'map_news','jobs'=>'map_jobs','scientific'=>'map_scientific','events'=>'map_events','experts'=>'map_experts'][$page->module] ?? null;
+        if ($childKey!==null && $map[$childKey]!=='1') continue;
         $people=null;
         if ($page->module==='experts') {
             require_once dirname(__DIR__).'/experts/profile.php';
@@ -208,7 +210,7 @@ function sps_sitemap_rows() {
         }
         foreach (sps_records($page,false,null,$people) as $r) {
             yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
-            if ($page->module==='experts') {
+            if ($page->module==='experts' && $map['map_expert_docs']==='1') {
                 $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];
                 if (sps_expert_public_documents($people[$r['id']] ?? [],$cfg))
                     yield ['url'=>$r['url'].'/documents','modified'=>$r['modified'],'title'=>'Документы · '.$r['title'],'child'=>true];
