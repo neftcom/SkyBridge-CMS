@@ -31,20 +31,29 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
     }
 }
 
-function cms_search_page_rows(): iterable {
+// An HTTP search gets its actor from the verified host-bound session only.
+// Do not use query parameters or the separate administrative session.
+function cms_search_request_actor(): ?int {
+    return cms_db_exists()?cms_content_access_session_actor(cms_db()):null;
+}
+function cms_search_page_rows(?int $actor=null): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
-    yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
-        WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",[cms_site_section_host_key()]);
+    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
+        WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,p.uid";
+    foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $page) {
+        if ($actor!==null&&!cms_content_page_scope_allowed($db,$page['uid'],$actor)) continue;
+        yield $page;
+    }
 }
-function cms_search_page_items(bool $documents,array &$docs): iterable {
-    foreach(cms_search_page_rows() as $page) {
+function cms_search_page_items(bool $documents,array &$docs,?int $actor=null): iterable {
+    foreach(cms_search_page_rows($actor) as $page) {
         $id=$page['slug'];
         if (!empty($page['entry_id'])) {
             require_once __DIR__.'/content-pages.php';
             require_once __DIR__.'/content-media.php';
-            $db=cms_db();$locale=cms_content_locale();$entry=cms_content_page_entry($db,$page['uid'],$locale);
+            $db=cms_db();$locale=cms_content_locale();$entry=cms_content_page_entry($db,$page['uid'],$locale,$actor);
             if (!$entry) continue;
             $text=sps_search_plain($entry['body']);
             foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value)
@@ -77,19 +86,26 @@ function cms_search_page_items(bool $documents,array &$docs): iterable {
         }
     }
 }
+// Public callers (bots, integrations) must not inherit the request cookie.
 function sps_search_public_items(string $kind='all'): iterable {
+    yield from cms_search_items($kind);
+}
+function cms_search_items(string $kind='all',?int $actor=null): iterable {
     if (!isset(sps_search_kinds()[$kind])) throw new InvalidArgumentException('Unknown search type.');
     $documents=in_array($kind,['all','document'],true);$docs=[];
-    if (in_array($kind,['all','page','document'],true)) foreach(cms_search_page_items($documents,$docs) as $page)
+    if (in_array($kind,['all','page','document'],true)) foreach(cms_search_page_items($documents,$docs,$actor) as $page)
         if ($kind!=='document') yield $page;
     $sink=$documents?static function($file,string $title) use (&$docs): void {
         if (!is_array($file)||!is_string($file['url']??null)) return;
         $label=$file['label']??'';
         sps_search_add_document($docs,$file['url'],is_string($label)?$label:'',$title,true);
     }:null;
-    yield from cms_search_block_items($kind,false,[],$sink);
+    yield from cms_search_block_items($kind,false,[],$sink,null,$actor);
     if (!$docs) return;
-    $access=sps_media_access_many(DR,array_keys($docs));
+    // Use the very same delivery check as /files, including origin and
+    // session expiry. A supplied internal actor alone cannot unlock files.
+    $authenticated=$actor!==null&&cms_search_request_actor()===$actor;
+    $access=sps_media_access_many(DR,array_keys($docs),$authenticated);
     foreach($docs as $relative=>$doc) {
         if (empty($access[$relative]['allowed'])) continue;
         $doc['text']=strtolower(pathinfo($relative,PATHINFO_EXTENSION))==='pdf'?sps_pdf_search_read(DR,$relative):'';
@@ -107,7 +123,7 @@ function cms_search_view(array $query): array {
         if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if ($number===false) throw new InvalidArgumentException('Invalid result page.');
-        if ($terms) $results=sps_search_results(sps_search_public_items($kind),$terms,$kind);
+        if ($terms) $results=sps_search_results(cms_search_items($kind,cms_search_request_actor()),$terms,$kind);
     } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('search_invalid');$number=1;}
     catch(Throwable $e) {http_response_code(503);$error=cms_t('unavailable');$number=1;error_log('CMS: search unavailable');}
     $q=is_string($q)&&strlen($q)<=480?$q:'';$kind=is_string($kind)&&isset($labels[$kind])?$kind:'all';

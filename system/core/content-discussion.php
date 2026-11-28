@@ -18,8 +18,8 @@ function cms_content_comment_search_sql(string $from): string {
         FROM visible v JOIN core_content_comments c ON c.id=v.id
         JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.entry_id,c.id';
 }
-function cms_content_comment_search_rows(PDO $db,array $selection,string $locale): iterable {
-    [$from,$args]=cms_content_from($db,$selection,true,null,$locale);
+function cms_content_comment_search_rows(PDO $db,array $selection,string $locale,?int $actor=null): iterable {
+    [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     yield from cms_query($db,cms_content_comment_search_sql($from),$args);
 }
 function cms_content_comment_number(int $position,int $size): int {

@@ -121,10 +121,10 @@ function cms_content_block_contract(): array {
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
             });
         },
-        'search'=>static function(PDO $db,array $block,string $kind): iterable {
+        'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null): iterable {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             $locale=cms_content_locale();
-            if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale) as $entry) {
+            if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale,$actor) as $entry) {
                 if ($entry['page_slug']!==null) continue; // the page provider owns its canonical result
                 $text=sps_search_plain($entry['body']);$files=[];
                 foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value) $text.="\n".$value['title'].': '.$value['value'];
@@ -133,7 +133,7 @@ function cms_content_block_contract(): array {
             }
             if ($kind!=='core-content') {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
-                foreach(cms_content_comment_search_rows($db,$block['config'],$locale) as $comment)
+                foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment)
                     yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
                         'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>$comment['body'],'modified'=>(int)$comment['created_at']];
             }

@@ -2,6 +2,14 @@
 require_once __DIR__.'/blocks.php';
 require_once dirname(__DIR__).'/public-search.php';
 require_once __DIR__.'/search-policy.php';
+require_once __DIR__.'/site-section-routes.php';
+
+// Page permission and the structure grant are independent. Only fixed SQL
+// fragments are produced; actor IDs never become SQL text.
+function cms_search_page_access_sql(PDO $db,?int $actor=null): string {
+    $access=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
+    return 'p.access IN ('.$access.') AND '.cms_site_section_visible_sql($actor===null);
+}
 
 // Core owns scope, URLs and permission checks; reviewed providers supply
 // public records in declared fields, never SQL or arbitrary URLs in JSON.
@@ -31,15 +39,22 @@ function cms_search_block_result(array $block,array $item,array $type): array {
     }
     return $result+['summary'=>'','text'=>''];
 }
-function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null,?array $providers=null): iterable {
+function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null,?array $providers=null,?int $actor=null): iterable {
+    // Sitemap is a public discovery surface even during a signed-in request.
+    if ($sitemap) $actor=null;
     if (!cms_db_exists()) return;
     $db=cms_db();
     $registry=$providers??cms_search_registry($sitemap);
     require_once __DIR__.'/site-section-routes.php';
     $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-          WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,b.position,b.id";
-    $seen=[];$seenEntries=[];
+          WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
+    $seen=[];$seenEntries=[];$pageAllowed=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
+        if ($actor!==null) {
+            $uid=$block['page_uid'];
+            $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);
+            if (!$pageAllowed[$uid]) continue;
+        }
         $module=$block['module_id'];$cap=$registry[$module]??null;
         if (!$cap||!cms_block_available($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
@@ -58,7 +73,10 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             $key=$module."\0".$scope;
             if ($cap['deduplicate']==='scope'&&$scope!==''&&isset($seen[$key])) continue;
             $requested=$module==='@content'&&$sitemap?'core-content':($files?'all':$kind);
-            foreach(($provider['search'])($db,$block,$requested) as $item) {
+            // Only the core content provider understands scoped roles. Other
+            // modules retain their declared public-record contract.
+            $items=$module==='@content'?($provider['search'])($db,$block,$requested,$actor):($provider['search'])($db,$block,$requested);
+            foreach($items as $item) {
                 if (!is_array($item)||!is_string($item['kind']??null)) throw new LogicException('Invalid provider record.');
                 $type=$types[$item['kind']]??null;
                 if (!$type) continue;

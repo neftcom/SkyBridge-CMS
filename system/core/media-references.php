@@ -69,6 +69,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
     $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
     require_once __DIR__.'/site-section-routes.php';
     $actor=$authenticated?cms_content_access_session_actor($db):null;$ready=[];$pagePaths=[];$catalogPaths=[];
+    $pageAccess=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
         $bind=implode(',',array_fill(0,count($chunk),'?'));
@@ -77,7 +78,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
         $sql="SELECT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (".$bind.") AND (
-                (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
+                (r.module_id='@page' AND p.access IN ($pageAccess) AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
                 OR (r.module_id<>'@page' AND (r.scope_key='catalog' OR EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1

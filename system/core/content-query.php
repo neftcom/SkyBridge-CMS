@@ -84,8 +84,8 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     if ($locale!==null) $items=array_map('cms_content_localize_row',$items);
     return compact('items','total','pages','number');
 }
-function cms_content_public_entries(PDO $db,array $selection,?string $locale=null): iterable {
-    [$from,$args]=cms_content_from($db,$selection,true,null,$locale);
+function cms_content_public_entries(PDO $db,array $selection,?string $locale=null,?int $actor=null): iterable {
+    [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     $columns='e.*,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
     foreach(cms_query($db,'SELECT '.$columns.$from.' ORDER BY e.entry_id',$args) as $row)
         yield $locale===null?$row:cms_content_localize_row($row);
@@ -96,8 +96,9 @@ function cms_content_public_location(PDO $db,string $id,?string $locale=null,boo
     $id=cms_content_id($id);
     if ($page=cms_content_page_location($db,$id,$locale,$actor)) return $page;
     require_once __DIR__.'/site-section-routes.php';
+    $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql(false):cms_site_section_active_sql('p',false))." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql(false):cms_site_section_active_sql('p',false))." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {
         try {
             if (!cms_content_page_scope_allowed($db,$b['uid'],$actor)) continue;
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
