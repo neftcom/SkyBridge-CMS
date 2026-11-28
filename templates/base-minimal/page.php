@@ -42,7 +42,7 @@ base_minimal_header($Config,$page);
 <?=sps_site_tab_nav($id,$tabs,$active['id'])?>
 <section aria-label="<?=base_minimal_h($active['title'])?>"><?=sps_site_tab_body($id,$active)?><?=$active['id']===$tabs[0]['id']?$page->content:''?></section>
 <?php elseif (!$page->clear): ?>
-<div class="base-prose"><?=Page::contentDat($id,$record)?></div>
+<div class="base-prose"><?=sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record)))?></div>
 <?=sps_site_render_blocks($record['page_blocks'] ?? [],$record['source_html'] ?? '',false)?>
 <?=$page->content?>
 <?php else: ?><?=$page->content?><?php endif; ?>

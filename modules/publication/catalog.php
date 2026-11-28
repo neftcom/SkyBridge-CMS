@@ -127,7 +127,7 @@ function sps_sitemap_rows() {
     foreach (sps_sections() as $id=>$page) {
         if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
         yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
-        if ($map['map_tabs']==='1' && in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
+        if ($map['map_tabs']==='1' && in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts','base-minimal','base-minimal.contacts'],true)) {
             require_once dirname(__DIR__).'/sps-expert/page-tabs.php';
             $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
             foreach (array_slice(sps_site_public_tabs($id,$record),1) as $tab)

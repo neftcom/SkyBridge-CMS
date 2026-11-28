@@ -102,7 +102,7 @@ RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]
 RewriteRule ^system(?:/|$) - [F,END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
-RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/(?:search|upload-media)|site-editor/(?:format|draft|upload)|file_manager/(?:index|upload)|publication/serve)\.php$
+RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/(?:search|upload-media)|site-editor/(?:format|draft|upload)|file_manager/(?:index|upload)|publication/serve|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f

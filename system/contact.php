@@ -1,10 +1,32 @@
 <?php
 // Called by both public forms after the CMS is initialized.
 require_once __DIR__.'/contact-topics.php';
+require_once __DIR__.'/site-templates.php';
+require_once __DIR__.'/page-routes.php';
+function contact_neutral_endpoint(): bool {
+    return ($GLOBALS['contactEndpoint'] ?? '')===DR.'/modules/contact-inbox/send.php';
+}
+function contact_return_page(): string {
+    global $Config;
+    $id=$_POST['return_page'] ?? '';
+    if (!is_string($id) || !System::validPath($id)) return '/';
+    try {
+        $page=Page::find($id,$Config);
+        if ($page && $page->show==='1' && sps_site_layout_handler($Config->template,$page->template)==='base-minimal.contacts')
+            return sps_site_page_path($id);
+    } catch (Throwable $e) {}
+    return '/';
+}
 function contact_reply($code) {
     header('Cache-Control: no-store');
     if (($_POST['browser_form'] ?? '')==='1' && str_contains($_SERVER['HTTP_ACCEPT'] ?? '','text/html')) {
         header('Content-Type: text/html; charset=UTF-8');
+        if (contact_neutral_endpoint()) {
+            echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                .'<title>Обращение</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=1"></head><body><main class="base-frame base-main"><h1>'
+                .sps_contact_messages()[$code].'</h1><a href="'.htmlspecialchars(contact_return_page(),ENT_QUOTES,'UTF-8').'">Вернуться на сайт</a></main></body></html>';
+            exit;
+        }
         $topic=$_POST['topic'] ?? '';
         $back=is_string($topic) && isset(sps_contact_topics()[$topic])?'/contacts?topic='.rawurlencode($topic):'/contacts';
         echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -34,17 +56,18 @@ require_once __DIR__.'/contact-limit.php';
 try {$dir=sps_contact_dir();} catch (Throwable $error) {contact_reply('M');}
 if (!sps_contact_allowed($dir,IP,time())) contact_reply('R');
 $id=bin2hex(random_bytes(16));
-$topic=sps_contact_topics()[$field('topic')] ?? '';
+$topic=contact_neutral_endpoint()?'':(sps_contact_topics()[$field('topic')] ?? '');
+$defaultEmail=contact_neutral_endpoint()?(string)($Config->adminEmail ?? ''):(string)($Config->emailAddress ?? '');
 $body=($topic!==''?'Тема: '.$topic."\n":'')."Имя: $name\nОбратный email: $email\nКонтактный телефон: $phone\n\n$comment";
 if (!preg_match('//u',$body)) contact_reply('G');
 try {
     $settings=sps_contact_settings();
     $channel=sps_contact_choose($settings,$_POST['channel'] ?? null);
     if ($channel==='') contact_reply('Q');
-    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],$Config->emailAddress);
+    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],$defaultEmail);
     sps_contact_enqueue($dir,$id,$record);
 
 } catch (Throwable $e) { contact_reply('M'); }
-try { $delivered=sps_contact_process($id,$Config->emailAddress); }
+try { $delivered=sps_contact_process($id,$defaultEmail); }
 catch (Throwable $e) { $delivered=false; }
 contact_reply($delivered ? 'A' : 'S');

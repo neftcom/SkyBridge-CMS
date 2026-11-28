@@ -34,8 +34,16 @@ function base_minimal_footer(object $config): void {
     if (function_exists('sps_publication_footer_links')) {
         try {$links=sps_publication_footer_links();} catch (Throwable $e) {error_log('Site: feed links unavailable');}
     }
+    if (function_exists('sps_module_data')) foreach (['telegram'=>'Telegram','max'=>'MAX'] as $service=>$label) {
+        try {
+            require_once DR.'/modules/contact-inbox/public.php';
+            $settings=sps_storage_json_read(sps_module_data($service).'/settings.dat');
+            $url=sps_contact_public_url($service,$settings['public_url'] ?? '');
+            if ($url!=='') $links[$service]=$url;
+        } catch (Throwable $e) {}
+    }
     ?><footer class="base-footer"><div class="base-frame base-footer-inner"><span>© <?=date('Y')?> <?=base_minimal_h(base_minimal_name($config))?></span>
 <nav aria-label="Ссылки сайта"><a href="/search">Поиск</a>
-<?php foreach (['rss'=>'RSS','json'=>'JSON'] as $key=>$label): if (!isset($links[$key])) continue; ?><a href="<?=base_minimal_h($links[$key])?>"><?=$label?></a><?php endforeach; ?>
+<?php foreach (['rss'=>'RSS','json'=>'JSON','telegram'=>'Telegram','max'=>'MAX'] as $key=>$label): if (!isset($links[$key])) continue; ?><a href="<?=base_minimal_h($links[$key])?>"><?=$label?></a><?php endforeach; ?>
 </nav></div></footer></body></html><?php
 }
