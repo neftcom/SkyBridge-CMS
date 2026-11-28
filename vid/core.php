@@ -2,6 +2,7 @@
 require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/admin.php';
+require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/admin-views.php';
 require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
@@ -53,6 +54,7 @@ try {
                 $created=cms_content_preset_create(cms_db(),$uid,$_POST);
                 $contentReturn=['created_block'=>$created['block_id']];
                 break;
+            case 'branding:save_branding': cms_branding_save(cms_db(),$_POST);break;
             case 'blocks:save_block': cms_block_save($_POST);break;
             case 'components:place_component':
                 $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
@@ -105,6 +107,8 @@ try {
         case 'site_builder':
             $new=$_GET['new_type']??'';
             $vm['builder']=cms_site_builder_model(cms_db(),cms_primary_origin(),is_string($new)?$new:'');break;
+        case 'branding':
+            $vm['branding']=cms_branding_model(cms_db());break;
         case 'components':
             $vm['component_library']=cms_component_library(cms_db(),$_GET);
             $vm['pages']=cms_admin_pages();break;

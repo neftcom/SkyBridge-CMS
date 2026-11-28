@@ -28,7 +28,7 @@ function cms_media_ref_replace(PDO $db,string $module,string $scope,string $reco
 }
 function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references): void {
     if (!$db->inTransaction()) throw new LogicException('File references must share the record transaction.');
-    if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content'],true))||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
+    if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content','@branding'],true))||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
         throw new InvalidArgumentException('Invalid media reference owner.');
     $next=[];
     foreach($references as $field=>$ref) {
@@ -96,6 +96,13 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                     $pagePaths[$scope]=$bytes===false?[]:cms_page_media_public_paths($bytes,$site);
                 }
                 if (isset($pagePaths[$scope][$path])) $marks[$path]=true;
+                continue;
+            }
+            if ($id==='@branding') {
+                // A reference alone cannot publish an image after it is cleared.
+                if ($row['scope_key']==='catalog'&&$row['record_key']==='site'&&
+                    cms_query($db,'SELECT 1 FROM core_site_branding WHERE singleton=1 AND (logo_path=? OR icon_path=?)',[$path,$path])->fetchColumn()!==false)
+                    $marks[$path]=true;
                 continue;
             }
             if ($id==='@content') {

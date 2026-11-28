@@ -2,7 +2,7 @@
 // One fixed administration catalog. No request-derived include path.
 function cms_core_admin_groups(): array {
     return [
-        'core_site_group'=>['site_builder','blocks','components','hosts','translations'],
+        'core_site_group'=>['site_builder','blocks','components','branding','hosts','translations'],
         'core_content_group'=>['content_types','content_groups','content_records','content_moderation'],
         'core_access_group'=>['accounts','access','section_access'],
         'core_storage_group'=>['file_settings','file_upload','text_files','backups','backup_files'],

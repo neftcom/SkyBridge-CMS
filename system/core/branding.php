@@ -1,0 +1,47 @@
+<?php
+require_once __DIR__.'/db.php';
+require_once __DIR__.'/branding-format.php';
+require_once __DIR__.'/media-references.php';
+require_once dirname(__DIR__).'/public-media.php';
+
+function cms_branding_model(PDO $db): array {
+    $row=$db->query('SELECT logo_path,icon_path,revision FROM core_site_branding WHERE singleton=1')->fetch();
+    if (!$row) throw new RuntimeException('Site identity unavailable.');
+    return $row;
+}
+function cms_branding_resolve(string $path,string $kind): string {
+    if ($path==='') return '';
+    $path=cms_branding_path($path,$kind);
+    $relative=sps_media_alias_target(DR,rawurldecode(substr($path,7)));
+    $path=cms_branding_path(cms_media_url($relative),$kind);
+    $file=sps_data_path('media/'.$relative);
+    $ext=strtolower(pathinfo($file,PATHINFO_EXTENSION));
+    if (!is_file($file)||realpath($file)!==$file||!sps_media_type_matches($ext,$file)||!@getimagesize($file))
+        throw new InvalidArgumentException('Select an existing supported image in the site library.');
+    return $path;
+}
+function cms_branding_save(PDO $db,array $post): void {
+    $value=cms_branding_input($post);
+    $logo=cms_branding_resolve($value['logo_path'],'logo');
+    $icon=cms_branding_resolve($value['icon_path'],'icon');
+    cms_transaction($db,static function(PDO $db) use($value,$logo,$icon) {
+        if (cms_query($db,'UPDATE core_site_branding SET logo_path=?,icon_path=?,revision=revision+1 WHERE singleton=1 AND revision=?',
+            [$logo,$icon,$value['revision']])->rowCount()!==1) throw new DomainException('Site identity changed. Reload the form.');
+        $refs=[];
+        foreach(['logo'=>$logo,'icon'=>$icon] as $field=>$path) if ($path!=='') $refs[$field]=['path'=>$path,'public'=>true];
+        cms_media_owner_replace_inside($db,'@branding','catalog','site',$refs);
+    });
+}
+function cms_branding_public(): array {
+    $out=['logo_path'=>'','icon_path'=>''];
+    if (!cms_db_exists()) return $out;
+    try {
+        $row=cms_branding_model(cms_db());
+        foreach(['logo','icon'] as $kind) {
+            $key=$kind.'_path';
+            try {$out[$key]=cms_branding_resolve($row[$key],$kind);}
+            catch(InvalidArgumentException|RuntimeException $e) {}
+        }
+    } catch(Throwable $e) {error_log('CMS: site identity unavailable');}
+    return $out;
+}
