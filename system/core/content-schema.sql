@@ -14,13 +14,15 @@ CREATE TABLE core_content_fields (
  type_key TEXT NOT NULL REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
  field_key TEXT NOT NULL,
  title TEXT NOT NULL,
- field_type TEXT NOT NULL CHECK(field_type IN ('text','textarea','number','date','boolean','url','email','file','image')),
+ field_type TEXT NOT NULL CHECK(field_type IN ('text','textarea','number','date','boolean','url','email','file','image','reference')),
  required INTEGER NOT NULL DEFAULT 0 CHECK(required IN (0,1)),
  public INTEGER NOT NULL DEFAULT 0 CHECK(public IN (0,1)),
- searchable INTEGER NOT NULL DEFAULT 0 CHECK(searchable IN (0,1) AND searchable<=public AND (searchable=0 OR field_type NOT IN ('file','image'))),
- author_input INTEGER NOT NULL DEFAULT 0 CHECK(author_input IN (0,1) AND author_input<=public AND (author_input=0 OR field_type NOT IN ('file','image'))),
+ searchable INTEGER NOT NULL DEFAULT 0 CHECK(searchable IN (0,1) AND searchable<=public AND (searchable=0 OR field_type NOT IN ('file','image','reference'))),
+ author_input INTEGER NOT NULL DEFAULT 0 CHECK(author_input IN (0,1) AND author_input<=public AND (author_input=0 OR field_type NOT IN ('file','image','reference'))),
  archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1)),
  position INTEGER NOT NULL DEFAULT 0 CHECK(position>=0),
+ target_type TEXT REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
+ CHECK(target_type IS NULL OR field_type='reference'),
  PRIMARY KEY(type_key,field_key)
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE core_content_entries (
@@ -45,11 +47,41 @@ CREATE TABLE core_content_values (
  entry_id TEXT NOT NULL,
  field_key TEXT NOT NULL,
  value TEXT NOT NULL CHECK(value<>''),
+ order_key TEXT,
+ reference_id TEXT REFERENCES core_content_entries(entry_id) ON DELETE RESTRICT,
+ CHECK(reference_id IS NULL OR (reference_id=value AND reference_id<>entry_id)),
  PRIMARY KEY(type_key,entry_id,field_key),
  FOREIGN KEY(type_key,entry_id) REFERENCES core_content_entries(type_key,entry_id) ON DELETE CASCADE,
  FOREIGN KEY(type_key,field_key) REFERENCES core_content_fields(type_key,field_key) ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX core_content_values_field ON core_content_values(type_key,field_key,value,entry_id);
+CREATE INDEX core_content_values_order ON core_content_values(type_key,field_key,order_key,entry_id) WHERE order_key IS NOT NULL;
+CREATE INDEX core_content_values_reference ON core_content_values(reference_id) WHERE reference_id IS NOT NULL;
+CREATE TRIGGER core_content_value_insert BEFORE INSERT ON core_content_values
+WHEN NOT EXISTS (
+ SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key
+ AND (f.field_type IN ('number','date'))=(NEW.order_key IS NOT NULL)
+ AND (f.field_type='reference')=(NEW.reference_id IS NOT NULL)
+ AND (f.field_type<>'reference' OR EXISTS (
+   SELECT 1 FROM core_content_entries e WHERE e.entry_id=NEW.reference_id AND (f.target_type IS NULL OR f.target_type=e.type_key)
+ ))
+) BEGIN SELECT RAISE(ABORT,'Invalid typed content value'); END;
+CREATE TRIGGER core_content_value_update BEFORE UPDATE ON core_content_values
+WHEN NOT EXISTS (
+ SELECT 1 FROM core_content_fields f WHERE f.type_key=NEW.type_key AND f.field_key=NEW.field_key
+ AND (f.field_type IN ('number','date'))=(NEW.order_key IS NOT NULL)
+ AND (f.field_type='reference')=(NEW.reference_id IS NOT NULL)
+ AND (f.field_type<>'reference' OR EXISTS (
+   SELECT 1 FROM core_content_entries e WHERE e.entry_id=NEW.reference_id AND (f.target_type IS NULL OR f.target_type=e.type_key)
+ ))
+) BEGIN SELECT RAISE(ABORT,'Invalid typed content value'); END;
+CREATE TRIGGER core_content_field_target BEFORE UPDATE OF target_type ON core_content_fields
+WHEN NEW.target_type IS NOT NULL AND EXISTS (
+ SELECT 1 FROM core_content_values v JOIN core_content_entries e ON e.entry_id=v.reference_id
+ WHERE v.type_key=NEW.type_key AND v.field_key=NEW.field_key AND e.type_key<>NEW.target_type
+) BEGIN SELECT RAISE(ABORT,'Existing reference has another type'); END;
+CREATE TRIGGER core_content_field_kind BEFORE UPDATE OF field_type ON core_content_fields
+WHEN OLD.field_type<>NEW.field_type BEGIN SELECT RAISE(ABORT,'Field type is immutable'); END;
 CREATE TABLE core_content_sets (
  set_key TEXT PRIMARY KEY,
  parent_key TEXT REFERENCES core_content_sets(set_key) ON DELETE RESTRICT,

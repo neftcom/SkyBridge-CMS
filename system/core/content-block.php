@@ -38,23 +38,18 @@ function cms_content_block_contract(): array {
                 if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
             }
             if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) throw new DomainException('Grouping unavailable.');
-            $filters=[];
-            if ($s['filters']) {
+            $conditions=[];
+            if ($s['conditions']) {
                 $fields=cms_content_fields($db,$s['type']);
-                foreach($s['filters'] as $key=>$value) {
-                    $f=$fields[$key]??null;
-                    if (!$f||!(int)$f['public']||!(int)$f['searchable']||(int)$f['archived']) throw new DomainException('Filter field unavailable.');
-                    $value=cms_material_value($f['field_type'],$value);
-                    if ($value===''||preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid field condition.');
-                    $filters[]=$key.'='.$value;
-                }
+                foreach($s['conditions'] as $condition)
+                    $conditions[]=cms_content_condition_normalize($condition,$fields);
             }
-            unset($s['filters']);
+            unset($s['conditions']);
             $view=$c['view']??'list';
             if (!is_string($view)||!isset(cms_content_view_labels()[$view])) throw new InvalidArgumentException('Invalid view.');
             $accept=$c['accept_entries']??0;$showFields=$c['show_fields']??0;
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
-            $config=$s+['filter_text'=>implode("\n",$filters),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
+            $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20)];
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
@@ -68,6 +63,7 @@ function cms_content_block_contract(): array {
                 $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
                     cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected);
                 $counts=!$detail&&$c['view']==='forum'?cms_content_reply_counts($db,array_column($slice['items'],'entry_id')):[];
+                $related=[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];$item['href']=cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],cms_content_locale(),4096);
@@ -78,7 +74,17 @@ function cms_content_block_contract(): array {
                         if ($detail) $item['files'][]=$ref;
                     }
                     if (!$detail&&$c['view']==='forum') $item['replies']=(int)$item['comments']?($counts[$item['id']]??0):0;
-                    $item['attributes']=array_filter($item['attributes'],static fn($f)=>!cms_content_media_type($f['field_type']));
+                    foreach($item['attributes'] as $field=>&$attribute) {
+                        if (cms_content_media_type($attribute['field_type'])) {unset($item['attributes'][$field]);continue;}
+                        if ($attribute['field_type']!=='reference') continue;
+                        $target=$attribute['value'];
+                        if (!array_key_exists($target,$related)) $related[$target]=cms_content_public_location($db,$target);
+                        $location=$related[$target];
+                        if (!$location) {unset($item['attributes'][$field]);continue;}
+                        $attribute['value']=$location['title'];
+                        $attribute['href']=cms_local_path(sps_site_page_path($location['slug']).'?'.http_build_query(['pi_'.$location['block']=>$target],'','&',PHP_QUERY_RFC3986),cms_content_locale()).'#block-'.$location['block'];
+                    }
+                    unset($attribute);
                     $item['date']=gmdate('Y-m-d',(int)($item['publish_at']?:$item['created_at']));
                     if ($detail) $item['body']=sps_publication_local_media_html($item['body']);
                     unset($item['author_id']);

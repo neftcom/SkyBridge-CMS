@@ -41,8 +41,12 @@ $content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=90071992547
 content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');
 content_check(cms_content_page($db,['set'=>'other'],1,20)['items'][0]['entry_id']===$id,'same identity in second grouping');
 content_check(cms_content_selection_scope($content+['view'=>'cards'])===cms_content_selection_scope(array_replace($content,['view'=>'table','order'=>'title'])),'presentation independent of selection');
-content_check(cms_content_page($db,['type'=>$key,'filters'=>['secret'=>'private data']],1,20)['total']===0,'private filter rejected');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'secret=private data'],1,20)['total']===0,'private filter rejected');
 content_check(count(cms_content_values($db,$key,$id,true,true))===2,'private search field excluded');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>"cost>9007199254740992\ncost<=9007199254740993\nphase~on"],1,20)['total']===1,'exact decimal range and substring');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'cost>9007199254740993'],1,20)['total']===0,'no float rounding');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'phase>one'],1,20)['total']===0,'invalid operator fails closed');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'secret~private'],1,20)['total']===0,'private substring fails closed');
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'unplaced content file private');
 $uid=sps_page_read_metadata('index')['uid'];
 $b1=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$content+['view'=>'list']]);
@@ -107,4 +111,18 @@ content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fix
 cms_content_field_save($db,['type_key'=>$gallery['type'],'field_key'=>'image','type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'title'=>'Image','field_type'=>'image','required'=>1]);
 content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>false],'field privacy revokes gallery access without rewriting object');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'preset and media foreign keys');
-echo "PASS: core content constructor, selection, views, search, files, revisions, comments and presets.\n";
+// References use the ordinary field editor and a live public target.
+cms_content_field_save($db,['type_key'=>'forum','field_key'=>'related','type_revision'=>cms_content_type($db,'forum')['revision'],
+    'title'=>'Related','field_type'=>'reference','public'=>1,'target_type'=>$gallery['type']]);
+$publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['revision']=2;$publish['values']=['related'=>$photo];
+cms_content_save($db,$publish);
+content_check(cms_content_values($db,'forum',$topic['entry_id'],true)['related']['value']===$photo,'reference stored once');
+content_check(cms_content_public_location($db,$photo)!==null,'related object public location');
+$invalid=array_replace($publish,['revision'=>3,'values'=>['related'=>$topic['entry_id']]]);
+content_reject(fn()=>cms_content_save($db,$invalid));
+$entry=cms_content_entry($db,$photo);
+cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>$photo,'revision'=>$entry['revision'],
+    'title'=>$entry['title'],'body'=>'','summary'=>'','locale'=>'en','state'=>'archived','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+content_check(cms_content_public_location($db,$photo)===null,'archive revokes related public link');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'reference integrity');
+echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets and references.\n";

@@ -8,23 +8,12 @@ function cms_content_selection(array $input): array {
     if ($type!=='') cms_content_key($type);
     if ($set!=='') cms_content_key($set);
     if (!in_array($order,['newest','oldest','title'],true)) throw new InvalidArgumentException('Invalid order.');
-    $filters=$input['filters']??null;
-    if ($filters===null) {
-        $raw=cms_plain_text($input['filter_text']??'',262144,true);$filters=[];
-        foreach(preg_split('/\R/u',$raw,-1,PREG_SPLIT_NO_EMPTY) as $line) {
-            $parts=explode('=',$line,2);
-            if (count($parts)!==2) throw new InvalidArgumentException('Use field=value for each condition.');
-            $key=cms_content_key(trim($parts[0]));
-            if (isset($filters[$key])) throw new InvalidArgumentException('Duplicate field condition.');
-            $filters[$key]=trim($parts[1]);
-        }
-    }
-    if (!is_array($filters)||($filters&&$type==='')) throw new InvalidArgumentException('Field filters require a type.');
-    foreach($filters as $key=>$value) {
-        cms_content_key($key);cms_plain_text($value,16384);
-    }
-    ksort($filters,SORT_STRING);
-    return compact('type','set','order','filters');
+    if (array_key_exists('filters',$input)) throw new InvalidArgumentException('Use filter_text for content conditions.');
+    $raw=$input['filter_text']??'';
+    if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
+    $conditions=cms_content_conditions($raw);
+    if ($conditions&&$type==='') throw new InvalidArgumentException('Field conditions require a type.');
+    return compact('type','set','order','conditions');
 }
 function cms_content_selection_scope(array $input): string {
     $s=cms_content_selection($input);unset($s['order']);
@@ -42,15 +31,20 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         $args[]=$s['set'];
     }
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
-    if ($s['filters']) {
+    if ($s['conditions']) {
         $fields=cms_content_fields($db,$s['type']);
-        foreach($s['filters'] as $key=>$value) {
-            $f=$fields[$key]??null;
-            if (!$f||(int)$f['archived']||($public&&(!(int)$f['public']||!(int)$f['searchable']))) return ['0',[]];
-            $value=cms_material_value($f['field_type'],$value);
-            if ($value==='') return ['0',[]];
-            $where[]='EXISTS (SELECT 1 FROM core_content_values v WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND v.field_key=? AND v.value=?)';
-            $args[]=$key;$args[]=$value;
+        foreach($s['conditions'] as $c) {
+            try {$c=cms_content_condition_normalize($c,$fields,$public);}
+            catch(InvalidArgumentException $e) {return ['0',[]];}
+            $key=$c['field'];$op=$c['op'];$value=$c['value'];
+            $condition=match($op) {
+                '='=>'v.value=?',
+                '~'=>'instr(v.value,?)>0',
+                '>=','<=','>','<'=>'v.order_key IS NOT NULL AND v.order_key '.$op.' ?',
+                default=>throw new LogicException('Invalid normalized operator.')
+            };
+            $where[]='EXISTS (SELECT 1 FROM core_content_values v WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND v.field_key=? AND '.$condition.')';
+            $args[]=$key;$args[]=in_array($op,['=','~'],true)?$value:cms_content_order_key($fields[$key]['field_type'],$value);
         }
     }
     return [$where?implode(' AND ',$where):'1',$args];
@@ -65,7 +59,7 @@ function cms_content_public_entry(PDO $db,array $selection,string $id): ?array {
 }
 function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
-    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$s,$public,$id);
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$selection,$public,$id);
     $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $order=match($s['order']) {
@@ -85,15 +79,16 @@ function cms_content_public_entries(PDO $db,array $selection): iterable {
 }
 // The current configuration and visibility decide whether a file can be
 // delivered. No cached placement or stored public flag is sufficient.
-function cms_content_has_public_placement(PDO $db,string $id): bool {
+function cms_content_public_location(PDO $db,string $id): ?array {
     $id=cms_content_id($id);
-    foreach($db->query("SELECT b.scope_key,b.config_json FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module'") as $b) {
+    foreach($db->query("SELECT b.id,b.scope_key,b.config_json,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' ORDER BY p.position,b.position,b.id") as $b) {
         try {
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
-            if (cms_content_public_entry($db,$c,$id)) return true;
+            if ($entry=cms_content_public_entry($db,$c,$id)) return ['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$entry['title']];
         } catch(InvalidArgumentException|JsonException $e) {continue;}
     }
-    return false;
+    return null;
 }
+function cms_content_has_public_placement(PDO $db,string $id): bool {return cms_content_public_location($db,$id)!==null;}

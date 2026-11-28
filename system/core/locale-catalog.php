@@ -1,5 +1,8 @@
 <?php
 return [
+    'material_type_reference'=>['ru'=>'Связь с объектом','en'=>'Content reference','de'=>'Inhaltsverweis','fr'=>'Lien vers un contenu','it'=>'Riferimento a un contenuto','be'=>'Сувязь з аб’ектам'],
+    'content_target_type'=>['ru'=>'Тип связанного объекта (только для связей)','en'=>'Target type (references only)','de'=>'Zieltyp (nur Verweise)','fr'=>'Type cible (liens uniquement)','it'=>'Tipo di destinazione (solo riferimenti)','be'=>'Тып звязанага аб’екта'],
+    'content_reference_help'=>['ru'=>'Укажите идентификатор объекта из списка записей.','en'=>'Enter the record ID from the content list.','de'=>'ID aus der Inhaltsliste eingeben.','fr'=>'Saisir l’identifiant du contenu dans la liste.','it'=>'Inserire l’ID dall’elenco dei contenuti.','be'=>'Увядзіце ідэнтыфікатар са спіса запісаў.'],
     'content_presets'=>['ru'=>'Типовые элементы сайта','en'=>'Site presets','de'=>'Website-Vorlagen','fr'=>'Éléments types','it'=>'Elementi predefiniti','be'=>'Тыпавыя элементы сайта'],
     'content_preset_catalog'=>['ru'=>'Создать отдельный каталог','en'=>'Create a separate catalog','de'=>'Eigenen Katalog erstellen','fr'=>'Créer un catalogue distinct','it'=>'Crea un catalogo separato','be'=>'Стварыць асобны каталог'],
     'content_preset_type'=>['ru'=>'Независимый тип с собственными настройками','en'=>'Independent type with its own settings','de'=>'Eigener Typ mit Einstellungen','fr'=>'Type indépendant avec ses réglages','it'=>'Tipo indipendente con impostazioni proprie','be'=>'Асобны тып з уласнымі наладамі'],
@@ -17,7 +20,7 @@ return [
     'content_types'=>['ru'=>'Типы контента','en'=>'Content types','de'=>'Inhaltstypen','fr'=>'Types de contenu','it'=>'Tipi di contenuto','be'=>'Тыпы кантэнту'],
     'content_records'=>['ru'=>'Объекты контента','en'=>'Content records','de'=>'Inhalte','fr'=>'Contenus','it'=>'Contenuti','be'=>'Аб’екты кантэнту'],
     'content_groups'=>['ru'=>'Каталоги и категории','en'=>'Catalogs and categories','de'=>'Kataloge und Kategorien','fr'=>'Catalogues et catégories','it'=>'Cataloghi e categorie','be'=>'Каталогі і катэгорыі'],
-    'content_query'=>['ru'=>'Условия выборки (поле=значение, по одному в строке)','en'=>'Selection conditions (field=value, one per line)','de'=>'Auswahlbedingungen (Feld=Wert, eine pro Zeile)','fr'=>'Conditions (champ=valeur, une par ligne)','it'=>'Condizioni (campo=valore, una per riga)','be'=>'Умовы выбаркі (поле=значэнне, па адной на радок)'],
+    'content_query'=>['ru'=>'Условия (по одному в строке: поле=значение, поле>=число, поле~текст)','en'=>'Conditions (one per line: field=value, field>=number, field~text)','de'=>'Bedingungen (eine pro Zeile: Feld=Wert, Feld>=Zahl, Feld~Text)','fr'=>'Conditions (une par ligne : champ=valeur, champ>=nombre, champ~texte)','it'=>'Condizioni (una per riga: campo=valore, campo>=numero, campo~testo)','be'=>'Умовы (па адной на радок: поле=значэнне, поле>=лік, поле~тэкст)'],
     'content_view'=>['ru'=>'Вид вывода','en'=>'Presentation','de'=>'Darstellung','fr'=>'Présentation','it'=>'Presentazione','be'=>'Выгляд вываду'],
     'content_comments'=>['ru'=>'Обсуждение','en'=>'Discussion','de'=>'Diskussion','fr'=>'Discussion','it'=>'Discussione','be'=>'Абмеркаванне'],
     'content_interact'=>['ru'=>'Комментировать контент','en'=>'Comment on content','de'=>'Inhalte kommentieren','fr'=>'Commenter les contenus','it'=>'Commentare i contenuti','be'=>'Каментаваць кантэнт'],

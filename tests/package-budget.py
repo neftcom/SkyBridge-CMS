@@ -26,4 +26,15 @@ for path in ("modules/example/icon.PNG", "templates/default.jpg", "templates/fav
     else:
         raise AssertionError("Raster installation asset accepted: " + path)
 assert set(package.install_records({"templates/icon.svg": (10, fake), "tests/fixture.png": (1, fake)})) == {"templates/icon.svg"}
-print("PASS: strict 2,000,000-byte installation budget and SVG-only shipped graphics.")
+import json
+records = [{"path": p, "bytes": 1, "git_blob_sha1": fake} for p in sorted(package.REQUIRED)]
+records.append({"path":"extra.php","bytes":2_000_001,"git_blob_sha1":fake})
+source = package.manifest_records(json.dumps({"schema":"sps.release.manifest","version":1,"files":records}).encode())
+assert "extra.php" in package.install_records(source,enforce_budget=False)
+try:
+    package.install_records(source)
+except ValueError as exc:
+    assert "budget exceeded" in str(exc)
+else:
+    raise AssertionError("Oversized source was accepted as an installation")
+print("PASS: independent source integrity, strict final installation budget and SVG-only shipped graphics.")

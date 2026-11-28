@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Offline neutral-install gate; deliberately separate from legacy corpus tests."""
+import argparse
 import json
 from pathlib import Path
 import shutil
 import subprocess
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
 profile = json.loads(defaults["@core/site-profile.json"])
@@ -36,7 +40,7 @@ for path in js_files:
         raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
 print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
 # The exact installation inventory is verified, not a hand-maintained estimate.
-print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"]))
+print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"] + ([] if args.development else ["--check-install"])))
 print(check(["python3", str(root / "tests/package-budget.py")]))
 print(check(["python3", str(root / "tests/asset-policy.py")]))
 print(check(["python3", str(root / "tests/catalog-schema.py")]))
@@ -48,6 +52,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capab
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))
@@ -63,4 +68,4 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-loc
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")]))
-print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")
+print("PASS: development functional gate; NOT a release" if args.development else "PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

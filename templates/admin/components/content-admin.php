@@ -20,13 +20,14 @@ foreach($typeForms as $t): ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>
-<?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0];foreach($fieldForms as $f): ?>
+<?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'target_type'=>null];foreach($fieldForms as $f): ?>
 <details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
 <label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" <?=$f['field_key']!==''?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
 <label><?=$h($tr('material_field_type'))?><select name="field_type"><?php foreach($c['field_types'] as $ft): ?><option value="<?=$h($ft)?>" <?=$ft===$f['field_type']?'selected':''?>><?=$h($tr('material_type_'.$ft))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_target_type'))?><select name="target_type"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['types'] as $tk=>$t): ?><option value="<?=$h($tk)?>" <?=$tk===$f['target_type']?'selected':''?>><?=$h(cms_content_type_title($t))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($f['position'])?>"></label>
 <?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$f[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
@@ -44,7 +45,7 @@ foreach($typeForms as $t): ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
 <?php elseif($v==='content_records'&&$type): ?>
 <p><a href="<?=$h($url(['ctype'=>$key]))?>">+ <?=$h($tr('content_new_entry'))?></a> · <a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"><?=$h($tr('material_fields'))?></a></p>
-<ul><?php foreach($c['entries']['items'] as $row): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$row['entry_id']]))?>"><?=$h($row['title'])?></a> · <?=$h($tr('content_'.$row['state']))?></li><?php endforeach; ?></ul>
+<ul><?php foreach($c['entries']['items'] as $row): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$row['entry_id']]))?>"><?=$h($row['title'])?></a> · <?=$h($tr('content_'.$row['state']))?> <code><?=$h($row['entry_id'])?></code></li><?php endforeach; ?></ul>
 <nav class="core-inline"><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0]; ?>
 <h3><?=$h($e['revision']?$tr('edit'):$tr('content_new_entry'))?></h3>
@@ -61,6 +62,7 @@ foreach($typeForms as $t): ?>
 <?php foreach($c['fields'] as $k=>$f): $value=$c['values'][$k]??''; ?><label><?=$h($f['title'])?><?=$f['required']?' *':''?>
 <?php if(cms_content_media_type($f['field_type'])): $fid='content-media-'.$k; ?><input readonly id="<?=$h($fid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>"><button type="button" data-<?=$f['field_type']==='image'?'image':'file'?>-field="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button>
 <?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
+<?php elseif($f['field_type']==='reference'): ?><input name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><small><?=$h($tr('content_reference_help'))?></small>
 <?php elseif($f['field_type']==='textarea'): ?><textarea name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea>
 <?php elseif($f['field_type']==='boolean'): ?><select name="values[<?=$h($k)?>]"><option value="">—</option><?php foreach(['0'=>'no','1'=>'yes'] as $n=>$label): ?><option value="<?=$h($n)?>" <?=(string)$n===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select>
 <?php else: ?><input type="<?=$h(in_array($f['field_type'],['date','url','email'],true)?$f['field_type']:'text')?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>">

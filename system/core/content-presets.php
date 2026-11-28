@@ -36,9 +36,9 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
             cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated)
                 SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated FROM core_content_types WHERE type_key=?',
                 [$key,$title!==''?$title:$type['title'],$title!==''?'{}':$type['title_i18n'],$preset]);
-            cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input)
-                SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input FROM core_content_fields WHERE type_key=?',
-                [$key,$preset]);
+            cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type)
+                SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input,CASE WHEN target_type=? THEN ? ELSE target_type END FROM core_content_fields WHERE type_key=?',
+                [$key,$preset,$key,$preset]);
         }
         $set='';
         if (isset($post['independent_catalog'])) {
