@@ -17,14 +17,52 @@ CREATE TABLE core_user_sessions (
 ) STRICT;
 CREATE INDEX core_user_sessions_expiry ON core_user_sessions(expires_at);
 CREATE INDEX core_user_sessions_account ON core_user_sessions(account_id);
+CREATE TABLE core_pages (
+ uid TEXT PRIMARY KEY CHECK(length(uid)=32 AND uid NOT GLOB '*[^0-9a-f]*'),
+ slug TEXT NOT NULL UNIQUE,
+ name TEXT NOT NULL,
+ title TEXT NOT NULL,
+ keywords TEXT NOT NULL DEFAULT '',
+ description TEXT NOT NULL DEFAULT '',
+ access INTEGER NOT NULL CHECK(access IN (0,1,2)),
+ published INTEGER NOT NULL CHECK(published IN (0,1)),
+ module TEXT NOT NULL DEFAULT 'no/module',
+ layout TEXT NOT NULL DEFAULT 'def/template',
+ sitemap INTEGER NOT NULL CHECK(sitemap IN (0,1)),
+ position INTEGER NOT NULL CHECK(position>=0),
+ modified INTEGER NOT NULL CHECK(modified>=0),
+ body_json TEXT NOT NULL CHECK(json_valid(body_json)),
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
+) STRICT;
+CREATE INDEX core_pages_order ON core_pages(position,uid);
+CREATE TABLE core_navigation_groups (
+ group_id TEXT PRIMARY KEY,
+ kind TEXT NOT NULL CHECK(kind IN ('links','html','module')),
+ side TEXT NOT NULL CHECK(side IN ('top','left','right')),
+ title TEXT NOT NULL DEFAULT '',
+ position INTEGER NOT NULL CHECK(position>=0),
+ content TEXT NOT NULL DEFAULT '',
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
+) STRICT;
+CREATE TABLE core_navigation_links (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ group_id TEXT NOT NULL REFERENCES core_navigation_groups(group_id) ON DELETE CASCADE,
+ page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE,
+ url TEXT,
+ label TEXT NOT NULL,
+ position INTEGER NOT NULL CHECK(position>=0),
+ CHECK((page_uid IS NULL)<>(url IS NULL)),
+ UNIQUE(group_id,position)
+) STRICT;
+CREATE INDEX core_navigation_links_page ON core_navigation_links(page_uid);
 CREATE TABLE core_site_hosts (
  origin TEXT PRIMARY KEY,
  locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
- home_uid TEXT NOT NULL DEFAULT '',
+ home_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE RESTRICT,
  revision INTEGER NOT NULL DEFAULT 1
 ) STRICT;
 CREATE TABLE core_page_translations (
- page_uid TEXT NOT NULL,
+ page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
  locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
  title TEXT NOT NULL,
  description TEXT NOT NULL DEFAULT '',
@@ -34,7 +72,7 @@ CREATE TABLE core_page_translations (
 ) STRICT;
 CREATE TABLE core_page_blocks (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
- page_uid TEXT NOT NULL,
+ page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
  module_id TEXT NOT NULL,
  scope_key TEXT NOT NULL DEFAULT '',
  position INTEGER NOT NULL CHECK(position>=0),

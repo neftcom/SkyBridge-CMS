@@ -55,19 +55,8 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         $tabs=['index'=>['Список страниц','pages.php'],'add'=>['Создать страницу','editor.php?new_page=on']];
         $active=$page==='editor' && ($_GET['new_page'] ?? $_POST['new_page'] ?? '')==='on'?'add':'index';
     } elseif ($page==='bloks') {
-        global $Config;
-        $info=Module::info($Config->template);
-        $title='Меню сайта';
-        $tabs=['index'=>['Список ссылок','bloks.php']];
-        if (!empty($info['gorizont_menu'])) $tabs['new_link']=['Добавить ссылку','bloks.php?act=new_link&link_file=gorizont'];
-        if (!empty($info['left_menu'])) $tabs['left']=['Добавить левый блок','bloks.php?act=new_blok&l_o_r=left'];
-        if (!empty($info['right_menu'])) $tabs['right']=['Добавить правый блок','bloks.php?act=new_blok&l_o_r=right'];
-        $active=match($act) {
-            'new_link','new_link2'=>($_GET['link_file'] ?? $_POST['link_file'] ?? '')==='gorizont'?'new_link':'index',
-            'new_blok','new_blok2'=>($_GET['l_o_r'] ?? $_POST['l_o_r'] ?? '')==='right'?'right':'left',
-            default=>'index'
-        };
-        if (count($tabs)<2) return [];
+        $tabs=['index'=>[cms_t('navigation'),'bloks.php']];
+        $active='index';
     } elseif ($page==='index' || $page==='notifications') {
         $title='Панель управления';
         $tabs=['index'=>['Обзор','index.php'],'notifications'=>['Журнал событий','notifications.php']];

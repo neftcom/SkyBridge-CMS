@@ -48,6 +48,16 @@ $private=($page->show ?? '0')!=='1';
     $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id']):'';
     $tabBody=$tabs&&$active?sps_site_tab_body($id,$active):'';
     $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];
+    $details=[];$requestedDetails=0;
+    foreach($_GET as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)) ++$requestedDetails;
+    foreach($models as $model) if ($model['view']==='materials'&&!empty($model['data']['detail'])&&count($model['data']['items'])===1)
+        $details[]=['block'=>$model['id'],'item'=>$model['data']['items'][0]];
+    if ($requestedDetails===1&&count($details)===1) {
+        $detail=$details[0];$item=$detail['item'];$title=$item['title'].' · '.$title;
+        if ($item['summary']!=='') $description=$item['summary'];
+        $params=['pi_'.$detail['block']=>$item['id']]+$params;
+        $url=sps_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
+    } elseif ($requestedDetails>0) $private=true;
     return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'legacyBlocks'=>$legacyBlocks,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',

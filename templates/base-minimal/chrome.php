@@ -26,7 +26,7 @@ function base_minimal_header(object $config,object $page): void {
     ?><a class="base-skip" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h(cms_local_path('/'))?>"><?=base_minimal_h(base_minimal_name($config))?></a>
-<nav class="base-nav" aria-label="<?=cms_h(cms_t('menu'))?>"><ul><?php $page->get_menu('li'); ?>
+<nav class="base-nav" aria-label="<?=cms_h(cms_t('menu'))?>"><ul><?php foreach($page->menuModel($config) as $entry): ?><li><a href="<?=cms_h($entry['href'])?>" <?=$entry['current']?'class="active" aria-current="page"':''?>><?=cms_h($entry['label'])?></a></li><?php endforeach; ?>
 <?php if (!Page::exists('search')): ?><li><a href="<?=cms_h(cms_local_path('/search'))?>"<?=$page->id==='search'?' aria-current="page"':''?>><?=cms_h(cms_t('search'))?></a></li><?php endif; ?></ul></nav>
 <a href="<?=cms_h(cms_local_path('/account.php'))?>"><?=cms_h(cms_t('account'))?></a>
 <?=cms_language_switch()?>

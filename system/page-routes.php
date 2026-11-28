@@ -39,7 +39,7 @@ function sps_page_with_uid(string $row,string $uid): string {
     return implode('<||>',$fields);
 }
 function sps_page_route_list(?string $site=null): array {
-    $list=sps_storage_json_read(sps_data_path('pages/list.dat',$site));$used=[];
+    $list=cms_page_list($site);$used=[];
     if (!array_is_list($list)) throw new RuntimeException('Поврежден список страниц.');
     foreach ($list as $id) {
         if (!sps_page_slug_valid($id) || isset($used[$id])) throw new RuntimeException('Некорректный или повторный адрес страницы.');
@@ -51,24 +51,13 @@ function sps_page_route_list(?string $site=null): array {
 // A caller enumerating pages may pass its validated list snapshot. No
 // persistent or request-wide cache: subsequent edits are visible immediately.
 function sps_page_read_metadata($id,?string $site=null,?array $routes=null): ?array {
-    if (!sps_page_slug_valid($id) || !in_array($id,$routes??sps_page_route_list($site),true)) return null;
-    try {
-        $config=sps_data_path('pages/cfg_'.$id.'.dat',$site);
-        $body=sps_data_path('pages/page_'.$id.'.dat',$site);
-        if (!cms_record_is_file($config)||!cms_record_is_file($body)) return null;
-        $raw=sps_record_read_bytes($config);
-        $fields=explode('<||>',$raw);
-        if (count($fields)<7||!in_array($fields[4],['0','1','2'],true)) return null;
-        $uid=sps_page_uid($id,$raw);
-        return ['fields'=>$fields,'uid'=>$uid,'public'=>($fields[4]==='1' && trim($fields[9]??'')!=='hidden')];
-    } catch (RuntimeException $error) {return null;}
+    if (!sps_page_slug_valid($id) || ($routes!==null&&!in_array($id,$routes,true))) return null;
+    $row=cms_page_get($id,$site);
+    if (!$row) return null;
+    return ['fields'=>cms_page_fields($row),'uid'=>$row['uid'],'public'=>(int)$row['access']===1&&(int)$row['published']===1];
 }
 function sps_page_protected_address(string $slug,string $index='index'): bool {
-    if (sps_site_is_generic()) return strcasecmp($slug,$index)===0;
-    return $slug===$index || in_array(strtolower($slug),[
-        'index','company','services','experts','jobs','documents','scientific','news','contacts','events',
-        'fz152','laboratory','expertise','publications','reviews'
-    ],true);
+    return strcasecmp($slug,$index)===0;
 }
 function sps_page_reserved_address(string $slug,string $index='index'): bool {
     if (sps_page_protected_address($slug,$index)) return true;
@@ -224,7 +213,8 @@ function sps_page_relink_files(array $list,string $from,string $to,array &$locks
     require_once __DIR__.'/site-origin.php';
     $origin=sps_site_origin_configured();
     if ($origin==='') $origin=sps_site_origin_from_server();
-    return sps_relink_plan(sps_relink_paths($list,$from),static fn($url)=>sps_page_relink_url($url,$from,$to,$origin,$tabChanges),$from,$to);
+    // Navigation page links already reference the page UID. Only explicit URLs need rewriting.
+    return sps_relink_plan(sps_relink_paths($list,$from),static fn($url)=>sps_page_relink_url($url,$from,$to,$origin,$tabChanges));
 }
 // Public requests share the same section snapshots as administrative editors.
 // No persistent cache, no new locks or storage format.
@@ -270,6 +260,31 @@ function sps_publication_relink_url(string $url,array $pages,string $key,string 
         if ($seen || $value===null) return $url;
         $seen=true;
         if (urldecode($value)===$from) {$part=$name.'='.rawurlencode($to);$changed=true;}
+    }
+    unset($part);
+    return $changed?$m[1].$m[2].'?'.implode('',$parts).($fragment!==null?'#'.$fragment:''):$url;
+}
+
+// Resolve the block address without changing its page identity or other arguments.
+function cms_block_material_relink_url(string $url,array $placements,string $old,string $new,string $origin): string {
+    if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(\?[^#]*.*)$~isD',$url,$m)) return $url;
+    if ($m[1]!==''&&strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
+    if (preg_match('~[\x00-\x20\x7f<>]~',$url)||str_contains($url,'\\')) return $url;
+    [$query,$fragment]=array_pad(preg_split('~(?<!&)#~',$m[3],2),2,null);
+    $parts=preg_split('~(&amp;|&#0*38;|&#x0*26;|&)~i',substr($query,1),-1,PREG_SPLIT_DELIM_CAPTURE);
+    if ($parts===false) throw new RuntimeException('Invalid material address.');
+    $seen=[];$changed=false;
+    foreach($parts as $i=>&$part) {
+        if ($i%2) continue;
+        [$name,$value]=array_pad(explode('=',$part,2),2,null);
+        $decoded=urldecode($name);
+        if (preg_match('/[\x00-\x20\x7f]/',$decoded)) return $url;
+        if (preg_match('/^pi_[0-9]+\[/',$decoded)) return $url;
+        if (!preg_match('/^pi_([1-9][0-9]*)$/D',$decoded,$p)) continue;
+        if (isset($seen[$decoded])||$value===null) return $url;
+        $seen[$decoded]=true;
+        if (($placements[$p[1]]??null)!==$m[2]||urldecode($value)!==$old) continue;
+        $part=$name.'='.rawurlencode($new);$changed=true;
     }
     unset($part);
     return $changed?$m[1].$m[2].'?'.implode('',$parts).($fragment!==null?'#'.$fragment:''):$url;

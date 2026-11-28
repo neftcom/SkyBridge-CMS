@@ -27,20 +27,35 @@ foreach ([1,2] as $collection) {
 cms_query($db,'INSERT INTO mod_experts__values(collection_id,profile_id,field_id,value) VALUES(?,?,?,?)',[1,1,1,'value']);
 core_reject($db,'INSERT INTO mod_experts__values(collection_id,profile_id,field_id,value) VALUES(?,?,?,?)',[1,1,2,'cross'],'foreign collection field');
 core_reject($db,'INSERT INTO mod_experts__fields(collection_id,field_key,labels_json,field_type) VALUES(?,?,?,?)',[1,'NAME','{}','text'],'duplicate field');
-cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',['page-one','experts','1',0]);
-cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',['page-two','experts','1',0]);
-core_reject($db,'INSERT INTO core_page_blocks(page_uid,module_id,position) VALUES(?,?,?)',['page-one','content-blocks',0],'position conflict');
+$uid=cms_page_seed()['uid'];$otherUid=str_repeat('2',32);
+cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,1,0,?)",[$otherUid,'second','Second','Second',cms_page_seed()['body_json']]);
+cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',[$uid,'experts','1',0]);
+cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',[$otherUid,'experts','1',0]);
+core_reject($db,'INSERT INTO core_page_blocks(page_uid,module_id,position) VALUES(?,?,?)',[$uid,'content-blocks',0],'position conflict');
 core_reject($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','1','1','picture','missing',0],'file reference without claim');
 cms_query($db,'INSERT INTO core_media_claims(path) VALUES(?)',['fixture.png']);
 cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['experts','1','1','picture','fixture.png',0]);
 try {
-    cms_transaction($db,static function(PDO $db): void {
-        cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',['page-one','en','Example']);
+    cms_transaction($db,static function(PDO $db) use($uid): void {
+        cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',[$uid,'en','Example']);
         throw new RuntimeException('rollback fixture');
     });
     throw new LogicException('Transaction did not throw');
 } catch (RuntimeException $e) {if ($e->getMessage()!=='rollback fixture') throw $e;}
 core_check((int)$db->query('SELECT count(*) FROM core_page_translations')->fetchColumn()===0,'rollback');
+// Pages own their placements and navigation links, not module catalogs.
+cms_query($db,'INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES(?,?,?,?)',['gorizont',$otherUid,'Second',1]);
+cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',[$otherUid,'en','Second']);
+cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',['https://second.example.test','en',$otherUid]);
+cms_query($db,'UPDATE core_pages SET slug=? WHERE uid=?',['renamed',$otherUid]);
+core_check(cms_query($db,'SELECT p.slug FROM core_navigation_links n JOIN core_pages p ON p.uid=n.page_uid WHERE n.page_uid=?',[$otherUid])->fetchColumn()==='renamed','navigation follows renamed page');
+core_check((int)cms_query($db,'SELECT count(*) FROM core_page_blocks WHERE page_uid=?',[$otherUid])->fetchColumn()===1,'placement retained on rename');
+core_reject($db,'DELETE FROM core_pages WHERE uid=?',[$otherUid],'subdomain homepage protected');
+cms_query($db,'DELETE FROM core_site_hosts WHERE home_uid=?',[$otherUid]);
+cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$otherUid]);
+foreach(['core_page_blocks','core_page_translations','core_navigation_links'] as $table)
+    core_check((int)cms_query($db,'SELECT count(*) FROM '.$table.' WHERE page_uid=?',[$otherUid])->fetchColumn()===0,'dependent rows removed: '.$table);
+core_check((int)$db->query('SELECT count(*) FROM mod_experts__profiles')->fetchColumn()===2,'shared catalog remains');
 core_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign key check');
 core_check($db->query('PRAGMA quick_check')->fetchColumn()==='ok','quick check');
 echo 'PASS: SQLite '.cms_sqlite_version()." core schema, profile fields, placement, file claims and transactions.\n";

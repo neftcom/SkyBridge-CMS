@@ -110,6 +110,8 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
         $page=new Page($pageId,$Config);
         if ($page->module===$id) $options[$pageId]=sps_text($page->name).' ('.$pageId.')';
     }
+    if (in_array($id,sps_feed_modules(),true)) foreach(sps_material_placement_pages($id) as $placement)
+        $options[$placement->id]=sps_text($placement->name).' ('.$placement->id.')';
     if (!isset($options[$value])) $options=[$value=>($value!==''?$value.' — сохраненное значение':'Не назначена')]+$options;
     foreach ($options as $option=>$label): ?><option value="<?=$h($option)?>"<?=$value===(string)$option?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select>
     <?php else: ?><input type="<?=$def[1]==='number'?'number':'text'?>" name="<?=$h($name)?>" value="<?=$h($value)?>"<?=$def[1]==='number'?' min="0" step="1" required':''?>>

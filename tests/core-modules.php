@@ -10,14 +10,13 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','gallery','forum','ai-chat'],true);}
+    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','gallery','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/modules/gallery/model.php';
 require $source.'/modules/forum/model.php';
 require $source.'/modules/ai-chat/model.php';
 function mod_check($ok,$label): void {if (!$ok) throw new LogicException($label);}
-foreach(['list.dat','cfg_index.dat','page_index.dat'] as $f) copy($source.'/data/pages/'.$f,DR.'/data/pages/'.$f);
 $uid=sps_page_read_metadata('index')['uid'];
 mod_check(!cms_db_exists(),'no database before first use');
 $types=cms_block_types();
@@ -65,4 +64,15 @@ cms_query($db,'DELETE FROM core_accounts WHERE id=?',[$account]);
 mod_check(cms_chat_history($db,$chat,$account,1,20)['items']===[],'account deletion clears private chat');
 mod_check(cms_forum_topic($db,'general',$topic)['account_id']===null,'forum record retained without account link');
 mod_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-echo "PASS: clean modules, gallery visibility, forum moderation and private AI history.\n";
+require_once $source.'/modules/publication/block-model.php';
+$index=sps_module_data('newstape').'/list.dat';
+sps_storage_write_batch([$index=>"one^One\ntwo^Two\nthree^Three\n"]);
+$slice=cms_material_rows('newstape',1,2);
+mod_check($slice['total']===3&&$slice['pages']===2&&array_column($slice['items'],0)===['three','two'],'material SQL pagination');
+mod_check(array_column(cms_material_rows('newstape',2,2)['items'],0)===['one'],'next material page');
+mod_check(array_column(cms_material_rows('newstape',1,1,'oldest')['items'],0)===['one'],'material order');
+mod_check(cms_material_rows('newstape',1,2,'newest','missing')['total']===0,'unknown material not selected');
+mod_check(cms_block_material_relink_url('/?pi_7=old&amp;lang=en#block-7',[7=>'/'],'old','new','https://example.test')==='/?pi_7=new&amp;lang=en#block-7','relink block record');
+mod_check(cms_block_material_relink_url('/?pi_7=old&pi_7=other',[7=>'/'],'old','new','https://example.test')==='/?pi_7=old&pi_7=other','ambiguous link unchanged');
+mod_check(cms_block_material_relink_url('https://other.test/?pi_7=old',[7=>'/'],'old','new','https://example.test')==='https://other.test/?pi_7=old','external link unchanged');
+echo "PASS: clean modules, gallery visibility, forum moderation, private AI history and material pagination.\n";

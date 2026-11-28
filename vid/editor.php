@@ -114,7 +114,7 @@ if($status=='admin'){
 				echo'<OPTION VALUE="no/module" '.($cfg_page['module'] == 'no/module'?'selected':'').'>Страница без модуля';
 				$listModules = System::listModules();
 				foreach($listModules as $value){
-					if(Module::isIntegrationPage($value)){
+					if(Module::isIntegrationPage($value) && empty(Module::registry()[$value]['block'])){
 						$info = Module::info($value);
 						echo '<OPTION VALUE="'.$value.'" '.($cfg_page['module'] == $value?'selected':'').'>'.$info['name'].' '.$info['version'];
 					}

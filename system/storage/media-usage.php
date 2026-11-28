@@ -53,12 +53,6 @@ function sps_usage_text(string $raw): string {
 }
 function sps_usage_sources(string $site): iterable {
     yield from cms_store_paths($site);
-    foreach (['pages','navigation'] as $relative) {
-        $dir=sps_data_path($relative,$site);
-        if (!is_dir($dir)) continue;
-        foreach(sps_usage_tree($dir) as $file)
-            if (preg_match('/\.(?:dat|json|txt|html?|ini)$/iD',$file)) yield $file;
-    }
     $config=sps_data_path('config/config.dat',$site);
     if (cms_record_is_file($config)) yield $config;
     // Literal references in deployed templates and modules are also protected.

@@ -97,7 +97,6 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
     if ($installed) {
         if ($installed['table_prefix']!==$prefix||$installed['storage']!==$p['storage']||$current>$target)
             throw new RuntimeException('Incompatible module schema.');
-        if (!$upgrade&&$current===$target) return;
         cms_module_check_receipts($db,$p,$installed);
         if (!$upgrade&&$current<$target) throw new RuntimeException('Module schema update required in administration.');
     }
@@ -138,6 +137,15 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
             if (!isset($owned[$fk['table']])&&!in_array($fk['table'],['core_accounts','core_page_blocks','core_media_claims'],true)) throw new DomainException('Foreign key target is not an owned or public core table.');
     }
     if ($db->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('Module schema foreign-key check failed.');
+}
+// A package with unchanged receipts is usable; a damaged schema is not.
+// Cache only within one request, invalidated by SQLite schema_version.
+function cms_module_runtime_check(PDO $db,array $p,array $r): void {
+    static $checked=[];
+    if ((int)$r['version']!==$p['schema_version']) throw new RuntimeException('Module schema update required.');
+    $key=spl_object_id($db).':'.$p['id'].':'.$db->query('PRAGMA schema_version')->fetchColumn().':'.$r['version'];
+    if (isset($checked[$key])) return;
+    cms_module_check_receipts($db,$p,$r);$checked[$key]=true;
 }
 function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void {
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);

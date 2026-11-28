@@ -23,7 +23,7 @@ if ($act==='dell') {
         System::notification('Удалена страница с идентификатором '.$id,'g');
         $_SESSION['page_visibility_message']='Страница удалена.';
         header('Location: pages.php#page-visibility',true,303);exit;
-    } catch (InvalidArgumentException|RuntimeException|JsonException $error) {
+    } catch (InvalidArgumentException|RuntimeException|JsonException|DomainException $error) {
         http_response_code($error instanceof InvalidArgumentException?422:409);$message=$error->getMessage();$failed=true;
     }
     $act='index';

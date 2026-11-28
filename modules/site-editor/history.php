@@ -92,10 +92,15 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
         $meta=sps_page_read_metadata($slug,null,$list);
         if (($meta['fields'][5] ?? '')===$kind) $pages[]=$slug;
     }
-    $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+    $origin=sps_site_origin_from_server();
     global $Config;
     $index=$Config->indexPage ?? 'index';
-    $resolve=static fn($url)=>sps_publication_relink_url($url,$pages,$key,$old,$id,$origin,$index);
+    $placements=[];
+    if (cms_db_exists()) foreach(cms_query(cms_db(),'SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=?',[$kind])->fetchAll() as $placement)
+        $placements[$placement['id']]=sps_site_page_path($placement['slug'],$index);
+    $resolve=static function($url) use($pages,$key,$old,$id,$origin,$index,$placements) {
+        return cms_block_material_relink_url(sps_publication_relink_url($url,$pages,$key,$old,$id,$origin,$index),$placements,$old,$id,$origin);
+    };
     $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
     [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
     $experts=sps_module_data('experts');
@@ -175,19 +180,20 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     try {
         $files=[];$expected=[];
         if ($moved || $tabChanges) {
-            $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+            $origin=sps_site_origin_from_server();
             $bytes=sps_page_relink_record($bytes,$previous,$id,$origin,$tabChanges);
             [$files,$expected]=sps_page_relink_files($list,$previous,$id,$locks,$tabChanges);
         }
-        if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
-        $files[$body]=$bytes;$files[$cfg]=$row;
-        $expected[$body]=$previous===$id?$before:null;$expected[$cfg]=$previous===$id?$oldRow:null;
-        if ($list!==$next) $files[$dir.'/list.dat']=json_encode($next,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
-        sps_history_install($files,$expected,$snapshot);
-        if ($moved) foreach (['page_','cfg_'] as $prefix) {
-            $old=$dir.'/'.$prefix.$previous.'.dat';
-            if (!@cms_record_unlink($old)) error_log('SPS: deferred cleanup of renamed page');
-        }
+        require_once dirname(__DIR__,2).'/system/core/db.php';
+        $db=cms_db();
+        // Page, related content, navigation and history use one SQL transaction.
+        cms_transaction($db,static function(PDO $db) use($id,$previous,$oldRow,$row,$previousRecord,$before,$bytes,$files,$expected) {
+            $snapshot=null;
+            if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
+            if ($files) sps_storage_write_batch($files,$expected);
+            cms_page_write_inside($db,$id,$row,$bytes,$previous,$oldRow,$before);
+            sps_history_finish($snapshot);
+        });
     } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 function sps_history_current($kind,$id) {

@@ -1,0 +1,105 @@
+<?php
+// The structured page row is authoritative. The record-address adapter only
+// projects the current editor protocol in memory; no page data file is read.
+function cms_page_seed(): array {
+    static $seed=null;
+    if ($seed!==null) return $seed;
+    $raw=file_get_contents(__DIR__.'/page-seed.json');
+    if ($raw===false) throw new RuntimeException('Missing page seed.');
+    $row=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    $row['body_json']=json_encode($row['body'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    unset($row['body']);return $seed=$row+['position'=>0,'modified'=>0,'revision'=>1];
+}
+function cms_page_assert_clean(?string $site=null): void {
+    $site??=defined('DR')?DR:dirname(__DIR__,2);
+    static $checked=[];
+    if (isset($checked[$site])) return;
+    foreach(['pages/list.dat','pages/cfg_*.dat','pages/page_*.dat','navigation/links_*.dat','navigation/html_*.dat','navigation/*_bloks.dat'] as $pattern)
+        if (glob($site.'/data/'.$pattern)) throw new RuntimeException('Use a clean site root; existing file pages are not imported.');
+    $checked[$site]=true;
+}
+function cms_page_initialize(PDO $db): void {
+    cms_page_assert_clean();
+    $s=cms_page_seed();
+    cms_query($db,'INSERT INTO core_pages(uid,slug,name,title,keywords,description,access,published,module,layout,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [$s['uid'],$s['slug'],$s['name'],$s['title'],$s['keywords'],$s['description'],$s['access'],$s['published'],$s['module'],$s['layout'],$s['sitemap'],0,0,$s['body_json']]);
+    cms_query($db,"INSERT INTO core_navigation_groups(group_id,kind,side,position) VALUES('gorizont','links','top',0)");
+    cms_query($db,"INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES('gorizont',?,?,0)",[$s['uid'],$s['name']]);
+}
+function cms_page_db(?string $site=null): ?PDO {
+    $site??=defined('DR')?DR:dirname(__DIR__,2);
+    cms_page_assert_clean($site);
+    return cms_store_db($site);
+}
+function cms_page_get(string $slug,?string $site=null): ?array {
+    if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$slug)) return null;
+    $db=cms_page_db($site);
+    if (!$db) {$s=cms_page_seed();return $slug===$s['slug']?$s:null;}
+    return cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$slug])->fetch()?:null;
+}
+function cms_page_list(?string $site=null): array {
+    $db=cms_page_db($site);
+    return $db?$db->query('SELECT slug FROM core_pages ORDER BY position,uid')->fetchAll(PDO::FETCH_COLUMN):[cms_page_seed()['slug']];
+}
+function cms_page_fields(array $p): array {
+    return [$p['name'],$p['title'],$p['keywords'],$p['description'],(string)$p['access'],$p['module'],(string)$p['modified'],$p['layout'],(string)$p['sitemap'],$p['published']?'':'hidden',$p['uid']];
+}
+function cms_page_record_read(array $a): ?string {
+    if ($a['key']==='list.dat') return json_encode(cms_page_list($a['site']),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    if (!preg_match('/^(cfg_|page_)([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new InvalidArgumentException('Invalid page record.');
+    $p=cms_page_get($m[2],$a['site']);
+    if (!$p) return null;
+    return $m[1]==='cfg_'?implode('<||>',cms_page_fields($p)):$p['body_json'];
+}
+function cms_page_validate_row(string $slug,string $row,string $bytes): array {
+    $f=explode('<||>',$row);
+    if (!sps_page_slug_valid($slug)||count($f)!==11||!preg_match('/^[a-f0-9]{32}$/D',$f[10])
+        ||!in_array($f[4],['0','1','2'],true)||!in_array($f[8],['0','1'],true)
+        ||!in_array($f[9],['','hidden'],true)||!ctype_digit($f[6]))
+        throw new InvalidArgumentException('Invalid page metadata.');
+    if ($f[5]!=='no/module'&&(!cms_module_id_valid($f[5])||!Module::isIntegrationPage($f[5])||!empty(Module::registry()[$f[5]]['block']))) throw new InvalidArgumentException('Use a universal page block for this module.');
+    if (!preg_match('//u',$row)||str_contains($row,"\0")) throw new InvalidArgumentException('Invalid page text.');
+    // Decode/encode current article contract before persistent storage.
+    $body=sps_article_bytes(sps_article_decode($bytes));
+    return ['uid'=>$f[10],'slug'=>$slug,'name'=>$f[0],'title'=>$f[1],'keywords'=>$f[2],'description'=>$f[3],
+        'access'=>(int)$f[4],'published'=>$f[9]===''?1:0,'module'=>$f[5],'modified'=>(int)$f[6],
+        'layout'=>$f[7],'sitemap'=>(int)$f[8],'body_json'=>$body];
+}
+function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?string $previous,?string $expectedRow,?string $expectedBody): void {
+    if (!$db->inTransaction()) throw new LogicException('Page transaction required.');
+    $p=cms_page_validate_row($slug,$row,$bytes);
+    $old=$previous===null?null:cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$previous])->fetch();
+    $args=[$p['slug'],$p['name'],$p['title'],$p['keywords'],$p['description'],$p['access'],$p['published'],$p['module'],$p['layout'],$p['sitemap'],$p['modified'],$p['body_json']];
+    if ($previous===null) {
+        $position=(int)$db->query('SELECT coalesce(max(position),-1)+1 FROM core_pages')->fetchColumn();
+        cms_query($db,'INSERT INTO core_pages(slug,name,title,keywords,description,access,published,module,layout,sitemap,modified,body_json,position,uid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[...$args,$position,$p['uid']]);
+        return;
+    }
+    if (!$old||$old['uid']!==$p['uid']||implode('<||>',cms_page_fields($old))!==$expectedRow||$old['body_json']!==$expectedBody)
+        throw new DomainException('Page changed.');
+    if ($p['access']!==1||$p['published']!==1) {
+        if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$p['uid']])->fetchColumn()!==false)
+            throw new DomainException('Select another public homepage for the registered subdomains first.');
+    }
+    $q=cms_query($db,'UPDATE core_pages SET slug=?,name=?,title=?,keywords=?,description=?,access=?,published=?,module=?,layout=?,sitemap=?,modified=?,body_json=?,revision=revision+1 WHERE uid=? AND revision=?',[...$args,$p['uid'],(int)$old['revision']]);
+    if ($q->rowCount()!==1) throw new DomainException('Page changed.');
+}
+function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
+    if (!preg_match('/^page_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new LogicException('Page metadata and list require the page service.');
+    $record=sps_article_bytes(sps_article_decode($bytes));
+    if (cms_query($db,'UPDATE core_pages SET body_json=?,modified=?,revision=revision+1 WHERE slug=?',[$record,time(),$m[1]])->rowCount()!==1)
+        throw new DomainException('Page not found.');
+}
+function cms_page_delete(string $slug): bool {
+    if (sps_page_protected_address($slug,$GLOBALS['Config']->indexPage??'index')) throw new DomainException('The main page cannot be deleted.');
+    $db=cms_db();
+    return cms_transaction($db,static function(PDO $db) use($slug) {
+        // Registered homepage references are RESTRICT; blocks, translations
+        // and navigation entries cascade by immutable UID.
+        $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$slug])->fetchColumn();
+        if ($uid===false) return false;
+        if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Select another homepage for the registered subdomains first.');
+        cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
+        return cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$uid])->rowCount()===1;
+    });
+}

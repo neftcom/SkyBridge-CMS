@@ -61,3 +61,5 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 .cms-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1rem}.cms-gallery figure{margin:0}.cms-gallery img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}.cms-forum-post,.cms-topic-list li{padding:.75rem 0;border-bottom:1px solid var(--line)}.cms-topic-list{list-style:none;padding:0}.cms-topic-list small{display:block}.cms-block .base-form{margin-top:1rem}.cms-block .base-form textarea{max-width:76ch}
 
 .cms-chat{max-width:76ch}.cms-chat-turn{display:grid;gap:.45rem;margin-block:1rem}.cms-chat-question{margin:0 0 0 auto;background:var(--soft);border-radius:8px;padding:.7rem 1rem;max-width:90%}.cms-chat-answer{margin:0;padding:.6rem 0}.base-form .cms-check{display:flex;align-items:flex-start;gap:.5rem}.cms-check input{width:auto;margin-top:.3rem;flex:none}
+
+.cms-material{padding:1rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.cms-material h3{margin:.3rem 0}.cms-material img{display:block;max-width:min(100%,520px);height:auto;margin:1rem 0}.cms-material ul{padding-inline-start:1.4rem}

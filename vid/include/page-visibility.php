@@ -41,7 +41,7 @@ function sps_page_update_visibility() {
             if ($display==='hide') $fields[9]='hidden';
             elseif (count($fields)===10) array_pop($fields);
             else $fields[9]='';
-            sps_history_page_write($id,implode('<||>',$fields),file_get_contents($dir.'/page_'.$id.'.dat'));
+            sps_history_page_write($id,implode('<||>',$fields),sps_editor_revision_file($dir.'/page_'.$id.'.dat'));
         }
         $name=html_entity_decode($fields[0],ENT_QUOTES|ENT_HTML5,'UTF-8');
         $_SESSION['page_visibility_message']=$display==='hide'?'Страница «'.$name.'» скрыта.':'Для страницы «'.$name.'» восстановлен прежний режим доступа.';

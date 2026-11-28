@@ -84,6 +84,7 @@ function cms_language_query(array $query,string $locale): string {
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     foreach ($query as $key=>$value) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($value)&&preg_match('/^[1-9]\d*$/D',$value)) $out[$key]=$value;
+    foreach($query as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&is_string($value)&&strlen($value)<=180&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value)) $out[$key]=$value;
     $out['lang']=cms_language($locale);
     return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
 }

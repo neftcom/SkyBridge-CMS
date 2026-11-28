@@ -14,6 +14,9 @@ function sps_origin() {
     if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $url)) throw new RuntimeException('SPS_SITE_URL');
     return $url;
 }
+function cms_primary_record_origin(): string {
+    return sps_site_origin_from_server();
+}
 function sps_text($html) {
     return trim(html_entity_decode(strip_tags((string)$html), ENT_QUOTES|ENT_HTML5, 'UTF-8'));
 }
@@ -36,13 +39,27 @@ function sps_sections() {
 function sps_feed_modules() {
     return ['news'=>'newstape', 'jobs'=>'jobs', 'scientific'=>'scientific', 'events'=>'events'];
 }
-function sps_feed_section($module,$cfg=null) {
+// Public block instances provide the canonical placement for feeds and
+// search. Their host page is a universal page; module is a temporary view
+// context for existing record readers, never a stored page assignment.
+function sps_material_placement_pages(string $module,?string $preferred=null): array {
     global $Config;
-    if (!Module::isIntegrationPage($module)) return null;
-    $cfg ??= sps_module_feed_config($module);
-    $primary=Page::find($cfg['page'],$Config);
-    if ($primary?->module===$module && $primary->show==='1') return $primary;
-    foreach (sps_sections() as $page) if ($page->module === $module) return $page;
+    if (!Module::enabled($module)||!cms_db_exists()) return [];
+    $db=cms_db();
+    $sql='SELECT p.slug,b.id FROM core_pages p JOIN core_page_blocks b ON b.page_uid=p.uid WHERE p.access=1 AND p.published=1 AND b.enabled=1 AND b.module_id=? ORDER BY CASE WHEN p.slug=? THEN 0 ELSE 1 END,p.position,b.position,b.id';
+    $out=[];
+    foreach(cms_query($db,$sql,[$module,$preferred??''])->fetchAll() as $row) {
+        $p=Page::find($row['slug'],$Config);
+        if (!$p||$p->show!=='1') continue;
+        $p->module=$module;$p->publicationBlock=(int)$row['id'];$out[]=$p;
+    }
+    return $out;
+}
+function sps_feed_section($module,$cfg=null) {
+    if (!in_array($module,sps_feed_modules(),true)||!Module::enabled($module)) return null;
+    $cfg??=sps_module_feed_config($module);
+    $placements=sps_material_placement_pages($module,$cfg['page']??null);
+    if ($placements) return $placements[0];
     return null;
 }
 function sps_module_feed_config($module) {
@@ -72,7 +89,7 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
         if (!System::validPath($id)) continue;
         if ($latest!==null && $count>=$latest) break;
         $event=null;
-        $path=isset($queries[$module]) ? $collection.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
+        $path=isset($page->publicationBlock)?$collection.'?pi_'.$page->publicationBlock.'='.rawurlencode($id):(isset($queries[$module])?$collection.'?'.$queries[$module].'='.rawurlencode($id):$base.'/'.rawurlencode($id));
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
             if (!cms_record_is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !cms_record_is_file($dir.'/content_'.$id.'.dat')) continue;
@@ -101,7 +118,7 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             } else $body=sps_search_plain(sps_competence_public_html(cms_record_contents($file)));
         }
         $url=$origin.$path;
-        $guid=isset($queries[$module]) ? $origin.$base.'?id='.rawurlencode($id) : $url;
+        $guid=isset($page->publicationBlock)?'urn:cms:'.hash('sha256',cms_primary_record_origin()."\0".$module."\0".$id):(isset($queries[$module])?$origin.$base.'?id='.rawurlencode($id):$url);
         $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,'summary'=>$summary,
             'date'=>$date,'modified'=>$modified];
         if ($event!==null) $record['event']=$event;
@@ -157,6 +174,18 @@ function sps_sitemap_rows() {
                     yield ['url'=>$r['url'].'/documents','modified'=>$r['modified'],'title'=>'Документы · '.$r['title'],'child'=>true];
             }
         }
+    }
+    yield from sps_material_sitemap_rows();
+}
+function sps_material_sitemap_rows(): iterable {
+    $map=sps_module_settings('mod.sitemap');
+    $keys=['newstape'=>'map_news','jobs'=>'map_jobs','scientific'=>'map_scientific','events'=>'map_events'];
+    $excluded=array_map('trim',explode(',',$map['filtr_page']??''));
+    foreach($keys as $module=>$key) {
+        if (($map[$key]??'1')!=='1') continue;
+        $page=sps_feed_section($module);
+        if (!$page||!$page->inSitemap||in_array($page->id,$excluded,true)) continue;
+        foreach(sps_records($page) as $record) yield ['url'=>$record['url'],'modified'=>$record['modified'],'title'=>$record['title'],'child'=>true];
     }
 }
 function sps_sitemap_xml() {

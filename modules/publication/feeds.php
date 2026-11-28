@@ -48,10 +48,10 @@ function sps_feed($key,$format) {
         }
         return json_encode(['version'=>'https://jsonfeed.org/version/1.1','title'=>$cfg['title'],
             'home_page_url'=>$home,'feed_url'=>$feedUrl,'description'=>$cfg['description'],
-            'language'=>'ru','items'=>$items],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
+            'language'=>cms_content_locale(),'items'=>$items],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
     }
     $xml='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>';
-    $xml.='<title>'.sps_xml($cfg['title']).'</title><link>'.sps_xml($home).'</link><description>'.sps_xml($cfg['description']).'</description><language>ru</language>';
+    $xml.='<title>'.sps_xml($cfg['title']).'</title><link>'.sps_xml($home).'</link><description>'.sps_xml($cfg['description']) .'</description><language>'.sps_xml(cms_content_locale()).'</language>';
     $xml.='<atom:link href="'.sps_xml($feedUrl).'" rel="self" type="application/rss+xml"/>';
     foreach ($rows as $r) {
         $xml.='<item><title>'.sps_xml($r['title']).'</title><link>'.sps_xml($r['url']).'</link><guid isPermaLink="false">'.sps_xml($r['guid']).'</guid><description>'.sps_xml(sps_publication_feed_text($r,'rss',$cfg['content'])).'</description>';

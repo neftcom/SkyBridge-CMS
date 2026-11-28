@@ -4,12 +4,13 @@ require_once __DIR__.'/locale.php';
 require_once dirname(__DIR__).'/page-routes.php';
 function cms_page_by_uid(string $uid,bool $published=false): ?string {
     if (!preg_match('/^[a-f0-9]{32}$/D',$uid)) return null;
-    $routes=sps_page_route_list();
-    foreach ($routes as $id) {
-        $meta=sps_page_read_metadata($id,null,$routes);
-        if ($meta!==null && $meta['uid']===$uid && (!$published || $meta['public'])) return $id;
+    $db=cms_page_db();
+    if (!$db) {
+        $p=cms_page_seed();return $p['uid']===$uid?$p['slug']:null;
     }
-    return null;
+    $sql='SELECT slug FROM core_pages WHERE uid=?'.($published?' AND access=1 AND published=1':'');
+    $slug=cms_query($db,$sql,[$uid])->fetchColumn();
+    return $slug!==false?$slug:null;
 }
 function cms_translation(string $uid,string $locale): ?array {
     if (!preg_match('/^[a-f0-9]{32}$/D',$uid) || !cms_db_exists()) return null;

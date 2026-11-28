@@ -57,7 +57,7 @@ function sps_news_related_html($fields,$index,$pageId) {
     return $html.'</ul></aside>';
 }
 function sps_news_related_form($fields=[]) {
-    $index=sps_news_index(file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []);
+    $index=sps_news_index(cms_record_lines(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []);
     $self=$fields?sps_news_ref($fields):'';
     $selected=sps_news_related_entries(sps_news_related($fields),$index,$self);
     foreach ($selected as &$item) if(isset($item['ref'])) $item['title']=$index[$item['ref']]['title'];

@@ -59,15 +59,15 @@ function cms_host_save(string $origin,string $locale,string $uid,int $revision):
     if ($primary==='' || !cms_host_is_subdomain($origin,$primary) || !preg_match('/^[a-f0-9]{32}$/D',$uid))
         throw new InvalidArgumentException('Register an HTTPS subdomain and select a published page.');
     require_once __DIR__.'/translations.php';
-    if (cms_page_by_uid($uid,true)===null) throw new InvalidArgumentException('Select a published homepage.');
     $locale=cms_language($locale);
     $db=cms_db();
-    if ($revision===0) {
-        cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
-    } else {
-        $q=cms_query($db,'UPDATE core_site_hosts SET locale=?,home_uid=?,revision=revision+1 WHERE origin=? AND revision=?',[$locale,$uid,$origin,$revision]);
-        if ($q->rowCount()!==1) throw new DomainException('Host settings changed.');
-    }
+    cms_transaction($db,static function(PDO $db) use($uid,$origin,$locale,$revision) {
+        if (!cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND access=1 AND published=1',[$uid])->fetchColumn())
+            throw new InvalidArgumentException('Select a published homepage.');
+        if ($revision===0) cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
+        else if (cms_query($db,'UPDATE core_site_hosts SET locale=?,home_uid=?,revision=revision+1 WHERE origin=? AND revision=?',[$locale,$uid,$origin,$revision])->rowCount()!==1)
+            throw new DomainException('Host settings changed.');
+    });
 }
 function cms_host_delete(string $origin,int $revision): void {
     $origin=cms_origin_normalize($origin);$db=cms_db();

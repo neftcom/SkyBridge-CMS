@@ -8,7 +8,7 @@ class Module {
 class Page {
     public string $id='index';
     public static function exists($id): bool {return false;}
-    public function get_menu($tag): void {echo '<li><a href="/about">О сайте</a></li>';}
+    public function menuModel($config): array {return [['href'=>'/about','label'=>'О сайте','current'=>false]];}
 }
 require DR.'/templates/base-minimal/chrome.php';
 require DR.'/modules/contact-inbox/public.php';

@@ -122,6 +122,31 @@ function sps_search_public_items(string $kind='all'): iterable {
                 'title'=>$title,'summary'=>$summary,'text'=>sps_search_plain($html)];
         }
     }
+    // Publications now have canonical public block placements.
+    require_once dirname(__DIR__).'/publication/block-model.php';
+    foreach(sps_feed_modules() as $type=>$module) {
+        if (!in_array($kind,['all','document',$type],true)||!($page=sps_feed_section($module))) continue;
+        foreach(sps_site_rows($module) as $row) {
+            if (!($item=cms_material_item($module,$row,true))) continue;
+            $href=cms_material_href(sps_site_page_path($page->id),$page->publicationBlock,$item['id']);
+            if ($kind!=='document') yield ['kind'=>$type,'url'=>$href,'title'=>$item['title'],'summary'=>$item['summary'],'text'=>sps_search_plain($item['body'])];
+            if ($wantDocs) {
+                sps_search_html_documents($docs,$item['body'],$item['title']);
+                foreach($item['files'] as $file) sps_search_add_document($docs,$file['url'],$file['label'],$item['title']);
+            }
+        }
+    }
+    foreach(['documents','advantages','gratitude'] as $module) {
+        $placed=sps_material_placement_pages($module);if (!$placed) continue;$page=$placed[0];
+        foreach(sps_site_rows($module) as $row) {
+            if (!($item=cms_material_item($module,$row,true))) continue;
+            if (in_array($kind,['all','page'],true)) yield ['kind'=>'page','url'=>cms_material_href(sps_site_page_path($page->id),$page->publicationBlock,$item['id']),'title'=>$item['title'],'text'=>sps_search_plain($item['body'])];
+            if ($wantDocs) {
+                sps_search_html_documents($docs,$item['body'],$item['title']);
+                foreach($item['files'] as $file) sps_search_add_document($docs,$file['url'],$file['label'],$item['title'],true);
+            }
+        }
+    }
     if (!$wantDocs) return;
     if ($groups) foreach(sps_site_rows('documents') as $row) {
         if (!sps_content_row_public('documents',$row) || !isset($groups[sps_site_doc_group($row)])) continue;

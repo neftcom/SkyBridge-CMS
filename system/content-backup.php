@@ -53,7 +53,7 @@ function sps_backup_enabled(): bool {
     catch (Throwable $e) {error_log('SPS: backup policy unavailable; automatic backup disabled');return false;}
 }
 function sps_backup_folders() {
-    return ['data/media','data/pages','data/navigation','data/config/site-files','data/private/media-trash'];
+    return ['data/media','data/config/site-files','data/private/media-trash'];
 }
 function sps_backup_walk($relative) {
     if (!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');

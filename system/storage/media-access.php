@@ -133,6 +133,15 @@ function sps_media_access_many(string $site,array $relatives): array {
     if (!$state) return [];
     $pages=sps_media_public_pages($site);
     $modules=array_fill_keys(array_values($pages),true);
+    // These built-in record modules are enabled by default; their actual public
+    // output now depends on an enabled instance on a public universal page.
+    require_once dirname(__DIR__).'/core/media-references.php';
+    $placed=[];$db=cms_media_read_existing($site);
+    if ($db) foreach($db->query("SELECT DISTINCT b.module_id FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.enabled=1 AND p.access=1 AND p.published=1") as $b) {
+        $id=$b['module_id'];
+        if (in_array($id,['newstape','jobs','scientific','events','documents','advantages','gratitude'],true)&&isset(cms_module_discovery()['packages'][$id])&&cms_module_schema_status($id,$db)['status']==='ready') $placed[$id]=true;
+    }
+    $modules+=$placed;
     $pagePublic=static fn($id)=>isset($pages[$id]);
     $mark=static function(array $refs,bool|callable $visible) use(&$state,$resolve) {
         $decision=is_bool($visible)?$visible:null;
@@ -162,12 +171,12 @@ function sps_media_access_many(string $site,array $relatives): array {
     // Corporate documents belong to the corresponding public section; shared public references are allowed.
     foreach ($rowsFor('documents') as $line) {
         $row=explode('^',$line);
-        $mark([$row[2] ?? ''],sps_content_row_public('documents',$row) && sps_document_group_public(sps_document_group($row),$pagePublic));
+        $mark([$row[2] ?? ''],sps_content_row_public('documents',$row) && (isset($placed['documents']) || sps_document_group_public(sps_document_group($row),$pagePublic)));
     }
     foreach (['newstape'=>[3,4,5,6], 'jobs'=>[2,3], 'scientific'=>[3,4,5], 'advantages'=>[2], 'gratitude'=>[2,3]] as $module=>$columns) {
         $visible=match($module) {
-            'advantages'=>$pagePublic('index'),
-            'gratitude'=>$pagePublic('index') || isset($modules['gratitude']),
+            'advantages'=>isset($placed['advantages']),
+            'gratitude'=>isset($placed['gratitude']) || isset($modules['gratitude']),
             default=>isset($modules[$module])
         };
         foreach ($rowsFor($module) as $line) {
@@ -235,7 +244,7 @@ function sps_media_access_many(string $site,array $relatives): array {
     if ($pending) foreach ($rowsFor('documents') as $line) {
         if (!$pending) break;
         $row=explode('^',$line);
-        if (!sps_content_row_public('documents',$row) || !sps_document_group_public(sps_document_group($row),$pagePublic)) continue;
+        if (!sps_content_row_public('documents',$row) || !isset($placed['documents']) && !sps_document_group_public(sps_document_group($row),$pagePublic)) continue;
         $body(sps_data_path('modules/documents/txt-'.$row[0].'.dat',$site),$row[1] ?? '');
     }
     $out=[];

@@ -103,10 +103,14 @@ function cms_block_delete(string $uid,int $id,int $revision): void {
 function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): string {
     $params=[];
     foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($v)&&preg_match('/^[1-9]\d*$/D',$v)) $params[$key]=$v;
+    foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&sps_page_slug_valid($v)) $params[$key]=$v;
     $key='bp_'.$id;
     if ($number>1) $params[$key]=$number;else unset($params[$key]);
     foreach ($extra as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)) {
         if (is_int($v)&&$v>0) $params[$key]=$v; else unset($params[$key]);
+    }
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)) {
+        if (sps_page_slug_valid($v)) $params[$key]=$v; else unset($params[$key]);
     }
     if (isset($_GET['tab'])&&is_string($_GET['tab'])&&preg_match('/^[a-z0-9-]+$/D',$_GET['tab'])) $params['tab']=$_GET['tab'];
     if (isset($_GET['lang'])&&is_string($_GET['lang'])&&isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];

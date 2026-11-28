@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/module-catalog.php';
+require_once __DIR__.'/pages.php';
 // Logical record repository. Legacy editorial interfaces still identify
 // records by names, but these namespaces have only one durable backend: SQLite.
 // Actual files (uploads, code, lock files, caches) keep filesystem semantics.
@@ -13,6 +14,10 @@ function cms_store_address(string $path): ?array {
     if (preg_match('~^modules/([a-z0-9][a-z0-9._-]*)/(.+\.(?:dat|json|txt|html?|ini))$~D',$relative,$a)) {
         if (!cms_module_id_valid($a[1])) throw new InvalidArgumentException('Invalid module namespace.');
         $space='module:'.$a[1];$key=$a[2];
+    } elseif (preg_match('~^pages/(list\.dat|(?:cfg_|page_)[a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
+        $space='pages';$key=$a[1];
+    } elseif (preg_match('~^navigation/([a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
+        $space='navigation';$key=$a[1];
     } elseif (preg_match('~^config/(module-state\.dat|languages\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
     } elseif (preg_match('~^history/((?:page|newstape|jobs|scientific|events)/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
@@ -45,6 +50,8 @@ function cms_store_relative(string $space,string $key): string {
     return match(true) {
         str_starts_with($space,'module:')=>'modules/'.substr($space,7).'/'.$key,
         $space==='core'=>'config/'.$key,
+        $space==='pages'=>'pages/'.$key,
+        $space==='navigation'=>'navigation/'.$key,
         $space==='history'=>'history/'.$key,
         $space==='drafts'=>'private/editor-drafts/'.$key,
         $space==='private'=>'private/'.$key,
@@ -84,13 +91,17 @@ function cms_store_tables(PDO $db,array $a,bool $write=false): ?array {
         if ($p['storage']!=='records') throw new DomainException('Module uses a different storage contract.');
         if (!$r) {cms_module_prepare_inside($db,$id);$r=cms_module_installed($db,$id);}
         if ((int)$r['version']!==$p['schema_version']||$r['storage']!==$p['storage']) throw new RuntimeException('Module schema update required.');
+        cms_module_runtime_check($db,$p,$r);
     }
     if (!$r||$r['storage']!=='records') return null;
     if ($r['table_prefix']!==$prefix) throw new RuntimeException('Invalid module table ownership.');
+    if (!$write&&isset(cms_module_discovery()['packages'][$id])) cms_module_runtime_check($db,cms_module_package($id),$r);
     return [$prefix.'records',$prefix.'record_rows'];
 }
 function cms_store_read(array $a): ?string {
     cms_store_assert_clean($a);
+    if ($a['space']==='pages') return cms_page_record_read($a);
+    if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';return cms_nav_record_read($a);}
     $db=cms_store_db($a['site']);
     if (!$db||!($tables=cms_store_tables($db,$a))) return cms_store_default($a);
     [$records,$rowTable]=$tables;
@@ -122,6 +133,8 @@ function cms_store_read(array $a): ?string {
 function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     if (!$db->inTransaction()) throw new LogicException('Record transaction required.');
     cms_store_assert_clean($a);
+    if ($a['space']==='pages') {cms_page_body_write_inside($db,$a,$bytes);return;}
+    if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';cms_nav_record_write($db,$a,$bytes);return;}
     if ($a['key']==='defaults.json') throw new DomainException('Built-in defaults are read-only.');
     if (!preg_match('//u',$bytes)||str_contains($bytes,"\0")) throw new InvalidArgumentException('Logical records must be UTF-8 text.');
     [$records,$rowTable]=cms_store_tables($db,$a,true)??throw new RuntimeException('Missing module tables.');
@@ -193,6 +206,8 @@ function cms_store_write(array $a,string $bytes): void {
 }
 function cms_store_delete(array $a): bool {
     cms_store_assert_clean($a);
+    if ($a['space']==='pages') throw new LogicException('Delete pages through the page service.');
+    if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';return cms_nav_record_delete($a);}
     if (cms_store_default($a)!==null) throw new DomainException('Built-in record cannot be removed.');
     $db=cms_store_db($a['site']);
     if (!$db||!($tables=cms_store_tables($db,$a))) return false;
@@ -201,6 +216,7 @@ function cms_store_delete(array $a): bool {
 }
 function cms_store_exists(array $a): bool {
     cms_store_assert_clean($a);
+    if (in_array($a['space'],['pages','navigation'],true)) return cms_store_read($a)!==null;
     if (cms_store_default($a)!==null) return true;
     $db=cms_store_db($a['site']);
     if (!$db||!($tables=cms_store_tables($db,$a))) return false;
@@ -208,12 +224,16 @@ function cms_store_exists(array $a): bool {
     return cms_query($db,'SELECT 1 FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn()!==false;
 }
 function cms_store_time(array $a): int|false {
-    cms_store_assert_clean($a);$db=cms_store_db($a['site']);
+    cms_store_assert_clean($a);
+    if (in_array($a['space'],['pages','navigation'],true)) return cms_store_read($a)!==null?0:false;$db=cms_store_db($a['site']);
     $tables=$db?cms_store_tables($db,$a):null;$records=$tables[0]??null;
     $value=$records!==null?cms_query($db,'SELECT updated_at FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn():false;
     return $value!==false?(int)$value:(cms_store_default($a)!==null?0:false);
 }
 function cms_store_paths(string $site,bool $includePrivate=false): iterable {
+    foreach(cms_page_list($site) as $slug) yield $site.'/data/pages/page_'.$slug.'.dat';
+    require_once __DIR__.'/navigation.php';
+    foreach(cms_nav_record_keys($site) as $key) yield $site.'/data/navigation/'.$key;
     $db=cms_store_db($site);
     if (!$db) return;
     $sql='SELECT space,record_key FROM core_records'.($includePrivate?'':" WHERE space<>'private'").' ORDER BY space,record_key';
@@ -235,6 +255,11 @@ function cms_store_glob(string $pattern,int $flags=0): array|false {
         (str_contains($dir,'/data/history/')?'00000000-000000-000000-00000000.dat':'probe.dat');
     $a=cms_store_address($dir.'/'.$probe);
     if ($a===null) return glob($pattern,$flags);
+    if ($a['space']==='navigation') {
+        require_once __DIR__.'/navigation.php';
+        $out=[];foreach(cms_nav_record_keys($a['site']) as $key) if (fnmatch(basename($pattern),$key)) $out[]=$dir.'/'.$key;
+        return $out;
+    }
     if ($flags&~(GLOB_NOSORT|GLOB_NOCHECK)) throw new InvalidArgumentException('Unsupported record enumeration flag.');
     $out=[];$name=basename($pattern);$prefix=dirname($a['key']);$prefix=$prefix==='.'?'':$prefix.'/';
     $db=cms_store_db($a['site']);

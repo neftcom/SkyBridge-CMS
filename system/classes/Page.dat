@@ -6,6 +6,7 @@ class Page
 {
 	public $id;
     public $uid;
+    public ?int $publicationBlock=null;
 	public $name;
 	public $title;
 	public $keywords;
@@ -110,7 +111,8 @@ class Page
         $url=parse_url($safe);
         if ($url===false || (isset($url['scheme']) && !in_array(strtolower($url['scheme']),['http','https'],true))) return null;
         if (isset($url['host'])) {
-            $siteHost=parse_url(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com',PHP_URL_HOST);
+            require_once dirname(__DIR__).'/site-origin.php';
+            $siteHost=parse_url(sps_site_origin_from_server(),PHP_URL_HOST);
             if (!in_array(strtolower($url['host']),[strtolower($siteHost ?? ''),strtolower($_SERVER['SERVER_NAME'] ?? '')],true)) return null;
         } elseif (!str_starts_with($url['path'] ?? '','/')) return null;
         $path=trim($url['path'] ?? '', '/');
@@ -119,41 +121,21 @@ class Page
         return in_array($id,$routes??sps_page_route_list(),true)?$id:null;
     }
 
-    public function get_menu($teg='li')
-	{
-		require_once dirname(__DIR__).'/core/locale.php';
-		$link_data = @file(sps_data_path('navigation/links_gorizont.dat')) ?: [];
-        $routes=sps_page_route_list();
-		$nom = count($link_data);
-		if($nom == 0){echo'<'.$teg.'>'.cms_h(cms_t('no_menu')).'</'.$teg.'>';}
-		for($q = 0; $q < $nom; ++$q){
-			$link_cfg = explode("<||>",$link_data[$q]);
-			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '',$routes);
-			if ($target!==null && !self::menuPageVisible($target,$routes)) continue;
-			if($link_cfg[0] == "page" && $target!==null){//если ссылка имеет тип На страницу движка
-				$current=$this->id===$link_cfg[1]?'page':'';
-                if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
-                    || ($link_cfg[1]==='company' && in_array($this->id,['services','experts'],true)))) $current='location';
-                echo '<'.$teg.'><a href="'.cms_h(cms_local_path('/'.($link_cfg[1]!==$this->indexPage?rawurlencode($link_cfg[1]):''))).'"'
-                    .($current?' class="active" aria-current="'.$current.'"':'').'>'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
-			}elseif($link_cfg[0] == "http"){//если ссылка имеет тип Простая http ссылка
-				$safe=self::menuHttpUrl($link_cfg[1] ?? '');
-                if ($safe!=='') echo '<'.$teg.'><a href="'.htmlspecialchars($safe,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
-			}
-		}
-	}
-	
+    public function menuModel(object $config): array {
+        require_once dirname(__DIR__).'/core/navigation.php';
+        return cms_nav_public_menu($this,$config);
+    }
 	public function get_column($lr, $template_blok = '<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>')
 	{
-		$blok_data = @file(sps_data_root().'/navigation/'.$lr.'_bloks.dat') ?: [];
+		$blok_data = @cms_record_lines(sps_data_root().'/navigation/'.$lr.'_bloks.dat') ?: [];
         $routes=sps_page_route_list();
 		$bnom = count($blok_data);
 		for($bi = 0; $bi < $bnom; ++$bi){
 			$blok_cfg = explode('<||>',$blok_data[$bi]);
 			$content = '';
 			if($blok_cfg[1] == 'links'){//если блок имеет тип Ссылки
-				if(file_exists(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat')){
-					$link_data = file(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat');
+				if(cms_record_exists(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat')){
+					$link_data = cms_record_lines(sps_data_root().'/navigation/links_'.$blok_cfg[0].'.dat');
 					$nom_0067 = count($link_data);
 					for($q = 0; $q < $nom_0067; ++$q){
 						$link_cfg = explode("<||>",$link_data[$q]);
@@ -171,8 +153,8 @@ class Page
 					$content = $this->error;
 				}
 			}elseif($blok_cfg[1] == 'html'){//если блок имеет тип HTML 
-				if(file_exists(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat')){
-					$content = file_get_contents(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat');
+				if(cms_record_exists(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat')){
+					$content = cms_record_contents(sps_data_root().'/navigation/html_'.$blok_cfg[0].'.dat');
 				}else{
 					$content = $this->error;
 				}
@@ -219,7 +201,7 @@ class Page
 	{
 		require_once dirname(__DIR__).'/competencies.php';
         require_once dirname(__DIR__).'/publication-links.php';
-        return sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')),in_array($page,['company','services'],true)));
+        return sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record ?? sps_article_read(sps_data_root().'/pages/page_'.$page.'.dat')),false));
 	}
 	
 	
@@ -233,14 +215,8 @@ class Page
     {
         global $Config;
         if (!self::exists($page) || sps_page_protected_address($page,$Config->indexPage ?? 'index')) return false;
-        $dir=sps_data_path('pages');$list=$dir.'/list.dat';
-        $next=sps_page_list_plan(sps_page_route_list(),$page,null,$Config->indexPage ?? 'index');
-        sps_storage_atomic($list,json_encode($next,JSON_FLAGS|JSON_THROW_ON_ERROR));
-        foreach (['cfg_','page_'] as $prefix) {
-            $file=$dir.'/'.$prefix.$page.'.dat';
-            if (is_file($file) && !@unlink($file)) error_log('SPS: deferred page cleanup');
-        }
-        return true;
+        require_once dirname(__DIR__).'/core/db.php';
+        return cms_page_delete($page);
     }
 
 	public static function add($id, $name, $title, $keywords, $description, $show, $module, $template, $html, $inSitemap=true, $publishNew=true, ?string $renameFrom=null)

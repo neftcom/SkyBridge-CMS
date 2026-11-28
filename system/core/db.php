@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=3;
+const CMS_DB_SCHEMA=4;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -45,6 +45,8 @@ function cms_db_initialize(PDO $db): void {
     cms_transaction($db,static function(PDO $db) use ($schema,$records) {
         $db->exec($schema);
         $db->exec($records);
+        require_once __DIR__.'/pages.php';
+        cms_page_initialize($db);
         $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     });
 }
@@ -96,8 +98,7 @@ function cms_module_db(string $id): PDO {
     if (!Module::enabled($id)||cms_module_package($id)['storage']!=='sql') throw new RuntimeException('Module not available.');
     $db=cms_db();$p=cms_module_package($id);$r=cms_module_installed($db,$id);
     if (!$r) return cms_module_prepare($id);
-    if ((int)$r['version']!==$p['schema_version']||$r['storage']!==$p['storage']||$r['table_prefix']!==cms_module_prefix($id))
-        throw new RuntimeException('Module schema update required.');
+    cms_module_runtime_check($db,$p,$r);
     return $db;
 }
 function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): bool {

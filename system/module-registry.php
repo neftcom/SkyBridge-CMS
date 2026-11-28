@@ -36,6 +36,10 @@ $registry=[
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[],'core'=>true],
 ];
 
+// The material modules expose the same registered block contract.
+foreach (['newstape','jobs','scientific','events','documents','advantages','gratitude'] as $id)
+    $registry[$id]['block']=['provider'=>'modules/'.$id.'/block.php','view'=>'materials'];
+
 // Shared include-only hooks. Public HTTP endpoints remain module-specific.
 foreach (['newstape','jobs','scientific','events'] as $id)
     $registry[$id]['hook_files']=['admin'=>'modules/publication/admin.php','integration_page'=>'modules/publication/integration_page.php'];
@@ -193,6 +197,7 @@ $extensions=[
 foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
+    if (($definition['block']['view']??null)==='materials') $definition['health_files'][]='modules/publication/block-model.php';
     $definition['extensions']=$extensions[$id] ?? [];
     $definition['title']=cms_mt($id,'title',$definition['title']);
     $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
