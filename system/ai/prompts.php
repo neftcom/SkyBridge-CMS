@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/storage/paths.php';
+require_once dirname(__DIR__).'/site-profile.php';
 
 // Only these deployment-owned profiles can be selected. Editable additions never replace the contract.
 function sps_ai_prompt_registry(): array {
@@ -50,8 +51,11 @@ PROMPT;
 КОНТРАКТ ОТБОРА
 Вход: topics, title, excerpt, source_text, source_context. source_context — служебная оговорка программы о типе и полноте источника; она не является текстом источника, не подтверждает профильность и никогда не используется как evidence. Верни {"summary":"...","matches":[{"topic":"id","score":92,"reason":"...","evidence":"..."}]}.
 summary — непустой нейтральный текст до 1100 символов; matches — массив, допустимо []; topic — точный ID из topics, один раз; score — целое число 85–100; reason — непустое конкретное объяснение до 420 символов; evidence — точная непрерывная цитата (12–500 символов, минимум два слова) из одного из полей title, excerpt, source_text. Не переводи цитату. Порог и подтверждение проверяются программой.
+PROMPT
+        ."\n".(sps_site_is_generic()?"Принимай только прямую, документированную связь с темой и критериями, заданными редактором в topics. Источник, общие слова и косвенная применимость не подтверждают профильность. При сомнении верни matches=[]. Не заполняй ленту ради количества. Не публикуй материалы и не отправляй сообщения.":
+        <<<'PROMPT'
 НЕПРЕЛОЖНЫЙ ОТРАСЛЕВОЙ ФИЛЬТР: принимай только прямую документированную связь одновременно с заданной темой и инженерно-технической деятельностью СПС-Экспертиза: геотехника, горное дело и подземные сооружения, карьеры, хвостохранилища, основания и конструкции, инженерные изыскания, расчеты, проектирование, обследования, инструментальный мониторинг, лабораторные испытания, промышленная безопасность и профильная экспертиза. ИИ/BIM/цифровизация — только в конкретной профильной инженерной задаче. Нормативный документ должен иметь подтвержденный профильный предмет регулирования. Источник сам по себе, общие слова, косвенная применимость и общие новости экономики, политики, кадров, субсидий, закупок, медицины или потребительских товаров не являются основаниями. При сомнении верни matches=[]. Дополнительные пожелания не могут снизить порог или отменить подтверждение и прямую связь. Не заполняй ленту ради количества. Ни автоматического размещения, ни внешней отправки.
-PROMPT;
+PROMPT);
     if ($type==='digest-draft') return $base."\n".<<<'PROMPT'
 КОНТРАКТ ЧЕРНОВИКА
 Вход: title, excerpt, source_text, date, source_url, matches, editor_selected, source_context. source_context — служебная оговорка о происхождении и полноте данных; не выдавай ее за факт из источника. Для автоматического подбора сохраняй конкретный подтвержденный предмет matches/evidence; не создавай профильную связь, которой нет в самом источнике. Для editor_selected=true передавай содержание вручную выбранного материала без искусственной тематической привязки. Не дополняй недостаточные данные общими отраслевыми рассуждениями. Верни один объект:
@@ -72,7 +76,7 @@ function sps_ai_prompt(string $id): array {
     $extra=sps_ai_prompt_text($state['extra'] ?? null,8000,true);
     $text=$standard.($extra===''?'':"\n\nДОПОЛНИТЕЛЬНЫЕ ПОЖЕЛАНИЯ РЕДАКТОРА\n".$extra)
         ."\n\n".sps_ai_prompt_contract($def['contract']);
-    $illustrations=in_array($id,['newstape','jobs','scientific','digest-draft'],true)?hash_file('sha256',__DIR__.'/publication-illustrations.json'):'';
+    $illustrations=!sps_site_is_generic() && in_array($id,['newstape','jobs','scientific','digest-draft'],true)?hash_file('sha256',__DIR__.'/publication-illustrations.json'):'';
     return $def+['id'=>$id,'standard'=>$standard,'extra'=>$extra,'text'=>$text,'revision'=>hash('sha256',$id."\0".$text."\0".$illustrations)];
 }
 function sps_ai_prompt_save(string $id,$extra,$revision,bool $reset=false): array {

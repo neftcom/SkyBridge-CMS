@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/newstape/related.php';
 require_once dirname(__DIR__).'/newstape/storage.php';
 require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
+require_once dirname(__DIR__,2).'/system/site-profile.php';
 require_once __DIR__.'/search-policy.php';
 require_once __DIR__.'/dedup.php';
 require_once __DIR__.'/journal-source.php';
@@ -10,6 +11,9 @@ require_once __DIR__.'/source-revisions.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 
 function sps_digest_defaults() {
+    if (sps_site_is_generic()) return ['sources'=>[],'topics'=>[],'items'=>[],'sort_order'=>'relevance',
+        'source_catalog_revision'=>1,'source_types'=>[],'telegram_channels'=>[],'telegram_groups'=>[],
+        'telegram_editors'=>[],'telegram_ai_permissions'=>[],'disabled_sources'=>[]];
     return ['sources'=>['https://www.mdpi.com/rss/journal/geotechnics','https://www.mdpi.com/rss/journal/buildings'],
         'topics'=>['ai-geomechanics'=>['name'=>'ИИ в геомеханике','criteria'=>'Применение ИИ и машинного обучения для геомеханических моделей, прогноза деформаций и мониторинга массива.'],
                    'ai-design'=>['name'=>'ИИ в проектировании','criteria'=>'Применение ИИ при инженерном проектировании, расчетах, работе с BIM и выборе проектных решений.']],

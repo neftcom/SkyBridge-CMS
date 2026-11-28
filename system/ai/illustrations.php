@@ -1,9 +1,10 @@
 <?php
 require_once dirname(__DIR__,2).'/modules/publication/covers.php';
+require_once dirname(__DIR__).'/site-profile.php';
 // Immutable deployment catalog. Return only choices present in the section's
 // own registry and on disk; the model never supplies a path.
 function sps_ai_illustrations(string $kind): array {
-    if (!in_array($kind,['newstape','jobs','scientific','events'],true)) return [];
+    if (sps_site_is_generic() || !in_array($kind,['newstape','jobs','scientific','events'],true)) return [];
     $root=realpath(dirname(__DIR__,2)) ?: dirname(__DIR__,2);
     $raw=file_get_contents(__DIR__.'/publication-illustrations.json');
     $catalog=json_decode($raw,true,32,JSON_THROW_ON_ERROR);

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/search-policy.php';
+require_once dirname(__DIR__,2).'/system/site-profile.php';
 // Deploy new sources once, preserving existing settings and later edits.
 function sps_digest_added_sources(): array {
     return [
@@ -18,6 +19,7 @@ function sps_digest_source_identity(string $url): string {
 }
 function sps_digest_upgrade_sources(array $state): array {
     if (($state['source_catalog_revision'] ?? 0)>=1) return $state;
+    if (sps_site_is_generic()) {$state['source_catalog_revision']=1;return $state;}
     $known=[];
     foreach ($state['sources'] as $url) $known[sps_digest_source_identity($url)]=$url;
     foreach (sps_digest_added_sources() as $url=>$type) {

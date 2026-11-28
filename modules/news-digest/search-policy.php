@@ -1,6 +1,7 @@
 <?php
 // Automatic collection policy, independent of published thematic catalogs.
 require_once dirname(__DIR__,2).'/system/public-search.php';
+require_once dirname(__DIR__,2).'/system/site-profile.php';
 function sps_digest_sections_labels(): array {
     return ['gost'=>'ГОСТ и поправки','sp'=>'СП и изменения','minstroy'=>'Минстрой','rostechnadzor'=>'Ростехнадзор',
         'rosstandart'=>'Росстандарт (прочие документы)','regulation'=>'Прочие проекты НПА','law'=>'Прочие нормативные акты',
@@ -17,6 +18,7 @@ function sps_digest_policy(array $state): array {
         'exclude'=>['consumer energy resources','real estate investment trusts','heritage corridor','international road transport',
             'международн* автомобильн* перевоз*','средств* массовой информации'],
         'mode'=>'any'];
+    if (sps_site_is_generic()) {$default['include']=[];$default['exclude']=[];}
     $p=$state['search_policy'] ?? $default;
     if (!is_array($p)) throw new RuntimeException('Повреждены настройки поиска.');
     $p+=$default;

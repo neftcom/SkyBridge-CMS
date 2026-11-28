@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/site-profile.php';
 // Registry-owned theme choices. No filesystem discovery, user paths or
 // layout-specific modules are admitted as global templates.
 function sps_site_template_catalog(): array {
@@ -6,6 +7,7 @@ function sps_site_template_catalog(): array {
     foreach (Module::registry() as $id=>$def) {
         $theme=$def['theme'] ?? null;
         if (!is_array($theme) || !Module::isTemlate($id)) continue;
+        if (sps_site_is_generic() && empty($theme['minimal'])) continue;
         if (defined('DR')) foreach ($theme['required_files'] ?? [] as $relative) {
             $path=DR.'/'.$relative;
             if (!is_file($path) || realpath($path)!==$path) continue 2;

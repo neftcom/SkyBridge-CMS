@@ -2,8 +2,10 @@
 // Read-only catalog of deployment-owned images. Publication groups are built
 // from the same registries that validate covers and serve the AI catalog.
 require_once dirname(__DIR__).'/modules/publication/covers.php';
+require_once __DIR__.'/site-profile.php';
 require_once dirname(__DIR__).'/modules/sps-expert/hero-images.php';
 function sps_admin_preset_groups(): array {
+    if (sps_site_is_generic()) return [];
     $dir='/templates/sps-expert/assets/images/';
     $items=static function(array $registry): array {
         return array_values(array_map(static fn($r)=>['path'=>$r['image'],'label'=>$r['label']],$registry));
@@ -33,5 +35,5 @@ function sps_admin_preset_groups(): array {
     ];
 }
 function sps_admin_preset_json(): string {
-    return json_encode(sps_admin_preset_groups(),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
+    return json_encode((object)sps_admin_preset_groups(),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
 }

@@ -1,7 +1,8 @@
 <?php
 if (!defined('DR')) {http_response_code(403);exit;}
 require_once DR.'/system/site-templates.php';
-if (sps_site_theme_minimal()) {
+require_once DR.'/system/site-profile.php';
+if (sps_site_is_generic() || sps_site_theme_minimal()) {
     // Preserve explicitly saved values, but do not inject the company's brand,
     // address, verification codes or destination mailbox into a neutral site.
     foreach (['metaY','linkFavicon1','linkFavicon2','linkLogo','headerBanner','titrBanner','txtBtn','imgBanner1','imgBanner2',
