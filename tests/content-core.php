@@ -83,7 +83,7 @@ content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHER
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 require_once $source.'/system/core/content-presets.php';
-content_check(count(cms_content_presets())===12&&count(cms_content_view_labels())===6,'preset coverage');
+content_check(count(cms_content_presets())===12&&count(cms_content_view_labels())===11,'preset coverage');
 content_check(!array_diff(array_keys(cms_content_presets()),cms_content_preset_keys()),'every preset type seeded');
 $before=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
 $gallery=cms_content_preset_create($db,$uid,['preset'=>'gallery','title'=>'Photos','independent_type'=>1,'independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);

@@ -20,7 +20,8 @@ function theme_render(array $model,string $view='core-content'): string {
 }
 $item=['id'=>'fixture','href'=>'/fixture?pi_7=fixture','title'=>'<Unsafe title>','locale'=>'en','summary'=>'Summary & text',
     'body'=>'<p>Authorized body</p>','type_label'=>'Object','date'=>'2026-11-28','author'=>'Author',
-    'image'=>'/files/photo.png','replies'=>3,'attributes'=>['number'=>['title'=>'Number','field_type'=>'number','value'=>'42']]];
+    'image'=>'/files/photo.png','image_original'=>'/files/original.png','event_date'=>'2026-12-03','last_activity'=>'2026-11-29 12:00 UTC','last_author'=>'Latest member','discussion_closed'=>1,'replies'=>3,
+    'attributes'=>['number'=>['title'=>'Number','field_type'=>'number','value'=>'42'],'file'=>['title'=>'Document','field_type'=>'file','value'=>'/files/document.pdf','href'=>'/files/document.pdf']]];
 $form=['allowed'=>true,'id'=>7,'revision'=>3,'csrf'=>'fixture-token','lang'=>'en'];
 $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'notice'=>'','feeds'=>[],'back'=>'/fixture',
     'flags'=>['type'=>true,'date'=>true,'author'=>true,'summary'=>true],
@@ -29,7 +30,7 @@ $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'n
     'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
     'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
 if (!in_array('--models-only',$argv,true)) foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
-foreach(['list','cards','feed','forum','gallery','table'] as $mode) {
+foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     $html=theme_render(array_replace($model,['mode'=>$mode]));
     theme_check(str_contains($html,'data-content-view="'.$mode.'"'),'mode '.$mode);
     theme_check(str_contains($html,'&lt;Unsafe title&gt;')&&!str_contains($html,'<Unsafe title>'),'escape '.$mode);
@@ -37,14 +38,26 @@ foreach(['list','cards','feed','forum','gallery','table'] as $mode) {
     theme_check(str_contains($html,'bp_7=2#block-7'),'pagination '.$mode);
     if ($mode==='table') theme_check(str_contains($html,'<table>')&&str_contains($html,'42')&&!str_contains($html,'photo.png'),'table fields');
     if ($mode==='gallery'||$mode==='cards') theme_check(str_contains($html,'cms-content-cards')&&str_contains($html,'photo.png'),'image grid '.$mode);
-    if ($mode==='forum') theme_check(str_contains($html,'content_replies: 3'),'topic reply count');
+    if ($mode==='forum') theme_check(str_contains($html,'cms-forum-index')&&str_contains($html,'cms-topic-count">3</td>')&&str_contains($html,'Latest member')&&str_contains($html,'content_closed')&&!str_contains($html,'photo.png'),'forum table, visible activity and locked topic');
+    if ($mode==='blog') theme_check(str_contains($html,'cms-blog-preview')&&str_contains($html,'content_read'),'blog preview');
+    if ($mode==='documents') theme_check(str_contains($html,'cms-document-fields')&&str_contains($html,'href="/files/document.pdf"'),'document metadata and file');
+    if ($mode==='directory') theme_check(str_contains($html,'cms-directory-entry'),'directory');
+    if ($mode==='catalog') theme_check(str_contains($html,'cms-object-card'),'catalog');
+    if ($mode==='agenda') theme_check(str_contains($html,'datetime="2026-12-03"')&&str_contains($html,'cms-event-row'),'event date');
+    $d=theme_render(array_replace($model,['mode'=>$mode,'detail'=>true,'neighbors'=>['previous'=>'/fixture?pi_7=prev','next'=>'/fixture?pi_7=next']]));
+    theme_check(str_contains($d,'data-content-view="'.$detailView.'"')&&str_contains($d,'<p>Authorized body</p>')&&str_contains($d,'&lt;Unsafe title&gt;'),'independent detail '.$mode);
+    theme_check(!str_contains($d,'bp_7=2#block-7'),'detail does not show collection pagination '.$mode);
+    if ($mode==='gallery') theme_check(str_contains($d,'href="/files/original.png"')&&str_contains($d,'pi_7=prev')&&str_contains($d,'pi_7=next'),'original and authorized gallery links');
 }
+$withoutDate=$item;unset($withoutDate['event_date']);
+$undated=theme_render(array_replace($model,['mode'=>'agenda','items'=>[$withoutDate],'flags'=>['type'=>false,'date'=>false,'author'=>false,'summary'=>true]]));
+theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'2026-11-28'),'publication date is not event date');
 $html=theme_render(array_replace($model,['mode'=>'feed','feeds'=>['rss'=>'/feeds/block-7/rss.xml','json'=>'/feeds/block-7/feed.json']]));
 theme_check(str_contains($html,'application/rss+xml')&&str_contains($html,'application/feed+json'),'feed links');
 $detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,'comments'=>[['id'=>1,'locale'=>'en','author'=>'Member','date'=>'2026-11-28','parent_id'=>null,'body'=>'<script>bad</script>']],
     'comment_links'=>['next'=>'/fixture?ft_7=2#block-7-comments']]);
 $html=theme_render($detail);
-theme_check(str_contains($html,'data-content-view="detail"')&&str_contains($html,'<p>Authorized body</p>'),'detail HTML');
+theme_check(str_contains($html,'data-content-view="forum-topic"')&&str_contains($html,'cms-thread-post')&&str_contains($html,'<p>Authorized body</p>'),'detail HTML');
 theme_check(str_contains($html,'&lt;script&gt;bad&lt;/script&gt;')&&!str_contains($html,'<script>bad</script>'),'comment escaped');
 $quoted=$detail;
 $quoted['comments'][0]=array_replace($quoted['comments'][0],['parent_id'=>7,'quote_body'=>'<script>quoted</script>','quote_locale'=>'de','quote_author'=>'<b>Parent</b>']);

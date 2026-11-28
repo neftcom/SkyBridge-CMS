@@ -35,4 +35,11 @@ layout_check(cms_content_layout_thumbnail($fields,'-')===''&&$fields===$public,'
 layout_check(cms_content_layout_thumbnail($fields,'photo')==='/files/photo.png'&&!isset($fields['photo']),'explicit authorized image removed once');
 $fields=$public;layout_check(cms_content_layout_thumbnail($fields,'*')==='/files/photo.png'&&!isset($fields['photo']),'automatic authorized image');
 layout_check(cms_content_layout_thumbnail($fields,'*')==='','no image available');
+$dateFields=['when'=>['field_type'=>'date','value'=>'2026-12-03'],'invalid'=>['field_type'=>'date','value'=>'2026-02-31'],'text_date'=>['field_type'=>'text','value'=>'2026-11-29']];
+layout_check(cms_content_layout_date($dateFields,'when')==='2026-12-03','explicit event date');
+layout_check(cms_content_layout_date($dateFields,'*')==='2026-12-03','authorized automatic date');
+foreach(['-','missing','text_date','invalid'] as $key) layout_check(cms_content_layout_date($dateFields,$key)==='','no invented event date '.$key);
+layout_check(cms_content_layout_date([], '*')==='','hidden date excluded');
+layout_check(cms_content_layout_config(['date_field'=>'when'],$dateFields)['date_field']==='when','validated date field');
+foreach(['text_date','when invalid','../when'] as $key) layout_reject(fn()=>cms_content_layout_config(['date_field'=>$key],$dateFields));
 echo "PASS: $n content layout checks.\n";

@@ -26,7 +26,7 @@ $db=cms_db();
 sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
 $uid=sps_page_read_metadata('index')['uid'];$page=(object)['id'=>'index','uid'=>$uid];
 $type=cms_content_type_save($db,['type_key'=>'theme-fixture','title'=>'Fixture type','revision'=>0,'enabled'=>1,'comments'=>1]);
-foreach([['picture','image',true],['number','number',true],['private_note','text',false]] as [$key,$kind,$public]) {
+foreach([['picture','image',true],['number','number',true],['starts_on','date',true],['private_note','text',false]] as [$key,$kind,$public]) {
     $f=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$key,'title'=>$key,'field_type'=>$kind];
     if ($public) $f['public']=1;
     cms_content_field_save($db,$f);
@@ -36,32 +36,36 @@ $set=cms_content_set_save($db,['set_key'=>'theme-catalog','title'=>'Fixture cata
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
 file_put_contents(DR.'/data/media/fixture.png',$png);
 $post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'Visible & item','summary'=>'Public summary',
-    'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>'/files/fixture.png','number'=>'42','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];
+    'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>'/files/fixture.png','number'=>'42','starts_on'=>'2026-12-03','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];
 $id=cms_content_save($db,$post);
 cms_content_save($db,array_replace($post,['title'=>'Draft fixture','state'=>'draft']));
 cms_content_save($db,array_replace($post,['title'=>'Outside fixture','sets'=>[]]));
 $ids=[];
-foreach(['list','cards','table','feed','forum','gallery'] as $position=>$mode) {
+foreach(array_keys(cms_theme_collection_contracts()) as $position=>$mode) {
     $config=['type'=>$type,'set'=>$set,'view'=>$mode,'show_fields'=>1,'image_field'=>'picture'];
     if ($mode==='feed') $config['feed_format']='both';
+    if ($mode==='agenda') $config['date_field']='starts_on';
     $ids[$mode]=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>$position+1,'enabled'=>1,'config'=>$config]);
 }
 $theme=$source.'/templates/base-minimal';
 $models=cms_block_models($page);
-scenario(count($models)===6,'same type across six views');
+scenario(count($models)===count(cms_theme_collection_contracts()),'same type across all collection views');
 foreach($models as $m) {
     scenario($m['view']==='core-content'&&count($m['data']['items'])===1&&$m['data']['items'][0]['id']===$id,'same identity and filtered collection');
     $html=render_models([$m],$theme);
     scenario(str_contains($html,'data-content-view="'.$m['data']['mode'].'"'),'actual view rendered');
+    if ($m['data']['mode']==='agenda') scenario(str_contains($html,'datetime="2026-12-03"'),'event date from authorized field');
     scenario(str_contains($html,'Visible &amp; item')&&!str_contains($html,'SECRET-FIXTURE')&&!str_contains($html,'Draft fixture')&&!str_contains($html,'Outside fixture'),'publication and field access');
 }
 scenario(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'public image through actual placement');
 scenario(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates common identity');
-$_GET=['pi_'.$ids['forum']=>$id];
-$models=cms_block_models($page);$detail=array_values(array_filter($models,static fn($b)=>(int)$b['id']===$ids['forum']))[0];
-$html=render_models([$detail],$theme);
-scenario(str_contains($html,'data-content-view="detail"')&&str_contains($html,'Published fixture body')&&!str_contains($html,'SECRET-FIXTURE'),'forum detail and public fields');
-scenario(!str_contains($html,'value="content_comment"'),'guest cannot submit a reply');
+foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
+    $_GET=['pi_'.$ids[$mode]=>$id];
+    $models=cms_block_models($page);$detail=array_values(array_filter($models,static fn($b)=>(int)$b['id']===$ids[$mode]))[0];
+    $html=render_models([$detail],$theme);
+    scenario(str_contains($html,'data-content-view="'.$detailView.'"')&&str_contains($html,'Published fixture body')&&!str_contains($html,'SECRET-FIXTURE'),'detail and public fields '.$mode);
+    scenario(!str_contains($html,'value="content_comment"'),'guest cannot submit a reply '.$mode);
+}
 $_GET=[];
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
 scenario(cms_block_models($page)===[],'guest cannot render restricted structure');
