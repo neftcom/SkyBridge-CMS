@@ -150,7 +150,7 @@ def install_records(expected, *, enforce_budget=True):
     return selected
 
 
-def verified_zip(source, target=None, *, install=False):
+def verified_zip(source, target=None, *, install=False, enforce_budget=True):
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         paths = [p for p in members if p == MANIFEST or p.endswith('/' + MANIFEST)]
@@ -164,7 +164,7 @@ def verified_zip(source, target=None, *, install=False):
         expected = manifest_records(raw)
         if set(members) != {prefix+p for p in expected} | {manifest_path}:
             raise ValueError('Archive contains missing or unexpected files')
-        selected = install_records(expected) if install else expected
+        selected = install_records(expected, enforce_budget=enforce_budget) if install else expected
         for path, (size, sha) in sorted(expected.items()):
             info = members[prefix+path]
             if info.file_size != size:
@@ -190,9 +190,9 @@ def verify(source, target=None):
     return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
 
 
-def verify_install(source, expected):
-    selected = install_records(expected)
-    if Path(source).stat().st_size > INSTALL_LIMIT:
+def verify_install(source, expected, *, enforce_budget=True):
+    selected = install_records(expected, enforce_budget=enforce_budget)
+    if enforce_budget and Path(source).stat().st_size > INSTALL_LIMIT:
         raise ValueError('Installation ZIP exceeds 2,000,000 bytes')
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
@@ -213,8 +213,11 @@ def main():
     parser.add_argument('--tree', action='store_true', help='Verify a clean unpacked tree, read only')
     parser.add_argument('--check-install', action='store_true', help='Also enforce the unpacked installation budget with --tree')
     parser.add_argument('--output', type=Path, help='Create a verified ZIP with site files at archive root')
-    parser.add_argument('--install', action='store_true', help='Omit docs, tests and .gitignore from the verified output ZIP')
+    parser.add_argument('--install', action='store_true', help='Build a final installation ZIP, excluding development files')
+    parser.add_argument('--development', action='store_true', help='With --install: allow temporary size excess; not a release')
     args = parser.parse_args()
+    if args.development and not args.install:
+        parser.error('--development requires --install and --output')
     if args.check_install and not args.tree:
         parser.error('--check-install requires --tree')
     if args.install and (args.tree or args.output is None):
@@ -234,17 +237,20 @@ def main():
         try:
             with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_DEFLATED) as target:
                 if args.install:
-                    expected, _ = verified_zip(args.archive, target, install=True)
+                    expected, _ = verified_zip(args.archive, target, install=True, enforce_budget=not args.development)
                 else:
                     count, size = verify(args.archive, target)
             if args.install:
-                count, size = verify_install(tmp, expected)
+                count, size = verify_install(tmp, expected, enforce_budget=not args.development)
             elif verify(tmp) != (count, size):
                 raise ValueError('Output verification failed')
             os.link(tmp, out)  # publish only a completely verified archive; never overwrite
         finally:
             os.unlink(tmp)
-    print(f'PASS: {count} files, {size} bytes; all manifest Git blob SHA-1 checks passed')
+    label = 'PASS DEVELOPMENT INSTALL (NOT A RELEASE)' if args.development else 'PASS'
+    print(f'{label}: {count} files, {size} bytes; all manifest Git blob SHA-1 checks passed')
+    if args.development:
+        print(f'Development ZIP: {out.stat().st_size} bytes; final limit: {INSTALL_LIMIT} bytes for each size')
 
 
 if __name__ == '__main__':

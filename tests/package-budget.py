@@ -31,6 +31,13 @@ records = [{"path": p, "bytes": 1, "git_blob_sha1": fake} for p in sorted(packag
 records.append({"path":"extra.php","bytes":2_000_001,"git_blob_sha1":fake})
 source = package.manifest_records(json.dumps({"schema":"sps.release.manifest","version":1,"files":records}).encode())
 assert "extra.php" in package.install_records(source,enforce_budget=False)
+# Development packaging never disables the clean-install asset policy.
+try:
+    package.install_records(source | {"templates/icon.png": (1, fake)}, enforce_budget=False)
+except ValueError as exc:
+    assert "Raster assets" in str(exc)
+else:
+    raise AssertionError("Development packaging admitted forbidden assets")
 try:
     package.install_records(source)
 except ValueError as exc:
