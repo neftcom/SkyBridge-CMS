@@ -1,9 +1,12 @@
 <?php
-// Preflight the complete version-1 manifest before creating a staging directory.
+require_once __DIR__.'/core/backup-selection-format.php';
+// Preflight the complete manifest before creating a staging directory.
 // Size limits apply to the manifest and available disk, not to original documents.
 function sps_backup_preflight(array $manifest,array $entries,array $roots,int $available): array {
-    if (($manifest['version'] ?? null)!==1 || !is_array($manifest['files'] ?? null) || !$manifest['files'])
+    $version=$manifest['version']??null;
+    if (!in_array($version,[1,2],true) || !is_array($manifest['files'] ?? null) || !$manifest['files'])
         throw new RuntimeException('Invalid backup manifest.');
+    if ($version===2) cms_backup_selection_manifest($manifest);
     $members=[];$paths=[];$total=0;
     foreach ($entries as $entry) {
         $name=$entry['name'] ?? null;$size=$entry['size'] ?? null;
@@ -23,7 +26,9 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
             throw new RuntimeException('Unsafe or conflicting archive path.');
         $private=str_starts_with($path,'data/private/user-files/');
         $allowed=!$directory&&in_array('articles',$manifest['include']??[],true)&&($path==='data/private/core/site.sqlite3'||($private&&preg_match('~^data/private/user-files/[a-f0-9]{32}$~D',$path)&&isset($manifest['files']['data/private/core/site.sqlite3'])));
-        foreach ($roots as $root) if (($directory && $path===$root) || str_starts_with($path,$root.'/')) {$allowed=true;break;}
+        if ($version===2) {
+            $allowed=!$directory&&($path==='selection/records.jsonl'||str_starts_with($path,'data/media/'));
+        } else foreach ($roots as $root) if (($directory && $path===$root) || str_starts_with($path,$root.'/')) {$allowed=true;break;}
         if (!$allowed) throw new RuntimeException('Archive member outside permitted content roots.');
         $size=$members[$name];
         if ($directory?($digest!==null || $size!==0):(!is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D',$digest)))

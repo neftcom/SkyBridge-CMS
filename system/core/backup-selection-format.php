@@ -88,7 +88,9 @@ function cms_backup_stream_write($stream,array $record): void {
 }
 function cms_backup_stream_verify($stream,array $manifest): void {
     cms_backup_selection_manifest($manifest);
-    $counts=array_fill_keys(array_keys($manifest['tables']),0);$external=0;$missing=0;
+    require_once __DIR__.'/media-identity.php';
+    $counts=array_fill_keys(array_keys($manifest['tables']),0);$external=0;$missing=0;$claims=[];$coverage=[];$refs=[];
+    foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/media/')) $coverage[cms_media_url(substr($name,11))]=true;
     while (($line=fgets($stream))!==false) {
         $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
         if (!is_array($r)) throw new RuntimeException('Invalid backup stream record.');
@@ -99,21 +101,32 @@ function cms_backup_stream_verify($stream,array $manifest): void {
                 throw new RuntimeException('Unexpected backup row.');
             foreach($row as $value) if (!is_scalar($value)&&$value!==null&&
                 (!is_array($value)||array_keys($value)!==['base64']||!is_string($value['base64'])||
-                    base64_encode(base64_decode($value['base64'],true)?:'')!==$value['base64']))
+                    base64_decode($value['base64'],true)===false||base64_encode(base64_decode($value['base64'],true))!==$value['base64']))
                 throw new RuntimeException('Invalid backup value.');
+            if ($table==='core_media_claims') {$path=cms_media_reference_key($row['path']??null);if(isset($claims[$path])) throw new RuntimeException('Duplicate media claim.');$claims[$path]=true;}
+            if ($table==='core_media_references') $refs[cms_media_reference_key($row['path']??null)]=true;
             if (++$counts[$table]>$manifest['tables'][$table]['count']) throw new RuntimeException('Unexpected extra row.');
         } elseif (($r['kind']??null)==='external') {
             if (!is_string($r['source']??null)||!is_string($r['target']??null)||!is_array($r['key']??null))
                 throw new RuntimeException('Invalid external dependency.');
+            if ($r['target']==='media') {
+                $path=cms_media_reference_key($r['key']['path']??null);
+                if (isset($coverage[$path])) throw new RuntimeException('Duplicate attachment coverage.');
+                $coverage[$path]=true;
+            }
             ++$external;
         } elseif (($r['kind']??null)==='missing_media') {
             if (!is_string($r['path']??null)||!str_starts_with($r['path'],'/files/'))
                 throw new RuntimeException('Invalid missing media.');
-            ++$missing;
+            $path=cms_media_reference_key($r['path']);
+            if (isset($coverage[$path])) throw new RuntimeException('Duplicate attachment coverage.');
+            $coverage[$path]=true;++$missing;
         } else throw new RuntimeException('Unknown backup stream record.');
     }
     if (!feof($stream)||$external!==$manifest['external_count']||$missing!==$manifest['missing_media_count'])
         throw new RuntimeException('Backup stream dependency counts differ.');
+    if (array_diff_key($claims,$coverage)||array_diff_key($coverage,$claims)||array_diff_key($refs,$claims))
+        throw new RuntimeException('Attachment ownership differs from archive contents.');
     foreach($counts as $table=>$count) if ($count!==$manifest['tables'][$table]['count'])
         throw new RuntimeException('Backup row count differs.');
 }

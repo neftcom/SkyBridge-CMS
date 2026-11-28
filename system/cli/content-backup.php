@@ -5,19 +5,31 @@ require_once DR.'/system/storage/paths.php';
 sps_storage_assert_layout();
 require DR.'/system/content-backup.php';
 try {
-    $timezone=json_decode(file_get_contents(sps_data_root().'/config/config.dat'),true)['timeZone'] ?? 'default';
+    $timezone=sps_storage_json_read(sps_data_path('config/config.dat'))['timeZone']??'default';
     if ($timezone!=='default') date_default_timezone_set($timezone);
     $cmd=$argv[1] ?? 'daily';
     if ($cmd==='daily' && count($argv)<=2) {echo sps_backup_daily() ?? 'Автоматическое копирование отключено.',PHP_EOL;exit;}
+    if ($cmd==='catalog' && count($argv)===2) {
+        require_once DR.'/system/core/backup-selection.php';
+        if (!cms_db_exists()) throw new RuntimeException('Initialize the site first.');
+        echo json_encode(cms_backup_catalog(cms_db()),JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),PHP_EOL;exit;
+    }
+    if ($cmd==='select' && count($argv)>2) {
+        echo sps_backup_create_selected(true,array_slice($argv,2)),PHP_EOL;exit;
+    }
     if ($cmd==='create' && count($argv)<=3) {
-        $include=isset($argv[2])?sps_backup_selection(explode(',',$argv[2])):sps_backup_policy()['include'];
-        echo sps_backup_create(true,$include),PHP_EOL;exit;
+        $policy=sps_backup_policy();
+        if (!isset($argv[2])&&isset($policy['scope'])) echo sps_backup_create_selected(true,$policy['scope']),PHP_EOL;
+        else echo sps_backup_create(true,isset($argv[2])?sps_backup_selection(explode(',',$argv[2])):$policy['include']),PHP_EOL;
+        exit;
     }
     if ($cmd==='verify' && count($argv)===3) {
         $manifest=sps_backup_verify_archive($argv[2]);
-        echo 'Копия проверена: '.count($manifest['files']).' элементов описи.',PHP_EOL;exit;
+        echo 'Копия проверена: '.count($manifest['files']).' элементов описи.',PHP_EOL;
+        if (($manifest['version']??null)===2) echo 'External dependencies: '.$manifest['external_count'].'; missing attachments: '.$manifest['missing_media_count'],PHP_EOL;
+        exit;
     }
-    if ($cmd!=='restore' || count($argv)!==4 || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/D',$argv[3])) throw new RuntimeException('content-backup.php daily | create [articles,images,files,trash] | verify <архив.zip> | restore <архив.zip> <имя новой папки>');
+    if ($cmd!=='restore' || count($argv)!==4 || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/D',$argv[3])) throw new RuntimeException('content-backup.php daily | catalog | select <scope> [scope ...] | create [articles,images,files,trash] | verify <архив.zip> | restore <архив.zip> <имя новой папки>');
     $parent=sps_private_mkdir(sps_data_path('temp/restore'));$name=$argv[3];
     if (file_exists($parent.'/'.$name) || is_link($parent.'/'.$name)) throw new RuntimeException('Выберите новое имя каталога восстановления.');
     sps_backup_unpack($argv[2],$parent.'/'.$name);

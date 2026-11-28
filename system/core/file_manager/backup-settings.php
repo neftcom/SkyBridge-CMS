@@ -9,11 +9,25 @@ try {
     // administrator from replacing it with an explicitly saved valid one.
     try {$policy=sps_backup_policy();}
     catch (Throwable $error) {
-        if ($_SERVER['REQUEST_METHOD']!=='POST' || ($_POST['action'] ?? '')!=='save') throw $error;
+        if ($_SERVER['REQUEST_METHOD']!=='POST' || !in_array($_POST['action']??'',['save','save-selection'],true)) throw $error;
     }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
         $action=$_POST['action'] ?? '';
+        if (in_array($action,['save-selection','create-selection'],true)) {
+            $scope=cms_backup_scope($_POST['scope']??null);
+            if ($action==='save-selection') {
+                $enabled=$_POST['enabled']??'0';
+                if (!in_array($enabled,['0','1'],true)) throw new InvalidArgumentException('Недопустимый режим.');
+                sps_backup_policy_save($enabled==='1',$policy['include'],sps_backup_retention($_POST['keep_dates']??null),$scope);
+                $_SESSION['backup_notice']='Выборочная политика сохранена.';
+            } else {
+                $id=sps_backup_create_selected(true,$scope);
+                $manifest=sps_backup_verify_archive($dir.'/'.$id.'.zip');
+                $_SESSION['backup_notice']='Выборочная копия проверена. Внешних зависимостей: '.$manifest['external_count'].'. Отсутствующих вложений: '.$manifest['missing_media_count'].'.';
+            }
+            header('Location: core.php?view=backup_files',true,303);exit;
+        }
         if (in_array($action,['save','create'],true)) {
             $include=sps_backup_selection($_POST['include'] ?? null);
             if ($action==='save') {
@@ -37,10 +51,11 @@ try {
             if ($action==='verify') {
                 $manifest=sps_backup_verify_archive($dir.'/'.$day.'.zip');
                 $notice='Архив проверен. Элементов описи: '.count($manifest['files']).'. Все контрольные суммы совпали.';
+                if (($manifest['version']??null)===2) $notice.=' Внешних зависимостей: '.$manifest['external_count'].'. Отсутствующих вложений: '.$manifest['missing_media_count'].'.';
             } else {
                 $stage=$dir.'/.verify-'.bin2hex(random_bytes(12));
-                sps_backup_unpack($dir.'/'.$day.'.zip',$stage);
-                sps_backup_remove_tree($stage);$notice='Пробное восстановление прошло успешно. Все контрольные суммы совпали.';
+                $manifest=sps_backup_unpack($dir.'/'.$day.'.zip',$stage);
+                sps_backup_remove_tree($stage);$notice=($manifest['version']??null)===2?'Выборочный пакет распакован и проверен в отдельном каталоге. В рабочую БД данные не внесены. Внешних зависимостей: '.$manifest['external_count'].'. Отсутствующих вложений: '.$manifest['missing_media_count'].'.':'Пробное восстановление прошло успешно. Все контрольные суммы совпали.';
             }
         } finally {fclose($lock);}
     }
@@ -51,10 +66,11 @@ try {
 <p><?=!$dates?'Сохраненных копий пока нет.':'Последняя проверенная копия — '.htmlspecialchars(date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip')))?></p>
 <?php $total=0;foreach ($dates as $day) {$size=@filesize($dir.'/'.$day.'.zip');if ($size!==false) $total+=$size;} ?>
 <p>Архивов: <?=count($dates)?> · Общий объем: <?=sps_panel_h(convert_size($total))?>.</p>
-<h2>Настройки копирования</h2>
+<h2>Аварийное копирование сайта и файлов</h2>
+<p>Полный снимок SQLite включает учетные данные, ключи интеграций и другие закрытые сведения. Храните архив только в защищенном месте.</p>
 <form class="settings-fields" method="post" action="core.php?view=backup_files">
 <?=sps_admin_csrf_input()?>
-<p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']?' checked':''?>> Автоматическое ежедневное копирование</label></p>
+<p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']&&!isset($policy['scope'])?' checked':''?>> Автоматическое ежедневное копирование</label></p>
 <fieldset><legend>Состав резервной копии</legend>
 <?php foreach(sps_backup_categories() as $key=>$label): ?>
 <p><label><input type="checkbox" name="include[]" value="<?=sps_panel_h($key)?>"<?=in_array($key,$policy['include'],true)?' checked':''?>> <?=sps_panel_h($label)?></label></p>
@@ -66,9 +82,10 @@ try {
 <button type="submit" name="action" value="save">Сохранить настройки</button>
 <button type="submit" name="action" value="create">Создать копию сейчас</button>
 </form>
-<details><summary>Когда создаются копии</summary><p>По умолчанию автоматическое копирование выключено. После включения копия создается при первом посещении главной панели за день или по команде планировщика <code>php <?=htmlspecialchars(DR.'/system/cli/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>. Число хранимых дат задается выше отдельно для каждого состава копии. Полная копия не удаляется при создании частичной. Пароли, ключи интеграций и обращения не входят в копию.</p></details>
+<details><summary>Когда создаются копии</summary><p>По умолчанию автоматическое копирование выключено. После включения копия создается при первом посещении главной панели за день или по команде планировщика <code>php <?=htmlspecialchars(DR.'/system/cli/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>. Число хранимых дат задается выше отдельно для каждого состава копии. Полная копия не удаляется при создании частичной. Полная копия может содержать пароли в виде хешей, ключи интеграций и обращения. Выборочная копия по модулям тоже может содержать секретные настройки. Не передавайте архив третьим лицам.</p></details>
+<?php require __DIR__.'/backup-selection-settings.php'; ?>
 <?php if ($dates): ?><h2>Сохраненные копии</h2><table class="tables"><thead><tr><th>Дата и состав</th><th>Размер</th><th>Действия</th></tr></thead><tbody>
-<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=sps_panel_h(substr($day,0,10))?><br><small><?=sps_panel_h(implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small></td>
+<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=sps_panel_h(substr($day,0,10))?><br><small><?=sps_panel_h(substr($day,10,2)==='-p'?'Выборочная копия · '.substr($day,12,12):implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small></td>
 <td><?=$bytes===false?'Недоступен':sps_panel_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'verify','day'=>$day],'Проверить архив')?>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],'Пробное восстановление')?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>
