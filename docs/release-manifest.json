@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "b2062384cf5fbf546253d2c5d6a2e325ca0dc3cc",
+  "base_code_commit": "17c604764d924e47211ac4fd3546bd2e217cda18",
   "files": [
     {
       "path": ".gitignore",
@@ -271,8 +271,8 @@
     },
     {
       "path": "docs/core-architecture.md",
-      "bytes": 6839,
-      "git_blob_sha1": "398e379f969ff6898341326b364672c041f1ea48"
+      "bytes": 9247,
+      "git_blob_sha1": "95a76cb1b52a4b73e6c396417bea6679def5d6ea"
     },
     {
       "path": "docs/core-content.md",
@@ -291,8 +291,8 @@
     },
     {
       "path": "docs/core-services.md",
-      "bytes": 18574,
-      "git_blob_sha1": "c3942697ba1cd99a06a16d60424614e4ff68fac4"
+      "bytes": 20508,
+      "git_blob_sha1": "85035b19fa9ec2f090cc97fe14fb847d83904985"
     },
     {
       "path": "docs/cover-consistency-20261126.md",
@@ -301,8 +301,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 21398,
-      "git_blob_sha1": "5d99f4385cecc86929fc846eec22e0e35246b742"
+      "bytes": 23240,
+      "git_blob_sha1": "95a00ae54eaa22010e3db735f2af7961d8f3aa5c"
     },
     {
       "path": "docs/event-nelin-20261126.md",
