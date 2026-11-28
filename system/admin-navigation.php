@@ -24,6 +24,7 @@ function sps_admin_module_tab_url(string $id,string $view): string {
 }
 function sps_admin_module_technical_tabs(string $id): array {
     $def=Module::registry()[$id] ?? [];$tabs=[];
+    if (!Module::exists($id)) return [];
     foreach ($def['technical'] ?? [] as $view=>$label)
         if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
             $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
@@ -42,14 +43,14 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
         return ['file_manager',$view==='upload'?'upload':'storage'];
     }
     if (in_array($act,['text-files','backups'],true)) return ['file_manager',$act];
-    if ($act==='ai') return ['site-editor',$view==='prompts'?'prompts':'ai'];
+    if ($act==='ai') return ['site-editor',$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset'],true))?'prompts':'ai'];
     if ($act==='theme' || $act==='apply-template') return ['sps-expert','theme'];
     return null;
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
     // The sidebar owns navigation to the installed modules list.
     $tabs=[];$active=null;
-    if ($id!==null && Module::exists($id)) {
+    if ($id!==null && isset(Module::registry()[$id])) {
         $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];
         foreach (sps_admin_module_technical_tabs($id) as $view=>$tab)
             $tabs['technical-'.$view]=$tab;
@@ -59,11 +60,11 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
     }
     $quick=[];
-    if ($id!==null && isset(Module::registry()[$id]['work_url']))
+    if ($id!==null && Module::exists($id) && isset(Module::registry()[$id]['work_url']))
         $quick[]=['К рабочему разделу',Module::registry()[$id]['work_url']];
     elseif ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
         $quick[]=['К материалам раздела',sps_admin_module_url($id)];
-    return ['title'=>$id!==null && Module::exists($id)?Module::registry()[$id]['title']:'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
+    return ['title'=>$id!==null && isset(Module::registry()[$id])?Module::registry()[$id]['title']:'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
 }
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];

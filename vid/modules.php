@@ -64,7 +64,7 @@ foreach ($groups as $group):
 ?>
 <section class="module-group"><h2><?=sps_panel_h($group)?></h2><ul class="module-rows">
 <?php foreach ($items as $key=>$row):
-$active=$row['requested']===true;$ready=$row['state']==='ready';$label=$labels[$row['state']];
+$active=$row['requested']===true;$ready=$row['installed'] && $active;$label=$labels[$row['state']];
 $toggle=$row['optional'] && $row['installed'] && $row['requested']!==null && ($active || (!$row['missing'] && !$row['extensions']));
 ?>
 <li><div><a href="modules.php?act=info&amp;module=<?=rawurlencode($key)?>"><?=sps_panel_h($row['title'])?></a><?php if (sps_module_health_problem($row)): ?> <small class="module-problem">— требуется проверка</small><?php endif; ?></div>

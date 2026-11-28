@@ -8,17 +8,18 @@ $notice='';$noticeError=false;
 if ($status==='admin') {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     $writes=['addsetting','apply-template','addpass'];
-    $views=['index','storage','text-files','backups','factor','ai','pass'];
+    $views=['index','storage','text-files','backups','factor','ai','theme','pass'];
     if (!in_array($act,array_merge($writes,$views),true)) {http_response_code(404);exit('Раздел настроек не найден.');}
+    if ($act==='ai' && isset($_GET['view']) && !in_array($_GET['view'],['connections','prompts'],true)) {http_response_code(404);exit('Раздел ИИ не найден.');}
     if ($act==='storage' && $storageView===null) {http_response_code(404);exit('Раздел хранилища не найден.');}
     if ($act==='storage' && $method==='POST' && $storageView!=='upload') {header('Allow: GET, HEAD');http_response_code(405);exit('Действие недоступно.');}
     if ((in_array($act,$writes,true) && $method!=='POST') || (!in_array($method,['GET','HEAD','POST'],true))
-        || ($method==='POST' && in_array($act,['index','pass'],true))) {
+        || ($method==='POST' && in_array($act,['index','theme','pass'],true))) {
         http_response_code(405);exit('Действие недоступно.');
     }
     if (in_array($act,$writes,true)) {
         sps_admin_post();
-        $view=$act==='addpass'?'pass':'index';
+        $view=match($act) {'addpass'=>'pass','apply-template'=>'theme',default=>'index'};
         try {
             if ($act==='addpass') {
                 if (!sps_admin_password_verify($_POST['current_password'] ?? null,(string)$Config->adminPassword,(string)$Config->salt))
@@ -54,7 +55,7 @@ if ($status==='admin') {
                 System::notification($act==='apply-template'?'Применен шаблон сайта':'Изменены настройки сайта','g');
                 $_SESSION['sps_settings_notice']=$act==='apply-template'?'Шаблон применен.':'Настройки сохранены.';
             }
-            header('Location: setting.php'.($view==='pass'?'?act=pass':''),true,303);exit;
+            header('Location: setting.php'.($view==='index'?'':'?act='.$view),true,303);exit;
         } catch (InvalidArgumentException|RuntimeException $e) {
             http_response_code($e instanceof InvalidArgumentException?422:409);
             $notice=$e->getMessage();$noticeError=true;$act=$view;
@@ -72,6 +73,7 @@ switch ($act) {
     case 'backups': require DR.'/vid/include/backups.php';break;
     case 'factor': require DR.'/vid/include/factor.php';break;
     case 'ai': require DR.'/modules/site-editor/settings.php';break;
+    case 'theme': require DR.'/vid/include/settings-theme.php';break;
     case 'pass': require DR.'/vid/include/settings-password.php';break;
     default: require DR.'/vid/include/settings-main.php';break;
 }
