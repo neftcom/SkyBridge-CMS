@@ -65,7 +65,7 @@ function cms_component_layout($input,?array $fields=null): array {
     $groups=0;
     foreach($elements as $e) {
         if (!is_array($e)) throw new InvalidArgumentException('Invalid component element.');
-        $depth=$e['depth']??0;
+        $depth=array_key_exists('depth',$e)?$e['depth']:0;
         if (!is_int($depth)||$depth<0||$depth>$groups) throw new InvalidArgumentException('Invalid component depth.');
         $groups=$depth;
         if (($e['role']??null)==='group') {

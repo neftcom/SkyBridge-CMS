@@ -72,6 +72,7 @@ foreach([
     [['field'=>'@title','depth'=>0],['field'=>'@title','depth'=>1]],
     [['role'=>'group','depth'=>0],['field'=>'@title','depth'=>2]],
     [['role'=>'group','depth'=>'0']],
+    [['role'=>'group','depth'=>null]],
     [['role'=>'group','depth'=>-1]],
     [['role'=>'group','depth'=>0,'field'=>'secret']],
     [['role'=>'group','depth'=>0,'direction'=>'unsafe']]

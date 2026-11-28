@@ -16,30 +16,38 @@ export function componentTreeValid(nodes){
   }
   return true;
 }
-function endOf(nodes,i){
-  let j=i+1;while(j<nodes.length&&nodes[j].depth>nodes[i].depth)++j;return j;
-}
-function previousSibling(nodes,i){
-  let j=i-1;while(j>=0&&nodes[j].depth>nodes[i].depth)--j;
-  return j>=0&&nodes[j].depth===nodes[i].depth?j:-1;
-}
-function parentOf(nodes,i){
-  let j=i-1;while(j>=0&&nodes[j].depth>=nodes[i].depth)--j;return j;
+// Compute every subtree interval in one pass, including very deep trees.
+export function componentTopology(nodes){
+  if(!componentTreeValid(nodes))return null;
+  const ends=Array(nodes.length).fill(nodes.length),previous=Array(nodes.length).fill(-1);
+  const parents=Array(nodes.length).fill(-1),stack=[];
+  for(let i=0;i<nodes.length;i++){
+    const d=nodes[i].depth;
+    while(stack.length>d){
+      const j=stack.pop();ends[j]=i;
+      if(nodes[j].depth===d)previous[i]=j;
+    }
+    parents[i]=d===0?-1:stack[d-1];
+    stack.push(i);
+  }
+  return {ends,previous,parents};
 }
 export function componentEdit(nodes,i,op){
-  if(!componentTreeValid(nodes)||!Number.isInteger(i)||i<0||i>=nodes.length)return nodes;
-  const d=nodes[i].depth,end=endOf(nodes,i),prev=previousSibling(nodes,i),parent=parentOf(nodes,i);
+  const tree=componentTopology(nodes);
+  if(!tree||!Number.isInteger(i)||i<0||i>=nodes.length)return nodes;
+  const {ends,previous,parents}=tree;
+  const d=nodes[i].depth,end=ends[i],prev=previous[i],parent=parents[i];
   const piece=nodes.slice(i,end);
   if(op==='remove')return [...nodes.slice(0,i),...nodes.slice(end)];
   if(op==='up'&&prev>=0)return [...nodes.slice(0,prev),...piece,...nodes.slice(prev,i),...nodes.slice(end)];
   if(op==='down'&&nodes[end]?.depth===d){
-    const nextEnd=endOf(nodes,end);
+    const nextEnd=ends[end];
     return [...nodes.slice(0,i),...nodes.slice(end,nextEnd),...piece,...nodes.slice(nextEnd)];
   }
   if(op==='indent'&&prev>=0&&nodes[prev].role==='group')
     return [...nodes.slice(0,i),...piece.map(n=>({...n,depth:n.depth+1})),...nodes.slice(end)];
   if(op==='outdent'&&parent>=0){
-    const parentEnd=endOf(nodes,parent);
+    const parentEnd=ends[parent];
     return [...nodes.slice(0,i),...nodes.slice(end,parentEnd),...piece.map(n=>({...n,depth:n.depth-1})),...nodes.slice(parentEnd)];
   }
   return nodes;
@@ -105,17 +113,17 @@ function start(form){
   function update(){
     const rows=[...list.children],layout={};
     for(const select of form.querySelectorAll('[data-layout-key]'))layout[select.dataset.layoutKey]=select.value;
-    const items=nodes();layout.elements=items;
+    const items=nodes(),tree=componentTopology(items);layout.elements=items;
     data.value=JSON.stringify(layout);
     rows.forEach((row,i)=>{
-      const d=items[i].depth,end=endOf(items,i),prev=previousSibling(items,i);
+      const d=items[i].depth,end=tree?.ends[i]??i+1,prev=tree?.previous[i]??-1;
       for(const b of row.querySelectorAll('[data-component-edit]')){
         const op=b.dataset.componentEdit;
         b.disabled=op==='up'?prev<0:op==='down'?items[end]?.depth!==d:
           op==='indent'?prev<0||items[prev].role!=='group':op==='outdent'?d===0:false;
       }
     });
-    save.disabled=!componentTreeValid(items)||rows.some(row=>row.dataset.invalid==='1');
+    save.disabled=!tree||rows.some(row=>row.dataset.invalid==='1');
   }
   render(initial.elements.map(n=>({...n,depth:n.depth??0})));
   form.querySelector('[data-component-add]').addEventListener('click',()=>render([...nodes(),{depth:0,...defaults}]));

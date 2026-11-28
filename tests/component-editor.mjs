@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {componentRoles,componentTreeValid,componentEdit} from '../templates/admin/assets/component-editor.js';
+import {componentRoles,componentTreeValid,componentTopology,componentEdit} from '../templates/admin/assets/component-editor.js';
 assert.deepEqual(componentRoles('file'),['button']);
 assert.deepEqual(componentRoles('image'),['image']);
 assert.deepEqual(componentRoles('text'),['heading','text']);
@@ -26,3 +26,16 @@ for(const op of ['up','down','indent','outdent','remove'])for(let i=0;i<nodes.le
     assert.equal(componentTreeValid(componentEdit(nodes,i,op)),true,op+' '+i);
 assert.deepEqual(nodes.map(x=>x.depth),[0,1,1,2,1,0]);
 console.log('PASS: tree preorder, subtree editing and structural invariants.');
+
+const topology=componentTopology(nodes);
+assert.deepEqual(topology.ends,[5,2,4,4,5,6]);
+assert.deepEqual(topology.previous,[-1,-1,1,-1,2,0]);
+assert.deepEqual(topology.parents,[-1,0,0,2,0,-1]);
+assert.equal(componentTopology([n('x',1)]),null);
+const deep=Array.from({length:20000},(_,i)=>n(String(i),i,'group'));
+deep.push(n('leaf',20000));
+const deepTree=componentTopology(deep);
+assert.equal(deepTree.ends[0],20001);
+assert.equal(deepTree.parents[20000],19999);
+assert.equal(componentTreeValid(componentEdit(deep,1,'outdent')),true);
+console.log('PASS: 7 topology checks, including 20000 visual levels.');
