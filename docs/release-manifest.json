@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-29",
-  "base_code_commit": "bf5ef58b2b89881cb52f1e8cd619a6ce976edbf7",
+  "base_code_commit": "0ff672ce1351cb7014a632637789f60b1d8c9a76",
   "files": [
     {
       "path": ".gitignore",
@@ -500,9 +500,14 @@
       "git_blob_sha1": "8d8cc34ee45f8a4154dbe533e8ca8d72fc93f729"
     },
     {
+      "path": "modules/contact-inbox/form.php",
+      "bytes": 1213,
+      "git_blob_sha1": "3176d8636d05bfaa3a87953cf55c705b711ba008"
+    },
+    {
       "path": "modules/contact-inbox/locales.json",
-      "bytes": 2382,
-      "git_blob_sha1": "7b060da163922ee2e9dd19cc3b5844e04bc502a3"
+      "bytes": 4584,
+      "git_blob_sha1": "e356ea11f7f64ed33d7967935b15b139e104ace0"
     },
     {
       "path": "modules/contact-inbox/module.json",
@@ -985,14 +990,9 @@
       "git_blob_sha1": "b24c96fde43f233b430e4fbf670981adfc271709"
     },
     {
-      "path": "system/contact-topics.php",
-      "bytes": 866,
-      "git_blob_sha1": "066414a5b3753abdcc08dfe049087177f7c15031"
-    },
-    {
       "path": "system/contact.php",
-      "bytes": 3429,
-      "git_blob_sha1": "81a95f8d75cba134042e238fd00bde6f84624e4f"
+      "bytes": 2890,
+      "git_blob_sha1": "98243f77c382a9b1025bccd5ab70172798e584ca"
     },
     {
       "path": "system/content-backup.php",
@@ -1340,6 +1340,11 @@
       "git_blob_sha1": "7c9db0da39a409ef7f0e5697920be8ab71bcb4d0"
     },
     {
+      "path": "system/core/form-values.php",
+      "bytes": 2989,
+      "git_blob_sha1": "8d23f849e3ce41a093795f300e85947bcb0cb6c7"
+    },
+    {
       "path": "system/core/hosts.php",
       "bytes": 6254,
       "git_blob_sha1": "6bc48ed256e1896ced4c51760030d3d6c358aead"
@@ -1611,8 +1616,8 @@
     },
     {
       "path": "system/core/theme-contract.php",
-      "bytes": 2802,
-      "git_blob_sha1": "4293c48519b48fa0cc55a36552ccd94c86b49b1f"
+      "bytes": 2865,
+      "git_blob_sha1": "6732b310aeec6d7de68c5b80e46e32a848647294"
     },
     {
       "path": "system/core/translations.php",
@@ -2281,8 +2286,8 @@
     },
     {
       "path": "templates/admin/start.php",
-      "bytes": 3447,
-      "git_blob_sha1": "6bc3097fe3f755f413b786a645be4d96f800ed2c"
+      "bytes": 3436,
+      "git_blob_sha1": "0f28f663d0b717f9cb5fdf03d1ec4b236bac25a5"
     },
     {
       "path": "templates/ban.php",
@@ -2411,13 +2416,18 @@
     },
     {
       "path": "templates/base-minimal/contact.php",
-      "bytes": 1517,
-      "git_blob_sha1": "22116e9be1d5237e079a4e9461112f7ededb827c"
+      "bytes": 973,
+      "git_blob_sha1": "60a90f0cecc6147025f0a8c1bdde1108efda5533"
     },
     {
       "path": "templates/base-minimal/content-management.php",
       "bytes": 5579,
       "git_blob_sha1": "a13e4a33e396d6afe565a229ae5d7f3d675e89b7"
+    },
+    {
+      "path": "templates/base-minimal/form-result.php",
+      "bytes": 648,
+      "git_blob_sha1": "d1ff42e76eb381b17831841f5e2f0a66cf8ab380"
     },
     {
       "path": "templates/base-minimal/page.php",
@@ -2460,6 +2470,11 @@
       "git_blob_sha1": "1ffd120be5f1fdf02e68d2e631151e961a6d2222"
     },
     {
+      "path": "templates/components/typed-form-fields.php",
+      "bytes": 1249,
+      "git_blob_sha1": "7c87b34c540a588fd4490477b941f75e864bf4c5"
+    },
+    {
       "path": "templates/ipban.php",
       "bytes": 627,
       "git_blob_sha1": "c71f6f1c223445a4e48ffa48c7cd08468b7f0b67"
@@ -2476,8 +2491,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 8662,
-      "git_blob_sha1": "6864b260d65ffe6150e7fef2ad0a83ca27a96607"
+      "bytes": 8751,
+      "git_blob_sha1": "08c84e02d31384111f64a0fe822a597f100a1fd9"
     },
     {
       "path": "tests/access-contract.py",
@@ -2943,6 +2958,11 @@
       "path": "tests/file-picker-path.mjs",
       "bytes": 685,
       "git_blob_sha1": "35cb3733c342b8217233db3ebd6ad199a7bff148"
+    },
+    {
+      "path": "tests/form-values.php",
+      "bytes": 1725,
+      "git_blob_sha1": "8257f76a50b86ac7d66b1387f1e52331147f6ce4"
     },
     {
       "path": "tests/generic-install.php",
