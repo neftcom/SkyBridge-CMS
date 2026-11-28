@@ -5,7 +5,13 @@ require_once __DIR__.'/locale.php';
 
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
+function cms_block_available(string $id): bool {return $id==='@content'||Module::enabled($id);}
+function cms_block_permission(string $id): string {return $id==='@content'?'content.interact':'module.'.$id.'.interact';}
 function cms_block_contract(string $module): array {
+    if ($module==='@content') {
+        require_once __DIR__.'/content-block.php';
+        return cms_content_block_contract();
+    }
     static $cache=[];
     if (isset($cache[$module])) return $cache[$module];
     $def=Module::registry()[$module] ?? null;
@@ -29,7 +35,8 @@ function cms_block_contract(string $module): array {
     return $cache[$module]=['view'=>$contract['view']]+$provider;
 }
 function cms_block_types(): array {
-    $out=[];
+    $core=cms_block_contract('@content');
+    $out=['@content'=>['label'=>cms_t('content_records'),'fields'=>($core['fields'])(($core['options'])())]];
     foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
         $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[]];
@@ -86,7 +93,7 @@ function cms_block_save(array $post): int {
 }
 function cms_block_save_inside(PDO $db,array $post): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
-    if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!Module::enabled($module))
+    if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
     $id=cms_block_int($post['block_id']??0);$revision=cms_block_int($post['revision']??0);
     $position=cms_block_int($post['position']??0);
@@ -134,7 +141,7 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
 function cms_block_models(object $page): array {
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
-        if (!Module::enabled($block['module_id'])) continue;
+        if (!cms_block_available($block['module_id'])) continue;
         try {
             $provider=cms_block_contract($block['module_id']);
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
@@ -144,7 +151,7 @@ function cms_block_models(object $page): array {
             // A disabled, incomplete or damaged module must not take down
             // unrelated page content. Do not expose paths or SQL errors.
             error_log('CMS: block model unavailable: '.$block['module_id'].' '.get_class($e));
-            $provider=['view'=>'unavailable'];$model=['title'=>Module::registry()[$block['module_id']]['title']??$block['module_id']];
+            $provider=['view'=>'unavailable'];$model=['title'=>$block['module_id']==='@content'?cms_t('content_records'):(Module::registry()[$block['module_id']]['title']??$block['module_id'])];
         }
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';

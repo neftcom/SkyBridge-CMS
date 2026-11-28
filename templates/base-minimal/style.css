@@ -65,3 +65,5 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 .cms-material{padding:1rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.cms-material h3{margin:.3rem 0}.cms-material img{display:block;max-width:min(100%,520px);height:auto;margin:1rem 0}.cms-material ul{padding-inline-start:1.4rem}
 
 .cms-personal-file{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.cms-personal-file form{margin:0 0 0 auto}
+
+.cms-content-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}.cms-content-cards .cms-material{border:1px solid currentColor;padding:1rem;border-radius:.5rem}.cms-content-list .cms-material{margin-block:1rem}

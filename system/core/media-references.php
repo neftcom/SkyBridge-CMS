@@ -28,7 +28,7 @@ function cms_media_ref_replace(PDO $db,string $module,string $scope,string $reco
 }
 function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references): void {
     if (!$db->inTransaction()) throw new LogicException('File references must share the record transaction.');
-    if ((!cms_module_id_valid($module)&&$module!=='@page')||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
+    if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content'],true))||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
         throw new InvalidArgumentException('Invalid media reference owner.');
     $next=[];
     foreach($references as $field=>$ref) {
@@ -92,6 +92,16 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
                     $pagePaths[$scope]=$bytes===false?[]:cms_page_media_public_paths($bytes,$site);
                 }
                 if (isset($pagePaths[$scope][$path])) $marks[$path]=true;
+                continue;
+            }
+            if ($id==='@content') {
+                require_once __DIR__.'/content-query.php';
+                require_once __DIR__.'/content-media.php';
+                $record=$row['record_key'];
+                if ($row['scope_key']==='catalog'&&cms_content_has_public_placement($db,$record)) {
+                    $entry=cms_content_entry($db,$record);
+                    if ($entry&&isset(cms_content_media_paths($entry['body'],$site)[$path])) $marks[$path]=true;
+                }
                 continue;
             }
             if (!isset($media[$id],$registry[$id]['block'])) continue;

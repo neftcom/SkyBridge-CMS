@@ -6,10 +6,11 @@ require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
 require_once DR.'/system/core/sitemap.php';
-$views=['services','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
+require_once DR.'/system/core/content-admin.php';
+$views=['services','content_types','content_groups','content_records','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
-$notice='';$error=false;
+$notice='';$error=false;$contentReturn=[];
 $uid=$_GET['page_uid']??$_POST['page_uid']??'';
 $uid=is_string($uid)?$uid:'';
 $language=$_GET['language']??$_POST['language']??cms_locale();
@@ -38,9 +39,12 @@ try {
                 cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
             case 'backups:snapshot': cms_db_snapshot();break;
-            default: throw new InvalidArgumentException('Unknown action.');
+            default:
+                if (!cms_content_admin_view($view)) throw new InvalidArgumentException('Unknown action.');
+                $contentReturn=cms_content_admin_action(cms_db(),$view,$act,$_POST);
+                break;
         }
-        header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1],'','&',PHP_QUERY_RFC3986),true,303);exit;
+        header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;
     }
 } catch(Throwable $e) {
     $error=true;$notice=$e instanceof PDOException?'Не удалось сохранить данные. Проверьте уникальность значений и доступность SQLite.':$e->getMessage();
@@ -58,6 +62,10 @@ try {
         $vm['page_uid']=$uid;
     }
     switch($view) {
+        case 'content_types':
+        case 'content_groups':
+        case 'content_records':
+            $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'services':
             $vm['services']=cms_core_services();
             $vm['providers']=cms_module_capability_registry('search');break;

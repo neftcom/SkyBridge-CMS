@@ -1,0 +1,109 @@
+<?php
+require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/content-media.php';
+require_once __DIR__.'/block-actions.php';
+require_once __DIR__.'/block-actor.php';
+require_once dirname(__DIR__).'/public-search.php';
+
+function cms_content_block_contract(): array {
+    return [
+        'view'=>'core-content',
+        'options'=>static function(): array {
+            $types=[];$sets=[];
+            if (cms_db_exists()) {
+                $db=cms_db();
+                foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
+                foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.$row['title'];
+            } else foreach(cms_content_preset_keys() as $key) $types[$key]=cms_t('ctype_'.$key);
+            return compact('types','sets');
+        },
+        'fields'=>static fn(array $o)=>[
+            ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
+            ['key'=>'set','label'=>cms_t('content_groups'),'type'=>'select','options'=>$o['sets'],'default'=>''],
+            ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
+            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title')],'default'=>'newest','required'=>true],
+            ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>['list'=>cms_t('content_list'),'cards'=>cms_t('content_cards'),'table'=>cms_t('content_table')],'default'=>'list','required'=>true],
+            ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true]
+        ],
+        'validate'=>static function($c): array {
+            if (!is_array($c)) throw new InvalidArgumentException('Invalid content placement.');
+            $s=cms_content_selection($c);$db=cms_db();
+            if ($s['type']!=='') {
+                $type=cms_content_type($db,$s['type']);
+                if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
+            }
+            if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) throw new DomainException('Grouping unavailable.');
+            $filters=[];
+            if ($s['filters']) {
+                $fields=cms_content_fields($db,$s['type']);
+                foreach($s['filters'] as $key=>$value) {
+                    $f=$fields[$key]??null;
+                    if (!$f||!(int)$f['public']||!(int)$f['searchable']||(int)$f['archived']) throw new DomainException('Filter field unavailable.');
+                    $value=cms_material_value($f['field_type'],$value);
+                    if ($value===''||preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid field condition.');
+                    $filters[]=$key.'='.$value;
+                }
+            }
+            unset($s['filters']);
+            $view=$c['view']??'list';
+            if (!in_array($view,['list','cards','table'],true)) throw new InvalidArgumentException('Invalid view.');
+            return $s+['filter_text'=>implode("\n",$filters),'view'=>$view,
+                'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20)];
+        },
+        'scope'=>static fn(array $c): string=>cms_content_selection_scope($c),
+        'model'=>static function(array $block,object $page): ?array {
+            $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
+            return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
+                $path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
+                if ($detail) try {$selected=cms_content_id($_GET['pi_'.$id]);}catch(InvalidArgumentException $e){}
+                $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
+                    cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected);
+                foreach($slice['items'] as &$item) {
+                    $item['id']=$item['entry_id'];$item['href']=cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
+                    $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],cms_content_locale(),4096);
+                    $item['attributes']=$detail?cms_content_values($db,$item['type_key'],$item['id'],true):[];
+                    if ($detail) $item['body']=sps_publication_local_media_html($item['body']);
+                    unset($item['author_id']);
+                }
+                unset($item);
+                $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments'];
+                $comments=$discussion?cms_content_visible_comments($db,$selected,cms_block_number($id,'ft_')):['items'=>[],'pages'=>1,'number'=>1];
+                $links=[];
+                foreach(['previous'=>$comments['number']-1,'next'=>$comments['number']+1] as $k=>$n)
+                    $links[$k]=$n>=1&&$n<=$comments['pages']?cms_block_url($path,$id,1,['ft_'.$id=>$n,'pi_'.$id=>$selected]).'#block-'.$id.'-comments':null;
+                $form=$discussion?cms_block_form($block):['allowed'=>false];
+                $title=$c['title']??'';
+                if ($title==='') {
+                    $type=$c['type']!==''?cms_content_type($db,$c['type']):null;
+                    $title=$type?cms_content_type_title($type,cms_content_locale()):cms_t('content_records',cms_content_locale());
+                }
+                return ['title'=>$title,'mode'=>$c['view'],'items'=>$slice['items'],'detail'=>$detail,
+                    'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
+                    'discussion'=>$discussion,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
+                    +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
+            });
+        },
+        'search'=>static function(PDO $db,array $block,string $kind): iterable {
+            if (!in_array($kind,['all','core-content'],true)) return;
+            foreach(cms_content_public_entries($db,$block['config']) as $entry) {
+                $text=sps_search_plain($entry['body']);$files=[];
+                foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true) as $value) $text.="\n".$value['title'].': '.$value['value'];
+                foreach(cms_content_media_paths($entry['body'],DR) as $ref) $files[]=['url'=>$ref['path'],'label'=>''];
+                yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
+            }
+        },
+        'action'=>static function(array $block,object $user,string $action,array $post): array {
+            if ($action!=='content_comment') throw new InvalidArgumentException('Unknown content action.');
+            $id=cms_content_id($post['entry_id']??null);
+            $parent=($post['parent_id']??'')===''?null:cms_content_revision($post['parent_id'],1);
+            if (!cms_rate_reserve('content-comment',(string)$user->id,20,60)) return ['result'=>'limit','params'=>['pi_'.$block['id']=>$id]];
+            return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$id,$parent,$post) {
+                if (!cms_block_actor_current($db,$block,$user)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
+                    throw new DomainException('Placement changed.');
+                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null);
+                $state=cms_query($db,'SELECT state FROM core_content_comments WHERE id=?',[$comment])->fetchColumn();
+                return ['result'=>$state==='pending'?'pending':'saved','params'=>['pi_'.$block['id']=>$id]];
+            });
+        }
+    ];
+}

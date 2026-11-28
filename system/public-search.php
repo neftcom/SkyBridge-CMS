@@ -8,9 +8,9 @@ function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
     $out=['all'=>cms_t('all',$locale),'page'=>cms_t('pages',$locale),'document'=>cms_t('search_documents',$locale)];
     foreach(cms_search_registry() as $id=>$cap) {
-        if (class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
+        if ($id!=='@content'&&class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
         foreach($cap['types'] as $kind=>$type)
-            if (!isset($out[$kind])) $out[$kind]=cms_mt($id,$type['label'],$kind,$locale);
+            if (!isset($out[$kind])) $out[$kind]=cms_tool_label($id,$type['label'],$kind,$locale);
     }
     return $out;
 }

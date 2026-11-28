@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <?php foreach (['newstape'=>'Новость','jobs'=>'Работа','scientific'=>'Научный материал','events'=>'Анонс'] as $id=>$label): if (!Module::isAdminPage($id)) continue; ?>
 <a class="button" href="<?=sps_panel_h(sps_admin_module_url($id,'add_block'))?>">+ <?=sps_panel_h($label)?></a>
 <?php endforeach; ?>
+<a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('content_records'))?></a>
 <a class="button" href="editor.php?new_page=on">+ Страница</a>
 </div>
 <div class="menu_page panel-quick-service">

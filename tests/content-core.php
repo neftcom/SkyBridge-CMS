@@ -1,0 +1,71 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-content-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir(DR);
+});
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return $id==='file_manager';}
+}
+require $source.'/system/core/blocks.php';
+require $source.'/system/core/content-admin.php';
+require $source.'/system/core/search-blocks.php';
+function content_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
+function content_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid content operation accepted.');}
+content_check(isset(cms_block_types()['@content'])&&!cms_db_exists(),'core block options do not create database');
+$db=cms_db();
+content_check(count(cms_content_types($db))===count(cms_content_preset_keys()),'definitions seeded, not records');
+content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0,'clean content');
+$key=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1,'moderated'=>1]);
+foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,$kind,$public]) {
+    $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
+    if ($public) $post+=['public'=>1,'searchable'=>1];
+    cms_content_field_save($db,$post);
+}
+foreach([['root','','catalog'],['child','root','catalog'],['other','','category']] as [$group,$parent,$kind])
+    cms_content_set_save($db,['set_key'=>$group,'parent_key'=>$parent,'kind'=>$kind,'title'=>$group,'revision'=>0]);
+content_reject(fn()=>cms_content_set_save($db,['set_key'=>'root','parent_key'=>'child','kind'=>'catalog','title'=>'Cycle','revision'=>1]));
+$post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'entry_id'=>'','revision'=>0,
+    'title'=>'First','summary'=>'Summary','body'=>'<p>Text <a href="/files/fixture.txt">Attachment</a></p>','locale'=>'en','state'=>'published','publish_at'=>0,
+    'values'=>['cost'=>'9007199254740993.00','phase'=>'one','secret'=>'private data'],'sets'=>['child','other']];
+file_put_contents(DR.'/data/media/fixture.txt','fixture');
+$id=cms_content_save($db,$post);
+$draft=cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draft']));
+$scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
+$content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
+content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');
+content_check(cms_content_page($db,['set'=>'other'],1,20)['items'][0]['entry_id']===$id,'same identity in second grouping');
+content_check(cms_content_selection_scope($content+['view'=>'cards'])===cms_content_selection_scope(array_replace($content,['view'=>'table','order'=>'title'])),'presentation independent of selection');
+content_check(cms_content_page($db,['type'=>$key,'filters'=>['secret'=>'private data']],1,20)['total']===0,'private filter rejected');
+content_check(count(cms_content_values($db,$key,$id,true,true))===2,'private search field excluded');
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'unplaced content file private');
+$uid=sps_page_read_metadata('index')['uid'];
+$b1=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$content+['view'=>'list']]);
+$b2=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>$content+['view'=>'table']]);
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>true],'placed content file public');
+$page=(object)['id'=>'index','uid'=>$uid];$_GET=[];
+$models=cms_block_models($page);
+content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
+content_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates identity');
+$actor=cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,created_at) VALUES(?,?,?,?)',['fixture','fixture@example.test','fixture',1]);
+$actor=(int)$db->lastInsertId();
+$parent=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment'));
+content_check(cms_content_visible_comments($db,$id)['total']===0,'premoderation');
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']);
+$reply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,$parent,'Reply'));
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
+content_check(cms_content_visible_comments($db,$id)['total']===2,'nested reply');
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
+content_check(cms_content_visible_comments($db,$id)['total']===0,'hidden ancestor hides subtree');
+$update=array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']);
+content_check(cms_content_save($db,$update)===$id,'update retains identity');
+content_reject(fn()=>cms_content_save($db,$update));
+content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'revision history');
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+echo "PASS: core content constructor, selection, views, search, files, revisions, comments.\n";

@@ -36,17 +36,19 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
     $registry=$providers??cms_search_registry($sitemap);
     $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
           WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 ORDER BY p.position,b.position,b.id";
-    $seen=[];
+    $seen=[];$seenEntries=[];
     foreach($db->query($sql) as $block) {
         $module=$block['module_id'];$cap=$registry[$module]??null;
-        if (!$cap||!Module::enabled($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
-        $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_module_capabilities($module)['sitemap']['types']??[])):$cap['types'];
+        if (!$cap||!cms_block_available($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
+        $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
         $files=!$sitemap&&$fileSink!==null&&$cap['files'];
         if (!$types||($kind!=='all'&&!isset($types[$kind])&&!$files)) continue;
         try {
             $provider=cms_block_contract($module);
-            $package=cms_module_package($module);
-            if (in_array($package['storage'],['sql','records'],true)&&!cms_module_installed($db,$module)) continue;
+            if ($module!=='@content') {
+                $package=cms_module_package($module);
+                if (in_array($package['storage'],['sql','records'],true)&&!cms_module_installed($db,$module)) continue;
+            }
             $block['config']=json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (!is_array($block['config'])) throw new RuntimeException('Invalid placement settings.');
             $scope=$block['scope_key'];
@@ -60,7 +62,14 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
                 $result=cms_search_block_result($block,$item,$type);
                 if (trim($result['title'])==='') continue;
                 if ($files&&is_array($item['files']??null)) foreach($item['files'] as $file) $fileSink($file,$result['title']);
-                if ($kind==='all'||$kind===$result['kind']) yield $result;
+                if ($kind==='all'||$kind===$result['kind']) {
+                    if ($module==='@content') {
+                        $identity=cms_content_id($item['params']['pi']??null);
+                        if (isset($seenEntries[$identity])) continue;
+                        $seenEntries[$identity]=true;
+                    }
+                    yield $result;
+                }
             }
             if ($cap['deduplicate']==='scope'&&$scope!=='') $seen[$key]=true;
         } catch(Throwable $e) {error_log('CMS: search provider unavailable: '.$module.' '.get_class($e));}

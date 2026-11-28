@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Check core-owned content SQL independently of the PHP driver."""
+import sqlite3
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1] / 'system/core'
+db = sqlite3.connect(':memory:', isolation_level=None)
+db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
+for name in ('schema.sql', 'content-schema.sql'):
+    db.executescript((root / name).read_text())
+n = 0
+
+
+def check(ok, label):
+    global n
+    assert ok, label
+    n += 1
+
+
+def reject(sql, args=()):
+    try:
+        db.execute(sql, args)
+    except sqlite3.IntegrityError:
+        check(True, 'constraint')
+        return
+    raise AssertionError('Accepted invalid write: ' + sql)
+
+
+def entry(char, kind, state='published', at=0):
+    identity = 'c-' + char * 32
+    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
+               (identity, kind, char, '<p>text</p>', 'en', state, at, 1, 1))
+    return identity
+
+
+for kind in ('article', 'forum', 'disabled'):
+    db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)', (kind, kind))
+db.execute("UPDATE core_content_types SET enabled=0 WHERE type_key='disabled'")
+for kind, field, public in (('article', 'cost', 1), ('article', 'secret', 0), ('forum', 'topic', 1)):
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES(?,?,?,?,?,?)',
+               (kind, field, field, 'text', public, public))
+reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('article','bad','Bad','text',0,1)")
+a = entry('a', 'article')
+b = entry('b', 'forum')
+c = entry('c', 'article', 'draft')
+d = entry('d', 'article', at=100)
+e = entry('e', 'disabled')
+f = entry('f', 'article', 'archived')
+reject("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES('bad','article','Bad','','en','published',0,1,1)")
+reject('INSERT INTO core_content_values VALUES(?,?,?,?)', ('forum', a, 'topic', 'x'))
+reject('INSERT INTO core_content_values VALUES(?,?,?,?)', ('article', a, 'topic', 'x'))
+reject('INSERT INTO core_content_values VALUES(?,?,?,?)', ('article', a, 'cost', ''))
+db.execute('INSERT INTO core_content_values VALUES(?,?,?,?)', ('article', a, 'cost', '9007199254740993'))
+db.execute('INSERT INTO core_content_values VALUES(?,?,?,?)', ('article', a, 'secret', 'private'))
+reject("DELETE FROM core_content_fields WHERE type_key='article' AND field_key='cost'")
+for key, parent, kind in (('root', None, 'catalog'), ('child', 'root', 'catalog'), ('other', None, 'category')):
+    db.execute('INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,?)', (key, parent, key, kind))
+reject("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES('self','self','Self','catalog')")
+for key, identity in (('child', a), ('other', a), ('root', b), ('child', c), ('child', d), ('child', e), ('child', f)):
+    db.execute('INSERT INTO core_content_members VALUES(?,?)', (key, identity))
+reject('INSERT INTO core_content_members VALUES(?,?)', ('child', a))
+reject("DELETE FROM core_content_sets WHERE set_key='root'")
+public = "t.enabled=1 AND e.state='published' AND e.publish_at<=?"
+from_ = ' FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE '
+subtree = '''EXISTS (WITH RECURSIVE tree(key) AS (
+    SELECT set_key FROM core_content_sets WHERE set_key=?
+    UNION SELECT c.set_key FROM core_content_sets c JOIN tree t ON c.parent_key=t.key
+) SELECT 1 FROM core_content_members m JOIN tree t ON t.key=m.set_key WHERE m.entry_id=e.entry_id)'''
+
+
+def find(where, args):
+    return [r[0] for r in db.execute('SELECT e.entry_id' + from_ + where + ' ORDER BY e.entry_id', args)]
+
+
+check(find(public, (50,)) == [a, b], 'publication policy')
+check(find(public + ' AND ' + subtree, (50, 'root')) == [a, b], 'descendant selection across types')
+check(find(public + ' AND ' + subtree, (50, 'other')) == [a], 'one entry, multiple groupings')
+check(find(public + " AND e.type_key='article' AND " + subtree, (50, 'root')) == [a], 'type AND grouping')
+check(find(public, (100,)) == [a, b, d], 'scheduled publication')
+check(db.execute('SELECT count(*) FROM core_content_entries').fetchone()[0] == 6, 'no copies in placements')
+check(db.execute('SELECT v.field_key FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key) WHERE v.entry_id=? AND f.public=1 AND f.archived=0 AND f.searchable=1', (a,)).fetchall() == [('cost',)], 'private field excluded')
+db.execute('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 1, '{}', 1))
+reject('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 1, '{}', 2))
+reject('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 2, '[]', 2))
+
+
+def comment(identity, parent, state):
+    return db.execute('INSERT INTO core_content_comments(entry_id,parent_id,body,state,created_at) VALUES(?,?,?,?,?)',
+                      (identity, parent, 'comment', state, 1)).lastrowid
+
+
+p = comment(a, None, 'published')
+child = comment(a, p, 'published')
+hidden = comment(a, None, 'hidden')
+comment(a, hidden, 'published')
+comment(a, None, 'pending')
+reject('INSERT INTO core_content_comments(entry_id,parent_id,body,state,created_at) VALUES(?,?,?,?,?)', (b, p, 'cross', 'published', 1))
+reject('UPDATE core_content_comments SET parent_id=? WHERE id=?', (child, p))
+visible = """WITH RECURSIVE visible(id) AS (
+ SELECT id FROM core_content_comments WHERE entry_id=? AND parent_id IS NULL AND state='published'
+ UNION ALL SELECT c.id FROM core_content_comments c JOIN visible v ON c.parent_id=v.id WHERE c.entry_id=? AND c.state='published'
+) SELECT id FROM visible ORDER BY id"""
+check(db.execute(visible, (a, a)).fetchall() == [(p,), (child,)], 'hidden and pending subtrees excluded')
+db.execute('BEGIN')
+db.execute('DELETE FROM core_content_entries WHERE entry_id=?', (a,))
+for table in ('values', 'members', 'comments', 'history'):
+    check(db.execute('SELECT count(*) FROM core_content_' + table + ' WHERE entry_id=?', (a,)).fetchone()[0] == 0, 'cascade ' + table)
+db.execute('ROLLBACK')
+check(find(public + ' AND ' + subtree, (50, 'other')) == [a], 'rollback preserves membership')
+check(db.execute('PRAGMA foreign_key_check').fetchall() == [], 'foreign keys')
+print(f'PASS: {n} core content SQL checks; SQLite {sqlite3.sqlite_version}')

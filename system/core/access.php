@@ -8,7 +8,7 @@ function cms_access_initialize(PDO $db): void {
     cms_query($db,"INSERT INTO core_group_roles(group_id,role_id) VALUES('members','member')");
 }
 function cms_permission_catalog(): array {
-    $out=['page.restricted'=>'permission_restricted','files.private'=>'permission_files','files.upload'=>'permission_upload'];
+    $out=['page.restricted'=>'permission_restricted','files.private'=>'permission_files','files.upload'=>'permission_upload','content.interact'=>'content_interact'];
     foreach(cms_module_discovery()['packages'] as $id=>$p) foreach($p['permissions']??[] as $name)
         $out['module.'.$id.'.'.$name]='module.'.$id.'.'.$name;
     return $out;

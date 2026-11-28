@@ -6,7 +6,7 @@ require_once dirname(__DIR__).'/storage/paths.php';
 // narrow it, never expose fields or sources not declared by the provider.
 function cms_search_policy_catalog(?array $registry=null): array {
     $out=['disabled'=>[],'files_off'=>[],'omit'=>[]];
-    foreach($registry??cms_module_capability_registry('search') as $id=>$cap) {
+    foreach($registry??cms_tool_registry('search') as $id=>$cap) {
         $out['disabled'][]=$id;
         if ($cap['files']) $out['files_off'][]=$id;
         foreach($cap['types'] as $kind=>$type) foreach($type['fields'] as $field)
@@ -52,14 +52,14 @@ function cms_search_policy_effective(array $registry,array $policy): array {
     unset($cap);return $registry;
 }
 function cms_search_registry(bool $sitemap=false): array {
-    $registry=cms_module_capability_registry('search');
+    $registry=cms_tool_registry('search');
     return $sitemap?$registry:cms_search_policy_effective($registry,cms_search_policy($registry));
 }
 function cms_search_policy_revision(array $registry,array $policy): string {
     return hash('sha256',json_encode([$registry,$policy],JSON_THROW_ON_ERROR));
 }
 function cms_search_policy_model(): array {
-    $registry=cms_module_capability_registry('search');$policy=cms_search_policy($registry);
+    $registry=cms_tool_registry('search');$policy=cms_search_policy($registry);
     $rows=[];
     foreach($registry as $id=>$cap) {
         $types=[];
@@ -69,15 +69,15 @@ function cms_search_policy_model(): array {
                 $token=$id.'|'.$kind.'|'.$field;
                 $fields[]=['token'=>$token,'label'=>$field,'omit'=>in_array($token,$policy['omit'],true)];
             }
-            $types[]=['kind'=>$kind,'label'=>cms_mt($id,$type['label'],$kind),'fields'=>$fields];
+            $types[]=['kind'=>$kind,'label'=>cms_tool_label($id,$type['label'],$kind),'fields'=>$fields];
         }
-        $rows[]=['id'=>$id,'title'=>cms_mt($id,'title',$id),'types'=>$types,'disabled'=>in_array($id,$policy['disabled'],true),
+        $rows[]=['id'=>$id,'title'=>cms_tool_label($id,'title',$id),'types'=>$types,'disabled'=>in_array($id,$policy['disabled'],true),
             'files'=>$cap['files'],'files_off'=>in_array($id,$policy['files_off'],true)];
     }
     return ['rows'=>$rows,'revision'=>cms_search_policy_revision($registry,$policy)];
 }
 function cms_search_policy_save(array $input,$revision): void {
-    $registry=cms_module_capability_registry('search');
+    $registry=cms_tool_registry('search');
     $next=cms_search_policy_normalize($input,cms_search_policy_catalog($registry));
     $path=sps_data_path('config/search.json');
     require_once dirname(__DIR__).'/storage-atomic.php';

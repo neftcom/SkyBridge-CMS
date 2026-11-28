@@ -120,6 +120,25 @@ function cms_module_capability_registry(string $tool): array {
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
     return $out;
 }
+// Core providers are not installed modules. The reserved @ prefix is
+// impossible in deployment-owned module identifiers.
+function cms_tool_capabilities(string $id): array {
+    if ($id!=='@content') return cms_module_capabilities($id);
+    return [
+        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,
+            'types'=>['core-content'=>['fields'=>['title','summary','text'],'label'=>'content_records']]],
+        'sitemap'=>['api'=>1,'types'=>['core-content']]
+    ];
+}
+function cms_tool_registry(string $tool): array {
+    $registry=cms_module_capability_registry($tool);
+    $core=cms_tool_capabilities('@content');
+    if (isset($core[$tool])) $registry=['@content'=>$core[$tool]]+$registry;
+    return $registry;
+}
+function cms_tool_label(string $id,string $key,string $fallback='',?string $locale=null): string {
+    return $id==='@content'?cms_t($key==='title'?'content_records':$key,$locale):cms_mt($id,$key,$fallback,$locale);
+}
 function cms_module_discovery(): array {
     static $result=null;
     if ($result!==null) return $result;

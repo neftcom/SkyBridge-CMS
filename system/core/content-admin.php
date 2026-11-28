@@ -1,0 +1,70 @@
+<?php
+require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/access.php';
+
+function cms_content_admin_view(string $view): bool {return in_array($view,['content_types','content_groups','content_records'],true);}
+function cms_content_admin_publish_time($value): int {
+    if ($value==='') return 0;
+    if (!is_string($value)) throw new InvalidArgumentException('Invalid publication date.');
+    $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value,new DateTimeZone('UTC'));
+    if (!$date||$date->format('Y-m-d\TH:i')!==$value||$date->getTimestamp()<0) throw new InvalidArgumentException('Invalid publication date.');
+    return $date->getTimestamp();
+}
+function cms_content_admin_action(PDO $db,string $view,string $act,array $post): array {
+    if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
+    switch($view.':'.$act) {
+        case 'content_types:save_type':
+            return ['ctype'=>cms_content_type_save($db,$post)];
+        case 'content_types:save_field':
+            cms_content_field_save($db,$post);return ['ctype'=>cms_content_key($post['type_key']??null)];
+        case 'content_groups:save_set':
+            return ['cset'=>cms_content_set_save($db,$post)];
+        case 'content_records:save_entry':
+            $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
+            $id=cms_content_save($db,$post,cms_owner_id($db));
+            return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id];
+        case 'content_records:moderate_comment':
+            $id=cms_content_id($post['entry_id']??null);
+            $entry=cms_content_entry($db,$id);
+            if (!$entry) throw new DomainException('Content unavailable.');
+            cms_content_comment_moderate($db,$post);
+            return ['ctype'=>$entry['type_key'],'entry_id'=>$id];
+        default: throw new InvalidArgumentException('Unknown content action.');
+    }
+}
+function cms_content_admin_model(PDO $db,string $view,array $query): array {
+    $types=cms_content_types($db);$sets=cms_content_sets($db);
+    $key=$query['ctype']??$query['type_key']??'';
+    $key=is_string($key)&&isset($types[$key])?$key:(array_key_first($types)??'');
+    $type=$types[$key]??null;
+    $out=['types'=>$types,'type'=>$type,'sets'=>$sets,'key'=>$key];
+    if ($view==='content_types') {
+        $out['fields']=$type?cms_content_fields($db,$key):[];
+        $out['field_types']=cms_material_field_types();
+        return $out;
+    }
+    if ($view==='content_groups') {
+        $set=$query['cset']??$query['set_key']??'';
+        $out['set']=is_string($set)?($sets[$set]??null):null;return $out;
+    }
+    if (!$type) return $out+['entries'=>null,'entry'=>null];
+    $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+    $out['entries']=cms_content_page($db,['type'=>$key],$number,30,false);
+    $out['fields']=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
+    $id=$query['entry_id']??'';$entry=null;
+    if (is_string($id)&&preg_match('/^c-[a-f0-9]{32}$/D',$id)) $entry=cms_content_entry($db,$id);
+    if ($entry&&$entry['type_key']!==$key) $entry=null;
+    $out['entry']=$entry;$out['values']=$entry?array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'):[];
+    $out['members']=$entry?cms_content_members($db,$entry['entry_id']):[];
+    if ($entry) {
+        $id=$entry['entry_id'];
+        $count=(int)cms_query($db,'SELECT count(*) FROM core_content_comments WHERE entry_id=?',[$id])->fetchColumn();
+        $pages=max(1,(int)ceil($count/30));$number=min($pages,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+        $items=cms_query($db,'SELECT c.*,a.login AS author FROM core_content_comments c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.entry_id=? ORDER BY c.id DESC LIMIT 30 OFFSET ?',[$id,($number-1)*30])->fetchAll();
+        $out['comments']=compact('items','pages','number');
+        $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
+        $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;
+    }
+    return $out;
+}

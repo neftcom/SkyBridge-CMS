@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=6;
+const CMS_DB_SCHEMA=7;
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -42,17 +42,22 @@ function cms_db_initialize(PDO $db): void {
     $schema=file_get_contents(__DIR__.'/schema.sql');
     $records=file_get_contents(__DIR__.'/module-store.sql');
     $access=file_get_contents(__DIR__.'/access-schema.sql');
+    $content=file_get_contents(__DIR__.'/content-schema.sql');
+    if ($content===false) throw new RuntimeException('Missing content schema.');
     if ($access===false) throw new RuntimeException('Missing access schema.');
     if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content) {
         $db->exec($schema);
         $db->exec($records);
         $db->exec($access);
+        $db->exec($content);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';
         cms_page_initialize($db);
+        require_once __DIR__.'/content.php';
+        cms_content_initialize($db);
         $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     });
 }
