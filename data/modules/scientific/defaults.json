@@ -1,7 +1,7 @@
 {
   "idPage": "scientific",
-  "amt_development": "5",
-  "name_rss": "Научно-техническая деятельность",
-  "description_rss": "Научно-техническая деятельность",
+  "amt_development": "10",
+  "name_rss": "Научные публикации",
+  "description_rss": "Научные публикации",
   "amt_rss": "20"
 }

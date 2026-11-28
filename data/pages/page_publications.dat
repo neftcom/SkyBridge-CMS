@@ -1,53 +1,53 @@
 {
-    "schema": "sps.article",
-    "version": 1,
-    "source_html": "",
-    "layout": [],
-    "summary": "",
-    "seo": {
-        "phrase": "",
-        "title": "",
-        "description": ""
+  "schema": "sps.article",
+  "version": 1,
+  "source_html": "",
+  "layout": [],
+  "summary": "",
+  "seo": {
+    "phrase": "",
+    "title": "",
+    "description": ""
+  },
+  "composition_version": 1,
+  "page_view": "tabs",
+  "page_blocks": [],
+  "page_tabs": [
+    {
+      "id": "news",
+      "title": "Новости",
+      "html": "",
+      "blocks": [
+        "pub-news"
+      ],
+      "appearance": "standard"
     },
-    "page_view": "tabs",
-    "page_tabs": [
-        {
-            "id": "news",
-            "title": "Новости",
-            "html": "",
-            "blocks": [
-                "pub-news"
-            ],
-            "appearance": "standard"
-        },
-        {
-            "id": "jobs",
-            "title": "Наши работы",
-            "html": "",
-            "blocks": [
-                "pub-jobs"
-            ],
-            "appearance": "standard"
-        },
-        {
-            "id": "scientific",
-            "title": "Научная деятельность",
-            "html": "",
-            "blocks": [
-                "pub-scientific"
-            ],
-            "appearance": "standard"
-        },
-        {
-            "id": "events",
-            "title": "Анонсы",
-            "html": "",
-            "blocks": [
-                "pub-events"
-            ],
-            "appearance": "standard"
-        }
-    ],
-    "page_blocks": [],
-    "composition_version": 1
+    {
+      "id": "jobs",
+      "title": "Работы",
+      "html": "",
+      "blocks": [
+        "pub-jobs"
+      ],
+      "appearance": "standard"
+    },
+    {
+      "id": "scientific",
+      "title": "Научные публикации",
+      "html": "",
+      "blocks": [
+        "pub-scientific"
+      ],
+      "appearance": "standard"
+    },
+    {
+      "id": "events",
+      "title": "События",
+      "html": "",
+      "blocks": [
+        "pub-events"
+      ],
+      "appearance": "standard"
+    }
+  ]
 }

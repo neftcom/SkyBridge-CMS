@@ -1,7 +1,7 @@
 {
   "idPage": "events",
-  "amt_events": "5",
+  "amt_events": "10",
   "name_rss": "События",
-  "description_rss": "RSS-лента событий",
+  "description_rss": "События",
   "amt_rss": "20"
 }

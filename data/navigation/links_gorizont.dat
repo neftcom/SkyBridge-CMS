@@ -1,6 +1,11 @@
-page<||>company<||>Компания<||>
-page<||>laboratory<||>Лаборатория<||>
-page<||>expertise<||>Негосэкспертиза<||>
-page<||>publications<||>Публикации<||>
-page<||>documents<||>Документы<||>
-page<||>contacts<||>Контакты<||>
+page<||>index<||>Главная
+page<||>news<||>Новости
+page<||>jobs<||>Работы
+page<||>scientific<||>Научные публикации
+page<||>events<||>События
+page<||>documents<||>Документы
+page<||>experts<||>Специалисты
+page<||>reviews<||>Отзывы
+page<||>publications<||>Публикации
+page<||>contacts<||>Контакты
+page<||>sitemap<||>Карта сайта

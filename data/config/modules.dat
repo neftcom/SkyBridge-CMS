@@ -1,19 +1,5 @@
 {
-    "system": [
-        "advantages",
-        "documents",
-        "events",
-        "experts",
-        "file_manager",
-        "gratitude",
-        "indexnow",
-        "jobs",
-        "mod.sitemap",
-        "newstape",
-        "scientific",
-        "snippets",
-        "sps-expert"
-    ],
-    "pages": [],
-    "end": []
+  "system": [],
+  "pages": [],
+  "end": []
 }

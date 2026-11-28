@@ -1,7 +1,0 @@
-Options -Indexes -ExecCGI -MultiViews
-<FilesMatch "(?i)^(\.|.*\.(?:php[0-9]*|phtml|pht|phar|cgi|pl|shtml)(?:\.|$))">
-    Require all denied
-</FilesMatch>
-<IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-</IfModule>

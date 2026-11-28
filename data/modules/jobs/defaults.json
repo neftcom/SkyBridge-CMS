@@ -1,7 +1,7 @@
 {
   "idPage": "jobs",
-  "amt_jobs": "5",
-  "name_rss": "Работа",
-  "description_rss": "Работа",
+  "amt_jobs": "10",
+  "name_rss": "Работы",
+  "description_rss": "Работы",
   "amt_rss": "20"
 }
