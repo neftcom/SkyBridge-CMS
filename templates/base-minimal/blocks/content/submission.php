@@ -1,4 +1,4 @@
-<?php if($m['submission']): $sub=$m['submission']; ?><details><summary><?=cms_h(cms_t('content_new_entry'))?></summary><form action="/block-action.php" method="post" class="base-form">
+<?php if($m['submission']): $sub=$m['submission']; ?><details><summary><?=cms_h(cms_t($m['mode']==='forum'?'content_topic_new':'content_new_entry'))?></summary><form action="/block-action.php" method="post" class="base-form">
 <?php require dirname(__DIR__).'/action-fields.php'; ?><input type="hidden" name="act" value="content_submit"><input type="hidden" name="type_revision" value="<?=cms_h($sub['revision'])?>">
 <label><?=cms_h(cms_t('title'))?><input name="title" required></label>
 <label><?=cms_h(cms_t('description'))?><textarea name="summary" rows="2"></textarea></label>

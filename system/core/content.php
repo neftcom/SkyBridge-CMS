@@ -298,13 +298,21 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);
 }
 // Count visible threads in one query for an entire result page.
-function cms_content_reply_counts(PDO $db,array $ids): array {
+function cms_content_reply_stats(PDO $db,array $ids): array {
     if (!$ids) return [];
     $ids=array_map('cms_content_id',array_values(array_unique($ids)));
     $bind=implode(',',array_fill(0,count($ids),'?'));
     $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root("entry_id IN ($bind)")).
-        ' SELECT entry_id,count(*) AS total FROM visible GROUP BY entry_id';
-    return array_map('intval',array_column(cms_query($db,$sql,$ids)->fetchAll(),'total','entry_id'));
+        ', ranked AS (SELECT v.entry_id,c.created_at,a.login AS author,
+        count(*) OVER(PARTITION BY v.entry_id) AS total,
+        row_number() OVER(PARTITION BY v.entry_id ORDER BY c.created_at DESC,c.id DESC) AS rank
+        FROM visible v JOIN core_content_comments c ON c.entry_id=v.entry_id AND c.id=v.id
+        LEFT JOIN core_accounts a ON a.id=c.author_id)
+        SELECT entry_id,created_at,author,total FROM ranked WHERE rank=1';
+    return array_column(cms_query($db,$sql,$ids)->fetchAll(),null,'entry_id');
+}
+function cms_content_reply_counts(PDO $db,array $ids): array {
+    return array_map(static fn(array $r)=>(int)$r['total'],cms_content_reply_stats($db,$ids));
 }
 function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size=30): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');

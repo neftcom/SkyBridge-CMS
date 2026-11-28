@@ -1,5 +1,6 @@
 <?php
 return [
+    'content_last_activity'=>['ru'=>'Последняя активность','en'=>'Last activity','de'=>'Letzte Aktivität','fr'=>'Dernière activité','it'=>'Ultima attività','be'=>'Апошняя актыўнасць'],
     'content_blog'=>['ru'=>'Блог','en'=>'Blog','de'=>'Blog','fr'=>'Blog','it'=>'Blog','be'=>'Блог'],
     'content_directory'=>['ru'=>'Справочник','en'=>'Directory','de'=>'Verzeichnis','fr'=>'Annuaire','it'=>'Elenco','be'=>'Даведнік'],
     'content_documents'=>['ru'=>'Документы и публикации','en'=>'Documents and publications','de'=>'Dokumente und Publikationen','fr'=>'Documents et publications','it'=>'Documenti e pubblicazioni','be'=>'Дакументы і публікацыі'],

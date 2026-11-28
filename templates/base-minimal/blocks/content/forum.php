@@ -1,1 +1,7 @@
-<?php $presentation='forum';require __DIR__.'/collection.php';
+<div data-content-view="forum" class="cms-content-table cms-forum-index" tabindex="0" role="region" aria-label="<?=cms_h($m['title'])?>"><table><thead><tr><th scope="col"><?=cms_h(cms_t('content_topic'))?></th><th scope="col"><?=cms_h(cms_t('content_replies'))?></th><?php if($flags['date']||$flags['author']): ?><th scope="col"><?=cms_h(cms_t('content_last_activity'))?></th><?php endif; ?></tr></thead><tbody>
+<?php foreach($m['items'] as $item): ?><tr><td><a class="cms-topic-title" href="<?=cms_h($item['href'])?>" lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?=cms_h($item['title'])?></a>
+<?php if(!empty($item['discussion_closed'])): ?><small class="cms-topic-state"><?=cms_h(cms_t('content_closed'))?></small><?php endif; ?>
+<?php if($flags['summary']&&$item['summary']!==''): ?><p lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></p><?php endif; ?>
+<?php require __DIR__.'/meta.php';require __DIR__.'/record-fields.php'; ?></td><td class="cms-topic-count"><?=cms_h($item['replies']??0)?></td>
+<?php if($flags['date']||$flags['author']): ?><td class="cms-topic-activity"><?php if($flags['date']): ?><small><?=cms_h($item['last_activity']??$item['date'])?></small><?php endif; ?><?php if($flags['author']): ?><small><?=cms_h($item['last_author']??'—')?></small><?php endif; ?></td><?php endif; ?></tr><?php endforeach; ?>
+</tbody></table></div>

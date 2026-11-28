@@ -1,0 +1,2 @@
+<div data-content-view="record-detail" class="cms-document-view">
+<?php foreach($m['items'] as $item): ?><article><h3 lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?=cms_h($item['title'])?></h3><?php require __DIR__.'/meta.php'; ?><div class="cms-record-metadata"><?php require __DIR__.'/record-fields.php'; ?></div><?php require __DIR__.'/record-body.php'; ?></article><?php endforeach; ?></div>

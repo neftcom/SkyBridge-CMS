@@ -97,6 +97,16 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     if ($locale!==null) $items=array_map('cms_content_localize_row',$items);
     return compact('items','total','pages','number');
 }
+// Neighbors use exactly the same authorization, conditions and SQL ordering as the collection.
+function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null): array {
+    $id=cms_content_id($id);$s=cms_content_selection($selection);
+    [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
+    $field=str_starts_with($s['order'],'field_')?(cms_content_fields($db,$s['type'])[$s['sort_field']]??null):null;
+    [$order,$orderArgs]=cms_content_order_clause($s,true,$field);
+    $sql='SELECT previous_id,next_id FROM (SELECT e.entry_id,lag(e.entry_id) OVER sequence AS previous_id,
+        lead(e.entry_id) OVER sequence AS next_id'.$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
+    return cms_query($db,$sql,[...$args,...$orderArgs,$id])->fetch()?:['previous_id'=>null,'next_id'=>null];
+}
 function cms_content_public_entries(PDO $db,array $selection,?string $locale=null,?int $actor=null): iterable {
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     $columns='e.*,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
