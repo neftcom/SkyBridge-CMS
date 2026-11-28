@@ -7,6 +7,9 @@ require_once __DIR__.'/media-identity.php';
 // Disabled or removed packages with retained data are still discoverable.
 function cms_backup_module_inventory(PDO $db): array {
     $packages=cms_module_discovery()['packages'];$actual=cms_module_schema_objects($db);$out=[];
+    $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
+    $state=$raw===false?[]:json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($state)) throw new RuntimeException('Invalid module state.');
     foreach($db->query('SELECT * FROM core_module_schema ORDER BY module_id') as $row) {
         $id=$row['module_id'];$prefix=cms_module_prefix($id);
         if ($row['table_prefix']!==$prefix) throw new RuntimeException('Invalid module ownership.');
@@ -41,7 +44,8 @@ function cms_backup_module_inventory(PDO $db): array {
             if (!in_array($group,$out[$id]['shared'],true)) $out[$id]['shared'][]=$group;
         }
     }
-    ksort($out,SORT_STRING);return $out;
+    foreach($out as $id=>&$module) $module['configured_enabled']=$state[$id]??null;
+    unset($module);ksort($out,SORT_STRING);return $out;
 }
 function cms_backup_catalog(PDO $db): array {
     $types=[];
@@ -158,7 +162,7 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         }
         if ($m['imports']) {
             cms_query($db,'INSERT OR IGNORE INTO backup_import_modules VALUES(?)',[$id]);
-            cms_query($db,'INSERT INTO backup_entries SELECT entry_id,65 FROM core_content_import_receipts WHERE source_key=? AND entry_id IS NOT NULL
+            cms_query($db,'INSERT INTO backup_entries SELECT entry_id,95 FROM core_content_import_receipts WHERE source_key=? AND entry_id IS NOT NULL
                 ON CONFLICT(entry_id) DO UPDATE SET mask=mask|excluded.mask',[$id]);
         }
         if ($m['delivery']) cms_query($db,'INSERT OR IGNORE INTO backup_delivery_modules VALUES(?)',[$id]);

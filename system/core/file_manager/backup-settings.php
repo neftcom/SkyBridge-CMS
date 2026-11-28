@@ -1,7 +1,7 @@
 <?php
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/content-backup.php';
-$notice='';$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
+$notice='';$preview=null;$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
 try {
     $dir=sps_private_area('backups');
     $dates=sps_backup_list($dir);
@@ -51,11 +51,14 @@ try {
             if (is_file($retry) && ($action==='save' || $include===$policy['include'])) unlink($retry);
             header('Location: core.php?view=backup_files',true,303);exit;
         }
-        if (!in_array($action,['check','verify'],true)) throw new RuntimeException('Неизвестное действие.');
+        if (!in_array($action,['check','verify','preview'],true)) throw new RuntimeException('Неизвестное действие.');
         $day=sps_backup_id($_POST['day'] ?? '');
         $lock=sps_storage_lock($dir.'/backup.lock',false);
         try {
-            if ($action==='verify') {
+            if ($action==='preview') {
+                $preview=sps_backup_preview_selected($dir.'/'.$day.'.zip');
+                $notice='Сопоставление с текущей базой выполнено. Изменения не внесены.';
+            } elseif ($action==='verify') {
                 $manifest=sps_backup_verify_archive($dir.'/'.$day.'.zip');
                 $notice='Архив проверен. Элементов описи: '.count($manifest['files']).'. Все контрольные суммы совпали.';
                 if (($manifest['version']??null)===2) $notice.=' Внешних зависимостей: '.$manifest['external_count'].'. Отсутствующих вложений: '.$manifest['missing_media_count'].'.';
@@ -73,6 +76,9 @@ try {
 <p><?=!$dates?'Сохраненных копий пока нет.':'Последняя проверенная копия — '.htmlspecialchars(date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip')))?></p>
 <?php $total=0;foreach ($dates as $day) {$size=@filesize($dir.'/'.$day.'.zip');if ($size!==false) $total+=$size;} ?>
 <p>Архивов: <?=count($dates)?> · Общий объем: <?=sps_panel_h(convert_size($total))?>.</p>
+<?php if ($preview!==null): ?><h2>План восстановления</h2><dl>
+<?php foreach(['absent'=>'Отсутствуют','identical'=>'Совпадают','conflict'=>'Конфликты','incompatible'=>'Несовместимая схема','dependencies_missing'=>'Нет внешней зависимости','attachment_conflicts'=>'Конфликты вложений'] as $key=>$label): ?><dt><?=sps_panel_h($label)?></dt><dd><?=sps_panel_h($preview[$key])?></dd><?php endforeach; ?>
+</dl><p>Это диагностика, не автоматический импорт.</p><?php endif; ?>
 <h2>Аварийное копирование сайта и файлов</h2>
 <p>Полный снимок SQLite включает учетные данные, ключи интеграций и другие закрытые сведения. Храните архив только в защищенном месте.</p>
 <form class="settings-fields" method="post" action="core.php?view=backup_files">
@@ -101,4 +107,5 @@ try {
 <?php endif; ?></td>
 <td><?=$bytes===false?'Недоступен':sps_panel_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'verify','day'=>$day],'Проверить архив')?>
-<?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],'Пробное восстановление')?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>
+<?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],'Пробное восстановление')?>
+<?php if(substr($day,10,2)==='-p') echo sps_admin_button('core.php?view=backup_files',['action'=>'preview','day'=>$day],'Сравнить с текущей БД'); ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>

@@ -50,9 +50,10 @@ function cms_backup_selection_manifest(array $manifest): void {
         !isset($manifest['files']['selection/records.jsonl'])) throw new RuntimeException('Invalid selection manifest.');
     foreach($manifest['tables'] as $table=>$spec) {
         cms_backup_sql_name($table);
-        if (!is_array($spec)||!is_int($spec['count']??null)||$spec['count']<0||
+        if (!is_string($table)||!is_array($spec)||!is_int($spec['count']??null)||$spec['count']<0||
             !is_string($spec['schema_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$spec['schema_sha256'])||
             !is_array($spec['columns']??null)||!array_is_list($spec['columns'])||!$spec['columns']||
+            array_filter($spec['columns'],static fn($v)=>!is_string($v))||
             count($spec['columns'])!==count(array_unique($spec['columns'])))
             throw new RuntimeException('Invalid exported table descriptor.');
         foreach($spec['columns'] as $column) {
@@ -62,7 +63,8 @@ function cms_backup_selection_manifest(array $manifest): void {
         if (!in_array($table,cms_backup_core_tables(),true)) {
             $owner=$spec['owner']??null;
             if (!is_string($owner)||!is_array($manifest['modules'][$owner]??null)||
-                !in_array($table,$manifest['modules'][$owner]['tables']??[],true)||
+                !is_array($manifest['modules'][$owner]['tables']??null)||
+                !in_array($table,$manifest['modules'][$owner]['tables'],true)||
                 !preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$owner)||
                 !str_starts_with($table,'mod_'.str_replace(['.','-'],'_',$owner).'__'))
                 throw new RuntimeException('Unowned exported table.');

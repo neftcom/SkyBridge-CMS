@@ -11,7 +11,7 @@ try {
     $type=cms_content_type_save($db,['type_key'=>'backup-fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1]);
     $other=cms_content_type_save($db,['type_key'=>'backup-other','title'=>'Other','revision'=>0,'enabled'=>1]);
     $parent=cms_content_set_save($db,['set_key'=>'backup-parent','title'=>'Parent','kind'=>'catalog','revision'=>0]);
-    $child=cms_content_set_save($db,['set_key'=>'backup-child','title'=>'Child','kind'=>'category','revision'=>0,'parent_key'=>$parent]);
+    $child=cms_content_set_save($db,['set_key'=>'backup-child','title'=>'Child','kind'=>'catalog','revision'=>0,'parent_key'=>$parent]);
     $outside=cms_content_set_save($db,['set_key'=>'backup-outside','title'=>'Outside','kind'=>'catalog','revision'=>0]);
     $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,'title'=>'Selected','body'=>'','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$child]];
     $a=cms_content_save($db,$post);
@@ -44,6 +44,12 @@ try {
     ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===2&&$m2['tables']['core_content_comments']['count']===0,'mixed group with records only');
     ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
     ck(is_file($file),'another selection preserves prior copy');
+    $preview=sps_backup_preview_selected($file);
+    ck($preview['schema_matches']&&$preview['identical']>0&&$preview['conflict']===0&&$preview['incompatible']===0,'preview of exact target');
+    cms_query($db,"UPDATE core_content_entries SET title='Changed fixture' WHERE entry_id=?",[$a]);
+    $preview=sps_backup_preview_selected($file);
+    ck($preview['conflict']>0&&!$preview['ready_for_merge_review'],'changed target detected without overwrite');
+    ck(cms_content_entry($db,$a)['title']==='Changed fixture','preview never writes to live database');
     unlink(DR.'/data/media/selected.pdf');
     $previous=hash_file('sha256',$file);
     try {sps_backup_create_selected(true,$scope);throw new LogicException('Incomplete replacement accepted');} catch(RuntimeException $e) {}

@@ -346,7 +346,11 @@ function sps_backup_create_selected(bool $force,array $scope): string {
     $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$rows=$tmp.'.jsonl';$snapshot=null;$gate=null;$stream=null;$zip=null;
     try {
         if (is_link($final)||(file_exists($final)&&!is_file($final))) throw new RuntimeException('Invalid backup target.');
-        if (!$force&&is_file($final)) return $id;
+        if (!$force&&is_file($final)) {
+            $existing=sps_backup_verify_archive($final);
+            if (($existing['kind']??null)==='selection'&&$existing['scope']===$scope&&$existing['missing_media_count']===0) return $id;
+            throw new RuntimeException('Existing recovery point is incomplete or has a different scope.');
+        }
         if (!class_exists('ZipArchive')||!cms_db_exists()) throw new RuntimeException('Initialized SQLite and PHP ZIP are required.');
         $gate=sps_backup_lock(true);
         // VACUUM INTO creates a consistent source snapshot under the common
@@ -388,8 +392,8 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         sps_backup_verify_archive($tmp);
         // Missing requested bytes are explicit, not a successful complete
         // recovery point. Never replace or expire a previous copy in this case.
-        if ($manifest['missing_media_count']&&is_file($final))
-            throw new RuntimeException('Requested attachments missing; previous backup preserved.');
+        if ($manifest['missing_media_count'])
+            throw new RuntimeException('Requested attachments missing; no incomplete recovery point installed.');
         if (!chmod($tmp,0600)||!rename($tmp,$final)) throw new RuntimeException('Could not save verified selection archive.');
         if ($manifest['missing_media_count']===0) {
             try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
@@ -408,6 +412,29 @@ function sps_backup_create_selected(bool $force,array $scope): string {
     }
 }
 
+// A verified extraction is compared with a target snapshot; never import into
+// a working database as part of archive verification or the administrator preview.
+function sps_backup_preview_selected(string $archive): array {
+    require_once __DIR__.'/core/backup-restore-plan.php';
+    $dir=sps_private_area('backups');$stage=$dir.'/.preview-'.bin2hex(random_bytes(12));$snapshot=null;$stream=null;
+    try {
+        $manifest=sps_backup_unpack($archive,$stage);
+        if (($manifest['kind']??null)!=='selection') throw new RuntimeException('Select a logical backup.');
+        if (!cms_db_exists()) throw new RuntimeException('Target database is not initialized.');
+        $gate=sps_backup_lock(true);
+        try {
+            $snapshot=sps_data_path('private/core-backups/'.cms_db_snapshot());
+            $db=cms_db_connect($snapshot);$db->exec('PRAGMA query_only=ON');
+            $stream=fopen($stage.'/selection/records.jsonl','rb');
+            if (!$stream) throw new RuntimeException('Missing verified selection stream.');
+            return cms_backup_restore_preview($db,$stream,$manifest,DR);
+        } finally {unset($db);fclose($gate);}
+    } finally {
+        if (is_resource($stream)) fclose($stream);
+        if ($snapshot!==null&&is_file($snapshot)) unlink($snapshot);
+        if (is_dir($stage)) sps_backup_remove_tree($stage);
+    }
+}
 /** Read the selection description for the archive list, not a verification receipt. */
 function sps_backup_archive_summary(string $path): ?array {
     if (!class_exists('ZipArchive')||is_link($path)||!is_file($path)||realpath($path)!==$path) return null;
