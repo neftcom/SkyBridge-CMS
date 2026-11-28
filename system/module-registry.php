@@ -28,7 +28,7 @@ $registry['base-minimal']['theme']=[
     'required_files'=>[
         'templates/base-minimal/style.css','templates/base-minimal/chrome.php',
         'templates/base-minimal/page.php','templates/base-minimal/search.php',
-        'templates/base-minimal/publication.php','templates/base-minimal/contact.php',
+        'templates/base-minimal/contact.php',
         'modules/base-minimal.contacts/template.php','modules/contact-inbox/send.php','system/site-origin.php'
     ]
 ];

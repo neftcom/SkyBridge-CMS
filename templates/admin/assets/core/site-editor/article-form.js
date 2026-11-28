@@ -1,5 +1,4 @@
 import {previewDocument,previewFrame} from './preview-dialog.js';
-const types = {newstape:'name_news', jobs:'name_jobs', scientific:'name_development', page:'new_cfg_name'};
 const labels = {title:'Название материала', summary:'Анонс', phrase:'Поисковая фраза', seo_title:'Заголовок для поиска', description:'Описание для поиска'};
 
 function element(tag,text) {
@@ -12,10 +11,9 @@ function button(label,fn) {
 }
 for (const panel of document.querySelectorAll('.article-tools')) {
   const kind=panel.dataset.kind,form=panel.closest('form'),field=name=>form.elements.namedItem(name);
-  const body=field(kind==='page'?'editor':'content'), title=field(types[kind]), layout=field('article_layout');
-  const targets=kind==='page'
-    ? {title,phrase:field('new_cfg_keywords'),seo_title:field('new_cfg_title'),description:field('new_cfg_description')}
-    : {title,phrase:field('article_phrase'),seo_title:field('article_title'),description:field('article_description'),summary:field('article_summary')};
+  if(kind!=='page')continue;
+  const body=field('editor'), title=field('new_cfg_name'), layout=field('article_layout');
+  const targets={title,phrase:field('new_cfg_keywords'),seo_title:field('new_cfg_title'),description:field('new_cfg_description')};
   const status=panel.querySelector('[role=status]'),suggest=panel.querySelector('[data-suggest]');
   const reset=button('Убрать оформление',()=>{layout.value='';reset.hidden=true;status.textContent='Оформление снято. Исходный текст сохранен.';});
   panel.insertBefore(reset,status);reset.hidden=!layout.value;
@@ -37,7 +35,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
   }
   async function open(scoring) {
     invalidate();
-    const source=body.value, initialTitle=title.value,initialCover=field('link_prev')?.value||'';
+    const source=body.value, initialTitle=title.value;
     status.textContent=scoring?'Модель готовит предложение…':'Открывается предпросмотр…';
     suggest.disabled=true;
     try {
@@ -67,7 +65,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
         return ops.length?JSON.stringify({hash:proposal.hash,ops}):layout.value;
       };
       const valueOf=key=>choices.find(x=>x.key===key && x.enabled.checked)?.value ?? targets[key]?.value ?? '';
-      const teaser=element('p');let counter=0;
+      let counter=0;
       const apply=button('Применить выбранное',()=>{
         if (body.value!==source || title.value!==initialTitle) {dialog.close();status.textContent='Материал изменился. Откройте предложение снова.';return;}
         layout.value=currentPlan();approvedSource=source;reset.hidden=!layout.value;
@@ -80,14 +78,13 @@ for (const panel of document.querySelectorAll('.article-tools')) {
           const plan=currentPlan();
           const html=plan?(await request({action:'preview',source,layout:plan})).html:source;
           if (ticket!==counter || !dialog.open) return;
-          frame.srcdoc=previewDocument({kind,title:valueOf('title'),html,cover:initialCover});
-          teaser.textContent=valueOf('summary')?'В каталоге: '+valueOf('summary'):'';
+          frame.srcdoc=previewDocument({kind,title:valueOf('title'),html});
           notice.textContent='';apply.disabled=false;
         } catch(e) {if(ticket===counter) notice.textContent=e.message;}
       }
       const heading=element('h2',proposal?'Предложения ИИ':'Предпросмотр статьи');
       if (proposal) content.prepend(element('p','Выберите изменения. Оформление применяется поверх исходного текста.'));
-      dialog.append(heading,content,teaser,frame,notice);
+      dialog.append(heading,content,frame,notice);
       if (proposal) dialog.append(apply,' ');
       dialog.append(button(proposal?'Отмена':'Закрыть',()=>dialog.close()));
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});

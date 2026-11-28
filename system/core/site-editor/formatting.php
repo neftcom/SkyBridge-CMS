@@ -5,7 +5,7 @@ require_once dirname(__DIR__,3).'/system/ai/prompts.php';
 
 function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?string $language=null) {
     if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException('Проверьте размер и кодировку материала.');
-    if (!in_array($kind,['newstape','scientific','jobs','page'],true)) throw new RuntimeException('Неизвестный тип материала.');
+    if ($kind!=='page') throw new RuntimeException('Неизвестный тип материала.');
     if (preg_match('~<(?:script|style|iframe|html)\b|<\?~i',$source)) throw new RuntimeException('Для шаблонов с исполняемым кодом используйте ручное оформление.');
     $text=sps_article_plain($source);
     if ($text==='') throw new RuntimeException('Сначала добавьте текст статьи.');
