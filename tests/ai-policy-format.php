@@ -22,9 +22,9 @@ $g=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash('ai-chat','privat
 $connections=[$profile=>$c,'legacy'=>array_replace($c,['key'=>'other-key'])];
 ck(cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g]]])['ai-chat']['private-chat']===$g);
 reject(fn()=>cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g+['key'=>'leak']]]]));
-$bind=static fn($grant=$g,$declaration=$decl,$active=true,$choices=$connections)=>cms_ai_binding('ai-chat','private-chat',$declaration,$grant,$choices,$active);
-ck($bind()['connection']===$c);
-ck($bind(null)===null&&$bind($g,null)===null&&$bind($g,$decl,false)===null);
+$bind=static fn($grant,$declaration,$active=true,$choices=null)=>cms_ai_binding('ai-chat','private-chat',$declaration,$grant,$choices??$connections,$active);
+ck($bind($g,$decl)['connection']===$c);
+ck($bind(null,$decl)===null&&$bind($g,null)===null&&$bind($g,$decl,false)===null);
 ck(cms_ai_binding('other','private-chat',$decl,$g,$connections,true)===null);
 ck(cms_ai_binding('ai-chat','mixed-chat',$decl,$g,$connections,true)===null);
 ck($bind($g,array_replace($decl,['data'=>'explicit-message']))===null);
@@ -38,11 +38,11 @@ $reply=['choices'=>[['message'=>['content'=>'{"answer":"ok"}']]]];$called=0;
 $send=static function($conn,$url,$payload) use(&$called,$reply,$c) {
     ++$called;ck($conn===$c&&$url===$c['url']&&$payload['model']===$c['model']);return $reply;
 };
-ck(cms_ai_exchange([],static fn()=>$bind(),$send)==='{"answer":"ok"}');
+ck(cms_ai_exchange([],static fn()=>$bind($g,$decl),$send)==='{"answer":"ok"}');
 reject(fn()=>cms_ai_exchange([],static fn()=>null,$send));ck($called===1);
-foreach([null,$bind(array_replace($g,['generation'=>str_repeat('d',32)]))] as $after) {
-    $phase=0;$resolve=static function() use(&$phase,$bind,$after) {return ++$phase===1?$bind():$after;};
+foreach([null,$bind(array_replace($g,['generation'=>str_repeat('d',32)]),$decl)] as $after) {
+    $phase=0;$resolve=static function() use(&$phase,$bind,$after,$g,$decl) {return ++$phase===1?$bind($g,$decl):$after;};
     reject(fn()=>cms_ai_exchange([],$resolve,$send));
 }
-reject(fn()=>cms_ai_exchange([],static fn()=>$bind(),static fn()=>['choices'=>[]]));
+reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),static fn()=>['choices'=>[]]));
 echo "PASS: $n declaration, approval, destination and revocation checks.\n";
