@@ -2,6 +2,7 @@
 if (!defined('DR')) {http_response_code(404);exit;}
 require_once DR.'/system/admin-navigation.php';
 require_once DR.'/system/site-profile.php';
+require_once DR.'/system/core/locale.php';
 function sps_panel_site_name(): string {
     global $Config;
     return trim(html_entity_decode(strip_tags((string)($Config->header ?? '')),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?: 'Сайт';
@@ -9,15 +10,15 @@ function sps_panel_site_name(): string {
 function sps_panel_h($value) {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function sps_panel_links() {
     return [
-        'index'=>['Обзор','index.php','home'],
-        'publications'=>['Публикации','module.php?module=newstape','public'],
-        'materials'=>['Материалы сайта','module.php?module=documents','pages'],
-        'contacts'=>['Обращения','module.php?module=contact-inbox','users'],
-        'pages'=>['Страницы','pages.php','pages'],
-        'files'=>['Файлы','files.php','files'],
-        'bloks'=>['Меню сайта','bloks.php','bloks'],
-        'modules'=>['Модули','modules.php','extension'],
-        'setting'=>['Настройки','setting.php','setting'],
+        'index'=>[cms_t('overview'),'index.php','home'],
+        'publications'=>[cms_t('publications'),'module.php?module=newstape','public'],
+        'materials'=>[cms_t('materials'),'module.php?module=documents','pages'],
+        'contacts'=>[cms_t('contacts'),'module.php?module=contact-inbox','users'],
+        'pages'=>[cms_t('pages'),'pages.php','pages'],
+        'files'=>[cms_t('files'),'files.php','files'],
+        'bloks'=>[cms_t('navigation'),'bloks.php','bloks'],
+        'modules'=>[cms_t('modules'),'modules.php','extension'],
+        'setting'=>[cms_t('settings'),'setting.php','setting'],
     ];
 }
 function sps_panel_active($page,$module,$kind,$act='index') {

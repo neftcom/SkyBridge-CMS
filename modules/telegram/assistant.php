@@ -4,7 +4,7 @@ require_once __DIR__.'/assistant-state.php';
 require_once __DIR__.'/assistant-search.php';
 
 function sps_assistant_help(string $origin): string {
-    return "Здравствуйте! Я помощник СПС-Экспертиза.\n"
+    return "Здравствуйте! Я помощник сайта.\n"
         ."Задайте вопрос об услугах, компетенциях, публикациях и документах компании.\n"
         ."/search запрос — поиск без ИИ.\n/ai — разрешить передавать текст ваших вопросов подключенному ИИ на 30 дней. Не отправляйте персональные или конфиденциальные данные. Идентификатор чата не передается модели.\n"
         ."/stop — отозвать согласие на ИИ.\n/contact текст — передать обращение сотрудникам компании; добавьте обратный контакт. Текст обращения не направляется ИИ.\n"
@@ -48,7 +48,7 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
                 require_once dirname(__DIR__).'/site-editor/model-client.php';
                 $model='sps_editor_model';
             }
-            $answer=sps_assistant_ai_answer($question,$results,$model);
+            $answer=sps_assistant_ai_answer($question,$results,$model,$message['language'] ?? 'auto');
             if ($answer!==null) return $answer['answer'].sps_assistant_links($results,$answer['sources'])."\n\nСправочный ответ ИИ. Уточняйте важные сведения у специалистов.";
         } catch(Throwable $e) {} // Never expose provider errors or credentials to a visitor.
     }

@@ -45,7 +45,7 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
         $url='setting.php?act=storage'.($view==='upload'?'&view=upload':'');
     } elseif ($act==='ai') {
         if ($view!==null && !in_array($view,['connections','prompts'],true)) return null;
-        $prompts=$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset'],true));
+        $prompts=$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset','language-save'],true));
         $url='setting.php?act=ai'.($prompts?'&view=prompts':'');
     } elseif (in_array($act,['text-files','backups','theme','apply-template'],true)) {
         $url='setting.php?act='.($act==='apply-template'?'theme':$act);

@@ -34,7 +34,7 @@ for path in js_files:
     if result.returncode or result.stderr.strip():
         raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
 print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
-for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php"):
+for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
 print("PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/bot-credentials.php';
+require_once dirname(__DIR__,2).'/system/core/locale.php';
 
 function sps_assistant_message(array $update): ?array {
     $m=$update['message'] ?? null;$uid=$update['update_id'] ?? null;
@@ -19,7 +20,7 @@ function sps_assistant_message(array $update): ?array {
     } elseif ($text==='') $action='help';
     $name=$m['from']['username'] ?? '';
     if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_]{3,32}$/D',$name)) $name='';
-    return ['update'=>$uid,'chat'=>$chat,'username'=>$name,'action'=>$action,'query'=>$query];
+    return ['update'=>$uid,'chat'=>$chat,'username'=>$name,'action'=>$action,'query'=>$query,'language'=>cms_language_tag($m['from']['language_code'] ?? null)];
 }
 function sps_assistant_state_change(callable $fn) {
     $dir=sps_private_area('telegram-assistant');$path=$dir.'/state.json';

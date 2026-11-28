@@ -1,0 +1,26 @@
+{
+  "title": {
+    "ru": "MAX",
+    "en": "MAX",
+    "de": "MAX",
+    "fr": "MAX",
+    "it": "MAX",
+    "be": "MAX"
+  },
+  "description": {
+    "ru": "Подключение MAX и публикации.",
+    "en": "MAX integration and publishing.",
+    "de": "MAX-Anbindung und Publikation.",
+    "fr": "Intégration MAX et publication.",
+    "it": "Integrazione MAX e pubblicazione.",
+    "be": "Падключэнне MAX і публікацыі."
+  },
+  "technical.cfg": {
+    "ru": "Подключение канала",
+    "en": "Channel connection",
+    "de": "Kanalverbindung",
+    "fr": "Connexion du canal",
+    "it": "Connessione del canale",
+    "be": "Падключэнне канала"
+  }
+}

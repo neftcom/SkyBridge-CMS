@@ -121,10 +121,11 @@ class Page
 
     public function get_menu($teg='li')
 	{
+		require_once dirname(__DIR__).'/core/locale.php';
 		$link_data = @file(sps_data_path('navigation/links_gorizont.dat')) ?: [];
         $routes=sps_page_route_list();
 		$nom = count($link_data);
-		if($nom == 0){echo'<'.$teg.'>Ссылки еще не созданы</'.$teg.'>';}
+		if($nom == 0){echo'<'.$teg.'>'.cms_h(cms_t('no_menu')).'</'.$teg.'>';}
 		for($q = 0; $q < $nom; ++$q){
 			$link_cfg = explode("<||>",$link_data[$q]);
 			$target=self::menuTargetId($link_cfg[0],$link_cfg[1] ?? '',$routes);
@@ -133,7 +134,7 @@ class Page
 				$current=$this->id===$link_cfg[1]?'page':'';
                 if ($current==='' && (($link_cfg[1]==='publications' && in_array($this->module,['newstape','scientific','jobs','events'],true))
                     || ($link_cfg[1]==='company' && in_array($this->id,['services','experts'],true)))) $current='location';
-                echo '<'.$teg.'><a href="/'.($link_cfg[1]!==$this->indexPage?rawurlencode($link_cfg[1]):'').'"'
+                echo '<'.$teg.'><a href="'.cms_h(cms_local_path('/'.($link_cfg[1]!==$this->indexPage?rawurlencode($link_cfg[1]):''))).'"'
                     .($current?' class="active" aria-current="'.$current.'"':'').'>'.self::menuLabel($link_cfg[2] ?? '').'</a></'.$teg.'>';
 			}elseif($link_cfg[0] == "http"){//если ссылка имеет тип Простая http ссылка
 				$safe=self::menuHttpUrl($link_cfg[1] ?? '');

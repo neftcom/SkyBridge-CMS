@@ -68,12 +68,8 @@ foreach($sourceRows as [$url,$type]):
 <label>Совпадение <select name="keyword_mode"><option value="any" <?=$policy['mode']==='any'?'selected':''?>>Хотя бы одна фраза</option><option value="all" <?=$policy['mode']==='all'?'selected':''?>>Все фразы</option></select></label>
 <button name="action" value="filters">Сохранить фильтры</button></form>
 <?php elseif($settingsTab==='prompts'): ?>
-<h2>Промты ИИ</h2><p>Общие требования к доказательности и формату ответа сохраняются. Изменение промта делает прежние оценки или черновики неактуальными.</p>
-<?php foreach(['digest','digest-draft'] as $id): $prompt=sps_ai_prompt($id); ?>
-<section><h3><?=$h($prompt['title'])?></h3><details><summary>Основной промт и обязательные правила</summary><pre class="digest-prompt"><?=$h($prompt['standard']."\n\n".sps_ai_prompt_contract($prompt['contract']))?></pre></details>
-<form method="post" action="<?=$h($base.'&act=prompts')?>" class="settings-fields"><?=$csrf?><input type="hidden" name="act" value="save_prompts"><input type="hidden" name="prompt_id" value="<?=$h($id)?>"><input type="hidden" name="revision" value="<?=$h($prompt['revision'])?>">
-<label>Дополнительные инструкции<textarea name="extra" rows="8"><?=$h($prompt['extra'])?></textarea></label><div class="page-editor-toolbar"><button name="action" value="prompt-save">Сохранить промт</button><button name="action" value="prompt-reset">Сбросить дополнения</button></div></form></section>
-<?php endforeach; ?><p><a href="setting.php?act=ai">Подключение модели ИИ</a></p>
+<?php require_once DR.'/system/ai/prompt-panel.php';sps_ai_prompt_panel(['digest','digest-draft'],$base.'&act=prompts',['act'=>'save_prompts'],false); ?>
+<p><a href="setting.php?act=ai&amp;view=prompts"><?=cms_h(cms_t('language_settings'))?> · <?=cms_h(cms_t('prompts'))?></a></p>
 <?php elseif($settingsTab==='bot'): ?>
 <h3>Telegram — бот сбора новостей</h3>
 <?php try { $botCfg=sps_bot_digest_config(); ?>

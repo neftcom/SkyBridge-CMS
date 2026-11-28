@@ -8,11 +8,6 @@ require_once $source.'/modules/news-digest/telegram-input.php';
 function check($ok,$label) {if (!$ok) throw new LogicException($label);}
 function clean($path) {if (!is_dir($path) || is_link($path)) return;foreach(new FilesystemIterator($path,FilesystemIterator::SKIP_DOTS) as $f){if($f->isDir()&&!$f->isLink())clean($f->getPathname());else unlink($f->getPathname());}rmdir($path);}
 mkdir(DR,0700);register_shutdown_function(static fn()=>clean(DR));
-foreach (['digest','digest-draft'] as $profile) {
-    [$def,$dir,$file]=sps_ai_prompt_paths($profile);
-    if (!is_dir($dir)) mkdir($dir,0700,true);
-    copy($source.'/data/modules/news-digest/prompts/'.$profile.'.txt',$file);
-}
 $feed='https://example.test/feed';
 sps_digest_settings(['sources'=>"json ".$feed."\ntelegram @engineering\ntelegram-group -1001234567890\ntelegram-editor 12345",
     'topics'=>[['id'=>'engineering','name'=>'Инженерия','criteria'=>'Методы расчетов']]]);

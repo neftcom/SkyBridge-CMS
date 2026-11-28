@@ -1,0 +1,18 @@
+{
+  "title": {
+    "ru": "Форма обратной связи",
+    "en": "Contact form",
+    "de": "Kontaktformular",
+    "fr": "Formulaire de contact",
+    "it": "Modulo di contatto",
+    "be": "Форма зваротнай сувязі"
+  },
+  "description": {
+    "ru": "Универсальная контактная форма.",
+    "en": "Generic contact form.",
+    "de": "Allgemeines Kontaktformular.",
+    "fr": "Formulaire de contact générique.",
+    "it": "Modulo di contatto generico.",
+    "be": "Універсальная кантактная форма."
+  }
+}

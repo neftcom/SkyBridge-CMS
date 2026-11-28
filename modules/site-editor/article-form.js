@@ -42,7 +42,7 @@ for (const panel of document.querySelectorAll('.article-tools')) {
     status.textContent=scoring?'Модель готовит предложение…':'Открывается предпросмотр…';
     suggest.disabled=true;
     try {
-      const proposal=scoring?await request({action:'suggest',source,title:initialTitle}):null;
+      const proposal=scoring?await request({action:'suggest',source,title:initialTitle,ai_language:panel.querySelector('[data-ai-language]')?.value||'auto'}):null;
       if (body.value!==source || title.value!==initialTitle) throw Error('Материал изменился. Обновите предложение.');
       const dialog=element('dialog');dialog.style.cssText='width:min(900px,92vw);max-height:86vh;overflow:auto;padding:1rem';
       const frame=previewFrame();frame.style.cssText='width:100%;height:36vh;border:1px solid #bbb';

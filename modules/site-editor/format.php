@@ -17,7 +17,7 @@ try {
     $source=$_POST['source'] ?? null;
     if (!is_string($source)) throw new RuntimeException('Отсутствует текст.');
     if ($action==='suggest') {
-        $result=sps_article_suggest($source,$_POST['title'] ?? '',$_POST['kind'] ?? '');
+        $result=sps_article_suggest($source,$_POST['title'] ?? '',$_POST['kind'] ?? '','sps_editor_model',$_POST['ai_language'] ?? null);
     } elseif (($_POST['action'] ?? '')==='preview') {
         $record=sps_article_from_form($source,['article_layout'=>$_POST['layout'] ?? '']);
         $result=['html'=>sps_article_html($record)];

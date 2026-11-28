@@ -53,6 +53,9 @@ try {sps_storage_assert_layout();} catch (Throwable $error) {
 
 
 
+require_once DR.'/system/core/locale.php';
+try {cms_locale_http();} catch (Throwable $error) {http_response_code(503);exit('Language settings unavailable.');}
+
 // Получение сохраненых настроек системы
 try {$Config = System::getConfig();} catch (Throwable $error) {
     error_log('SPS: site configuration unavailable');http_response_code(503);exit('Конфигурация сайта недоступна.');

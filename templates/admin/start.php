@@ -12,9 +12,9 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
     && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
     && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
 ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?=sps_panel_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:'Панель управления').' · '.sps_panel_site_name())?></title>
+<title><?=sps_panel_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
 <link rel="icon" href="<?=sps_site_is_generic()?'data:,':'/templates/sps-expert/assets/images/favicon.svg?v=779dc9f'?>"><link rel="stylesheet" href="/templates/admin/assets/style.min.css">
 <script>
 //Транслитерация кириллицы в URL
@@ -93,11 +93,11 @@ if ($status!=='admin') {
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
 ?>
-<a class="skip-nav" href="#main">К содержимому</a>
+<a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<a class="panel-brand" href="/" target="_blank" rel="noopener"><?php if (!sps_site_is_generic()): ?><img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="26" height="26" alt=""><?php endif; ?>На сайт ↗</a>
-<div class="panel-actions">
-<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit">Выйти</button></form></div>
+<a class="panel-brand" href="/" target="_blank" rel="noopener"><?php if (!sps_site_is_generic()): ?><img src="/templates/sps-expert/assets/images/favicon.svg?v=779dc9f" width="26" height="26" alt=""><?php endif; ?><?=cms_h(cms_t('site_link'))?> ↗</a>
+<div class="panel-actions"><?=cms_language_switch()?>
+<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"><?=cms_h(cms_t('logout'))?></button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>

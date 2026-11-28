@@ -26,7 +26,9 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         elseif($act==='save_prompts' && in_array($action,['prompt-save','prompt-reset'],true)) {
             $id=$_POST['prompt_id'] ?? '';
             if (!in_array($id,['digest','digest-draft'],true)) throw new InvalidArgumentException('Неизвестный промт.');
-            sps_ai_prompt_save($id,$_POST['extra'] ?? '',$_POST['revision'] ?? null,$action==='prompt-reset');
+            $locale=cms_language($_POST['prompt_locale'] ?? null);
+            sps_ai_prompt_save($id,$_POST['prompt_text'] ?? null,$_POST['revision'] ?? null,$action==='prompt-reset',$locale,$locale);
+            header('Location: '.sps_admin_module_url('news-digest','prompts').'&prompt_lang='.rawurlencode($locale),true,303);exit;
         }
         elseif($act==='save_bot' && $action==='permissions')sps_digest_settings($_POST);
         elseif(in_array($act,['addcfg','save_bot'],true) && in_array($action,['bot-connect','bot-status','bot-disconnect','bot-remove','bot-disable-local'],true)) {

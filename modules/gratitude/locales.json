@@ -1,0 +1,26 @@
+{
+  "title": {
+    "ru": "Отзывы",
+    "en": "Reviews",
+    "de": "Bewertungen",
+    "fr": "Avis",
+    "it": "Recensioni",
+    "be": "Водгукі"
+  },
+  "description": {
+    "ru": "Отзывы и связанные материалы.",
+    "en": "Reviews and related content.",
+    "de": "Bewertungen und Inhalte.",
+    "fr": "Avis et contenus associés.",
+    "it": "Recensioni e contenuti.",
+    "be": "Водгукі і матэрыялы."
+  },
+  "technical.cfg": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "it": "Impostazioni",
+    "be": "Налады"
+  }
+}

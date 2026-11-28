@@ -4,7 +4,7 @@ require_once __DIR__.'/model-client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 require_once dirname(__DIR__,2).'/system/ai/illustrations.php';
 
-function sps_article_suggest($source,$title,$kind,$model='sps_editor_model') {
+function sps_article_suggest($source,$title,$kind,$model='sps_editor_model',?string $language=null) {
     if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException('Проверьте размер и кодировку материала.');
     if (!in_array($kind,['newstape','scientific','jobs','page'],true)) throw new RuntimeException('Неизвестный тип материала.');
     if (preg_match('~<(?:script|style|iframe|html)\b|<\?~i',$source)) throw new RuntimeException('Для шаблонов с исполняемым кодом используйте ручное оформление.');
@@ -20,7 +20,7 @@ function sps_article_suggest($source,$title,$kind,$model='sps_editor_model') {
         }
         $outline[]=['block'=>$i,'text'=>$b['text'],'cuts'=>$cuts,'paragraph'=>$b['p'],'joinsPrevious'=>$b['joins_previous']];
     }
-    $prompt=sps_ai_prompt($kind);
+    $prompt=sps_ai_prompt($kind,$language);
     $request=['kind'=>$kind,'title'=>$title,'article'=>$text,'blocks'=>$outline];
     $options=sps_ai_illustrations($kind);
     if ($options) $request['illustrations']=sps_ai_illustration_input($options);
@@ -63,5 +63,5 @@ function sps_article_suggest($source,$title,$kind,$model='sps_editor_model') {
             throw new RuntimeException('Операция нарушает границы списка.');
     }
     return ['fields'=>$suggestions,'hash'=>sps_article_hash($source),'ops'=>$checked,'illustration'=>$illustration,
-        'prompt'=>['id'=>$kind,'revision'=>$prompt['revision']]];
+        'prompt'=>['id'=>$kind,'revision'=>$prompt['revision'],'language'=>$prompt['language']]];
 }

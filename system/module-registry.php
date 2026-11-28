@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $listEdit=['add_block','editor'];
 $listWrite=['addblock','edblock','dell','up_link','down_link'];
@@ -176,6 +177,9 @@ foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
     $definition['extensions']=$extensions[$id] ?? [];
+    $definition['title']=cms_mt($id,'title',$definition['title']);
+    $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
+    foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
 }
 unset($definition);
 return $registry;

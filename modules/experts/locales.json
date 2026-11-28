@@ -1,0 +1,26 @@
+{
+  "title": {
+    "ru": "Специалисты",
+    "en": "Specialists",
+    "de": "Fachleute",
+    "fr": "Spécialistes",
+    "it": "Specialisti",
+    "be": "Спецыялісты"
+  },
+  "description": {
+    "ru": "Профили специалистов и документы.",
+    "en": "Specialist profiles and documents.",
+    "de": "Fachprofile und Dokumente.",
+    "fr": "Profils et documents.",
+    "it": "Profili e documenti.",
+    "be": "Профілі спецыялістаў і дакументы."
+  },
+  "technical.settings": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "it": "Impostazioni",
+    "be": "Налады"
+  }
+}

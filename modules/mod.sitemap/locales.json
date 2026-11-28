@@ -1,0 +1,34 @@
+{
+  "title": {
+    "ru": "Карта сайта",
+    "en": "Sitemap",
+    "de": "Sitemap",
+    "fr": "Plan du site",
+    "it": "Mappa del sito",
+    "be": "Карта сайта"
+  },
+  "description": {
+    "ru": "Карта опубликованных страниц.",
+    "en": "Map of published pages.",
+    "de": "Übersicht veröffentlichter Seiten.",
+    "fr": "Plan des pages publiées.",
+    "it": "Mappa delle pagine pubblicate.",
+    "be": "Карта апублікаваных старонак."
+  },
+  "technical.index": {
+    "ru": "Состояние",
+    "en": "Status",
+    "de": "Status",
+    "fr": "État",
+    "it": "Stato",
+    "be": "Стан"
+  },
+  "technical.cfg": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "it": "Impostazioni",
+    "be": "Налады"
+  }
+}

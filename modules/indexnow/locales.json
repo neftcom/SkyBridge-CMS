@@ -1,0 +1,34 @@
+{
+  "title": {
+    "ru": "IndexNow",
+    "en": "IndexNow",
+    "de": "IndexNow",
+    "fr": "IndexNow",
+    "it": "IndexNow",
+    "be": "IndexNow"
+  },
+  "description": {
+    "ru": "Уведомление поисковых систем.",
+    "en": "Search engine notifications.",
+    "de": "Suchmaschinenbenachrichtigungen.",
+    "fr": "Notifications aux moteurs de recherche.",
+    "it": "Notifiche ai motori di ricerca.",
+    "be": "Апавяшчэнні пошукавых сістэм."
+  },
+  "technical.index": {
+    "ru": "Управление",
+    "en": "Management",
+    "de": "Verwaltung",
+    "fr": "Gestion",
+    "it": "Gestione",
+    "be": "Кіраванне"
+  },
+  "technical.history": {
+    "ru": "История",
+    "en": "History",
+    "de": "Verlauf",
+    "fr": "Historique",
+    "it": "Cronologia",
+    "be": "Гісторыя"
+  }
+}

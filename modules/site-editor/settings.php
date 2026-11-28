@@ -4,17 +4,22 @@ require_once __DIR__.'/model-client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 $secureInput=sps_admin_transport_allowed(HTTPS,$_SERVER);
 $message='';$error=false;$c=null;$profiles=null;
-$promptsView=($_GET['view'] ?? '')==='prompts' || ($_SERVER['REQUEST_METHOD']==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset'],true));
+$promptsView=($_GET['view'] ?? '')==='prompts' || ($_SERVER['REQUEST_METHOD']==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset','language-save'],true));
 try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
         $action=$_POST['action'] ?? '';
-        if (in_array($action,['prompt-save','prompt-reset'],true)) {
-            $id=$_POST['prompt_id'] ?? null;
-            if (!is_string($id) || (sps_ai_prompt_registry()[$id]['module'] ?? '')!=='site-editor')
-                throw new InvalidArgumentException('Настройка этого промта находится в соответствующем модуле.');
-            sps_ai_prompt_save($id,$_POST['extra'] ?? null,$_POST['revision'] ?? null,$action==='prompt-reset');
-            header('Location: setting.php?act=ai&view=prompts&prompt_saved=1',true,303);exit;
+        if (in_array($action,['prompt-save','prompt-reset','language-save'],true)) {
+            if (!$promptsView) throw new InvalidArgumentException('Unknown prompt action.');
+            $locale=cms_language($_POST['prompt_locale'] ?? null);
+            if ($action==='language-save') {
+                cms_language_save($_POST['default'] ?? null,$_POST['digest'] ?? null,$_POST['language_revision'] ?? null);
+            } else {
+                $id=$_POST['prompt_id'] ?? null;
+                if (!is_string($id) || !isset(sps_ai_prompt_library()[$id])) throw new InvalidArgumentException('Неизвестный промт.');
+                sps_ai_prompt_save($id,$_POST['prompt_text'] ?? null,$_POST['revision'] ?? null,$action==='prompt-reset',$locale,$locale);
+            }
+            header('Location: setting.php?act=ai&view=prompts&prompt_lang='.rawurlencode($locale).'&prompt_saved=1',true,303);exit;
         }
         if ($promptsView) throw new InvalidArgumentException('Действие доступно во вкладке подключений.');
         if (!$secureInput) throw new RuntimeException('Откройте панель управления по HTTPS.');
@@ -35,7 +40,7 @@ try {
         else throw new RuntimeException('Неизвестное действие.');
         header('Location: setting.php?act=ai&saved=1#ai-connections',true,303);exit;
     }
-    if (isset($_GET['prompt_saved'])) $message='Инструкции промта сохранены.';
+    if (isset($_GET['prompt_saved'])) $message=cms_t('saved');
     elseif (isset($_GET['saved'])) $message='Настройки подключения сохранены.';
     if (!$promptsView) {$profiles=sps_ai_profile_state();$c=$profiles['legacy'];}
 } catch(Throwable $e) {
@@ -47,7 +52,7 @@ $h='sps_news_h';
 <div class="content">
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
 <?php if ($promptsView): require __DIR__.'/prompts-panel.php'; ?>
-<p>Промты подбора и подготовки новостей находятся в <a href="module.php?module=news-digest&amp;act=prompts">модуле подбора новостей</a>.</p></div><?php return; endif; ?>
+</div><?php return; endif; ?>
 <p>Подключение используют редактор статей, подбор новостей и Telegram-помощник. Проверка запрашивает список моделей без отправки текста публикаций.</p>
 <section id="ai-connections"><h2>Подключенные ИИ</h2>
 <p class="comment">Редактор и подбор новостей используют только выбранное основное подключение. При его выключении или удалении запросы останавливаются; другой сервис автоматически не назначается.</p>
