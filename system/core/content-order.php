@@ -1,0 +1,44 @@
+<?php
+require_once __DIR__.'/material-value.php';
+function cms_content_id($value): string {
+    if (!is_string($value)||!preg_match('/^c-[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid content identity.');
+    return $value;
+}
+function cms_content_order_modes(): array {
+    return ['newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title','position'=>'position',
+        'field_asc'=>'content_sort_asc','field_desc'=>'content_sort_desc'];
+}
+function cms_content_order_config(array $input): array {
+    $order=$input['order']??'newest';$field=$input['sort_field']??'';$pin=$input['pin']??'';
+    if (!is_string($order)||!isset(cms_content_order_modes()[$order])||!is_string($field)||!is_string($pin))
+        throw new InvalidArgumentException('Invalid content order.');
+    if ($field!=='') cms_material_field_key($field);
+    if (str_starts_with($order,'field_')&&$field==='') throw new InvalidArgumentException('Select a sort field.');
+    if ($pin!=='') cms_content_id($pin);
+    return ['order'=>$order,'sort_field'=>$field,'pin'=>$pin];
+}
+function cms_content_sort_field_valid(?array $field): bool {
+    return $field!==null&&!(int)$field['archived']&&(int)$field['public']===1&&in_array($field['field_type'],['date','number'],true);
+}
+// Only fixed identifiers and SQL expressions; keys and pins are bound values.
+// A revoked/archived sort field falls back to publication order, never leaks a private value.
+function cms_content_order_clause(array $config,bool $localized,?array $field=null): array {
+    $c=cms_content_order_config($config);$args=[];
+    $base=match($c['order']) {
+        'oldest'=>'e.publish_at,e.created_at,e.entry_id',
+        'position'=>'e.position,e.entry_id',
+        'title'=>($localized?"coalesce(nullif(tr.title,''),e.title)":'e.title').' COLLATE NOCASE,e.entry_id',
+        default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
+    };
+    $prefix='';
+    if ($c['pin']!=='') {$prefix='CASE WHEN e.entry_id=? THEN 0 ELSE 1 END,';$args[]=$c['pin'];}
+    if (str_starts_with($c['order'],'field_')&&cms_content_sort_field_valid($field)) {
+        // Field type remains part of the authorization when combining selections
+        // of different content types. NULL sorts last in either direction.
+        $prefix.="(SELECT v.order_key FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
+            WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND f.public=1 AND f.archived=0 AND f.field_key=? AND f.field_type=?) ".
+            ($c['order']==='field_asc'?'ASC':'DESC').' NULLS LAST,';
+        $args[]=$c['sort_field'];$args[]=$field['field_type'];
+    }
+    return [$prefix.$base,$args];
+}

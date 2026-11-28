@@ -49,7 +49,9 @@ function cms_content_block_contract(): array {
                 ['direction','align','gap','variant','size']),
             ['key'=>'component_color','label'=>cms_t('component_color'),'type'=>'text','default'=>''],
             ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
-            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title'),'position'=>cms_t('position')],'default'=>'newest','required'=>true],
+            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_order_modes()),'default'=>'newest','required'=>true],
+            ['key'=>'sort_field','label'=>cms_t('content_sort_field'),'type'=>'text','default'=>''],
+            ['key'=>'pin','label'=>cms_t('content_pin'),'type'=>'text','default'=>''],
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_block_views()),'default'=>'list','required'=>true],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'preview_fields','label'=>cms_t('content_preview_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
@@ -77,6 +79,12 @@ function cms_content_block_contract(): array {
                 if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
             }
             if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) throw new DomainException('Grouping unavailable.');
+            if (str_starts_with($s['order'],'field_')&&!cms_content_sort_field_valid(cms_content_fields($db,$s['type'])[$s['sort_field']]??null))
+                throw new DomainException('Sort by a public numeric or date field.');
+            if ($s['pin']!=='') {
+                $pinned=cms_content_entry($db,$s['pin']);
+                if (!$pinned||($s['type']!==''&&$pinned['type_key']!==$s['type'])) throw new DomainException('Pinned object unavailable.');
+            }
             $conditions=[];
             if ($s['conditions']) {
                 $fields=cms_content_fields($db,$s['type']);
@@ -86,6 +94,7 @@ function cms_content_block_contract(): array {
             unset($s['conditions']);
             $view=$c['view']??'list';
             if (!is_string($view)||!isset(cms_content_block_views()[$view])) throw new InvalidArgumentException('Invalid view.');
+            if ($view==='component'&&$s['pin']!=='') throw new InvalidArgumentException('Component already identifies its object.');
             if (isset($s['entry'])) {
                 $entry=cms_content_entry($db,$s['entry']);
                 if (!$entry||($s['type']!==''&&$entry['type_key']!==$s['type'])) throw new DomainException('Selected object unavailable.');

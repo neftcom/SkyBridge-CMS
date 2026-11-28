@@ -5,13 +5,10 @@ require_once __DIR__.'/localized-text.php';
 require_once __DIR__.'/content-language.php';
 require_once __DIR__.'/content-discussion.php';
 require_once __DIR__.'/content-access.php';
+require_once __DIR__.'/content-order.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
-function cms_content_id($value): string {
-    if (!is_string($value)||!preg_match('/^c-[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid content identity.');
-    return $value;
-}
 function cms_content_revision($value,int $min=0): int {
     $n=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
     if ($n===false) throw new InvalidArgumentException('Invalid revision.');

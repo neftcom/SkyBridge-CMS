@@ -5,10 +5,10 @@ require_once __DIR__.'/content-pages.php';
 // A selection is data. Rendering mode and pagination never grant access.
 // Each criterion uses fixed SQL and bound values.
 function cms_content_selection(array $input): array {
-    $type=$input['type']??'';$set=$input['set']??'';$order=$input['order']??'newest';
+    $type=$input['type']??'';$set=$input['set']??'';$sorting=cms_content_order_config($input);
     if ($type!=='') cms_content_key($type);
     if ($set!=='') cms_content_key($set);
-    if (!in_array($order,['newest','oldest','title','position'],true)) throw new InvalidArgumentException('Invalid order.');
+    if (str_starts_with($sorting['order'],'field_')&&$type==='') throw new InvalidArgumentException('Field order requires a type.');
     if (array_key_exists('filters',$input)) throw new InvalidArgumentException('Use filter_text for content conditions.');
     $raw=$input['filter_text']??'';
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
@@ -17,10 +17,10 @@ function cms_content_selection(array $input): array {
     $entry=$input['entry']??'';
     if ($entry!=='') $entry=cms_content_id($entry);
     if (($input['view']??'')==='component'&&$entry==='') throw new InvalidArgumentException('Component requires an object.');
-    return compact('type','set','order','conditions')+($entry===''?[]:['entry'=>$entry]);
+    return compact('type','set','conditions')+$sorting+($entry===''?[]:['entry'=>$entry]);
 }
 function cms_content_selection_scope(array $input): string {
-    $s=cms_content_selection($input);unset($s['order']);
+    $s=cms_content_selection($input);unset($s['order'],$s['sort_field'],$s['pin']);
     return hash('sha256',json_encode($s,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null): array {
@@ -64,7 +64,15 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     return [$where?implode(' AND ',$where):'1',$args];
 }
 function cms_content_from(PDO $db,array $selection,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
-    [$where,$args]=cms_content_predicate($db,$selection,$public,$id,$actor);
+    return cms_content_union_from($db,[$selection],$public,$id,$locale,$actor);
+}
+function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
+    $parts=[];$args=[];
+    foreach($selections as $selection) {
+        [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor);
+        $parts[]='('.$where.')';array_push($args,...$bind);
+    }
+    $where=$parts?implode(' OR ',$parts):'0';
     $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
     if ($locale!==null) array_unshift($args,cms_language($locale));
     return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
@@ -73,22 +81,18 @@ function cms_content_public_entry(PDO $db,array $selection,string $id,?int $acto
     [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
     return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;
 }
-function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
+function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
-    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$selection,$public,$id,$locale,$actor);
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_union_from($db,$selections??[$selection],$public,$id,$locale,$actor);
     $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $order=match($s['order']) {
-        'oldest'=>'e.publish_at,e.created_at,e.entry_id',
-        'position'=>'e.position,e.entry_id',
-        'title'=>($locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)").' COLLATE NOCASE,e.entry_id',
-        default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
-    };
+    $field=str_starts_with($s['order'],'field_')?(cms_content_fields($db,$s['type'])[$s['sort_field']]??null):null;
+    [$order,$orderArgs]=cms_content_order_clause($s,$locale!==null,$field);
     $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
     if ($id!==null) $cols.=',e.body';
     if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
     $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
-        [...$args,$size,($number-1)*$size])->fetchAll();
+        [...$args,...$orderArgs,$size,($number-1)*$size])->fetchAll();
     if ($locale!==null) $items=array_map('cms_content_localize_row',$items);
     return compact('items','total','pages','number');
 }

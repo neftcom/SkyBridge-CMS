@@ -1,5 +1,9 @@
 <?php
 return [
+    'content_sort_asc'=>['ru'=>'По полю ↑','en'=>'By field ascending','de'=>'Nach Feld aufsteigend','fr'=>'Par champ croissant','it'=>'Per campo crescente','be'=>'Па полі ўзрастанне'],
+    'content_sort_desc'=>['ru'=>'По полю ↓','en'=>'By field descending','de'=>'Nach Feld absteigend','fr'=>'Par champ décroissant','it'=>'Per campo decrescente','be'=>'Па полі змяншэнне'],
+    'content_sort_field'=>['ru'=>'Ключ открытого поля даты или числа','en'=>'Public date or number field key','de'=>'Öffentliches Datums- oder Zahlenfeld','fr'=>'Clé du champ date ou nombre public','it'=>'Chiave del campo data o numero pubblico','be'=>'Ключ адкрытага поля даты або ліку'],
+    'content_pin'=>['ru'=>'Закрепить объект (ID) первым','en'=>'Pin object (ID) first','de'=>'Objekt (ID) zuerst anheften','fr'=>'Épingler un objet (ID) en premier','it'=>'Fissa oggetto (ID) per primo','be'=>'Замацаваць аб’ект (ID) першым'],
     'branding_footer_feed'=>['ru'=>'Лента в подвале','en'=>'Footer feed','de'=>'Feed in der Fußzeile','fr'=>'Flux en pied de page','it'=>'Feed nel piè di pagina','be'=>'Стужка ўнізе старонкі'],
     'branding'=>['ru'=>'Оформление сайта','en'=>'Site identity','de'=>'Website-Identität','fr'=>'Identité du site','it'=>'Identità del sito','be'=>'Афармленне сайта'],
     'branding_logo'=>['ru'=>'Логотип','en'=>'Logo','de'=>'Logo','fr'=>'Logo','it'=>'Logo','be'=>'Лагатып'],

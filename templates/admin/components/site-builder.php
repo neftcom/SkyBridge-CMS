@@ -21,6 +21,9 @@
 <label data-builder-host-language><?=$h($tr('site_builder_host_language'))?><select name="<?=$h($n.'[locale]')?>"><?php foreach($builder['languages'] as $code=>$name): ?><option value="<?=$h($code)?>" <?=$code===$r['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <?php elseif($tab==='views'): ?>
 <label><?=$h($tr('content_view'))?><select name="<?=$h($n.'[view]')?>"><?php foreach($builder['views'] as $key=>$name): ?><option value="<?=$h($key)?>" <?=$key===$r['view']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('material_order'))?><select name="<?=$h($n.'[order]')?>"><?php foreach(cms_content_order_modes() as $key=>$name): ?><option value="<?=$h($key)?>" <?=$key===$r['order']?'selected':''?>><?=$h($tr($name))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_sort_field'))?><input name="<?=$h($n.'[sort_field]')?>" value="<?=$h($r['sort_field'])?>"></label>
+<label><?=$h($tr('content_pin'))?><input name="<?=$h($n.'[pin]')?>" value="<?=$h($r['pin'])?>"></label>
 <?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><select name="<?=$h($n.'['.$setting.']')?>"><?php foreach($choices as $key=>$name): ?><option value="<?=$h($key)?>" <?=(string)$key===$r[$setting]?'selected':''?>><?=$h($tr($name))?></option><?php endforeach; ?></select></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <?php foreach(['preview_groups'=>'content_preview_groups','detail_groups'=>'content_detail_groups'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="3"><?=$h($r[$setting])?></textarea></label><?php endforeach; ?>
