@@ -1,7 +1,7 @@
 CREATE TABLE core_records (
  space TEXT NOT NULL,
  record_key TEXT NOT NULL,
- format TEXT NOT NULL CHECK(format IN ('json','text','rows','digest','event')),
+ format TEXT NOT NULL CHECK(format IN ('json','text','rows','digest')),
  payload TEXT NOT NULL,
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  updated_at INTEGER NOT NULL,

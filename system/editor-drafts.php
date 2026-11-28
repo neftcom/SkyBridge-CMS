@@ -11,15 +11,12 @@ function sps_editor_draft_context($value): array {
         || !is_string($value['id'] ?? null) || !is_string($value['base'] ?? null))
         throw new InvalidArgumentException('Неизвестный редактор.');
     $kind=$value['kind'];$mode=$value['mode'];$id=$value['id'];$base=$value['base'];
-    if (!in_array($kind,['page','newstape','jobs','scientific','events'],true)
-        || !in_array($mode,['new','edit','copy','candidate'],true)
-        || ($mode==='copy' && $kind!=='page') || ($mode==='candidate' && $kind!=='newstape'))
+    if ($kind!=='page'||!in_array($mode,['new','edit','copy'],true))
         throw new InvalidArgumentException('Неизвестный вид черновика.');
     if ($mode==='new') {
         if ($id!=='' || $base!=='') throw new InvalidArgumentException('Некорректный новый черновик.');
     } elseif (!preg_match('/^[a-f0-9]{64}$/D',$base)
-        || ($mode==='candidate'?!preg_match('/^[a-f0-9]{64}$/D',$id):
-            (strlen($id)>200 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id))))
+        || (strlen($id)>200 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)))
         throw new InvalidArgumentException('Некорректная версия исходного материала.');
     return compact('kind','mode','id','base');
 }
@@ -27,25 +24,14 @@ function sps_editor_draft_from_post(string $kind,array $post): array {
     if ($kind==='page') {
         $mode=($post['new_page'] ?? '')==='on'?'new':((string)($post['dub'] ?? '')==='1'?'copy':'edit');
         $id=$mode==='new'?'':($post['page'] ?? null);$base=$mode==='new'?'':($post['page_revision'] ?? null);
-    } elseif (($post['act'] ?? '')==='addblock') {
-        $candidate=$kind==='newstape'?($post['rss_candidate'] ?? ''):'';
-        $mode=$candidate!==''?'candidate':'new';$id=$candidate;$base=$mode==='candidate'?($post['rss_candidate_revision'] ?? null):'';
-    } else {
-        $mode='edit';$id=$post[$kind==='events'?'nom_file':'id_old'] ?? null;$base=$post['publication_revision'] ?? null;
-    }
+    } else throw new InvalidArgumentException('Неизвестный редактор.');
     return sps_editor_draft_context(compact('kind','mode','id','base'));
 }
 function sps_editor_draft_fields(string $kind): array {
-    $article=['article_layout','article_summary','article_phrase','article_title','article_description'];
     return match($kind) {
         'page'=>['editor','article_layout','new_cfg_name','new_cfg_title','new_cfg_keywords','new_cfg_description',
             'new_cfg_module','new_cfg_show','in_sitemap','new_cfg_template','new_cfg_id_page','page_view',
             'page_blocks','tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'],
-        'newstape'=>array_merge($article,['id_news','name_news','content','data_news','link_file','link_video','link_prev',
-            'link_source','related_json','news_owner','news_attachments[]']),
-        'jobs'=>array_merge($article,['id_jobs','name_jobs','content','link_video','job_topic','link_prev']),
-        'scientific'=>array_merge($article,['id_development','name_development','content','data_development','link_file','link_video','link_prev']),
-        'events'=>['id_event','name_event','content','data_event','link_img','link_file','link_source','title_event','keywords_event','description_event'],
         default=>throw new InvalidArgumentException('Неизвестный редактор.')
     };
 }
@@ -53,7 +39,7 @@ function sps_editor_draft_data(array $context,$value): array {
     if (!is_array($value)) throw new InvalidArgumentException('Не удалось прочитать черновик.');
     $allowed=sps_editor_draft_fields($context['kind']);$data=[];
     foreach ($value as $key=>$values) {
-        if (!is_string($key) || !in_array($key,$allowed,true) || ($key==='news_owner' && $context['mode']==='edit')
+        if (!is_string($key) || !in_array($key,$allowed,true)
             || !is_array($values) || !array_is_list($values) || count($values)>(str_ends_with($key,'[]')?100:1))
             throw new InvalidArgumentException('Недопустимое поле черновика.');
         foreach ($values as $v) {
@@ -61,19 +47,11 @@ function sps_editor_draft_data(array $context,$value): array {
                 throw new InvalidArgumentException('Некорректный текст черновика.');
             if ($key==='tab_uid[]' && $v!=='' && !preg_match('/^[a-f0-9]{32}$/D',$v))
                 throw new InvalidArgumentException('Некорректный идентификатор вкладки.');
-            if ($key==='news_owner' && !preg_match('/^[a-f0-9]{32}$/D',$v))
-                throw new InvalidArgumentException('Некорректный владелец вложений черновика.');
-            if ($key==='news_attachments[]' && (!str_starts_with($v,'/files/') || strlen($v)>4096))
-                throw new InvalidArgumentException('Некорректная ссылка на вложение.');
-            if (in_array($key,['page_blocks','tab_blocks[]','related_json'],true)) {
+            if (in_array($key,['page_blocks','tab_blocks[]'],true)) {
                 $items=json_decode($v,true,32,JSON_THROW_ON_ERROR);
                 if (!is_array($items) || !array_is_list($items)) throw new InvalidArgumentException('Некорректный состав черновика.');
                 foreach ($items as $item) {
-                    if ($key==='related_json') {
-                        if (!is_array($item) || !is_string($item['title'] ?? null)
-                            || (!is_string($item['ref'] ?? null) && !is_string($item['url'] ?? null)))
-                            throw new InvalidArgumentException('Некорректная связанная публикация.');
-                    } elseif (!is_string($item)) throw new InvalidArgumentException('Некорректный блок страницы.');
+                    if (!is_string($item)) throw new InvalidArgumentException('Некорректный блок страницы.');
                 }
             }
         }

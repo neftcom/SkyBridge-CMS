@@ -27,8 +27,8 @@ function sps_preview_page(array $record,string $page,int $selected): array {
 }
 function sps_preview_model(array $context,array $post,?array $previous,int $selected=0): array {
     $kind=$context['kind'];
-    $names=['page'=>'new_cfg_name','newstape'=>'name_news','jobs'=>'name_jobs','scientific'=>'name_development','events'=>'name_event'];
-    $title=trim($post[$names[$kind]] ?? '');
+    if ($kind!=='page') throw new InvalidArgumentException('Неизвестный редактор.');
+    $title=trim($post['new_cfg_name'] ?? '');
     if (strlen($title)>8000) throw new InvalidArgumentException('Название слишком длинное.');
     $model=['kind'=>$kind,'title'=>$title!==''?$title:'Без названия','subtitle'=>'','summary'=>'','cover'=>'','files'=>[],
         'tabs'=>[],'selected'=>0,'html'=>'','note'=>'Предпросмотр не сохраняет и не публикует материал.'];
@@ -44,31 +44,6 @@ function sps_preview_model(array $context,array $post,?array $previous,int $sele
         if (($post['new_cfg_module'] ?? 'no/module')!=='no/module')
             $model['note'].=' Подключенный модуль не запускается в предпросмотре; динамические блоки показывают текущие опубликованные данные.';
         else $model['note'].=' Динамические блоки показывают текущие опубликованные данные.';
-    } else {
-        if ($selected!==0) throw new InvalidArgumentException('У публикации нет вкладок.');
-        $source=$post['content'] ?? '';
-        if ($kind==='events') {
-            if ($source!==($previous['source_html'] ?? '')) {
-                require_once dirname(__DIR__,3).'/system/editor-html.php';
-                sps_editor_html_validate($source);
-            }
-            $model['html']=$source;
-            $model['subtitle']=$post['data_event'] ?? '';
-            $model['cover']=$post['link_img'] ?? '';
-        } else {
-            $record=sps_article_from_form($source,$post,$previous);
-            $view=sps_article_public_view($record);
-            $model['html']=$view['html'];
-            $model['summary']=$view['teaser'];
-            $model['cover']=$post['link_prev'] ?? '';
-            $model['subtitle']=$post[$kind==='newstape'?'data_news':'data_development'] ?? '';
-        }
-        require_once dirname(__DIR__,3).'/modules/publication/covers.php';
-        $row=$kind==='jobs'?['',$title,'','','','','','','',$post['job_topic'] ?? '']:[];
-        $model['cover']=sps_pub_cover_draft($kind,$model['cover'],$title,$row);
-        $refs=[$post['link_file'] ?? '',$post['link_source'] ?? '',$post['link_video'] ?? ''];
-        foreach ($post['news_attachments'] ?? [] as $file) $refs[]=$file;
-        $model['files']=array_values(array_unique(array_filter($refs,static fn($v)=>$v!=='')));
     }
     // One selected tab at a time; fail rather than truncate a preview.
     if (strlen(json_encode($model,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))>12000000)
@@ -87,10 +62,10 @@ function sps_preview_from_request($rawContext,$rawData,$rawSelected): array {
         if (in_array($context['mode'],['edit','copy'],true)) {
             require_once __DIR__.'/history.php';
             $kind=$context['kind'];$id=$context['id'];
-            $dir=$kind==='page'?sps_data_path('pages'):sps_module_data($kind);
+            $dir=sps_data_path('pages');
             $lock=sps_history_lock($dir,false);
             $current=sps_history_current($kind,$id);
-            $revision=$kind==='page'?$current['revision']:sps_editor_publication_revision($kind,$id);
+            $revision=$current['revision'];
             try {sps_editor_revision_require($revision,$context['base']);}
             catch (RuntimeException $error) {throw new SpsDraftConflictException($error->getMessage(),0,$error);}
             $prior=$current['article'];

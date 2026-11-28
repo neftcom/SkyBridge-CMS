@@ -21,7 +21,7 @@ function cms_store_address(string $path): ?array {
         $space='navigation';$key=$a[1];
     } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
-    } elseif (preg_match('~^history/((?:page|newstape|jobs|scientific|events)/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
+    } elseif (preg_match('~^history/(page/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];
@@ -108,12 +108,6 @@ function cms_store_read(array $a): ?string {
     [$records,$rowTable]=$tables;
     $row=cms_query($db,'SELECT format,payload FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetch();
     if (!$row) return cms_store_default($a);
-    if ($row['format']==='event') {
-        require_once dirname(__DIR__,2).'/modules/events/record.php';
-        $record=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
-        $bytes=sps_event_record_encode($record['fields']);
-        return $record['lineage']===null?$bytes:sps_event_history_attach($bytes,$record['lineage']);
-    }
     if ($row['format']==='digest') {
         $head=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);
         if (!is_array($head)||($head['items']??null)!==[]) throw new RuntimeException('Invalid digest head.');
@@ -147,15 +141,9 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     $kind=str_starts_with($a['space'],'module:')?substr($a['space'],7):'';
     $media=cms_module_discovery()['packages'][$kind]['capabilities']['media']??null;
     $mediaCatalog=($media['source']??null)==='catalog';
-    if ($a['key']==='list.dat'&&($mediaCatalog||in_array($kind,['newstape','scientific','jobs','events'],true))) {
+    if ($a['key']==='list.dat'&&$mediaCatalog) {
         require_once dirname(__DIR__).'/content-index.php';
-        $rows=sps_content_index_decode($bytes,$kind==='events');$format='rows';$payload='';
-    } elseif ($kind==='events'&&preg_match('/^cfg_[a-zA-Z0-9._-]+\.dat$/D',$a['key'])) {
-        require_once dirname(__DIR__,2).'/modules/events/record.php';
-        [$record,$lineage]=sps_event_history_split($bytes);
-        $fields=sps_event_record_decode($record);$canonical=sps_event_record_encode($fields);
-        if ($record!==$canonical) throw new InvalidArgumentException('Noncanonical event record.');
-        $format='event';$payload=json_encode(['fields'=>$fields,'lineage'=>$lineage],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        $rows=sps_content_index_decode($bytes);$format='rows';$payload='';
     } elseif ($kind==='news-digest'&&$a['key']==='catalog.dat') {
         $head=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);
         if (!is_array($head)||!is_array($head['items']??null)) throw new InvalidArgumentException('Invalid digest catalog.');
@@ -180,7 +168,7 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
             }
         }
         foreach($rows??[] as $pos=>$line) {
-            $fields=$kind==='events'?[$line]:explode('^',$line);
+            $fields=explode('^',$line);
             $next[$fields[0]]=['position'=>$pos,'fields_json'=>json_encode($fields,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)];
         }
         $changed=cms_store_sync_rows($db,$a,$next);

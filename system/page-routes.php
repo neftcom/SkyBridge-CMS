@@ -175,23 +175,13 @@ function sps_relink_menu(string $bytes,callable $resolve,?string $from=null,?str
 // The same live editable bodies and menu files are visited for both page
 // and publication renames. The caller holds all relevant write locks.
 function sps_relink_directories(): array {
-    return ['navigation','modules/events','modules/jobs','modules/newstape','modules/scientific'];
+    return ['navigation'];
 }
 function sps_relink_paths(array $list,?string $skipPage=null,?string $skipBody=null): array {
     $root=sps_data_root();$paths=[];
     foreach ($list as $slug) if ($slug!==$skipPage) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
     foreach (cms_store_glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
     foreach (cms_store_glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
-    foreach (['events'=>'content_','jobs'=>'txt-','newstape'=>'txt-','scientific'=>'txt-'] as $module=>$prefix) {
-        $index=sps_data_path('modules/'.$module.'/list.dat');
-        if (!cms_record_exists($index)) continue;
-        [, $lines]=sps_content_index_read($index,$module==='events');
-        foreach ($lines as $line) {
-            $id=sps_content_record_id($module,$line);
-            $path=dirname($index).'/'.$prefix.$id.'.dat';
-            if ($path!==$skipBody) $paths[$path]='body';
-        }
-    }
     return $paths;
 }
 function sps_relink_plan(array $paths,callable $resolve,?string $from=null,?string $to=null): array {
@@ -232,39 +222,6 @@ function sps_public_content_read_locks(?string $site=null): array {
 }
 // Preserve query spelling, unrelated parameters, HTML separators and fragments.
 // Only exact, unambiguous local public record URLs may be changed.
-function sps_publication_relink_url(string $url,array $pages,string $key,string $from,string $to,string $origin,?string $index=null): string {
-    if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(.*)$~isD',$url,$m)) return $url;
-    if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
-    if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
-    $path=explode('/',substr($m[2],1));$page=rawurldecode($path[0] ?? '');
-    if ($page==='' && count($path)===1 && $key!=='events' && $index!==null) $page=$index;
-    if (!in_array($page,$pages,true)) return $url;
-    if ($key==='events') {
-        if (count($path)!==2 || rawurldecode($path[1])!==$from) return $url;
-        return $m[1].'/'.$path[0].'/'.rawurlencode($to).$m[3];
-    }
-    if (count($path)!==1 || !str_starts_with($m[3],'?')) return $url;
-    [$query,$fragment]=array_pad(preg_split('~(?<!&)#~',$m[3],2),2,null);
-    $parts=preg_split('~(&amp;|&#0*38;|&#x0*26;|&)~i',substr($query,1),-1,PREG_SPLIT_DELIM_CAPTURE);
-    if ($parts===false) throw new RuntimeException('Не удалось обновить адрес публикации.');
-    $param='id-'.$key;$seen=false;$changed=false;
-    foreach ($parts as $i=>&$part) {
-        if ($i%2) continue;
-        [$name,$value]=array_pad(explode('=',$part,2),2,null);
-        $decoded=urldecode($name);
-        // PHP may normalize whitespace or truncate a NUL in parameter names.
-        if (preg_match('/[\x00-\x20\x7f]/',$decoded)) return $url;
-        if (str_starts_with($decoded,$param.'[')) return $url;
-        if ($decoded!==$param) continue;
-        if ($seen || $value===null) return $url;
-        $seen=true;
-        if (urldecode($value)===$from) {$part=$name.'='.rawurlencode($to);$changed=true;}
-    }
-    unset($part);
-    return $changed?$m[1].$m[2].'?'.implode('',$parts).($fragment!==null?'#'.$fragment:''):$url;
-}
-
-// Resolve the block address without changing its page identity or other arguments.
 function cms_block_material_relink_url(string $url,array $placements,string $old,string $new,string $origin): string {
     if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(\?[^#]*.*)$~isD',$url,$m)) return $url;
     if ($m[1]!==''&&strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;

@@ -2,17 +2,7 @@
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-catalog.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
-$listEdit=['add_block','editor'];
-$listWrite=['addblock','edblock','dell','up_link','down_link'];
-$cards=static function($title,$hooks,$views=[],$writes=[]) use($listEdit,$listWrite) {
-    return ['title'=>$title,'group'=>'Материалы','hooks'=>array_merge(['admin'],$hooks),
-        'views'=>array_merge($listEdit,$views),'writes'=>array_merge($listWrite,$writes)];
-};
 $registry=[
-    'newstape'=>$cards('Новости',['integration_page'],['cfg'],['addcfg']),
-    'jobs'=>$cards('Проекты',['integration_page'],['cfg'],['addcfg']),
-    'scientific'=>$cards('Исследования',['integration_page'],['cfg'],['addcfg']),
-    'events'=>$cards('События',['integration_page'],['cfg'],['addcfg']),
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
     'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
@@ -27,16 +17,6 @@ $registry=[
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
 
-// The material modules expose the same registered block contract.
-foreach (['newstape','jobs','scientific','events'] as $id) {
-    $registry[$id]['block']=['provider'=>'modules/'.$id.'/block.php','view'=>'materials'];
-    array_push($registry[$id]['views'],'catalogs','classification','metadata');
-    array_push($registry[$id]['writes'],'save_catalog','delete_catalog','save_category','delete_category','save_material_field','delete_material_field','save_metadata');
-}
-
-// Shared include-only hooks. Public HTTP endpoints remain module-specific.
-foreach (['newstape','jobs','scientific','events'] as $id)
-    $registry[$id]['hook_files']=['admin'=>'modules/publication/admin.php','integration_page'=>'modules/publication/integration_page.php'];
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
 
 // Only the neutral theme is distributed by this branch.
@@ -55,10 +35,6 @@ $registry['base-minimal']['theme']=[
 foreach (['base-minimal','base-minimal.contacts'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
-    'newstape'=>'Редактирование новостей, обложек и вложений.',
-    'jobs'=>'Каталог выполненных работ, тематики и фотографии объектов.',
-    'scientific'=>'Научные публикации, тематические иллюстрации и архив.',
-    'events'=>'Анонсы мероприятий.',
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
     'contact-inbox'=>'Обращения и каналы доставки.',
     'telegram'=>'Подключение канала Telegram и публикация материалов.',
@@ -73,21 +49,13 @@ $descriptions=[
 foreach ($descriptions as $id=>$description) $registry[$id]['description']=$description;
 // Administrative ownership is independent of the module's physical directory.
 $workspaces=[
-    'newstape'=>['publications','news','Новости'],
     'news-digest'=>['publications','imports','Импорт материалов'],
-    'jobs'=>['publications','jobs','Проекты'],
-    'scientific'=>['publications','scientific','Исследования'],
-    'events'=>['publications','events','Анонсы'],
     'telegram'=>['publications','channels','Telegram'],
     'max'=>['publications','channels','MAX'],
     'contact-inbox'=>['contacts','inbox','Обращения'],
 ];
 foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
-    'newstape'=>['cfg'=>'Настройки'],
-    'jobs'=>['cfg'=>'Настройки'],
-    'scientific'=>['cfg'=>'Настройки'],
-    'events'=>['cfg'=>'Настройки'],
     'news-digest'=>['cfg'=>'Настройки','sources'=>'Источники','filters'=>'Фильтры','prompts'=>'Промты ИИ','bot'=>'Telegram'],
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
     'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
@@ -98,7 +66,6 @@ $technical=[
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
-$registry['newstape']['http']=['search.php'=>['admin','GET']];
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
 $registry['contact-inbox']['http']=['send.php'=>['public','POST']];
@@ -116,10 +83,6 @@ $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connection
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
 $relations=[
-    'newstape'=>['site-editor'=>'Редактор текста и черновики'],
-    'jobs'=>['site-editor'=>'Редактор текста'],
-    'scientific'=>['site-editor'=>'Редактор текста'],
-    'events'=>['site-editor'=>'Редактор текста'],
     'news-digest'=>['site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
     'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
     'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
@@ -147,7 +110,6 @@ $extensions=[
 foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
-    if (($definition['block']['view']??null)==='materials') $definition['health_files'][]='modules/publication/block-model.php';
     $definition['extensions']=$extensions[$id] ?? [];
     if (empty($cmsRegistryRaw)) {
         $definition['title']=cms_mt($id,'title',$definition['title']);
@@ -166,7 +128,6 @@ foreach($registry as $id=>&$definition) {
     $definition['uses']=$package['uses']??[];
     if (($package['capabilities']['media']['source']??null)==='catalog') {
         $definition['health_files'][]='modules/'.$id.'/media.php';
-        if (($definition['block']['view']??null)==='materials') $definition['health_files'][]='modules/publication/media-contract.php';
     }
 }
 unset($definition);
