@@ -68,3 +68,12 @@ function cms_ai_check_caller(string $module,string $file): void {
     if ($fileReal===false||$fileReal!==$file||!str_starts_with($file,$root.'/'))
         throw new DomainException('AI caller is outside its declared package.');
 }
+
+function cms_ai_master_save(array $post): void {
+    $enabled=$post['master_enabled']??null;$expected=$post['execution_epoch']??null;
+    if (!in_array($enabled,['0','1'],true)||!is_string($expected)) throw new InvalidArgumentException('Invalid AI master setting.');
+    sps_ai_write(static function(array $saved) use($enabled,$expected): array {
+        if (!hash_equals(cms_ai_epoch($saved),$expected)) throw new DomainException('AI settings changed. Refresh the page.');
+        $saved['master_enabled']=$enabled==='1';return $saved;
+    });
+}

@@ -77,3 +77,23 @@ function cms_ai_exchange(array $messages,callable $resolve,callable $send): stri
     if (!is_string($content)||trim($content)==='') throw new RuntimeException('Empty AI response.');
     return $content;
 }
+
+// Every successful edit changes the execution epoch. A revoke/re-enable
+// invalidates a reply even if the final settings equal the previous ones.
+function cms_ai_epoch(array $saved): string {
+    $v=$saved['execution_epoch']??'';
+    if ($v!==''&&!cms_ai_hex($v,32)) throw new RuntimeException('Invalid AI settings revision.');
+    return $v;
+}
+function cms_ai_master_enabled(array $saved): bool {
+    $value=array_key_exists('master_enabled',$saved)?$saved['master_enabled']:false;
+    if (!is_bool($value)) throw new RuntimeException('Invalid AI master setting.');
+    return $value;
+}
+function cms_ai_choice_revision(?array $decl,array $connections): string {
+    $map=[];
+    foreach($connections as $id=>$connection)
+        $map[$id]=[!empty($connection['ready']),sps_ai_fingerprint($connection)];
+    ksort($map,SORT_STRING);
+    return hash('sha256',json_encode([$decl,$map],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
