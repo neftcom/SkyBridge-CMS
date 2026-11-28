@@ -39,6 +39,10 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         foreach (['index'=>'Основные','factor'=>'Защита входа','pass'=>'Пароль'] as $view=>$label)
             $tabs[$view]=[$label,'setting.php'.($view==='index'?'':'?act='.$view)];
         $active=match($act) {'addsetting'=>'index','addpass'=>'pass',default=>$act};
+    } elseif ($page==='files') {
+        $title='Файлы сайта';$tabs=['index'=>['Файлы','files.php'],'audit'=>['Связи и дубли','files.php?act=audit'],'trash'=>['Корзина','files.php?act=trash']];
+        $active=in_array($act,['audit','trash'],true)?$act:'index';
+        return ['title'=>$title,'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>[['Настройки файлового менеджера',sps_admin_module_tab_url('file_manager','storage')]]];
     } elseif ($page==='pages' || $page==='editor' || ($page==='history' && $kind==='page')) {
         $title='Страницы';
         $tabs=['index'=>['Список страниц','pages.php'],'add'=>['Создать страницу','editor.php?new_page=on']];

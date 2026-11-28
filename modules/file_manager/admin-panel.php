@@ -27,8 +27,10 @@ $folderUrl=sps_admin_media_href($dir);
     $q=$_GET['q'] ?? '';if (!is_string($q)||!preg_match('//u',$q)) $q='';
     try {$items=sps_admin_media_children($dir,$q);}
     catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.$h($error->getMessage()).'</p>';$items=[];}
+    $options=sps_media_view_options($_GET);$available=sps_media_view_summary($items);
+    $items=sps_media_view_apply($items,$options);$summary=sps_media_view_summary($items);
     $page=filter_var($_GET['page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: 1;
-    $pageSize=100;$pages=max(1,(int)ceil(count($items)/$pageSize));$page=min($page,$pages);
+    $pageSize=$options['size'];$pages=max(1,(int)ceil(count($items)/$pageSize));$page=min($page,$pages);
     $list=array_slice($items,($page-1)*$pageSize,$pageSize);
     ?>
 <div class="media-tools">
@@ -39,10 +41,16 @@ $folderUrl=sps_admin_media_href($dir);
 <details><summary>Создать TXT</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_file')?><label>Имя <input name="new_file_name" placeholder="notes.txt" required></label><button type="submit">Создать</button></form></details>
 <?php if ($dir!==$root): ?><details><summary>Переименовать папку</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamedir')?><label>Новое имя <input name="new_name_dir" required value="<?=$h(basename($dir))?>"></label><button type="submit">Переименовать</button></form></details><?php endif; ?>
 </div>
-<form method="get" action="files.php" class="sps-publication-search"><?=$hidden('dir',sps_admin_media_ref($dir))?><input type="search" name="q" value="<?=$h($q)?>" placeholder="Поиск в текущей папке" aria-label="Поиск файлов"><button>Найти</button><?php if ($q!==''): ?><a href="<?=$h($folderUrl)?>">Сбросить</a><?php endif; ?></form>
+<form method="get" action="files.php" class="module-list-filter"><?=$hidden('dir',sps_admin_media_ref($dir))?>
+<label>Поиск<input type="search" name="q" value="<?=$h($q)?>" placeholder="В текущей папке"></label>
+<label>Тип<select name="type"><?php foreach (sps_media_view_types() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['type']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<label>Расширение<select name="ext"><option value="">Все</option><?php $extensions=$available['extensions'];if ($options['ext']!=='') $extensions+=[$options['ext']=>0];foreach ($extensions as $ext=>$n): ?><option value="<?=$h($ext)?>" <?=$options['ext']===$ext?'selected':''?>><?=$h('.'.$ext)?> (<?=$n?>)</option><?php endforeach; ?></select></label>
+<label>Порядок<select name="order"><?php foreach (sps_media_view_orders() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['order']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<label>На странице<select name="size"><?php foreach ([25,50,100,200] as $n): ?><option value="<?=$n?>" <?=$options['size']===$n?'selected':''?>><?=$n?></option><?php endforeach; ?></select></label>
+<button>Показать</button><a href="<?=$h($folderUrl)?>">Сбросить</a></form>
 <form id="media-batch" method="post" action="files.php"><?=$folderFields?>
 <div class="page-editor-toolbar"><button name="act" value="dell" type="submit" data-confirm-trash>В корзину</button><button name="act" value="chmod" type="submit">Восстановить права чтения</button></div></form>
-<p>Объектов: <?=count($items)?>. Страница <?=$page?> из <?=$pages?>.</p>
+<p>Папок: <?=$summary['folders']?> · Файлов: <?=$summary['files']?> · Объем файлов: <?=$h(convert_size($summary['bytes']))?>. Страница <?=$page?> из <?=$pages?>.</p>
 <table class="tables media-table"><thead><tr><th><input type="checkbox" data-media-select-all aria-label="Выбрать все на странице"></th><th>Имя</th><th>Размер</th><th>Изменено / права</th><th>Действия</th></tr></thead><tbody>
 <?php foreach ($list as $item):
     $path=$item['path'];$name=$item['name'];$isDir=$item['directory'];
@@ -62,8 +70,8 @@ $folderUrl=sps_admin_media_href($dir);
 <?php else: ?><a href="<?=$h(sps_admin_media_href($path))?>">Открыть</a><?php endif; ?></td></tr>
 <?php endforeach; if (!$list): ?><tr><td colspan="5">Подходящих файлов и папок нет.</td></tr><?php endif; ?>
 </tbody></table>
-<nav class="page-editor-toolbar" aria-label="Страницы списка"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]))?>">Назад</a><?php endif; ?>
-<?php if ($page<$pages): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page+1]))?>">Дальше</a><?php endif; ?></nav>
+<nav class="page-editor-toolbar" aria-label="Страницы списка"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]+$options))?>">Назад</a><?php endif; ?>
+<?php if ($page<$pages): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page+1]+$options))?>">Дальше</a><?php endif; ?></nav>
 <p role="status" data-media-copy-status></p><input type="text" readonly hidden data-media-copy-fallback aria-label="Ссылка для копирования">
 <script src="/modules/file_manager/resume.js?v=20261126-2" defer></script><script src="/modules/file_manager/admin-panel.js?v=1" defer></script>
 <?php endif; ?></section>

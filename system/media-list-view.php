@@ -1,0 +1,58 @@
+<?php
+// Pure view policy: no paths are opened or changed here.
+function sps_media_view_types(): array {
+    return ['all'=>'Все','images'=>'Изображения','documents'=>'Документы','archives'=>'Архивы','audio-video'=>'Аудио и видео','other'=>'Прочие файлы','folders'=>'Только папки'];
+}
+function sps_media_view_orders(): array {
+    return ['name'=>'По имени','name-desc'=>'По имени (обратно)','size'=>'По размеру','size-desc'=>'Сначала крупные','modified'=>'Сначала старые','modified-desc'=>'Сначала новые','extension'=>'По расширению'];
+}
+function sps_media_view_options(array $query): array {
+    $type=$query['type'] ?? 'all';$order=$query['order'] ?? 'name';$extension=$query['ext'] ?? '';
+    if (!is_string($type) || !isset(sps_media_view_types()[$type])) $type='all';
+    if (!is_string($order) || !isset(sps_media_view_orders()[$order])) $order='name';
+    if (!is_string($extension) || !preg_match('/^[a-zA-Z0-9]{0,32}$/D',$extension)) $extension='';
+    $size=filter_var($query['size'] ?? 100,FILTER_VALIDATE_INT);
+    if (!in_array($size,[25,50,100,200],true)) $size=100;
+    return ['type'=>$type,'order'=>$order,'ext'=>strtolower($extension),'size'=>$size];
+}
+function sps_media_view_category(array $row): string {
+    if ($row['directory']) return 'folders';
+    $ext=strtolower(pathinfo($row['name'],PATHINFO_EXTENSION));
+    if (in_array($ext,['jpg','jpeg','jfif','png','gif','webp','avif','svg','ico','bmp','tif','tiff','heic','heif','jxl','apng'],true)) return 'images';
+    if (in_array($ext,['pdf','txt','md','csv','rtf','doc','docx','xls','xlsx','ppt','pptx','odt','ods','odp','epub','djvu'],true)) return 'documents';
+    if (in_array($ext,['zip','7z','rar','tar','gz','bz2','xz','zst','tgz'],true)) return 'archives';
+    if (in_array($ext,['mp3','wav','ogg','m4a','aac','flac','mp4','webm','mov','avi','mkv','mpeg'],true)) return 'audio-video';
+    return 'other';
+}
+function sps_media_view_apply(array $items,array $options): array {
+    $items=array_values(array_filter($items,static function($row) use($options) {
+        if ($row['directory']) return true; // folders remain navigable under every filter
+        if ($options['type']!=='all' && sps_media_view_category($row)!==$options['type']) return false;
+        return $options['ext']==='' || strtolower(pathinfo($row['name'],PATHINFO_EXTENSION))===$options['ext'];
+    }));
+    $order=$options['order'];
+    usort($items,static function($a,$b) use($order) {
+        $dirs=$b['directory']<=>$a['directory'];if ($dirs) return $dirs;
+        $name=strnatcasecmp($a['name'],$b['name']) ?: strcmp($a['name'],$b['name']);
+        if ($order==='name-desc') return -$name;
+        $cmp=match($order) {
+            'size'=>$a['size']<=>$b['size'],'size-desc'=>$b['size']<=>$a['size'],
+            'modified'=>$a['modified']<=>$b['modified'],'modified-desc'=>$b['modified']<=>$a['modified'],
+            'extension'=>strcasecmp(pathinfo($a['name'],PATHINFO_EXTENSION),pathinfo($b['name'],PATHINFO_EXTENSION)),
+            default=>0
+        };
+        return $cmp ?: $name;
+    });
+    return $items;
+}
+function sps_media_view_summary(array $items): array {
+    $out=['files'=>0,'folders'=>0,'bytes'=>0,'extensions'=>[]];
+    foreach ($items as $row) {
+        if ($row['directory']) {++$out['folders'];continue;}
+        ++$out['files'];$out['bytes']+=$row['size'];
+        $ext=strtolower(pathinfo($row['name'],PATHINFO_EXTENSION));
+        if (preg_match('/^[a-z0-9]{1,32}$/D',$ext)) $out['extensions'][$ext]=($out['extensions'][$ext] ?? 0)+1;
+    }
+    ksort($out['extensions'],SORT_NATURAL);
+    return $out;
+}

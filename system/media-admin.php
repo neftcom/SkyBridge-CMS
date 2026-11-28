@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/media-list-view.php';
 
 // Administrative paths are resolved once, never interpolated into executable JS.
 function sps_admin_media_resolve($value,string $type='any',bool $allowRoot=true): string {
