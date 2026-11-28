@@ -18,7 +18,9 @@ function cms_content_order_config(array $input): array {
     return ['order'=>$order,'sort_field'=>$field,'pin'=>$pin];
 }
 function cms_content_sort_field_valid(?array $field): bool {
-    return $field!==null&&!(int)$field['archived']&&(int)$field['public']===1&&in_array($field['field_type'],['date','number'],true);
+    return $field!==null&&isset($field['archived'],$field['public'],$field['field_type'])
+        &&in_array($field['archived'],[0,'0',false],true)&&in_array($field['public'],[1,'1',true],true)
+        &&in_array($field['field_type'],['date','number'],true);
 }
 // Only fixed identifiers and SQL expressions; keys and pins are bound values.
 // A revoked/archived sort field falls back to publication order, never leaks a private value.

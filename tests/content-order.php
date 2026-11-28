@@ -18,7 +18,7 @@ order_check(str_starts_with($sql,'CASE WHEN e.entry_id=?')&&str_contains($sql,' 
 order_check(str_contains($sql,'f.public=1 AND f.archived=0')&&!str_contains($sql,$id)&&!str_contains($sql,"field_key='date'"));
 [$sql,$args]=cms_content_order_clause(array_replace($c,['order'=>'field_desc']),true,array_replace($field,['field_type'=>'number']));
 order_check(str_contains($sql,' DESC NULLS LAST')&&$args===[$id,'date','number']);
-foreach([null,array_replace($field,['public'=>0]),array_replace($field,['archived'=>1]),array_replace($field,['field_type'=>'text'])] as $unavailable) {
+foreach([null,[],['public'=>1,'field_type'=>'date'],['archived'=>0,'field_type'=>'date'],array_replace($field,['public'=>'1invalid']),array_replace($field,['archived'=>'invalid']),array_replace($field,['public'=>0]),array_replace($field,['archived'=>1]),array_replace($field,['field_type'=>'text'])] as $unavailable) {
     [$sql,$args]=cms_content_order_clause($c,false,$unavailable);
     order_check(!str_contains($sql,'order_key')&&$args===[$id]);
 }
