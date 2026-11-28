@@ -4,6 +4,7 @@ require_once dirname(__DIR__).'/page-composition.php';
 require_once dirname(__DIR__).'/page-routes.php';
 require_once dirname(__DIR__).'/site-templates.php';
 require_once dirname(__DIR__).'/publication-links.php';
+require_once __DIR__.'/locale.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -68,9 +69,9 @@ function sps_site_page_form_record($record,$post,$pageId='') {
 }
 
 function sps_site_tab_nav($id,$tabs,$active) {
-    $html='<nav class="sps-tabs" aria-label="Разделы страницы">';
+    $html='<nav class="sps-tabs" aria-label="'.cms_h(cms_t('pages')).'">';
     foreach ($tabs as $tab) {
-        $html.='<a data-page-tab="'.sps_site_h($tab['id']).'" href="'.sps_site_page_path($id).'?tab='.rawurlencode($tab['id']).'"'
+        $html.='<a data-page-tab="'.sps_site_h($tab['id']).'" href="'.cms_h(cms_local_path(sps_site_page_path($id).'?tab='.rawurlencode($tab['id']))).'"'
             .($tab['id']===$active?' aria-current="page"':'').'>'.sps_site_h($tab['title']).'</a>';
     }
     return $html.'</nav>';

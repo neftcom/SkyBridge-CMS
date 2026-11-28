@@ -13,8 +13,7 @@ function cms_branding_model(PDO $db): array {
 function cms_branding_resolve(string $path,string $kind): string {
     if ($path==='') return '';
     $path=cms_branding_path($path,$kind);
-    $relative=sps_media_alias_target(DR,rawurldecode(substr($path,7)));
-    $path=cms_branding_path(cms_media_url($relative),$kind);
+    $relative=rawurldecode(substr($path,7));
     $file=sps_data_path('media/'.$relative);
     $ext=strtolower(pathinfo($file,PATHINFO_EXTENSION));
     if (!is_file($file)||realpath($file)!==$file||!sps_media_type_matches($ext,$file)||!@getimagesize($file))
@@ -42,12 +41,14 @@ function cms_branding_save(PDO $db,array $post): void {
 }
 function cms_branding_public(): array {
     $out=['logo_path'=>'','icon_path'=>'','feeds'=>[]];
-    if (!cms_db_exists()) return $out;
     try {
-        $row=cms_branding_model(cms_db());
+        if (!cms_db_exists()) return $out;
+        $db=cms_db();$row=cms_branding_model($db);
         foreach(['rss','json'] as $format) if ($row[$format.'_block_id']!==null) {
-            $links=cms_content_feed_links(cms_db(),(int)$row[$format.'_block_id'],cms_content_locale());
-            if (isset($links[$format])) $out['feeds'][$format]=$links[$format];
+            try {
+                $links=cms_content_feed_links($db,(int)$row[$format.'_block_id'],cms_content_locale());
+                if (isset($links[$format])) $out['feeds'][$format]=$links[$format];
+            } catch(Throwable $e) {error_log('CMS: footer feed unavailable');}
         }
         foreach(['logo','icon'] as $kind) {
             $key=$kind.'_path';

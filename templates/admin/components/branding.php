@@ -4,8 +4,8 @@
 <input type="hidden" name="act" value="save_branding"><input type="hidden" name="revision" value="<?=$h($branding['revision'])?>">
 <?php foreach(['logo','icon'] as $kind): $field=$kind.'_path';$fid='branding-'.$kind; ?>
 <label><?=$h($tr('branding_'.$kind))?><input id="<?=$h($fid)?>" name="<?=$h($field)?>" readonly value="<?=$h($branding[$field])?>"></label>
-<div class="core-inline"><button type="button" data-image-field="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button></div>
-<?php if($branding[$field]!==''): ?><img loading="lazy" decoding="async" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($branding[$field]))?>" width="120" alt=""><?php endif; ?>
+<div class="core-inline"><button type="button" data-branding-pick="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-branding-clear="<?=$h($fid)?>"><?=$h($tr('delete'))?></button></div>
+<img data-branding-preview="<?=$h($fid)?>" loading="lazy" decoding="async" <?=$branding[$field]===''?'hidden':'src="'.$h('/vid/media-preview.php?path='.rawurlencode($branding[$field])).'"'?> width="120" alt="">
 <?php endforeach; ?>
 <?php $feedOptions=cms_branding_feed_options(cms_db()); foreach(['rss','json'] as $format): $field=$format.'_block_id';$selected=$branding[$field]; ?>
 <label><?=$h($tr('branding_footer_feed'))?> · <?=$h(strtoupper($format))?><select name="<?=$h($field)?>"><option value="">—</option>
@@ -14,4 +14,4 @@
 </select></label><?php endforeach; ?>
 <label class="core-inline"><input type="checkbox" name="confirm_public" value="1"><?=$h($tr('branding_confirm'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
-<script type="module" src="/templates/admin/assets/core/file_manager/pick-field.js"></script>
+<script type="module" src="/templates/admin/assets/branding.js?v=1"></script>

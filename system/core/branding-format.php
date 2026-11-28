@@ -24,7 +24,7 @@ function cms_branding_input(array $post): array {
     $logo=cms_branding_path($post['logo_path']??null,'logo');
     $icon=cms_branding_path($post['icon_path']??null,'icon');
     $raw=$post['revision']??null;
-    $rev=is_string($raw)||is_int($raw)?filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):false;
+    $rev=(is_int($raw)||is_string($raw))&&preg_match('/^[1-9][0-9]*$/D',(string)$raw)?filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):false;
     if ($rev===false) throw new InvalidArgumentException('Invalid branding revision.');
     if (($logo!==''||$icon!=='')&&($post['confirm_public']??null)!=='1')
         throw new InvalidArgumentException('Confirm public use of the selected images.');

@@ -95,7 +95,7 @@ try {
     catch(RuntimeException $expected) {}
 } finally {file_put_contents($newsIndex,$originalIndex);}
 check(sps_xml("A\x01B & C")==="A\u{FFFD}B &amp; C",'XML disallowed character replacement');
-require_once $source.'/modules/sps-expert/page-tabs.php';
+require_once $source.'/system/core/page-tabs.php';
 // A passed-in article snapshot yields the same public body as a fresh read.
 $companyRecord=sps_article_read(DR.'/data/pages/page_company.dat');
 check(Page::contentDat('company',$companyRecord)===Page::contentDat('company'),'reuse existing page record');

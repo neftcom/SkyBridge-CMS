@@ -7,6 +7,7 @@ $p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'U
 function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
 $v=validate($p);check($v['header']==='A &amp; B' && $v['timeAuth']===1800,'normal');
 check(validate(array_replace($p,['wysiwyg'=>'0','timeZone'=>'default']))['timeZone']==='default','defaults');
+check(validate(array_replace($p,['slogan'=>'']))['slogan']==='','neutral optional slogan');
 check(!array_key_exists('wysiwyg',validate(array_replace($p,['wysiwyg'=>'0']))),'editor cannot be selected or disabled');
 foreach (['timeAuth'=>'0','protocol'=>'javascript','timeZone'=>'Bad','gzip'=>'2','adminEmail'=>'bad','spaceCharacter'=>'/','indexPage'=>'missing','template'=>'missing','header'=>[],'slogan'=>"x\n",'ticketSalt'=>str_repeat('x',4097)] as $k=>$bad){try{validate(array_replace($p,[$k=>$bad]));throw new RuntimeException('accepted '.$k);}catch(InvalidArgumentException $e){check(true,$k);}}
 $q=(object)$v;$a=sps_admin_settings_revision($q);$q->adminPassword='new';check($a===sps_admin_settings_revision($q),'unrelated');$q->header='new';check($a!==sps_admin_settings_revision($q),'stale');
