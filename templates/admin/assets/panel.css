@@ -199,3 +199,5 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .site-builder-setup{width:min(92vw,76rem);max-width:76rem}.site-builder{min-width:0}.site-builder-row{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin:.75rem 0}.site-builder-row legend{font-weight:600}.site-builder [data-builder-pane][hidden]{display:none}.site-builder .panel-tabs button{font:inherit;padding:.45rem .7rem}.site-builder .panel-tabs button[aria-current=page]{font-weight:600;border-bottom:2px solid currentColor}.site-builder-setup form{max-width:none}
 
 .site-builder [hidden]{display:none!important}.site-builder-setup{width:min(100%,76rem);padding:clamp(1rem,3vw,2rem);box-sizing:border-box}.site-builder output{overflow-wrap:anywhere;align-self:end;color:var(--muted)}
+
+.component-editor-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem;align-items:end}.component-editor-element{min-width:0;margin:.6rem 0}.component-editor-options>[hidden],.component-editor-element>[hidden]{display:none!important}

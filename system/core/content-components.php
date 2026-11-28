@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/component-format.php';
+require_once dirname(__DIR__).'/publication-links.php';
 
 function cms_component_fields(PDO $db,string $type): array {
     $out=[

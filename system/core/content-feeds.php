@@ -13,7 +13,7 @@ function cms_content_feed_block(PDO $db,int $id): ?array {
     if (!$row||!cms_content_page_scope_allowed($db,$row['uid'],null)) return null;
     try {
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($config)||cms_content_selection_scope($config)!==$row['scope_key']||
+        if (!is_array($config)||($config['view']??'')==='component'||cms_content_selection_scope($config)!==$row['scope_key']||
             !cms_content_feed_formats($config)) return null;
         if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
     } catch(InvalidArgumentException|JsonException $e) {return null;}
