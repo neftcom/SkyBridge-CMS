@@ -49,6 +49,8 @@ function cms_component_role_allowed(string $kind,string $role,string $action='op
         default=>false
     };
 }
+// Preorder: depth zero is a root; only a group may own the next level.
+// A flat array keeps JSON and SQLite nesting bounded independently of visual depth.
 function cms_component_layout($input,?array $fields=null): array {
     if (!is_array($input)||array_diff(array_keys($input),['direction','align','gap','elements']))
         throw new InvalidArgumentException('Invalid component layout.');
@@ -60,8 +62,21 @@ function cms_component_layout($input,?array $fields=null): array {
         'gap'=>cms_component_enum('gap',$input['gap']??null,'normal'),
         'elements'=>[]
     ];
+    $groups=0;
     foreach($elements as $e) {
-        if (!is_array($e)||array_diff(array_keys($e),['field','role','label_field','variant','color','size','icon','action']))
+        if (!is_array($e)) throw new InvalidArgumentException('Invalid component element.');
+        $depth=$e['depth']??0;
+        if (!is_int($depth)||$depth<0||$depth>$groups) throw new InvalidArgumentException('Invalid component depth.');
+        $groups=$depth;
+        if (($e['role']??null)==='group') {
+            if (array_diff(array_keys($e),['role','depth','direction','align','gap'])) throw new InvalidArgumentException('Invalid group settings.');
+            $out['elements'][]=['role'=>'group','depth'=>$depth,
+                'direction'=>cms_component_enum('direction',$e['direction']??null,'column'),
+                'align'=>cms_component_enum('align',$e['align']??null,'start'),
+                'gap'=>cms_component_enum('gap',$e['gap']??null,'normal')];
+            ++$groups;continue;
+        }
+        if (array_diff(array_keys($e),['depth','field','role','label_field','variant','color','size','icon','action']))
             throw new InvalidArgumentException('Invalid component element.');
         $key=cms_component_field($e['field']??null);
         $role=cms_component_enum('role',$e['role']??null,'text');
@@ -77,7 +92,7 @@ function cms_component_layout($input,?array $fields=null): array {
                 throw new InvalidArgumentException('Invalid component label field.');
         }
         $out['elements'][]=[
-            'field'=>$key,'role'=>$role,'label_field'=>$label,
+            'depth'=>$depth,'field'=>$key,'role'=>$role,'label_field'=>$label,
             'variant'=>cms_component_enum('variant',$e['variant']??null,'primary'),
             'color'=>cms_component_color($e['color']??''),
             'size'=>cms_component_enum('size',$e['size']??null,'normal'),
@@ -98,8 +113,13 @@ function cms_component_overrides(array $config): array {
 function cms_component_project(array $layout,array $fields,array $config=[]): array {
     $layout=cms_component_layout($layout);
     $override=cms_component_overrides($config);
-    $nodes=[];
+    $nodes=[];$ancestors=[];$opened=0;
     foreach($layout['elements'] as $e) {
+        $depth=$e['depth'];
+        // Pop only when leaving a branch. No recursive function calls or deep JSON.
+        while(count($ancestors)>$depth) array_pop($ancestors);
+        $opened=min($opened,$depth);
+        if ($e['role']==='group') {$ancestors[]=$e;continue;}
         $f=$fields[$e['field']]??null;
         if (!$f||!cms_component_role_allowed($f['field_type'],$e['role'],$e['action'])) continue;
         $label=$f['title']??'';
@@ -112,18 +132,23 @@ function cms_component_project(array $layout,array $fields,array $config=[]): ar
         $style=[];
         foreach(['variant','color','size'] as $k) $style[$k]=$override['component_'.$k]!==''?$override['component_'.$k]:$e[$k];
         $style['contrast']=cms_component_contrast($style['color']);
-        $node=['role'=>$e['role'],'icon'=>$e['icon'],'action'=>$e['action'],'label'=>$label]+$style;
+        $node=['depth'=>$depth,'role'=>$e['role'],'icon'=>$e['icon'],'action'=>$e['action'],'label'=>$label]+$style;
+        $visible=[];
         if ($e['role']==='button') {
             $links=$f['links']??(isset($f['href'])?[['href'=>$f['href'],'title'=>$f['field_type']==='reference'&&$e['label_field']===''?$f['value']:$label]]:[]);
             foreach($links as $link) {
                 if (!is_string($link['href']??null)||$link['href']===''||!is_string($link['title']??null)||trim($link['title'])==='') continue;
-                $nodes[]=$node+['href'=>$link['href'],'text'=>$link['title']];
+                $visible[]=$node+['href'=>$link['href'],'text'=>$link['title']];
             }
         } elseif ($e['role']==='image') {
-            if (isset($f['href'])&&$f['href']!=='') $nodes[]=$node+['href'=>$f['href']];
+            if (isset($f['href'])&&$f['href']!=='') $visible[]=$node+['href'=>$f['href']];
         } elseif (is_string($f['value']??null)&&$f['value']!=='') {
-            $nodes[]=$node+['text'=>$f['value'],'boolean'=>$f['field_type']==='boolean'];
+            $visible[]=$node+['text'=>$f['value'],'boolean'=>$f['field_type']==='boolean'];
         }
+        if (!$visible) continue;
+        // Emit ancestors only when at least one authorized leaf survives.
+        while($opened<$depth) $nodes[]=$ancestors[$opened++];
+        foreach($visible as $value) $nodes[]=$value;
     }
     foreach(['direction','align','gap'] as $k) if ($override['component_'.$k]!=='') $layout[$k]=$override['component_'.$k];
     return ['direction'=>$layout['direction'],'align'=>$layout['align'],'gap'=>$layout['gap'],'nodes'=>$nodes];

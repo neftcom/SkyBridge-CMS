@@ -69,6 +69,15 @@ $component=['title'=>'Component','component'=>['direction'=>'row','align'=>'star
     ['role'=>'heading','text'=>'Heading'],['role'=>'rich','text'=>'<p>Approved</p>'],
     ['role'=>'text','text'=>'Plain','boolean'=>false]]]];
 $html=theme_render($component);
+$grouped=$component;
+$grouped['component']['nodes']=[
+    ['role'=>'group','depth'=>0,'direction'=>'grid','align'=>'start','gap'=>'normal'],
+    ['role'=>'group','depth'=>1,'direction'=>'row','align'=>'center','gap'=>'compact'],
+    ['role'=>'heading','depth'=>2,'text'=>'Nested'],
+    ['role'=>'text','depth'=>0,'text'=>'Root sibling','boolean'=>false]];
+$groupHtml=theme_render($grouped);
+theme_check(substr_count($groupHtml,'cms-component-group')===2&&str_contains($groupHtml,'Nested</h3></div></div>'),'nested groups render and close before sibling');
+theme_check(substr_count($groupHtml,'<div')===substr_count($groupHtml,'</div>'),'balanced nested wrappers');
 theme_check(str_contains($html,'rel="noopener noreferrer"')&&str_contains($html,'Go &lt;now&gt;')&&str_contains($html,'<p>Approved</p>'),'component nodes');
 theme_check(str_contains(theme_render(['title'=>'Text','body'=>'<plain>'],'text'),'&lt;plain&gt;'),'text block');
 theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'sitemap'),'href="/other"'),'sitemap block');

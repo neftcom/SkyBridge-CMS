@@ -52,4 +52,33 @@ foreach([
 ] as $bad) component_reject(fn()=>cms_component_layout($bad,$types));
 component_reject(fn()=>cms_component_overrides(['component_color'=>'#00ff00;background:red']));
 component_reject(fn()=>cms_component_overrides(['component_size'=>'huge']));
+$nested=cms_component_layout(['elements'=>[
+    ['role'=>'group','depth'=>0,'direction'=>'grid'],
+    ['role'=>'group','depth'=>1,'gap'=>'compact'],
+    ['field'=>'secret','role'=>'text','depth'=>2],
+    ['field'=>'links','role'=>'button','depth'=>2],
+    ['field'=>'@title','role'=>'heading','depth'=>1],
+    ['role'=>'group','depth'=>0],['field'=>'secret','role'=>'text','depth'=>1],
+    ['field'=>'file','role'=>'button','depth'=>0]
+]],$types);
+$projected=cms_component_project($nested,$fields,['component_direction'=>'row']);
+component_check(array_column($projected['nodes'],'role')===['group','group','button','button','heading','button'],'empty private group omitted and links expanded');
+component_check(array_column($projected['nodes'],'depth')===[0,1,2,2,1,0],'projected depth');
+component_check($projected['direction']==='row'&&$projected['nodes'][0]['direction']==='grid','placement root independent of group');
+$private=$fields;unset($private['links'],$private['@title']);
+component_check(array_column(cms_component_project($nested,$private)['nodes'],'role')===['button'],'all invisible ancestors pruned');
+foreach([
+    [['field'=>'@title','depth'=>1]],
+    [['field'=>'@title','depth'=>0],['field'=>'@title','depth'=>1]],
+    [['role'=>'group','depth'=>0],['field'=>'@title','depth'=>2]],
+    [['role'=>'group','depth'=>'0']],
+    [['role'=>'group','depth'=>-1]],
+    [['role'=>'group','depth'=>0,'field'=>'secret']],
+    [['role'=>'group','depth'=>0,'direction'=>'unsafe']]
+] as $bad) component_reject(fn()=>cms_component_layout(['elements'=>$bad],$types));
+$deep=[];for($i=0;$i<2048;$i++)$deep[]=['role'=>'group','depth'=>$i];
+$deep[]=['field'=>'@title','role'=>'heading','depth'=>2048];
+$flat=cms_component_layout(['elements'=>$deep],$types);
+$decoded=json_decode(json_encode($flat,JSON_THROW_ON_ERROR),true,16,JSON_THROW_ON_ERROR);
+component_check(count(cms_component_project($decoded,$fields)['nodes'])===2049,'2048 visual levels use shallow JSON');
 echo "PASS: $n component format and projection checks.\n";

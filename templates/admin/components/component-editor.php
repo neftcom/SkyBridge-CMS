@@ -19,6 +19,7 @@
 <div data-component-elements></div>
 <template data-component-template>
 <fieldset class="component-editor-element">
+<legend><?=$h($tr('component_role'))?> · <span data-component-depth></span></legend>
 <div class="component-editor-options">
 <label><?=$h($tr('component_field'))?><select data-element-key="field">
 <?php foreach($componentFields as $fieldKey=>$definition): ?><option value="<?=$h($fieldKey)?>" data-kind="<?=$h($definition['field_type'])?>"><?=$h($definition['title'])?> · <?=$h($fieldKey)?></option><?php endforeach; ?>
@@ -38,14 +39,36 @@
 </div>
 <p role="alert" data-component-field-error hidden><?=$h($tr('component_invalid_field'))?></p>
 <div class="core-inline">
-<button type="button" data-component-move="up"><?=$h($tr('component_move_up'))?></button>
-<button type="button" data-component-move="down"><?=$h($tr('component_move_down'))?></button>
-<button type="button" data-component-remove><?=$h($tr('delete'))?></button>
+<button type="button" data-component-edit="up"><?=$h($tr('component_move_up'))?></button>
+<button type="button" data-component-edit="down"><?=$h($tr('component_move_down'))?></button>
+<button type="button" data-component-edit="indent"><?=$h($tr('component_indent'))?></button>
+<button type="button" data-component-edit="outdent"><?=$h($tr('component_outdent'))?></button>
+<button type="button" data-component-edit="remove"><?=$h($tr('delete'))?></button>
+</div>
+</fieldset>
+</template>
+<template data-component-group-template>
+<fieldset class="component-editor-element component-editor-group">
+<legend><?=$h($tr('component_group'))?> · <span data-component-depth></span></legend>
+<div class="component-editor-options">
+<?php foreach(['direction','align','gap'] as $setting): ?>
+<label><?=$h($tr('component_'.$setting))?><select data-element-key="<?=$h($setting)?>">
+<?php foreach($options[$setting] as $choice): ?><option value="<?=$h($choice)?>"><?=$h($tr('component_value_'.$choice))?></option><?php endforeach; ?>
+</select></label>
+<?php endforeach; ?>
+</div>
+<div class="core-inline">
+<button type="button" data-component-edit="up"><?=$h($tr('component_move_up'))?></button>
+<button type="button" data-component-edit="down"><?=$h($tr('component_move_down'))?></button>
+<button type="button" data-component-edit="indent"><?=$h($tr('component_indent'))?></button>
+<button type="button" data-component-edit="outdent"><?=$h($tr('component_outdent'))?></button>
+<button type="button" data-component-edit="remove"><?=$h($tr('delete'))?></button>
 </div>
 </fieldset>
 </template>
 <div class="core-inline"><button type="button" data-component-add>+ <?=$h($tr('add'))?></button>
+<button type="button" data-component-add-group>+ <?=$h($tr('component_group'))?></button>
 <input type="hidden" name="complete" value="1"><button data-component-save disabled><?=$h($tr('save'))?></button></div>
 </form>
 </details>
-<script type="module" src="/templates/admin/assets/component-editor.js?v=1"></script>
+<script type="module" src="/templates/admin/assets/component-editor.js?v=2"></script>

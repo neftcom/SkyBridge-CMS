@@ -201,3 +201,5 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .site-builder [hidden]{display:none!important}.site-builder-setup{width:min(100%,76rem);padding:clamp(1rem,3vw,2rem);box-sizing:border-box}.site-builder output{overflow-wrap:anywhere;align-self:end;color:var(--muted)}
 
 .component-editor-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem;align-items:end}.component-editor-element{min-width:0;margin:.6rem 0}.component-editor-options>[hidden],.component-editor-element>[hidden]{display:none!important}
+
+.component-editor-group{border:1px dashed currentColor}.component-editor-element legend{padding-inline:.35rem;font-weight:600}

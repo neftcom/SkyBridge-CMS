@@ -105,3 +105,5 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 
 /* Each generic presentation has its own styling hook, independent of content type. */
 [data-content-view=forum] .cms-material{padding-block:.65rem}[data-content-view=gallery] .cms-material{min-width:0}[data-content-view=gallery] .cms-card-picture{margin-inline:auto}[data-content-view=detail] .cms-material{border-bottom:0}
+
+.cms-component-group{min-width:0;max-width:100%;width:100%;box-sizing:border-box}.cms-component-row>.cms-component-group{width:auto;flex:1 1 14rem}

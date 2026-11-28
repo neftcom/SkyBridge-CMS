@@ -21,7 +21,7 @@ function cms_component_save(PDO $db,array $post): array {
     $id=cms_content_id($post['entry_id']??null);
     $rev=cms_content_revision($post['revision']??null,1);$schema=cms_content_revision($post['type_revision']??null,1);
     $raw=$post['component_json']??null;
-    if (!is_string($raw)||strlen($raw)>4000000) throw new InvalidArgumentException('Invalid component data.');
+    if (!is_string($raw)) throw new InvalidArgumentException('Invalid component data.');
     $input=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
     return cms_transaction($db,static function(PDO $db) use($id,$rev,$schema,$input) {
         $entry=cms_content_entry($db,$id);

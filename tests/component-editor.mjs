@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {componentRoles} from '../templates/admin/assets/component-editor.js';
+import {componentRoles,componentTreeValid,componentEdit} from '../templates/admin/assets/component-editor.js';
 assert.deepEqual(componentRoles('file'),['button']);
 assert.deepEqual(componentRoles('image'),['image']);
 assert.deepEqual(componentRoles('text'),['heading','text']);
@@ -8,3 +8,21 @@ assert.deepEqual(componentRoles('html'),['rich']);
 assert.deepEqual(componentRoles('constructor'),[]);
 assert.deepEqual(componentRoles('__proto__'),[]);
 console.log('PASS: 7 component role selector checks.');
+const n=(name,depth,role='text')=>({name,depth,role});
+const nodes=[n('g',0,'group'),n('a',1),n('h',1,'group'),n('b',2),n('c',1),n('d',0)];
+const names=nodes=>nodes.map(x=>x.name);
+assert.equal(componentTreeValid(nodes),true);
+assert.equal(componentTreeValid([n('x',1)]),false);
+assert.equal(componentTreeValid([n('x',0),n('y',1)]),false);
+assert.deepEqual(names(componentEdit(nodes,2,'up')),['g','h','b','a','c','d']);
+assert.deepEqual(names(componentEdit(nodes,2,'down')),['g','a','c','h','b','d']);
+assert.deepEqual(names(componentEdit(nodes,2,'remove')),['g','a','c','d']);
+const nested=componentEdit(nodes,4,'indent');
+assert.deepEqual(nested.map(x=>x.depth),[0,1,1,2,2,0]);
+const out=componentEdit(nodes,2,'outdent');
+assert.deepEqual(names(out),['g','a','c','h','b','d']);
+assert.deepEqual(out.map(x=>x.depth),[0,1,1,0,1,0]);
+for(const op of ['up','down','indent','outdent','remove'])for(let i=0;i<nodes.length;i++)
+    assert.equal(componentTreeValid(componentEdit(nodes,i,op)),true,op+' '+i);
+assert.deepEqual(nodes.map(x=>x.depth),[0,1,1,2,1,0]);
+console.log('PASS: tree preorder, subtree editing and structural invariants.');
