@@ -51,8 +51,8 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
         $section=sps_feed_section($id);
         ?><section class="content"><h2>Ленты RSS и JSON</h2><p><?=$h(sps_text($values['name_rss']))?></p>
         <?php if (!$section): ?><p role="status">Ленты пока недоступны: нет открытой страницы раздела.</p><?php else: ?>
-        <p><a href="/<?=$h($key)?>-rss.xml" target="_blank" rel="noopener">RSS</a> · <a href="/<?=$h($key)?>-feed.json" target="_blank" rel="noopener">JSON</a></p>
-        <?php endif; ?><p><a href="<?=$h($url)?>">Настройки лент</a> · <a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a></p></section><?php
+        <p><?=sps_publication_feed_links($key) ?: 'Оба формата выключены.'?></p>
+        <?php endif; ?><p><a href="<?=$h($url)?>">Название, описание, количество</a> · <a href="<?=$h(sps_admin_module_url('publication','feeds'))?>">Форматы и собственные ленты</a> · <a href="<?=$h(sps_admin_module_url($id))?>">К материалам</a></p></section><?php
         return;
     }
     $message='';$failed=false;
