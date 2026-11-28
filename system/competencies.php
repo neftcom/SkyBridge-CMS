@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-visibility.php';
 require_once __DIR__.'/storage/paths.php';
+require_once __DIR__.'/content-index.php';
 
 // The catalog ID, not the position or editable title, is the link between views.
 function sps_competence_anchors(): array {
@@ -11,20 +12,11 @@ function sps_competence_anchor(string $id): string {
     return sps_competence_anchors()[$id] ?? 'competence-'.$id;
 }
 function sps_competence_id_valid($id): bool {
-    return is_string($id) && preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)===1;
+    return sps_content_id_valid($id);
 }
 function sps_competence_catalog(?string $site=null): array {
     $path=sps_data_path('modules/advantages/list.dat',$site);
-    if (!is_file($path)) return [];
-    $lines=file($path,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
-    if ($lines===false) throw new RuntimeException('Каталог компетенций недоступен.');
-    $rows=[];
-    foreach ($lines as $line) {
-        $row=explode('^',$line);$id=$row[0];
-        if (!sps_competence_id_valid($id) || isset($rows[$id])) throw new RuntimeException('Поврежден каталог компетенций.');
-        $rows[$id]=$row;
-    }
-    return $rows;
+    return sps_content_index_fields($path,false,true);
 }
 function sps_competence_active(array $rows,$id): bool {
     return isset($rows[$id]) && sps_content_row_public('advantages',$rows[$id]);
@@ -86,7 +78,16 @@ REGEX;
 }
 function sps_competence_public_html(string $html,bool $legacy=false,?string $site=null): string {
     if (!$legacy && stripos($html,'data-competence')===false) return $html;
-    return sps_competence_filter($html,sps_competence_catalog($site),$legacy);
+    require_once __DIR__.'/core/catalogs.php';
+    require_once __DIR__.'/core/media-references.php';
+    $root=$site??(defined('DR')?DR:dirname(__DIR__));
+    $db=$site===null?(cms_db_exists()?cms_db():null):cms_media_read_existing($root);
+    $rows=[];
+    if ($db && cms_media_module_ready($db,'advantages',cms_module_raw_registry(),cms_media_module_state($db))) {
+        foreach(sps_competence_catalog($root) as $id=>$row)
+            if (cms_catalog_public_placement($db,'advantages',(string)$id)) $rows[$id]=$row;
+    }
+    return sps_competence_filter($html,$rows,false);
 }
 // Reusable page block adds only active records not already represented by authored text.
 function sps_competence_missing_html(string $source,array $rows,bool $legacy=false,?string &$filtered=null,bool $disclosures=false): string {

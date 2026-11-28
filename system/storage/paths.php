@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__.'/record-io.php';
 // All persistent and transient data belongs to the root-level data directory.
 function sps_data_root(?string $site=null): string {
-    $site=$site ?? DR;
+    $site=$site ?? (defined('DR')?DR:dirname(__DIR__,2));
     $root=rtrim($site,'/').'/data';
     if (is_link($root) || (file_exists($root) && realpath($root)!==$root))
         throw new RuntimeException('Недоступный каталог данных.');
@@ -26,9 +27,9 @@ function sps_module_data(string $id): string {
 }
 function sps_media_root(): string {return sps_data_path('media');}
 function sps_storage_json_read(string $path, array $default=[]): array {
-    if (is_link($path)) throw new RuntimeException('Недопустимая ссылка в хранилище.');
-    if (!is_file($path)) return $default;
-    $value=json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+    $bytes=sps_record_read_bytes($path,true);
+    if ($bytes===null) return $default;
+    $value=json_decode($bytes,true,512,JSON_THROW_ON_ERROR);
     if (!is_array($value)) throw new RuntimeException('Некорректный формат данных JSON.');
     return $value;
 }
@@ -40,5 +41,5 @@ function sps_storage_assert_layout(): void {
     $root=sps_data_root();
     $layout=sps_storage_json_read($root.'/layout.json');
     if (($layout['schema'] ?? '')!=='sps.storage' || ($layout['version'] ?? 0)!==2)
-        throw new RuntimeException('Требуется миграция хранилища (system/cli/migrate-storage.php).');
+        throw new RuntimeException('Неизвестная структура хранилища. Разверните чистый комплект в отдельном корне.');
 }

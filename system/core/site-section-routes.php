@@ -1,0 +1,53 @@
+<?php
+require_once __DIR__.'/db.php';
+require_once __DIR__.'/content-access.php';
+function cms_site_section_host_key(): string {
+    $host=$GLOBALS['cms_host']??null;
+    return $host&&!($host['primary']??false)?(string)$host['origin']:'';
+}
+function cms_site_section_route(PDO $db,string $uid): ?array {
+    return cms_query($db,'SELECT s.host_origin,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled,s.type_key,a.visibility FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
+}
+function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): bool {
+    if (cms_query($db,"SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=? AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>?)",[$uid,time()])->fetchColumn()!==false)
+        return false;
+    $row=cms_site_section_route($db,$uid);
+    return !$row||((int)$row['enabled']===1&&(int)$row['type_enabled']===1&&($row['host_origin']??'')===($host??cms_site_section_host_key()));
+}
+function cms_site_section_public_link(array $row,string $primary): ?string {
+    if ((int)$row['access']!==1||!(int)$row['published']||!(int)$row['enabled']||!(int)$row['type_enabled']||$row['visibility']!=='public') return null;
+    return $row['host_origin']!==null?$row['host_origin'].'/':$primary.'/'.rawurlencode($row['slug']);
+}
+// Trusted page alias only. Bind host as a value before executing the query.
+function cms_content_page_active_sql(string $alias='p'): string {
+    if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
+    return "NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>unixepoch()))";
+}
+// This checks both a managed section landing page and a typed page.
+function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null): bool {
+    $sql='SELECT type_key FROM core_site_sections WHERE page_uid=?
+        UNION SELECT e.type_key FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=?';
+    foreach(cms_query($db,$sql,[$uid,$uid])->fetchAll(PDO::FETCH_COLUMN) as $key)
+        if (!cms_content_access_can_read($db,$key,$actor)) return false;
+    return true;
+}
+function cms_content_page_scope_public_sql(string $alias='p'): string {
+    if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
+    return "NOT EXISTS(SELECT 1 FROM core_site_sections s LEFT JOIN core_content_access a ON a.type_key=s.type_key
+        WHERE s.page_uid=$alias.uid AND a.visibility IS NOT 'public')
+        AND NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
+        LEFT JOIN core_content_access a ON a.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND a.visibility IS NOT 'public')";
+}
+function cms_site_section_visible_sql(bool $publicOnly=true): string {
+    return "NOT EXISTS(SELECT 1 FROM core_site_sections s
+        JOIN core_page_blocks sb ON sb.id=s.block_id JOIN core_content_types st ON st.type_key=s.type_key
+        WHERE s.page_uid=p.uid AND (sb.enabled=0 OR st.enabled=0 OR coalesce(s.host_origin,'')<>?)) AND ".cms_content_page_active_sql().($publicOnly?' AND '.cms_content_page_scope_public_sql():'');
+}
+function cms_site_section_active_sql(string $alias='p',bool $publicOnly=true): string {
+    if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
+    return "NOT EXISTS(SELECT 1 FROM core_site_sections s
+        JOIN core_page_blocks sb ON sb.id=s.block_id JOIN core_content_types st ON st.type_key=s.type_key
+        WHERE s.page_uid=$alias.uid AND (sb.enabled=0 OR st.enabled=0)) AND ".cms_content_page_active_sql($alias).($publicOnly?' AND '.cms_content_page_scope_public_sql($alias):'');
+}

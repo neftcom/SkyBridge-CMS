@@ -1,7 +1,7 @@
 <?php
 // The revision covers only the editable form, not passwords or other services.
 function sps_admin_settings_fields(): array {
-    return ['template','header','slogan','wysiwyg','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
+    return ['template','header','slogan','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage'];
 }
 function sps_admin_settings_revision(object $config): string {
@@ -9,7 +9,7 @@ function sps_admin_settings_revision(object $config): string {
     foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? null;
     return hash('sha256',json_encode($values,JSON_THROW_ON_ERROR));
 }
-function sps_admin_settings_validate(array $post,array $timezones,callable $template,callable $editor,callable $page): array {
+function sps_admin_settings_validate(array $post,array $timezones,callable $template,callable $page): array {
     $values=[];
     foreach (sps_admin_settings_fields() as $key) {
         $value=$post[$key] ?? null;
@@ -25,8 +25,8 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }
-    if (!$template($values['template']) || ($values['wysiwyg']!=='0' && !$editor($values['wysiwyg'])))
-        throw new InvalidArgumentException('Выберите установленный шаблон и редактор.');
+    if (!$template($values['template']))
+        throw new InvalidArgumentException('Выберите установленный шаблон.');
     if ($values['timeZone']!=='default') {
         if (!in_array($values['timeZone'],$timezones,true)) throw new InvalidArgumentException('Выберите часовой пояс.');
         try {new DateTimeZone($values['timeZone']);} catch (Exception $e) {throw new InvalidArgumentException('Выберите часовой пояс.');}

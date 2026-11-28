@@ -12,14 +12,14 @@ class System
     private static $loadedValues=[];
     private static $diskRecord='{}';
     public static function saveConfig($config,?string $expectedCredentials=null) {
-        require_once __DIR__.'/../storage-atomic.php';
+        require_once dirname(__DIR__).'/core/owner.php';
         $lock=null;
         try {
             $path=sps_data_path('config/config.dat');
             $lock=sps_storage_lock($path.'.lock',true);
-            $raw=is_file($path)?@file_get_contents($path):false;
-            if ($raw===false || !is_object(json_decode($raw,false,512,JSON_THROW_ON_ERROR))) return false;
-            $current=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+            $db=cms_db();
+            return cms_transaction($db,static function(PDO $db) use($config,$expectedCredentials) {
+            $current=cms_site_config($db);
             if ($expectedCredentials!==null) {
                 require_once __DIR__.'/../admin-credentials.php';
                 if (!hash_equals(sps_admin_credential_revision((object)$current),$expectedCredentials)) return false;
@@ -36,6 +36,7 @@ class System
             // Password, legacy salt and recovery digest are one credential state.
             // A concurrent change to any of them invalidates credential writes.
             $credentials=['adminPassword','salt','adminRecoveryHash'];
+            if ($expectedCredentials===null&&array_intersect(array_keys($changes),$credentials)) return false;
             if (array_intersect(array_keys($changes),$credentials)) {
                 foreach ($credentials as $key)
                     if (($current[$key] ?? null)!==($disk[$key] ?? null)) return false;
@@ -47,30 +48,24 @@ class System
                 // fields may have been updated independently by another request.
                 $disk[$key]=$value;
             }
-            $record=$raw;
-            if ($before!==$current) {
-                $record=json_encode((object)$current,JSON_FLAGS|JSON_THROW_ON_ERROR);
-                sps_storage_atomic($path,$record,true);
-            }
+            if ($before!==$current) cms_site_config_write_inside($db,$current);
             self::$diskRecord=json_encode((object)$disk,JSON_FLAGS|JSON_THROW_ON_ERROR);
             self::$loadedValues=$values;
             return true;
-        } catch (RuntimeException|JsonException $e) {return false;}
+            });
+        } catch (RuntimeException|JsonException|InvalidArgumentException|DomainException $e) {return false;}
         finally {if (is_resource($lock)) fclose($lock);}
     }
 	public static function getConfig()
 	{
-        $path=sps_data_path('config/config.dat');
-        $raw=is_file($path)?@file_get_contents($path):false;
-        $Config=$raw===false?null:json_decode($raw);
-        if (!is_object($Config)) throw new RuntimeException('Конфигурация сайта недоступна.');
-        self::$diskRecord=$raw;
+        require_once dirname(__DIR__).'/core/owner.php';
+        $Config=(object)cms_site_config();
+        self::$diskRecord=json_encode($Config,JSON_THROW_ON_ERROR);
 		// Настройки поумолчанию
 		// 5.1.0
 		if(!isset($Config->header)) $Config->header = 'Заголовок';
-		if(!isset($Config->template)) $Config->template = 'deftpl';
+		if(!isset($Config->template)) $Config->template = 'base-minimal';
 		if(!isset($Config->slogan)) $Config->slogan = 'Добро пожаловать на наш сайт';
-		if(!isset($Config->wysiwyg) || $Config->wysiwyg === 'ckeditor_4.7.3_full') $Config->wysiwyg = 'site-editor';
 		if(!isset($Config->slashRule)) $Config->slashRule = 1;
 		if(!isset($Config->gzip)) $Config->gzip = 0;
 		if(!isset($Config->adminEmail)) $Config->adminEmail = 'example@example.com';
@@ -147,23 +142,13 @@ class System
 	}
 	public static function listRunModules() {return Module::runList();}
 
-	public static function listEmailsUsers()
-	{
-		$array = json_decode(file_get_contents(sps_data_root().'/config/emails.dat'), true);
-		if(!$array){
-			$array = array();
-		}
-		return $array;
-	}
-
-
-	public static function updateListEmailsUsers($arr)
-	{
-		$arr = array_map('strtolower', $arr);
-		$arr = array_values($arr); // Переиндексировали числовые индексы 
-		return filefputs(sps_data_root().'/config/emails.dat', json_encode($arr, JSON_FLAGS), 'w+'); // Записали
-	}
-	
+	public static function listEmailsUsers() {
+        require_once dirname(__DIR__).'/core/accounts.php';
+        return array_column(cms_account_list(),'email');
+    }
+    public static function updateListEmailsUsers($arr) {
+        return is_array($arr) && array_values(array_unique(array_map('strtolower',$arr)))===self::listEmailsUsers();
+    }
 
 	public static function isBadMailDomain($email)
 	{
@@ -196,16 +181,11 @@ class System
 	}
 	
 
-	public static function listUsers()
-	{
-		$return = json_decode(file_get_contents(sps_data_root().'/users/list.dat'), true);
-		if(!$return){
-			$return = array();
-		}
-		return $return;
-	}
-	
-	
+	public static function listUsers() {
+        require_once dirname(__DIR__).'/core/accounts.php';
+        return array_column(cms_account_list(),'login');
+    }
+
 	public static function listPages()
 	{
 		require_once dirname(__DIR__).'/page-routes.php';

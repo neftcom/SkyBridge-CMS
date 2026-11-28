@@ -24,11 +24,8 @@ mkdir(DR,0700);
 register_shutdown_function(static function(){clean(DR);});
 $seen=[];
 foreach (sps_ai_prompt_registry() as $id=>$def) {
-    [$definition,$dir,$file,$override]=sps_ai_prompt_paths($id);
-    if (!is_dir($dir)) mkdir($dir,0700,true);
-    copy($source.'/data/modules/'.$def['module'].'/prompts/'.$id.'.txt',$file);
     $p=sps_ai_prompt($id);
-    check(strlen($p['standard'])>1000 && str_contains($p['text'],'ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА'),'detailed default '.$id);
+    check(strlen($p['text'])>1000 && str_contains($p['text'],'MANDATORY EXECUTION CONTRACT'),'detailed default '.$id);
     check(strlen($p['revision'])===64 && !isset($seen[$p['revision']]),'distinct revision '.$id);
     $seen[$p['revision']]=true;
 }
@@ -36,9 +33,9 @@ reject(fn()=>sps_ai_prompt('../invalid'),'unknown path');
 $p=sps_ai_prompt('jobs');
 $q=sps_ai_prompt_save('jobs','Особое внимание к методике.',$p['revision']);
 check($p['revision']!==$q['revision'] && str_contains($q['text'],'Особое внимание к методике.'),'custom prompt');
-check(str_ends_with($q['text'],sps_ai_prompt_contract('article')),'mandatory contract remains');
+check(str_starts_with($q['text'],sps_ai_prompt_contract('article')),'mandatory contract remains');
 reject(fn()=>sps_ai_prompt_save('jobs','Stale',$p['revision']),'stale edit');
-reject(fn()=>sps_ai_prompt_save('jobs',str_repeat('x',8001),$q['revision']),'too long');
+reject(fn()=>sps_ai_prompt_save('jobs',str_repeat('x',32001),$q['revision']),'too long');
 check(sps_ai_prompt_save('jobs',null,$q['revision'],true)['revision']===$p['revision'],'restore defaults');
 $sourceHtml='<p>Исследована крепь. Измерено 2,75 МПа.</p><p>Второй этап.</p><p>Третий этап.</p><table><tr><td>15,4</td></tr></table>';
 $valid=['title'=>'Крепь','summary'=>'Измерено 2,75 МПа.','phrase'=>'крепь ствола','seo_title'=>'Измерения','description'=>'Результаты измерений','ops'=>[]];
@@ -47,7 +44,7 @@ foreach (['newstape','scientific','jobs','page'] as $id) {
         check($messages[0]['role']==='system' && $messages[0]['content']===sps_ai_prompt($id)['text'],'profile actually dispatched');
         $data=json_decode($messages[1]['content'],true,512,JSON_THROW_ON_ERROR);
         check($data['kind']===$id && str_contains($data['article'],'2,75 МПа') && !str_contains($data['article'],'<table>'),'untrusted text only');
-        check(($id==='page')===!isset($data['illustrations']),'catalog scoped to publications');
+        check(!isset($data['illustrations']),'clean generic profile has no built-in illustrations');
         return json_encode($valid,JSON_THROW_ON_ERROR);
     });
     check($result['hash']===sps_article_hash($sourceHtml) && $result['prompt']['id']===$id && $result['ops']===[],'valid proposal');

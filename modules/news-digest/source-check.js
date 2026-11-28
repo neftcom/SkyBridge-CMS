@@ -13,6 +13,7 @@ if(root){
       const result=await response.json();
       if(!response.ok)throw Error(result.error||'Проверка не выполнена');
       if(result.source!==row.dataset.probeSource||!Number.isSafeInteger(result.found)||result.found<0)throw Error('Некорректный результат проверки');
+      if(result.disabled){status.textContent='Источник выключен';return false;}
       const partial=(result.errors||[]).length>0;
       status.textContent=(partial?'Частично доступен':(result.fallback?'Доступен через '+result.fallback:'Доступен'))+' · получено '+result.found;
       for(const warning of result.warnings||[])line(log,'Предупреждение: '+warning.source+' — '+warning.error);

@@ -1,0 +1,191 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-content-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir(DR);
+});
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return $id==='file_manager';}
+}
+require $source.'/system/core/blocks.php';
+require $source.'/system/core/content-admin.php';
+require $source.'/system/core/search-blocks.php';
+function content_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
+function content_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid content operation accepted.');}
+content_check(isset(cms_block_types()['@content'])&&!cms_db_exists(),'core block options do not create database');
+$db=cms_db();
+content_check(count(cms_content_types($db))===count(cms_content_preset_keys())+count(cms_content_page_type_keys()),'definitions seeded, not records');
+content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0,'clean content');
+$key=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1,'moderated'=>1]);
+foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,$kind,$public]) {
+    $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
+    if ($public) $post+=['public'=>1,'searchable'=>1];
+    cms_content_field_save($db,$post);
+}
+foreach([['root','','catalog'],['child','root','catalog'],['other','','category']] as [$group,$parent,$kind])
+    cms_content_set_save($db,['set_key'=>$group,'parent_key'=>$parent,'kind'=>$kind,'title'=>$group,'revision'=>0]);
+content_reject(fn()=>cms_content_set_save($db,['set_key'=>'root','parent_key'=>'child','kind'=>'catalog','title'=>'Cycle','revision'=>1]));
+$post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'entry_id'=>'','revision'=>0,
+    'title'=>'First','summary'=>'Summary','body'=>'<p>Text <a href="/files/fixture.txt">Attachment</a></p>','locale'=>'en','state'=>'published','publish_at'=>0,
+    'values'=>['cost'=>'9007199254740993.00','phase'=>'one','secret'=>'private data'],'sets'=>['child','other']];
+file_put_contents(DR.'/data/media/fixture.txt','fixture');
+$id=cms_content_save($db,$post);
+$draft=cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draft']));
+$scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
+$content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
+content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');
+content_check(cms_content_page($db,['set'=>'other'],1,20)['items'][0]['entry_id']===$id,'same identity in second grouping');
+content_check(cms_content_selection_scope($content+['view'=>'cards'])===cms_content_selection_scope(array_replace($content,['view'=>'table','order'=>'title'])),'presentation independent of selection');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'secret=private data'],1,20)['total']===0,'private filter rejected');
+content_check(count(cms_content_values($db,$key,$id,true,true))===2,'private search field excluded');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>"cost>9007199254740992\ncost<=9007199254740993\nphase~on"],1,20)['total']===1,'exact decimal range and substring');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'cost>9007199254740993'],1,20)['total']===0,'no float rounding');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'phase>one'],1,20)['total']===0,'invalid operator fails closed');
+content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'secret~private'],1,20)['total']===0,'private substring fails closed');
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'unplaced content file private');
+$uid=sps_page_read_metadata('index')['uid'];
+$b1=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$content+['view'=>'list']]);
+$b2=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>$content+['view'=>'table']]);
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>true],'placed content file public');
+$page=(object)['id'=>'index','uid'=>$uid];$_GET=[];
+$models=cms_block_models($page);
+content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
+$contract=cms_content_block_contract();$layoutConfig=($contract['validate'])($content+['view'=>'table','show_fields'=>1,'navigation'=>'vertical','card_width'=>'wide','preview_fields'=>"phase\ncost\nsecret",'detail_fields'=>'phase','show_summary'=>0,'preview_groups'=>"Characteristics | phase cost\nPrivate | secret",'detail_groups'=>'Phase | phase','image_position'=>'left','grid_columns'=>'3','scroll_height'=>'compact','field_labels'=>'hide']);
+content_check(cms_content_selection_scope($layoutConfig)===cms_content_selection_scope($content),'presentation never changes query scope');
+$layoutBlock=array_replace(array_values(array_filter(cms_block_rows($uid),static fn($b)=>(int)$b['id']===$b2))[0],['config'=>$layoutConfig]);$shown=($contract['model'])($layoutBlock,$page);
+content_check(array_keys($shown['columns'])===['phase','cost']&&array_keys($shown['items'][0]['attributes'])===['phase','cost'],'table columns and preview order; private fields excluded');
+content_check($shown['layout']['navigation']==='vertical'&&!$shown['flags']['summary']&&$shown['layout']['grid_columns']==='3'&&$shown['layout']['scroll_height']==='compact','scroll and summary configuration');
+content_check(count($shown['items'][0]['attribute_sections'])===1&&$shown['items'][0]['attribute_sections'][0]['title']==='Characteristics','hidden group excluded from model');
+$_GET=['pi_'.$b2=>$id];$detail=($contract['model'])($layoutBlock,$page);$_GET=[];
+content_check(array_keys($detail['items'][0]['attributes'])===['phase']&&$detail['items'][0]['attribute_sections'][0]['title']==='Phase','independent detail projection');
+content_reject(fn()=>($contract['validate'])($content+['view'=>'cards','preview_fields'=>'unknown-field']));
+
+content_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates identity');
+$actor=cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,created_at,email_checked) VALUES(?,?,?,?,1)',['fixture','fixture@example.test','fixture',1]);
+$actor=(int)$db->lastInsertId();
+$parent=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment'));
+content_check(cms_content_visible_comments($db,$id)['total']===0,'premoderation');
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']);
+$reply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,$parent,'Reply'));
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
+content_check(cms_content_visible_comments($db,$id)['total']===2,'nested reply');
+cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
+content_check(cms_content_visible_comments($db,$id)['total']===0,'hidden ancestor hides subtree');
+$update=array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']);
+content_check(cms_content_save($db,$update)===$id,'update retains identity');
+content_reject(fn()=>cms_content_save($db,$update));
+content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'revision history');
+content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+require_once $source.'/system/core/content-presets.php';
+content_check(count(cms_content_presets())===12&&count(cms_content_view_labels())===6,'preset coverage');
+content_check(!array_diff(array_keys(cms_content_presets()),cms_content_preset_keys()),'every preset type seeded');
+$before=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
+$gallery=cms_content_preset_create($db,$uid,['preset'=>'gallery','title'=>'Photos','independent_type'=>1,'independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);
+$gallery2=cms_content_preset_create($db,$uid,['preset'=>'gallery','title'=>'Other photos','independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);
+content_check($gallery['type']!=='gallery'&&$gallery['set']!==$gallery2['set'],'independent gallery instances');
+content_check(cms_content_fields($db,$gallery['type'])['image']['field_type']==='image','clone gallery image field');
+content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===$before,'presets do not duplicate data');
+$groups=(int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn();
+content_reject(fn()=>cms_content_preset_create($db,str_repeat('0',32),['preset'=>'forum','independent_catalog'=>1,'complete'=>'1']));
+content_check((int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn()===$groups,'preset rollback');
+$model=cms_content_admin_model($db,'content_records',['ctype'=>$gallery['type'],'cset'=>$gallery['set']]);
+content_check($model['members']===[$gallery['set']],'new editor inherits catalog');
+$forum=cms_content_preset_create($db,$uid,['preset'=>'forum','title'=>'Questions','independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);
+$block=cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$forum['block_id']])->fetchColumn();
+$cfg=json_decode($block,true,32,JSON_THROW_ON_ERROR);
+content_check($cfg['view']==='forum'&&$cfg['accept_entries']===1,'forum preset config');
+$form=['title'=>'Question','summary'=>'','body'=>'<script>not executable</script>','ui_language'=>'en','complete'=>'1','type_revision'=>cms_content_type($db,'forum')['revision']];
+cms_query($db,"UPDATE core_content_access SET default_role='reader' WHERE type_key='forum'");
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfg,$actor,$form)));
+cms_query($db,"INSERT INTO core_content_account_roles(type_key,account_id,role_key) VALUES('forum',?,'member')",[$actor]);
+$submitted=cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfg,$actor,$form));
+$topic=cms_content_entry($db,$submitted['id']);
+content_check($submitted['state']==='pending'&&$topic['author_id']===$actor,'moderated user topic and fixed actor');
+content_check(str_contains($topic['body'],'&lt;script&gt;')&&cms_content_public_entry($db,$cfg,$topic['entry_id'])===null,'escape visitor input and hide pending');
+content_check(cms_content_members($db,$topic['entry_id'])===[$forum['set']],'topic belongs to correct forum');
+$publish=['type_key'=>'forum','type_revision'=>cms_content_type($db,'forum')['revision'],'entry_id'=>$topic['entry_id'],'revision'=>1,'title'=>$topic['title'],'body'=>$topic['body'],'summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>[],'sets'=>[$forum['set']],'discussion_closed'=>1];
+cms_content_save($db,$publish);
+content_check(cms_content_public_entry($db,$cfg,$topic['entry_id'])!==null,'approved topic public');
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$cfg,$topic['entry_id'],$actor,null,'Closed')));
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+file_put_contents(DR.'/data/media/gallery-fixture.png',$png);
+$photo=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>true],'gallery field visible');
+cms_content_field_save($db,['type_key'=>$gallery['type'],'field_key'=>'image','type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'title'=>'Image','field_type'=>'image','required'=>1]);
+content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>false],'field privacy revokes gallery access without rewriting object');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'preset and media foreign keys');
+// References use the ordinary field editor and a live public target.
+cms_content_field_save($db,['type_key'=>'forum','field_key'=>'related','type_revision'=>cms_content_type($db,'forum')['revision'],
+    'title'=>'Related','field_type'=>'reference','public'=>1,'target_type'=>$gallery['type']]);
+$publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['revision']=2;$publish['values']=['related'=>$photo];
+cms_content_save($db,$publish);
+content_check(cms_content_values($db,'forum',$topic['entry_id'],true)['related']['value']===$photo,'reference stored once');
+content_check(cms_content_public_location($db,$photo)!==null,'related object public location');
+content_check(cms_content_incoming_model($db,$photo,1)['total']===1,'reverse model');
+content_check(cms_content_reference_choices($db,['ctype'=>'forum','field'=>'related','entry_id'=>$topic['entry_id'],'q'=>'Photo'])['total']===1,'target picker respects declared type');
+$invalid=array_replace($publish,['revision'=>3,'values'=>['related'=>$topic['entry_id']]]);
+content_reject(fn()=>cms_content_save($db,$invalid));
+$entry=cms_content_entry($db,$photo);
+cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>$photo,'revision'=>$entry['revision'],
+    'title'=>$entry['title'],'body'=>'','summary'=>'','locale'=>'en','state'=>'archived','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+content_check(cms_content_public_location($db,$photo)===null,'archive revokes related public link');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'reference integrity');
+// Native gallery replaces the separate package, not just its default state.
+content_check(!isset(cms_module_discovery()['packages']['gallery']),'no independent gallery package');
+content_check(!isset(cms_block_types()['gallery']),'no duplicate gallery provider');
+$entries=cms_content_page($db,['type'=>$gallery['type'],'set'=>$gallery['set'],'order'=>'position'],1,20,false);
+content_check($entries['total']===1&&$entries['items'][0]['entry_id']===$photo,'shared gallery data retained');
+$otherPhoto=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Other photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+cms_content_field_save($db,['type_key'=>'forum','field_key'=>'many','type_revision'=>cms_content_type($db,'forum')['revision'],
+    'title'=>'Many','field_type'=>'references','public'=>1,'target_type'=>$gallery['type']]);
+$publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['revision']=3;$publish['values']=['related'=>$photo,'many'=>$otherPhoto."\n".$photo];
+cms_content_save($db,$publish);
+content_check(cms_content_values($db,'forum',$topic['entry_id'])['many']['value']===$otherPhoto."\n".$photo,'ordered relations read once');
+content_check(cms_content_incoming_model($db,$photo,1)['total']===2,'reverse lookup across field cardinalities');
+$shown=cms_content_display_fields($db,cms_content_entry($db,$topic['entry_id']),'en');
+content_check(!isset($shown['related'])&&count($shown['many']['links'])===1&&$shown['many']['links'][0]['title']==='Other photo','hidden targets excluded individually');
+$invalid=array_replace($publish,['revision'=>4,'values'=>['related'=>$photo,'many'=>$photo."\n".$photo]]);
+content_reject(fn()=>cms_content_save($db,$invalid));
+content_check(cms_content_entry($db,$topic['entry_id'])['revision']===4,'failed write keeps revision');
+
+// Typed pages use the same object and enforce page privacy in all placements.
+$profileType=cms_content_type_save($db,['type_key'=>'specialist','title'=>'Specialist','revision'=>0,'enabled'=>1]);
+foreach([['department','text',1],['secret','text',0],['attachment','file',1]] as [$field,$kind,$public]) {
+    $def=['type_key'=>$profileType,'type_revision'=>cms_content_type($db,$profileType)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
+    if ($public) $def['public']=1;
+    if ($field==='department') $def['searchable']=1;
+    cms_content_field_save($db,$def);
+}
+file_put_contents(DR.'/data/media/typed-fixture.txt','typed page fixture');
+$profile=cms_content_save($db,['type_key'=>$profileType,'type_revision'=>cms_content_type($db,$profileType)['revision'],
+    'entry_id'=>'','revision'=>0,'title'=>'Specialist','body'=>'<p>Biography</p>','summary'=>'Summary','locale'=>'en','state'=>'published',
+    'values'=>['department'=>'Engineering','secret'=>'Internal','attachment'=>'/files/typed-fixture.txt'],'sets'=>[]]);
+$route=['slug'=>'specialist','presentation'=>'card','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>1,'revision'=>0];
+$pageUid=cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_page_id($db,$pageUid)===$profile&&cms_content_page_binding($db,$profile)['slug']==='specialist','canonical page binding');
+content_check(cms_query($db,'SELECT title FROM core_pages WHERE uid=?',[$pageUid])->fetchColumn()===''&&cms_page_get('specialist')['title']==='Specialist','title projected not stored twice');
+content_check(cms_content_page_location($db,$profile)['block']===null,'direct placement available without catalog');
+content_check(cms_content_has_public_placement($db,$profile),'direct page contributes to media visibility');
+content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===true,'typed page file claim public');
+content_check(!isset(cms_content_display_fields($db,cms_content_entry($db,$profile),'en')['secret']),'private field omitted');
+cms_content_translation_save($db,['entry_id'=>$profile,'revision'=>1,'type_revision'=>cms_content_type($db,$profileType)['revision'],
+    'translation_locale'=>'de','title'=>'Fachkraft','summary'=>'','body'=>'<p>Biografie</p>','values'=>['department'=>'Technik','secret'=>'Intern'],'complete'=>'1']);
+content_check(cms_content_page_entry($db,$pageUid,'de')['title']==='Fachkraft','page uses object translation');
+$route['revision']=1;$route['access']=2;
+cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_public_entry($db,['type'=>$profileType],$profile)===null&&!cms_content_has_public_placement($db,$profile),'restricted page cannot leak through a catalog');
+content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===false,'restricted page revokes public attachment access');
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route)));
+$route['revision']=2;$route['access']=1;$route['slug']='specialist-renamed';
+cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_page_binding($db,$profile)['uid']===$pageUid&&cms_page_get('specialist')===null&&cms_page_get('specialist-renamed')['entry_id']===$profile,'rename retains object and page identity');
+cms_content_page_remove($db,['entry_id'=>$profile,'revision'=>2,'page_revision'=>3,'confirm_remove'=>'1']);
+content_check(cms_content_page_binding($db,$profile)===null&&cms_content_entry($db,$profile)['state']==='archived','remove address archives rather than loses data');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'typed page foreign keys');
+echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";

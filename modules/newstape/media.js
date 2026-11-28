@@ -4,5 +4,5 @@ import {editPhoto as sharedPhoto} from '../site-editor/media-dialog.js?v=2026112
 export {pickFile} from '../file_manager/choose.js?v=20261126-3';
 export {uploadNews as upload};
 export function editPhoto({current='',cover=false,token,newsId='',owner=''}) {
-  return sharedPhoto({current,cover,presetScope:cover?'newstape':null,send:(file,kind)=>uploadNews(file,kind,token,newsId,owner)});
+  return sharedPhoto({current,cover,send:(file,kind)=>uploadNews(file,kind,token,newsId,owner)});
 }

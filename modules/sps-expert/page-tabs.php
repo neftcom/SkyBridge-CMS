@@ -4,6 +4,8 @@ require_once __DIR__.'/section-seeds.php';
 require_once dirname(__DIR__,2).'/system/page-composition.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
+require_once dirname(__DIR__).'/publication/output-settings.php';
+require_once dirname(__DIR__,2).'/system/site-templates.php';
 
 function sps_site_h($value) {
     return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -12,6 +14,18 @@ function sps_site_tabs($id,$record) {
     if (array_key_exists('composition_version',$record)) {
         sps_page_composition_check($record);
         return $record['page_view']==='tabs'?$record['page_tabs']:[];
+    }
+    if (sps_site_is_generic()) {
+        // Old imported content can have authored tabs, but must never acquire
+        // the former corporate site's synthetic composition.
+        if (($record['page_view'] ?? '')!=='tabs') return [];
+        $tabs=$record['page_tabs'] ?? [];
+        if (!is_array($tabs) || !array_is_list($tabs)) throw new RuntimeException('Повреждены вкладки страницы.');
+        foreach ($tabs as &$tab) {
+            $tab['blocks']=sps_page_blocks_validate($tab['blocks'] ?? []);
+            $tab['appearance']='standard';
+        }
+        unset($tab);return $tabs;
     }
     if (isset($record['page_view'])) {
         if ($record['page_view']!=='tabs') return [];
@@ -35,6 +49,25 @@ function sps_site_tabs($id,$record) {
     }
     if (!in_array($id,['company','laboratory','expertise'],true)) return [];
     return sps_page_tab_composition($id,sps_site_section_seed($id,sps_article_html($record)));
+}
+
+// Public output can hide a section without changing stored tabs or editor forms.
+function sps_site_public_tabs($id,array $record): array {
+    if (sps_site_is_generic()) return cms_page_authored_tabs($record);
+    // The base theme displays authored composition only. A page name by itself
+    // must not synthesize a company-specific tab or block in a fresh site.
+    if (sps_site_theme_minimal() && !array_key_exists('composition_version',$record)) {
+        $tabs=($record['page_view'] ?? '')==='tabs'?($record['page_tabs'] ?? []):[];
+        if (!is_array($tabs)) throw new RuntimeException('Повреждены вкладки страницы.');
+        foreach ($tabs as &$tab) {
+            $tab['blocks']=sps_page_blocks_validate($tab['blocks'] ?? []);
+            $tab['appearance']='standard';
+        }
+        unset($tab);
+    } else $tabs=sps_site_tabs($id,$record);
+    if ($id!=='publications') return $tabs;
+    $state=sps_publication_output();$keys=sps_publication_sections();
+    return array_values(array_filter($tabs,static fn($tab)=>!isset($keys[$tab['id']]) || sps_publication_showcase_enabled($tab['id'],$state)));
 }
 
 // Unique implementation name: the previous release declares
@@ -68,7 +101,7 @@ function sps_site_tab_links($id,$tab,array $anchors): array {
         try {
             if (Page::find($id)?->show==='1') {
                 $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
-                $lookup[$id]=sps_site_tabs($id,$record);
+                $lookup[$id]=sps_site_public_tabs($id,$record);
             }
         } catch (Throwable $error) {
             error_log('SPS: optional tab links unavailable: '.get_class($error).' in '.basename($error->getFile()).':'.$error->getLine());

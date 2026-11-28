@@ -1,13 +1,12 @@
 # Кодировка сервера
 AddDefaultCharset UTF-8
 
-# Built-in illustration types must be served correctly with nosniff.
+# Built-in interface icons are SVG. User media has its own HTTP handler.
 <IfModule mod_mime.c>
-    AddType image/webp .webp
     AddType image/svg+xml .svg
 </IfModule>
 
-<FilesMatch "(?i)\.(dat|ini|lock)$">
+<FilesMatch "(?i)\.(dat|ini|lock|sql|sqlite3|sqlite3-wal|sqlite3-shm|sqlite3-journal)$">
     Require all denied
 </FilesMatch>
 
@@ -18,6 +17,12 @@ DirectoryIndex index.php
 Options -Indexes -MultiViews
 
 <IfModule mod_headers.c>
+    # Defense in depth: PHP-FPM and Apache can use different header tables.
+    Header onsuccess unset X-Powered-By
+    Header always unset X-Powered-By
+    # Initial HSTS rollout. Enable a longer age at the public TLS endpoint
+    # after verifying HTTPS and redirects. Do not trust arbitrary proxy headers.
+    Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "SAMEORIGIN"
@@ -38,67 +43,27 @@ ErrorDocument 500 /templates/500.html
 # Ссылки 
 RewriteEngine on
 RewriteBase /
-# Scientific illustration compatibility; seven canonical images, no duplicate assets.
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/(?:tunnel|shaft|junction|creep|geomechanics)(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/(?:tunnel|shaft|junction|creep|geomechanics)-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/quarry(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/quarry-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/quarry-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/tailings(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/tailings-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tailings-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/building-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/building(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/building-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/building-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/building-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/building-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/monitoring(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/monitoring-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/monitoring-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/laboratory(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/laboratory-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/laboratory-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/patent-natural-v4.webp -f
-RewriteRule ^(?:templates/sps-expert/assets/images/scientific|modules/sps-expert/images/scientific)/patent(?:-light-v3)?\.(?:svg|webp)$ /templates/sps-expert/assets/images/scientific/patent-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/patent-natural-v4.webp -f
-RewriteRule ^modules/sps-expert/images/scientific/patent-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/patent-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
-RewriteRule ^templates/sps-expert/assets/images/scientific/(?:shaft|junction|creep|geomechanics)-natural-v4\.webp$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
-RewriteCond %{DOCUMENT_ROOT}/templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp -f
-RewriteRule ^modules/scientific/default\.jpg$ /templates/sps-expert/assets/images/scientific/tunnel-natural-v4.webp [R=302,END,NC]
-# Shared static assets and retired font encodings use the same exact aliases as PHP.
-RewriteRule ^modules/(?:jobs/default\.jpg|(?:jobs|scientific)/youtube\.png)$ index.php [END]
-RewriteRule ^(?:templates/sps-expert/assets|modules/sps-expert)/font/Gilroy-(?:Black|Bold|ExtraBold|Medium|Regular|SemiBold)\.(?:eot|ttf)$ index.php [END]
-# Shared old script URLs, without duplicate script files.
-RewriteRule ^(?:modules/sps-expert\.(?:home|contacts)/main\.js|templates/sps-expert/legacy-contacts/main\.js|modules/newstape/photo\.js)$ index.php [END]
+# Shared media and editor aliases, independent of the site's presentation.
+RewriteRule ^modules/newstape/photo\.js$ index.php [END]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]
-RewriteRule ^(?:expert|pages)(?:/|$) index.php [END]
-RewriteRule ^(?:favicon\.svg|sps-favicon-1\.png|googleb144fea6f243ba4f\.html|yandex_54633c2abb85851b\.html)$ index.php [END]
+RewriteRule ^pages(?:/|$) index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
-RewriteRule ^modules/sps-expert/(compact\.css|tab-links\.js)$ templates/sps-expert/$1 [END]
-RewriteRule ^modules/sps-expert\.contacts/form\.js$ templates/sps-expert/contact-form.js [END]
-RewriteRule ^modules/sps-expert/(font|images)/([^/]+\.(?:woff|eot|ttf|svg|webp|png|gif|jpg))$ templates/sps-expert/assets/$1/$2 [END,NC]
-RewriteRule ^modules/sps-expert/((?:jquery[^/]*|style(?:\.min)?)\.(?:css|js))$ templates/sps-expert/assets/$1 [END]
-RewriteRule ^modules/sps-expert\.(?:home|contacts)/jquery\.maskedinput\.js$ templates/sps-expert/assets/jquery.maskedinput.js [END]
-RewriteRule ^modules/sps-expert\.(home|contacts)/(style(?:\.min)?\.css)$ templates/sps-expert/legacy-$1/$2 [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 # CLI tools are never web endpoints (keep the old bin/ deny rule for upgrades).
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]
 RewriteRule ^system(?:/|$) - [F,END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
-RewriteCond %{REQUEST_URI} !^/modules/(?:sps-expert\.(?:contacts|home)/send|news-digest/(?:run|telegram-hook)|newstape/(?:search|upload-media)|site-editor/(?:format|draft|upload)|file_manager/(?:index|upload)|publication/serve)\.php$
+RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/search|site-editor/(?:format|draft)|file_manager/index|publication/serve|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
-RewriteRule ^(?:sitemap\.xml|(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
+# Schema packages and manifests are deployment metadata, not public resources.
+RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]
+RewriteRule ^sitemap\.xml$ index.php [END]
+RewriteRule ^(?:(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$ modules/publication/serve.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)/?$ /index.php [L]

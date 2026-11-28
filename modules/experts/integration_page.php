@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR')) {http_response_code(403);exit;}
 
 if (!class_exists('System')) exit; // запрет прямого доступа
@@ -7,14 +8,11 @@ require_once __DIR__.'/profile.php';
 require_once __DIR__.'/publications.php';
 extract(sps_module_settings('experts')); 
 
-if (in_array($MODULE_URI, ['/lukyanov-aleksandr-sergeevich','/mityashin-vyacheslav-aleksandrovich'], true)) {
-    header('Location: /'.rawurlencode($URI[1]), true, 301); exit;
-}
 $return = '';
 if ($MODULE_URI==='/') {
-    $rows=sps_site_rows('experts');
+    $rows=sps_module_display_rows(sps_site_rows('experts'),$people_order);
     $batch=max(1,(int)$amt_experts);
-    $columns=max(1,min(3,(int)$position_prev));
+    $columns=max(1,min(4,(int)$position_prev));
     $return='<div class="sps-staff-list" style="--staff-columns:'.$columns.'">'.sps_site_people($page->id,array_slice($rows,0,$batch),true);
     if (count($rows)>$batch) {
         $return.='<details class="sps-fold"><summary>Все специалисты</summary>'.sps_site_people($page->id,array_slice($rows,$batch),true).'</details>';
@@ -26,7 +24,7 @@ if ($MODULE_URI==='/') {
     $documents=$MODULE_URI==='/'.$id.'/documents';
     $row=System::validPath($id)?(sps_site_rows('experts')[$id] ?? []):[];
     $dir=sps_data_root().'/modules/experts/';
-    if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !is_file($dir.'cfg-'.$id.'.dat') || !is_file($dir.'prev-'.$id.'.dat')) {
+    if (!$row || (!$documents && $MODULE_URI!=='/'.$id) || !cms_record_is_file($dir.'cfg-'.$id.'.dat') || !cms_record_is_file($dir.'prev-'.$id.'.dat')) {
         http_response_code(404);require DR.'/templates/404.html';exit;
     }
     $cfg=sps_fields($dir.'cfg-'.$id.'.dat',['cfg_file'])['cfg_file'] ?? [];
@@ -44,7 +42,7 @@ if ($MODULE_URI==='/') {
     if ($documents) {
         $return.=sps_expert_document_list(sps_expert_public_documents($row,$cfg));
     } else {
-        $return.=sps_publication_local_media_html(sps_competence_public_html(file_get_contents($dir.'prev-'.$id.'.dat')));
+        $return.=sps_publication_local_media_html(sps_competence_public_html(cms_record_contents($dir.'prev-'.$id.'.dat')));
         if (($cfg[8] ?? '')==='1') {
             $details='';
             foreach ([4=>'Квалификация',9=>'Должность',5=>'Направление экспертной деятельности'] as $key=>$label) {
@@ -57,9 +55,9 @@ if ($MODULE_URI==='/') {
     $return.='</div></article>';
     if ($documents && str_contains($return,'data-scan')) {
         $return.='<section id="expert-preview" class="sps-scan" hidden aria-label="Просмотр документа"></section>';
-        $page->endhtml.='<script defer src="/templates/sps-expert/scan.js?v=20261126-2"></script>';
+
     }
-    $back=sps_site_tab_link('company','specialists') ?: '/'.rawurlencode($page->id);
+    $back=sps_site_page_path($page->id);
     $return.='<p><a href="'.$back.'">Все специалисты</a></p>';
 }
 return $return;

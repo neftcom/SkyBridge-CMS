@@ -7,6 +7,17 @@ require_once DR.'/system/editor-revision.php';
 require_once DR.'/system/editor-drafts.php';
 require_once DR.'/system/page-routes.php';
 require_once DR.'/system/site-templates.php';
+if ($status==='admin'&&cms_db_exists()) {
+    require_once DR.'/system/core/content-pages.php';
+    $slug=$_GET['page']??$_POST['page']??null;
+    $row=is_string($slug)&&sps_page_slug_valid($slug)?cms_page_get($slug):null;
+    if ($row&&!empty($row['entry_id'])) {
+        if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {http_response_code(409);exit('Edit the linked content object.');}
+        $entry=cms_content_entry(cms_db(),$row['entry_id']);
+        header('Location: core.php?'.http_build_query(['view'=>'content_records','ctype'=>$entry['type_key'],'entry_id'=>$entry['entry_id'],'create_page'=>'1']),true,303);
+        exit;
+    }
+}
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
@@ -85,11 +96,7 @@ if($status=='admin'){
 					<TEXTAREA id="editor" class="editor" NAME="editor" ROWS="20" COLS="100">'.$editor.'</TEXTAREA>
 				</div>';
 			echo sps_article_form('page',$article ?? null,null);
-            if($Config->wysiwyg){
-				if(Module::isWysiwyg($Config->wysiwyg)){
-					require Module::pathRun($Config->wysiwyg, 'wysiwyg');
-				}
-			}
+            require DR.'/templates/admin/components/wysiwyg.php';
 			echo'</div></section><section data-editor-panel="seo">
 			<table class="tblform"><tr>
 				<td class="tdleft">Титульный заголовок (title):</td>
@@ -114,7 +121,7 @@ if($status=='admin'){
 				echo'<OPTION VALUE="no/module" '.($cfg_page['module'] == 'no/module'?'selected':'').'>Страница без модуля';
 				$listModules = System::listModules();
 				foreach($listModules as $value){
-					if(Module::isIntegrationPage($value)){
+					if(Module::isIntegrationPage($value) && empty(Module::registry()[$value]['block'])){
 						$info = Module::info($value);
 						echo '<OPTION VALUE="'.$value.'" '.($cfg_page['module'] == $value?'selected':'').'>'.$info['name'].' '.$info['version'];
 					}

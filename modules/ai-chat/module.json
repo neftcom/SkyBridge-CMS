@@ -1,0 +1,14 @@
+{
+  "id": "ai-chat",
+  "api": 1,
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "permissions": [
+    "interact"
+  ],
+  "uses": [
+    "ai",
+    "users"
+  ]
+}

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/media-list-view.php';
 
 // Administrative paths are resolved once, never interpolated into executable JS.
 function sps_admin_media_resolve($value,string $type='any',bool $allowRoot=true): string {
@@ -101,6 +102,8 @@ function sps_admin_media_rename(string $path,$name,bool $directory): string {
     $target=dirname($path).'/'.$name;
     if ($path===$target) return $path;
     if (file_exists($target) || is_link($target)) throw new RuntimeException('Имя уже занято.');
+    require_once __DIR__.'/core/media-references.php';
+    cms_media_copy_claims($path,$target,$directory);
     if ($directory) {
         // All admin media mutations hold the existing content-backup gate.
         if (!@rename($path,$target)) throw new RuntimeException('Не удалось переименовать папку.');

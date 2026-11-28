@@ -1,9 +1,18 @@
 <?php
 // Search current public data, not history or drafts. The adapter supplies only
 // visible records. No database, network request or PDF processing in HTTP.
+require_once __DIR__.'/core/module-catalog.php';
+require_once __DIR__.'/core/locale.php';
+require_once __DIR__.'/core/search-policy.php';
 function sps_search_kinds(): array {
-    return ['all'=>'Все материалы','page'=>'Страницы и разделы','news'=>'Новости','jobs'=>'Работы',
-        'scientific'=>'Научные публикации','events'=>'События','experts'=>'Специалисты','document'=>'Документы'];
+    $locale=defined('DR')?cms_locale():'ru';
+    $out=['all'=>cms_t('all',$locale),'page'=>cms_t('pages',$locale),'document'=>cms_t('search_documents',$locale)];
+    foreach(cms_search_registry() as $id=>$cap) {
+        if ($id!=='@content'&&class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
+        foreach($cap['types'] as $kind=>$type)
+            if (!isset($out[$kind])) $out[$kind]=cms_tool_label($id,$type['label'],$kind,$locale);
+    }
+    return $out;
 }
 function sps_search_plain(string $html): string {
     $html=preg_replace('~<!--.*?-->|<(?:script|style|template)\b[^>]*>.*?</(?:script|style|template)\s*>~is','',$html) ?? '';
@@ -11,10 +20,10 @@ function sps_search_plain(string $html): string {
     return trim(preg_replace('/[\s\p{Z}]+/u',' ',html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
 }
 function sps_search_fold(string $text): string {
-    // Same byte length for ASCII and Cyrillic, even on hosting without mbstring.
+    // Preserve byte offsets for supported Cyrillic and Latin alphabets even without mbstring.
     static $map=null;
-    $map ??= array_combine(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯё',-1,PREG_SPLIT_NO_EMPTY),
-        preg_split('//u','абвгдеежзийклмнопрстуфхцчшщъыьэюяе',-1,PREG_SPLIT_NO_EMPTY));
+    $map ??= array_combine(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯёІЎÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸŒŠŽ',-1,PREG_SPLIT_NO_EMPTY),
+        preg_split('//u','абвгдеежзийклмнопрстуфхцчшщъыьэюяеіўàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿœšž',-1,PREG_SPLIT_NO_EMPTY));
     return strtolower(strtr($text,$map));
 }
 function sps_search_terms($query): array {

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR')) {http_response_code(404);exit;}
 require_once dirname(__DIR__).'/sps-expert/sections.php';
 
@@ -34,21 +35,21 @@ function sps_publication_page($page,$uri,$moduleUri) {
 
     $dir=sps_data_root().'/modules/'.$module;
     $page->clear();
-    $related='';$files=[];$video='';$source='';$teaser='';$jobTopic='';$jobIllustration=false;
+    $related='';$files=[];$video='';$source='';$teaser='';
     if ($module==='events') {
-        if (!isset(sps_site_rows('events')[$id]) || !is_file($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
+        if (!isset(sps_site_rows('events')[$id]) || !cms_record_is_file($dir.'/cfg_'.$id.'.dat') || !cms_record_is_file($dir.'/content_'.$id.'.dat')) sps_publication_missing();
         $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
         $page->name=$event['name_event'];
         $page->title=trim($event['title_event']) ?: $page->name;
         $page->description=$event['description_event'];
         $page->keywords=$event['keywords_event'];
         $date=$event['data_event'];
-        $body=sps_competence_public_html(file_get_contents($dir.'/content_'.$id.'.dat'));
-        $photo=$event['link_img'];$files[]=$event['link_file'];$source=$event['link_source'];
+        $body=sps_competence_public_html(cms_record_contents($dir.'/content_'.$id.'.dat'));
+        $files[]=$event['link_file'];$source=$event['link_source'];
     } else {
         $rows=sps_site_rows($module);
         $row=$rows[$id] ?? null;
-        if (!$row || !is_file($dir.'/txt-'.$id.'.dat')) sps_publication_missing();
+        if (!$row || !cms_record_is_file($dir.'/txt-'.$id.'.dat')) sps_publication_missing();
         $article=sps_article_read($dir.'/txt-'.$id.'.dat');
         $page->name=$row[1];
         $page->title=$article['seo']['title']!==''?sps_site_h($article['seo']['title']):$page->name;
@@ -58,7 +59,6 @@ function sps_publication_page($page,$uri,$moduleUri) {
         $body=$view['html'];
         $teaser=$view['teaser'];
         $date=$module==='jobs'?'':($row[2] ?? '');
-        $photo=$row[$module==='jobs'?3:5] ?? '';
         $video=sps_article_video_field($row[$module==='jobs'?2:4] ?? '') ?? '';
         if ($module!=='jobs') $files[]=$row[3] ?? '';
         if ($module==='newstape') {
@@ -76,18 +76,10 @@ function sps_publication_page($page,$uri,$moduleUri) {
             }
         }
     }
-    if ($module==='jobs') {
-        $picture=sps_job_picture($row);
-        $photo=$picture['url'];$jobIllustration=$picture['illustration'];
-        $jobTopic=sps_job_topic($row);
-    } else {
-        $photo=sps_pub_cover_url($module,$photo,sps_text($page->name));
-        $jobIllustration=sps_pub_cover_theme($photo);
-    }
     // The same link normalization applies to news, works, science and events.
     $body=sps_publication_local_media_html($body);
     $source=sps_site_file_url($source);
-    require DR.'/templates/sps-expert/publication.php';
+    require DR.'/templates/base-minimal/publication.php';
     return $html;
 }
 

@@ -1,0 +1,38 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require_once dirname(__DIR__).'/system/admin-module-list.php';
+require_once dirname(__DIR__).'/system/admin-module-connections.php';
+$n=0;function group_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+$registry=require dirname(__DIR__).'/system/module-registry.php';
+$groups=sps_admin_module_groups($registry);
+group_check(array_keys($groups)===['materials','services','structure'],'existing groups');
+$context=sps_admin_module_list_context($registry);
+group_check(array_keys($context['tabs'])===['overview','materials','services','structure'] && $context['active']==='overview','overview first');
+group_check(sps_admin_module_list_context($registry,'services')['active']==='services','services active');
+group_check(sps_admin_module_list_context($registry,['bad'])['active']==='overview','invalid group');
+group_check(sps_admin_module_group_for('indexnow',$registry)==='services','switch returns to group');
+group_check(sps_admin_module_group_url('services')==='modules.php?group=services','canonical group URL');
+$extended=$registry;$extended['fixture']=['group'=>'Новая группа'];
+group_check(count(sps_admin_module_groups($extended))===4,'new groups automatic');
+$rows=[];
+foreach($registry as $id=>$def) $rows[$id]=['id'=>$id,'title'=>$def['title'],'group'=>$def['group'],'internal'=>!empty($def['internal']),'state'=>$id==='indexnow'?'off':($id==='telegram'?'degraded':'ready')];
+foreach($groups as $key=>$label) {
+    $selected=sps_admin_module_list_rows($rows,$label);
+    group_check($selected!==[] && count(array_filter($selected,fn($r)=>$r['group']!==$label || $r['internal']))===0,'group isolation '.$key);
+}
+group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'off'))===['indexnow'],'state filter');
+group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'problem'))===['telegram'],'diagnostic filter');
+group_check(array_keys(sps_admin_module_list_rows($rows,$groups['materials'],'all','newstape'))===['newstape'],'query scoped');
+group_check(!isset(sps_admin_module_list_rows($rows,$groups['structure'])['sps-expert.home']),'internal excluded');
+$report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
+group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
+$report['modules']['fixture']['requested']=false;
+group_check(sps_module_connection_state($report,'fixture',fn()=>throw new LogicException('not called'))==='Модуль выключен','disabled skips read');
+group_check(sps_module_connection_state($report,'absent',fn()=>throw new LogicException('not called'))==='Модуль недоступен','missing skips read');
+$report['modules']['fixture']['requested']=true;
+group_check(sps_module_connection_state($report,'fixture',fn()=>throw new RuntimeException('secret-fixture'))==='Не удалось прочитать настройки','errors not exposed');
+group_check(sps_module_connection_ai(['active'=>'none'],[])==='Основная модель не выбрана','no active model');
+group_check(sps_module_connection_ai(['active'=>'legacy'],['configured'=>true,'enabled'=>true,'verified'=>false])==='Настроено, требуется проверка','configured not verified');
+group_check(sps_module_connection_messenger(true,['channel'=>'-100123','auto'=>true])==='Канал настроен · автопубликация включена','channel without private ID');
+group_check(sps_module_connection_webhook(['token'=>'secret','accept'=>true])==='Прием разрешен локально','webhook local state');
+echo "PASS: $n group and connection status checks.\n";

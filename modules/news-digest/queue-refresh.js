@@ -1,15 +1,11 @@
 // Fresh HTML is rendered by the same authenticated queue controller.
 export function digestQueueUrl(filter) {
-  if (!['pending','ready','published','dismissed'].includes(filter)) throw Error('Неизвестная очередь.');
+  if (!['pending','ready','published','dismissed','excluded'].includes(filter)) throw Error('Неизвестная очередь.');
   return '/vid/module.php?module=news-digest&filter='+filter;
 }
 export async function digestLoadQueue(preferred,load) {
   let view=await load(preferred);
   if (view.filter!==preferred || !Number.isSafeInteger(view.count) || view.count<0) throw Error('Некорректный ответ очереди.');
-  if(preferred==='ready' && view.count===0) {
-    view=await load('pending');
-    if(view.filter!=='pending'||!Number.isSafeInteger(view.count)||view.count<0) throw Error('Некорректный ответ очереди.');
-  }
   return view;
 }
 export async function digestRefreshQueue(box,preferred,canReplace=()=>true) {

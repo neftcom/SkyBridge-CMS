@@ -2,27 +2,11 @@
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
 
+require_once __DIR__.'/core/owner.php';
 function sps_factor_marker() {
-    $file=sps_data_path('config/admin-factor.dat');
-    if (!file_exists($file)) {
-        // A content-only restore or a new release may omit the local marker.
-        $dir=sps_data_path('private/login');
-        if (file_exists($dir) && !is_dir($dir)) throw new RuntimeException('Проверьте состояние защиты входа.');
-        $states=is_dir($dir)?glob($dir.'/on-*.json'):[];
-        if ($states===false || count($states)>1) throw new RuntimeException('Проверьте состояние защиты входа.');
-        if (!$states) return '';
-        $marker=basename($states[0],'.json');
-    } else {
-        if (!is_file($file) || ($marker=@file_get_contents($file))===false)
-            throw new RuntimeException('Проверьте настройки защиты входа.');
-    }
-    if (!preg_match('/^(on|off)-[0-9a-f]{32}$/D',$marker)) throw new RuntimeException('Проверьте настройки защиты входа.');
-    if (str_starts_with($marker,'on-') && !is_file(sps_data_path('private/login/'.$marker.'.json')))
-        throw new RuntimeException('Проверьте состояние защиты входа.');
+    $marker=cms_owner_row()['factor_marker']??'';
+    if ($marker!==''&&!preg_match('/^(on|off)-[a-f0-9]{32}$/D',$marker)) throw new RuntimeException('Invalid second-factor state.');
     return $marker;
-}
-function sps_factor_lock() {
-    return sps_storage_lock(sps_data_path('config/admin-factor.lock'),true);
 }
 function sps_factor_secret() {
     $alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';$secret='';
@@ -51,43 +35,37 @@ function sps_factor_step($secret,$code,$last,$now) {
     return null;
 }
 function sps_factor_enable($expected,$secret,$code) {
-    $lock=sps_factor_lock();
-    try {
-        if ($expected!==sps_factor_marker() || str_starts_with($expected,'on-')) throw new RuntimeException('Обновите страницу настроек.');
-        if (!is_string($secret) || !preg_match('/^[A-Z2-7]{32}$/D',$secret))
-            throw new RuntimeException('Некорректный ключ приложения.');
+    if (!is_string($secret)||!preg_match('/^[A-Z2-7]{32}$/D',$secret)) throw new InvalidArgumentException('Invalid authenticator key.');
+    return cms_transaction(cms_db(),static function(PDO $db) use($expected,$secret,$code) {
+        $owner=cms_owner_row($db);
+        if (!$owner||$owner['factor_marker']!==$expected||str_starts_with($expected,'on-')) throw new DomainException('Second-factor settings changed.');
         $step=sps_factor_step($secret,$code,-1,time());
-        if ($step===null) throw new RuntimeException('Код не подходит. Проверьте время и код в приложении.');
+        if ($step===null) throw new DomainException('Invalid authenticator code.');
         $codes=[];$hashes=[];
         for ($i=0;$i<8;$i++) {
             $raw=strtoupper(bin2hex(random_bytes(10)));
             $codes[]=implode('-',str_split($raw,5));$hashes[]=hash('sha256',$raw);
         }
-        $marker='on-'.bin2hex(random_bytes(16));$path=sps_private_area('login').'/'.$marker.'.json';
-        sps_storage_atomic($path,json_encode(['secret'=>$secret,'last'=>$step,'codes'=>$hashes],JSON_THROW_ON_ERROR));
-        try { sps_storage_atomic(sps_data_path('config/admin-factor.dat'),$marker); }
-        catch (Throwable $e) {unlink($path);throw $e;}
+        $marker='on-'.bin2hex(random_bytes(16));
+        cms_query($db,'UPDATE core_site_owner SET factor_marker=?,factor_json=? WHERE singleton=1',
+            [$marker,json_encode(['secret'=>$secret,'last'=>$step,'codes'=>$hashes],JSON_THROW_ON_ERROR)]);
         return [$marker,$codes];
-    } finally {fclose($lock);}
+    });
 }
-// The state update makes both time codes and recovery codes single-use.
+// TOTP and recovery codes are consumed in the same SQL transaction.
 function sps_factor_auth($code,$disable=false,$expected=null) {
-    $initial=sps_factor_marker();
-    if (!$disable && $expected===null && !str_starts_with($initial,'on-')) return $initial;
-    $lock=sps_factor_lock();
-    try {
-        $marker=sps_factor_marker();
-        if ($expected!==null && $marker!==$expected) return false;
+    if (!cms_db_exists()) return false;
+    return cms_transaction(cms_db(),static function(PDO $db) use($code,$disable,$expected) {
+        $owner=cms_owner_row($db);
+        if (!$owner) return false;
+        $marker=$owner['factor_marker'];
+        if ($expected!==null&&$marker!==$expected) return false;
+        if ($marker!==''&&!preg_match('/^(on|off)-[a-f0-9]{32}$/D',$marker)) throw new RuntimeException('Invalid second-factor state.');
         if (!str_starts_with($marker,'on-')) return $disable?false:$marker;
-        $path=sps_private_area('login').'/'.$marker.'.json';
-        $state=sps_storage_json_read($path);
-        if (!is_string($state['secret'] ?? null) || !preg_match('/^[A-Z2-7]{32}$/D',$state['secret'])
-            || !is_int($state['last'] ?? null) || $state['last']<0
-            || !is_array($state['codes'] ?? null) || !array_is_list($state['codes']) || count($state['codes'])>8)
-            throw new RuntimeException('Проверьте состояние защиты входа.');
-        foreach ($state['codes'] as $digest)
-            if (!is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D',$digest))
-                throw new RuntimeException('Проверьте состояние защиты входа.');
+        $state=json_decode($db->query('SELECT factor_json FROM core_site_owner WHERE singleton=1')->fetchColumn(),true,32,JSON_THROW_ON_ERROR);
+        if (!is_string($state['secret']??null)||!preg_match('/^[A-Z2-7]{32}$/D',$state['secret'])||!is_int($state['last']??null)||$state['last']<0||
+            !is_array($state['codes']??null)||!array_is_list($state['codes'])||count($state['codes'])>8) throw new RuntimeException('Invalid second-factor state.');
+        foreach($state['codes'] as $digest) if (!is_string($digest)||!preg_match('/^[a-f0-9]{64}$/D',$digest)) throw new RuntimeException('Invalid second-factor state.');
         $code=is_string($code)?strtoupper(trim($code)):'';
         $step=sps_factor_step($state['secret'],$code,$state['last'],time());
         if ($step!==null) $state['last']=$step;
@@ -97,11 +75,8 @@ function sps_factor_auth($code,$disable=false,$expected=null) {
             if ($found===false) return false;
             array_splice($state['codes'],$found,1);
         }
-        if ($disable) {
-            $marker='off-'.bin2hex(random_bytes(16));
-            sps_storage_atomic(sps_data_path('config/admin-factor.dat'),$marker);
-            unlink($path);
-        } else sps_storage_atomic($path,json_encode($state,JSON_THROW_ON_ERROR));
+        if ($disable) {$marker='off-'.bin2hex(random_bytes(16));$state=(object)[];}
+        cms_query($db,'UPDATE core_site_owner SET factor_marker=?,factor_json=? WHERE singleton=1',[$marker,json_encode($state,JSON_THROW_ON_ERROR)]);
         return $marker;
-    } finally {fclose($lock);}
+    });
 }

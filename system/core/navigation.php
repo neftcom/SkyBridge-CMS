@@ -1,0 +1,206 @@
+<?php
+require_once __DIR__.'/pages.php';
+require_once __DIR__.'/locale.php';
+
+function cms_nav_groups(?string $site=null): array {
+    $db=cms_page_db($site);
+    if (!$db) return [['group_id'=>'gorizont','kind'=>'links','side'=>'top','title'=>'','position'=>0,'content'=>'','revision'=>1]];
+    return $db->query('SELECT * FROM core_navigation_groups ORDER BY side,position,group_id')->fetchAll();
+}
+function cms_nav_links(string $group,?string $site=null): array {
+    $db=cms_page_db($site);
+    if (!$db) {
+        $p=cms_page_seed();
+        return $group==='gorizont'?[['id'=>1,'group_id'=>$group,'page_uid'=>$p['uid'],'slug'=>$p['slug'],'url'=>null,'label'=>$p['name'],'position'=>0]]:[];
+    }
+    return cms_query($db,'SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid WHERE n.group_id=? ORDER BY n.position,n.id',[$group])->fetchAll();
+}
+function cms_nav_group(string $id,?string $site=null): ?array {
+    foreach(cms_nav_groups($site) as $group) if ($group['group_id']===$id) return $group;
+    return null;
+}
+function cms_nav_id($id): string {
+    if (!is_string($id)||!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)) throw new InvalidArgumentException('Invalid navigation group.');
+    return $id;
+}
+function cms_nav_record_keys(?string $site=null): array {
+    $keys=['left_bloks.dat','right_bloks.dat'];
+    foreach(cms_nav_groups($site) as $g) if ($g['kind']!=='module')
+        $keys[]=($g['kind']==='links'?'links_':'html_').$g['group_id'].'.dat';
+    return $keys;
+}
+function cms_nav_record_read(array $a): ?string {
+    $key=$a['key'];$site=$a['site'];
+    if (in_array($key,['left_bloks.dat','right_bloks.dat'],true)) {
+        $lines=[];$side=explode('_',$key,2)[0];
+        foreach(cms_nav_groups($site) as $g) if ($g['side']===$side)
+            $lines[]=implode('<||>',[$g['group_id'],$g['kind'],cms_h($g['title'])]);
+        return $lines?implode("\n",$lines)."\n":'';
+    }
+    if (!preg_match('/^(links|html)_([a-zA-Z0-9._-]+)\.dat$/D',$key,$m)) return null;
+    $g=cms_nav_group($m[2],$site);
+    if (!$g||$g['kind']!==$m[1]) return null;
+    if ($m[1]==='html') return $g['content'];
+    $lines=[];
+    foreach(cms_nav_links($m[2],$site) as $link)
+        $lines[]=implode('<||>',[$link['page_uid']!==null?'page':'http',$link['page_uid']!==null?$link['slug']:$link['url'],cms_h($link['label'])]);
+    return $lines?implode("\n",$lines)."\n":'';
+}
+// Only the relinker uses the record-address write interface. Group creation,
+// deletion, changing target and ordering use the structured service below.
+function cms_nav_record_write(PDO $db,array $a,string $bytes): void {
+    if (!$db->inTransaction()) throw new LogicException('Navigation transaction required.');
+    if (!preg_match('/^(links|html)_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new InvalidArgumentException('Invalid navigation record.');
+    $g=cms_query($db,'SELECT * FROM core_navigation_groups WHERE group_id=? AND kind=?',[$m[2],$m[1]])->fetch();
+    if (!$g) throw new DomainException('Navigation group changed.');
+    if ($m[1]==='html') {
+        cms_query($db,'UPDATE core_navigation_groups SET content=?,revision=revision+1 WHERE group_id=?',[$bytes,$g['group_id']]);return;
+    }
+    $before=cms_query($db,'SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid WHERE group_id=? ORDER BY position,n.id',[$g['group_id']])->fetchAll();
+    $rows=$bytes===''?[]:explode("\n",rtrim($bytes,"\n"));
+    if (count($rows)!==count($before)) throw new DomainException('Navigation relink may not change link count.');
+    foreach($rows as $i=>$row) {
+        $f=explode('<||>',rtrim($row,"\r"));
+        $old=$before[$i];
+        if (count($f)!==3||$f[2]!==cms_h($old['label'])) throw new DomainException('Navigation link changed.');
+        if ($old['page_uid']!==null) {
+            if ($f[0]!=='page'||$f[1]!==$old['slug']) throw new DomainException('Page targets use immutable identities.');
+            continue;
+        }
+        if ($f[0]!=='http'||Page::menuHttpUrl($f[1])==='') throw new DomainException('Invalid navigation URL.');
+        if ($f[1]!==$old['url']) cms_query($db,'UPDATE core_navigation_links SET url=? WHERE id=?',[$f[1],(int)$old['id']]);
+    }
+    cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id=?',[$g['group_id']]);
+}
+function cms_nav_record_delete(array $a): bool {
+    throw new LogicException('Delete navigation groups through the navigation service.');
+}
+function cms_nav_int($value,int $min=0): int {
+    $n=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
+    if ($n===false) throw new InvalidArgumentException('Invalid numeric field.');
+    return $n;
+}
+function cms_nav_text($value,bool $allowEmpty=false): string {
+    if (!is_string($value)||!preg_match('//u',$value)||preg_match('/[\x00-\x1f\x7f]/',$value)||(!$allowEmpty&&trim($value)===''))
+        throw new InvalidArgumentException('Invalid navigation label.');
+    return trim($value);
+}
+function cms_nav_revision(PDO $db,string $id,int $revision): array {
+    $g=cms_query($db,'SELECT * FROM core_navigation_groups WHERE group_id=? AND revision=?',[$id,$revision])->fetch();
+    if (!$g) throw new DomainException('Navigation changed.');
+    return $g;
+}
+function cms_nav_touch(PDO $db,string $id): void {
+    cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id=?',[$id]);
+}
+function cms_nav_save_group(array $post): string {
+    $id=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??0);
+    $side=$post['side']??null;$kind=$post['kind']??null;
+    $title=cms_nav_text($post['title']??'',true);$position=cms_nav_int($post['position']??0);
+    if (!in_array($side,['left','right','top'],true)||!in_array($kind,['links','html'],true)
+        ||($id==='gorizont'&&($kind!=='links'||$side!=='top'))||($id!=='gorizont'&&$side==='top'))
+        throw new InvalidArgumentException('Invalid navigation group.');
+    $content='';
+    if ($kind==='html') {
+        $content=$post['content']??null;
+        require_once dirname(__DIR__).'/editor-html.php';sps_editor_html_validate($content);
+    }
+    $db=cms_db();
+    cms_transaction($db,static function(PDO $db) use($id,$rev,$kind,$side,$title,$position,$content) {
+        if (!$rev) {
+            cms_query($db,'INSERT INTO core_navigation_groups(group_id,kind,side,title,position,content) VALUES(?,?,?,?,?,?)',[$id,$kind,$side,$title,$position,$content]);
+            return;
+        }
+        $old=cms_nav_revision($db,$id,$rev);
+        if ($old['kind']!==$kind) throw new DomainException('Group type is immutable; create a new group.');
+        cms_query($db,'UPDATE core_navigation_groups SET side=?,title=?,position=?,content=?,revision=revision+1 WHERE group_id=?',[$side,$title,$position,$content,$id]);
+    });
+    return $id;
+}
+function cms_nav_delete_group(array $post): void {
+    $id=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??null,1);
+    if ($id==='gorizont') throw new DomainException('The main navigation group cannot be removed.');
+    cms_transaction(cms_db(),static function(PDO $db) use($id,$rev) {
+        cms_nav_revision($db,$id,$rev);
+        cms_query($db,'DELETE FROM core_navigation_groups WHERE group_id=?',[$id]);
+    });
+}
+function cms_nav_link_action(string $action,array $post): void {
+    $group=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??null,1);$id=cms_nav_int($post['link_id']??0);
+    cms_transaction(cms_db(),static function(PDO $db) use($action,$post,$group,$rev,$id) {
+        $g=cms_nav_revision($db,$group,$rev);
+        if ($g['kind']!=='links') throw new DomainException('Not a link group.');
+        $old=$id?cms_query($db,'SELECT * FROM core_navigation_links WHERE group_id=? AND id=?',[$group,$id])->fetch():null;
+        if ($id&&!$old) throw new DomainException('Navigation link changed.');
+        if ($action==='save_link') {
+            $label=cms_nav_text($post['label']??null);
+            $type=$post['target_type']??null;$uid=null;$url=null;
+            if ($type==='page') {
+                $uid=$post['page_uid']??null;
+                if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!cms_query($db,'SELECT 1 FROM core_pages WHERE uid=?',[$uid])->fetchColumn())
+                    throw new InvalidArgumentException('Page not found.');
+            } elseif ($type==='http') {
+                $url=Page::menuHttpUrl($post['url']??null);
+                if ($url==='') throw new InvalidArgumentException('Invalid link address.');
+            } else throw new InvalidArgumentException('Invalid link type.');
+            if ($id) cms_query($db,'UPDATE core_navigation_links SET page_uid=?,url=?,label=? WHERE id=?',[$uid,$url,$label,$id]);
+            else {
+                $pos=(int)cms_query($db,'SELECT coalesce(max(position),-1)+1 FROM core_navigation_links WHERE group_id=?',[$group])->fetchColumn();
+                cms_query($db,'INSERT INTO core_navigation_links(group_id,page_uid,url,label,position) VALUES(?,?,?,?,?)',[$group,$uid,$url,$label,$pos]);
+            }
+        } elseif ($action==='delete_link'&&$old) {
+            cms_query($db,'DELETE FROM core_navigation_links WHERE id=?',[$id]);
+        } elseif (in_array($action,['up_link','down_link'],true)&&$old) {
+            $sql=$action==='up_link'?'SELECT id,position FROM core_navigation_links WHERE group_id=? AND position<? ORDER BY position DESC LIMIT 1':'SELECT id,position FROM core_navigation_links WHERE group_id=? AND position>? ORDER BY position ASC LIMIT 1';
+            $neighbor=cms_query($db,$sql,[$group,(int)$old['position']])->fetch();
+            if ($neighbor) {
+                $tmp=(int)cms_query($db,'SELECT max(position)+1 FROM core_navigation_links WHERE group_id=?',[$group])->fetchColumn();
+                cms_query($db,'UPDATE core_navigation_links SET position=? WHERE id=?',[$tmp,$id]);
+                cms_query($db,'UPDATE core_navigation_links SET position=? WHERE id=?',[(int)$old['position'],(int)$neighbor['id']]);
+                cms_query($db,'UPDATE core_navigation_links SET position=? WHERE id=?',[(int)$neighbor['position'],$id]);
+            }
+        } else throw new InvalidArgumentException('Unknown navigation action.');
+        cms_nav_touch($db,$group);
+    });
+}
+function cms_nav_public_menu(object $page,object $config,string $group='gorizont'): array {
+    $out=[];$user=$GLOBALS['User']??null;
+    foreach(cms_nav_links($group) as $link) {
+        $label=$link['label'];$current=false;
+        if ($link['page_uid']!==null) {
+            $target=Page::find($link['slug'],$config);
+            if (!$target) continue;
+            require_once __DIR__.'/site-section-routes.php';
+            $route=cms_db_exists()?cms_site_section_route(cms_db(),$target->uid):null;
+            if ($route&&($route['host_origin']??'')!==cms_site_section_host_key()) {
+                $href=cms_site_section_public_link($route,cms_primary_origin());
+                if ($href===null) continue;
+                $out[]=['href'=>$href,'label'=>$label,'current'=>false];continue;
+            }
+            if (!$target->visibleTo($user)) continue;
+            $href=cms_local_path(sps_site_page_path($target->id,$config->indexPage??'index'));
+            $current=($page->id??null)===$target->id;
+            if ($label===''&&cms_db_exists()) {
+                require_once __DIR__.'/content-pages.php';
+                $entry=cms_content_page_entry(cms_db(),$target->uid,cms_content_locale(),cms_content_access_actor($user));
+                if ($entry) $label=$entry['title'];
+            }
+            if ($target->id==='index'&&$label===cms_page_seed()['name']) $label=html_entity_decode(strip_tags($target->name),ENT_QUOTES|ENT_HTML5,'UTF-8');
+        } else {
+            $href=Page::menuHttpUrl($link['url']);
+            if ($href==='') continue;
+            $id=Page::menuTargetId('http',$href);
+            if ($id!==null&&!Page::menuPageVisible($id)) continue;
+        }
+        $out[]=['href'=>$href,'label'=>$label,'current'=>$current];
+    }
+    return $out;
+}
+function cms_nav_admin_model(): array {
+    $groups=cms_nav_groups();
+    $pages=[];
+    foreach(cms_page_list() as $slug) if ($p=cms_page_get($slug)) $pages[$p['uid']]=html_entity_decode(strip_tags($p['name']),ENT_QUOTES|ENT_HTML5,'UTF-8').' · /'.$slug;
+    foreach($groups as &$g) $g['links']=$g['kind']==='links'?cms_nav_links($g['group_id']):[];
+    unset($g);
+    return ['groups'=>$groups,'pages'=>$pages];
+}

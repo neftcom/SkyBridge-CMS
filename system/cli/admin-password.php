@@ -8,10 +8,10 @@ require DR.'/system/function.dat';
 require DR.'/system/admin-credentials.php';
 require DR.'/system/classes/System.dat';
 $password = rtrim((string)fgets(STDIN), "\r\n");
-if (!sps_admin_password_valid($password)) { fwrite(STDERR, "Передайте пароль длиной 1–72 байта без нулевых символов через stdin.\n"); exit(1); }
+if (!sps_admin_password_valid($password)) { fwrite(STDERR, "Передайте пароль длиной 12–4096 байт без нулевых символов через stdin.\n"); exit(1); }
 $config = System::getConfig();
 $credentialRevision = sps_admin_credential_revision($config);
-$config->adminPassword = password_hash($password, PASSWORD_DEFAULT);
+$config->adminPassword = cms_account_password($password);
 $config->adminRecoveryHash = '';
 $config->salt = bin2hex(random_bytes(32));
 $config->ticketSalt = bin2hex(random_bytes(32));

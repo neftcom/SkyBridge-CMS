@@ -1,0 +1,48 @@
+{
+  "id": "scientific",
+  "api": 1,
+  "schema_version": 3,
+  "storage": "records",
+  "requires": [],
+  "uses": [
+    "wysiwyg",
+    "files",
+    "search",
+    "sitemap",
+    "locale"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "scientific": {
+          "fields": [
+            "title",
+            "summary",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": true
+    },
+    "sitemap": {
+      "api": 1,
+      "types": [
+        "scientific"
+      ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": [
+        "txt-{id}.dat"
+      ]
+    },
+    "catalogs": {
+      "api": 1
+    }
+  }
+}

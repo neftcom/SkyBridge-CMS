@@ -15,6 +15,7 @@ function sps_expert_public_documents($row,$cfg) {
 }
 
 function sps_expert_photo($value,$name,$class='') {
+    if (sps_site_theme_minimal()) return '';
     $img=sps_site_file_url($value);
     if (str_starts_with($img,'/files/')) $img=sps_public_media_file($img,['jpg','jpeg','png','webp','gif']);
     if ($img==='') return '';

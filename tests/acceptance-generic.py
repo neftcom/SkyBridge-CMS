@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Offline neutral-install gate; deliberately separate from legacy corpus tests."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1]
+defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
+profile = json.loads(defaults["@core/site-profile.json"])
+if profile.get("profile") != "generic":
+    raise SystemExit("Expected the clean generic installation profile")
+php = shutil.which("php")
+node = shutil.which("node")
+if not php or not node:
+    raise SystemExit("PHP and Node.js are required")
+
+def check(args):
+    result = subprocess.run(args, cwd=root, text=True, capture_output=True)
+    if result.returncode or result.stderr.strip():
+        raise SystemExit("FAILED: " + " ".join(map(str, args)) + "\n" + result.stdout + result.stderr)
+    return result.stdout.strip()
+
+php_files = [root / "index.php", root / "account.php", root / "block-action.php"]
+for folder in ("system", "modules", "templates", "vid", "tests"):
+    php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
+                     and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
+for path in php_files:
+    check([php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l", str(path)])
+js_files = [p for folder in ("modules", "templates", "vid")
+            for p in (root / folder).rglob("*.js")]
+for path in js_files:
+    result = subprocess.run([node, "--input-type=module", "--check"], cwd=root,
+                            input=path.read_text(encoding="utf-8"), text=True, capture_output=True)
+    if result.returncode or result.stderr.strip():
+        raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
+print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
+# The exact installation inventory is verified, not a hand-maintained estimate.
+print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"] + ([] if args.development else ["--check-install"])))
+print(check(["python3", str(root / "tests/package-budget.py")]))
+print(check(["python3", str(root / "tests/asset-policy.py")]))
+print(check(["python3", str(root / "tests/catalog-schema.py")]))
+print(check(["python3", str(root / "tests/catalog-metadata-schema.py")]))
+print(check(["python3", str(root / "tests/content-schema.py")]))
+print(check(["python3", str(root / "tests/content-language.py")]))
+print(check(["python3", str(root / "tests/content-discussion.py")]))
+print(check(["python3", str(root / "tests/site-sections.py")]))
+print(check(["python3", str(root / "tests/content-pages.py")]))
+print(check(["python3", str(root / "tests/content-access.py")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-access.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.php")]))
+print(check(["python3", str(root / "tests/access-contract.py")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))
+for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php"):
+    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
+print(check([node, str(root / "tests" / "cover-preview.mjs")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "catalogs.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "catalog-metadata.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")]))
+print("PASS: development functional gate; NOT a release" if args.development else "PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

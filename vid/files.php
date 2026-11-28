@@ -100,7 +100,6 @@ try {
 if ($notice==='' && isset($_SESSION['media_notice'])) {$notice=$_SESSION['media_notice'];unset($_SESSION['media_notice']);}
 require DR.'/templates/admin/start.php';
 $h='sps_panel_h';
-sps_file_maintenance_nav(in_array($act,['audit','trash'],true)?$act:'index');
 if ($notice!=='') echo '<p role="'.($failed?'alert':'status').'" class="media-notice">'.$h($notice).'</p>';
 foreach ($resultLinks as [$label,$url]) echo '<p><a href="'.$h($url).'">'.$h($label).'</a></p>';
 if (in_array($act,['audit','trash'],true)) {

@@ -1,0 +1,45 @@
+{
+  "id": "gratitude",
+  "api": 1,
+  "schema_version": 3,
+  "storage": "records",
+  "requires": [],
+  "uses": [
+    "files",
+    "search",
+    "sitemap",
+    "locale"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "gratitude": {
+          "fields": [
+            "title",
+            "summary",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": true
+    },
+    "sitemap": {
+      "api": 1,
+      "types": [
+        "gratitude"
+      ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": []
+    },
+    "catalogs": {
+      "api": 1
+    }
+  }
+}

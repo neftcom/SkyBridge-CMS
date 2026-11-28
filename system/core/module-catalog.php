@@ -1,0 +1,209 @@
+<?php
+// Deployed manifests are descriptive JSON, never executable installer code.
+// A web request cannot upload, register or evaluate PHP. Deployment owner
+// places a reviewed module bundle in modules/<id> and its presentation in templates.
+const CMS_MODULE_API=1;
+function cms_module_id_valid($id): bool {
+    return is_string($id)&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)===1;
+}
+function cms_module_prefix(string $id): string {
+    if (!cms_module_id_valid($id)) throw new InvalidArgumentException('Invalid module ID.');
+    return 'mod_'.str_replace(['.','-'],'_',$id).'__';
+}
+function cms_module_code_root(): string {return dirname(__DIR__,2).'/modules';}
+function cms_module_action_names($value): array {
+    if (!is_array($value)||!array_is_list($value)) throw new InvalidArgumentException('Invalid module actions.');
+    foreach($value as $v) if (!is_string($v)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$v)) throw new InvalidArgumentException('Invalid action name.');
+    return array_values(array_unique($value));
+}
+function cms_module_manifest_validate(array $m,string $id): array {
+    if (!cms_module_id_valid($id)||($m['id']??null)!==$id||($m['api']??null)!==CMS_MODULE_API
+        ||!is_int($m['schema_version']??null)||$m['schema_version']<1
+        ||!in_array($m['storage']??null,['records','sql','none','core'],true))
+        throw new InvalidArgumentException('Invalid module manifest or core API version.');
+    $requires=$m['requires']??[];
+    if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
+    foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
+    $m['requires']=array_values(array_unique($requires));
+    $keys=['id','api','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes','capabilities','uses'];
+    if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
+    $m['permissions']=cms_module_action_names($m['permissions']??[]);
+    $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
+    require_once __DIR__.'/services.php';
+    $uses=cms_module_action_names($m['uses']??[]);
+    if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
+    $m['uses']=$uses;
+    if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
+        ||($m['capabilities']['media']['source']==='catalog'&&$m['storage']!=='records')))
+        throw new InvalidArgumentException('Media references require the common file service and matching module storage.');
+    // Only deployment-owned core components may claim core storage.
+    if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
+    if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
+    if (isset($m['capabilities']['catalogs'])) {
+        if ($m['storage']!=='records'||$m['schema_version']!==3||
+            ($m['capabilities']['media']['source']??null)!=='catalog'||
+            ($m['capabilities']['search']['deduplicate']??null)!=='scope')
+            throw new InvalidArgumentException('Catalogs require the version 3 record, media and scoped search contracts.');
+    } elseif ($m['storage']!=='sql'&&$m['schema_version']!==1)
+        throw new InvalidArgumentException('This storage contract has only one schema version.');
+    return $m;
+}
+// Capability types are versioned core contracts, never executable names,
+// SQL fragments or permission grants. Absence means no participation.
+function cms_module_capabilities_validate($value,string $id): array {
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs']))
+        throw new InvalidArgumentException('Unknown module capability.');
+    $out=[];
+    if (array_key_exists('search',$value)) {
+        $s=$value['search'];
+        if (!is_array($s)||array_diff(array_keys($s),['api','source','deduplicate','types','files'])||
+            ($s['api']??null)!==1||($s['source']??null)!=='block'||
+            !in_array($s['deduplicate']??null,['placement','scope'],true)||
+            !is_bool($s['files']??false)||!is_array($s['types']??null)||!$s['types'])
+            throw new InvalidArgumentException('Invalid search capability.');
+        $shared=['page','news','jobs','scientific','events','experts','document','forum','gallery'];
+        foreach($s['types'] as $kind=>$type) {
+            if (!cms_module_id_valid($kind)||$kind==='all'||
+                (!in_array($kind,$shared,true)&&$kind!==$id&&!str_starts_with($kind,$id.'.'))||
+                !is_array($type)||array_diff(array_keys($type),['fields','label'])||
+                !is_array($type['fields']??null)||!array_is_list($type['fields'])||
+                array_filter($type['fields'],static fn($field)=>!is_string($field))||
+                !in_array('title',$type['fields'],true)||
+                array_diff($type['fields'],['title','summary','text'])||
+                count(array_unique($type['fields']))!==count($type['fields'])||
+                !is_string($type['label']??null)||!preg_match('/^[a-z][a-z0-9_.-]*$/D',$type['label']))
+                throw new InvalidArgumentException('Invalid search type or criteria.');
+        }
+        $out['search']=$s+['files'=>false];
+    }
+    if (array_key_exists('sitemap',$value)) {
+        $s=$value['sitemap'];
+        if (!is_array($s)||array_diff(array_keys($s),['api','types'])||
+            ($s['api']??null)!==1||!is_array($s['types']??null)||!array_is_list($s['types'])||!$s['types']||
+            array_filter($s['types'],static fn($type)=>!is_string($type))||
+            array_diff($s['types'],array_keys($out['search']['types']??[]))||
+            count(array_unique($s['types']))!==count($s['types']))
+            throw new InvalidArgumentException('Invalid sitemap capability.');
+        $out['sitemap']=$s;
+    }
+    if (array_key_exists('media',$value)) {
+        $media=$value['media'];
+        if (!is_array($media)||array_diff(array_keys($media),['api','source','records'])||
+            ($media['api']??null)!==1||!in_array($media['source']??null,['scope','catalog'],true))
+            throw new InvalidArgumentException('Invalid media reference capability.');
+        if ($media['source']==='scope') {
+            if (array_key_exists('records',$media)) throw new InvalidArgumentException('Scoped media has no record patterns.');
+        } else {
+            if (!is_array($media['records']??null)||!array_is_list($media['records']))
+                throw new InvalidArgumentException('Invalid media record patterns.');
+            foreach($media['records'] as $pattern)
+                if (!is_string($pattern)||!preg_match('/^[a-z][a-z0-9_-]*\{id\}\.dat$/D',$pattern))
+                    throw new InvalidArgumentException('Invalid media record pattern.');
+            if (count($media['records'])!==count(array_unique($media['records'])))
+                throw new InvalidArgumentException('Duplicate media record pattern.');
+        }
+        $out['media']=$media;
+    }
+    if (array_key_exists('catalogs',$value)) {
+        $catalogs=$value['catalogs'];
+        if (!is_array($catalogs)||array_diff(array_keys($catalogs),['api'])||($catalogs['api']??null)!==1)
+            throw new InvalidArgumentException('Invalid catalog capability.');
+        $out['catalogs']=$catalogs;
+    }
+    return $out;
+}
+function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
+function cms_module_capability_registry(string $tool): array {
+    if (!in_array($tool,['search','sitemap','media','catalogs'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    $out=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$p)
+        if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
+    return $out;
+}
+// Core providers are not installed modules. The reserved @ prefix is
+// impossible in deployment-owned module identifiers.
+function cms_tool_capabilities(string $id): array {
+    if ($id!=='@content') return cms_module_capabilities($id);
+    return [
+        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,
+            'types'=>['core-content'=>['fields'=>['title','summary','text'],'label'=>'content_records'],
+                'core-comment'=>['fields'=>['title','text'],'label'=>'content_comments']]],
+        'sitemap'=>['api'=>1,'types'=>['core-content']]
+    ];
+}
+function cms_tool_registry(string $tool): array {
+    $registry=cms_module_capability_registry($tool);
+    $core=cms_tool_capabilities('@content');
+    if (isset($core[$tool])) $registry=['@content'=>$core[$tool]]+$registry;
+    return $registry;
+}
+function cms_tool_label(string $id,string $key,string $fallback='',?string $locale=null): string {
+    return $id==='@content'?cms_t($key==='title'?'content_records':$key,$locale):cms_mt($id,$key,$fallback,$locale);
+}
+function cms_module_discovery(): array {
+    static $result=null;
+    if ($result!==null) return $result;
+    $root=cms_module_code_root();$packages=[];$errors=[];$prefixes=[];
+    foreach(glob($root.'/*/module.json')?:[] as $path) {
+        $id=basename(dirname($path));
+        try {
+            if (!cms_module_id_valid($id)||realpath($path)!==$path||!is_file($path)||!is_readable($path))
+                throw new RuntimeException('Invalid manifest location.');
+            $raw=file_get_contents($path);
+            if ($raw===false) throw new RuntimeException('Cannot read manifest.');
+            $m=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+            if (!is_array($m)) throw new InvalidArgumentException('Invalid manifest.');
+            $m=cms_module_manifest_validate($m,$id);
+            $prefix=cms_module_prefix($id);
+            if (isset($prefixes[$prefix])) {
+                $other=$prefixes[$prefix];unset($packages[$other]);
+                $errors[$other]='Table prefix conflicts with '.$id;
+                throw new RuntimeException('Table prefix conflicts with '.$other);
+            }
+            $prefixes[$prefix]=$id;
+            $packages[$id]=$m;
+        } catch(Throwable $e) {$errors[$id]=$e->getMessage();}
+    }
+    return $result=['packages'=>$packages,'errors'=>$errors];
+}
+function cms_module_package(string $id): array {
+    return cms_module_discovery()['packages'][$id]??throw new InvalidArgumentException('Module package unavailable: '.$id);
+}
+// Extension registration is limited to the public block contract and a
+// protected administration controller. No arbitrary HTTP path or hook mapping.
+function cms_module_extension_definition(array $m): array {
+    $id=$m['id'];
+    foreach(['title','description'] as $field)
+        if (!is_string($m[$field]??null)||trim($m[$field])===''||!preg_match('//u',$m[$field]))
+            throw new InvalidArgumentException('Missing extension '.$field.'.');
+    $groups=['materials'=>'Материалы','services'=>'Каналы и сервисы','structure'=>'Устройство сайта'];
+    $group=$groups[$m['group']??'']??throw new InvalidArgumentException('Unknown module group.');
+    $admin=$m['admin']??false;$block=$m['block']??false;
+    if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block)) throw new InvalidArgumentException('Missing module entrypoint.');
+    if ((isset($m['capabilities']['search'])||isset($m['capabilities']['media']))&&!$block)
+        throw new InvalidArgumentException('Public provider requires a block.');
+    $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'hooks'=>$admin?['admin']:[],
+        'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
+        'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
+        'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage']];
+    if ($admin) $def['work_url']='module.php?module='.rawurlencode($id);
+    if ($block) {
+        $view='ext-'.str_replace(['.','_'],'-',$id);
+        $def['block']=['provider'=>'modules/'.$id.'/block.php','view'=>$view];
+        if (!$admin) $def['work_url']='core.php?view=blocks';
+    }
+    return $def;
+}
+function cms_module_dependency_order(string $id,?array $packages=null): array {
+    $packages??=cms_module_discovery()['packages'];
+    $out=[];$visiting=[];$done=[];
+    $visit=static function(string $name) use(&$visit,&$out,&$visiting,&$done,$packages): void {
+        if (isset($done[$name])) return;
+        if (isset($visiting[$name])) throw new DomainException('Circular module dependency: '.$name);
+        $m=$packages[$name]??throw new DomainException('Missing dependency: '.$name);
+        $visiting[$name]=true;
+        foreach($m['requires']??[] as $dep) $visit($dep);
+        unset($visiting[$name]);$done[$name]=true;$out[]=$name;
+    };
+    $visit($id);return $out;
+}

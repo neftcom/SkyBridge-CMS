@@ -1,24 +1,41 @@
 <?php
 require_once __DIR__.'/admin-factor.php';
+require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/admin-credentials.php';
 require_once __DIR__.'/admin-actions.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
 function sps_session_start() {
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        ini_set('session.use_strict_mode', '1');
-        require_once __DIR__.'/private-storage.php';
-        session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')));
-        session_name('sps_admin');
-        session_set_cookie_params(['path'=>'/', 'secure'=>HTTPS, 'httponly'=>true, 'samesite'=>'Strict']);
-        if (!session_start()) throw new RuntimeException('Не удалось открыть сессию.');
+    if (filter_var(ini_get('session.auto_start'),FILTER_VALIDATE_BOOLEAN))
+        throw new RuntimeException('Отключите автоматический запуск сеанса PHP.');
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        if (session_name()!=='sps_admin') throw new RuntimeException('Недопустимый автоматический сеанс PHP.');
+        return;
     }
+    // PHP 8.4 deprecates non-default SID settings and URL-based sessions.
+    // Keep the existing ID format; enforce cookie-only transport and strict IDs.
+    if (ini_get('session.save_handler')!=='files')
+        throw new RuntimeException('Настройте файловые сеансы PHP без автоматического запуска.');
+    foreach (['session.use_cookies'=>'1','session.use_only_cookies'=>'1','session.use_trans_sid'=>'0','session.use_strict_mode'=>'1'] as $key=>$value) {
+        $enabled=$value==='1';
+        if (filter_var(ini_get($key),FILTER_VALIDATE_BOOLEAN)!==$enabled && ini_set($key,$value)===false)
+            throw new RuntimeException('Не удалось настроить защиту сеанса.');
+        if (filter_var(ini_get($key),FILTER_VALIDATE_BOOLEAN)!==$enabled) throw new RuntimeException('Недопустимые настройки сеанса PHP.');
+    }
+    require_once __DIR__.'/private-storage.php';
+    if (session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')))===false
+        || session_name('sps_admin')===false
+        || !session_set_cookie_params(['path'=>'/', 'secure'=>HTTPS, 'httponly'=>true, 'samesite'=>'Strict'])
+        || !session_start()) throw new RuntimeException('Не удалось открыть сессию.');
 }
 function sps_admin_login($config,$factor=null) {
     $factor ??= $_SESSION['factor'] ?? '';
+    $owner=cms_owner_row();
+    if (!$owner||!cms_access_current(cms_db(),(int)$owner['id'])||!hash_equals($owner['password_hash'],(string)$config->adminPassword)||$owner['factor_marker']!==$factor||cms_current_origin()!==cms_primary_origin())
+        throw new RuntimeException('Owner credentials changed.');
     sps_session_start();
     if (!session_regenerate_id(true)) throw new RuntimeException('Не удалось обновить сессию.');
-    $_SESSION = ['credential'=>hash('sha256', $config->adminPassword), 'last'=>time(),
-        'factor'=>$factor,'csrf'=>bin2hex(random_bytes(32))];
+    $_SESSION = ['account_id'=>(int)$owner['id'],'credential'=>hash('sha256', $owner['password_hash']), 'last'=>time(),
+        'factor'=>$factor,'origin'=>cms_current_origin(),'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
     $cookie=$_COOKIE['sps_admin'] ?? null;
@@ -26,12 +43,14 @@ function sps_is_admin($config) {
         || !preg_match('/^[a-zA-Z0-9,-]{1,256}$/D',$cookie)) return false;
     try {
         sps_session_start();
+        $owner=cms_owner_row();
+        if (!$owner||($_SESSION['account_id']??null)!==(int)$owner['id']||!cms_access_current(cms_db(),(int)$owner['id'])||cms_current_origin()!==cms_primary_origin()) return false;
         $now=time();$last=$_SESSION['last'] ?? null;$credential=$_SESSION['credential'] ?? null;
         if (!is_string($credential) || !is_string($config->adminPassword ?? null) || $config->adminPassword===''
-            || !hash_equals($credential,hash('sha256',$config->adminPassword))
+            || !hash_equals($credential,hash('sha256',$owner['password_hash']))
             || !is_int($last) || $last>$now || $now-$last>(int)$config->timeAuth
             || !is_string($_SESSION['csrf'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf'])
-            || ($_SESSION['factor'] ?? null)!==sps_factor_marker()) return false;
+            || ($_SESSION['factor'] ?? null)!==sps_factor_marker() || ($_SESSION['origin'] ?? null)!==cms_current_origin()) return false;
         // Cross-site requests are rejected by the common bootstrap and must
         // not extend the lifetime of a valid session.
         if (!in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['cross-site','same-site'],true)
@@ -52,7 +71,7 @@ function sps_same_origin() {
         .(isset($parts['port']) ? ':'.$parts['port'] : '')) === $expected;
 }
 function sps_admin_post() {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
+    if (($GLOBALS['status']??'')!=='admin'||!sps_is_admin($GLOBALS['Config'])||!sps_same_origin()||($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
         || !is_string($_SESSION['csrf']) || !is_string($_POST['csrf'] ?? null)
         || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
         http_response_code(403); exit('Запрос отклонен.');

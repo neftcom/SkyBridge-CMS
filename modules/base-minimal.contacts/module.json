@@ -1,0 +1,7 @@
+{
+  "id": "base-minimal.contacts",
+  "api": 1,
+  "schema_version": 1,
+  "storage": "none",
+  "requires": []
+}

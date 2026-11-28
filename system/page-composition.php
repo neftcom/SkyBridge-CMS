@@ -1,30 +1,32 @@
 <?php
-// SEC: deployment-owned block types. Records contain data, never a callable or PHP path.
-function sps_page_block_catalog(): array {
-    return [
-        'docs-company'=>'Документы организации',
-        'docs-council'=>'Документы НТС',
-        'docs-presentation'=>'Презентация и положение о НТС',
-        'docs-laboratory'=>'Документы лаборатории',
-        'docs-expertise'=>'Документы негосэкспертизы',
-        'people'=>'Специалисты',
-        'competencies'=>'Компетенции (дополнение перечня)',
-        'services-detail'=>'Единый перечень компетенций и услуг',
-        'pub-news'=>'Новости',
-        'pub-jobs'=>'Наши работы',
-        'pub-scientific'=>'Научная деятельность',
-        'pub-events'=>'Анонсы',
-        'reviews'=>'Отзывы заказчиков',
-        'contact-laboratory'=>'Обращение в лабораторию',
-        'contact-expertise'=>'Обращение по экспертизе',
-    ];
+// Module placements are owned by core_page_blocks, not article metadata.
+function sps_page_block_catalog(): array {return [];}
+// Generic page composition is determined by the stored document, not by
+// its slug, the active theme or any particular publication module.
+function cms_page_authored_tabs(array $record): array {
+    if (array_key_exists('composition_version',$record)) {
+        sps_page_composition_check($record);
+        return $record['page_view']==='tabs'?$record['page_tabs']:[];
+    }
+    if (($record['page_view']??'simple')!=='tabs') return [];
+    $tabs=$record['page_tabs']??[];
+    if (!is_array($tabs)||!array_is_list($tabs)) throw new RuntimeException('Invalid authored tabs.');
+    $seen=[];
+    foreach($tabs as &$tab) {
+        if (!is_array($tab)||!is_string($tab['id']??null)||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$tab['id'])||
+            isset($seen[$tab['id']])||!is_string($tab['title']??null)||!is_string($tab['html']??null))
+            throw new RuntimeException('Invalid authored tab.');
+        $seen[$tab['id']]=true;$tab['blocks']=sps_page_blocks_validate($tab['blocks']??[]);
+        $tab['appearance']='standard';
+    }
+    unset($tab);return $tabs;
 }
 function sps_page_blocks_validate($value): array {
     if (is_string($value)) {
         if (strlen($value)>4096) throw new InvalidArgumentException('Список блоков слишком велик.');
         $value=json_decode($value,true,16,JSON_THROW_ON_ERROR);
     }
-    if (!is_array($value) || !array_is_list($value) || count($value)>20)
+    if (!is_array($value) || !array_is_list($value))
         throw new InvalidArgumentException('Некорректный список блоков.');
     $allowed=sps_page_block_catalog();$used=[];
     foreach ($value as $id) {
@@ -34,22 +36,8 @@ function sps_page_blocks_validate($value): array {
     }
     return $value;
 }
-// Compatibility only: once a composition has been saved, no page ID supplies its blocks.
-function sps_page_legacy_blocks(string $id,string $tab): array {
-    if ($id==='publications' && in_array($tab,['news','jobs','scientific','events'],true)) return ['pub-'.$tab];
-    return match($id.':'.$tab) {
-        'company:specialists'=>['people'],
-        'company:documents'=>['docs-presentation'],
-        'laboratory:documents'=>['docs-laboratory'],
-        'expertise:documents'=>['docs-expertise'],
-        'laboratory:overview'=>['contact-laboratory'],
-        'expertise:overview'=>['contact-expertise'],
-        default=>[]
-    };
-}
-function sps_page_tab_appearances(): array {
-    return ['standard'=>'Обычное','people-first'=>'Список специалистов и свернутый текст','lab-overview'=>'Обзор с иллюстрацией лаборатории'];
-}
+function sps_page_legacy_blocks(string $id,string $tab): array {return [];}
+function sps_page_tab_appearances(): array {return ['standard'=>'Обычное'];}
 function sps_page_tab_appearance($value): string {
     if (!is_string($value) || !isset(sps_page_tab_appearances()[$value])) throw new InvalidArgumentException('Неизвестное оформление вкладки.');
     return $value;
@@ -57,9 +45,7 @@ function sps_page_tab_appearance($value): string {
 function sps_page_tab_composition(string $id,array $tabs): array {
     foreach ($tabs as &$tab) {
         $tab['blocks']=array_key_exists('blocks',$tab)?sps_page_blocks_validate($tab['blocks']):sps_page_legacy_blocks($id,$tab['id']);
-        $tab['appearance']=sps_page_tab_appearance($tab['appearance'] ?? match($id.':'.$tab['id']) {
-            'company:specialists'=>'people-first','laboratory:overview'=>'lab-overview',default=>'standard'
-        });
+        $tab['appearance']=sps_page_tab_appearance($tab['appearance'] ?? 'standard');
     }
     unset($tab);
     return $tabs;
@@ -78,15 +64,7 @@ function sps_page_tabs_identify(string $page,array $tabs): array {
     }
     unset($tab);return $tabs;
 }
-function sps_page_tab_address_fixed(string $page,string $tab): bool {
-    $fixed=[
-        'company'=>['about','services','specialists','council','documents'],
-        'laboratory'=>['overview','objects','methods','activity','documents'],
-        'expertise'=>['overview','procedure','materials','documents'],
-        'publications'=>['news','jobs','scientific','events']
-    ];
-    return in_array($tab,$fixed[$page] ?? [],true);
-}
+function sps_page_tab_address_fixed(string $page,string $tab): bool {return false;}
 function sps_page_tabs_assign(string $page,array $tabs,array $prior,$submitted=null): array {
     $prior=sps_page_tabs_identify($page,$prior);
     $byId=array_column($prior,null,'id');$byUid=array_column($prior,null,'uid');

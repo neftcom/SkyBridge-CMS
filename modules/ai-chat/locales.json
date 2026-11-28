@@ -1,0 +1,90 @@
+{
+  "title": {
+    "ru": "Чат с ИИ",
+    "en": "AI chat",
+    "de": "KI-Chat",
+    "fr": "Chat IA",
+    "it": "Chat IA",
+    "be": "Чат са ШІ"
+  },
+  "description": {
+    "ru": "Личные диалоги через общее подключение и промты ядра.",
+    "en": "Private conversations through shared AI connections and core prompts.",
+    "de": "Private Dialoge über gemeinsame KI-Verbindungen und Kern-Prompts.",
+    "fr": "Conversations privées via les connexions et prompts communs.",
+    "it": "Dialoghi privati tramite connessioni e prompt condivisi.",
+    "be": "Асабістыя дыялогі праз агульнае падключэнне і промпты ядра."
+  },
+  "context_turns": {
+    "ru": "Предыдущих пар сообщений в контексте",
+    "en": "Previous exchanges in context",
+    "de": "Vorherige Dialogpaare im Kontext",
+    "fr": "Échanges précédents dans le contexte",
+    "it": "Scambi precedenti nel contesto",
+    "be": "Папярэдніх пар паведамленняў"
+  },
+  "per_minute": {
+    "ru": "Запросов пользователя в минуту",
+    "en": "User requests per minute",
+    "de": "Nutzeranfragen pro Minute",
+    "fr": "Requêtes utilisateur par minute",
+    "it": "Richieste utente al minuto",
+    "be": "Запытаў карыстальніка за хвіліну"
+  },
+  "daily_limit": {
+    "ru": "Запросов блока за сутки (UTC)",
+    "en": "Block requests per UTC day",
+    "de": "Blockanfragen pro UTC-Tag",
+    "fr": "Requêtes du bloc par jour UTC",
+    "it": "Richieste del blocco per giorno UTC",
+    "be": "Запытаў блока за суткі UTC"
+  },
+  "waiting": {
+    "ru": "Запрос обрабатывается.",
+    "en": "Request pending.",
+    "de": "Anfrage wird bearbeitet.",
+    "fr": "Requête en cours.",
+    "it": "Richiesta in corso.",
+    "be": "Запыт апрацоўваецца."
+  },
+  "failed": {
+    "ru": "Ответ не получен.",
+    "en": "No answer received.",
+    "de": "Keine Antwort erhalten.",
+    "fr": "Aucune réponse reçue.",
+    "it": "Nessuna risposta ricevuta.",
+    "be": "Адказ не атрыманы."
+  },
+  "consent": {
+    "ru": "Отправить сообщение и часть моей истории выбранному поставщику ИИ.",
+    "en": "Send my message and part of my conversation history to the configured AI provider.",
+    "de": "Meine Nachricht und einen Teil meines Verlaufs an den konfigurierten KI-Anbieter senden.",
+    "fr": "Envoyer mon message et une partie de mon historique au fournisseur IA configuré.",
+    "it": "Inviare il mio messaggio e parte della cronologia al fornitore IA configurato.",
+    "be": "Адправіць паведамленне і частку гісторыі наладжанаму пастаўшчыку ШІ."
+  },
+  "not_configured": {
+    "ru": "Подключение ИИ не настроено.",
+    "en": "AI connection is not configured.",
+    "de": "KI-Verbindung nicht eingerichtet.",
+    "fr": "Connexion IA non configurée.",
+    "it": "Connessione IA non configurata.",
+    "be": "Падключэнне ШІ не наладжана."
+  },
+  "clear": {
+    "ru": "Очистить диалог",
+    "en": "Clear conversation",
+    "de": "Dialog löschen",
+    "fr": "Effacer la conversation",
+    "it": "Cancella conversazione",
+    "be": "Ачысціць дыялог"
+  },
+  "confirm_clear": {
+    "ru": "Удалить всю мою историю в этом блоке.",
+    "en": "Delete my entire history in this block.",
+    "de": "Meinen gesamten Verlauf in diesem Block löschen.",
+    "fr": "Supprimer tout mon historique dans ce bloc.",
+    "it": "Eliminare tutta la mia cronologia in questo blocco.",
+    "be": "Выдаліць усю маю гісторыю ў гэтым блоку."
+  }
+}

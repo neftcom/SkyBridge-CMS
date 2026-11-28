@@ -1,0 +1,98 @@
+<?php $c=$vm['content_model'];$type=$c['type'];$key=$c['key'];
+$url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($v==='content_records'?['cset'=>$c['group']??'']+(($_GET['create_page']??null)==='1'?['create_page'=>'1']:[]):[]),'','&',PHP_QUERY_RFC3986):''); ?>
+<?php if($v!=='content_groups'): ?>
+<form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>"><?php if($v==='content_records'&&($_GET['create_page']??null)==='1'): ?><input type="hidden" name="create_page" value="1"><?php endif; ?>
+<label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($c['types'] as $k=>$row): ?><option value="<?=$h($k)?>" <?=$key===$k?'selected':''?>><?=$h(cms_content_type_title($row))?> (<?=$h($k)?>)</option><?php endforeach; ?></select></label>
+<?php if($v==='content_records'): ?><label><?=$h($tr('content_groups'))?><select name="cset"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['sets'] as $k=>$set): ?><option value="<?=$h($k)?>" <?=$k===($c['group']??'')?'selected':''?>><?=$h($set['title'])?></option><?php endforeach; ?></select></label><?php endif; ?>
+<button><?=$h($tr('find'))?></button></form>
+<?php endif; ?>
+<?php if($v==='content_types'):
+$typeForms=$type?[$type]:[];
+$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1];
+foreach($typeForms as $t): ?>
+<details <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="act" value="save_type"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>">
+<label><?=$h($tr('content_type_key'))?><input name="type_key" value="<?=$h($t['type_key'])?>" <?=$t['revision']?'readonly':'required'?>></label>
+<label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
+<?php $labels=cms_text_versions_read($t['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?>
+<?php foreach(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$t[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
+<?php endforeach; if($type): ?>
+<h3><?=$h($tr('material_fields'))?></h3>
+<?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
+<details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
+<label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" <?=$f['field_key']!==''?'readonly':'required'?>></label>
+<label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
+<details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($f['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
+<label><?=$h($tr('material_field_type'))?><select name="field_type"><?php foreach($c['field_types'] as $ft): ?><option value="<?=$h($ft)?>" <?=$ft===$f['field_type']?'selected':''?>><?=$h($tr('material_type_'.$ft))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_target_type'))?><select name="target_type"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['types'] as $tk=>$t): ?><option value="<?=$h($tk)?>" <?=$tk===$f['target_type']?'selected':''?>><?=$h(cms_content_type_title($t))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($f['position'])?>"></label>
+<?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$f[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
+<?php endforeach; endif; ?>
+<?php elseif($v==='content_groups'): ?>
+<ul><?php foreach($c['sets'] as $k=>$s): ?><li><a href="<?=$h($url(['cset'=>$k]))?>"><?=$h($s['title'])?></a> · <?=$h($tr($s['kind']==='catalog'?'catalog':'material_category'))?> · <?=$h($s['parent_key']??'—')?></li><?php endforeach; ?></ul>
+<p><a href="<?=$h($base)?>"><?=$h($tr('content_new_group'))?></a></p>
+<?php $s=$c['set']??['set_key'=>'','title'=>'','kind'=>'catalog','parent_key'=>null,'revision'=>0,'title_i18n'=>'{}']; ?>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="act" value="save_set"><input type="hidden" name="revision" value="<?=$h($s['revision'])?>">
+<label><?=$h($tr('content_group_key'))?><input name="set_key" value="<?=$h($s['set_key'])?>" <?=$s['revision']?'readonly':'required'?>></label>
+<label><?=$h($tr('title'))?><input name="title" value="<?=$h($s['title'])?>" required></label>
+<details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($s['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
+<label><?=$h($tr('material_classification'))?><select name="kind"><?php foreach(['catalog'=>'catalog','category'=>'material_category'] as $kind=>$label): ?><option value="<?=$h($kind)?>" <?=$s['kind']===$kind?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('material_parent'))?><select name="parent_key"><option value="">—</option><?php foreach($c['sets'] as $k=>$parent): if($k===$s['set_key'])continue; ?><option value="<?=$h($k)?>" <?=$k===$s['parent_key']?'selected':''?>><?=$h($parent['title'])?></option><?php endforeach; ?></select></label>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
+<?php elseif($v==='content_records'&&$type): ?>
+<p><a href="<?=$h($url(['ctype'=>$key]))?>">+ <?=$h($tr('content_new_entry'))?></a> · <a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"><?=$h($tr('material_fields'))?></a></p>
+<ul><?php foreach($c['entries']['items'] as $row): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$row['entry_id']]))?>"><?=$h($row['title'])?></a> · <?=$h($tr('content_'.$row['state']))?> <code><?=$h($row['entry_id'])?></code></li><?php endforeach; ?></ul>
+<nav class="core-inline"><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
+<?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0,'position'=>0]; ?>
+<h3><?=$h($e['revision']?$tr('edit'):$tr('content_new_entry'))?></h3>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="cset" value="<?=$h($c['group'])?>"><input type="hidden" name="act" value="save_entry"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>">
+<label><?=$h($tr('title'))?><input name="title" value="<?=$h($e['title'])?>" required></label>
+<label><?=$h($tr('description'))?><textarea name="summary" rows="3"><?=$h($e['summary'])?></textarea></label>
+<label><?=$h($tr('body'))?><textarea class="editor" name="body" rows="12"><?=$h($e['body'])?></textarea></label>
+<label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_publish_at'))?><input type="datetime-local" name="publish_time" value="<?=$h($e['publish_at']?gmdate('Y-m-d\TH:i',(int)$e['publish_at']):'')?>"></label>
+<label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($e['position'])?>"></label>
+<label class="core-inline"><input type="checkbox" name="discussion_closed" <?=$e['discussion_closed']?'checked':''?>><?=$h($tr('content_closed'))?></label>
+<?php if($c['fields']): ?><fieldset><legend><?=$h($tr('material_fields'))?></legend>
+<?php foreach($c['fields'] as $k=>$f): $value=$c['values'][$k]??''; ?><label><?=$h($f['title'])?><?=$f['required']?' *':''?>
+<?php if(cms_content_media_type($f['field_type'])): $fid='content-media-'.$k; ?><input readonly id="<?=$h($fid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>"><button type="button" data-<?=$f['field_type']==='image'?'image':'file'?>-field="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button>
+<?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
+<?php elseif(cms_content_reference_type($f['field_type'])): $rid='content-reference-'.$k; ?>
+<?php if($f['field_type']==='reference'): ?><input id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><?php else: ?><textarea id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea><?php endif; ?>
+<?php elseif($f['field_type']==='textarea'): ?><textarea name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea>
+<?php elseif($f['field_type']==='boolean'): ?><select name="values[<?=$h($k)?>]"><option value="">—</option><?php foreach(['0'=>'no','1'=>'yes'] as $n=>$label): ?><option value="<?=$h($n)?>" <?=(string)$n===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select>
+<?php else: ?><input type="<?=$h(in_array($f['field_type'],['date','url','email'],true)?$f['field_type']:'text')?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>">
+<?php endif; ?></label>
+<?php if(cms_content_reference_type($f['field_type'])): ?>
+<details data-content-picker data-input="<?=$h($rid)?>" data-type="<?=$h($key)?>" data-field="<?=$h($k)?>" data-entry="<?=$h($e['entry_id'])?>" data-multiple="<?=$f['field_type']==='references'?'1':'0'?>" data-error="<?=$h($tr('unavailable'))?>">
+<summary><?=$h($tr('content_pick_reference'))?></summary><label><?=$h($tr('find'))?><input type="search" data-picker-query></label><button type="button" data-picker-search><?=$h($tr('find'))?></button>
+<div data-picker-items aria-live="polite"></div><nav class="core-inline"><button type="button" data-picker-prev disabled><?=$h($tr('previous'))?></button><span data-picker-page></span><button type="button" data-picker-next disabled><?=$h($tr('next'))?></button></nav>
+</details><small><?=$h($tr($f['field_type']==='references'?'content_references_help':'content_reference_help'))?></small>
+<?php endif; endforeach; ?></fieldset><script type="module" src="/templates/admin/assets/content-references.js?v=1"></script><?php endif; ?>
+<?php if($c['sets']): ?><fieldset><legend><?=$h($tr('content_groups'))?></legend><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset><?php endif; ?>
+<?php require __DIR__.'/content-page-fields.php'; ?>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
+<?php require dirname(__DIR__).'/components/wysiwyg.php'; ?>
+<?php if($c['entry']): ?>
+<?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>
+<form method="post" class="core-inline" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="act" value="remove_page"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="page_revision" value="<?=$h($c['page']['revision'])?>"><input type="hidden" name="cset" value="<?=$h($c['group'])?>">
+<label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_page_remove_help'))?></label>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
+<?php require __DIR__.'/content-translation.php'; ?>
+<details><summary><?=$h($tr('content_incoming_links'))?> (<?=$h($c['incoming']['total'])?>)</summary><ul><?php foreach($c['incoming']['items'] as $link): ?><li><a href="<?=$h($url(['ctype'=>$link['type_key'],'entry_id'=>$link['entry_id']]))?>"><?=$h($link['title'])?></a> · <?=$h($link['field_title'])?> · <?=$h($tr('content_'.$link['state']))?><?php if($link['archived']): ?> · <?=$h($tr('material_archived'))?><?php endif; ?></li><?php endforeach; ?></ul>
+<nav class="core-inline"><?php foreach(['previous'=>$c['incoming']['number']-1,'next'=>$c['incoming']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['incoming']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'rp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav></details>
+<details><summary><?=$h($tr('history'))?></summary><ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul><?php if($c['snapshot']!==false): ?><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre><?php endif; ?></details>
+<h3><?=$h($tr('content_comments'))?></h3>
+<?php foreach($c['comments']['items'] as $comment): ?><article class="cms-forum-post"><p>#<?=$h($comment['id'])?> · <?=$h($comment['author']??'—')?></p><p class="cms-preserve"><?=$h($comment['body'])?></p>
+<form method="post" action="<?=$h($base)?>" class="core-inline"><?=sps_admin_csrf_input()?><input type="hidden" name="act" value="moderate_comment"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="comment_id" value="<?=$h($comment['id'])?>"><input type="hidden" name="revision" value="<?=$h($comment['revision'])?>"><select name="state" aria-label="<?=$h($tr('status'))?>"><?php foreach(['pending','published','hidden'] as $state): ?><option value="<?=$h($state)?>" <?=$comment['state']===$state?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select><input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></article><?php endforeach; ?>
+<nav class="core-inline"><?php foreach(['previous'=>$c['comments']['number']-1,'next'=>$c['comments']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['comments']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'cp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
+<?php endif; endif; ?>

@@ -7,7 +7,7 @@ header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
-if (!sps_admin_transport_allowed(HTTPS,$_SERVER) || in_array(IP,$Config->ipBan,true)) {
+if (cms_current_origin()!==cms_primary_origin()||!sps_admin_transport_allowed(HTTPS,$_SERVER) || in_array(IP,$Config->ipBan,true)) {
     http_response_code(403);exit('Откройте панель управления по HTTPS.');
 }
 $admin=$status==='admin';
@@ -38,7 +38,7 @@ if ($method==='POST') {
 }
 $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 ?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Восстановление пароля · СПС-Экспертиза</title>
+<title>Восстановление пароля</title>
 <link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css?v=11">
 </head><body class="sps-panel"><main class="login-screen"><section class="login-card">
 <h1><?=$admin?'Резервный код восстановления':'Восстановление пароля'?></h1>

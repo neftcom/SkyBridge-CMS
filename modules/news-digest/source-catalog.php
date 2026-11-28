@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/search-policy.php';
+require_once dirname(__DIR__,2).'/system/site-profile.php';
 // Deploy new sources once, preserving existing settings and later edits.
 function sps_digest_added_sources(): array {
     return [
@@ -17,6 +19,7 @@ function sps_digest_source_identity(string $url): string {
 }
 function sps_digest_upgrade_sources(array $state): array {
     if (($state['source_catalog_revision'] ?? 0)>=1) return $state;
+    if (sps_site_is_generic()) {$state['source_catalog_revision']=1;return $state;}
     $known=[];
     foreach ($state['sources'] as $url) $known[sps_digest_source_identity($url)]=$url;
     foreach (sps_digest_added_sources() as $url=>$type) {
@@ -39,10 +42,13 @@ function sps_digest_upgrade_sources(array $state): array {
     $state['source_catalog_revision']=1;
     return $state;
 }
-function sps_digest_listing_pages(string $url): array {
+function sps_digest_listing_pages(string $url,?array $state=null): array {
     if (rtrim($url,'/')!=='https://protect.gost.ru') return [$url];
-    return ['https://protect.gost.ru/gost/','https://protect.gost.ru/gost/changes',
-        'https://protect.gost.ru/sp/','https://protect.gost.ru/sp/changes'];
+    $sections=$state===null?['gost'=>true,'sp'=>true]:sps_digest_policy($state)['sections'];
+    $pages=[];
+    if (!empty($sections['gost'])) $pages=array_merge($pages,['https://protect.gost.ru/gost/','https://protect.gost.ru/gost/changes']);
+    if (!empty($sections['sp'])) $pages=array_merge($pages,['https://protect.gost.ru/sp/','https://protect.gost.ru/sp/changes']);
+    return $pages;
 }
 function sps_digest_scan_limit($raw): ?int {
     if ($raw==='all') return null;
@@ -73,6 +79,6 @@ function sps_digest_merge_listings(array $lists): array {
 // The network request runs outside the catalog lock. Before importing its
 // result, check that the configured source and its parser still match.
 function sps_digest_require_source(array $state,string $source,string $type): void {
-    if (!in_array($source,$state['sources'],true) || ($state['source_types'][$source] ?? 'auto')!==$type)
+    if (!in_array($source,$state['sources'],true) || ($state['source_types'][$source] ?? 'auto')!==$type || !sps_digest_source_active($state,$source,$type))
         throw new RuntimeException('Источник или его тип изменились. Повторите проверку.');
 }

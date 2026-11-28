@@ -110,14 +110,14 @@ function sps_admin_publication_save(string $kind,bool $edit,array $post,$pagesLo
             'data_for_rss'=>$rss,'time_for_rss'=>$clock,'data_event'=>$date,'last_edit_date'=>$now];
         foreach (['title_event'=>'Заголовок SEO','keywords_event'=>'Ключевые слова','description_event'=>'Описание SEO'] as $key=>$label)
             $record[$key]=sps_admin_publication_text($post[$key] ?? '',$label,false,false);
-        sps_event_save($old,$id,sps_event_record_encode($record),$content,$pagesLock);
+        sps_event_save($old,$id,sps_event_record_encode($record),$content,$pagesLock,$post);
     } else {
         $video=sps_admin_publication_link($post['link_video'] ?? '','Видео');
         if ($kind==='jobs') {
             $cover=sps_job_photo_field($post['link_prev'] ?? '');
             [$size,$mime]=sps_job_photo_meta($cover);
-            $topic=sps_job_topic_input($post['job_topic'] ?? null,$row ?: [$id,$name]);
-            $fields=[$id,$name,$video,$cover,$rss,$clock,$now,$size,$mime,$topic,''];
+            // Catalog membership replaces the company-specific topic column.
+            $fields=[$id,$name,$video,$cover,$rss,$clock,$now,$size,$mime,'',''];
         } else {
             $cover=sps_pub_cover_field($post['link_prev'] ?? '',$kind);
             $file=sps_admin_publication_link($post['link_file'] ?? '','Файл');
@@ -137,7 +137,7 @@ function sps_admin_publication_save(string $kind,bool $edit,array $post,$pagesLo
             sps_news_save($old,$id,$line,$content,$post['related_json'] ?? null,$edit?null:($post['rss_candidate'] ?? null),$post,$pagesLock);
         } else {
             $article=sps_article_from_form($content,$post,$previous['article'] ?? null);
-            sps_article_save_row(sps_module_data($kind),$id,$old,$line,sps_article_bytes($article),null,$pagesLock);
+            sps_article_save_row(sps_module_data($kind),$id,$old,$line,sps_article_bytes($article),null,$pagesLock,$post);
         }
     }
     sps_editor_draft_after_publish($kind,$post);

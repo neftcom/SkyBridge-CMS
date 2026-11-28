@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a pinned SPS-Expertise GitHub ZIP or clean tree; optionally create a flat ZIP."""
+"""Verify a SkyBridge CMS GitHub ZIP or clean tree; optionally create a flat ZIP."""
 import argparse
 import hashlib
 import json
@@ -10,10 +10,14 @@ import tempfile
 import zipfile
 
 MANIFEST = 'docs/release-manifest.json'
-REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'data/config/config.dat',
-            'data/pages/list.dat', 'system/cli/admin-password.php', 'vid/index.php'}
-LIMIT = 2 * 1024**3
+REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'system/core/module-defaults.json',
+            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php'}
+SOURCE_LIMIT = 2 * 1024**3
+INSTALL_LIMIT = 2_000_000
 MANIFEST_LIMIT = 4 * 1024**2
+# Clean distribution only; not a restriction on uploaded user media.
+RASTER_SUFFIXES = {'.png', '.apng', '.jpg', '.jpeg', '.jpe', '.jfif', '.gif', '.webp',
+                   '.ico', '.cur', '.bmp', '.avif', '.tif', '.tiff', '.heic', '.heif', '.jxl'}
 
 
 def safe(name):
@@ -42,8 +46,9 @@ def manifest_records(raw):
                 or any(c not in '0123456789abcdef' for c in sha)):
             raise ValueError('Invalid manifest record: ' + str(path))
         expected[path] = (size, sha)
-    if not REQUIRED <= expected.keys() or sum(v[0] for v in expected.values()) > LIMIT:
+    if not REQUIRED <= expected.keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
         raise ValueError('Incomplete or excessive manifest')
+    install_records(expected, enforce_budget=False)  # source integrity is independent of release size
     # A path cannot be both a file and an ancestor of a file.
     names = set(expected) | {MANIFEST}
     for name in names:
@@ -66,7 +71,7 @@ def check_bytes(reader, size, sha, path, writer=None):
         raise ValueError('Git blob SHA-1 mismatch: ' + path)
 
 
-def verify_tree(root):
+def verify_tree(root, *, check_install=False):
     # This is deliberately for a clean unpacked release or checkout, not live data.
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
@@ -93,6 +98,8 @@ def verify_tree(root):
         raise ValueError('Missing or excessive manifest')
     raw = (root / MANIFEST).read_bytes()
     expected = manifest_records(raw)
+    if check_install:
+        install_records(expected)
     missing = set(expected) - actual
     extra = actual - (set(expected) | {MANIFEST})
     if missing or extra:
@@ -129,11 +136,18 @@ def archive_members(src):
     return members
 
 
-def install_records(expected):
+def install_records(expected, *, enforce_budget=True):
     # Exclude development-only files. Preserve data placeholders, .htaccess,
     # the CLI tools and every other file from the verified source inventory.
-    return {path: record for path, record in expected.items()
-            if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+    selected = {path: record for path, record in expected.items()
+                if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
+    raster = sorted(path for path in selected if PurePosixPath(path).suffix.lower() in RASTER_SUFFIXES)
+    if raster:
+        raise ValueError('Raster assets are not permitted in the clean installation: ' + ', '.join(raster[:8]))
+    size = sum(record[0] for record in selected.values())
+    if enforce_budget and size > INSTALL_LIMIT:
+        raise ValueError(f'Installation budget exceeded: {size} > {INSTALL_LIMIT} bytes (unpacked)')
+    return selected
 
 
 def verified_zip(source, target=None, *, install=False):
@@ -178,6 +192,8 @@ def verify(source, target=None):
 
 def verify_install(source, expected):
     selected = install_records(expected)
+    if Path(source).stat().st_size > INSTALL_LIMIT:
+        raise ValueError('Installation ZIP exceeds 2,000,000 bytes')
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         if set(members) != selected.keys():
@@ -195,15 +211,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='ZIP, or a clean directory with --tree')
     parser.add_argument('--tree', action='store_true', help='Verify a clean unpacked tree, read only')
+    parser.add_argument('--check-install', action='store_true', help='Also enforce the unpacked installation budget with --tree')
     parser.add_argument('--output', type=Path, help='Create a verified ZIP with site files at archive root')
     parser.add_argument('--install', action='store_true', help='Omit docs, tests and .gitignore from the verified output ZIP')
     args = parser.parse_args()
+    if args.check_install and not args.tree:
+        parser.error('--check-install requires --tree')
     if args.install and (args.tree or args.output is None):
         parser.error('--install requires a source ZIP and --output')
     if args.tree:
         if args.output is not None:
             parser.error('--tree and --output cannot be combined')
-        count, size = verify_tree(args.archive)
+        count, size = verify_tree(args.archive, check_install=args.check_install)
     elif args.output is None:
         count, size = verify(args.archive)
     else:

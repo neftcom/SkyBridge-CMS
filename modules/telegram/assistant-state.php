@@ -1,0 +1,89 @@
+<?php
+require_once dirname(__DIR__,2).'/system/bot-credentials.php';
+require_once dirname(__DIR__,2).'/system/core/locale.php';
+
+function sps_assistant_message(array $update): ?array {
+    $m=$update['message'] ?? null;$uid=$update['update_id'] ?? null;
+    if (!is_array($m) || !is_int($uid) || $uid<0 || ($m['chat']['type'] ?? '')!=='private'
+        || ($m['from']['is_bot'] ?? true)!==false || !empty($m['sender_chat'])) return null;
+    $rawChat=$m['chat']['id'] ?? null;$rawFrom=$m['from']['id'] ?? null;
+    if ((!is_int($rawChat) && !is_string($rawChat)) || (!is_int($rawFrom) && !is_string($rawFrom))) return null;
+    $chat=(string)$rawChat;$from=(string)$rawFrom;
+    if (!preg_match('/^[1-9]\d{0,18}$/D',$chat) || $chat!==$from) return null;
+    $text=$m['text'] ?? '';
+    if (!is_string($text) || !preg_match('//u',$text) || strlen($text)>16384) return null;
+    $text=trim($text);
+    $action='question';$query=$text;
+    if (str_starts_with($text,'/')) {
+        if (!preg_match('/^\/([a-z]+)(?:@[a-zA-Z0-9_]+)?(?:\s+(.*))?$/usD',$text,$match)) $action='help';
+        else {$action=in_array($match[1],['start','help','ai','stop','search','contact'],true)?$match[1]:'help';$query=trim($match[2] ?? '');}
+    } elseif ($text==='') $action='help';
+    $name=$m['from']['username'] ?? '';
+    if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_]{3,32}$/D',$name)) $name='';
+    return ['update'=>$uid,'chat'=>$chat,'username'=>$name,'action'=>$action,'query'=>$query,'language'=>cms_language_tag($m['from']['language_code'] ?? null)];
+}
+function sps_assistant_state_change(callable $fn) {
+    $dir=sps_private_area('telegram-assistant');$path=sps_module_data('telegram').'/assistant-state.json';
+    $lock=sps_storage_lock($dir.'/write.lock',true);
+    try {
+        $state=sps_storage_json_read($path,['version'=>1,'day'=>'','ai'=>0,'minute'=>0,'requests'=>0,'chats'=>[],'receipts'=>[]]);
+        if (($state['version'] ?? null)!==1 || !is_string($state['day'] ?? null) || !is_int($state['ai'] ?? null)
+            || !is_int($state['minute'] ?? null) || !is_int($state['requests'] ?? null)
+            || !is_array($state['chats'] ?? null) || !is_array($state['receipts'] ?? null))
+            throw new RuntimeException('Недоступно состояние помощника.');
+        $result=$fn($state);
+        sps_storage_json_write($path,$state);
+        return $result;
+    } finally {fclose($lock);}
+}
+function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
+    $now ??=time();$day=gmdate('Y-m-d',$now);$bot=explode(':',$cfg['token'],2)[0];
+    $receipt=hash('sha256',$bot.':'.$message['update']);
+    $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
+    return sps_assistant_state_change(static function(array &$state) use($message,$cfg,$now,$day,$receipt,$chat) {
+        foreach ($state['receipts'] as $id=>$row) if (($row['at'] ?? 0)<$now-7*86400) unset($state['receipts'][$id]);
+        foreach ($state['chats'] as $id=>$row) if (($row['last'] ?? 0)<$now-30*86400) unset($state['chats'][$id]);
+        if (isset($state['receipts'][$receipt])) return ['mode'=>'ignore'];
+        if ($state['day']!==$day) {$state['day']=$day;$state['ai']=0;}
+        $minute=intdiv($now,60);
+        if ($state['minute']!==$minute) {$state['minute']=$minute;$state['requests']=0;}
+        // Bound webhook abuse independently of the configurable model budget.
+        if (($state['requests']>=120 || count($state['receipts'])>=100000) && $message['action']!=='stop') return ['mode'=>'ignore'];
+        $state['requests']++;
+        $row=$state['chats'][$chat] ?? ['consent'=>0,'last'=>0,'day'=>$day,'ai'=>0,'contacts'=>0];
+        if ($row['day']!==$day) {$row['day']=$day;$row['ai']=0;$row['contacts']=0;}
+        $mode=$message['action'];
+        if ($row['last']>$now-2 && !in_array($mode,['stop','ai'],true)) return ['mode'=>'ignore'];
+        $row['last']=$now;
+        if ($mode==='ai') $row['consent']=$now+30*86400;
+        elseif ($mode==='stop') $row['consent']=0;
+        elseif ($mode==='question') {
+            if (!$cfg['ai'] || $row['consent']<$now) $mode='search';
+            elseif ($state['ai']>=$cfg['daily'] || $row['ai']>=$cfg['per_chat']) $mode='quota';
+            else {++$state['ai'];++$row['ai'];}
+        } elseif ($mode==='contact') {
+            if ($row['contacts']>=3) $mode='contact-quota';
+            else ++$row['contacts'];
+        }
+        $state['chats'][$chat]=$row;
+        $state['receipts'][$receipt]=['at'=>$now,'status'=>'pending'];
+        return ['mode'=>$mode,'receipt'=>$receipt];
+    });
+}
+function sps_assistant_finish(string $id,string $status): void {
+    if (!in_array($status,['sent','failed','cancelled'],true)) throw new InvalidArgumentException('Статус.');
+    sps_assistant_state_change(static function(array &$state) use($id,$status) {
+        if (isset($state['receipts'][$id])) $state['receipts'][$id]['status']=$status;
+    });
+}
+
+function sps_assistant_consent_current(array $message,array $cfg,?int $now=null): bool {
+    $now ??=time();$bot=explode(':',$cfg['token'],2)[0];
+    $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
+    $dir=sps_private_area('telegram-assistant');
+    $lock=sps_storage_lock($dir.'/write.lock',false);
+    try {
+        $state=sps_storage_json_read(sps_module_data('telegram').'/assistant-state.json');
+        return is_int($state['chats'][$chat]['consent'] ?? null) && $state['chats'][$chat]['consent']>=$now;
+    } finally {fclose($lock);}
+}

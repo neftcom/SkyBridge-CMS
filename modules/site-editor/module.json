@@ -1,0 +1,11 @@
+{
+  "id": "site-editor",
+  "api": 1,
+  "schema_version": 1,
+  "storage": "core",
+  "requires": [],
+  "uses": [
+    "files",
+    "ai"
+  ]
+}

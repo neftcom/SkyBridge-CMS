@@ -1,0 +1,121 @@
+<?php
+require_once dirname(__DIR__).'/storage/paths.php';
+const CMS_LANGUAGES=['ru'=>'Русский','en'=>'English','de'=>'Deutsch','fr'=>'Français','it'=>'Italiano','be'=>'Беларуская'];
+const CMS_AI_LANGUAGES=['ru'=>'Russian','en'=>'English','de'=>'German','fr'=>'French','it'=>'Italian','be'=>'Belarusian'];
+
+function cms_languages(): array {return CMS_LANGUAGES;}
+function cms_language($value): string {
+    if (!is_string($value) || !isset(CMS_LANGUAGES[$value])) throw new InvalidArgumentException('Unsupported language.');
+    return $value;
+}
+function cms_language_tag($tag): ?string {
+    if (!is_string($tag) || !preg_match('/^[a-z]{2}(?:[-_][a-z0-9]{2,8})*$/iD',$tag)) return null;
+    $code=strtolower(substr($tag,0,2));
+    return isset(CMS_LANGUAGES[$code])?$code:null;
+}
+function cms_language_settings(?string $site=null): array {
+    $site ??=defined('DR')?DR:dirname(__DIR__,2);
+    $value=sps_storage_json_read(sps_data_path('config/languages.json',$site),['default'=>'ru','digest'=>'ru']);
+    return ['default'=>cms_language($value['default'] ?? null),'digest'=>cms_language($value['digest'] ?? null)];
+}
+function cms_language_revision(array $settings): string {
+    return hash('sha256',json_encode($settings,JSON_THROW_ON_ERROR));
+}
+function cms_language_save($default,$digest,$revision,?string $site=null): void {
+    $site ??=defined('DR')?DR:dirname(__DIR__,2);
+    $next=['default'=>cms_language($default),'digest'=>cms_language($digest)];
+    require_once dirname(__DIR__).'/storage-atomic.php';
+    $path=sps_data_path('config/languages.json',$site);$lock=sps_storage_lock($path.'.lock',true);
+    try {
+        if (!is_string($revision) || !hash_equals(cms_language_revision(cms_language_settings($site)),$revision))
+            throw new DomainException('Language settings changed. Reload the page.');
+        sps_storage_json_write($path,$next);
+    } finally {fclose($lock);}
+}
+function cms_language_resolve($explicit,$preference,$host,string $default): string {
+    foreach ([$explicit,$preference,$host,$default] as $value)
+        if (is_string($value) && isset(CMS_LANGUAGES[$value])) return $value;
+    return 'ru';
+}
+function cms_locale(): string {
+    return cms_language_resolve($_GET['lang'] ?? null,$_COOKIE['cms_lang'] ?? null,$GLOBALS['cms_host']['locale'] ?? null,cms_language_settings()['default']);
+}
+function cms_content_locale(): string {
+    // A cookie never silently changes the indexed content of an ordinary URL.
+    return cms_language_resolve($_GET['lang'] ?? null,null,$GLOBALS['cms_host']['locale'] ?? null,cms_language_settings()['default']);
+}
+function cms_locale_http(): void {
+    if (PHP_SAPI==='cli' || headers_sent()) return;
+    $value=$_GET['lang'] ?? null;
+    if (($_SERVER['REQUEST_METHOD'] ?? '')==='GET' && is_string($value) && isset(CMS_LANGUAGES[$value]) && ($_COOKIE['cms_lang'] ?? null)!==$value) {
+        setcookie('cms_lang',$value,['expires'=>time()+31536000,'path'=>'/','secure'=>defined('HTTPS')&&HTTPS,'httponly'=>true,'samesite'=>'Lax']);
+    }
+    if (isset($_COOKIE['cms_lang']) || is_string($value)&&isset(CMS_LANGUAGES[$value])) header('Cache-Control: private, no-store');
+}
+function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function cms_dictionary_lookup(array $dictionary,string $key,string $locale,string $fallback=''): string {
+    $row=$dictionary[$key] ?? [];
+    if (!is_array($row)) return $fallback!==''?$fallback:$key;
+    foreach ([$locale,'ru','en'] as $lang)
+        if (is_string($row[$lang] ?? null) && $row[$lang]!=='') return $row[$lang];
+    return $fallback!==''?$fallback:$key;
+}
+function cms_t(string $key,?string $locale=null): string {
+    static $dictionary=null;
+    $dictionary ??=require __DIR__.'/locale-catalog.php';
+    return cms_dictionary_lookup($dictionary,$key,$locale===null?cms_locale():cms_language($locale));
+}
+function cms_module_dictionary(string $module): array {
+    static $cache=[];
+    if (!preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D',$module)) return [];
+    if (isset($cache[$module])) return $cache[$module];
+    $root=dirname(__DIR__,2);$path=$root.'/modules/'.$module.'/locales.json';
+    if (!is_file($path) || realpath($path)!==$path || filesize($path)>262144) return $cache[$module]=[];
+    $data=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($data)) throw new RuntimeException('Invalid module dictionary: '.$module);
+    return $cache[$module]=$data;
+}
+function cms_mt(string $module,string $key,string $fallback='',?string $locale=null): string {
+    return cms_dictionary_lookup(cms_module_dictionary($module),$key,$locale===null?cms_locale():cms_language($locale),$fallback);
+}
+// Only known route parameters are retained. Never copy a token or arbitrary URL.
+// Public browse parameters are scoped to a block and are never authority.
+function cms_material_browse_query(array $query): array {
+    $out=[];
+    foreach($query as $key=>$v) {
+        if (!is_string($key)||!is_string($v)||$v===''||!preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key,$m)) continue;
+        $valid=match($m[1]) {
+            'mc'=>preg_match('/^k-[a-f0-9]{32}$/D',$v),
+            'mf'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$v),
+            default=>strlen($v)<=1024&&preg_match('//u',$v)&&!preg_match('/[\x00-\x1f\x7f]/',$v)
+        };
+        if ($valid) $out[$key]=$v;
+    }
+    return $out;
+}
+function cms_language_query(array $query,string $locale): string {
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','archive-page','topic','id-news','id-jobs','id-scientific','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type'];
+    $out=[];
+    foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
+    foreach ($query as $key=>$value) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($value)&&preg_match('/^[1-9]\d*$/D',$value)) $out[$key]=$value;
+    foreach($query as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&is_string($value)&&strlen($value)<=180&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value)) $out[$key]=$value;
+    $out+=cms_material_browse_query($query);
+    $out['lang']=cms_language($locale);
+    return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
+}
+function cms_language_switch(): string {
+    $current=cms_locale();
+    $html='<details class="cms-language"><summary>'.cms_h(CMS_LANGUAGES[$current]).'</summary><nav aria-label="'.cms_h(cms_t('language')).'">';
+    foreach (CMS_LANGUAGES as $id=>$name)
+        $html.='<a lang="'.$id.'" hreflang="'.$id.'" href="'.cms_h(cms_language_query($_GET,$id)).'"'.($id===$current?' aria-current="true"':'').'>'.cms_h($name).'</a> ';
+    return $html.'</nav></details>';
+}
+function cms_local_path(string $path,?string $language=null): string {
+    if (!str_starts_with($path,'/') || str_starts_with($path,'//') || preg_match('/[\x00-\x20\x7f\\\\]/',$path)) return $path;
+    $language ??=cms_content_locale();
+    if ($language===cms_language_settings()['default'] && !isset($_GET['lang'])) return $path;
+    $parts=explode('#',$path,2);
+    $url=$parts[0];$fragment=isset($parts[1])?'#'.$parts[1]:'';
+    if (preg_match('/(?:\?|&)lang=/',$url)) return $path;
+    return $url.(str_contains($url,'?')?'&':'?').'lang='.rawurlencode(cms_language($language)).$fragment;
+}

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/storage/record-io.php';
 // Single line-index contract for the eight editorial sections. The caller
 // holds the section lock; the original bytes remain available for CAS writes.
 // Also used by public media reads, which deliberately do not bootstrap CMS.
@@ -20,8 +21,20 @@ function sps_content_index_decode(string $bytes,bool $events=false): array {
     unset($row);return $rows;
 }
 function sps_content_index_read(string $path,bool $events=false): array {
-    $bytes=sps_editor_revision_file($path);
+    $bytes=sps_record_read_bytes($path);
     return [$bytes,sps_content_index_decode($bytes,$events)];
+}
+// Same validated ordered index for public catalogs, competencies and editors.
+function sps_content_index_map(string $path,bool $events=false,bool $optional=false): array {
+    $bytes=sps_record_read_bytes($path,$optional);
+    if ($bytes===null) return [];
+    $map=[];
+    foreach (sps_content_index_decode($bytes,$events) as $row)
+        $map[$events?$row:explode('^',$row,2)[0]]=$row;
+    return $map;
+}
+function sps_content_index_fields(string $path,bool $events=false,bool $optional=false): array {
+    return array_map(static fn(string $row)=>explode('^',$row),sps_content_index_map($path,$events,$optional));
 }
 function sps_content_index_bytes(array $rows): string {
     foreach ($rows as &$row) {
@@ -47,6 +60,6 @@ function sps_content_record_files(string $kind,string $id): array {
 }
 function sps_content_record_revision(string $kind,string $dir,string $row): string {
     $id=sps_content_record_id($kind,$row);$parts=[$kind,$id,$row];
-    foreach (sps_content_record_files($kind,$id) as $name) $parts[]=sps_editor_revision_file($dir.'/'.$name);
-    return sps_editor_revision_hash(...$parts);
+    foreach (sps_content_record_files($kind,$id) as $name) $parts[]=sps_record_read_bytes($dir.'/'.$name);
+    return sps_record_revision(...$parts);
 }

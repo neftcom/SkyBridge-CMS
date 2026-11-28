@@ -1,0 +1,14 @@
+<?php
+// The distribution owns these services. Modules consume them, not replace them.
+function cms_core_services(): array {
+    return [
+        'database'=>'storage','modules'=>'modules','pages'=>'pages','navigation'=>'navigation',
+        'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
+        'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','sitemap'=>'sitemap',
+        'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'content_query','content_views'=>'content_view','discussions'=>'content_comments','section_access'=>'section_access',
+        'ai'=>'ai_connections','backups'=>'backups','history'=>'history','security'=>'access'
+    ];
+}
+function cms_core_package(string $id): bool {
+    return in_array($id,['file_manager','site-editor'],true);
+}

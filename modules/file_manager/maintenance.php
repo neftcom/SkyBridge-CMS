@@ -2,12 +2,6 @@
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/storage/media-trash.php';
 require_once DR.'/system/content-trash.php';
-function sps_file_maintenance_nav(string $active): void {
-    echo '<nav class="panel-subtabs" aria-label="Файлы сайта">';
-    foreach (['index'=>'Файлы','audit'=>'Связи и дубли','trash'=>'Корзина'] as $act=>$label)
-        echo '<a href="files.php'.($act==='index'?'':'?act='.$act).'"'.($active===$act?' aria-current="page"':'').'>'.$label.'</a>';
-    echo '</nav>';
-}
 function sps_file_audit_view(): void {
     require_once DR.'/system/content-backup.php';
     $gate=sps_backup_lock(true);

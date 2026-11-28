@@ -11,7 +11,6 @@ function sps_admin_catalog_image($value): string {
     if ($url==='' || preg_match('~[\x00-\x1f\x7f<>"\\\\]~',$url) || str_starts_with($url,'//')) return '';
     if (str_starts_with($url,'files/')) $url='/'.$url;
     if (str_starts_with($url,'/files/')) return '/vid/media-preview.php?path='.rawurlencode($url);
-    if (str_starts_with($url,'/templates/sps-expert/assets/images/') || in_array($url,['/modules/advantages/default.jpg','/modules/gratitude/skr.jpg','/modules/experts/avatar.png'],true)) return $url;
     $parts=parse_url($url);
     return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''),['https','http'],true)
         && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass'])?$url:'';
@@ -24,8 +23,7 @@ function sps_admin_catalog_input(string $name,string $label,$value='',bool $requ
 function sps_admin_catalog_media_field(string $kind,$value): string {
     $h='sps_panel_h';$value=sps_admin_catalog_value($value);$preview=sps_admin_catalog_image($value);
     $label=match($kind){'advantages'=>'Иллюстрация компетенции','gratitude'=>'Скан отзыва',default=>'Фото специалиста'};
-    if ($kind==='experts' && $value==='/modules/experts/avatar.png') {$preview='';$value='';}
-    $html='<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="link_img" id="inputimg" data-preset-scope="'.$h($kind==='experts'?'portrait':$kind).'" value="'.$h($value).'"></label>'
+    $html='<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="link_img" id="inputimg" value="'.$h($value).'"></label>'
         .'<button type="button" data-image-field="inputimg">Из файлов сайта</button> <button type="button" data-clear-field="inputimg">Убрать изображение</button>'
         .'<img id="img" alt="" class="sps-catalog-preview"'.($preview!==''?' src="'.$h($preview).'"':' hidden').'></div>';
     return $html;
@@ -74,14 +72,13 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     <?php if ($edit): ?><input type="hidden" name="id" value="<?=$h($id)?>">
         <?php if ($kind!=='experts') echo sps_editor_card_revision_input($kind,$id); ?>
     <?php endif; ?>
+    <?php require_once DR.'/system/core/catalogs.php'; if (cms_catalog_supported($kind)): $catalogForm=cms_catalog_form($kind,$edit?$id:null); require DR.'/templates/admin/components/catalog-membership.php'; endif; ?>
     <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     <h2><?=$h($type['title'])?></h2>
     <div class="settings-grid">
-    <?=sps_admin_catalog_input($type['title_field'],match($kind){'experts'=>'Ф.И.О.','gratitude'=>'Название компании','advantages'=>'Название компетенции',default=>'Название документа'},$title,true)?>
+    <?=sps_admin_catalog_input($type['title_field'],match($kind){'experts'=>'Ф.И.О.','gratitude'=>'Название отзыва','advantages'=>'Название характеристики',default=>'Название документа'},$title,true)?>
     <?php if (sps_content_visibility_column($kind)!==null): ?><label>Видимость <?=sps_content_visibility_select($kind,$row)?></label><?php endif; ?>
-    <?php if ($kind==='documents'): ?><label>Раздел <select name="doc_group">
-        <?php foreach (sps_site_doc_groups() as $key=>$label): ?><option value="<?=$h($key)?>"<?=sps_document_group($row)===$key?' selected':''?>><?=$h($label)?></option><?php endforeach; ?>
-        </select></label>
+    <?php if ($kind==='documents'): ?>
         <?=sps_admin_catalog_file_field('link_doc','Адрес документа',$row[2] ?? '')?>
     <?php elseif ($kind==='gratitude'): ?>
         <?=sps_admin_catalog_file_field('link_file','Адрес файла отзыва',$row[3] ?? '')?>
@@ -95,8 +92,7 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     <?php endif; ?>
     </div>
     <?php if ($type['image']!==null):
-        $default=match($kind){'advantages'=>'/modules/advantages/default.jpg','gratitude'=>'/modules/gratitude/skr.jpg',default=>''};
-        $image=$kind==='experts'?($cfg[3] ?? ''):($row[$type['image']] ?? $default);
+        $image=$kind==='experts'?($cfg[3] ?? ''):($row[$type['image']] ?? '');
         echo sps_admin_catalog_media_field($kind,$image);
     endif; ?>
     <?php if (in_array($kind,['documents','experts'],true)): ?>
@@ -111,8 +107,8 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     </form></section>
     <script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
-    <?php if (in_array($kind,['documents','experts'],true) && $Config->wysiwyg && Module::isWysiwyg($Config->wysiwyg))
-        require Module::pathRun($Config->wysiwyg,'wysiwyg');
+    <?php if (in_array($kind,['documents','experts'],true))
+        require DR.'/templates/admin/components/wysiwyg.php';
 }
 function sps_admin_catalog_screen(string $kind,string $act,$selectedRow=null): void {
     if (in_array($act,['cfg','addcfg','settings','addsettings'],true)) {

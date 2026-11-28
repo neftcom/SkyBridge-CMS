@@ -1,0 +1,34 @@
+{
+  "title": {
+    "ru": "Новости",
+    "en": "News",
+    "de": "Nachrichten",
+    "fr": "Actualités",
+    "it": "Notizie",
+    "be": "Навіны"
+  },
+  "description": {
+    "ru": "Новости, вложения и ленты.",
+    "en": "News, attachments and feeds.",
+    "de": "Nachrichten, Anhänge und Feeds.",
+    "fr": "Actualités, pièces jointes et flux.",
+    "it": "Notizie, allegati e feed.",
+    "be": "Навіны, укладанні і стужкі."
+  },
+  "technical.cfg": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "it": "Impostazioni",
+    "be": "Налады"
+  },
+  "technical.info": {
+    "ru": "Ленты",
+    "en": "Feeds",
+    "de": "Feeds",
+    "fr": "Flux",
+    "it": "Feed",
+    "be": "Стужкі"
+  }
+}

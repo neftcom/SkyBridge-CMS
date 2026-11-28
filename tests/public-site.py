@@ -174,7 +174,7 @@ $decoded=rawurldecode($path);
 if (preg_match('~^/(?:data|system|tests|docs)(?:/|$)~i',$decoded)) {http_response_code(403);return;}
 if (!str_starts_with($decoded,'/files/') && preg_match('~\.(?:jpg|jpeg|png|svg|webp|ico|gif|js|css|woff|woff2|ttf|eot)$~iD',$decoded)
     && is_file($root.$decoded) && str_starts_with(realpath($root.$decoded),$root.'/')) return false;
-if (preg_match('~^/(?:sitemap\.xml|(?:news|jobs|events|scientific)-(?:feed\.json|rss\.xml))$~D',$path))
+if (preg_match('~^/(?:sitemap\.xml|(?:news|jobs|events|scientific)-(?:feed\.json|rss\.xml)|feeds/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:rss\.xml|feed\.json))$~D',$path))
     require 'modules/publication/serve.php';
 else require 'index.php';
 """)

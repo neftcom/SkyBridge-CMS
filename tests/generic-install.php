@@ -1,0 +1,113 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+require $source.'/system/install-site.php';
+require_once $source.'/system/admin-credentials.php';
+$n=0;function generic_check($ok,$msg): void {global $n;if (!$ok) throw new LogicException($msg);++$n;}
+$root=sys_get_temp_dir().'/cms-init-test-'.bin2hex(random_bytes(8));mkdir($root,0700);
+define('DR',$root);
+register_shutdown_function(static function() use($root) {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}rmdir($root);
+});
+generic_check(sps_site_is_generic($source),'distribution is generic');
+$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/data',FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);
+foreach ($it as $file) {
+    $relative=substr($file->getPathname(),strlen($source)+1);
+    generic_check(!$file->isLink(),'seed has no symlink');
+    $dest=$root.'/'.$relative;
+    if ($file->isDir()) {if (!is_dir($dest)) mkdir($dest,0700,true);}
+    else {if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);copy($file->getPathname(),$dest);}
+}
+$config=cms_site_config();
+generic_check($config['adminPassword']==='' && $config['salt']==='' && $config['ticketSalt']==='' && $config['adminEmail']==='','no installed credentials');
+generic_check($config['template']==='base-minimal','neutral theme default');
+foreach (['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'] as $id) {
+    $path=$root.'/data/modules/'.$id.'/list.dat';
+    generic_check(!file_exists($path)&&sps_record_read_bytes($path)==='','empty logical module index '.$id);
+}
+generic_check(!file_exists($root.'/data/config/module-state.dat')&&!file_exists($root.'/data/config/languages.json'),'module settings have no physical record files');
+generic_check(!file_exists($root.'/data/private/core/site.sqlite3'),'clean seed contains no initialized database');
+generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media');
+generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
+generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
+generic_check(sps_storage_json_read($root.'/data/users/list.dat')===[],'empty users');
+generic_check(sps_storage_json_read($root.'/data/modules/contact-inbox/settings.dat')['mail']['enabled']===false,'delivery disabled');
+$routes=sps_storage_json_read($root.'/data/pages/list.dat');
+generic_check($routes===['index'],'only one neutral starter page');
+generic_check(!glob($root.'/data/pages/*.dat')&&!glob($root.'/data/navigation/*.dat'),'no physical page or navigation records');
+generic_check(sps_record_read_bytes($root.'/data/navigation/links_gorizont.dat')==="page<||>index<||>Главная\n",'neutral starter navigation');
+foreach ($routes as $id) {
+    $fields=explode('<||>',sps_record_read_bytes($root.'/data/pages/cfg_'.$id.'.dat'));
+    generic_check(($fields[9] ?? '')===($id==='index'?'':'hidden'),'only home published '.$id);
+    $record=sps_storage_json_read($root.'/data/pages/page_'.$id.'.dat');
+    generic_check($record['schema']==='sps.article' && $record['composition_version']===1,'current page format');
+}
+$before=cms_site_config();
+try {sps_install_site($root,'Fixture','admin@example.test','http://example.test','invalid-password');throw new LogicException('HTTP accepted');}
+catch (InvalidArgumentException $expected) {generic_check(cms_site_config()===$before,'bad input does not write');}
+$password='fixture-'.bin2hex(random_bytes(12));
+$primary='https://example.test';
+$plan=cms_site_builder_model(null,$primary);
+generic_check(count($plan['rows'])===12,'installer offers all stock types');
+$rows=$plan['rows'];
+$rows['new-forum']['active']=1;
+$rows['new-forum']['visibility']='assigned';
+$rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'mode'=>'subdomain','host'=>'https://gallery.example.test','locale'=>'de']);
+$rows['new-news']=array_replace($rows['new-news'],['active'=>1,'mode'=>'domain','host'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
+$broken=$rows;$broken['new-news']['slug']='search';
+try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1']);throw new LogicException('Invalid section plan accepted');}
+catch (InvalidArgumentException $expected) {
+    generic_check(cms_owner_row()===null&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
+}
+sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1']);
+$db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
+// A chosen section is an empty definition and placement, never a seed record.
+$expectedRoutes=['index',$rows['new-forum']['slug'],$rows['new-gallery']['slug'],$rows['new-news']['slug']];
+sort($expectedRoutes,SORT_STRING);
+generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'only explicitly selected empty sections and neutral home');
+foreach (['core_content_entries','core_content_values','core_content_links','core_content_members','core_content_history','core_content_comments',
+          'core_content_translations','core_content_value_translations','core_content_pages','core_page_translations'] as $table)
+    generic_check((int)$db->query('SELECT count(*) FROM '.$table)->fetchColumn()===0,'no seeded business records: '.$table);
+generic_check((int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn()===3,'only explicitly selected section catalogs');
+generic_check((int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()===1,'only installed owner account');
+generic_check((int)$db->query('SELECT count(*) FROM core_page_blocks')->fetchColumn()===3,'only explicitly selected section placements');
+generic_check((int)$db->query('SELECT count(*) FROM core_navigation_links')->fetchColumn()===4,'no imported navigation');
+generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'installation does not import images or documents');
+generic_check(count($sections)===3&&count(array_unique(array_column($sections,'type_key')))===3&&count(array_unique(array_column($sections,'set_key')))===3,'independent installed sections');
+generic_check((int)$db->query('SELECT count(*) FROM core_content_roles')->fetchColumn()===6*(int)$db->query('SELECT count(*) FROM core_content_types')->fetchColumn(),'each structure receives its own six default roles');
+generic_check($byPreset['forum']['visibility']==='assigned'&&$byPreset['gallery']['visibility']==='public','independent visibility from installer');
+generic_check((int)$db->query('SELECT count(*) FROM core_content_account_roles')->fetchColumn()===0,'no automatic administrative assignments');
+$forum=$byPreset['forum'];$gallery=$byPreset['gallery'];$news=$byPreset['news'];
+generic_check($forum['host_origin']===null&&$gallery['host_origin']==='https://gallery.example.test'&&$news['host_origin']==='https://news-example.test','all three addressing modes');
+generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&!cms_site_section_page_allowed($db,$gallery['page_uid'],'')&&cms_site_section_page_allowed($db,$gallery['page_uid'],$gallery['host_origin']),'host-bound section routing');
+generic_check(cms_host_resolve('https://news-example.test',$primary,['https://news-example.test'=>['home_uid'=>$news['page_uid'],'locale'=>'en']])['home_uid']===$news['page_uid']&&cms_host_resolve('https://unknown.test',$primary,[])===null,'only registered alternate hosts');
+generic_check((int)$forum['allow_create']===1&&(int)$gallery['allow_create']===0,'independent creation policies');
+$entry=cms_content_save($db,['type_key'=>$forum['type_key'],'type_revision'=>$forum['type_revision'],'entry_id'=>'','revision'=>0,'title'=>'Topic','body'=>'<p>Text</p>','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$forum['set_key']]]);
+$plan=cms_site_builder_model($db,$primary)['rows'];$disabled=$plan;$disabled[$forum['page_uid']]['active']=0;
+cms_site_builder_save($db,['sections'=>$disabled,'sections_complete'=>'1'],$primary);
+generic_check(!cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'disable preserves data and revokes public placement');
+try {cms_site_builder_save($db,['sections'=>$plan,'sections_complete'=>'1'],$primary);throw new LogicException('Stale plan accepted');}
+catch (DomainException $expected) {generic_check(true,'stale builder token rejected');}
+$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';$next[$forum['page_uid']]['grid_columns']='2';$next[$forum['page_uid']]['image_position']='right';
+cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
+generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'reenable retains identity and private visibility');
+$layoutRow=cms_site_builder_model($db,$primary)['rows'][$forum['page_uid']];
+generic_check($layoutRow['navigation']==='horizontal'&&$layoutRow['card_width']==='compact'&&$layoutRow['preview_fields']==='-'&&$layoutRow['grid_columns']==='2'&&$layoutRow['image_position']==='right','builder persists independent presentation settings');
+$next=cms_site_builder_model($db,$primary,'forum')['rows'];$next['new-forum']=array_replace($next['new-forum'],['active'=>1,'title'=>'Second forum','moderated'=>0]);
+cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
+generic_check(count(cms_site_builder_rows($db))===4&&cms_content_type($db,$forum['type_key'])['moderated']===1,'new instance independent of existing forum');
+generic_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'section foreign keys');
+$after=cms_site_config();
+generic_check(sps_admin_password_verify($password,$after['adminPassword']),'new password hash');
+generic_check(strlen($after['salt'])===64 && strlen($after['ticketSalt'])===64 && $after['salt']!==$after['ticketSalt'],'fresh independent salts');
+generic_check($after['header']==='Новый &amp; сайт' && $after['adminEmail']==='admin@example.test','configured identity');
+generic_check(sps_site_profile_record($root)['origin']==='https://example.test','configured origin');
+generic_check((fileperms(cms_db_path())&0077)===0,'credentials mode 0600');
+generic_check((fileperms($root.'/data/private')&0077)===0,'private directory 0700');
+try {sps_install_site($root,'Second','admin@example.test','https://example.test','different-password');throw new LogicException('reset accepted');}
+catch (DomainException $expected) {generic_check(cms_site_config()===$after,'repeat setup rejected');}
+generic_check(!file_exists($root.'/data/config/config.dat'),'no separate physical credential file');
+generic_check(cms_owner_row()['email']==='admin@example.test','owner in unified accounts');
+generic_check(cms_account_authenticate('owner',$password)===null,'owner cannot bypass factor via visitor login');
+echo "PASS: $n clean seed and installation checks.\n";

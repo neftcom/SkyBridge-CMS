@@ -1,0 +1,82 @@
+<?php
+require_once __DIR__.'/core/db.php';
+// Read-only local diagnostics. No network requests, secret reads, repair or
+// automatic state changes. "Ready locally" is not a verified integration.
+function sps_module_registry_errors(array $registry): array {
+    $errors=[];$routes=[];
+    foreach(cms_module_discovery()['errors'] as $id=>$error) $errors[]=$id.': '.$error;
+    foreach ($registry as $id=>$def) {
+        try {
+            cms_module_dependency_order($id);
+            if (isset($def['capabilities']['search'])&&!isset($def['block'])) throw new RuntimeException('Search requires a block contract.');
+        } catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
+        foreach ($def['relations'] ?? [] as $target=>$label)
+            if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='') $errors[]=$id.': неверная связь '.$target;
+        foreach ($def['technical_routes'] ?? [] as $view=>$url) {
+            if (!isset($def['technical'][$view]) || !is_string($url)
+                || !preg_match('~^setting\.php\?act=[a-z-]+(?:&view=[a-z-]+)?$~D',$url) || isset($routes[$url]))
+                $errors[]=$id.': неверный или повторяющийся адрес настройки '.$view;
+            else $routes[$url]=$id;
+        }
+        foreach ($def['technical'] ?? [] as $view=>$label) {
+            if (isset($def['technical_routes'][$view])) continue;
+            if (!in_array('admin',$def['hooks'] ?? [],true) || ($view!=='index' && !in_array($view,$def['views'] ?? [],true)))
+                $errors[]=$id.': вкладка без зарегистрированного обработчика '.$view;
+        }
+        foreach (array_merge($def['health_files'] ?? [],$def['theme']['required_files'] ?? []) as $path)
+            if (!is_string($path) || !preg_match('~^(?:modules|system|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)
+                || preg_match('~(?:^|/)\.{1,2}(?:/|$)|//~',$path)) $errors[]=$id.': неверный путь контрольного файла';
+    }
+    return $errors;
+}
+function sps_module_health_one(string $id,array $def,callable $exists,callable $requested,callable $handlers,callable $file,callable $extension): array {
+    $installed=$exists($id);$want=null;$stateError=false;
+    try {$want=$requested($id);} catch (Throwable $e) {$stateError=true;}
+    $missing=$installed?$handlers($id):[];
+    foreach (array_unique(array_merge($def['health_files'] ?? [],$def['theme']['required_files'] ?? [])) as $path)
+        if (!$file($path)) $missing[]=$path;
+    $missing=array_values(array_unique($missing));
+    $extensions=[];
+    foreach ($def['extensions'] ?? [] as $name) if (!$extension($name)) $extensions[]=$name;
+    $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
+    return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
+        'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
+        'capabilities'=>$def['capabilities']??[]];
+}
+function sps_module_health_report(): array {
+    $registry=Module::registry();$rows=[];
+    foreach ($registry as $id=>$def) $rows[$id]=sps_module_health_one($id,$def,
+        [Module::class,'exists'],[Module::class,'requested'],[Module::class,'missingHandlers'],
+        static function(string $relative): bool {
+            $path=DR.'/'.$relative;
+            return is_file($path) && realpath($path)===$path && is_readable($path);
+        },'extension_loaded');
+    $db=null;$dbError=false;
+    try {if (cms_db_exists()) $db=cms_db();}catch(Throwable $e){$dbError=true;}
+    foreach($rows as $id=>&$row) {
+        try {
+            if ($dbError) throw new RuntimeException('Database unavailable.');
+            $row['schema']=cms_module_schema_status($id,$db);
+            if ($row['requested']===true&&in_array($row['schema']['status'],['error','update'],true)) $row['state']='schema-error';
+        } catch(Throwable $e) {
+            $row['schema']=['status'=>'error','target'=>0,'installed'=>0,'tables'=>[],'storage'=>'none'];
+            if ($row['requested']===true) $row['state']='schema-error';
+        }
+    }
+    unset($row);
+    return ['modules'=>$rows,'registry_errors'=>sps_module_registry_errors($registry)];
+}
+function sps_module_health_labels(): array {
+    return ['ready'=>'Включен, локальные проверки пройдены','off'=>'Выключен','missing'=>'Отсутствует каталог модуля',
+        'incomplete'=>'Не хватает файлов модуля','degraded'=>'Не хватает возможностей PHP','state-error'=>'Не удалось прочитать состояние','schema-error'=>'Требуется проверка или обновление схемы БД'];
+}
+function sps_module_health_problem(array $row): bool {return !in_array($row['state'],['ready','off'],true);}
+function sps_module_health_summary(array $rows): array {
+    $counts=['total'=>0,'ready'=>0,'off'=>0,'problem'=>0];
+    foreach ($rows as $row) {
+        if ($row['internal']) continue;
+        ++$counts['total'];
+        ++$counts[sps_module_health_problem($row)?'problem':$row['state']];
+    }
+    return $counts;
+}

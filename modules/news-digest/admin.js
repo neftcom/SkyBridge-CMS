@@ -1,4 +1,4 @@
-import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
+import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=2';
 (() => {
   const box=document.getElementById('news-digest');if(!box)return;
   const fetchBtn=box.querySelector('#digest-fetch'),ai=box.querySelector('#digest-ai'),scan=box.querySelector('#digest-scan'),
@@ -15,7 +15,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     if(busy)return;busy=true;
     stopping=false;stop.hidden=false;stop.disabled=false;fetchBtn.disabled=ai.disabled=scan.disabled=limit.disabled=true;
     report.replaceChildren();reportPanel.hidden=false;reportPanel.open=false;
-    let imported=0,updatedSources=0,reviewed=0,drafted=0,ready=0,rejected=0,events=0,errors=0;
+    let imported=0,updatedSources=0,reviewed=0,drafted=0,ready=0,rejected=0,events=0,errors=0,filtered=0,duplicates=0;
     const seen=new Set();
     async function process(ids) {
       for(const target of ids) {
@@ -23,6 +23,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
         try{
           let state=(await post({phase:'item-status',target})).status;
           if(state==='event'){events++;continue;}
+          if(state==='filtered'){filtered++;continue;}if(state==='duplicate'){duplicates++;continue;}
           if(state==='score'){status.textContent='Оценка выбранных публикаций · '+reviewed;
             if((await post({phase:'score',target})).title!==null)reviewed++;
             state=(await post({phase:'item-status',target})).status;
@@ -40,8 +41,9 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     async function source(label,fields){
       try{
         status.textContent='Чтение '+label;
-        const r=await post(fields);imported+=r.added;updatedSources+=r.updated||0;
-        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', изменено '+(r.updated||0)+', опубликовано '+r.published+(r.past?', прошедших / отмененных / перенесенных '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
+        const r=await post(fields);imported+=r.added;updatedSources+=r.updated||0;filtered+=r.filtered||0;duplicates+=r.duplicates||0;
+        if(r.disabled){note(label+': источник или раздел выключен.');return;}
+        note(label+': найдено '+r.found+', проверено '+r.selected+', новых '+r.added+', уже в очереди '+r.known+', изменено '+(r.updated||0)+', опубликовано '+r.published+', отсеяно '+(r.filtered||0)+', повторов '+(r.duplicates||0)+(r.past?', прошедших / отмененных / перенесенных '+r.past:'')+(r.order==='source'?' (порядок источника; не все даты известны)':''));
         if(r.fallback)note('Резервный источник: '+r.fallback+(r.fallback==='Crossref'?'. Получены метаданные, не полный текст статей.':'. Получены записи официальной ленты, не полный текст документов.'));
         for(const w of r.warnings||[])note('Предупреждение: '+w.source+': '+w.error);
         for(const e of r.errors||[]){errors++;note(e.source+': '+e.error);}
@@ -57,7 +59,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
         for(const line of lines){
           if(stopping)break;if(/^telegram(?:-group|-editor)?\s/i.test(line.trim()))continue;
           const url=line.trim().replace(/^(auto|rss|json|page|event)\s+/i,'');
-          await source(url,{phase:'scan',source:url,limit:mode==='scan'?limit.value:'all'});
+          await source(url,{phase:'scan',source:url,limit:limit.value});
         }
         if(mode==='scan'&&!stopping&&lines.some(line=>/^telegram(?:-group|-editor)?\s/i.test(line.trim())))
           await source('Telegram: полученные записи по каналам',{phase:'scan-telegram',limit:limit.value});
@@ -66,7 +68,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=1';
     finally{
       stop.hidden=true;
       const summary=(stopping?'Проверка остановлена. ':'Проверка завершена. ')+'Новых '+imported+', обновлено '+updatedSources+', оценено '+reviewed+', создано черновиков '+drafted
-        +(mode==='scan'?', готовых из выбранных '+ready+', не по теме '+rejected:'')+', анонсов на проверку '+events+', ошибок '+errors+'. ';
+        +(mode==='scan'?', готовых из выбранных '+ready+', не по теме '+rejected:'')+', отсеяно правилами '+filtered+', повторов '+duplicates+', анонсов на проверку '+events+', ошибок '+errors+'. ';
       reportPanel.querySelector('summary').textContent='Отчет по источникам'+(errors?' · ошибок '+errors:'');
       reportPanel.hidden=!report.childElementCount;
       const preferred=mode==='fetch'?'pending':'ready';

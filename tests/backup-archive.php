@@ -31,7 +31,8 @@ try {
     zip_check(!is_dir(DR.'/data/temp/restore'),'Daily backup does not create extracted staging copy');
     $verified=sps_backup_verify_archive($archive);
     $originalArchive=hash_file('sha256',$archive);
-    sps_backup_policy_save(true,['images']);
+    sps_backup_policy_save(true,['images'],3);
+    zip_check(sps_backup_policy()['keep_dates']===3,'configurable retention persists');
     $partial=sps_backup_daily();$partialPath=sps_data_path('backups/'.$partial.'.zip');
     $part=sps_backup_verify_archive($partialPath);
     zip_check($partial!==$day && $part['include']===['images'],'Daily backup uses selected scope');
@@ -42,6 +43,7 @@ try {
     $partialStage=DR.'/partial-restore';sps_backup_unpack($partialPath,$partialStage);
     zip_check(is_file($partialStage.'/data/media/picture.png') && !is_file($partialStage.'/data/media/test.pdf'),'Partial restore contains only selected scope');
     sps_backup_policy_save(false,['images']);
+    zip_check(sps_backup_policy()['keep_dates']===3,'old policy form keeps retention');
     zip_check(sps_backup_daily()===null,'Automatic backup can be turned off again');
     symlink(DR.'/data/config/config.dat',DR.'/data/media/bad-link.txt');
     zip_reject(fn()=>sps_backup_create(true));

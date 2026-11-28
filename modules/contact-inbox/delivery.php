@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/max/client.php';
 require_once __DIR__.'/public.php';
 require_once dirname(__DIR__,2).'/system/private-storage.php';
@@ -10,7 +11,7 @@ function sps_contact_dir() {
 
 function sps_contact_settings() {
     $file = sps_contact_dir().'/settings.dat';
-    if (file_exists($file) && !is_file($file)) throw new RuntimeException('Настройки доставки недоступны.');
+    if (cms_record_exists($file) && !cms_record_is_file($file)) throw new RuntimeException('Настройки доставки недоступны.');
     return sps_storage_json_read($file,['mail'=>['enabled'=>true,'to'=>''],'telegram'=>['enabled'=>false,'to'=>''],'max'=>['enabled'=>false,'to'=>'']]);
 }
 
@@ -56,16 +57,16 @@ function sps_contact_enqueue($dir,$id,$record) {
         throw new InvalidArgumentException('Некорректное обращение.');
     $lock=sps_storage_lock($dir.'/queue.lock',true);
     try {
-        $files=glob($dir.'/[a-f0-9]*.dat') ?: [];$count=0;$bytes=0;
+        $files=cms_store_glob($dir.'/[a-f0-9]*.dat') ?: [];$count=0;$bytes=0;
         foreach ($files as $file) if (preg_match('/^[a-f0-9]{32}\.dat$/D',basename($file))) {
-            if (is_link($file) || !is_file($file) || ($length=filesize($file))===false)
+            if (is_link($file) || !cms_record_is_file($file) || ($length=cms_record_size($file))===false)
                 throw new RuntimeException('Недопустимый файл очереди.');
             ++$count;$bytes+=$length;
         }
         $size=strlen(json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         if ($count>=1000 || $bytes+$size>64*1024*1024) throw new RuntimeException('Очередь обращений заполнена.');
         $path=$dir.'/'.$id.'.dat';
-        if (file_exists($path) || is_link($path)) throw new RuntimeException('Обращение уже существует.');
+        if (cms_record_exists($path) || is_link($path)) throw new RuntimeException('Обращение уже существует.');
         sps_storage_json_write($path,$record);
     } finally {fclose($lock);}
 }
@@ -79,16 +80,9 @@ function sps_contact_record($body,$reply,$settings,$defaultEmail) {
 }
 
 function sps_contact_read($file,$defaultEmail,?string &$revision=null) {
-    if (is_link($file) || !is_file($file) || ($raw=@file_get_contents($file))===false)
+    if (is_link($file) || !cms_record_is_file($file) || ($raw=@cms_record_contents($file))===false)
         throw new RuntimeException('Обращение недоступно.');
-    if (str_starts_with(ltrim($raw),'{')) $record=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-    else {
-        // Preserve the original plain-text request format, but never treat a
-        // truncated JSON receipt or arbitrary damaged bytes as a fresh email.
-        if (!preg_match('/^Обратный email: (.+)$/m',$raw,$m))
-            throw new RuntimeException('Повреждено обращение.');
-        $record=sps_contact_record($raw,trim($m[1] ?? ''),['mail'=>['enabled'=>true,'to'=>'']],$defaultEmail);
-    }
+    $record=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($record) || ($record['version'] ?? null)!==1
         || !is_string($record['body'] ?? null) || trim($record['body'])===''
         || !preg_match('//u',$record['body']) || !is_string($record['reply'] ?? null)
@@ -130,14 +124,14 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
     $dir=sps_contact_dir(); $file="$dir/$id.dat";
     $lock=sps_storage_lock($dir.'/dispatch-'.substr($id,0,1).'.lock',true);
     try {
-        if (!file_exists($file) && !is_link($file)) return true;
+        if (!cms_record_exists($file) && !is_link($file)) return true;
         $record=sps_contact_read($file,$defaultEmail,$revision);
         // A confirmation belongs to the exact state shown to the operator.
         // It must never confirm the next uncertain part in another window.
         if (($action!=='retry' || $expectedRevision!==null)
             && (!is_string($expectedRevision) || !hash_equals($revision,$expectedRevision)))
             throw new DomainException('Состояние обращения изменилось. Обновите список.');
-        if ($action==='handled') { if (!unlink($file)) throw new RuntimeException('Не удалось удалить обращение.'); return true; }
+        if ($action==='handled') { if (!cms_record_unlink($file)) throw new RuntimeException('Не удалось удалить обращение.'); return true; }
         preg_match_all('/.{1,1800}/us',$record['body'],$chunks);
         if (!$chunks[0]) throw new RuntimeException('Не удалось прочитать текст обращения.');
         if (in_array($action,['found','missing'],true)) {
@@ -173,7 +167,7 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
         unset($target);
         foreach ($record['targets'] as $target) if ($target['state']!=='sent') return false;
         if (!$record['targets']) return false;
-        if (!unlink($file)) throw new RuntimeException('Не удалось удалить доставленное обращение.');
+        if (!cms_record_unlink($file)) throw new RuntimeException('Не удалось удалить доставленное обращение.');
         return true;
     } finally { flock($lock,LOCK_UN); fclose($lock); }
 }

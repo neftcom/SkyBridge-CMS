@@ -7,7 +7,7 @@ function sps_page_visibility_button($page,bool $icon=false,?string $revision=nul
     $revision ??= sps_history_current('page',$page->id)['revision'];
     return sps_admin_button('pages.php',[
         'act'=>'visibility','page'=>$page->id,'display'=>$page->published?'hide':'show','revision'=>$revision
-    ],$page->published?'Не выводить':'Вернуть на сайт',false,$icon?($page->published?'eye-off':'eye'):null);
+    ],$icon?sps_admin_visibility_label((bool)$page->published):($page->published?'Не выводить':'Вернуть на сайт'),false,$icon?sps_admin_visibility_icon((bool)$page->published):null);
 }
 
 function sps_page_visibility_notice() {
@@ -41,7 +41,7 @@ function sps_page_update_visibility() {
             if ($display==='hide') $fields[9]='hidden';
             elseif (count($fields)===10) array_pop($fields);
             else $fields[9]='';
-            sps_history_page_write($id,implode('<||>',$fields),file_get_contents($dir.'/page_'.$id.'.dat'));
+            sps_history_page_write($id,implode('<||>',$fields),sps_editor_revision_file($dir.'/page_'.$id.'.dat'));
         }
         $name=html_entity_decode($fields[0],ENT_QUOTES|ENT_HTML5,'UTF-8');
         $_SESSION['page_visibility_message']=$display==='hide'?'Страница «'.$name.'» скрыта.':'Для страницы «'.$name.'» восстановлен прежний режим доступа.';

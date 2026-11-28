@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
 
@@ -103,10 +104,10 @@ function sps_editor_draft_lock(bool $exclusive,callable $run) {
     finally {fclose($lock);}
 }
 function sps_editor_draft_read_at(string $path,array $context): array {
-    if (is_link($path) || (file_exists($path) && !is_file($path))) throw new RuntimeException('Недопустимый файл черновика.');
-    if (!is_file($path)) return ['revision'=>'','draft'=>null];
-    $size=filesize($path);
-    if ($size===false || $size>12500000 || ($raw=file_get_contents($path))===false)
+    if (is_link($path) || (cms_record_exists($path) && !cms_record_is_file($path))) throw new RuntimeException('Недопустимый файл черновика.');
+    if (!cms_record_is_file($path)) return ['revision'=>'','draft'=>null];
+    $size=cms_record_size($path);
+    if ($size===false || $size>12500000 || ($raw=cms_record_contents($path))===false)
         throw new RuntimeException('Не удалось прочитать черновик.');
     $draft=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($draft) || ($draft['schema'] ?? '')!=='sps.editor.draft' || ($draft['version'] ?? 0)!==1
@@ -134,9 +135,9 @@ function sps_editor_draft_put(array $context,$data,$expected): array {
             'nonce'=>bin2hex(random_bytes(12)),'data'=>$data];
         $raw=json_encode($draft,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
         $total=strlen($raw);
-        foreach (glob($dir.'/*.json') ?: [] as $other) {
+        foreach (cms_store_glob($dir.'/*.json') ?: [] as $other) {
             if ($other===$path) continue;
-            if (is_link($other) || !is_file($other) || ($size=filesize($other))===false) throw new RuntimeException('Недоступно хранилище черновиков.');
+            if (is_link($other) || !cms_record_is_file($other) || ($size=cms_record_size($other))===false) throw new RuntimeException('Недоступно хранилище черновиков.');
             $total+=$size;
             if ($total>128*1024*1024) throw new RuntimeException('Хранилище черновиков заполнено. Удалите ненужные черновики или выгрузите копию.');
         }
@@ -151,7 +152,7 @@ function sps_editor_draft_drop(array $context,$expected,bool $requireBase=false)
         if ($current['draft']===null) return;
         if ($requireBase && $current['draft']['context']['base']!==$context['base'])
             throw new SpsDraftConflictException('Нельзя удалить черновик другой версии.');
-        if (!unlink($path)) throw new RuntimeException('Не удалось удалить черновик.');
+        if (!cms_record_unlink($path)) throw new RuntimeException('Не удалось удалить черновик.');
     });
 }
 // Called only after the normal, validated publication has succeeded. A failure

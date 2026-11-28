@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/site-profile.php';
 // Normalize a stored HTTP(S) URL for rendering without changing its target,
 // escaping it exactly once at the HTML boundary. Preserve existing %HH escapes.
 function sps_publication_external_url($value): string {
@@ -12,15 +13,8 @@ function sps_publication_external_url($value): string {
     $url=preg_replace_callback('/[^\x21-\x7e]+/',static fn($m)=>rawurlencode($m[0]),$url);
     return filter_var($url,FILTER_VALIDATE_URL)?$url:'';
 }
-// The historic published domain is a deployment-owned alias, not HTTP_HOST.
-function sps_publication_legacy_media_host(array $parts): bool {
-    $scheme=strtolower($parts['scheme'] ?? '');
-    return in_array($scheme,['http','https'],true)
-        && in_array(strtolower($parts['host'] ?? ''),['sps-expert.com','www.sps-expert.com'],true)
-        && ($parts['port'] ?? ($scheme==='https'?443:80))===($scheme==='https'?443:80)
-        && !isset($parts['user']) && !isset($parts['pass'])
-        && str_starts_with($parts['path'] ?? '','/files/');
-}
+// A generic installation has no predefined foreign media origin.
+function sps_publication_legacy_media_host(array $parts): bool {return false;}
 // Only change href values in actual anchor tags, never the stored article or
 // text, comments, scripts, data-href, or other attributes. The caller resolves
 // local media using its existing alias and storage checks.

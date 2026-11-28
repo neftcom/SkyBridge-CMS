@@ -4,7 +4,7 @@ require_once __DIR__.'/storage/paths.php';
 function sps_site_private_path($configured=null,$forWrite=true) {
     $root=sps_data_path('private');
     if ($configured && rtrim($configured,'/')!==$root)
-        throw new RuntimeException('Старый внешний каталог необходимо перенести командой миграции.');
+        throw new RuntimeException('Внешнее хранилище не относится к этой чистой установке.');
     if (!$forWrite && !is_dir($root)) return null;
     return $root;
 }

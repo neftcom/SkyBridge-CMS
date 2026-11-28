@@ -1,4 +1,3 @@
-import {pickPreset,hasPresets} from '../site-editor/preset-picker.js?v=2';
 export function libraryPath(value) {
   if(typeof value!=='string'||!value.startsWith('/files/'))return false;
   try {
@@ -9,7 +8,7 @@ export function libraryPath(value) {
     });
   } catch {return false;}
 }
-export function pickFile(kind,presetScope=null) {
+export function pickFile(kind) {
   return new Promise(resolve => {
     const dialog=document.createElement('dialog');
     if(typeof dialog.showModal!=='function'||!['image','file'].includes(kind)){resolve(null);return;}
@@ -31,11 +30,6 @@ export function pickFile(kind,presetScope=null) {
       window.removeEventListener('message',receive); dialog.remove(); if(opener?.isConnected)opener.focus(); resolve(selected);
     },{once:true});
     window.addEventListener('message',receive);
-    if(kind==='image' && presetScope && hasPresets(presetScope)) {
-      const preset=document.createElement('button');preset.type='button';preset.textContent='Предустановленные изображения';
-      preset.onclick=async()=>{const found=await pickPreset(presetScope);if(found&&dialog.open){selected=found;dialog.close();}};
-      dialog.append(preset);
-    }
     dialog.append(panel,cancel);document.body.append(dialog);
     try{dialog.showModal();}catch{window.removeEventListener('message',receive);dialog.remove();resolve(null);}
   });

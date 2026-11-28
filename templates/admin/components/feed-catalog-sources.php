@@ -1,0 +1,1 @@
+<?php foreach($sourceOptions as $token=>$label): ?><label class="settings-checkbox"><span><input type="checkbox" name="sections[]" value="<?=cms_h($token)?>" <?=in_array($token,$cfg['sections'],true)?'checked':''?>> <?=cms_h($label)?></span></label><?php endforeach; ?>

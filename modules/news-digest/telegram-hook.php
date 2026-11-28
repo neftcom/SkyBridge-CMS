@@ -3,9 +3,11 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {header('Allow: POST');http_response_code(405);exit;}
-$secret=getenv('SPS_DIGEST_TELEGRAM_SECRET') ?: '';
 $provided=$_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] ?? '';
-if (!preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$secret) || !hash_equals($secret,$provided)) {http_response_code(403);exit;}
+require_once dirname(__DIR__,2).'/system/bot-credentials.php';
+try {
+    if (!is_string($provided) || !sps_bot_digest_authorized($provided,dirname(__DIR__,2))) {http_response_code(403);exit;}
+} catch (Throwable $e) {http_response_code(503);exit;}
 if (!((($_SERVER['HTTPS'] ?? '')==='on') || (int)($_SERVER['SERVER_PORT'] ?? 0)===443)) {http_response_code(403);exit;}
 if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0)>262144) {http_response_code(413);exit;}
 require dirname(__DIR__,2).'/system/global.dat';

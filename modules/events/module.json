@@ -1,0 +1,49 @@
+{
+  "id": "events",
+  "api": 1,
+  "schema_version": 3,
+  "storage": "records",
+  "requires": [],
+  "uses": [
+    "wysiwyg",
+    "files",
+    "search",
+    "sitemap",
+    "locale"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "scope",
+      "types": {
+        "events": {
+          "fields": [
+            "title",
+            "summary",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": true
+    },
+    "sitemap": {
+      "api": 1,
+      "types": [
+        "events"
+      ]
+    },
+    "media": {
+      "api": 1,
+      "source": "catalog",
+      "records": [
+        "cfg_{id}.dat",
+        "content_{id}.dat"
+      ]
+    },
+    "catalogs": {
+      "api": 1
+    }
+  }
+}

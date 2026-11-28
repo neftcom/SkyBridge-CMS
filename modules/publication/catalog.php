@@ -1,14 +1,22 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
+require_once dirname(__DIR__,2).'/system/core/catalogs.php';
 require_once dirname(__DIR__).'/site-editor/article.php';
 require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
 require_once dirname(__DIR__,2).'/system/public-search.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
+require_once dirname(__DIR__,2).'/system/site-origin.php';
+require_once dirname(__DIR__,2).'/system/site-templates.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
-    $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
+    // The neutral template never falls back to the original company domain.
+    $url=$GLOBALS['cms_host']['origin'] ?? sps_site_origin_from_server();
     if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $url)) throw new RuntimeException('SPS_SITE_URL');
     return $url;
+}
+function cms_primary_record_origin(): string {
+    return sps_site_origin_from_server();
 }
 function sps_text($html) {
     return trim(html_entity_decode(strip_tags((string)$html), ENT_QUOTES|ENT_HTML5, 'UTF-8'));
@@ -32,13 +40,35 @@ function sps_sections() {
 function sps_feed_modules() {
     return ['news'=>'newstape', 'jobs'=>'jobs', 'scientific'=>'scientific', 'events'=>'events'];
 }
-function sps_feed_section($module,$cfg=null) {
+// Public block instances provide the canonical placement for feeds and
+// search. Their host page is a universal page; module is a temporary view
+// context for existing record readers, never a stored page assignment.
+function sps_material_placement_pages(string $module,?string $preferred=null,?string $scope=null): array {
     global $Config;
-    if (!Module::isIntegrationPage($module)) return null;
-    $cfg ??= sps_module_feed_config($module);
-    $primary=Page::find($cfg['page'],$Config);
-    if ($primary?->module===$module && $primary->show==='1') return $primary;
-    foreach (sps_sections() as $page) if ($page->module === $module) return $page;
+    if (!Module::enabled($module)||!cms_db_exists()) return [];
+    $db=cms_db();
+    if (!cms_catalog_supported($module)) return [];
+    $ready=cms_catalog_ready($db,$module);
+    $join=$ready?' JOIN '.cms_catalog_prefix($module).'catalogs c ON c.scope_key=b.scope_key AND c.public=1':'';
+    $sql="SELECT p.slug,b.id,b.scope_key FROM core_pages p JOIN core_page_blocks b ON b.page_uid=p.uid".$join
+        ." WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 AND b.module_id=? AND json_extract(b.config_json,'$.catalog')=b.scope_key";
+    $args=[$module];
+    if (!$ready) $sql.=" AND b.scope_key='catalog'";
+    if ($scope!==null) {$sql.=' AND b.scope_key=?';$args[]=cms_catalog_scope($scope);}
+    $sql.=' ORDER BY CASE WHEN p.slug=? THEN 0 ELSE 1 END,p.position,b.position,b.id';$args[]=$preferred??'';
+    $out=[];
+    foreach(cms_query($db,$sql,$args) as $row) {
+        $p=Page::find($row['slug'],$Config);
+        if (!$p||$p->show!=='1') continue;
+        $p->module=$module;$p->publicationBlock=(int)$row['id'];$p->publicationScope=$row['scope_key'];$out[]=$p;
+    }
+    return $out;
+}
+function sps_feed_section($module,$cfg=null) {
+    if (!in_array($module,sps_feed_modules(),true)||!Module::enabled($module)) return null;
+    $cfg??=sps_module_feed_config($module);
+    $placements=sps_material_placement_pages($module,$cfg['page']??null);
+    if ($placements) return $placements[0];
     return null;
 }
 function sps_module_feed_config($module) {
@@ -49,15 +79,7 @@ function sps_module_feed_config($module) {
 // Reuse the editorial index contract; no persistent cache or new storage.
 function sps_site_rows($module): array {
     $path=sps_data_path('modules/'.$module.'/list.dat');
-    if (file_exists($path) && !is_file($path)) throw new RuntimeException('Недоступен список материалов.');
-    if (!is_file($path)) return [];
-    [, $lines]=sps_content_index_read($path,$module==='events');
-    $rows=[];
-    foreach ($lines as $line) {
-        $row=explode('^',$line);
-        $rows[$row[0]]=$row;
-    }
-    return $rows;
+    return sps_content_index_fields($path,$module==='events',true);
 }
 // A consumer that needs both metadata and rows passes the same checked list.
 // Event fields travel with the internal record so cards and sorting do not
@@ -68,18 +90,27 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
     if (!isset($queries[$module]) && !in_array($module,['experts','events'],true)) return;
     if ($latest!==null && $latest<=0) return;
     $dir=sps_module_data($module);
-    $rows ??= sps_site_rows($module);
+    if (cms_catalog_supported($module)) {
+        if (!isset($page->publicationScope,$page->publicationBlock)||!cms_db_exists()) return;
+        $db=cms_db();
+        if (!cms_catalog_ready($db,$module)) return;
+        $scope=cms_catalog_scope($page->publicationScope);
+        if ($rows===null) $rows=cms_catalog_public_rows($db,$module,$scope);
+        elseif (count($rows)===1) {
+            $only=reset($rows);if (!is_array($only)||!is_string($only[0]??null)||!cms_catalog_record_public($db,$module,$scope,$only[0])) return;
+        } else $rows=array_intersect_key($rows,cms_catalog_public_ids($db,$module,$scope));
+    } else $rows ??= sps_site_rows($module);
     if ($latest !== null) $rows=array_reverse($rows,true);
     $count=0;$base='/'.rawurlencode($page->id);$collection=sps_site_page_path($page->id);$origin=sps_origin();
     foreach ($rows as $f) {
         $id=$f[0];
-        if (!System::validPath($id)) continue;
+        if (!System::validPath($id)||!sps_content_row_public($module,$f)) continue;
         if ($latest!==null && $count>=$latest) break;
         $event=null;
-        $path=isset($queries[$module]) ? $collection.'?'.$queries[$module].'='.rawurlencode($id) : $base.'/'.rawurlencode($id);
+        $path=isset($page->publicationBlock)?$collection.'?pi_'.$page->publicationBlock.'='.rawurlencode($id):(isset($queries[$module])?$collection.'?'.$queries[$module].'='.rawurlencode($id):$base.'/'.rawurlencode($id));
         $title=$f[1] ?? ''; $image=''; $date=0; $body=''; $type=''; $size=0;
         if ($module==='events') {
-            if (!is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !is_file($dir.'/content_'.$id.'.dat')) continue;
+            if (!cms_record_is_file($dir.'/cfg_'.$id.'.dat') || is_link($dir.'/cfg_'.$id.'.dat') || !cms_record_is_file($dir.'/content_'.$id.'.dat')) continue;
             $event=sps_event_fields($dir.'/cfg_'.$id.'.dat');
             $title=$event['name_event'] ?? ''; $date=strtotime(($event['data_for_rss'] ?? '').' '.($event['time_for_rss'] ?? '')) ?: 0;
             $modified=(int)($event['last_edit_date'] ?? 0);
@@ -95,17 +126,17 @@ function sps_records($page, $withBody=false, $latest=null, ?array $rows=null) {
             $size=(int)($f[$offset+3] ?? 0); $type=$f[$offset+4] ?? '';
             $file=$dir.'/txt-'.$id.'.dat';
         }
-        if (!is_file($file) || is_link($file) || ($module==='experts' && (!is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
+        if (!cms_record_is_file($file) || is_link($file) || ($module==='experts' && (!cms_record_is_file($dir.'/cfg-'.$id.'.dat') || is_link($dir.'/cfg-'.$id.'.dat')))) continue;
         $summary='';
         if ($withBody) {
             if (isset($queries[$module])) {
                 $article=sps_article_read($file);
                 $view=sps_article_public_view($article,null,false);
                 $body=sps_search_plain($view['html']);$summary=$view['summary'];
-            } else $body=sps_search_plain(sps_competence_public_html(file_get_contents($file)));
+            } else $body=sps_search_plain(sps_competence_public_html(cms_record_contents($file)));
         }
-        $url=$origin.$path;
-        $guid=isset($queries[$module]) ? $origin.$base.'?id='.rawurlencode($id) : $url;
+        $url=$origin.cms_local_path($path,cms_content_locale());
+        $guid=isset($page->publicationBlock)?'urn:cms:'.hash('sha256',cms_primary_record_origin()."\0".$module."\0".$id):(isset($queries[$module])?$origin.$base.'?id='.rawurlencode($id):$url);
         $record=['id'=>$id,'url'=>$url,'guid'=>$guid,'title'=>sps_text($title),'text'=>$body,'summary'=>$summary,
             'date'=>$date,'modified'=>$modified];
         if ($event!==null) $record['event']=$event;
@@ -123,82 +154,6 @@ function sps_pub_event_date(array $record,DateTimeZone $zone): ?DateTimeImmutabl
     return $date && $date->format('d.m.Y')===$raw?$date:null;
 }
 require_once dirname(__DIR__).'/events/record.php';
-function sps_feed($key,$format) {
-    $module=sps_feed_modules()[$key] ?? null;
-    if (!$module) return null;
-    $cfg=sps_module_feed_config($module);
-    if (!($page=sps_feed_section($module,$cfg))) return null;
-    $rows=sps_records($page,true,$cfg['limit']);
-    $home=sps_origin().sps_site_page_path($page->id);
-    if ($format==='json') {
-        $items=[];
-        foreach ($rows as $r) {
-            $item=['id'=>$r['guid'],'url'=>$r['url'],'title'=>$r['title'],'content_text'=>$r['text']];
-            if ($r['summary']!=='') $item['summary']=$r['summary'];
-            if ($r['date']) $item['date_published']=gmdate('c',$r['date']);
-            if ($r['modified']) $item['date_modified']=gmdate('c',$r['modified']);
-            if (isset($r['attachment'])) $item['attachments']=[$r['attachment']];
-            $items[]=$item;
-        }
-        return json_encode(['version'=>'https://jsonfeed.org/version/1.1','title'=>$cfg['title'],
-            'home_page_url'=>$home,'feed_url'=>sps_origin().'/'.$key.'-feed.json','description'=>$cfg['description'],
-            'language'=>'ru','items'=>$items], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
-    }
-    $xml='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>';
-    $xml.='<title>'.sps_xml($cfg['title']).'</title><link>'.sps_xml($home).'</link><description>'.sps_xml($cfg['description']).'</description><language>ru</language>';
-    $xml.='<atom:link href="'.sps_xml(sps_origin().'/'.$key.'-rss.xml').'" rel="self" type="application/rss+xml"/>';
-    foreach ($rows as $r) {
-        $xml.='<item><title>'.sps_xml($r['title']).'</title><link>'.sps_xml($r['url']).'</link><guid isPermaLink="false">'.sps_xml($r['guid']).'</guid><description>'.sps_xml($r['summary'] ?: $r['text']).'</description>';
-        if ($r['date']) $xml.='<pubDate>'.gmdate(DATE_RSS,$r['date']).'</pubDate>';
-        if (isset($r['attachment'])) {
-            $a=$r['attachment']; $xml.='<enclosure url="'.sps_xml($a['url']).'" length="'.$a['size_in_bytes'].'" type="'.sps_xml($a['mime_type']).'"/>';
-        }
-        $xml.='</item>';
-    }
-    return $xml.'</channel></rss>';
-}
-function sps_sitemap_rows() {
-    global $Config;
-    $filtr_page=sps_module_settings('mod.sitemap')['filtr_page'] ?? '';
-    $excluded=array_map('trim',explode(',',$filtr_page));
-    foreach (sps_sections() as $id=>$page) {
-        if (!$page->inSitemap || in_array($id,$excluded,true)) continue;
-        yield ['url'=>sps_origin().'/'.($id===$Config->indexPage?'':rawurlencode($id)), 'modified'=>(int)$page->time,'title'=>sps_text($page->name),'child'=>false];
-        if (in_array($page->template,['def/template','sps-expert','sps-expert.home','sps-expert.contacts'],true)) {
-            require_once dirname(__DIR__).'/sps-expert/page-tabs.php';
-            $record=sps_article_read(sps_data_root().'/pages/page_'.$id.'.dat');
-            foreach (array_slice(sps_site_tabs($id,$record),1) as $tab)
-                yield ['url'=>sps_origin().sps_site_page_path($id).'?tab='.rawurlencode($tab['id']),
-                    'modified'=>(int)$page->time,'title'=>$tab['title'].' · '.sps_text($page->name),'child'=>true];
-        }
-        if ($page->module==='newstape') {
-            require_once dirname(__DIR__).'/news-digest/model.php';
-            $state=sps_digest_read();$groups=sps_digest_catalogs($state);
-            $base=sps_origin().'/'.rawurlencode($id).'/topics';
-            if($groups) yield ['url'=>$base,'modified'=>0,'title'=>'Каталоги по темам','child'=>true];
-            foreach($groups as $slug=>$items) yield ['url'=>$base.'/'.$slug,'modified'=>max(array_column($items,'edited')),'title'=>$state['topics'][$slug]['name'],'child'=>true];
-        }
-        $people=null;
-        if ($page->module==='experts') {
-            require_once dirname(__DIR__).'/experts/profile.php';
-            $people=sps_site_rows('experts');
-        }
-        foreach (sps_records($page,false,null,$people) as $r) {
-            yield ['url'=>$r['url'],'modified'=>$r['modified'],'title'=>$r['title'],'child'=>true];
-            if ($page->module==='experts') {
-                $cfg=sps_fields(sps_data_root().'/modules/experts/cfg-'.$r['id'].'.dat',['cfg_file'])['cfg_file'] ?? [];
-                if (sps_expert_public_documents($people[$r['id']] ?? [],$cfg))
-                    yield ['url'=>$r['url'].'/documents','modified'=>$r['modified'],'title'=>'Документы · '.$r['title'],'child'=>true];
-            }
-        }
-    }
-}
-function sps_sitemap_xml() {
-    $xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach (sps_sitemap_rows() as $r) {
-        $xml.='<url><loc>'.sps_xml($r['url']).'</loc>';
-        if ($r['modified']>0) $xml.='<lastmod>'.gmdate('c',$r['modified']).'</lastmod>';
-        $xml.='</url>';
-    }
-    return $xml.'</urlset>';
-}
+require_once __DIR__.'/output-settings.php';
+require_once __DIR__.'/feeds.php';
+require_once dirname(__DIR__,2).'/system/core/sitemap.php';

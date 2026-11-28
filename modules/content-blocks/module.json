@@ -1,0 +1,28 @@
+{
+  "id": "content-blocks",
+  "api": 1,
+  "schema_version": 1,
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "wysiwyg",
+    "search"
+  ],
+  "capabilities": {
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "placement",
+      "types": {
+        "page": {
+          "fields": [
+            "title",
+            "text"
+          ],
+          "label": "title"
+        }
+      },
+      "files": false
+    }
+  }
+}

@@ -28,6 +28,7 @@ function sps_resume_digest($path,$blockSize) {
     return hash_final($hash);
 }
 function sps_resume_receive($form,$upload) {
+    if (!cms_file_policy()['uploads_enabled']) throw new CmsUploadForbidden('Загрузка файлов запрещена настройками хранилища.');
     $action=$form['resume'] ?? '';
     $name=$form['name'] ?? null;
     $folder=$form['folder'] ?? null;

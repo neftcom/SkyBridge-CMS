@@ -1,0 +1,118 @@
+<?php
+require_once __DIR__.'/content.php';
+require_once __DIR__.'/content-pages.php';
+
+// A selection is data. Rendering mode and pagination never grant access.
+// Each criterion uses fixed SQL and bound values.
+function cms_content_selection(array $input): array {
+    $type=$input['type']??'';$set=$input['set']??'';$order=$input['order']??'newest';
+    if ($type!=='') cms_content_key($type);
+    if ($set!=='') cms_content_key($set);
+    if (!in_array($order,['newest','oldest','title','position'],true)) throw new InvalidArgumentException('Invalid order.');
+    if (array_key_exists('filters',$input)) throw new InvalidArgumentException('Use filter_text for content conditions.');
+    $raw=$input['filter_text']??'';
+    if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
+    $conditions=cms_content_conditions($raw);
+    if ($conditions&&$type==='') throw new InvalidArgumentException('Field conditions require a type.');
+    return compact('type','set','order','conditions');
+}
+function cms_content_selection_scope(array $input): string {
+    $s=cms_content_selection($input);unset($s['order']);
+    return hash('sha256',json_encode($s,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null): array {
+    $s=cms_content_selection($selection);$args=[];$where=[];
+    if ($public) {
+        $where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();
+        $where[]=cms_content_page_public_gate($db,$actor);
+        [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
+        $where[]=$read;$args=[...$args,...$readArgs];
+    }
+    if ($s['type']!=='') {$where[]='e.type_key=?';$args[]=$s['type'];}
+    if ($s['set']!=='') {
+        $where[]='EXISTS (WITH RECURSIVE tree(key) AS (
+            SELECT set_key FROM core_content_sets WHERE set_key=?
+            UNION SELECT c.set_key FROM core_content_sets c JOIN tree t ON c.parent_key=t.key
+        ) SELECT 1 FROM core_content_members m JOIN tree t ON t.key=m.set_key WHERE m.entry_id=e.entry_id)';
+        $args[]=$s['set'];
+    }
+    if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
+    if ($s['conditions']) {
+        $fields=cms_content_fields($db,$s['type']);
+        foreach($s['conditions'] as $c) {
+            try {$c=cms_content_condition_normalize($c,$fields,$public);}
+            catch(InvalidArgumentException $e) {return ['0',[]];}
+            $key=$c['field'];$op=$c['op'];$value=$c['value'];
+            $condition=match($op) {
+                '='=>'v.value=?',
+                '~'=>'instr(v.value,?)>0',
+                '>=','<=','>','<'=>'v.order_key IS NOT NULL AND v.order_key '.$op.' ?',
+                default=>throw new LogicException('Invalid normalized operator.')
+            };
+            $where[]='EXISTS (SELECT 1 FROM core_content_values v WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND v.field_key=? AND '.$condition.')';
+            $args[]=$key;$args[]=in_array($op,['=','~'],true)?$value:cms_content_order_key($fields[$key]['field_type'],$value);
+        }
+    }
+    return [$where?implode(' AND ',$where):'1',$args];
+}
+function cms_content_from(PDO $db,array $selection,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
+    [$where,$args]=cms_content_predicate($db,$selection,$public,$id,$actor);
+    $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
+    if ($locale!==null) array_unshift($args,cms_language($locale));
+    return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
+}
+function cms_content_public_entry(PDO $db,array $selection,string $id,?int $actor=null): ?array {
+    [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
+    return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;
+}
+function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
+    if ($size<1) throw new InvalidArgumentException('Invalid page size.');
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$selection,$public,$id,$locale,$actor);
+    $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
+    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
+    $order=match($s['order']) {
+        'oldest'=>'e.publish_at,e.created_at,e.entry_id',
+        'position'=>'e.position,e.entry_id',
+        'title'=>($locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)").' COLLATE NOCASE,e.entry_id',
+        default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
+    };
+    $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
+    if ($id!==null) $cols.=',e.body';
+    if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
+    $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
+        [...$args,$size,($number-1)*$size])->fetchAll();
+    if ($locale!==null) $items=array_map('cms_content_localize_row',$items);
+    return compact('items','total','pages','number');
+}
+function cms_content_public_entries(PDO $db,array $selection,?string $locale=null,?int $actor=null): iterable {
+    [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
+    $columns='e.*,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
+    foreach(cms_query($db,'SELECT '.$columns.$from.' ORDER BY e.entry_id',$args) as $row)
+        yield $locale===null?$row:cms_content_localize_row($row);
+}
+// The current configuration and visibility decide whether a file can be
+// delivered. No cached placement or stored public flag is sufficient.
+function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false,?int $actor=null): ?array {
+    $id=cms_content_id($id);
+    if ($page=cms_content_page_location($db,$id,$locale,$actor)) return $page;
+    require_once __DIR__.'/site-section-routes.php';
+    $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
+    foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql(false):cms_site_section_active_sql('p',false))." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {
+        try {
+            if (!cms_content_page_scope_allowed($db,$b['uid'],$actor)) continue;
+            $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
+            if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
+            if ($entry=cms_content_public_entry($db,$c,$id,$actor)) {
+                $title=$entry['title'];
+                if ($locale!==null) {
+                    $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();
+                    if (is_string($translated)&&$translated!=='') $title=$translated;
+                }
+                return ['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$title,'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid']];
+            }
+        } catch(InvalidArgumentException|JsonException $e) {continue;}
+    }
+    return null;
+}
+function cms_content_has_public_placement(PDO $db,string $id): bool {return cms_content_public_location($db,$id)!==null;}

@@ -28,6 +28,7 @@ function sps_digest_permissions($raw): array {
 }
 function sps_digest_settings($post) {
     $sort=array_key_exists('sort_order',$post)?sps_digest_sort_input($post['sort_order']):null;
+    $saveSources=array_key_exists('sources',$post);$saveTopics=array_key_exists('topics',$post);$append=($post['append_sources'] ?? false)===true;
     $raw=$post['sources'] ?? '';
     if (!is_string($raw) || strlen($raw)>32000 || !preg_match('//u',$raw) || str_contains($raw,"\0")) throw new InvalidArgumentException('Проверьте список источников.');
     $sources=[];$types=[];$channels=[];$groups=[];$editors=[];
@@ -66,10 +67,19 @@ function sps_digest_settings($post) {
     }
     $permissions=array_key_exists('telegram_ai_permissions',$post)?sps_digest_permissions($post['telegram_ai_permissions']):null;
     $confirmed=($post['telegram_ai_confirmed'] ?? '')==='1';
-    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed,$sort) {
-        $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
+    sps_digest_change(static function(&$state) use($sources,$topics,$types,$channels,$groups,$editors,$permissions,$confirmed,$sort,$saveSources,$saveTopics,$append) {
+        if ($saveSources) {
+            if ($append) {
+                foreach ($types as $url=>$type) if (isset($state['source_types'][$url]) && $state['source_types'][$url]!==$type)
+                    throw new InvalidArgumentException('Источник уже существует с другим типом.');
+                $sources=array_merge($state['sources'],$sources);$types=array_replace($state['source_types'],$types);
+                $channels=array_merge($state['telegram_channels'],$channels);$groups=array_merge($state['telegram_groups'],$groups);$editors=array_merge($state['telegram_editors'],$editors);
+            }
+            if (count(array_unique($sources))+count(array_unique($channels))+count(array_unique($groups))+count(array_unique($editors))>100)
+                throw new RuntimeException('Слишком много источников.');
+            $state['sources']=array_values(array_unique($sources));$state['source_types']=$types;
         $state['telegram_channels']=array_values(array_unique($channels));
-        $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));$state['topics']=$topics;
+        $state['telegram_groups']=array_values(array_unique($groups));$state['telegram_editors']=array_values(array_unique($editors));} if ($saveTopics) $state['topics']=$topics;
         if ($sort!==null) $state['sort_order']=$sort;
         if ($permissions!==null) {
             $previous=$state['telegram_ai_permissions'] ?? [];
@@ -87,7 +97,7 @@ function sps_digest_settings($post) {
             unset($permission);
             $state['telegram_ai_permissions']=$permissions;
         }
-        foreach($state['items'] as &$item)$item['published']=array_values(array_intersect($item['published'],array_keys($topics)));
+        if ($saveTopics) foreach($state['items'] as &$item)$item['published']=array_values(array_intersect($item['published'],array_keys($topics)));
         unset($item);
         sps_digest_telegram_purge($state);
     });
@@ -98,17 +108,19 @@ function sps_digest_refresh($source,$fetch='sps_digest_fetch_document') {
 function sps_digest_score_next($transport=null,?string $target=null) {
     $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
     try {
-        $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt);
+        $s=sps_digest_read();$already=sps_digest_published_news();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt,$s);
+        $blocked=sps_digest_blocked($s,$already);
+        if (!$s['topics']) return null;
         foreach ($s['items'] as $id=>$item) {
             if ($target!==null && $target!==$id) continue;
-            if(sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
+            if(isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] || ($item['review']['profile'] ?? '')===$profile)continue;
             $evidence=sps_digest_evidence($item);$sourceRevision=sps_digest_source_revision($item);
-            $review=sps_digest_ai($s['topics'],$item,$transport,$prompt);
+            $review=sps_digest_ai($s['topics'],$item,$transport,$prompt,$s);
             sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence,$sourceRevision) {
-                if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'))!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
+                if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
                 if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || $now['items'][$id]['published'] || isset(sps_digest_published_news()[$id]))
                     throw new RuntimeException('Состояние материала изменилось во время оценки. Результат не сохранен.');
-                if (!sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence
+                if (sps_digest_filter_reason($now['items'][$id],$now)!=='' || isset(sps_digest_blocked($now,sps_digest_published_news())[$id]) || !sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence
                     || sps_digest_source_revision($now['items'][$id])!==$sourceRevision) throw new RuntimeException('Источник изменился. Повторите оценку.');
                 if(isset($now['items'][$id])) {$now['items'][$id]['review']=$review;unset($now['items'][$id]['draft']);}
             });
@@ -132,4 +144,18 @@ function sps_digest_moderate($id,$action,$topics=[],$note='') {
         }
         $item['edited']=time();
     });
+}
+
+function sps_digest_toggle_source($source,$enabled): void {
+    if (!is_string($source) || !in_array($enabled,['0','1'],true)) throw new InvalidArgumentException('Некорректный источник.');
+    sps_digest_change(static function(&$s) use($source,$enabled) {
+        if (!in_array($source,array_merge($s['sources'],$s['telegram_channels'],$s['telegram_groups'],$s['telegram_editors']),true))
+            throw new InvalidArgumentException('Источник отсутствует в настройках.');
+        $s['disabled_sources']=array_values(array_diff($s['disabled_sources'],[$source]));
+        if ($enabled==='0') $s['disabled_sources'][]=$source;
+    });
+}
+function sps_digest_save_policy(array $post): void {
+    $policy=sps_digest_policy_input($post);
+    sps_digest_change(static function(&$s) use($policy) {$s['search_policy']=$policy;});
 }

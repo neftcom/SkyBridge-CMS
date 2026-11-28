@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Exercise managed section relational invariants on the real SQL schemas."""
+import json
+import sqlite3
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1] / 'system/core'
+db = sqlite3.connect(':memory:', isolation_level=None)
+db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
+for name in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql'):
+    db.executescript((root/name).read_text())
+n = 0
+
+def check(ok, label):
+    global n
+    assert ok, label
+    n += 1
+
+def reject(sql, args=()):
+    try:
+        db.execute(sql,args)
+    except sqlite3.IntegrityError:
+        check(True,'constraint')
+        return
+    raise AssertionError(sql)
+
+a,b,c = ('1'*32,'2'*32,'3'*32)
+for uid,slug in ((a,'forum'),(b,'gallery'),(c,'index')):
+    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')",(uid,slug,slug,slug))
+for uid,key in ((a,'forum-one'),(b,'gallery-one')):
+    db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
+    db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))
+    db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps({'type':key,'set':key})))
+db.execute("INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES('https://images.test','de',?)",(b,))
+db.execute("INSERT INTO core_site_sections VALUES(?,1,'forum','forum-one','forum-one',NULL)",(a,))
+reject("INSERT INTO core_site_sections VALUES(?,2,'gallery','gallery-one','gallery-one',NULL)",(c,))
+reject("INSERT INTO core_site_sections VALUES(?,2,'gallery','forum-one','gallery-one',NULL)",(b,))
+db.execute("INSERT INTO core_site_sections VALUES(?,2,'gallery','gallery-one','gallery-one','https://images.test')",(b,))
+reject('DELETE FROM core_page_blocks WHERE id=2')
+reject('DELETE FROM core_pages WHERE uid=?',(a,))
+reject("DELETE FROM core_site_hosts WHERE origin='https://images.test'")
+reject("UPDATE core_site_hosts SET home_uid=? WHERE origin='https://images.test'",(a,))
+reject("UPDATE core_site_sections SET block_id=1 WHERE page_uid=?",(b,))
+reject("UPDATE core_page_blocks SET module_id='gallery' WHERE id=2")
+reject("UPDATE core_page_blocks SET config_json='{}' WHERE id=2")
+reject("UPDATE core_page_blocks SET config_json=? WHERE id=2",(json.dumps({'type':'gallery-one','set':'forum-one'}),))
+reject("UPDATE core_site_sections SET host_origin='https://images.test' WHERE page_uid=?",(a,))
+query="""SELECT p.slug FROM core_pages p WHERE p.published=1 AND NOT EXISTS (
+SELECT 1 FROM core_site_sections s JOIN core_page_blocks sb ON sb.id=s.block_id
+JOIN core_content_types st ON st.type_key=s.type_key WHERE s.page_uid=p.uid
+AND (sb.enabled=0 OR st.enabled=0 OR coalesce(s.host_origin,'')<>?)) ORDER BY p.slug"""
+check(db.execute(query,('',)).fetchall()==[('forum',),('index',)],'primary visibility')
+check(db.execute(query,('https://images.test',)).fetchall()==[('gallery',),('index',)],'domain visibility')
+db.execute("UPDATE core_content_types SET enabled=0 WHERE type_key='gallery-one'")
+check(db.execute(query,('https://images.test',)).fetchall()==[('index',)],'disabled type')
+db.execute("UPDATE core_content_types SET enabled=1 WHERE type_key='gallery-one'")
+db.execute("UPDATE core_page_blocks SET enabled=0 WHERE id=2")
+check(db.execute(query,('https://images.test',)).fetchall()==[('index',)],'disabled placement')
+db.execute("UPDATE core_page_blocks SET enabled=1 WHERE id=2")
+db.execute("UPDATE core_site_sections SET host_origin=NULL WHERE page_uid=?",(b,))
+db.execute("DELETE FROM core_site_hosts WHERE origin='https://images.test'")
+check(db.execute(query,('',)).fetchall()==[('forum',),('gallery',),('index',)],'move section to primary path')
+check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
+print(f'PASS: {n} managed section SQL checks; SQLite {sqlite3.sqlite_version}')

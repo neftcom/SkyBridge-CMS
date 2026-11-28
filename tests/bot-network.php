@@ -1,0 +1,24 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require_once dirname(__DIR__).'/system/bot-network.php';
+$n=0;
+function network_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+$attempts=[];
+$reply=static function($family) use(&$attempts) {
+    $attempts[]=$family;
+    return ['family'=>$family,'errno'=>$family==='IPv4'?0:28,'http'=>$family==='IPv4'?200:0,'value'=>['ok'=>true]];
+};
+network_check(sps_bot_network_run($reply,true)===[200,['ok'=>true]] && $attempts===['auto','IPv4'],'read-only fallback');
+$attempts=[];
+try {sps_bot_network_run($reply,false);throw new LogicException('mutation timeout accepted');}
+catch (RuntimeException $e) {network_check($attempts===['auto'] && str_contains($e->getMessage(),'cURL 28'),'uncertain write not retried');}
+network_check(sps_bot_network_retry(7,false) && sps_bot_network_retry(6,false),'pre-connect failure may retry');
+network_check(!sps_bot_network_retry(60,true) && !sps_bot_network_retry(77,true),'no bypass of TLS validation');
+$attempts=[];
+network_check(sps_bot_network_run($reply,false,'IPv4')===[200,['ok'=>true]] && $attempts===['IPv4'],'IPv4 success once');
+$report=sps_bot_network_diagnose('telegram',static fn($family)=>['family'=>$family,'errno'=>$family==='IPv6'?7:0,'http'=>$family==='IPv6'?0:302,'value'=>null]);
+network_check(count($report)===3 && $report[0]['ok'] && $report[1]['ok'] && !$report[2]['ok'],'independent probe modes');
+network_check(str_contains($report[2]['message'],'cURL 7') && str_contains($report[0]['message'],'HTTP 302'),'actionable diagnostic');
+try {sps_bot_network_run(static fn($family)=>['family'=>$family,'errno'=>6,'http'=>0,'value'=>null],true);throw new LogicException('DNS failure accepted');}
+catch(RuntimeException $e){network_check(str_contains($e->getMessage(),'auto:') && str_contains($e->getMessage(),'IPv4:') && str_contains($e->getMessage(),'cURL 6'),'both failures preserved');}
+echo "PASS: $n network checks.\n";

@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once __DIR__.'/settings-records.php';
-require_once DR.'/templates/sps-expert/chrome.php';
+require_once DR.'/system/admin-catalog-editor.php';
 $h='sps_panel_h';$url='module.php?module=sps-expert';
 $group=in_array($act,['dop','adddop'],true)?'advanced':'main';
 $view=$group==='advanced'?'&act=dop':'';
@@ -24,7 +24,7 @@ $input=static fn($name,$label,$type='text')=>'<label>'.$h($label).'<input type="
 $textarea=static fn($name,$label,$rows=3)=>'<label>'.$h($label).'<textarea name="'.$h($name).'" rows="'.$rows.'">'.$h(sps_theme_settings_display($Config,$name)).'</textarea></label>';
 $image=static function($name,$label,$scope,$number) use($Config,$h) {
     $value=sps_theme_settings_display($Config,$name);
-    $preview=sps_chrome_image($value);
+    $preview=sps_admin_catalog_image($value);
     if (str_starts_with($preview,'/files/')) $preview='/vid/media-preview.php?path='.rawurlencode($preview);
     $id='inputimg'.$number;
     return '<div class="sps-catalog-media"><label>'.$h($label).'<input type="text" name="'.$h($name).'" id="'.$id.'" data-preset-scope="'.$h($scope).'" value="'.$h($value).'"></label>'
@@ -38,18 +38,18 @@ $image=static function($name,$label,$scope,$number) use($Config,$h) {
 <input type="hidden" name="theme_revision" value="<?=$h(sps_theme_settings_revision($Config,$group))?>">
 <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="setting.php">Основные настройки сайта</a></div>
 <?php if ($group==='main'): ?>
-<h2>Фирменное оформление</h2>
+<h2>Оформление сайта</h2>
 <?=$image('linkLogo','Логотип','logo',3)?>
 <?=$image('linkFavicon1','Первый значок сайта','favicon-svg',1)?>
 <?=$image('linkFavicon2','Второй значок сайта','favicon-png',2)?>
 <h2>Главная страница</h2><div class="settings-grid">
 <?=$input('headerBanner','Заголовок баннера')?>
 <?=$textarea('titrBanner','Подзаголовок')?>
-<?=$input('txtBtn','Текст кнопки консультации')?>
+<?=$input('txtBtn','Текст основной кнопки')?>
 </div>
 <?=$image('imgBanner1','Баннер для широкого экрана','banner',4)?>
 <?=$image('imgBanner2','Баннер для мобильного экрана','banner',5)?>
-<p class="comment">При автоматическом выборе используются иллюстрации из библиотеки главной. Можно явно выбрать одну из них или собственную фотографию.</p>
+<p class="comment">Изображения выбираются из собственного файлового хранилища.</p>
 <h2>Контакты</h2><div class="settings-grid">
 <?=$input('address','Адрес')?>
 <?=$input('numberPhone','Телефон','tel')?>

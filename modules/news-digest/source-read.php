@@ -9,9 +9,10 @@ function sps_digest_source_response($response,string $requested): array {
         throw new RuntimeException('Неверный ответ источника.');
     return ['body'=>$response['body'],'url'=>sps_digest_source_url($response['url'])];
 }
-function sps_digest_read_source(string $source,string $type,?int $limit,callable $fetch): array {
+function sps_digest_read_source(string $source,string $type,?int $limit,callable $fetch,?array $state=null): array {
     $lists=[];$errors=[];$warnings=[];$fallback=null;
-    foreach (sps_digest_listing_pages($source) as $page) {
+    if ($state!==null && !sps_digest_source_active($state,$source,$type)) return ['lists'=>[[]],'errors'=>[],'warnings'=>[],'fallback'=>null,'disabled'=>true];
+    foreach (sps_digest_listing_pages($source,$state) as $page) {
         try {
             $response=sps_digest_source_response($fetch($page),$page);
             $lists[]=$type==='page'||$type==='event'

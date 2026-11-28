@@ -1,8 +1,7 @@
 <?php
-// Минимальная версия тестов PHP: 5.2.17
-// Максимальная версия тестов PHP: 8.2.7 (Apache: 2.4)
-// Версия скрипта:
-$version = '5.1.37';
+// SkyBridge CMS: PHP 8.4 / SQLite.
+// Development version, not a production release.
+$version = '0.1.0-dev';
 
 
 
@@ -10,13 +9,15 @@ $version = '5.1.37';
 // Выключение протоколирования ошибок для включения 0 заменить на "E_ALL ^ E_NOTICE" без кавычек
 ini_set('display_errors','0');
 ini_set('log_errors','1');
-error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
+// Keep deprecation warnings in the log; never expose them to visitors.
+error_reporting(E_ALL & ~E_NOTICE);
+if (!headers_sent()) header_remove('X-Powered-By');
 
 
 
 
 // Загрузка PHP функций 
-require 'function.dat';
+require_once __DIR__.'/function.dat';
 require_once __DIR__.'/record-fields.php';
 
 
@@ -28,13 +29,13 @@ define('REFERER',     htmlspecialchars(isset($_SERVER['HTTP_REFERER'])?$_SERVER[
 define('HOST',        htmlspecialchars($_SERVER['HTTP_HOST']));
 define('UA',          htmlspecialchars(isset($_SERVER['HTTP_USER_AGENT'])?$_SERVER['HTTP_USER_AGENT']:''));
 define('IP',          $_SERVER['REMOTE_ADDR']);
-define('DR',          dirname7(__FILE__, 2)); // Аналог dirname в php7+
+define('DR',          dirname(__DIR__));
 define('SELF',        htmlspecialchars($_SERVER['PHP_SELF']));
 define('SERVER',      $_SERVER['SERVER_NAME']);
 define('PROTOCOL',    $_SERVER['SERVER_PROTOCOL']);
-define('HTTPS',       isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' || $_SERVER['SERVER_PORT'] == 443 ? true : false);
+define('HTTPS',       strcasecmp((string)($_SERVER['HTTPS'] ?? ''),'on')===0 || (string)($_SERVER['SERVER_PORT'] ?? '')==='443');
 define('VERSION',     $version);
-define('JSON_FLAGS',  defined('JSON_UNESCAPED_UNICODE')?JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT:0);// Флаги json данных для старых версий php
+define('JSON_FLAGS',  JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
 
 
 
@@ -52,6 +53,11 @@ try {sps_storage_assert_layout();} catch (Throwable $error) {
 
 
 
+require_once DR.'/system/core/hosts.php';
+try {cms_request_host();} catch (Throwable $error) {http_response_code(503);header('Cache-Control: no-store');exit('Site host unavailable.');}
+require_once DR.'/system/core/locale.php';
+try {cms_locale_http();} catch (Throwable $error) {http_response_code(503);exit('Language settings unavailable.');}
+
 // Получение сохраненых настроек системы
 try {$Config = System::getConfig();} catch (Throwable $error) {
     error_log('SPS: site configuration unavailable');http_response_code(503);exit('Конфигурация сайта недоступна.');
@@ -68,14 +74,19 @@ if($Config->errorReporting){
 
 // Правило переадресации с http на https
 if(!HTTPS && $Config->httpsRule){
-	header( 'Location: https://'.SERVER.REQUEST_URI, true, 301 );
+	$target=cms_current_origin();
+    if (!str_starts_with($target,'https://')) $target='https://'.substr($target,7);
+    require_once DR.'/system/request-core.php';
+    $requestTarget=sps_request_target($_SERVER['REQUEST_URI'] ?? '/');
+    if ($requestTarget===null) {http_response_code(400);exit;}
+    header('Location: '.$target.$requestTarget['path'].($requestTarget['query']!==''?'?'.$requestTarget['query']:''),true,301);
 	exit;
 }
 
 
 
 // Правило переадресации с www на без www
-if($Config->wwwRule){
+if($Config->wwwRule && ($GLOBALS['cms_host']['primary']??false)){
 	$arrDomain = explode('.', SERVER);
 	if($arrDomain[0] == 'www'){
 		array_shift($arrDomain);
@@ -88,33 +99,6 @@ if($Config->wwwRule){
 
 // Включили буфер вывода
 ob_start($Config->gzip?'ob_gzhandler':null); 
-
-
-
-// Экранируем при необходимости строки в $_GET, $_POST, $_COOKIE, $_FILES
-// Магические кавычки нужны для работы на php5.2
-if(function_exists('get_magic_quotes_gpc')){
-	if(get_magic_quotes_gpc()){
-		function fix_magic_quotes_gpc($arr) {
-			foreach($arr as $k=>$v){
-				if (is_array($v)){
-					fix_magic_quotes_gpc($v);
-				}else{
-					$arr[$k] = stripslashes($v);
-				}
-			}
-			return $arr;
-		}
-		if(!empty($_POST)) $_POST = fix_magic_quotes_gpc($_POST);
-		if(!empty($_GET)) $_GET = fix_magic_quotes_gpc($_GET);
-		if(!empty($_COOKIE)) $_COOKIE = fix_magic_quotes_gpc($_COOKIE);
-		if(!empty($_FILES)){
-			foreach ($_FILES as $k => $v){
-				$_FILES[$k]['name'] = stripslashes((string) $v['name']);
-			} 
-		}
-	}
-}
 
 
 
@@ -140,7 +124,7 @@ $ADMIN_END_HTML = "\n".'<!-- Подключаемые расширения -->'.
 // Авторизация администратора
 require_once DR.'/system/admin-session.php';
 $status = sps_is_admin($Config) ? 'admin' : 'gost';
-if ($status==='admin' || isset($_COOKIE['sps_user']) || isset($_COOKIE['sps_admin'])) header('Cache-Control: private, no-store');
+if ($status==='admin' || isset($_COOKIE['__Host-cms_user']) || isset($_COOKIE['sps_admin'])) header('Cache-Control: private, no-store');
 if ($status === 'admin' && $_SERVER['REQUEST_METHOD'] === 'POST' && !sps_same_origin()) {
     http_response_code(403); exit;
 }
@@ -152,9 +136,9 @@ if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
 // Keep a complete multi-file edit together while a content backup takes its snapshot.
 if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
     && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
-        ['/vid/module.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
+        ['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
          '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php','/modules/file_manager/index.php','/modules/file_manager/upload.php',
-         '/modules/newstape/upload-media.php','/modules/site-editor/upload.php','/modules/site-editor/draft.php'],true)) {
+         '/vid/upload.php','/modules/site-editor/draft.php'],true)) {
     require_once DR.'/system/content-backup.php';
     // Destructive file actions must see one coherent view of all content and drafts.
     $exclusiveFiles=realpath($_SERVER['SCRIPT_FILENAME'] ?? '')===DR.'/vid/files.php'
@@ -173,7 +157,7 @@ if($Config->ipBanRule && $status != 'admin'){
 require_once DR.'/system/user-session.php';
 foreach (['user_login','user_password'] as $oldCookie) if (isset($_COOKIE[$oldCookie]))
     setcookie($oldCookie,'',['expires'=>time()-3600,'path'=>'/','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Lax']);
-$User=sps_user_session_user($_COOKIE['sps_user'] ?? null);
+$User=sps_user_session_user($_COOKIE['__Host-cms_user'] ?? null);
 if ($User->authorized) {
     if ($User->timeBan>time() && $status!=='admin') {
         http_response_code(403);header('Content-Type: text/html; charset=utf-8');
@@ -192,5 +176,4 @@ foreach($RunModules->system as $value){
 
 
 
-// Закрывающий тег обязателен до версии php 5.3
-?>
+// Pure PHP bootstrap: no closing tag or accidental output.

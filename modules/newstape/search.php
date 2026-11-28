@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/site-editor/article.php';
 require dirname(__DIR__,2).'/system/global.dat';
 Module::guardHttp(__FILE__,$status);
@@ -26,13 +27,13 @@ if ($external) {
         if (count($items)>12) break;
     }
 } else {
-    $rows=sps_news_index(array_reverse(file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []));
+    $rows=sps_news_index(array_reverse(cms_record_lines(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: []));
     foreach ($rows as $ref=>$row) {
         if ($ref===($_GET['self'] ?? '')) continue;
         $text=$row['title'].' '.$row['date'];
         if ($terms) {
             $path=sps_data_root().'/modules/newstape/txt-'.$row['id'].'.dat';
-            if (is_file($path)) {
+            if (cms_record_is_file($path)) {
                 $article=sps_article_read($path);
                 $text.=' '.sps_article_plain($article['source_html']).' '.$article['summary'].' '.$article['seo']['phrase'];
             }

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 // The dispatcher holds the experts write lock for both create and edit.
 function sps_expert_slug($s) {
@@ -24,13 +25,12 @@ function sps_expert_save($create): string {
     $listPath=$dir.'/list.dat';$cfgPath=$dir.'/cfg-'.$id.'.dat';$bioPath=$dir.'/prev-'.$id.'.dat';
     [$beforeIndex,$lines]=sps_content_index_read($listPath);
     $position=array_search($id,array_map(static fn($line)=>explode('^',$line,2)[0],$lines),true);
-    if ($create && ($position!==false || file_exists($cfgPath) || file_exists($bioPath))) throw new RuntimeException('Специалист с таким адресом уже есть.');
-    if (!$create && ($position===false || !is_file($cfgPath) || !is_file($bioPath))) throw new RuntimeException('Карточка больше недоступна.');
+    if ($create && ($position!==false || cms_record_exists($cfgPath) || cms_record_exists($bioPath))) throw new RuntimeException('Специалист с таким адресом уже есть.');
+    if (!$create && ($position===false || !cms_record_is_file($cfgPath) || !cms_record_is_file($bioPath))) throw new RuntimeException('Карточка больше недоступна.');
     $row=$create?[]:explode('^',rtrim($lines[$position]));
     if (!$create) sps_editor_revision_require(sps_expert_revision($id,$row),$_POST['profile_revision'] ?? null);
     $previous=$create?[]:(sps_fields($cfgPath,['cfg_file'])['cfg_file'] ?? []);
     $portrait=$clean('link_img');
-    if ($portrait==='/modules/experts/avatar.png') $portrait='';
     if ($portrait!=='' && $portrait!==($previous[3] ?? '')) {
         $portrait=sps_public_media_file(html_entity_decode($portrait,ENT_QUOTES,'UTF-8'),['jpg','jpeg','png','webp','gif'],true);
         if ($portrait==='') throw new InvalidArgumentException('Выберите фотографию в файлах сайта.');

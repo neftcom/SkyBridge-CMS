@@ -1,34 +1,19 @@
 import {geometry,paint,encode} from './photo.js';
 import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-3';
-import {pickPreset,hasPresets} from './preset-picker.js?v=2';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';
-export function editPhoto({current='',cover=false,send,presetScope=null}) {
+export function editPhoto({current='',cover=false,send}) {
   return new Promise(resolve => {
     const opener=document.activeElement;
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label','Подготовка фотографии');
     dialog.style.cssText='max-width:min(800px,92vw);max-height:90vh;overflow:auto;box-sizing:border-box';
-    dialog.innerHTML=`
-      <h2>Фотография</h2>
-      <label>С устройства <input type="file" data-local accept="image/jpeg,image/png,image/webp,image/gif"></label>
-      <button type="button" data-library>Из файлов сайта</button>
-      <button type="button" data-preset hidden>Предустановленные иллюстрации</button>
-      <fieldset hidden><legend>Обработка</legend>
-      <label>Режим <select data-mode>
-        <option value="original">Без обработки</option><option value="crop">Обрезать под размер</option>
-        <option value="fit">Вписать с сохранением пропорций</option><option value="stretch">Растянуть до размера</option>
-      </select></label>
-      <div data-settings><label>Ширина, пикс. <input data-width type="number" min="1" step="1" style="width:6em"></label>
-        <label>Высота, пикс. <input data-height type="number" min="1" step="1" style="width:6em"></label>
-        <label>Формат <select data-format><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></label>
-        <label data-quality-label>Качество <input type="range" min="1" max="100" value="85" data-quality><output data-percent>85%</output></label>
-      </div>
-      <div><label data-x-label>Кадр по горизонтали <input data-x type="range" min="0" max="100" value="50"></label>
-        <label data-y-label>Кадр по вертикали <input data-y type="range" min="0" max="100" value="50"></label></div>
-      <canvas aria-label="Предпросмотр фотографии" style="display:block;max-width:100%;height:auto;margin:.5em 0"></canvas>
-      <output data-info></output></fieldset><p role="status"></p>
-      <button type="button" data-apply disabled>Использовать фото</button> <button type="button" data-cancel>Отмена</button>`;
+    const view=document.getElementById('cms-photo-dialog');
+    if(!view){resolve(null);return;}
+    dialog.append(view.content.cloneNode(true));
+    const canUpload=document.body.dataset.uploadEnabled==='1';
+    if(!canUpload)dialog.querySelector('[data-local]')?.closest('label')?.setAttribute('hidden','');
+
     const q=s=>dialog.querySelector(s), field=key=>q('[data-'+key+']');
     const mode=field('mode'), width=field('width'),height=field('height'),format=field('format');
     const x=field('x'),y=field('y'),quality=field('quality'),apply=field('apply'),status=q('[role=status]');
@@ -68,7 +53,7 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
         URL.revokeObjectURL(objectURL); objectURL=url; url='';
         image=img; input={...source,blob};
         // Preserve bytes for images that already fit; only larger photos need a new copy.
-        mode.value=cover&&(img.naturalWidth>1440||img.naturalHeight>810)?'fit':'original';
+        mode.value=canUpload&&cover&&(img.naturalWidth>1440||img.naturalHeight>810)?'fit':'original';mode.disabled=!canUpload;
         width.value=cover?Math.min(1440,img.naturalWidth):img.naturalWidth; height.value=cover?Math.min(810,img.naturalHeight):img.naturalHeight;
         format.value=formats[blob.type]?blob.type:'image/png'; x.value=y.value=50;
         q('fieldset').hidden=false; refresh();
@@ -77,16 +62,10 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
     }
     field('local').onchange=e=>{const file=e.target.files[0]; if(file) load({file,name:file.name}); e.target.value='';};
     field('library').onclick=async()=>{const found=await pickFile('image'); if(found && dialog.open) load(found);};
-    field('preset').hidden=!presetScope||!hasPresets(presetScope);
-    field('preset').onclick=async()=>{
-      if(busy)return;
-      const found=await pickPreset(presetScope,{current});
-      if(found&&dialog.open){selection={...found,summary:'Предустановленная иллюстрация · '+found.name};dialog.close();}
-    };
     q('fieldset').oninput=refresh;
     apply.onclick=async()=>{
-      if(busy || !image || !g) return;
-      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=true;
+      if(busy || !image || !g || (!canUpload && (mode.value!=='original'||!input.path))) return;
+      busy=true; apply.disabled=true; q('fieldset').disabled=true; field('library').disabled=field('local').disabled=field('cancel').disabled=true;
       status.textContent='Подготовка фотографии…';
       let canvas=null;
       try {
@@ -117,7 +96,7 @@ export function editPhoto({current='',cover=false,send,presetScope=null}) {
       } catch(error) { status.textContent=error.message; }
       finally {
         if(canvas) canvas.width=canvas.height=1;
-        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('preset').disabled=field('library').disabled=field('local').disabled=field('cancel').disabled=false;
+        busy=false; apply.disabled=false; q('fieldset').disabled=false; field('library').disabled=field('local').disabled=field('cancel').disabled=false;
       }
     };
     field('cancel').onclick=()=>dialog.close();

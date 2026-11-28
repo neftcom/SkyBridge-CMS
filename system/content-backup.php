@@ -2,6 +2,7 @@
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/backup-validation.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/backup-retention.php';
 
 function sps_backup_lock($exclusive) {
     $dir=sps_data_path('temp');
@@ -12,7 +13,7 @@ function sps_backup_lock($exclusive) {
 // A missing policy (including an upgrade from an older release) is disabled.
 function sps_backup_categories(): array {
     return [
-        'articles'=>'Данные статей и страниц, меню и история правок',
+        'articles'=>'База SQLite, настройки, учетные данные и личные файлы',
         'images'=>'Изображения (включая загруженные)',
         'files'=>'Прочие загруженные файлы (PDF, документы, видео, архивы)',
         'trash'=>'Корзина загруженных файлов (целиком)'
@@ -30,27 +31,29 @@ function sps_backup_selection($value): array {
 }
 function sps_backup_policy(): array {
     $path=sps_data_path('private/backup-policy.json');
-    $default=['enabled'=>false,'include'=>array_keys(sps_backup_categories())];
-    if (!file_exists($path)) return $default;
-    if (!is_file($path)) throw new RuntimeException('Недоступны настройки копирования.');
-    $stored=sps_storage_json_read($path);
+    $default=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
+    $stored=sps_storage_json_read($path,$default);
     if (!is_bool($stored['enabled'] ?? null)) throw new RuntimeException('Повреждены настройки копирования.');
-    return ['enabled'=>$stored['enabled'],'include'=>sps_backup_selection($stored['include'] ?? null)];
+    return ['enabled'=>$stored['enabled'],'include'=>sps_backup_selection($stored['include'] ?? null),
+        'keep_dates'=>sps_backup_retention($stored['keep_dates'] ?? 7)];
 }
-function sps_backup_policy_save(bool $enabled,array $include): void {
+function sps_backup_policy_save(bool $enabled,array $include,?int $keep=null): void {
     $include=sps_backup_selection($include);
     $dir=sps_private_mkdir(sps_data_path('private'));
-    sps_storage_json_write($dir.'/backup-policy.json',['enabled'=>$enabled,'include'=>$include]);
+    $lock=sps_storage_lock($dir.'/backup-policy.lock',true);
+    try {
+        if ($keep===null) {
+            try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=7;}
+        }
+        sps_storage_json_write($dir.'/backup-policy.json',['enabled'=>$enabled,'include'=>$include,'keep_dates'=>sps_backup_retention($keep)]);
+    } finally {fclose($lock);}
 }
 function sps_backup_enabled(): bool {
     try {return sps_backup_policy()['enabled'];}
     catch (Throwable $e) {error_log('SPS: backup policy unavailable; automatic backup disabled');return false;}
 }
 function sps_backup_folders() {
-    $folders=['data/media','data/pages','data/navigation','data/history','data/config/site-files','data/modules/sps-expert','data/modules/file_manager','data/modules/site-editor','data/private/media-trash'];
-    foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets','mod.sitemap'] as $module)
-        $folders[]='data/modules/'.$module;
-    return $folders;
+    return ['data/media','data/config/site-files','data/private/media-trash'];
 }
 function sps_backup_walk($relative) {
     if (!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
@@ -73,6 +76,17 @@ function sps_backup_is_image(string $name): bool {
 }
 function sps_backup_files(?array $include=null) {
     $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
+    // Database and private file payloads are one backup category.
+    if (in_array('articles',$scope,true)) {
+        require_once __DIR__.'/core/db.php';
+        if (cms_db_exists()) foreach(cms_db()->query('SELECT file_id,bytes,sha256 FROM core_user_files ORDER BY file_id') as $row) {
+            $id=$row['file_id'];
+            if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('Invalid private file identity.');
+            $name='data/private/user-files/'.$id;$path=DR.'/'.$name;
+            if (realpath($path)!==$path||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']) throw new RuntimeException('Missing or damaged private file.');
+            yield $name;
+        }
+    }
     foreach (sps_backup_folders() as $folder) {
         if ($folder==='data/media') {
             if (!in_array('images',$scope,true) && !in_array('files',$scope,true)) continue;
@@ -159,8 +173,7 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
         if (!is_string($raw)) throw new RuntimeException('Не удалось прочитать опись.');
         $manifest=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
         if (!is_array($manifest)) throw new RuntimeException('Повреждена опись копии.');
-        $roots=array_merge(sps_backup_folders(),['files','data/bloks','data/storage/article-history','data/storage/module-settings','data/storage/site-files']);
-        foreach (['advantages','documents','events','experts','gratitude','jobs','news-digest','newstape','scientific','snippets'] as $id) $roots[]='data/storage/module.'.$id;
+        $roots=sps_backup_folders();
         $entries=[];
         for ($i=0;$i<$zip->numFiles;$i++) {
             $entry=$zip->statIndex($i);
@@ -199,8 +212,26 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                     $closed=fclose($out);$out=null;
                     if (!$closed) throw new RuntimeException('Не удалось завершить запись восстановленного файла.');
                     sps_backup_verify_restored_file($target,$plan['members'][$name],$digest);
+                    if ($name==='data/private/core/site.sqlite3') {
+                        require_once __DIR__.'/core/db.php';
+                        if (!chmod($target,0600)) throw new RuntimeException('Cannot protect restored database.');
+                        $check=cms_db_connect($target);cms_db_require_version($check);
+                        $check->exec('PRAGMA query_only=ON');
+                        if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA || $check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('Restored database failed integrity checks.');
+                        $check=null;
+                    }
                 }
             } finally {if (is_resource($out)) fclose($out);fclose($in);}
+        }
+        if ($dest!==null&&isset($manifest['files']['data/private/core/site.sqlite3'])) {
+            $db=cms_db_connect($dest.'/data/private/core/site.sqlite3');$db->exec('PRAGMA query_only=ON');
+            $expected=[];
+            foreach($db->query('SELECT file_id,bytes,sha256 FROM core_user_files') as $row) {
+                $name='data/private/user-files/'.$row['file_id'];$expected[$name]=true;$path=$dest.'/'.$name;
+                if (!preg_match('/^[a-f0-9]{32}$/D',$row['file_id'])||!isset($manifest['files'][$name])||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']||!chmod($path,0600)) throw new RuntimeException('Private file does not match restored database.');
+            }
+            foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
+            $db=null;
         }
         return $manifest;
     } catch (Throwable $e) {
@@ -222,7 +253,7 @@ function sps_backup_create($force=false,?array $include=null) {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
         if (!$force && is_file($final)) return $day;
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
-        $gate=sps_backup_lock(true);$zip=new ZipArchive();
+        $gate=sps_backup_lock(true);$zip=new ZipArchive();$snapshot=null;
         try {
             if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Не удалось создать архив.');
             $manifest=['version'=>1,'created'=>date(DATE_ATOM),'include'=>$include,'files'=>[]];
@@ -235,17 +266,27 @@ function sps_backup_create($force=false,?array $include=null) {
                 if (!$ok) throw new RuntimeException('Не удалось скопировать материал.');
                 $manifest['files'][$name]=$digest;
             }
+            require_once __DIR__.'/core/db.php';
+            if (in_array('articles',$include,true)&&cms_db_exists()) {
+                $snapshot=sps_data_path('private/core-backups/'.cms_db_snapshot());
+                $name='data/private/core/site.sqlite3';
+                $digest=hash_file('sha256',$snapshot);
+                if ($digest===false||!$zip->addFile($snapshot,$name)) throw new RuntimeException('Could not archive SQLite snapshot.');
+                $manifest['files'][$name]=$digest;
+            }
             if (!$manifest['files']) throw new RuntimeException('Нет материалов в выбранных категориях.');
             if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)) || !$zip->close())
                 throw new RuntimeException('Не удалось завершить архив.');
-        } finally {unset($zip);fclose($gate);}
+        } finally {unset($zip);if ($snapshot!==null&&is_file($snapshot)) unlink($snapshot);fclose($gate);}
         sps_backup_verify_archive($tmp);
         if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
-        // Retention failure must not report a verified, installed copy as failed.
-        $dates=[];
-        foreach (sps_backup_list($dir) as $old) {
-            $dates[substr($old,0,10)]=true;
-            if (count($dates)>7 && !@unlink($dir.'/'.$old.'.zip')) error_log('SPS: backup retention cleanup deferred');
+        // Only a newly verified archive can trigger retention. A partial backup
+        // never removes a full backup or another scope. Damaged policy => keep all.
+        try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
+        foreach (sps_backup_retention_candidates(sps_backup_list($dir),$day,$keep) as $old) {
+            $candidate=$dir.'/'.$old.'.zip';
+            if (!is_link($candidate) && is_file($candidate) && !@unlink($candidate))
+                error_log('SPS: backup retention cleanup deferred');
         }
         return $day;
     } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}

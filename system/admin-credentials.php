@@ -1,14 +1,11 @@
 <?php
 // PASSWORD_DEFAULT is currently bcrypt; never silently truncate a new password.
+require_once __DIR__.'/core/accounts.php';
 function sps_admin_password_valid($value): bool {
-    return is_string($value) && $value!=='' && strlen($value)<=72 && !str_contains($value,"\0");
+    return is_string($value)&&strlen($value)>=12&&strlen($value)<=4096&&!str_contains($value,"\0");
 }
 function sps_admin_password_verify($value,string $hash,string $salt=''): bool {
-    if (!is_string($value) || $value==='' || strlen($value)>4096 || str_contains($value,"\0")) return false;
-    if (preg_match('/^[a-f0-9]{32}$/D',$hash))
-        return hash_equals($hash,cipherPass(cipherPass($value,$salt),$salt));
-    if (str_starts_with($hash,'$2') && strlen($value)>72) return false;
-    return password_verify($value,$hash);
+    return sps_admin_password_valid($value)&&str_starts_with($hash,'sps-v2:')&&password_verify(hash('sha256',$value),substr($hash,7));
 }
 // Only PHP's loopback development server may use plain HTTP for local tests.
 function sps_admin_transport_allowed(bool $https,array $server,string $sapi=PHP_SAPI): bool {

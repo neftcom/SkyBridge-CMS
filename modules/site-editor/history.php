@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once __DIR__.'/article.php';
 require_once dirname(__DIR__,2).'/system/storage/paths.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
@@ -24,7 +25,7 @@ function sps_history_path($kind,$lineage) {
 }
 function sps_history_versions($dir) {
     if (is_link($dir)) throw new RuntimeException('Недопустимый каталог истории.');
-    $files=array_values(array_filter(glob($dir.'/*.dat') ?: [],static fn($path)=>!is_link($path) && is_file($path) && preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}\.dat$/D',basename($path))));
+    $files=array_values(array_filter(cms_store_glob($dir.'/*.dat') ?: [],static fn($path)=>!is_link($path) && cms_record_is_file($path) && preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}\.dat$/D',basename($path))));
     rsort($files,SORT_STRING);
     return $files;
 }
@@ -38,13 +39,13 @@ function sps_history_snapshot(string $kind,string $lineage,string $row,array $ar
 }
 function sps_history_finish(?string $snapshot): void {
     if ($snapshot) foreach (array_slice(sps_history_versions(dirname($snapshot)),20) as $old)
-        if (!@unlink($old)) error_log('SPS: history retention cleanup failed');
+        if (!@cms_record_unlink($old)) error_log('SPS: history retention cleanup failed');
 }
-function sps_history_install(array $files,array $expected,?string $snapshot): void {
-    try {sps_storage_write_batch($files,$expected);}
+function sps_history_install(array $files,array $expected,?string $snapshot,?array $catalogChange=null): void {
+    try {sps_storage_write_batch($files,$expected,$catalogChange);}
     catch (Throwable $error) {
         // Keep the recovery snapshot if even rollback itself failed.
-        if ($snapshot && !($error instanceof SpsStorageRollbackException) && is_file($snapshot)) @unlink($snapshot);
+        if ($snapshot && !($error instanceof SpsStorageRollbackException) && cms_record_is_file($snapshot)) @cms_record_unlink($snapshot);
         throw $error;
     }
     sps_history_finish($snapshot);
@@ -91,16 +92,21 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
         $meta=sps_page_read_metadata($slug,null,$list);
         if (($meta['fields'][5] ?? '')===$kind) $pages[]=$slug;
     }
-    $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+    $origin=sps_site_origin_from_server();
     global $Config;
     $index=$Config->indexPage ?? 'index';
-    $resolve=static fn($url)=>sps_publication_relink_url($url,$pages,$key,$old,$id,$origin,$index);
+    $placements=[];
+    if (cms_db_exists()) foreach(cms_query(cms_db(),'SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=?',[$kind])->fetchAll() as $placement)
+        $placements[$placement['id']]=sps_site_page_path($placement['slug'],$index);
+    $resolve=static function($url) use($pages,$key,$old,$id,$origin,$index,$placements) {
+        return cms_block_material_relink_url(sps_publication_relink_url($url,$pages,$key,$old,$id,$origin,$index),$placements,$old,$id,$origin);
+    };
     $skip=$root.'/modules/'.$kind.($kind==='events'?'/content_':'/txt-').$old.'.dat';
     [$files,$expected]=sps_relink_plan(sps_relink_paths($list,null,$skip),$resolve);
     $experts=sps_module_data('experts');
     if ($kind!=='events' && is_dir($experts)) {
         $index=sps_data_path('modules/experts/list.dat');
-        if (file_exists($index)) {
+        if (cms_record_exists($index)) {
             [$raw,$rows]=sps_content_index_read($index);$changed=false;
             foreach ($rows as &$line) {
                 $fields=explode('^',$line);
@@ -124,7 +130,7 @@ function sps_history_publication_relinks(string $kind,string $old,string $id,arr
         if (is_dir($showcase)) {
             $locks[]=sps_storage_lock($showcase.'/write.lock',true,false,true);
             $path=sps_data_path('modules/sps-expert/showcase.dat');
-            if (file_exists($path)) {
+            if (cms_record_exists($path)) {
                 $raw=sps_editor_revision_file($path);$state=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
                 if (!is_array($state)) throw new RuntimeException('Поврежден каталог подборок.');
                 if (($state[$key] ?? null)===$old) {
@@ -143,7 +149,7 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     $list=sps_page_route_list();$next=sps_page_list_plan($list,$previous,$id,$Config->indexPage ?? 'index');
     if ($previous!==null && !Page::exists($previous)) throw new RuntimeException('Страница больше недоступна.');
     $moved=$previous!==null && $previous!==$id;
-    if ($previous!==$id && (file_exists($body)||is_link($body)||file_exists($cfg)||is_link($cfg)))
+    if ($previous!==$id && (cms_record_exists($body)||is_link($body)||cms_record_exists($cfg)||is_link($cfg)))
         throw new RuntimeException('Целевой адрес уже занят файлом.');
     $before=$previous===null?null:sps_editor_revision_file($dir.'/page_'.$previous.'.dat');
     $oldRow=$previous===null?null:sps_editor_revision_file($dir.'/cfg_'.$previous.'.dat');
@@ -174,19 +180,20 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
     try {
         $files=[];$expected=[];
         if ($moved || $tabChanges) {
-            $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+            $origin=sps_site_origin_from_server();
             $bytes=sps_page_relink_record($bytes,$previous,$id,$origin,$tabChanges);
             [$files,$expected]=sps_page_relink_files($list,$previous,$id,$locks,$tabChanges);
         }
-        if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
-        $files[$body]=$bytes;$files[$cfg]=$row;
-        $expected[$body]=$previous===$id?$before:null;$expected[$cfg]=$previous===$id?$oldRow:null;
-        if ($list!==$next) $files[$dir.'/list.dat']=json_encode($next,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR);
-        sps_history_install($files,$expected,$snapshot);
-        if ($moved) foreach (['page_','cfg_'] as $prefix) {
-            $old=$dir.'/'.$prefix.$previous.'.dat';
-            if (!@unlink($old)) error_log('SPS: deferred cleanup of renamed page');
-        }
+        require_once dirname(__DIR__,2).'/system/core/db.php';
+        $db=cms_db();
+        // Page, related content, navigation and history use one SQL transaction.
+        cms_transaction($db,static function(PDO $db) use($id,$previous,$oldRow,$row,$previousRecord,$before,$bytes,$files,$expected) {
+            $snapshot=null;
+            if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
+            if ($files) sps_storage_write_batch($files,$expected);
+            cms_page_write_inside($db,$id,$row,$bytes,$previous,$oldRow,$before);
+            sps_history_finish($snapshot);
+        });
     } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 function sps_history_current($kind,$id) {

@@ -1,0 +1,34 @@
+{
+  "title": {
+    "ru": "Научные публикации",
+    "en": "Scientific publications",
+    "de": "Wissenschaftliche Publikationen",
+    "fr": "Publications scientifiques",
+    "it": "Pubblicazioni scientifiche",
+    "be": "Навуковыя публікацыі"
+  },
+  "description": {
+    "ru": "Публикации и архив материалов.",
+    "en": "Publications and archive.",
+    "de": "Publikationen und Archiv.",
+    "fr": "Publications et archives.",
+    "it": "Pubblicazioni e archivio.",
+    "be": "Публікацыі і архіў."
+  },
+  "technical.cfg": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "it": "Impostazioni",
+    "be": "Налады"
+  },
+  "technical.info": {
+    "ru": "Ленты",
+    "en": "Feeds",
+    "de": "Feeds",
+    "fr": "Flux",
+    "it": "Feed",
+    "be": "Стужкі"
+  }
+}

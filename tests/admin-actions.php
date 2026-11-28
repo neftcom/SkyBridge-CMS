@@ -23,8 +23,8 @@ action_check(str_contains($html,'data-icon="edit"') && str_contains($html,'&amp;
 $text=sps_admin_button('test.php',[],'Текст');
 action_check(str_contains($text,'<button type="submit">Текст</button>') && !str_contains($text,'data-icon='),'Text button remains usable');
 $hidden=sps_admin_content_actions('advantages',1,['41^Other^','42^Inactive^/files/advantages/a.webp^hidden^','43^Other^'],'edit');
-action_check(str_contains($hidden,'data-icon="eye"') && str_contains($hidden,'name="content_visibility" value="public"'),'Restore hidden competence');
-action_check(str_contains($html,'data-icon="eye-off"') && str_contains($html,'name="content_visibility" value="hidden"'),'Hide active document');
+action_check(str_contains($hidden,'data-icon="eye-off"') && str_contains($hidden,'aria-label="Выключено — вернуть на сайт"') && str_contains($hidden,'name="content_visibility" value="public"'),'Restore hidden competence');
+action_check(str_contains($html,'data-icon="eye"') && str_contains($html,'aria-label="Включено — скрыть с сайта"') && str_contains($html,'name="content_visibility" value="hidden"'),'Hide active document');
 $last=sps_admin_content_actions('jobs',0,['42^Example^','43^Other^'],'module.php?module=jobs&act=editor&str=0');
 action_check(str_contains($last,'data-icon="down" title="Вниз" aria-label="Вниз" disabled'),'Last row');
 action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')
@@ -32,7 +32,11 @@ action_check(strpos($html,'data-icon="up"')<strpos($html,'data-icon="down"')
     && strpos($html,'data-icon="edit"')<strpos($html,'data-icon="delete"'),'Stable button order');
 $link=sps_admin_icon_link('editor.php?page=abc&dub=1','copy','A " B');
 action_check(str_contains($link,'&amp;dub=1') && str_contains($link,'A &quot; B'),'Escaped URL and tooltip');
-$root=dirname(__DIR__);$registry=require $root.'/system/module-registry.php';
+action_check(sps_admin_visibility_icon(true)==='eye' && sps_admin_visibility_icon(false)==='eye-off','Current-state visibility icons');
+$root=dirname(__DIR__);
+$pagesVisibility=file_get_contents($root.'/vid/include/page-visibility.php');
+action_check(str_contains($pagesVisibility,'sps_admin_visibility_icon((bool)$page->published)'),'Pages share visibility mapping');
+$registry=require $root.'/system/module-registry.php';
 $shared=file_get_contents($root.'/modules/publication/admin-editor.php');
 action_check(substr_count($shared,'sps_admin_content_actions(')===1,'one publication row action renderer');
 $entry=file_get_contents($root.'/modules/publication/admin.php');

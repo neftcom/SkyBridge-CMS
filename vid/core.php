@@ -1,0 +1,128 @@
+<?php
+require dirname(__DIR__).'/system/global.dat';
+if ($status!=='admin') {http_response_code(403);exit;}
+require_once DR.'/system/core/admin.php';
+require_once DR.'/system/core/wysiwyg.php';
+require_once DR.'/system/core/services.php';
+require_once DR.'/system/core/search-policy.php';
+require_once DR.'/system/core/sitemap.php';
+require_once DR.'/system/core/content-admin.php';
+require_once DR.'/system/core/content-access-admin.php';
+require_once DR.'/system/core/content-presets.php';
+require_once DR.'/system/core/site-builder.php';
+if (($_GET['reference_picker']??null)==='1') {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
+    try {echo json_encode(cms_content_reference_choices(cms_db(),$_GET),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
+    catch(InvalidArgumentException $e) {http_response_code(400);echo '{}';}
+    catch(Throwable $e) {http_response_code(503);echo '{}';error_log('CMS: reference picker unavailable');}
+    exit;
+}
+$views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','section_access','hosts','translations','search','sitemap','editors','backups'];
+$view=$_GET['view']??'blocks';
+if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
+$notice='';$error=false;$contentReturn=[];
+$uid=$_GET['page_uid']??$_POST['page_uid']??'';
+$uid=is_string($uid)?$uid:'';
+$language=$_GET['language']??$_POST['language']??cms_locale();
+if(!is_string($language)||!isset(cms_languages()[$language]))$language=cms_locale();
+if (isset($_GET['download'])&&$view==='backups'&&($_SERVER['REQUEST_METHOD']??'')==='GET')cms_admin_snapshot_download($_GET['download']);
+try {
+    if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
+        sps_admin_post();
+        switch($view.':'.$act) {
+            case 'site_builder:save_sections': cms_site_builder_save(cms_db(),$_POST,cms_primary_origin());break;
+            case 'blocks:create_preset':
+                $created=cms_content_preset_create(cms_db(),$uid,$_POST);
+                $contentReturn=['created_block'=>$created['block_id']];
+                break;
+            case 'blocks:save_block': cms_block_save($_POST);break;
+            case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
+            case 'accounts:save_account': cms_admin_account_save($_POST);break;
+            case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
+            case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'section_access:save_default':
+            case 'section_access:save_scope_role':
+            case 'section_access:assign_account':
+            case 'section_access:assign_group':
+                $contentReturn=['ctype'=>cms_content_access_admin_save($_POST)];break;
+            case 'access:save_role': cms_access_role_save($_POST);break;
+            case 'access:save_group': cms_access_group_save($_POST);break;
+            case 'access:delete_role': cms_access_delete('role',$_POST);break;
+            case 'access:delete_group': cms_access_delete('group',$_POST);break;
+            case 'hosts:save_host': cms_host_save((string)($_POST['origin']??''),cms_language($_POST['locale']??null),(string)($_POST['home_uid']??''),cms_block_int($_POST['revision']??0));break;
+            case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
+            case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
+            case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'search:save_search':
+                cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
+            case 'sitemap:save_sitemap':
+                cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
+            case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
+            case 'backups:snapshot': cms_db_snapshot();break;
+            default:
+                if (!cms_content_admin_view($view)) throw new InvalidArgumentException('Unknown action.');
+                $contentReturn=cms_content_admin_action(cms_db(),$view,$act,$_POST);
+                break;
+        }
+        header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;
+    }
+} catch(Throwable $e) {
+    $error=true;$notice=$e instanceof PDOException?'Не удалось сохранить данные. Проверьте уникальность значений и доступность SQLite.':$e->getMessage();
+    http_response_code($e instanceof InvalidArgumentException?422:409);
+}
+if(isset($_GET['saved'])&&$notice==='')$notice=cms_t('saved');
+$vm=['view'=>$view,'views'=>$views,'notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'ready'=>false,'languages'=>cms_languages()];
+try {
+    $version=cms_sqlite_version();$vm['sqlite']=$version??'—';$vm['target']=CMS_SQLITE_TARGET;
+    if(!cms_sqlite_supported($version))throw new RuntimeException('Требуется PDO_SQLITE '.CMS_SQLITE_TARGET.' или новее.');
+    $vm['ready']=true;
+    if(in_array($view,['blocks','hosts','translations'],true)) {
+        $vm['pages']=cms_admin_pages();
+        if(!isset($vm['pages'][$uid]))$uid=array_key_first($vm['pages'])??'';
+        $vm['page_uid']=$uid;
+    }
+    switch($view) {
+        case 'site_builder':
+            $new=$_GET['new_type']??'';
+            $vm['builder']=cms_site_builder_model(cms_db(),cms_primary_origin(),is_string($new)?$new:'');break;
+        case 'content_types':
+        case 'content_groups':
+        case 'content_records':
+        case 'content_moderation':
+            $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
+        case 'services':
+            $vm['services']=cms_core_services();
+            $vm['providers']=cms_tool_registry('search');break;
+        case 'search':
+            $vm['search']=cms_search_policy_model();break;
+        case 'sitemap': $vm['sitemap']=cms_sitemap_model();break;
+        case 'editors':
+            $vm['editors']=cms_wysiwyg_model();break;
+        case 'blocks':
+            $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
+            $vm['block_forms']=cms_admin_block_forms($blocks,$types);
+            $vm['presets']=cms_content_preset_model(cms_db());
+            $created=filter_var($_GET['created_block']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            $vm['created']=null;
+            foreach($blocks as $b) if ((int)$b['id']===$created&&$b['module_id']==='@content') {
+                $c=$b['config'];$vm['created']=['type'=>$c['type'],'set'=>$c['set']];break;
+            }
+            break;
+        case 'accounts':
+            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);$vm['access']=cms_access_model();break;
+        case 'access': $vm['access']=cms_access_model();break;
+        case 'section_access': $vm['scoped_access']=cms_content_access_admin_model(cms_db(),$_GET+$_POST);break;
+        case 'hosts':
+            $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
+        case 'translations':
+            $vm['language']=$language;$vm['translation']=$uid!==''?cms_translation($uid,$language):null;break;
+        case 'backups':
+            $vm['snapshots']=cms_admin_snapshots();break;
+    }
+} catch(Throwable $e) {
+    $vm['ready']=false;$vm['error']=true;$vm['notice']=$e instanceof PDOException?'SQLite недоступна.':$e->getMessage();
+}
+require DR.'/templates/admin/start.php';
+require DR.'/templates/admin/core.php';
+require DR.'/templates/admin/end.php';

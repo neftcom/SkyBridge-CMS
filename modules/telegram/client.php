@@ -1,19 +1,18 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/publication/catalog.php';
 require_once dirname(__DIR__).'/newstape/related.php';
-function sps_tg_api($method, $params) {
-    $token=getenv('SPS_TELEGRAM_BOT_TOKEN') ?: '';
-    if (!preg_match('/^\d+:[\w-]+$/D',$token)) throw new InvalidArgumentException('Токен бота не настроен.');
-    $opts=['method'=>'POST','header'=>"Content-Type: application/json\r\nConnection: close\r\n",
-        'content'=>json_encode($params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),'timeout'=>8,
-        'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0];
-    $body=@file_get_contents('https://api.telegram.org/bot'.$token.'/'.$method,false,stream_context_create(['http'=>$opts]));
-    $responseHeaders=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header ?? []);
-    preg_match('~^HTTP/\S+ (\d{3})~',$responseHeaders[0] ?? '',$status);
-    $code=(int)($status[1] ?? 0);
-    if ($code<200 || $code===408 || $code>=500) throw new RuntimeException('Нет подтвержденного ответа Telegram.');
-    $result=json_decode($body===false?'':$body,true,512,JSON_BIGINT_AS_STRING);
-    if (!is_array($result) || !isset($result['ok'])) throw new RuntimeException('Нет подтвержденного ответа Telegram.');
+require_once dirname(__DIR__,2).'/system/bot-credentials.php';
+function sps_tg_api($method,$params,?string $token=null) {
+    $token ??=sps_bot_token('telegram');
+    if (!sps_bot_valid_token('telegram',$token)) throw new InvalidArgumentException('Подключите Telegram-бота в настройках сайта.');
+    if (!in_array($method,['getMe','getChat','getChatMember','sendMessage','getWebhookInfo','setWebhook','deleteWebhook'],true))
+        throw new InvalidArgumentException('Неизвестная операция Telegram.');
+    [$code,$result]=sps_bot_http('https://api.telegram.org/bot'.$token.'/'.$method,'POST',['Content-Type: application/json'],
+        json_encode((object)$params,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),
+        in_array($method,['getMe','getChat','getChatMember','getWebhookInfo'],true));
+    if ($code<200 || $code===408 || $code>=500 || ($code>=300 && $code<400) || !is_array($result) || !is_bool($result['ok'] ?? null))
+        throw new RuntimeException('Telegram не подтвердил ответ API (HTTP '.$code.').');
     return $result;
 }
 function sps_tg_dir($service='telegram') {
@@ -24,16 +23,10 @@ function sps_tg_dir($service='telegram') {
 }
 function sps_tg_settings($service='telegram') {
     $file=sps_tg_dir($service).'/settings.dat';
-    return is_file($file) ? json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR) : ['channel'=>'','auto'=>false];
+    return cms_record_is_file($file) ? json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR) : ['channel'=>'','auto'=>false];
 }
 function sps_tg_write($file,$value) {
-    $tmp=tempnam(dirname($file),'.pending-');
-    if (!$tmp) throw new RuntimeException('Ошибка хранилища.');
-    try {
-        $json=json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-        if (file_put_contents($tmp,$json)!==strlen($json) || !rename($tmp,$file))
-            throw new RuntimeException('Ошибка сохранения.');
-    } finally { if (file_exists($tmp)) unlink($tmp); }
+    sps_storage_json_write($file,$value);
 }
 function sps_tg_connected($channel,$api='sps_tg_api') {
     if (!is_string($channel) || !preg_match('/^(@[a-z][a-z0-9_]{3,}|-100[0-9]+)$/iD',$channel))
@@ -49,7 +42,7 @@ function sps_tg_connected($channel,$api='sps_tg_api') {
     return $id;
 }
 function sps_messenger_receipt_path($service,$channel,$id) {
-    $rows=file(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [];
+    $rows=cms_record_lines(sps_data_root().'/modules/newstape/list.dat',FILE_IGNORE_NEW_LINES) ?: [];
     $ref=hash('sha256','legacy:'.$id);
     foreach ($rows as $line) {
         $fields=explode('^',$line);
@@ -57,10 +50,10 @@ function sps_messenger_receipt_path($service,$channel,$id) {
     }
     $dir=sps_tg_dir($service);
     $path=$dir.'/post-'.hash('sha256',$channel."\nref:".$ref).'.dat';
-    if (is_file($path) || strlen($ref)!==64) return $path;
+    if (cms_record_is_file($path) || strlen($ref)!==64) return $path;
     // Older receipts used the public slug. Match their original article even after a rename.
-    foreach (glob($dir.'/post-*.dat') ?: [] as $old) {
-        $record=json_decode(file_get_contents($old),true);
+    foreach (cms_store_glob($dir.'/post-*.dat') ?: [] as $old) {
+        $record=json_decode(cms_record_contents($old),true);
         if (($record['channel'] ?? '')===$channel && isset($record['news']) && hash('sha256','legacy:'.$record['news'])===$ref) return $old;
     }
     return $path;
@@ -68,7 +61,7 @@ function sps_messenger_receipt_path($service,$channel,$id) {
 function sps_tg_publish($id,$api='sps_tg_api',$service='telegram') {
     $label=$service==='max'?'MAX':'Telegram';
     $cfg=sps_tg_settings($service);
-    if (!$cfg['channel'] || !getenv($service==='max'?'SPS_MAX_BOT_TOKEN':'SPS_TELEGRAM_BOT_TOKEN')) throw new RuntimeException('Подключите бота и канал.');
+    if (!$cfg['channel'] || sps_bot_token($service)==='') throw new RuntimeException('Подключите бота и канал.');
     $page=sps_feed_section('newstape'); $news=null;
     if ($page) foreach (sps_records($page,true) as $row) if ($row['id']===$id) { $news=$row; break; }
     if (!$news) throw new InvalidArgumentException('Новость не опубликована на сайте.');
@@ -76,7 +69,7 @@ function sps_tg_publish($id,$api='sps_tg_api',$service='telegram') {
     $lock=fopen($file.'.lock','c');
     if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись.');
     try {
-        $receipt=is_file($file)?json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR):[];
+        $receipt=cms_record_is_file($file)?json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR):[];
         if (($receipt['status'] ?? '')==='sent') return 'Уже опубликовано.';
         if (($receipt['status'] ?? '')==='pending') throw new RuntimeException('Отправка не подтверждена. Сверьте с каналом перед повтором.');
         $receipt=['news'=>$id,'channel'=>$cfg['channel'],'status'=>'pending','time'=>time()];
@@ -100,11 +93,11 @@ function sps_tg_resolve($id,$alreadyPosted,$service='telegram',$key=null) {
     if (!$cfg['channel'] || !System::validPath($id)) throw new InvalidArgumentException('Неизвестная новость.');
     if ($key!==null && (!is_string($key) || !preg_match('/^post-[a-f0-9]{64}$/D',$key))) throw new InvalidArgumentException('Неизвестная отправка.');
     $file=$key===null ? sps_messenger_receipt_path($service,$cfg['channel'],$id) : sps_tg_dir($service).'/'.$key.'.dat';
-    if (!is_file($file)) throw new RuntimeException('Нет отправки для сверки.');
+    if (!cms_record_is_file($file)) throw new RuntimeException('Нет отправки для сверки.');
     $lock=fopen($file.'.lock','c');
     if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Не удалось заблокировать запись.');
     try {
-        $receipt=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+        $receipt=json_decode(cms_record_contents($file),true,512,JSON_THROW_ON_ERROR);
         if ($receipt['channel']!==$cfg['channel'] || ($key!==null && $receipt['news']!==$id) || $receipt['status']!=='pending') throw new RuntimeException('Отправка уже обработана.');
         $receipt['status']=$alreadyPosted?'sent':'rejected';
         $receipt['reconciled_at']=time();

@@ -1,7 +1,7 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 function sps_contact_topics() {
-    return ['consultation'=>'Общая консультация','laboratory'=>'Лаборатория неразрушающего контроля',
-        'expertise'=>'Негосударственная экспертиза результатов инженерных изысканий'];
+    return ['consultation'=>cms_t('feedback')];
 }
 
 function sps_contact_messages() {

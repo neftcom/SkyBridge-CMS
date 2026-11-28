@@ -1,0 +1,64 @@
+<?php
+require_once __DIR__.'/db.php';
+function cms_access_initialize(PDO $db): void {
+    cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('member','Member')");
+    foreach(['page.restricted','files.private'] as $permission)
+        cms_query($db,'INSERT INTO core_role_permissions(role_id,permission) VALUES(?,?)',['member',$permission]);
+    cms_query($db,"INSERT INTO core_groups(group_id,title) VALUES('members','Members')");
+    cms_query($db,"INSERT INTO core_group_roles(group_id,role_id) VALUES('members','member')");
+}
+function cms_permission_catalog(): array {
+    $out=['page.restricted'=>'permission_restricted','files.private'=>'permission_files','files.upload'=>'permission_upload'];
+    foreach(cms_module_discovery()['packages'] as $id=>$p) foreach($p['permissions']??[] as $name)
+        $out['module.'.$id.'.'.$name]='module.'.$id.'.'.$name;
+    return $out;
+}
+function cms_access_permission_label(string $key): string {
+    $label=cms_permission_catalog()[$key]??$key;
+    if ($label!==$key) return cms_t($label);
+    if (preg_match('/^module\.(.+)\.([a-z][a-z0-9_-]*)$/D',$key,$m))
+        return cms_mt($m[1],'title',$m[1]).' · '.cms_mt($m[1],'permission.'.$m[2],$m[2]==='interact'?cms_t('permission_interact'):$m[2]);
+    return $key;
+}
+function cms_owner_id(PDO $db): ?int {
+    $id=$db->query('SELECT account_id FROM core_site_owner WHERE singleton=1')->fetchColumn();
+    return $id===false?null:(int)$id;
+}
+function cms_access_owner(PDO $db,int $id): bool {return cms_owner_id($db)===$id;}
+function cms_access_current(PDO $db,int $id): bool {
+    return cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND email_checked=1 AND banned_until<=?',[$id,time()])->fetchColumn()!==false;
+}
+function cms_access_allowed(PDO $db,int $id,string $permission): bool {
+    if (!isset(cms_permission_catalog()[$permission])||!cms_access_current($db,$id)) return false;
+    // The owner uses a distinct, second-factor-protected admin session.
+    // A public User object never confers owner privileges.
+    if (cms_access_owner($db,$id)) return false;
+    $sql='SELECT 1 FROM core_role_permissions p WHERE p.permission=? AND (
+      EXISTS(SELECT 1 FROM core_account_roles ar WHERE ar.account_id=? AND ar.role_id=p.role_id)
+      OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)) LIMIT 1';
+    return cms_query($db,$sql,[$permission,$id,$id])->fetchColumn()!==false;
+}
+function cms_user_can(?object $user,string $permission): bool {
+    return ($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_access_allowed(cms_db(),$user->id,$permission);
+}
+function cms_access_quota(PDO $db,int $id): int {
+    return (int)cms_query($db,'SELECT coalesce(max(g.quota_bytes),0) FROM core_groups g JOIN core_account_groups ag ON ag.group_id=g.group_id WHERE ag.account_id=?',[$id])->fetchColumn();
+}
+function cms_access_key($value): string {
+    if (!is_string($value)||!preg_match('/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/D',$value)) throw new InvalidArgumentException('Invalid role/group ID.');
+    return $value;
+}
+function cms_access_list($values,array $allowed): array {
+    if (!is_array($values)||!array_is_list($values)) throw new InvalidArgumentException('Invalid selection.');
+    foreach($values as $v) if (!is_string($v)||!isset($allowed[$v])) throw new InvalidArgumentException('Unknown permission, role or group.');
+    return array_values(array_unique($values));
+}
+function cms_access_title($value): string {
+    if (!is_string($value)||trim($value)===''||!preg_match('//u',$value)||preg_match('/[\x00-\x1f\x7f]/',$value)) throw new InvalidArgumentException('Invalid title.');
+    return trim($value);
+}
+function cms_access_number($value): int {
+    $v=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+    if ($v===false) throw new InvalidArgumentException('Invalid number.');
+    return $v;
+}

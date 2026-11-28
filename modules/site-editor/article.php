@@ -1,4 +1,6 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/module-store.php';
+require_once dirname(__DIR__,2).'/system/storage/record-io.php';
 // Article bodies are migrated individually. The section index still owns the public ID and title.
 function sps_article_empty($source='') {
     return ['schema'=>'sps.article','version'=>1,'source_html'=>$source,'layout'=>[],
@@ -6,8 +8,7 @@ function sps_article_empty($source='') {
 }
 
 function sps_article_read($file) {
-    $raw=file_get_contents($file);
-    if ($raw===false) throw new RuntimeException('Не удалось прочитать материал.');
+    $raw=sps_record_read_bytes($file);
     return sps_article_decode($raw);
 }
 function sps_article_decode($raw) {
@@ -193,7 +194,7 @@ require_once dirname(__DIR__,2).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}
 
 // Caller holds the section write lock for both the index row and its body.
-function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=null) {
+function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=null,?array $catalogPost=null) {
     require_once __DIR__.'/history.php';
     if (!System::validPath($id) || ($old!==null && !System::validPath($old)) || explode('^',$row,2)[0]!==$id)
         throw new InvalidArgumentException('Некорректный идентификатор материала.');
@@ -202,7 +203,7 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=n
     $lines=$current;$ids=array_map(static fn($s)=>explode('^',$s,2)[0],$lines);
     if ($old!==$id && in_array($id,$ids,true)) throw new RuntimeException('Этот ID уже занят.');
     $body=$dir.'/txt-'.$id.'.dat';
-    if ($old!==$id && (file_exists($body)||is_link($body))) throw new RuntimeException('Целевой адрес уже занят файлом.');
+    if ($old!==$id && (cms_record_exists($body)||is_link($body))) throw new RuntimeException('Целевой адрес уже занят файлом.');
     $before=null;$snapshot=null;$pos=false;
     if ($old!==null) {
         $pos=array_search($old,$ids,true);
@@ -226,8 +227,12 @@ function sps_article_save_row($dir,$id,$old,$row,$bytes,$lines=null,$pagesLock=n
         if ($before!==null) $bytes=sps_history_prepare($kind,$oldLine,$row,sps_article_decode($before),$bytes,$snapshot);
         $files=[$body=>$bytes,$file=>$next]+$files;
         $expected=[$body=>$old===$id?$before:null,$file=>$indexBytes]+$expected;
-        sps_history_install($files,$expected,$snapshot);
-        if ($old!==null && $old!==$id && !@unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
+        require_once dirname(__DIR__,2).'/system/core/catalogs.php';
+        $module=basename($dir);
+        if (str_starts_with($module,'module.')) $module=substr($module,7);
+        $catalogChange=cms_catalog_supported($module)?cms_catalog_change($module,$old,$id,$catalogPost):null;
+        sps_history_install($files,$expected,$snapshot,$catalogChange);
+        if ($old!==null && $old!==$id && !@cms_record_unlink($dir.'/txt-'.$old.'.dat')) error_log('SPS: deferred cleanup of renamed publication');
     } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }
 

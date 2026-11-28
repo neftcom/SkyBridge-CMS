@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/content-visibility.php';
 require_once __DIR__.'/storage-atomic.php';
@@ -42,13 +43,17 @@ function sps_admin_row_plan(string $kind,string $dir,string $act,array $rows,arr
 // Caller holds the existing write lock. Never remove a body until the checked
 // index has been installed. The body file names come only from the registry.
 function sps_admin_row_apply(string $kind,string $dir,string $act,array $post): void {
-    $index=$dir.'/list.dat';[$raw,$rows]=sps_content_index_read($index,$kind==='events');
-    $plan=sps_admin_row_plan($kind,$dir,$act,$rows,$post);
-    if ($act==='dell') sps_content_trash_capture($kind,$dir,$rows[(int)$post['row']],(int)$post['row']);
-    // Keep the snapshot even on an interrupted write; restore refuses occupied IDs.
-    sps_storage_write_batch([$index=>sps_content_index_bytes($plan['rows'])],[$index=>$raw]);
-    foreach ($plan['files'] as $name) {
-        $file=$dir.'/'.$name;
-        if ((is_file($file)||is_link($file)) && !@unlink($file)) error_log('SPS: deferred cleanup of removed record in '.$kind);
-    }
+    $db=cms_db();
+    $apply=static function(PDO $db) use($kind,$dir,$act,$post): void {
+        $index=$dir.'/list.dat';[$raw,$rows]=sps_content_index_read($index,$kind==='events');
+        $plan=sps_admin_row_plan($kind,$dir,$act,$rows,$post);
+        if ($act==='dell') sps_content_trash_capture($kind,$dir,$rows[(int)$post['row']],(int)$post['row']);
+        sps_storage_write_batch([$index=>sps_content_index_bytes($plan['rows'])],[$index=>$raw]);
+        foreach ($plan['files'] as $name) {
+            $file=$dir.'/'.$name;
+            if (cms_record_is_file($file)&&!cms_record_unlink($file))
+                throw new RuntimeException('Unable to remove material body.');
+        }
+    };
+    if ($db->inTransaction()) $apply($db);else cms_transaction($db,$apply);
 }
