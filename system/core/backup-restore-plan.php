@@ -65,7 +65,7 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
     if ($actual===false) return false;
     $name=cms_backup_sql_name($target);
     $columns=array_column($db->query('PRAGMA table_xinfo('.$name.')')->fetchAll(),'name');
-    unset($key['block_id'],$key['field']);
+    if ($r['source']==='core_page_blocks') unset($key['block_id'],$key['field']);
     if (array_keys($key)===['id']&&$target==='core_content_entries') $key=['entry_id'=>$key['id']];
     if (!$key||array_diff(array_keys($key),$columns)) return false;
     $where=implode(' AND ',array_map(static fn($v)=>cms_backup_sql_name($v).' IS ?',array_keys($key)));
@@ -77,11 +77,12 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
     cms_backup_stream_verify($stream,$manifest);
     if (!rewind($stream)) throw new RuntimeException('Selection preview requires a seekable verified stream.');
     $report=['schema_matches'=>(int)$db->query('PRAGMA user_version')->fetchColumn()===$manifest['schema'],
-        'tables'=>[],'absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0,'dependencies_present'=>0,'dependencies_missing'=>0,
+        'tables'=>[],'incompatible_tables'=>0,'absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0,'dependencies_present'=>0,'dependencies_missing'=>0,
         'missing_attachments'=>$manifest['missing_media_count'],'archive_attachments'=>0,'attachment_conflicts'=>0];
     $infos=[];
     foreach($manifest['tables'] as $table=>$spec) {
         $infos[$table]=cms_backup_restore_table($db,$table,$spec);
+        if ($infos[$table]===null) ++$report['incompatible_tables'];
         $report['tables'][$table]=['absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0];
     }
     while (($line=fgets($stream))!==false) {
@@ -100,7 +101,7 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
         $path=sps_data_path(substr($name,5),$site);
         if (file_exists($path)&&(!is_file($path)||hash_file('sha256',$path)!==$digest)) ++$report['attachment_conflicts'];
     }
-    $report['ready_for_merge_review']=$report['schema_matches']&&!$report['conflict']&&!$report['incompatible']&&
+    $report['ready_for_merge_review']=$report['schema_matches']&&!$report['conflict']&&!$report['incompatible_tables']&&!$report['incompatible']&&
         !$report['dependencies_missing']&&!$report['missing_attachments']&&!$report['attachment_conflicts'];
     return $report;
 }
