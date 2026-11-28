@@ -17,7 +17,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
             throw new InvalidArgumentException('Неверный формат настроек.');
         $values[$key]=$value;
     }
-    foreach (['header','slogan','adminEmail','indexPage'] as $key)
+    foreach (['header','adminEmail','indexPage'] as $key)
         if (trim($values[$key])==='') throw new InvalidArgumentException('Заполните обязательные поля.');
     foreach (['slashRule'=>['1','2'],'uriRule'=>['1','2'],'gzip'=>['0','1'],'httpsRule'=>['0','1'],
         'wwwRule'=>['0','1'],'errorReporting'=>['0','1'],'idToLowerCase'=>['0','1'],

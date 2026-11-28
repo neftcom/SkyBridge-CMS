@@ -1,5 +1,6 @@
 <?php
 return [
+    'branding_footer_feed'=>['ru'=>'Лента в подвале','en'=>'Footer feed','de'=>'Feed in der Fußzeile','fr'=>'Flux en pied de page','it'=>'Feed nel piè di pagina','be'=>'Стужка ўнізе старонкі'],
     'branding'=>['ru'=>'Оформление сайта','en'=>'Site identity','de'=>'Website-Identität','fr'=>'Identité du site','it'=>'Identità del sito','be'=>'Афармленне сайта'],
     'branding_logo'=>['ru'=>'Логотип','en'=>'Logo','de'=>'Logo','fr'=>'Logo','it'=>'Logo','be'=>'Лагатып'],
     'branding_icon'=>['ru'=>'Значок сайта','en'=>'Site icon','de'=>'Website-Symbol','fr'=>'Icône du site','it'=>'Icona del sito','be'=>'Значок сайта'],

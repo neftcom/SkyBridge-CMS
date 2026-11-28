@@ -23,7 +23,7 @@ if ($status==='admin') {
                 if (!sps_admin_password_verify($_POST['current_password'] ?? null,(string)$Config->adminPassword,(string)$Config->salt))
                     throw new InvalidArgumentException('Текущий пароль не подтвержден.');
                 if (!sps_admin_password_valid($_POST['new_cfg_password'] ?? null))
-                    throw new InvalidArgumentException('Пароль должен содержать от 1 до 72 байт без нулевых символов.');
+                    throw new InvalidArgumentException('Пароль должен содержать от 12 до 4096 байт без нулевых символов.');
                 if (isset($_POST['confirm_password']) && $_POST['new_cfg_password']!==$_POST['confirm_password'])
                     throw new InvalidArgumentException('Новые пароли не совпадают.');
                 $next=clone $Config;

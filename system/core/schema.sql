@@ -125,13 +125,3 @@ CREATE TABLE core_media_references (
 ) STRICT;
 CREATE INDEX core_media_references_path ON core_media_references(path);
 CREATE INDEX core_page_blocks_scope ON core_page_blocks(module_id,scope_key,enabled);
-
-
--- Neutral site-wide identity, not a content or theme-specific catalog.
-CREATE TABLE core_site_branding (
- singleton INTEGER PRIMARY KEY CHECK(singleton=1),
- logo_path TEXT NOT NULL DEFAULT '',
- icon_path TEXT NOT NULL DEFAULT '',
- revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
-) STRICT;
-INSERT INTO core_site_branding(singleton) VALUES(1);

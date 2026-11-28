@@ -37,9 +37,9 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         $owner=sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($owner) return sps_admin_module_tabs($owner[0],$owner[1]);
         $title='Настройки';
-        foreach (['index'=>'Основные','factor'=>'Защита входа','pass'=>'Пароль'] as $view=>$label)
+        foreach (['index'=>'Основные','theme'=>cms_t('theme'),'factor'=>'Защита входа','pass'=>'Пароль'] as $view=>$label)
             $tabs[$view]=[$label,'setting.php'.($view==='index'?'':'?act='.$view)];
-        $active=match($act) {'addsetting'=>'index','addpass'=>'pass',default=>$act};
+        $active=match($act) {'addsetting'=>'index','apply-template'=>'theme','addpass'=>'pass',default=>$act};
     } elseif ($page==='files') {
         $title='Файлы сайта';$tabs=['index'=>['Файлы','files.php'],'audit'=>['Связи и дубли','files.php?act=audit'],'trash'=>['Корзина','files.php?act=trash']];
         $active=in_array($act,['audit','trash'],true)?$act:'index';

@@ -3,8 +3,8 @@ require __DIR__.'/../system/admin-settings.php';
 require __DIR__.'/../system/admin-credentials.php';
 function cipherPass($pass,$salt=''){return md5(md5($pass).$pass.$salt);}
 $n=0;function check($ok,$name){global $n;if(!$ok) throw new RuntimeException($name);++$n;}
-$p=['template'=>'sps-expert','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index'];
-function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='sps-expert',fn($v)=>$v==='index');}
+$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index'];
+function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
 $v=validate($p);check($v['header']==='A &amp; B' && $v['timeAuth']===1800,'normal');
 check(validate(array_replace($p,['wysiwyg'=>'0','timeZone'=>'default']))['timeZone']==='default','defaults');
 check(!array_key_exists('wysiwyg',validate(array_replace($p,['wysiwyg'=>'0']))),'editor cannot be selected or disabled');

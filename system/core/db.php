@@ -49,6 +49,8 @@ function cms_db_initialize(PDO $db): void {
     $scoped=file_get_contents(__DIR__.'/content-access.sql');
     $delivery=file_get_contents(__DIR__.'/content-delivery.sql');
     $imports=file_get_contents(__DIR__.'/content-import.sql');
+    $branding=file_get_contents(__DIR__.'/branding.sql');
+    if ($branding===false) throw new RuntimeException('Missing site identity schema.');
     if ($imports===false) throw new RuntimeException('Missing content import schema.');
     if ($delivery===false) throw new RuntimeException('Missing content delivery schema.');
     if ($scoped===false) throw new RuntimeException('Missing scoped access schema.');
@@ -59,7 +61,7 @@ function cms_db_initialize(PDO $db): void {
     if ($access===false) throw new RuntimeException('Missing access schema.');
     if ($records===false) throw new RuntimeException('Missing module store schema.');
     if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped,$delivery,$imports) {
+    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped,$delivery,$imports,$branding) {
         $db->exec($schema);
         $db->exec($records);
         $db->exec($access);
@@ -70,6 +72,7 @@ function cms_db_initialize(PDO $db): void {
         $db->exec($scoped);
         $db->exec($delivery);
         $db->exec($imports);
+        $db->exec($branding);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';

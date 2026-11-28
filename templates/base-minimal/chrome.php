@@ -35,10 +35,7 @@ function base_minimal_header(object $config,object $page): void {
 </div></header><?php
 }
 function base_minimal_footer(object $config): void {
-    $links=[];
-    if (function_exists('sps_publication_footer_links')) {
-        try {$links=sps_publication_footer_links();} catch (Throwable $e) {error_log('Site: feed links unavailable');}
-    }
+    $links=base_minimal_branding()['feeds'];
     if (function_exists('sps_module_data')) foreach (['telegram'=>'Telegram','max'=>'MAX'] as $service=>$label) {
         try {
             require_once DR.'/modules/contact-inbox/public.php';

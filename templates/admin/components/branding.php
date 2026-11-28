@@ -7,6 +7,11 @@
 <div class="core-inline"><button type="button" data-image-field="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button></div>
 <?php if($branding[$field]!==''): ?><img loading="lazy" decoding="async" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($branding[$field]))?>" width="120" alt=""><?php endif; ?>
 <?php endforeach; ?>
+<?php $feedOptions=cms_branding_feed_options(cms_db()); foreach(['rss','json'] as $format): $field=$format.'_block_id';$selected=$branding[$field]; ?>
+<label><?=$h($tr('branding_footer_feed'))?> · <?=$h(strtoupper($format))?><select name="<?=$h($field)?>"><option value="">—</option>
+<?php if($selected!==null&&!isset($feedOptions[$format][$selected])): ?><option value="<?=$h($selected)?>" selected><?=$h($tr('unavailable'))?> · #<?=$h($selected)?></option><?php endif; ?>
+<?php foreach($feedOptions[$format] as $id=>$name): ?><option value="<?=$h($id)?>" <?=($selected!==null&&(int)$selected===(int)$id)?'selected':''?>><?=$h($name)?></option><?php endforeach; ?>
+</select></label><?php endforeach; ?>
 <label class="core-inline"><input type="checkbox" name="confirm_public" value="1"><?=$h($tr('branding_confirm'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
 <script type="module" src="/templates/admin/assets/core/file_manager/pick-field.js"></script>
