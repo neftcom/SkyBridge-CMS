@@ -25,42 +25,7 @@ function cms_module_migration_sql(array $package,int $version): string {
     }
     return '';
 }
-// Parse only declarative DDL. SQL is shipped with reviewed code, never sent by
-// the browser. Preserve string literals while splitting statement boundaries.
-function cms_module_ddl(string $sql,string $prefix): array {
-    $pattern="~'(?:''|[^'])*'|--[^\r\n]*|/\\*[\\s\\S]*?\\*/|;~";
-    if (preg_match_all($pattern,$sql,$matches,PREG_OFFSET_CAPTURE)===false) throw new InvalidArgumentException('Invalid SQL.');
-    $parts=[];$start=0;
-    foreach($matches[0] as [$token,$offset]) if ($token===';') {
-        $parts[]=substr($sql,$start,$offset-$start);$start=$offset+1;
-    }
-    $parts[]=substr($sql,$start);
-    $out=[];
-    foreach($parts as $part) {
-        $mask=trim(preg_replace($pattern,' ',$part));
-        if ($mask==='') continue;
-        if (preg_match('/["\x60\[\]\'\x00]/',$mask)||
-            preg_match('/\b(?:SELECT|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|DROP|TRIGGER|VIEW|VIRTUAL|INSERT|REPLACE|RETURNING|LOAD_EXTENSION|READFILE|WRITEFILE)\b/i',$mask))
-            throw new InvalidArgumentException('Only approved module schema DDL is allowed.');
-        $safe=preg_replace('/\bON\s+(?:UPDATE|DELETE)\b/i','',$mask);
-        if (preg_match('/\b(?:UPDATE|DELETE)\b/i',$safe)) throw new InvalidArgumentException('DML is not a schema declaration.');
-        $identifier='([a-z][a-z0-9_]*)';
-        $names=[];
-        if (preg_match('/^CREATE\s+TABLE\s+'.$identifier.'\s*\(/iD',$mask,$m)) $names=[$m[1]];
-        elseif (preg_match('/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+'.$identifier.'\s+ON\s+'.$identifier.'\s*\(/iD',$mask,$m)) $names=[$m[1],$m[2]];
-        elseif (preg_match('/^ALTER\s+TABLE\s+'.$identifier.'\s+ADD\s+(?:COLUMN\s+)?'.$identifier.'\b/iD',$mask,$m)) $names=[$m[1]];
-        else throw new InvalidArgumentException('Unsupported module schema statement.');
-        foreach($names as $name) if ($name!==strtolower($name)||!str_starts_with($name,$prefix)||strlen($name)<=strlen($prefix))
-            throw new DomainException('Module schema may only create or alter its own tables and indexes.');
-        preg_match_all('/\bREFERENCES\s+'.$identifier.'\b/i',$mask,$refs);
-        // No direct schema dependency on another module or on core secrets.
-        foreach($refs[1] as $target)
-            if (!str_starts_with($target,$prefix)&&!in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true))
-                throw new DomainException('Reference outside module/core public contract.');
-        $out[]=$part;
-    }
-    return $out;
-}
+require_once __DIR__.'/module-migration-plan.php';
 function cms_module_schema_objects(PDO $db): array {
     $out=[];
     foreach($db->query("SELECT name,type,sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,7)<>'sqlite_' ORDER BY name") as $row)
@@ -85,10 +50,8 @@ function cms_module_check_receipts(PDO $db,array $p,array $installed): void {
     $actual=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if (($actual[$name]??null)!==$object) throw new RuntimeException('Module schema object missing or changed: '.$name);
     foreach($actual as $name=>$object)
-        if (str_starts_with($name,$installed['table_prefix'])&&!isset($owned[$name])) {
-            $owner=cms_query($db,'SELECT module_id FROM core_module_objects WHERE name=?',[$name])->fetchColumn();
-            if ($owner===false||$owner===$id) throw new RuntimeException('Unregistered schema object: '.$name);
-        }
+        if (str_starts_with(strtolower($name),$installed['table_prefix'])&&!isset($owned[$name]))
+            throw new RuntimeException('Unregistered or wrongly owned schema object: '.$name);
 }
 function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
     if (!$db->inTransaction()) throw new LogicException('Schema transaction required.');
@@ -101,21 +64,25 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
         if (!$upgrade&&$current<$target) throw new RuntimeException('Module schema update required in administration.');
     }
     if ($current===$target) return;
+    cms_module_migration_boundary($db,$prefix);
     if (!$installed) {
-        foreach(cms_module_schema_objects($db) as $name=>$object) if (str_starts_with($name,$prefix)) throw new DomainException('Unregistered existing module object: '.$name);
+        foreach(cms_module_schema_objects($db) as $name=>$object) if (str_starts_with(strtolower($name),$prefix)) throw new DomainException('Unregistered existing module object: '.$name);
         cms_query($db,'INSERT INTO core_module_schema(module_id,table_prefix,storage,version,updated_at) VALUES(?,?,?,?,?)',[$id,$prefix,$p['storage'],1,time()]);
     }
     for($version=$current+1;$version<=$target;++$version) {
         $sql=cms_module_migration_sql($p,$version);
-        $statements=cms_module_ddl($sql,$prefix);
-        if ($p['storage']==='sql'&&!$statements) throw new RuntimeException('Module schema is empty.');
+        $plan=cms_module_migration_plan($sql,$prefix,$version>1);
+        if ($p['storage']==='sql'&&!$plan) throw new RuntimeException('Module schema is empty.');
         $before=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
-        foreach($statements as $statement) $db->exec($statement);
+        $dropped=cms_module_execute_plan($db,$plan,$owned);
         $after=cms_module_schema_objects($db);
         foreach($before as $name=>$object)
             if (($after[$name]??null)!==$object&&!isset($owned[$name])) throw new DomainException('Module schema modified an object it does not own.');
-        foreach($owned as $name=>$object)
-            if (!isset($after[$name])) throw new DomainException('Automatic schema changes cannot delete tables or indexes.');
+        foreach($owned as $name=>$object) if (!isset($after[$name])) {
+            if ($object['type']!=='index'||!isset($dropped[$name])) throw new DomainException('Unexpected removal of module schema object.');
+            if (cms_query($db,'DELETE FROM core_module_objects WHERE module_id=? AND name=?',[$id,$name])->rowCount()!==1)
+                throw new DomainException('Cannot release module index ownership.');
+        }
         foreach($after as $name=>$object) {
             if (($before[$name]??null)===$object) continue;
             if (!str_starts_with($name,$prefix)||!in_array($object['type'],['table','index'],true))
@@ -130,6 +97,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
         cms_query($db,'INSERT INTO core_module_migrations(module_id,version,sha256,applied_at) VALUES(?,?,?,?)',[$id,$version,hash('sha256',$sql),time()]);
         cms_query($db,'UPDATE core_module_schema SET version=?,updated_at=? WHERE module_id=?',[$version,time(),$id]);
     }
+    cms_module_migration_boundary($db,$prefix);
     $owned=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if ($object['type']==='table') {
         if (!preg_match('/^[a-z][a-z0-9_]*$/D',$name)) throw new RuntimeException('Invalid owned table.');
@@ -141,11 +109,14 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
 // A package with unchanged receipts is usable; a damaged schema is not.
 // Cache only within one request, invalidated by SQLite schema_version.
 function cms_module_runtime_check(PDO $db,array $p,array $r): void {
-    static $checked=[];
+    static $checked=null;
     if ((int)$r['version']!==$p['schema_version']) throw new RuntimeException('Module schema update required.');
-    $key=spl_object_id($db).':'.$p['id'].':'.$db->query('PRAGMA schema_version')->fetchColumn().':'.$r['version'];
-    if (isset($checked[$key])) return;
-    cms_module_check_receipts($db,$p,$r);$checked[$key]=true;
+    if ($db->inTransaction()) {cms_module_check_receipts($db,$p,$r);return;}
+    $checked??=new WeakMap();
+    $key=$p['id'].':'.$db->query('PRAGMA schema_version')->fetchColumn().':'.$r['version'];
+    $entries=$checked[$db]??[];
+    if (isset($entries[$key])) return;
+    cms_module_check_receipts($db,$p,$r);$entries[$key]=true;$checked[$db]=$entries;
 }
 function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void {
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);

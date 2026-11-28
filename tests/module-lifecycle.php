@@ -29,10 +29,13 @@ function life_fixture(string $id,string $storage,int $version,array $deps,string
 }
 life_fixture('fixture-base','records',1,[]);
 life_fixture('fixture-notes','sql',2,['fixture-base'],
-    "CREATE TABLE mod_fixture_notes__notes (id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,body TEXT NOT NULL DEFAULT 'a;b') STRICT;",
-    "ALTER TABLE mod_fixture_notes__notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));\nCREATE INDEX mod_fixture_notes__pinned ON mod_fixture_notes__notes(pinned);");
+    "CREATE TABLE mod_fixture_notes__notes (id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,body TEXT NOT NULL DEFAULT 'a;b') STRICT; CREATE INDEX mod_fixture_notes__body ON mod_fixture_notes__notes(body);",
+    "ALTER TABLE mod_fixture_notes__notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));\nALTER TABLE mod_fixture_notes__notes ADD COLUMN title TEXT;\nUPDATE mod_fixture_notes__notes SET title=body;\nDROP INDEX mod_fixture_notes__body;\nALTER TABLE mod_fixture_notes__notes RENAME COLUMN title TO caption;\nALTER TABLE mod_fixture_notes__notes DROP COLUMN body;\nCREATE INDEX mod_fixture_notes__pinned ON mod_fixture_notes__notes(pinned);");
 life_fixture('fixture-broken','sql',1,[],
     "CREATE TABLE mod_fixture_broken__first (id INTEGER PRIMARY KEY) STRICT; CREATE TABLE mod_fixture_broken__bad (value INVALID) STRICT;");
+life_fixture('fixture-failed-upgrade','sql',2,[],
+    "CREATE TABLE mod_fixture_failed_upgrade__items (id INTEGER PRIMARY KEY, label TEXT NOT NULL) STRICT;",
+    "UPDATE mod_fixture_failed_upgrade__items SET label='duplicate'; CREATE UNIQUE INDEX mod_fixture_failed_upgrade__labels ON mod_fixture_failed_upgrade__items(label);");
 life_fixture('fixture-cycle-a','records',1,['fixture-cycle-b']);
 life_fixture('fixture-cycle-b','records',1,['fixture-cycle-a']);
 require DR.'/system/core/db.php';
@@ -56,7 +59,10 @@ cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
 cms_query($db,'INSERT INTO mod_fixture_notes__notes(body) VALUES(?)',['preserved']);
 Module::setEnabled('fixture-notes',true,false);
 life_check(Module::enabled('fixture-notes')&&cms_module_schema_status('fixture-notes')['installed']===2,'ordered schema upgrade');
-life_check($db->query('SELECT body FROM mod_fixture_notes__notes')->fetchColumn()==='preserved','upgrade preserves data');
+life_check($db->query('SELECT caption FROM mod_fixture_notes__notes')->fetchColumn()==='preserved','data backfill and column rename preserve data');
+life_check(!in_array('body',array_column($db->query('PRAGMA table_info(mod_fixture_notes__notes)')->fetchAll(),'name'),true),'obsolete column removed');
+$owned=cms_module_owned_objects($db,'fixture-notes');
+life_check(!isset($owned['mod_fixture_notes__body'])&&isset($owned['mod_fixture_notes__pinned']),'index ownership updated');
 life_check((int)$db->query('SELECT pinned FROM mod_fixture_notes__notes')->fetchColumn()===0,'new column default');
 life_reject(fn()=>Module::setEnabled('fixture-base',false,true));
 Module::setEnabled('fixture-notes',false,true);
@@ -64,6 +70,22 @@ life_check(!Module::enabled('fixture-notes')&&life_table($db,'mod_fixture_notes_
 Module::setEnabled('fixture-notes',true,false);
 life_check((int)$db->query('SELECT count(*) FROM mod_fixture_notes__notes')->fetchColumn()===1,'reenable preserves records');
 life_check((int)cms_query($db,'SELECT count(*) FROM core_module_migrations WHERE module_id=?',['fixture-notes'])->fetchColumn()===2,'no repeated migration');
+$v1=cms_module_package('fixture-failed-upgrade');$v1['schema_version']=1;
+cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
+$db->exec("INSERT INTO mod_fixture_failed_upgrade__items(label) VALUES('first'),('second')");
+life_reject(fn()=>Module::setEnabled('fixture-failed-upgrade',true,false));
+life_check($db->query('SELECT label FROM mod_fixture_failed_upgrade__items ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)===['first','second'],'failed upgrade rolls back data transformation');
+life_check(cms_module_schema_status('fixture-failed-upgrade')['installed']===1&&!Module::requested('fixture-failed-upgrade'),'failed upgrade preserves version and activation');
+$db->exec('CREATE TABLE external_fixture (ref INTEGER REFERENCES mod_fixture_notes__notes(id))');
+life_reject(fn()=>cms_module_migration_boundary($db,'mod_fixture_notes__'));
+$db->exec('DROP TABLE external_fixture');
+$db->exec('CREATE TRIGGER external_trigger AFTER UPDATE ON mod_fixture_notes__notes BEGIN SELECT 1; END');
+life_reject(fn()=>cms_module_migration_boundary($db,'mod_fixture_notes__'));
+$db->exec('DROP TRIGGER external_trigger');
+$db->exec('CREATE INDEX mod_fixture_notes__drift ON mod_fixture_notes__notes(caption)');
+life_check(!Module::enabled('fixture-notes'),'runtime rejects unregistered schema drift');
+$db->exec('DROP INDEX mod_fixture_notes__drift');
+life_check(Module::enabled('fixture-notes'),'runtime accepts restored schema');
 life_reject(fn()=>Module::setEnabled('fixture-broken',true,false));
 life_check(!Module::requested('fixture-broken')&&!life_table($db,'mod_fixture_broken__first')&&cms_module_installed($db,'fixture-broken')===null,'failed DDL rolls back schema and activation');
 life_reject(fn()=>cms_module_ddl('ALTER TABLE core_accounts ADD COLUMN extra TEXT','mod_fixture_notes__'));

@@ -50,13 +50,17 @@ class Module {
             if (!self::requested($id)) return false;
             require_once dirname(__DIR__).'/core/db.php';
             $package=cms_module_package($id);
+            $db=cms_db_exists()?cms_db():null;
             if (self::$schemaRows===null) {
-                self::$schemaRows=cms_db_exists()?array_column(cms_db()->query('SELECT module_id,version,storage,table_prefix FROM core_module_schema')->fetchAll(),null,'module_id'):[];
+                self::$schemaRows=$db?array_column($db->query('SELECT module_id,version,storage,table_prefix FROM core_module_schema')->fetchAll(),null,'module_id'):[];
             }
             foreach(cms_module_dependency_order($id) as $dep) {
                 if (!self::requested($dep)||!self::exists($dep)) return false;
                 $p=cms_module_package($dep);$row=self::$schemaRows[$dep]??null;
-                if ($row&&((int)$row['version']!==$p['schema_version']||$row['storage']!==$p['storage']||$row['table_prefix']!==cms_module_prefix($dep))) return false;
+                if ($row) {
+                    if (!$db) return false;
+                    cms_module_runtime_check($db,$p,$row);
+                }
             }
             // Built-in, default-active modules may initialize at first write;
             // a newly deployed optional package starts disabled.

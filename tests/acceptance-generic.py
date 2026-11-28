@@ -39,6 +39,7 @@ print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
 print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"]))
 print(check(["python3", str(root / "tests/package-budget.py")]))
 print(check(["python3", str(root / "tests/access-contract.py")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")]))
 for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "generic-covers.php", "core-localization.php", "core-prompts.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([node, str(root / "tests" / "cover-preview.mjs")]))
