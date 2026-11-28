@@ -4,9 +4,12 @@ require_once dirname(__DIR__,2).'/system/competencies.php';
 require_once dirname(__DIR__,2).'/system/editor-revision.php';
 require_once dirname(__DIR__,2).'/system/public-search.php';
 require_once dirname(__DIR__,2).'/system/page-routes.php';
+require_once dirname(__DIR__,2).'/system/site-origin.php';
+require_once dirname(__DIR__,2).'/system/site-templates.php';
 // Read the same page IDs and lists as the public templates. The origin is deployment configuration.
 function sps_origin() {
-    $url = rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
+    // The neutral template never falls back to the original company domain.
+    $url=sps_site_theme_minimal()?sps_site_origin_from_server():rtrim(getenv('SPS_SITE_URL') ?: 'https://sps-expert.com', '/');
     if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD', $url)) throw new RuntimeException('SPS_SITE_URL');
     return $url;
 }

@@ -25,6 +25,8 @@ $registry=[
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Шаблон сайта','group'=>'Устройство сайта','hooks'=>['integration_system','template','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'sps-expert-industrial'=>['title'=>'Промышленный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
+    'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
+    'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'sps-expert.home'=>['title'=>'Макет главной страницы','group'=>'Устройство сайта','hooks'=>['template','integration_page']],
     'sps-expert.contacts'=>['title'=>'Макет контактов','group'=>'Устройство сайта','hooks'=>['template']],
     'site-editor'=>['title'=>'Редактор текста','group'=>'Устройство сайта','hooks'=>['wysiwyg']],
@@ -62,10 +64,25 @@ $registry['sps-expert-industrial']['theme']=[
         'templates/sps-expert/page.php'
     ]
 ];
+$registry['base-minimal']['theme']=[
+    'label'=>'Базовый — минимализм',
+    'directory'=>'templates/base-minimal',
+    'minimal'=>true,
+    'layouts'=>['base-minimal.contacts'=>'Страница с формой обратной связи'],
+    'layout_aliases'=>['sps-expert.contacts'=>'base-minimal.contacts'],
+    'required_files'=>[
+        'templates/base-minimal/style.css','templates/base-minimal/chrome.php',
+        'templates/base-minimal/page.php','templates/base-minimal/search.php',
+        'templates/base-minimal/publication.php','templates/base-minimal/contact.php',
+        'modules/base-minimal.contacts/template.php','system/site-origin.php'
+    ]
+];
+foreach (['sps-expert','sps-expert-industrial'] as $id)
+    $registry[$id]['theme']['layout_aliases']=['base-minimal.contacts'=>'sps-expert.contacts'];
 $registry['sps-expert.home']['internal']=true;
 $registry['sps-expert.contacts']['internal']=true;
 // Retain the three legacy template menu capabilities here, not in separate INI files.
-foreach (['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts'] as $id)
+foreach (['sps-expert','sps-expert-industrial','sps-expert.home','sps-expert.contacts','base-minimal','base-minimal.contacts'] as $id)
     $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'newstape'=>'Редактирование новостей, обложек, вложений и лент.',
@@ -86,6 +103,8 @@ $descriptions=[
     'snippets'=>'Управляемые текстовые и графические фрагменты.',
     'sps-expert'=>'Единый шаблон сайта, фирменное оформление и параметры вывода.',
     'sps-expert-industrial'=>'Индустриальный вариант оформления с отдельной главной и общими материалами сайта.',
+    'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
+    'base-minimal.contacts'=>'Нейтральная страница с общей формой обратной связи.',
     'sps-expert.home'=>'Специализированный макет главной страницы единого шаблона.',
     'sps-expert.contacts'=>'Специализированный макет контактов и формы обращений.',
     'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
@@ -137,6 +156,7 @@ $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
 $registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST'],'upload.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
+$registry['contact-inbox']['http']=['send.php'=>['public','POST']];
 $registry['sps-expert.home']['http']=['send.php'=>['public','POST']];
 $registry['sps-expert.contacts']['http']=['send.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL

@@ -43,9 +43,21 @@ function sps_site_layout_handler($stored,$layout): string {
     $theme=sps_site_template_current($stored);
     if ($theme==='') return '';
     // Global theme IDs in legacy page records do not pin a page to that theme.
-    return is_string($layout) && $layout!=='def/template' && isset(sps_site_layout_options($theme)[$layout])?$layout:$theme;
+    $selected=sps_site_layout_editor_value($layout,$theme);
+    return $selected==='def/template'?$theme:$selected;
 }
 
 function sps_site_layout_editor_value($layout,string $theme): string {
-    return is_string($layout) && isset(sps_site_layout_options($theme)[$layout])?$layout:'def/template';
+    if (!is_string($layout)) return 'def/template';
+    $options=sps_site_layout_options($theme);
+    if (isset($options[$layout])) return $layout;
+    $alias=sps_site_template_catalog()[$theme]['layout_aliases'][$layout] ?? null;
+    return is_string($alias) && isset($options[$alias])?$alias:'def/template';
+}
+
+// Theme capabilities are selected by deployment metadata, not request parameters.
+function sps_site_theme_minimal(?string $theme=null): bool {
+    global $Config;
+    $theme ??= $Config->template ?? '';
+    return !empty(Module::registry()[$theme]['theme']['minimal']);
 }

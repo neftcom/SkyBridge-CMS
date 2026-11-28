@@ -24,7 +24,11 @@ catch (Throwable $error) {
     http_response_code(503);header('Cache-Control: no-store');
     exit('Материалы временно недоступны.');
 }
-if ($publicPath==='/search' && !Page::exists('search')) {require DR.'/templates/sps-expert/search.php';ob_end_flush();return;}
+require_once DR.'/system/site-templates.php';
+if ($publicPath==='/search' && !Page::exists('search')) {
+    require DR.(sps_site_theme_minimal()?'/templates/base-minimal/search.php':'/templates/sps-expert/search.php');
+    ob_end_flush();return;
+}
 
 $spsRoute=sps_request_page_parts(REQUEST_URI,$Config->uriRule,(string)$Config->indexPage);
 if ($spsRoute===null) {
