@@ -78,7 +78,16 @@ REGEX;
 }
 function sps_competence_public_html(string $html,bool $legacy=false,?string $site=null): string {
     if (!$legacy && stripos($html,'data-competence')===false) return $html;
-    return sps_competence_filter($html,sps_competence_catalog($site),$legacy);
+    require_once __DIR__.'/core/catalogs.php';
+    require_once __DIR__.'/core/media-references.php';
+    $root=$site??(defined('DR')?DR:dirname(__DIR__));
+    $db=$site===null?(cms_db_exists()?cms_db():null):cms_media_read_existing($root);
+    $rows=[];
+    if ($db && cms_media_module_ready($db,'advantages',cms_module_raw_registry(),cms_media_module_state($db))) {
+        foreach(sps_competence_catalog($root) as $id=>$row)
+            if (cms_catalog_public_placement($db,'advantages',(string)$id)) $rows[$id]=$row;
+    }
+    return sps_competence_filter($html,$rows,false);
 }
 // Reusable page block adds only active records not already represented by authored text.
 function sps_competence_missing_html(string $source,array $rows,bool $legacy=false,?string &$filtered=null,bool $disclosures=false): string {

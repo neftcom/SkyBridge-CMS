@@ -122,12 +122,9 @@ function sps_publication_admin_feed_urls(string $key,array $state): void {
     $h='sps_panel_h';
     $cfg=str_starts_with($key,'custom:')?($state['custom'][substr($key,7)] ?? null):($state['feeds'][$key] ?? null);
     if (!$cfg) return;
-    $sections=$cfg['sections'] ?? [$key];$available=false;$failed=false;
-    foreach ($sections as $section) {
-        $data=sps_publication_admin_section($section);
-        if ($data['error']) $failed=true;
-        if ($data['page']) $available=true;
-    }
+    $available=false;$failed=false;
+    try {$profile=sps_publication_profile($key,$state);$available=$profile!==null&&sps_publication_feed_pages($profile)!==[];}
+    catch(Throwable $e) {$failed=true;}
     ?><div class="publication-feed-links"><?php foreach (['rss'=>'RSS','json'=>'JSON'] as $format=>$label):
         $on=in_array($format,$cfg['formats'],true);$link=$on && $available && !$failed;
         $url=sps_publication_feed_path($key,$format);
@@ -145,9 +142,8 @@ function sps_publication_admin_custom_form(array $state,?string $slug=null): voi
     <label>Описание<input name="description" value="<?=$h($cfg['description'])?>"></label>
     <label>Число записей (0 — пустая лента)<input type="number" name="limit" value="<?=$h($cfg['limit'])?>" min="0" step="1" required></label></div>
     <fieldset><legend>Включить материалы разделов</legend><div class="publication-option-grid">
-    <?php foreach (sps_publication_sections() as $key=>$label) {
-        echo '<label class="settings-checkbox"><span><input type="checkbox" name="sections[]" value="'.$h($key).'"'.(in_array($key,$cfg['sections'],true)?' checked':'').'> '.$h($label).'</span></label>';
-    } ?></div></fieldset>
+    <?php $sourceOptions=sps_publication_feed_source_options();foreach($cfg['sections'] as $token) $sourceOptions[$token]??=$token.' — '.cms_t('unavailable');
+    require DR.'/templates/admin/components/feed-catalog-sources.php'; ?></div></fieldset>
     <?php sps_publication_admin_feed_fields($cfg); ?>
     <div class="page-editor-toolbar"><button name="action" value="<?=$slug===null?'create':'custom'?>"><?=$slug===null?'Создать ленту':'Сохранить ленту'?></button></div></form><?php
 }

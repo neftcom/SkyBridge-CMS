@@ -117,6 +117,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?=sps_admin_publication_hidden('data_for_rss',$rss).sps_admin_publication_hidden('time_for_rss',$clock)?>
     <?php if ($kind==='newstape'): ?><?=sps_admin_publication_hidden('rss_candidate',$candidate['candidateId'] ?? '')?><?php endif; ?>
     <?php if ($approval): ?><?=sps_admin_publication_hidden('rss_candidate_revision',sps_digest_candidate_revision($approval))?><?php endif; ?>
+    <?php require_once DR.'/system/core/catalogs.php'; if (cms_catalog_supported($kind)): $catalogForm=cms_catalog_form($kind,$edit?$id:null); require DR.'/templates/admin/components/catalog-membership.php'; endif; ?>
     <div class="page-editor-toolbar">
     <a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a>
     <?php if (!$approval): ?><button type="submit">Сохранить</button><?php endif; ?>
@@ -137,7 +138,7 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?php if ($kind==='newstape'): ?>
         <?=sps_news_media_form($row).sps_news_related_form($row)?>
     <?php elseif ($kind==='jobs'): ?>
-        <?=sps_job_editor_fields($row)?>
+        <?=sps_pub_cover_form($kind,'link_prev',$row[3]??'',$title)?>
     <?php else: ?>
         <?=sps_pub_cover_form($kind,$kind==='events'?'link_img':'link_prev',$kind==='events'?($event['link_img'] ?? ''):($row[5] ?? ''),$title)?>
         <tr><td>Файл</td><td><?=sps_admin_publication_input('link_file','Адрес файла',$file,false,'publication-file')?>

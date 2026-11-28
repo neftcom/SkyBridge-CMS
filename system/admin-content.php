@@ -59,7 +59,8 @@ function sps_admin_content_write($module,$act) {
     header('Location: module.php?module='.$module,true,303);exit;
 }
 
-function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null): string {
+function sps_content_simple_save(string $module,?string $id,array $fields,$visibility=null,?array $catalogPost=null): string {
+    $oldId=$id;
     if (!in_array($module,['advantages','gratitude'],true)) throw new InvalidArgumentException('Неизвестный раздел.');
     $path=sps_module_data($module).'/list.dat';[$before,$rows]=sps_content_index_read($path);
     if (count($fields)!==($module==='advantages'?2:3) || !is_string($fields[0] ?? null) || trim($fields[0])==='')
@@ -79,14 +80,15 @@ function sps_content_simple_save(string $module,?string $id,array $fields,$visib
         $tail=$module==='advantages' && sps_content_visibility_marker($module,explode('^',$rows[$position]),$visibility)==='hidden'?['hidden','']:[''];
         $rows[$position]=implode('^',array_merge([$id],$fields,$tail));
     }
-    sps_storage_write_batch([$path=>sps_content_index_bytes($rows)],[$path=>$before]);
+    require_once __DIR__.'/core/catalogs.php';
+    sps_storage_write_batch([$path=>sps_content_index_bytes($rows)],[$path=>$before],cms_catalog_change($module,$oldId,$id,$catalogPost));
     return $id;
 }
 
-function sps_content_document_save(?string $id,string $name,string $link,string $group,string $content,$visibility=null): string {
-    if ($name==='' || !in_array($group,['company','council','laboratory','expertise'],true))
-        throw new InvalidArgumentException('Проверьте название и раздел документа.');
-    foreach ([$name,$link,$group] as $value) if (preg_match('/[\r\n^]/',$value))
+function sps_content_document_save(?string $id,string $name,string $link,string $content,$visibility=null,?array $catalogPost=null): string {
+    $oldId=$id;$group='';
+    if ($name==='') throw new InvalidArgumentException('Проверьте название документа.');
+    foreach ([$name,$link] as $value) if (preg_match('/[\r\n^]/',$value))
         throw new InvalidArgumentException('Недопустимый разделитель в карточке документа.');
     require_once __DIR__.'/storage-atomic.php';
     $dir=sps_module_data('documents');$index=$dir.'/list.dat';
@@ -107,6 +109,7 @@ function sps_content_document_save(?string $id,string $name,string $link,string 
     if ($old===false) throw new RuntimeException('Не удалось прочитать документ.');
     $marker=sps_content_visibility_marker('documents',isset($rows[$position])?explode('^',$rows[$position]):[],$visibility);
     $rows[$position]=implode('^',$marker==='hidden'?[$id,$name,$link,$group,'hidden','']:[$id,$name,$link,$group,'']);
-    sps_storage_write_batch([$body=>$content,$index=>sps_content_index_bytes($rows)],[$body=>$old,$index=>$before]);
+    require_once __DIR__.'/core/catalogs.php';
+    sps_storage_write_batch([$body=>$content,$index=>sps_content_index_bytes($rows)],[$body=>$old,$index=>$before],cms_catalog_change('documents',$oldId,$id,$catalogPost));
     return $id;
 }

@@ -15,22 +15,6 @@ $heading=base_minimal_plain($page->name);
 $url=sps_origin().($MODULE_URI==='/'?sps_site_page_path($id):'/'.rawurlencode($id).$MODULE_URI);
 $params=[];
 if ($active && $active['id']!==$tabs[0]['id']) {$params['tab']=$active['id'];$title=$active['title'].' · '.$title;}
-$key=array_search($page->module,sps_feed_modules(),true);
-if ($page->clear && $MODULE_URI==='/' && in_array($key,['news','jobs','scientific'],true)) {
-    $q='id-'.$key;if (System::validPath($_GET[$q] ?? null)) $params[$q]=$_GET[$q];
-}
-if (!$page->clear && $key!==false) {
-    $number=filter_var($_GET['archive-page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-    if ($number>1) $params['archive-page']=$number;
-    if ($key==='jobs' && sps_job_topic_valid($_GET['topic'] ?? null)) $params['topic']=$_GET['topic'];
-}
-if (!$page->clear) foreach (($active['blocks'] ?? $record['page_blocks'] ?? []) as $block) {
-    if (!str_starts_with($block,'pub-')) continue;
-    $section=substr($block,4);
-    if (!isset(sps_publication_sections()[$section]) || !sps_publication_showcase_enabled($section) || sps_publication_showcase($section)['mode']!=='feature') continue;
-    $number=filter_var($_GET['item-'.$section] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-    if ($number>1) $params['item-'.$section]=$number;
-}
 if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
 if ($params) $url.='?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
 $private=($page->show ?? '0')!=='1';
@@ -44,7 +28,7 @@ $private=($page->show ?? '0')!=='1';
             $bodyHtml='';
         } else $bodyHtml=sps_publication_local_media_html(sps_competence_public_html(sps_article_html($record)));
     }
-    $legacyBlocks=!$page->clear&&!$tabs?sps_site_render_blocks($record['page_blocks']??[],$record['source_html']??'',false):'';
+    $legacyBlocks='';
     $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id']):'';
     $tabBody=$tabs&&$active?sps_site_tab_body($id,$active):'';
     $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];

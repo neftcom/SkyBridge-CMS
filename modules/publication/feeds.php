@@ -4,35 +4,39 @@ require_once __DIR__.'/output-settings.php';
 // existing editorial index order for the four standard feeds.
 function sps_publication_feed_records(array $profile,array $pages): iterable {
     if ($profile['limit']===0) return;
-    if (!$profile['custom'] && $profile['order']==='index') {
-        $key=array_key_first($pages);
-        foreach (sps_records($pages[$key],true,$profile['limit']) as $record) yield $record+['section'=>$key];
+    if (!$profile['custom']&&$profile['order']==='index'&&count($pages)===1) {
+        $key=array_key_first($pages);[$section]=sps_publication_feed_source($key);
+        foreach(sps_records($pages[$key],true,$profile['limit']) as $record) yield $record+['section'=>$section];
         return;
     }
     $records=[];$indexes=[];
-    foreach ($pages as $key=>$page) {
-        $indexes[$key]=sps_site_rows($page->module);
-        foreach (array_reverse(iterator_to_array(sps_records($page,false,null,$indexes[$key]),false)) as $r)
-            if (!isset($records[$r['guid']])) $records[$r['guid']]=$r+['section'=>$key];
+    foreach($pages as $key=>$page) {
+        [$section]=sps_publication_feed_source($key);
+        $indexes[$key]=cms_catalog_ready(cms_db(),$page->module)?cms_catalog_public_rows(cms_db(),$page->module,$page->publicationScope):[];
+        foreach(array_reverse(iterator_to_array(sps_records($page,false,null,$indexes[$key]),false)) as $r)
+            $records[$r['guid']]??=$r+['section'=>$section,'source'=>$key];
     }
     $records=sps_publication_record_sort($records,$profile['order']);
-    foreach (array_slice($records,0,$profile['limit']) as $r) {
-        $key=$r['section'];$id=$r['id'];
-        foreach (sps_records($pages[$key],true,null,[$id=>$indexes[$key][$id]]) as $full) yield $full+['section'=>$key];
+    foreach(array_slice($records,0,$profile['limit']) as $r) {
+        $key=$r['source'];$id=$r['id'];
+        foreach(sps_records($pages[$key],true,null,[$id=>$indexes[$key][$id]]) as $full) yield $full+['section'=>$r['section']];
     }
 }
 function sps_feed($key,$format) {
+    if (!cms_db_exists()) return null;
+    $db=cms_db();
+    return $db->inTransaction()?sps_feed_inside($key,$format):cms_transaction($db,static fn(PDO $db)=>sps_feed_inside($key,$format));
+}
+function sps_feed_inside($key,$format) {
     if (!is_string($key) || !in_array($format,['rss','json'],true)) return null;
     $cfg=sps_publication_profile($key);
     if (!$cfg || !in_array($format,$cfg['formats'],true)) return null;
     $pages=sps_publication_feed_pages($cfg);
     if (!$pages) return null;
     $first=reset($pages);
-    $home=sps_origin().sps_site_page_path($first->id);
-    if ($cfg['custom'] && count($cfg['sections'])>1)
-        $home=sps_origin().(isset(sps_sections()['publications'])?sps_site_page_path('publications'):'/');
+    $home=sps_origin().cms_local_path(count($pages)>1?'/':sps_site_page_path($first->id),cms_content_locale());
     $rows=sps_publication_feed_records($cfg,$pages);
-    $feedUrl=sps_origin().sps_publication_feed_path($key,$format);
+    $feedUrl=sps_origin().cms_local_path(sps_publication_feed_path($key,$format),cms_content_locale());
     $labels=sps_publication_sections();
     if ($format==='json') {
         $items=[];

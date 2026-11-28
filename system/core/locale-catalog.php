@@ -1,5 +1,17 @@
 <?php
 return [
+    'catalog'=>['ru'=>'Каталог','en'=>'Catalog','de'=>'Katalog','fr'=>'Catalogue','it'=>'Catalogo','be'=>'Каталог'],
+    'catalogs'=>['ru'=>'Каталоги','en'=>'Catalogs','de'=>'Kataloge','fr'=>'Catalogues','it'=>'Cataloghi','be'=>'Каталогі'],
+    'catalog_private'=>['ru'=>'Закрытый','en'=>'Private','de'=>'Privat','fr'=>'Privé','it'=>'Privato','be'=>'Закрыты'],
+    'catalog_new'=>['ru'=>'Новый каталог','en'=>'New catalog','de'=>'Neuer Katalog','fr'=>'Nouveau catalogue','it'=>'Nuovo catalogo','be'=>'Новы каталог'],
+    'catalog_membership'=>['ru'=>'Размещение материала в каталогах','en'=>'Material catalogs','de'=>'Katalogzuordnung','fr'=>'Catalogues du contenu','it'=>'Cataloghi del contenuto','be'=>'Каталогі матэрыялу'],
+    'catalog_unassigned'=>['ru'=>'Если не выбран ни один каталог, материал не публикуется.','en'=>'With no catalog selected, the material is not published.','de'=>'Ohne Katalogauswahl wird der Inhalt nicht veröffentlicht.','fr'=>'Sans catalogue sélectionné, le contenu reste non publié.','it'=>'Senza cataloghi selezionati il contenuto non viene pubblicato.','be'=>'Калі каталог не выбраны, матэрыял не публікуецца.'],
+    'catalog_default'=>['ru'=>'Основной каталог','en'=>'Default catalog','de'=>'Standardkatalog','fr'=>'Catalogue principal','it'=>'Catalogo principale','be'=>'Асноўны каталог'],
+    'catalog_public'=>['ru'=>'Разрешить публичное размещение','en'=>'Allow public placement','de'=>'Öffentliche Platzierung zulassen','fr'=>'Autoriser la publication','it'=>'Consenti pubblicazione','be'=>'Дазволіць публічнае размяшчэнне'],
+    'catalog_records'=>['ru'=>'Материалы','en'=>'Materials','de'=>'Inhalte','fr'=>'Contenus','it'=>'Materiali','be'=>'Матэрыялы'],
+    'catalog_not_empty'=>['ru'=>'Удалите связи с материалами и размещениями, прежде чем удалять каталог.','en'=>'Remove material memberships and placements before deleting the catalog.','de'=>'Entfernen Sie Zuordnungen und Platzierungen vor dem Löschen.','fr'=>'Retirez les contenus et placements avant la suppression.','it'=>'Rimuovi associazioni e posizionamenti prima di eliminare il catalogo.','be'=>'Выдаліце сувязі і размяшчэнні перад выдаленнем каталога.'],
+    'catalog_all'=>['ru'=>'Все открытые каталоги','en'=>'All public catalogs','de'=>'Alle öffentlichen Kataloge','fr'=>'Tous les catalogues publics','it'=>'Tutti i cataloghi pubblici','be'=>'Усе адкрытыя каталогі'],
+    'catalog_no_membership'=>['ru'=>'Без каталога','en'=>'Unassigned','de'=>'Ohne Katalog','fr'=>'Sans catalogue','it'=>'Senza catalogo','be'=>'Без каталога'],
     'translation_fallback'=>['ru'=>'Пустой перевод использует исходный текст.','en'=>'An empty translation uses the original text.','de'=>'Bei leerer Übersetzung gilt der Originaltext.','fr'=>'Une traduction vide utilise le texte original.','it'=>'Una traduzione vuota usa il testo originale.','be'=>'Пусты пераклад выкарыстоўвае зыходны тэкст.'],
     'translation_source_caption'=>['ru'=>'Подпись на исходном языке задаётся выше.','en'=>'Enter the source-language caption above.','de'=>'Die Originalbeschriftung steht oben.','fr'=>'Saisissez la légende originale ci-dessus.','it'=>'Inserisci la didascalia originale sopra.','be'=>'Подпіс на зыходнай мове задаецца вышэй.'],
     'edit'=>['ru'=>'Редактировать','en'=>'Edit','de'=>'Bearbeiten','fr'=>'Modifier','it'=>'Modifica','be'=>'Рэдагаваць'],

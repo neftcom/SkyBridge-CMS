@@ -72,14 +72,13 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     <?php if ($edit): ?><input type="hidden" name="id" value="<?=$h($id)?>">
         <?php if ($kind!=='experts') echo sps_editor_card_revision_input($kind,$id); ?>
     <?php endif; ?>
+    <?php require_once DR.'/system/core/catalogs.php'; if (cms_catalog_supported($kind)): $catalogForm=cms_catalog_form($kind,$edit?$id:null); require DR.'/templates/admin/components/catalog-membership.php'; endif; ?>
     <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     <h2><?=$h($type['title'])?></h2>
     <div class="settings-grid">
-    <?=sps_admin_catalog_input($type['title_field'],match($kind){'experts'=>'Ф.И.О.','gratitude'=>'Название компании','advantages'=>'Название компетенции',default=>'Название документа'},$title,true)?>
+    <?=sps_admin_catalog_input($type['title_field'],match($kind){'experts'=>'Ф.И.О.','gratitude'=>'Название отзыва','advantages'=>'Название характеристики',default=>'Название документа'},$title,true)?>
     <?php if (sps_content_visibility_column($kind)!==null): ?><label>Видимость <?=sps_content_visibility_select($kind,$row)?></label><?php endif; ?>
-    <?php if ($kind==='documents'): ?><label>Раздел <select name="doc_group">
-        <?php foreach (sps_site_doc_groups() as $key=>$label): ?><option value="<?=$h($key)?>"<?=sps_document_group($row)===$key?' selected':''?>><?=$h($label)?></option><?php endforeach; ?>
-        </select></label>
+    <?php if ($kind==='documents'): ?>
         <?=sps_admin_catalog_file_field('link_doc','Адрес документа',$row[2] ?? '')?>
     <?php elseif ($kind==='gratitude'): ?>
         <?=sps_admin_catalog_file_field('link_file','Адрес файла отзыва',$row[3] ?? '')?>

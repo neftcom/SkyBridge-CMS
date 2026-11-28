@@ -1,7 +1,7 @@
 {
   "id": "newstape",
   "api": 1,
-  "schema_version": 1,
+  "schema_version": 2,
   "storage": "records",
   "requires": [],
   "uses": [
@@ -40,6 +40,9 @@
       "records": [
         "txt-{id}.dat"
       ]
+    },
+    "catalogs": {
+      "api": 1
     }
   }
 }

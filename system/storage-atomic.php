@@ -30,7 +30,7 @@ function sps_storage_atomic($path,$body,$keepAccess=false) {
 // replacing any of them; rollback on a normal write failure. This is not a WAL
 // and does not claim crash-atomicity across multiple filesystem renames.
 class SpsStorageRollbackException extends RuntimeException {}
-function sps_storage_write_batch(array $files,array $expected=[]): void {
+function sps_storage_write_batch(array $files,array $expected=[],?array $catalogChange=null): void {
     $records=[];$disk=[];$before=[];
     foreach($files as $path=>$bytes) {
         if (!is_string($path)||!is_string($bytes)) throw new InvalidArgumentException('Invalid batch record.');
@@ -38,16 +38,25 @@ function sps_storage_write_batch(array $files,array $expected=[]): void {
         if ($a===null) $disk[$path]=$bytes;
         else $records[$path]=[$a,$bytes];
     }
-    if (!$records) {sps_storage_write_batch_disk($disk,$expected);return;}
+    if (!$records) {
+        if ($catalogChange!==null) throw new LogicException('Catalog assignment requires a record batch.');
+        sps_storage_write_batch_disk($disk,$expected);return;
+    }
     $site=reset($records)[0]['site'];$db=cms_store_db($site,true);
     if ($db->inTransaction()&&$disk) throw new LogicException('Mixed nested batch.');
-    $write=static function(PDO $db) use($records,$disk,$expected,$site,&$before) {
+    $write=static function(PDO $db) use($records,$disk,$expected,$site,$catalogChange,&$before) {
+        if ($catalogChange!==null) {
+            require_once __DIR__.'/core/catalogs.php';
+            $scopes=cms_catalog_change_before($db,$catalogChange);
+        }
         foreach($records as $path=>[$a,$bytes]) {
             if ($a['site']!==$site) throw new LogicException('Cross-site batch.');
             $raw=cms_store_read($a);
             if (array_key_exists($path,$expected)&&$raw!==$expected[$path]) throw new RuntimeException('Logical record changed.');
             if ($raw!==$bytes) cms_store_write_inside($db,$a,$bytes);
         }
+        if ($catalogChange!==null)
+            cms_catalog_replace_inside($db,$catalogChange['module'],$catalogChange['id'],$scopes);
         foreach($disk as $path=>$bytes) $before[$path]=sps_record_read_bytes($path,true);
         if ($disk) sps_storage_write_batch_disk($disk,$expected);
     };

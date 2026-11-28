@@ -2,6 +2,7 @@
 require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/editor-revision.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/core/catalogs.php';
 
 function sps_content_trash_kinds(): array {
     return ['newstape','jobs','scientific','events','documents','experts','advantages','gratitude'];
@@ -26,7 +27,8 @@ function sps_content_trash_capture(string $kind,string $dir,string $row,int $pos
         $files[$name]=['bytes'=>base64_encode($raw),'sha256'=>hash('sha256',$raw)];
     }
     $token=bin2hex(random_bytes(16));$path=sps_content_trash_root($dir).'/'.$token.'.json';
-    $record=['schema'=>'sps.content-trash','version'=>1,'kind'=>$kind,'id'=>$id,'row'=>$row,'position'=>$position,'removed'=>time(),'files'=>$files];
+    $scopes=cms_catalog_supported($kind)?cms_catalog_memberships(cms_db(),$kind,$id):[];
+    $record=['schema'=>'sps.content-trash','version'=>2,'kind'=>$kind,'id'=>$id,'row'=>$row,'position'=>$position,'removed'=>time(),'files'=>$files,'catalog_scopes'=>$scopes];
     sps_storage_atomic($path,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     return $token;
 }
@@ -34,7 +36,7 @@ function sps_content_trash_decode(string $kind,string $token,string $raw): array
     if (!in_array($kind,sps_content_trash_kinds(),true)||!preg_match('/^[a-f0-9]{32}$/D',$token))
         throw new InvalidArgumentException('Некорректная запись корзины.');
     $r=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
-    if (!is_array($r)||($r['schema']??null)!=='sps.content-trash'||($r['version']??null)!==1||($r['kind']??null)!==$kind
+    if (!is_array($r)||($r['schema']??null)!=='sps.content-trash'||($r['version']??null)!==2||($r['kind']??null)!==$kind
         ||!is_string($r['row']??null)||!is_string($r['id']??null)||!is_int($r['position']??null)||$r['position']<0
         ||!is_int($r['removed']??null)||!is_array($r['files']??null)) throw new RuntimeException('Повреждена запись корзины.');
     if(sps_content_index_decode($r['row']."\n",$kind==='events')!==[$r['row']]||sps_content_record_id($kind,$r['row'])!==$r['id'])
@@ -47,9 +49,9 @@ function sps_content_trash_decode(string $kind,string $token,string $raw): array
             throw new RuntimeException('Поврежден файл корзины.');
         $files[$name]=$bytes;
     }
-    // Older entries can contain references, token, revision or path fields.
-    // Only validated fields and server-derived values leave this decoder.
-    return ['kind'=>$kind,'id'=>$r['id'],'row'=>$r['row'],'position'=>$r['position'],'removed'=>$r['removed'],
+    $scopes=cms_catalog_scope_list($r['catalog_scopes']??null);
+    if (!cms_catalog_supported($kind)&&$scopes) throw new RuntimeException('Unexpected catalog assignment.');
+    return ['catalog_scopes'=>$scopes,'kind'=>$kind,'id'=>$r['id'],'row'=>$r['row'],'position'=>$r['position'],'removed'=>$r['removed'],
         'files'=>$files,'token'=>$token,'revision'=>hash('sha256',$raw)];
 }
 function sps_content_trash_read(string $kind,string $dir,string $token): array {
@@ -100,7 +102,11 @@ function sps_content_trash_restore(string $kind,string $dir,string $token,$revis
     }
     array_splice($rows,min($r['position'],count($rows)),0,[$r['row']]);
     $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$raw;
-    sps_storage_write_batch($files,$expected);
-    if(!@cms_record_unlink($r['path'])) error_log('SPS: restored record; trash entry requires cleanup');
+    $change=cms_catalog_supported($kind)?cms_catalog_change($kind,null,$r['id']):null;
+    if ($change!==null) $change['scopes']=$r['catalog_scopes'];
+    cms_transaction(cms_db(),static function(PDO $db) use($files,$expected,$change,$r) {
+        sps_storage_write_batch($files,$expected,$change);
+        if (!cms_record_unlink($r['path'])) throw new RuntimeException('Unable to remove restored trash entry.');
+    });
     return $r['id'];
 }

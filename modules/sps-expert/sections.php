@@ -200,37 +200,8 @@ if (!function_exists('sps_site_services_detail')) {
     }
 }
 function sps_site_render_blocks(array $blocks,string $source='',bool $legacyCompetences=false,?string $competenceHtml=null): string {
-    $html='';
-    foreach (sps_page_blocks_validate($blocks) as $block) {
-        if ($block==='competencies') {$html.=$competenceHtml ?? sps_competence_missing_html($source,sps_competence_catalog(),$legacyCompetences);continue;}
-        if ($block==='services-detail') {
-            $detail=sps_site_services_detail();
-            if (trim($detail)!=='') $html.='<section class="sps-prose sps-services-detail" aria-labelledby="sps-services-detail-title"><h2 id="sps-services-detail-title">Компетенции и услуги</h2>'.sps_publication_local_media_html($detail).'</section>';
-            continue;
-        }
-        if (str_starts_with($block,'pub-')) {
-            $html.=sps_site_publication(substr($block,4));continue;
-        }
-        if (str_starts_with($block,'docs-')) {
-            if (!Module::isIntegrationPage('documents')) continue;
-            $group=substr($block,5);
-            if ($group==='presentation') {
-                if (!sps_site_doc_group_public('council')) continue;
-                global $Snippet;
-                $html.=sps_site_documents('council',[],[['url'=>$Snippet->presentation ?? '','label'=>'Презентация компании']]);
-            } elseif (sps_site_doc_group_public($group)) $html.=sps_site_documents($group);
-            continue;
-        }
-        if ($block==='people' && Module::isIntegrationPage('experts')) $html.=sps_site_people();
-        if ($block==='reviews' && Module::isIntegrationPage('gratitude') && sps_site_page_public('reviews'))
-            $html.='<div class="sps-reviews-archive">'.sps_site_reviews().'</div>';
-        if (str_starts_with($block,'contact-') && sps_site_page_public('contacts')) {
-            $topic=substr($block,8);
-            $html.='<p><a class="sps-action" href="/contacts?topic='.$topic.'">'
-                .($topic==='laboratory'?'Обратиться в лабораторию':'Обратиться по экспертизе').'</a></p>';
-        }
-    }
-    return $html;
+    sps_page_blocks_validate($blocks);
+    return '';
 }
 function sps_site_tab_nav($id,$tabs,$active) {
     $html='<nav class="sps-tabs" aria-label="Разделы страницы">';
@@ -242,12 +213,8 @@ function sps_site_tab_nav($id,$tabs,$active) {
 }
 // Common content renderer for the live tab and the read-only editorial preview.
 function sps_site_tab_body($id,array $active): string {
-    $blocks=$active['blocks'] ?? [];$competenceHtml=null;
-    if (in_array('competencies',$blocks,true))
-        $competenceHtml=sps_competence_missing_html($active['html'],sps_competence_catalog(),false,$content);
-    else $content=sps_competence_public_html($active['html'],false);
-    return '<div class="sps-prose">'.sps_publication_local_media_html($content).'</div>'
-        .sps_site_render_blocks($blocks,$active['html'],false,$competenceHtml);
+    sps_page_blocks_validate($active['blocks']??[]);
+    return '<div class="sps-prose">'.sps_publication_local_media_html(sps_competence_public_html($active['html'],false)).'</div>';
 }
 function sps_site_tab_panel($id,$tabs,$active,$moduleHtml='') {
     return sps_site_tab_nav($id,$tabs,$active['id']).'<section class="sps-panel" data-section="'.sps_site_h($id)

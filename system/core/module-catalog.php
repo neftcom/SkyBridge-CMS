@@ -39,14 +39,19 @@ function cms_module_manifest_validate(array $m,string $id): array {
     // Only deployment-owned core components may claim core storage.
     if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
     if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
-    if ($m['storage']!=='sql'&&$m['schema_version']!==1)
+    if (isset($m['capabilities']['catalogs'])) {
+        if ($m['storage']!=='records'||$m['schema_version']!==2||
+            ($m['capabilities']['media']['source']??null)!=='catalog'||
+            ($m['capabilities']['search']['deduplicate']??null)!=='scope')
+            throw new InvalidArgumentException('Catalogs require the version 2 record, media and scoped search contracts.');
+    } elseif ($m['storage']!=='sql'&&$m['schema_version']!==1)
         throw new InvalidArgumentException('This storage contract has only one schema version.');
     return $m;
 }
 // Capability types are versioned core contracts, never executable names,
 // SQL fragments or permission grants. Absence means no participation.
 function cms_module_capabilities_validate($value,string $id): array {
-    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media']))
+    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','catalogs']))
         throw new InvalidArgumentException('Unknown module capability.');
     $out=[];
     if (array_key_exists('search',$value)) {
@@ -99,11 +104,17 @@ function cms_module_capabilities_validate($value,string $id): array {
         }
         $out['media']=$media;
     }
+    if (array_key_exists('catalogs',$value)) {
+        $catalogs=$value['catalogs'];
+        if (!is_array($catalogs)||array_diff(array_keys($catalogs),['api'])||($catalogs['api']??null)!==1)
+            throw new InvalidArgumentException('Invalid catalog capability.');
+        $out['catalogs']=$catalogs;
+    }
     return $out;
 }
 function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
 function cms_module_capability_registry(string $tool): array {
-    if (!in_array($tool,['search','sitemap','media'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    if (!in_array($tool,['search','sitemap','media','catalogs'],true)) throw new InvalidArgumentException('Unknown core tool.');
     $out=[];
     foreach(cms_module_discovery()['packages'] as $id=>$p)
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];

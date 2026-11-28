@@ -37,8 +37,11 @@ $registry=[
 ];
 
 // The material modules expose the same registered block contract.
-foreach (['newstape','jobs','scientific','events','documents','advantages','gratitude'] as $id)
+foreach (['newstape','jobs','scientific','events','documents','advantages','gratitude'] as $id) {
     $registry[$id]['block']=['provider'=>'modules/'.$id.'/block.php','view'=>'materials'];
+    $registry[$id]['views'][]='catalogs';
+    array_push($registry[$id]['writes'],'save_catalog','delete_catalog');
+}
 
 // Shared include-only hooks. Public HTTP endpoints remain module-specific.
 foreach (['newstape','jobs','scientific','events'] as $id)

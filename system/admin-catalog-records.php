@@ -100,12 +100,10 @@ function sps_admin_catalog_save(string $kind,bool $edit,array $post): string {
         if ($body!==($current['body'] ?? null)) {
             require_once __DIR__.'/editor-html.php';sps_editor_html_validate($body);
         }
-        $group=$post['doc_group'] ?? ($edit?sps_document_group($row):'company');
-        if (!is_string($group)) throw new InvalidArgumentException('Проверьте раздел документа.');
-        return sps_content_document_save($id,$title,sps_admin_catalog_link($post['link_doc'] ?? '','Документ',$row[2] ?? ''),$group,$body,$post['content_visibility'] ?? null);
+        return sps_content_document_save($id,$title,sps_admin_catalog_link($post['link_doc'] ?? '','Документ',$row[2] ?? ''),$body,$post['content_visibility'] ?? null,$post);
     }
     $image=sps_admin_catalog_link($post['link_img'] ?? '','Изображение',$row[2] ?? '');
     $fields=[$title,$image];
     if ($kind==='gratitude') $fields[]=sps_admin_catalog_link($post['link_file'] ?? '','Файл',$row[3] ?? '');
-    return sps_content_simple_save($kind,$id,$fields,$kind==='advantages'?($post['content_visibility'] ?? null):null);
+    return sps_content_simple_save($kind,$id,$fields,$kind==='advantages'?($post['content_visibility'] ?? null):null,$post);
 }

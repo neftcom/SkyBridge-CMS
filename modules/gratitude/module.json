@@ -1,7 +1,7 @@
 {
   "id": "gratitude",
   "api": 1,
-  "schema_version": 1,
+  "schema_version": 2,
   "storage": "records",
   "requires": [],
   "uses": [
@@ -36,6 +36,9 @@
       "api": 1,
       "source": "catalog",
       "records": []
+    },
+    "catalogs": {
+      "api": 1
     }
   }
 }

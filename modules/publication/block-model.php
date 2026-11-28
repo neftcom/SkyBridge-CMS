@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/blocks.php';
+require_once dirname(__DIR__,2).'/system/core/catalogs.php';
 require_once dirname(__DIR__,2).'/system/content-visibility.php';
 require_once dirname(__DIR__,2).'/system/publication-links.php';
 require_once dirname(__DIR__,2).'/system/public-media.php';
@@ -12,21 +13,23 @@ function cms_material_index(PDO $db,string $module): ?string {
     return cms_store_tables($db,$a)[1]??null;
 }
 // Query only the visible page of an index, not the entire catalog in PHP.
-function cms_material_rows(string $module,int $number,int $size,string $order='newest',?string $selected=null): array {
+function cms_material_rows(string $module,int $number,int $size,string $order='newest',?string $selected=null,string $scope='catalog'): array {
     $out=['items'=>[],'number'=>1,'pages'=>1,'total'=>0];
     $db=cms_db_exists()?cms_db():null;
     if (!$db||!($table=cms_material_index($db,$module))) return $out;
     $args=['module:'.$module,'list.dat'];
-    $where='space=? AND record_key=?';
+    [$predicate,$scopeArgs]=cms_catalog_row_predicate($module,$scope);
+    $where='r.space=? AND r.record_key=? AND '.$predicate;
+    $args=array_merge($args,$scopeArgs);
     if (($column=sps_content_visibility_column($module))!==null)
         $where.=" AND coalesce(trim(json_extract(fields_json,'$[".$column."]')),'')<>'hidden'";
     if ($selected!==null) {
-        $where.=' AND item_id=?';$args[]=$selected;
+        $where.=' AND r.item_id=?';$args[]=$selected;
     }
-    $total=(int)cms_query($db,'SELECT count(*) FROM '.$table.' WHERE '.$where,$args)->fetchColumn();
+    $total=(int)cms_query($db,'SELECT count(*) FROM '.$table.' r WHERE '.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $direction=$order==='oldest'?'ASC':'DESC';
-    $rows=cms_query($db,'SELECT item_id,fields_json FROM '.$table.' WHERE '.$where.' ORDER BY position '.$direction.',item_id '.$direction.' LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
+    $rows=cms_query($db,'SELECT r.item_id,r.fields_json FROM '.$table.' r WHERE '.$where.' ORDER BY r.position '.$direction.',r.item_id '.$direction.' LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
     foreach($rows as $item) {
         $fields=json_decode($item['fields_json'],true,32,JSON_THROW_ON_ERROR);
         if (!is_array($fields)||!array_is_list($fields)||($fields[0]??null)!==$item['item_id']) throw new RuntimeException('Invalid material index.');
@@ -105,9 +108,10 @@ function cms_material_contract(string $module): array {
             if ($kind!=='all'&&$kind!==$type) return;
             $table=cms_material_index($db,$module);
             if (!$table) return;
-            $sql='SELECT item_id,fields_json FROM '.$table.' WHERE space=? AND record_key=? ORDER BY position,item_id';
+            [$predicate,$scopeArgs]=cms_catalog_row_predicate($module,$block['config']['catalog']);
+            $sql='SELECT r.item_id,r.fields_json FROM '.$table.' r WHERE r.space=? AND r.record_key=? AND '.$predicate.' ORDER BY r.position,r.item_id';
             $dir=sps_module_data($module);
-            foreach(cms_query($db,$sql,['module:'.$module,'list.dat']) as $row) {
+            foreach(cms_query($db,$sql,['module:'.$module,'list.dat',...$scopeArgs]) as $row) {
                 $fields=json_decode($row['fields_json'],true,32,JSON_THROW_ON_ERROR);
                 if (!is_array($fields)||($fields[0]??null)!==$row['item_id']) continue;
                 $item=cms_material_item($module,$fields,true);
@@ -122,20 +126,23 @@ function cms_material_contract(string $module): array {
                     'summary'=>$item['summary'],'text'=>sps_search_plain($item['body']),'files'=>$files];
             }
         },
-        'options'=>static fn()=>[],
-        'scope'=>static fn(array $c): string=>'catalog',
+        'options'=>static fn()=>['catalogs'=>cms_catalog_options($module)],
+        'scope'=>static fn(array $c): string=>cms_catalog_scope($c['catalog']),
         'fields'=>static fn(array $o)=>[
+            ['key'=>'catalog','label'=>cms_t('catalog'),'type'=>'select','options'=>$o['catalogs'],'default'=>'catalog','required'=>true],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest')],'default'=>'newest','required'=>true],
             ['key'=>'show_summary','label'=>cms_t('material_summary'),'type'=>'checkbox','default'=>1],
             ['key'=>'show_date','label'=>cms_t('material_date'),'type'=>'checkbox','default'=>1],
             ['key'=>'show_image','label'=>cms_t('material_image'),'type'=>'checkbox','default'=>0]
         ],
-        'validate'=>static function($c): array {
+        'validate'=>static function($c) use($module): array {
             if (!is_array($c)) throw new InvalidArgumentException('Invalid material block settings.');
             $order=$c['order']??'newest';
             if (!in_array($order,['newest','oldest'],true)) throw new InvalidArgumentException('Invalid material order.');
-            $out=['title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'order'=>$order];
+            $scope=cms_catalog_scope($c['catalog']??'catalog');
+            if (!array_key_exists($scope,cms_catalog_options($module))) throw new InvalidArgumentException('Catalog not found.');
+            $out=['catalog'=>$scope,'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'order'=>$order];
             foreach(['show_summary'=>1,'show_date'=>1,'show_image'=>0] as $key=>$default) {
                 $value=$c[$key]??$default;
                 if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid display setting.');
@@ -143,11 +150,16 @@ function cms_material_contract(string $module): array {
             }
             return $out;
         },
-        'model'=>static function(array $block,object $page) use($module): array {
+        'model'=>static function(array $block,object $page) use($module): ?array {
             $c=$block['config'];$id=(int)$block['id'];$path=sps_site_page_path($page->id);
+            if (cms_db_exists()) {
+                $catalog=cms_catalog_get(cms_db(),$module,$c['catalog']);
+                if ($catalog!==null&&!(int)$catalog['public']) return null;
+                if ($catalog===null&&$c['catalog']!=='catalog') return null;
+            }
             $selected=$_GET['pi_'.$id]??null;
             if ($selected!==null&&!sps_content_id_valid($selected)) $selected='';
-            $slice=cms_material_rows($module,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),$c['order'],$selected);
+            $slice=cms_material_rows($module,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),$c['order'],$selected,$c['catalog']);
             $items=[];
             foreach($slice['items'] as $row) {
                 if ($item=cms_material_item($module,$row,$selected!==null)) {
@@ -155,7 +167,9 @@ function cms_material_contract(string $module): array {
                     $items[]=$item;
                 }
             }
-            return ['title'=>$c['title']!==''?$c['title']:Module::registry()[$module]['title'],
+            $catalog=cms_db_exists()?cms_catalog_get(cms_db(),$module,$c['catalog']):null;
+            $catalogTitle=$catalog?cms_catalog_title($module,$catalog,cms_content_locale()):cms_mt($module,'title',$module,cms_content_locale());
+            return ['title'=>$c['title']!==''?$c['title']:$catalogTitle,
                 'items'=>$items,'detail'=>$selected!==null,'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null]).'#block-'.$id,
                 'show_summary'=>(bool)$c['show_summary'],'show_date'=>(bool)$c['show_date'],'show_image'=>(bool)$c['show_image']]
                 +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);

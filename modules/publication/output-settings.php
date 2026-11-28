@@ -2,8 +2,9 @@
 // Output settings are independent of page visibility, editor records and stored content.
 require_once dirname(__DIR__,2).'/system/storage/paths.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+require_once dirname(__DIR__,2).'/system/core/catalogs.php';
 function sps_publication_sections(): array {
-    return ['news'=>'Новости','jobs'=>'Наши работы','scientific'=>'Научная деятельность','events'=>'Анонсы'];
+    return ['news'=>'Новости','jobs'=>'Проекты','scientific'=>'Исследования','events'=>'События'];
 }
 function sps_publication_output_defaults(): array {
     $showcase=[];$feeds=[];
@@ -53,6 +54,31 @@ function sps_publication_showcase_validate(array $cfg): array {
     }
     return $out;
 }
+// A section key selects every public placement of that material type.
+// An explicit section|scope token selects only that independent catalog.
+function sps_publication_feed_source(string $token): array {
+    $parts=explode('|',$token);
+    if (count($parts)>2||!isset(sps_publication_sections()[$parts[0]])) throw new InvalidArgumentException('Unknown feed source.');
+    return [$parts[0],isset($parts[1])?cms_catalog_scope($parts[1]):null];
+}
+function sps_publication_feed_source_list($values): array {
+    if (!is_array($values)||!array_is_list($values)) throw new InvalidArgumentException('Invalid feed sources.');
+    $out=[];
+    foreach($values as $token) {
+        if (!is_string($token)) throw new InvalidArgumentException('Invalid feed source.');
+        sps_publication_feed_source($token);$out[$token]=true;
+    }
+    return array_keys($out);
+}
+function sps_publication_feed_source_options(): array {
+    $out=[];
+    foreach(sps_feed_modules() as $key=>$module) {
+        $label=cms_mt($module,'title',sps_publication_sections()[$key]);
+        $out[$key]=$label.' — '.cms_t('catalog_all');
+        foreach(cms_catalog_options($module) as $scope=>$name) $out[$key.'|'.$scope]=$label.' / '.$name;
+    }
+    return $out;
+}
 function sps_publication_feed_validate(array $cfg,bool $custom=false): array {
     if (!in_array($cfg['content'] ?? null,['legacy','summary','full'],true)
         || !in_array($cfg['order'] ?? null,['index','latest','oldest','title'],true) || !is_bool($cfg['attachments'] ?? null))
@@ -60,7 +86,7 @@ function sps_publication_feed_validate(array $cfg,bool $custom=false): array {
     $out=['formats'=>sps_publication_keys($cfg['formats'] ?? [],['rss','json']),'content'=>$cfg['content'],
         'order'=>$cfg['order'],'attachments'=>$cfg['attachments']];
     if ($custom) {
-        $sections=sps_publication_keys($cfg['sections'] ?? [],array_keys(sps_publication_sections()));
+        $sections=sps_publication_feed_source_list($cfg['sections']??[]);
         if (!$sections) throw new InvalidArgumentException('Выберите хотя бы один раздел ленты.');
         $out+=['title'=>sps_publication_label($cfg['title'] ?? null),'description'=>sps_publication_label($cfg['description'] ?? '',true),
             'sections'=>$sections,'limit'=>sps_publication_count($cfg['limit'] ?? null)];
@@ -143,7 +169,12 @@ function sps_publication_feed_route(string $path): ?array {
 }
 function sps_publication_feed_pages(array $profile): array {
     $pages=[];
-    foreach ($profile['sections'] as $key) if ($page=sps_feed_section(sps_feed_modules()[$key])) $pages[$key]=$page;
+    foreach($profile['sections'] as $token) {
+        [$key,$scope]=sps_publication_feed_source($token);$module=sps_feed_modules()[$key];
+        $cfg=sps_module_feed_config($module);
+        foreach(sps_material_placement_pages($module,$cfg['page']??null,$scope) as $page)
+            $pages[$key.'|'.$page->publicationScope]??=$page;
+    }
     return $pages;
 }
 function sps_publication_feed_available(string $key,string $format,?array $state=null): bool {

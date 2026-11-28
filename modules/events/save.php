@@ -17,7 +17,7 @@ function sps_event_history_current($id): array {
     $edit='module.php?module=events&act=editor&id='.rawurlencode($id);
     return compact('dir','row','article','history','revision','lines','edit','lineage');
 }
-function sps_event_save($previous,$id,string $record,string $content,$pagesLock=null): void {
+function sps_event_save($previous,$id,string $record,string $content,$pagesLock=null,?array $catalogPost=null): void {
     if (!System::validPath($id) || ($previous!==null && !System::validPath($previous)))
         throw new InvalidArgumentException('Некорректный идентификатор события.');
     [$record,$reserved]=sps_event_history_split($record);
@@ -42,7 +42,7 @@ function sps_event_save($previous,$id,string $record,string $content,$pagesLock=
     }
     $changed=$previous===null || $oldBody!==$content
         || sps_event_record_comparable($oldRow)!==sps_event_record_comparable($record);
-    if (!$changed && $previous===$id) return;
+    if (!$changed && $previous===$id && !isset($catalogPost['catalog_revision'])) return;
     $lineage ??= bin2hex(random_bytes(16));$snapshot=null;
     $locks=[];
     try {
@@ -61,7 +61,8 @@ function sps_event_save($previous,$id,string $record,string $content,$pagesLock=
             if ($previous===null) $rows[]=$id;else $rows[$pos]=$id;
             $files[$index]=sps_content_index_bytes($rows);$expected[$index]=$indexBytes;
         }
-        sps_history_install($files+$relinks,$expected+$prior,$snapshot);
+        require_once dirname(__DIR__,2).'/system/core/catalogs.php';
+        sps_history_install($files+$relinks,$expected+$prior,$snapshot,cms_catalog_change('events',$previous,$id,$catalogPost));
         if ($previous!==null && $previous!==$id) foreach (['cfg_','content_'] as $prefix) {
             $path=$dir.'/'.$prefix.$previous.'.dat';
             if (cms_record_is_file($path) && !@cms_record_unlink($path)) error_log('SPS: deferred cleanup of renamed event');

@@ -9,6 +9,7 @@
 <dd><?=cms_h(cms_t('search_fields'))?>: <?=cms_h(implode(', ',$type['fields']))?></dd>
 <?php endforeach; ?></dl>
 <?php endif; ?>
+<?php if(isset($capabilityModel['catalogs'])): ?><p><?=cms_h(cms_t('catalogs'))?>: <code>API <?=cms_h((string)$capabilityModel['catalogs']['api'])?></code></p><?php endif; ?>
 <?php if(isset($capabilityModel['media'])): ?><p><?=cms_h(cms_t('files'))?>: <code><?=cms_h($capabilityModel['media']['source'])?></code></p><?php endif; ?>
 <?php if(isset($capabilityModel['sitemap'])): ?><p><?=cms_h(cms_t('sitemap'))?>: <?=cms_h(implode(', ',$capabilityModel['sitemap']['types']))?></p><?php endif; ?>
 <?php endif; ?>

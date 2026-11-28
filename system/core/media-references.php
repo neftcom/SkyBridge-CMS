@@ -76,11 +76,11 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (".$bind.") AND (
                 (r.module_id='@page' AND p.access=1 AND p.published=1 AND p.module='no/module')
-                OR (r.module_id<>'@page' AND EXISTS (
+                OR (r.module_id<>'@page' AND (r.scope_key='catalog' OR EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
                     AND v.access=1 AND v.published=1 AND v.module='no/module'
-                )))";
+                ))))";
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];
             if ($marks[$path]??false) continue;
@@ -102,10 +102,13 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null): array {
                 require_once __DIR__.'/media-catalog.php';
                 try {
                     $record=$row['record_key'];
+                    require_once __DIR__.'/catalogs.php';
+                    if (cms_catalog_supported($id)&&!cms_catalog_public_placement($db,$id,$record)) continue;
+                    if (!cms_catalog_supported($id)&&cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' LIMIT 1",[$id])->fetchColumn()===false) continue;
                     $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,$record,true);
                     if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
                 } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
-            } else $marks[$path]=true;
+            } elseif ($row['scope_key']!=='catalog'||cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key=? AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' LIMIT 1",[$id,$row['scope_key']])->fetchColumn()!==false) $marks[$path]=true;
         }
     }
     return $marks;

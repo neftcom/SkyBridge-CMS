@@ -50,5 +50,5 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
     $line=implode('^',$fields);
     $last=$old===null?null:sps_article_decode(sps_editor_revision_file($dir.'/txt-'.$old.'.dat'));
     $document=sps_article_from_form($content,$post,$last);
-    sps_article_save_row($dir,$id,$old,$line,sps_article_bytes($document),$lines,$pagesLock);
+    sps_article_save_row($dir,$id,$old,$line,sps_article_bytes($document),$lines,$pagesLock,$post);
 }
