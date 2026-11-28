@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-28",
-  "base_code_commit": "b945ad64ec041bc71d64cb83392895769a760d92",
+  "base_code_commit": "87fcdadaae407b9525c06ea9bf00bfeac08809a4",
   "files": [
     {
       "path": ".gitignore",
@@ -251,8 +251,8 @@
     },
     {
       "path": "docs/clean-install.md",
-      "bytes": 2517,
-      "git_blob_sha1": "7632929fc1b47640d0e527813a51d93f41cfd91e"
+      "bytes": 3240,
+      "git_blob_sha1": "1ca35ae41a791a31b9c90080ac0888818a33c259"
     },
     {
       "path": "docs/company-competency-list-20261126.md",
@@ -276,8 +276,8 @@
     },
     {
       "path": "docs/core-content.md",
-      "bytes": 31227,
-      "git_blob_sha1": "a688feb9abcf7051d555ec55bbe289550a1c6bdc"
+      "bytes": 32677,
+      "git_blob_sha1": "27642096c20f646b67772ec00d298b108c7c097c"
     },
     {
       "path": "docs/core-localization.md",
@@ -286,8 +286,8 @@
     },
     {
       "path": "docs/core-open-items.md",
-      "bytes": 31589,
-      "git_blob_sha1": "afefc0f84a294094eddc6f58503fca705e2a1865"
+      "bytes": 32631,
+      "git_blob_sha1": "190d6a020963123e36cd08781a0b9ba4b51489cd"
     },
     {
       "path": "docs/core-services.md",
@@ -301,8 +301,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 17957,
-      "git_blob_sha1": "c59e0f555279c46c8da942d2ba27d55671bb4129"
+      "bytes": 19226,
+      "git_blob_sha1": "7d43c5862562e41b23214837ebb2169a4d9db1c2"
     },
     {
       "path": "docs/event-nelin-20261126.md",
@@ -316,8 +316,8 @@
     },
     {
       "path": "docs/generic-install.md",
-      "bytes": 14096,
-      "git_blob_sha1": "ef631b52c87d99bc8259e51eff4cf32d77beea0a"
+      "bytes": 14953,
+      "git_blob_sha1": "1d42352d0416d3b2c1a0c158e1b9183256e5ec2d"
     },
     {
       "path": "docs/home-hero-menu.md",
@@ -3131,8 +3131,8 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 9058,
-      "git_blob_sha1": "657be098ff4287e66c48490d3ac8faa6a1baca2b"
+      "bytes": 10477,
+      "git_blob_sha1": "9d130e56c40da844bbce6bd71d276909a9010316"
     },
     {
       "path": "tests/home-hero.php",
