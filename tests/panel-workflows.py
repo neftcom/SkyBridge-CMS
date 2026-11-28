@@ -532,6 +532,15 @@ def test(site, port, password):
     assert 'name="include_words"' in req('/vid/module.php?module=news-digest&act=filters')[2]
     assert 'name="prompt_id"' in req('/vid/module.php?module=news-digest&act=prompts')[2]
     assert 'name="bot_token"' in req('/vid/module.php?module=news-digest&act=bot')[2]
+    showcase_html=req('/vid/module.php?module=publication&act=cfg')[2]
+    feeds_html=req('/vid/module.php?module=publication&act=feeds')[2]
+    assert 'name="sections[news][enabled]"' in showcase_html and 'name="sections[jobs][pin]"' in showcase_html
+    assert 'name="formats[]" value="rss"' in feeds_html and 'name="formats[]" value="json"' in feeds_html
+    assert 'name="slug"' in feeds_html and 'name="footer[rss]"' in feeds_html
+    assert 'name="map_news"' in req('/vid/module.php?module=mod.sitemap&act=cfg')[2]
+    assert 'name="doc_company_description"' in req('/vid/module.php?module=documents&act=cfg')[2]
+    assert 'name="review_home_order"' in req('/vid/module.php?module=gratitude&act=cfg')[2]
+    assert 'name="people_order"' in req('/vid/module.php?module=experts&act=settings')[2]
     assert 'name="channel"' not in req('/vid/module.php?module=telegram')[2]
     assert 'name="channel"' in req('/vid/module.php?module=telegram&act=cfg')[2]
     assert 'name="requisites"' not in req('/vid/module.php?module=contact-inbox')[2]

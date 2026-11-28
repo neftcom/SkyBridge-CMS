@@ -120,11 +120,42 @@ try {
     sps_module_settings_save('newstape',array_replace($newsSettings,['amt_rss'=>'1']));
     check(count(json_decode(sps_feed('news','json'),true)['items'])===1,'changed feed limit');
 } finally {sps_module_settings_save('newstape',$newsSettings);}
+// Real checkout integration: a custom feed selects public sections, shares identities,
+ // honors format and footer settings, and never modifies the editorial records.
+$outputBase=sps_publication_output();
+try {
+    $out=sps_publication_output_change(sps_publication_output_revision($outputBase),static function(&$v) {
+        $v['showcase']['jobs']['enabled']=false;
+        $v['feeds']['news']['formats']=['json'];
+        $v['custom']['engineering']=['title'=>'Инженерные публикации','description'=>'Новости и работы','sections'=>['news','jobs'],
+            'limit'=>3,'formats'=>['rss','json'],'content'=>'summary','order'=>'latest','attachments'=>false];
+        $v['footer']=['rss'=>'custom:engineering','json'=>'news'];
+    });
+    check(!sps_publication_showcase_enabled('jobs') && sps_feed('jobs','rss')!==null,'showcase independent of feeds');
+    check(sps_feed('news','rss')===null && sps_feed('news','json')!==null,'separate formats');
+    $combined=json_decode(sps_feed('custom:engineering','json'),true,512,JSON_THROW_ON_ERROR);
+    $combinedRss=simplexml_load_string(sps_feed('custom:engineering','rss'));
+    check(count($combined['items'])===3 && count($combinedRss->channel->item)===3,'combined feed total limit');
+    check($combined['feed_url']==='https://example.test/feeds/engineering/feed.json','custom feed self URL');
+    foreach ($combined['items'] as $i=>$item) {
+        check(in_array($item['url'],$initial,true) && $item['url']===(string)$combinedRss->channel->item[$i]->link,'only public records');
+        check(!isset($item['attachments']) && isset($item['tags']) && count($item['tags'])===1,'attachment option and section tag');
+    }
+    check(sps_publication_footer_links()===['rss'=>'/feeds/engineering/rss.xml','json'=>'/news-feed.json'],'configured footer links');
+    try {sps_publication_output_change(sps_publication_output_revision($outputBase),static function(&$v){});throw new LogicException('Stale settings accepted');}
+    catch (DomainException $expected) {check(true,'stale output form rejected');}
+    $record=sps_article_read(sps_data_path('pages/page_publications.dat'));
+    check(in_array('jobs',array_column(sps_site_tabs('publications',$record),'id'),true)
+        && !in_array('jobs',array_column(sps_site_public_tabs('publications',$record),'id'),true),'stored tabs preserved');
+} finally {sps_publication_output_change(sps_publication_output_revision(sps_publication_output()),static function(&$v) use($outputBase){$v=$outputBase;});}
 $mapSettings=sps_module_settings('mod.sitemap');
 try {
     sps_module_settings_save('mod.sitemap',array_replace($mapSettings,['filtr_page'=>'news']));
     check(!array_filter(urls(),static fn($url)=>str_starts_with($url,'https://example.test/news')),'sitemap excludes page and children');
     check(sps_feed('news','json')!==null,'sitemap exclusion does not make public feed private');
+    sps_module_settings_save('mod.sitemap',array_replace($mapSettings,['map_news'=>'0','map_topics'=>'0']));
+    check(in_array('https://example.test/news',urls(),true) && !array_filter(urls(),static fn($url)=>str_starts_with($url,'https://example.test/news?id-news=')),'sitemap child types independently controlled');
+    check(sps_feed('news','json')!==null,'sitemap child settings do not affect feeds');
 } finally {sps_module_settings_save('mod.sitemap',$mapSettings);}
 Page::add('fixture','Body','Title','','','1','no/module','def/template','<p>Body</p>',true);
 check(in_array('https://example.test/fixture',urls(),true),'create');
