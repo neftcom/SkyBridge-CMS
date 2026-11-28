@@ -101,15 +101,13 @@ unset($fields['jobs']['pin']);
 $out=sps_publication_admin_save('save_showcase',['action'=>'showcase','sections'=>$fields,'revision'=>sps_publication_output_revision($out)]);
 output_check($out['showcase']['jobs']['pin']==='j1','unavailable pin selector does not clear stored selection');
 
-foreach (['mod.sitemap','gratitude','experts','documents'] as $module) mkdir(DR.'/data/modules/'.$module,0700,true);
-file_put_contents(DR.'/data/modules/mod.sitemap/defaults.json','{"filtr_page":"","show_style":"0"}');
+foreach (['gratitude','experts','documents'] as $module) mkdir(DR.'/data/modules/'.$module,0700,true);
 file_put_contents(DR.'/data/modules/gratitude/defaults.json','{"name_section":"Отзывы","amt_reviews":"1","show_section":"1"}');
 file_put_contents(DR.'/data/modules/experts/defaults.json','{"id_page":"experts","position_prev":"3","amt_experts":"3"}');
-$map=sps_module_settings('mod.sitemap');
-output_check($map['map_news']==='1' && $map['map_expert_docs']==='1','new map defaults');
-sps_module_settings_save('mod.sitemap',array_replace($map,['map_news'=>'0']));
-sps_module_settings_save('mod.sitemap',['filtr_page'=>'news','show_style'=>'0']);
-output_check(sps_module_settings('mod.sitemap')['map_news']==='0','legacy save preserves expanded fields');
+try {
+    sps_module_settings_fields('mod.sitemap');
+    throw new LogicException('Removed sitemap module settings accepted');
+} catch(InvalidArgumentException $e) {output_check(true,'sitemap settings belong to core');}
 $docs=sps_module_settings('documents');sps_module_settings_save('documents',array_replace($docs,['doc_company_description'=>'expanded']));
 output_check(sps_module_settings('documents')['doc_company_description']==='expanded' && sps_module_settings('documents')['doc_council_description']==='collapsed','independent document catalogs');
 output_check(array_keys(sps_module_display_rows(['a'=>['a','Z'], 'b'=>['b','A']],'title'))===['b','a'],'display sort');

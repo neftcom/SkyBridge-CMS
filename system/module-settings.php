@@ -3,7 +3,6 @@ require_once __DIR__.'/storage/paths.php';
 // Shipped JSON defaults and the independently stored JSON override share one module data directory.
 function sps_module_extra_defaults(string $id): array {
     return match($id) {
-        'mod.sitemap'=>array_fill_keys(['map_tabs','map_news','map_jobs','map_scientific','map_events','map_topics','map_experts','map_expert_docs'],'1'),
         'gratitude'=>['review_home_order'=>'random','review_archive_order'=>'catalog'],
         'experts'=>['people_order'=>'catalog','people_bio'=>'1'],
         'documents'=>['doc_company_order'=>'catalog','doc_company_description'=>'collapsed',
@@ -17,7 +16,6 @@ function sps_module_settings_fields($id) {
     $counts=['newstape'=>'amt_news','jobs'=>'amt_jobs','scientific'=>'amt_development','events'=>'amt_events'];
     if (isset($counts[$id])) return ['idPage',$counts[$id],'name_rss','description_rss','amt_rss'];
     $base=match ($id) {
-        'mod.sitemap'=>['filtr_page','show_style'],
         'gratitude'=>['name_section','amt_reviews','show_section'],
         'experts'=>['id_page','position_prev','amt_experts'],
         'documents'=>[],
@@ -38,8 +36,7 @@ function sps_module_value($key,$value) {
         return in_array($value,['catalog','reverse','title'],true)?$value:null;
     if (preg_match('/^doc_(?:company|council|laboratory|expertise)_description$/D',$key))
         return in_array($value,['collapsed','expanded','title'],true)?$value:null;
-    if (str_starts_with($key,'map_') || in_array($key,['show_style','show_section','people_bio'],true)) return in_array($value,['0','1'],true)?$value:null;
-    if ($key==='filtr_page') return implode(',',array_filter(array_map('trim',explode(',',$value)),[System::class,'validPath']));
+    if (in_array($key,['show_section','people_bio'],true)) return in_array($value,['0','1'],true)?$value:null;
     return htmlspecialchars(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 }
 function sps_module_settings_path($id) {

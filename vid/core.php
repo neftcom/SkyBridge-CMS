@@ -5,7 +5,8 @@ require_once DR.'/system/core/admin.php';
 require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
-$views=['services','blocks','accounts','access','hosts','translations','search','editors','backups'];
+require_once DR.'/system/core/sitemap.php';
+$views=['services','blocks','accounts','access','hosts','translations','search','sitemap','editors','backups'];
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
 $notice='';$error=false;
@@ -33,6 +34,8 @@ try {
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
             case 'search:save_search':
                 cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
+            case 'sitemap:save_sitemap':
+                cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
             case 'backups:snapshot': cms_db_snapshot();break;
             default: throw new InvalidArgumentException('Unknown action.');
@@ -60,6 +63,7 @@ try {
             $vm['providers']=cms_module_capability_registry('search');break;
         case 'search':
             $vm['search']=cms_search_policy_model();break;
+        case 'sitemap': $vm['sitemap']=cms_sitemap_model();break;
         case 'editors':
             $vm['editors']=cms_wysiwyg_model();break;
         case 'blocks':

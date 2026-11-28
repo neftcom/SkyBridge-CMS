@@ -106,6 +106,7 @@ function cms_material_contract(string $module): array {
             $table=cms_material_index($db,$module);
             if (!$table) return;
             $sql='SELECT item_id,fields_json FROM '.$table.' WHERE space=? AND record_key=? ORDER BY position,item_id';
+            $dir=sps_module_data($module);
             foreach(cms_query($db,$sql,['module:'.$module,'list.dat']) as $row) {
                 $fields=json_decode($row['fields_json'],true,32,JSON_THROW_ON_ERROR);
                 if (!is_array($fields)||($fields[0]??null)!==$row['item_id']) continue;
@@ -114,7 +115,10 @@ function cms_material_contract(string $module): array {
                 $files=$item['files'];
                 if (function_exists('sps_media_html_paths')) foreach(sps_media_html_paths($item['body']) as $path)
                     $files[]=['url'=>cms_media_url($path),'label'=>''];
-                yield ['kind'=>$type,'params'=>['pi'=>$item['id']],'title'=>$item['title'],
+                $modified=0;
+                if ($module==='events') $modified=max((int)cms_record_time($dir.'/cfg_'.$item['id'].'.dat'),(int)cms_record_time($dir.'/content_'.$item['id'].'.dat'));
+                elseif (in_array($module,['newstape','jobs','scientific','documents'],true)) $modified=(int)cms_record_time($dir.'/txt-'.$item['id'].'.dat');
+                yield ['kind'=>$type,'params'=>['pi'=>$item['id']],'title'=>$item['title'],'modified'=>$modified,
                     'summary'=>$item['summary'],'text'=>sps_search_plain($item['body']),'files'=>$files];
             }
         },

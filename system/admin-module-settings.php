@@ -30,11 +30,6 @@ function sps_admin_module_settings_schema(string $id): array {
             'name_section'=>['Название блока отзывов','text'],'amt_reviews'=>['Количество отзывов на главной','number'],
             'review_home_order'=>['Выбор отзывов на главной','select',['random'=>'Случайные','reverse'=>'Последние добавленные','catalog'=>'Первые в каталоге']],
             'review_archive_order'=>['Порядок полного архива','select',$orders]],
-        'mod.sitemap'=>['show_style'=>['Использовать стили шаблона','checkbox'],'filtr_page'=>['Исключаемые страницы (идентификаторы через запятую)','textarea'],
-            'map_tabs'=>['Вкладки информационных страниц','checkbox'],'map_news'=>['Карточки новостей','checkbox'],
-            'map_jobs'=>['Карточки выполненных работ','checkbox'],'map_scientific'=>['Научные публикации','checkbox'],
-            'map_events'=>['Анонсы мероприятий','checkbox'],'map_topics'=>['Тематические каталоги новостей','checkbox'],
-            'map_experts'=>['Карточки специалистов','checkbox'],'map_expert_docs'=>['Документы специалистов (при включенных карточках)','checkbox']],
         default=>throw new InvalidArgumentException('Неизвестный раздел настроек.')
     };
 }
@@ -96,7 +91,6 @@ function sps_admin_module_settings_screen(string $id,string $action): void {
     <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="<?=$h($write)?>"><input type="hidden" name="settings_revision" value="<?=$h(sps_module_settings_revision($id))?>">
     <input type="hidden" name="expanded_settings" value="1">
     <?php if ($id==='documents'): ?><p>Настройки меняют только оформление каждого каталога. Видимость и доступ к файлам задаются в карточках документов и страницах.</p><?php endif; ?>
-    <?php if ($id==='mod.sitemap'): ?><p>Управление составом HTML- и XML-карты сайта. Исключение из карты не закрывает доступ к странице.</p><?php endif; ?>
     <div class="settings-grid">
     <?php foreach ($schema as $name=>$def): $value=html_entity_decode($values[$name],ENT_QUOTES|ENT_HTML5,'UTF-8'); ?>
     <?php if ($def[1]==='checkbox'): ?><label class="settings-checkbox"><span><input type="checkbox" name="<?=$h($name)?>" value="1"<?=$value==='1'?' checked':''?>> <?=$h($def[0])?></span></label>

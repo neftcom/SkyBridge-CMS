@@ -9,15 +9,13 @@ try {
     // visibility change must not be observed halfway through its batch.
     $locks=sps_public_content_read_locks();
     try {
-        if ($path==='/sitemap.xml') {
-            $content=sps_sitemap_xml(); $type='application/xml';
-        } elseif (is_string($path) && ($route=sps_publication_feed_route($path))) {
+        if (is_string($path) && ($route=sps_publication_feed_route($path))) {
             [$key,$format]=$route;$content=sps_feed($key,$format);
             $type=$format==='json'?'application/feed+json':'application/rss+xml';
         } else { http_response_code(404); return; }
     } finally {foreach (array_reverse($locks) as $lock) fclose($lock);}
 } catch (Throwable $error) {
-    error_log('SPS: public feed or sitemap unavailable');
+    error_log('CMS: public feed unavailable');
     http_response_code(503);
     header('Cache-Control: no-store');
     header('Content-Type: text/plain; charset=UTF-8');

@@ -33,6 +33,11 @@ catch (Throwable $error) {
     exit('Материалы временно недоступны.');
 }
 require_once DR.'/system/site-templates.php';
+if ($publicPath==='/sitemap.xml') {
+    require_once DR.'/system/core/sitemap.php';
+    cms_sitemap_serve($_GET);
+    ob_end_flush();return;
+}
 if ($publicPath==='/search') {
     header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
     if (!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);ob_end_flush();return;}

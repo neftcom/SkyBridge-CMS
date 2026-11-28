@@ -2,6 +2,9 @@
   "id": "mod.sitemap",
   "api": 1,
   "schema_version": 1,
-  "storage": "records",
-  "requires": []
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "sitemap"
+  ]
 }

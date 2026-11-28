@@ -34,6 +34,7 @@
 <h3><?=cms_h(cms_t('search'))?></h3>
 <ul><?php foreach($vm['providers'] as $module=>$cap): ?><li><?=cms_h($module)?> · <?=cms_h(implode(', ',array_keys($cap['types'])))?></li><?php endforeach; ?></ul>
 <?php elseif($v==='search'): require __DIR__.'/components/search-settings.php'; ?>
+<?php elseif($v==='sitemap'): require __DIR__.'/components/sitemap-settings.php'; ?>
 <?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
 <?php elseif($v==='accounts'): ?>
 <?php $forms=$vm['accounts']['items'];$forms[]=['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0]; ?>

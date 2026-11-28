@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','gallery','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
+    public static function enabled($id): bool {return in_array($id,['experts','content-blocks','mod.sitemap','gallery','forum','ai-chat','newstape','jobs','scientific','events','documents','advantages','gratitude'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/modules/gallery/model.php';
@@ -65,6 +65,21 @@ mod_check(iterator_to_array(cms_search_page_items(false,$docs),false)===[],'unpu
 mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'unpublished placement excluded');
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_translation_delete($uid,'en',1);
+require_once $source.'/system/core/sitemap.php';
+$GLOBALS['cms_host']=['origin'=>'https://example.test','locale'=>'en','home_uid'=>'','primary'=>true];
+$rows=iterator_to_array(sps_sitemap_rows(),false);
+mod_check(count($rows)===2&&$rows[0]['url']==='https://example.test/'&&str_contains($rows[1]['url'],'pi_'.$gallery.'='),'core sitemap page and gallery');
+$rev=cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog());
+cms_sitemap_save(['tabs'=>true,'types_off'=>['gallery|gallery']],$rev);
+mod_check(count(iterator_to_array(sps_sitemap_rows(),false))===1,'sitemap excludes declared provider type');
+mod_check(count(iterator_to_array(cms_search_block_items('gallery'),false))===1,'sitemap exclusion does not affect search');
+cms_sitemap_save([],cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog()));
+cms_query($db,'UPDATE core_pages SET sitemap=0 WHERE uid=?',[$uid]);
+mod_check(iterator_to_array(sps_sitemap_rows(),false)===[],'page sitemap flag excludes descendants');
+cms_query($db,'UPDATE core_pages SET sitemap=1 WHERE uid=?',[$uid]);
+$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1]]);
+mod_check(cms_sitemap_page(2,1)['number']===2&&count(cms_sitemap_page(2,1)['items'])===1,'HTML sitemap pagination');
+cms_block_delete($uid,$mapBlock,1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('gallery'),false)===[],'removed gallery placement excluded');
 mod_check(cms_media_marks(DR,['fixture.png'],['index'])===['/files/fixture.png'=>false],'removed placement revokes public file');

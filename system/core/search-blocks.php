@@ -30,10 +30,10 @@ function cms_search_block_result(array $block,array $item,array $type): array {
     }
     return $result+['summary'=>'','text'=>''];
 }
-function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null): iterable {
+function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null,?array $providers=null): iterable {
     if (!cms_db_exists()) return;
     $db=cms_db();
-    $registry=cms_search_registry($sitemap);
+    $registry=$providers??cms_search_registry($sitemap);
     $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
           WHERE p.access=1 AND p.published=1 AND p.module='no/module' AND b.enabled=1 ORDER BY p.position,b.position,b.id";
     $seen=[];

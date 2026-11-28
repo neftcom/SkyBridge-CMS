@@ -1,0 +1,26 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/system/core/sitemap-format.php';
+$count=0;
+function sitemap_check(bool $ok): void {global $count;if (!$ok) throw new LogicException('Sitemap test '.($count+1).' failed.');++$count;}
+$origin='https://example.test';$index=$origin.'/sitemap.xml?lang=fr';
+$rows=[];
+for($i=1;$i<=5;++$i) $rows[]=['url'=>$origin.'/p'.$i.'?a=1&b=2','modified'=>1700000000];
+$xml=cms_sitemap_render($rows,$index,null,2);
+sitemap_check(str_contains($xml,'<sitemapindex ')&&substr_count($xml,'<sitemap>')===3);
+sitemap_check(str_contains($xml,'?lang=fr&amp;part=3'));
+foreach([1=>2,2=>2,3=>1] as $part=>$n) {
+    $xml=cms_sitemap_render($rows,$index,$part,2);
+    sitemap_check(substr_count($xml,'<url>')===$n&&str_contains($xml,'<urlset '));
+    sitemap_check(str_contains($xml,'/p'.(($part-1)*2+1).'?a=1&amp;b=2'));
+}
+sitemap_check(cms_sitemap_render($rows,$index,4,2)===null);
+sitemap_check(str_contains(cms_sitemap_render(array_slice($rows,0,2),$index,null,2),'<urlset '));
+sitemap_check(str_contains(cms_sitemap_render([],$index,null,2),'</urlset>'));
+sitemap_check(cms_sitemap_render([],$index,2,2)===null);
+sitemap_check(str_contains(cms_sitemap_render($rows,$index,1,2),'<lastmod>2023-11-14T22:13:20+00:00</lastmod>'));
+foreach(['https://other.test/x',$origin.'/bad#frag',$origin.'/x y'] as $url) {
+    try {cms_sitemap_render([['url'=>$url]],$index);throw new LogicException('Invalid URL accepted');}
+    catch(RuntimeException $e){sitemap_check(true);}
+}
+echo "PASS: $count sitemap XML, parts and URL checks.\n";

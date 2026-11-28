@@ -1,5 +1,8 @@
 <?php
 return [
+    'sitemap_tabs'=>['ru'=>'Включать вкладки страниц','en'=>'Include page tabs','de'=>'Seitenregister einbeziehen','fr'=>'Inclure les onglets','it'=>'Includi le schede','be'=>'Уключаць укладкі старонак'],
+    'sitemap_exclude'=>['ru'=>'Исключить тип из карты','en'=>'Exclude type from sitemap','de'=>'Typ aus Sitemap ausschließen','fr'=>'Exclure le type du plan','it'=>'Escludi il tipo dalla mappa','be'=>'Выключыць тып з карты'],
+    'sitemap_help'=>['ru'=>'Отметка включения страницы в карту задаётся в свойствах страницы. Настройки карты не изменяют доступ и внутренний поиск.','en'=>'Page inclusion is set in page properties. Sitemap settings do not change access or internal search.','de'=>'Seiten werden in ihren Eigenschaften einbezogen. Die Sitemap ändert weder Zugriff noch interne Suche.','fr'=>'L’inclusion des pages se règle dans leurs propriétés. Le plan ne modifie ni les accès ni la recherche.','it'=>'L’inclusione delle pagine si imposta nelle proprietà. La mappa non modifica accessi o ricerca interna.','be'=>'Уключэнне старонкі задаецца ў яе ўласцівасцях. Карта не змяняе доступ і пошук.'],
     'search_exclude'=>['ru'=>'Исключить модуль из поиска','en'=>'Exclude module from search','de'=>'Modul von der Suche ausschließen','fr'=>'Exclure le module de la recherche','it'=>'Escludi il modulo dalla ricerca','be'=>'Выключыць модуль з пошуку'],
     'search_exclude_files'=>['ru'=>'Не искать во вложениях','en'=>'Exclude attachments','de'=>'Anhänge ausschließen','fr'=>'Exclure les pièces jointes','it'=>'Escludi gli allegati','be'=>'Не шукаць ва ўкладаннях'],
     'search_exclude_field'=>['ru'=>'Не искать по полю','en'=>'Exclude field','de'=>'Feld ausschließen','fr'=>'Exclure le champ','it'=>'Escludi il campo','be'=>'Не шукаць па полі'],

@@ -27,7 +27,7 @@ $registry=[
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
-    'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>['admin','integration_page'],'views'=>['cfg'],'writes'=>['addcfg']],
+    'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/mod.sitemap/block.php','view'=>'sitemap']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
@@ -78,7 +78,7 @@ $descriptions=[
     'max'=>'Подключение канала MAX и публикация материалов.',
     'publication'=>'Состав и оформление витрины, стандартные и собственные RSS/JSON-ленты, ссылки в подвале.',
     'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
-    'mod.sitemap'=>'Построение карты сайта по доступным страницам и материалам.',
+    'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
     'snippets'=>'Управляемые текстовые и графические фрагменты.',
     'sps-expert'=>'Общие настройки оформления и параметры вывода.',
     'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
@@ -118,7 +118,6 @@ $technical=[
     'contact-inbox'=>['cfg'=>'Каналы доставки'],
     'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
     'max'=>['cfg'=>'Подключение канала'],
-    'mod.sitemap'=>['index'=>'Состояние','cfg'=>'Настройки'],
     'sps-expert'=>['theme'=>'Выбор оформления','index'=>'Общие настройки','dop'=>'Дополнительные'],
     'file_manager'=>['storage'=>'Хранилище','upload'=>'Загрузка','text-files'=>'Служебные файлы','backups'=>'Резервные копии'],
     'site-editor'=>['ai'=>'Подключения ИИ','prompts'=>'Промты ИИ'],
@@ -143,6 +142,7 @@ $registry['gallery']['work_url']='module.php?module=gallery';
 $registry['forum']['work_url']='module.php?module=forum';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
+$registry['mod.sitemap']['work_url']='core.php?view=blocks';
 $registry['site-editor']['technical_routes']=['ai'=>'setting.php?act=ai','prompts'=>'setting.php?act=ai&view=prompts'];
 $registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 
@@ -163,8 +163,6 @@ $relations=[
     'telegram'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
     'max'=>['newstape'=>'Публикации','contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
     'publication'=>['newstape'=>'Новости','jobs'=>'Работы','scientific'=>'Научные публикации','events'=>'Анонсы'],
-    'mod.sitemap'=>['publication'=>'Общий каталог публичных адресов'],
-    'indexnow'=>['mod.sitemap'=>'Выбор адресов из карты'],
     'snippets'=>['sps-expert'=>'Блоки шаблона'],
     'sps-expert'=>['publication'=>'Витрина','documents'=>'Документы','experts'=>'Специалисты','gratitude'=>'Отзывы','advantages'=>'Компетенции','contact-inbox'=>'Контакты'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
@@ -184,7 +182,7 @@ $health=[
     'site-editor'=>['modules/site-editor/settings.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
     'sps-expert'=>['templates/base-minimal/chrome.php','templates/base-minimal/style.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
-    'mod.sitemap'=>['modules/publication/catalog.php']
+    'mod.sitemap'=>['system/core/sitemap.php','modules/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];
 $extensions=[
     'ai-chat'=>['pdo_sqlite','curl'],

@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
-require_once DR.'/modules/publication/catalog.php';
+require_once DR.'/system/core/sitemap.php';
 $dir=sps_data_root().'/modules/indexnow';
 if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог IndexNow недоступен.');
 $store=new EngineStorage('module.indexnow');
@@ -14,15 +14,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if (!$lock || !flock($lock,LOCK_EX)) {http_response_code(503);exit('Модуль временно занят.');}
     try {
         if ($act==='clear') {
-            sps_article_atomic($dir.'/listHistory.dat','[]');$notice='История очищена.';
+            sps_storage_atomic($dir.'/listHistory.dat','[]');$notice='История очищена.';
         } elseif ($act==='add') {
             $url=$_POST['indexNowUrl'] ?? '';
             if (is_string($url) && $url==='' && is_string($_POST['known_url'] ?? null)) $url=$_POST['known_url'];
-            if (!is_string($url) || !str_starts_with($url,sps_origin().'/') || !filter_var($url,FILTER_VALIDATE_URL))
+            if (!is_string($url) || !str_starts_with($url,cms_current_origin().'/') || !filter_var($url,FILTER_VALIDATE_URL))
                 throw new RuntimeException('Введите полный адрес страницы этого сайта.');
             $key=(string)$store->get('key');
             if (!preg_match('/^[a-zA-Z0-9-]{8,128}$/D',$key)) {
-                $key=bin2hex(random_bytes(16));sps_article_atomic($dir.'/key.dat',$key);
+                $key=bin2hex(random_bytes(16));sps_storage_atomic($dir.'/key.dat',$key);
             }
             $ctx=stream_context_create(['http'=>['ignore_errors'=>true,'timeout'=>5,'follow_location'=>0]]);
             $result=@cms_record_contents('https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$url,'key'=>$key]),false,$ctx);
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $ok=$result!==false && preg_match('~^HTTP/\S+ (200|202)\b~',$headers[0] ?? '');
             $history=json_decode($store->get('listHistory') ?: '[]',true,512,JSON_THROW_ON_ERROR);
             $history[]=['url'=>$url,'status'=>$ok?'ok':'error','time'=>time()];
-            sps_article_atomic($dir.'/listHistory.dat',json_encode($history,JSON_THROW_ON_ERROR));
+            sps_storage_atomic($dir.'/listHistory.dat',json_encode($history,JSON_THROW_ON_ERROR));
             $notice=$ok?'Адрес принят.':'IndexNow не принял адрес. Запрос можно повторить из истории.';
         }
         $_SESSION['indexnow_notice']=$notice;
@@ -52,7 +52,7 @@ $h='sps_panel_h';
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="add">
 <div class="settings-grid"><label>Страница из карты сайта<select name="known_url"><option value="">Не выбрана</option>
 <?php foreach (sps_sitemap_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
-</select></label><label>Или полный адрес страницы<input type="url" name="indexNowUrl" placeholder="<?=$h(sps_origin().'/')?>"></label></div>
+</select></label><label>Или полный адрес страницы<input type="url" name="indexNowUrl" placeholder="<?=$h(cms_current_origin().'/')?>"></label></div>
 <p class="comment">Если введен адрес вручную, он имеет приоритет.</p>
 <button type="submit">Отправить на индексацию</button></form>
 <h2>Состояние</h2>
