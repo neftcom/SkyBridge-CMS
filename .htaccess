@@ -49,7 +49,7 @@ RewriteRule ^modules/(?:jobs/default\.jpg|(?:jobs|scientific)/youtube\.png|newst
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]
-RewriteRule ^(?:expert|pages)(?:/|$) index.php [END]
+RewriteRule ^pages(?:/|$) index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]

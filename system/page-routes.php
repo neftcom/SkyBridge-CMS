@@ -72,8 +72,8 @@ function sps_page_protected_address(string $slug,string $index='index'): bool {
 function sps_page_reserved_address(string $slug,string $index='index'): bool {
     if (sps_page_protected_address($slug,$index)) return true;
     $slug=strtolower($slug);
-    return in_array($slug,['files','data','system','vid','modules','templates','docs','tests','bin','pages','expert',
-        'search','feeds','account.php','index.php','robots.txt','ads.txt','sitemap.xml','favicon.svg','sps-favicon-1.png'],true)
+    return in_array($slug,['files','data','system','vid','modules','templates','docs','tests','bin','pages',
+        'search','feeds','account.php','index.php','robots.txt','ads.txt','sitemap.xml','favicon.svg'],true)
         || preg_match('/^(?:news|jobs|scientific|events)-(?:rss\.xml|feed\.json)$/D',$slug)===1
         || preg_match('/\.(?:php[0-9]?|phtml|phar|dat|ini|lock|html?|js|css|json|xml)$/D',$slug)===1;
 }
@@ -220,7 +220,9 @@ function sps_page_relink_files(array $list,string $from,string $to,array &$locks
         $dir=sps_data_path($name);
         if (is_dir($dir)) $locks[]=sps_storage_lock($dir.'/write.lock',true);
     }
-    $origin=getenv('SPS_SITE_URL') ?: 'https://sps-expert.com';
+    require_once __DIR__.'/site-origin.php';
+    $origin=sps_site_origin_configured();
+    if ($origin==='') $origin=sps_site_origin_from_server();
     return sps_relink_plan(sps_relink_paths($list,$from),static fn($url)=>sps_page_relink_url($url,$from,$to,$origin,$tabChanges),$from,$to);
 }
 // Public requests share the same section snapshots as administrative editors.
@@ -242,8 +244,7 @@ function sps_public_content_read_locks(?string $site=null): array {
 // Only exact, unambiguous local public record URLs may be changed.
 function sps_publication_relink_url(string $url,array $pages,string $key,string $from,string $to,string $origin,?string $index=null): string {
     if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(.*)$~isD',$url,$m)) return $url;
-    if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0
-        && (sps_site_is_generic() || !in_array(strtolower($m[1]),['https://sps-expert.com','http://sps-expert.com','https://www.sps-expert.com','http://www.sps-expert.com'],true))) return $url;
+    if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0) return $url;
     if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
     $path=explode('/',substr($m[2],1));$page=rawurldecode($path[0] ?? '');
     if ($page==='' && count($path)===1 && $key!=='events' && $index!==null) $page=$index;

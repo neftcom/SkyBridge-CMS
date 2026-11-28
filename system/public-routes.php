@@ -26,14 +26,6 @@ function sps_public_legacy_route(string $root,string $path): bool {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     $allowed=in_array($method,['GET','HEAD'],true);
     $decoded=rawurldecode($path);
-    if ($decoded==='/expert' || str_starts_with($decoded,'/expert/')) {
-        if (!$allowed) {header('Allow: GET, HEAD');http_response_code(405);return true;}
-        require_once $root.'/modules/experts/legacy-routes.php';
-        try {$target=sps_expert_legacy_target($root,$path);}catch(Throwable $e){$target=null;}
-        if ($target!==null) header('Location: '.$target,true,301);
-        else {http_response_code(404);header('Content-Type: text/html; charset=utf-8');if ($method==='GET') readfile($root.'/templates/404.html');}
-        return true;
-    }
     $aliases=sps_public_asset_aliases();
     $file=null;
     if (isset($aliases[$path])) $file=$root.'/'.$aliases[$path];

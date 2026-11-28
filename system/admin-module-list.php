@@ -19,7 +19,7 @@ function sps_admin_module_group_url(string $group): string {
     return 'modules.php'.($group==='overview'?'':'?group='.rawurlencode($group));
 }
 function sps_admin_module_group_for(string $id,array $registry): string {
-    $group=$registry[$id]['group'] ?? null;
+    $group=!empty($registry[$id]['core'])?'Ядро':($registry[$id]['group'] ?? null);
     $key=array_search($group,sps_admin_module_groups($registry),true);
     return $key===false?'overview':$key;
 }
