@@ -48,4 +48,9 @@ $bad=$ai;$bad['uses']=$m['uses'];cap_reject(fn()=>cms_module_manifest_validate($
 $bad=$ai;$bad['capabilities']['ai']['tasks']['summarize']['granted']=true;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $requests=cms_module_capability_registry('ai');
 cap_check(isset($requests['site-editor']['tasks']['article-format'],$requests['news-digest']['tasks']['selection'],$requests['news-digest']['tasks']['draft'],$requests['telegram']['tasks']['assistant'],$requests['ai-chat']['tasks']['private-chat'],$requests['ai-chat']['tasks']['mixed-chat']));
+$grouped=$m;$grouped['uses'][]='backups';$grouped['capabilities']['backup']=['api'=>1,'shared'=>[],
+    'groups'=>['folder'=>['root'=>'folders','key'=>'folder_id','label'=>'title','tables'=>['folders','items']]]];
+cap_check(isset(cms_module_manifest_validate($grouped,'notes')['capabilities']['backup']['groups']['folder']));
+$bad=$grouped;$bad['capabilities']['backup']['groups']['folder']['tables']=['../core_accounts'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$grouped;$bad['storage']='records';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

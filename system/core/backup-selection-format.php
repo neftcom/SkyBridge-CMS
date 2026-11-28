@@ -18,6 +18,7 @@ function cms_backup_scope_item($item): array {
         in_array($p[2],['all','definition','placements','media','history'],true)) return $p;
     if ($p[0]==='module'&&isset($p[1],$p[2])&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$p[1])) {
         if (count($p)===3&&in_array($p[2],['all','placements','media','imports','delivery'],true)) return $p;
+        if (count($p)===5&&$p[2]==='group'&&preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$p[3])&&preg_match('/^[a-f0-9]{64}$/D',$p[4])) return $p;
         if (count($p)===4&&(($p[2]==='record'&&preg_match('/^[a-f0-9]{64}$/D',$p[3]))||
             ($p[2]==='table'&&preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D',$p[3])))) return $p;
     }

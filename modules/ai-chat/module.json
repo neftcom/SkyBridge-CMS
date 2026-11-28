@@ -9,7 +9,8 @@
   ],
   "uses": [
     "ai",
-    "users"
+    "users",
+    "backups"
   ],
   "capabilities": {
     "ai": {
@@ -22,6 +23,23 @@
         "mixed-chat": {
           "data": "explicit-message",
           "description": "Answer only the message explicitly sent to AI by its author; no shared history"
+        }
+      }
+    },
+    "backup": {
+      "api": 1,
+      "shared": [],
+      "groups": {
+        "conversation": {
+          "root": "conversations",
+          "key": "chat_id",
+          "label": "title",
+          "tables": [
+            "conversations",
+            "members",
+            "messages",
+            "jobs"
+          ]
         }
       }
     }

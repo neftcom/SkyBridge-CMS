@@ -6,12 +6,12 @@ $n=0;
 function ck($ok): void {global $n;if (!$ok) throw new LogicException('Selection check '.($n+1));++$n;}
 function rejected(callable $f): void {try {$f();}catch(RuntimeException|InvalidArgumentException|JsonException|TypeError $e){ck(true);return;}throw new LogicException('Unsafe selection accepted.');}
 $uid=str_repeat('a',32);$record=str_repeat('b',64);
-$scope=['module/news-digest/imports','content/article/album/records','page/'.$uid.'/history','content/*/empty/definition','module/contact-inbox/record/'.$record];
+$scope=['module/ai-chat/group/conversation/'.$record,'module/news-digest/imports','content/article/album/records','page/'.$uid.'/history','content/*/empty/definition','module/contact-inbox/record/'.$record];
 $sorted=$scope;sort($sorted,SORT_STRING);
 ck(cms_backup_scope($scope)===$sorted);
 ck(cms_backup_scope_hash($scope)===cms_backup_scope_hash(array_reverse($scope)));
 ck(cms_backup_scope_hash($scope)!==cms_backup_scope_hash([$scope[0]]));
-foreach([[],['content/*/*/all'],['content/article/album/access'],['content/article/album/definition'],['page/../all'],['module/../all'],['module/ai-chat/table/core_accounts;DROP'],['module/ai-chat/record/short'],['content/a/b/unknown'],['module/telegram/all','module/telegram/all'],[[]],['a'=>1]] as $bad) rejected(fn()=>cms_backup_scope($bad));
+foreach([[],['content/*/*/all'],['content/article/album/access'],['content/article/album/definition'],['page/../all'],['module/../all'],['module/ai-chat/table/core_accounts;DROP'],['module/ai-chat/group/conversation/short'],['module/ai-chat/record/short'],['content/a/b/unknown'],['module/telegram/all','module/telegram/all'],[[]],['a'=>1]] as $bad) rejected(fn()=>cms_backup_scope($bad));
 ck(cms_backup_sql_name('mod_ai_chat__turns')==='"mod_ai_chat__turns"');
 rejected(fn()=>cms_backup_sql_name('t";DROP'));
 $h=hash('sha256','fixture');

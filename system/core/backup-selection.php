@@ -3,6 +3,38 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/backup-selection-format.php';
 require_once __DIR__.'/media-identity.php';
 
+// Group declarations are descriptive and restricted to already verified owned
+// tables. The root is a TEXT primary key; each child must reference that key.
+function cms_backup_module_groups(PDO $db,string $id,array $tables,array $decl): array {
+    $prefix=cms_module_prefix($id);$out=[];
+    foreach($decl as $group=>$g) {
+        $root=$prefix.$g['root'];$key=$g['key'];$label=$g['label'];$names=[];
+        foreach($g['tables'] as $suffix) {
+            $name=$prefix.$suffix;
+            if (!in_array($name,$tables,true)) throw new RuntimeException('Backup group references unowned storage.');
+            $info=array_column($db->query('PRAGMA table_xinfo('.cms_backup_sql_name($name).')')->fetchAll(),null,'name');
+            if (strtoupper($info[$key]['type']??'')!=='TEXT'||(int)($info[$key]['hidden']??-1)!==0)
+                throw new RuntimeException('Invalid backup group key column.');
+            if ($name===$root) {
+                if ((int)$info[$key]['pk']!==1||count(array_filter($info,static fn($c)=>(int)$c['pk']>0))!==1||
+                    !isset($info[$label])||strtoupper($info[$label]['type'])!=='TEXT')
+                    throw new RuntimeException('Invalid backup group root.');
+            } else {
+                $ok=false;foreach($db->query('PRAGMA foreign_key_list('.cms_backup_sql_name($name).')') as $fk)
+                    if ($fk['table']===$root&&$fk['from']===$key&&$fk['to']===$key) $ok=true;
+                if (!$ok) throw new RuntimeException('Backup group child has no root relationship.');
+            }
+            $names[]=$name;
+        }
+        $items=[];
+        foreach($db->query('SELECT '.cms_backup_sql_name($key).' AS identity,'.cms_backup_sql_name($label).' AS label FROM '.cms_backup_sql_name($root).' ORDER BY identity') as $row) {
+            if (!is_string($row['identity'])||$row['identity']===''||!is_string($row['label'])) throw new RuntimeException('Invalid group identity.');
+            $items[hash('sha256',$row['identity'])]=['id'=>$row['identity'],'label'=>$row['label']];
+        }
+        $out[$group]=['key'=>$key,'tables'=>$names,'items'=>$items];
+    }
+    return $out;
+}
 // Use the same module ownership receipts that govern schema installation.
 // Disabled or removed packages with retained data are still discoverable.
 function cms_backup_module_inventory(PDO $db): array {
@@ -30,13 +62,14 @@ function cms_backup_module_inventory(PDO $db): array {
         }
         $out[$id]=['storage'=>$row['storage'],'version'=>(int)$row['version'],'tables'=>$tables,'records'=>$records,
             'deployed'=>$p!==null,'requires'=>$p['requires']??[],'uses'=>$p['uses']??[],
-            'shared'=>$p['capabilities']['backup']['shared']??[]];
+            'shared'=>$p['capabilities']['backup']['shared']??[],
+            'groups'=>cms_backup_module_groups($db,$id,$tables,$p['capabilities']['backup']['groups']??[])];
     }
     // Packages with no private storage may nevertheless contribute placements.
     foreach($packages as $id=>$p) if (!isset($out[$id]))
         $out[$id]=['storage'=>$p['storage'],'version'=>null,'tables'=>[],'records'=>[],
             'deployed'=>true,'requires'=>$p['requires'],'uses'=>$p['uses'],
-            'shared'=>$p['capabilities']['backup']['shared']??[]];
+            'shared'=>$p['capabilities']['backup']['shared']??[],'groups'=>[]];
     // Retained shared receipts are discoverable even after a package is removed.
     foreach(['imports'=>['core_content_import_receipts','source_key'],'delivery'=>['core_content_delivery_receipts','service']] as $group=>[$table,$column]) {
         foreach($db->query('SELECT DISTINCT '.$column.' AS id FROM '.$table) as $r) {
@@ -77,6 +110,7 @@ function cms_backup_scope_validate(array $scope,array $catalog): array {
         } else {
             $m=$catalog['modules'][$p[1]]??null;
             if (!$m||($p[2]==='record'&&!isset($m['records'][$p[3]]))||
+                ($p[2]==='group'&&!isset($m['groups'][$p[3]]['items'][$p[4]]))||
                 ($p[2]==='table'&&!in_array($p[3],$m['tables'],true))||
                 (in_array($p[2],['imports','delivery'],true)&&!in_array($p[2],$m['shared'],true)))
                 throw new DomainException('Selected module group no longer exists.');
@@ -96,6 +130,7 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         CREATE TEMP TABLE backup_page_media(uid TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_page_history(uid TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_record_keys(module_id TEXT NOT NULL,record_key TEXT NOT NULL,PRIMARY KEY(module_id,record_key));
+        CREATE TEMP TABLE backup_module_groups(module_id TEXT NOT NULL,group_key TEXT NOT NULL,value TEXT NOT NULL,PRIMARY KEY(module_id,group_key,value));
         CREATE TEMP TABLE backup_media(path TEXT PRIMARY KEY,copy INTEGER NOT NULL);
         CREATE TEMP TABLE backup_media_modules(module_id TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_import_modules(module_id TEXT PRIMARY KEY);
@@ -115,13 +150,14 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         }
         if ($p[0]==='module') {
             $id=$p[1];$m=$catalog['modules'][$id];
-            $choice=$modules[$id]??['tables'=>[],'records'=>[],'placements'=>false,'media'=>false,'imports'=>false,'delivery'=>false];
+            $choice=$modules[$id]??['tables'=>[],'records'=>[],'groups'=>[],'placements'=>false,'media'=>false,'imports'=>false,'delivery'=>false];
             if ($p[2]==='all') {
                 $choice['tables']=array_fill_keys($m['tables'],true);
                 $choice['placements']=$choice['media']=true;
                 foreach($m['shared'] as $shared) $choice[$shared]=true;
             } elseif ($p[2]==='table') $choice['tables'][$p[3]]=true;
             elseif ($p[2]==='record') $choice['records'][$m['records'][$p[3]]]=true;
+            elseif ($p[2]==='group') $choice['groups'][$p[3]][$m['groups'][$p[3]]['items'][$p[4]]['id']]=true;
             elseif (in_array($p[2],['placements','media','imports','delivery'],true)) $choice[$p[2]]=true;
             $modules[$id]=$choice;continue;
         }
@@ -262,19 +298,32 @@ function cms_backup_emit_table(PDO $db,$out,string $table,string $where,array $a
 function cms_backup_module_queries(PDO $db,array $modules,array &$queries): array {
     $metadata=[];
     foreach($modules as $id=>$m) {
-        $inv=$m['inventory'];$metadata[$id]=array_diff_key($inv,['records'=>true])+['selected_records'=>array_keys($m['records']),
+        $inv=$m['inventory'];$metadata[$id]=array_diff_key($inv,['records'=>true,'groups'=>true])+['selected_records'=>array_keys($m['records']),
+            'selected_groups'=>array_map('array_keys',$m['groups']),
             'selected_tables'=>array_keys($m['tables']),'placements'=>$m['placements'],'media'=>$m['media'],
             'imports'=>$m['imports'],'delivery'=>$m['delivery']];
         foreach(array_keys($m['records']) as $key) cms_query($db,'INSERT INTO backup_record_keys VALUES(?,?)',[$id,$key]);
+        foreach($m['groups'] as $group=>$values) foreach(array_keys($values) as $value)
+            cms_query($db,'INSERT INTO backup_module_groups VALUES(?,?,?)',[$id,$group,$value]);
         foreach($inv['tables'] as $table) {
-            $whole=isset($m['tables'][$table]);
-            if (!$whole&&!$m['records']) continue;
-            $cols=$db->query('PRAGMA table_xinfo('.cms_backup_sql_name($table).')')->fetchAll();
-            $names=array_column($cols,'name');$where='1';$args=[];
-            if (!$whole&&in_array('record_key',$names,true)) {
-                $where='record_key IN (SELECT record_key FROM backup_record_keys WHERE module_id=?)';$args=[$id];
-                if (in_array('space',$names,true)) {$where.=' AND space=?';$args[]='module:'.$id;}
-            } elseif (!$whole&&!isset($m['records']['list.dat'])) continue;
+            $whole=isset($m['tables'][$table]);$parts=[];$args=[];
+            if (!$whole&&$m['records']) {
+                $cols=$db->query('PRAGMA table_xinfo('.cms_backup_sql_name($table).')')->fetchAll();
+                $names=array_column($cols,'name');
+                if (in_array('record_key',$names,true)) {
+                    $part='record_key IN (SELECT record_key FROM backup_record_keys WHERE module_id=?)';$args[]=$id;
+                    if (in_array('space',$names,true)) {$part.=' AND space=?';$args[]='module:'.$id;}
+                    $parts[]='('.$part.')';
+                } elseif (isset($m['records']['list.dat'])) $whole=true;
+            }
+            if (!$whole) foreach($m['groups'] as $group=>$values) {
+                $g=$inv['groups'][$group];
+                if (!in_array($table,$g['tables'],true)) continue;
+                $parts[]=cms_backup_sql_name($g['key']).' IN (SELECT value FROM backup_module_groups WHERE module_id=? AND group_key=?)';
+                $args[]=$id;$args[]=$group;
+            }
+            if (!$whole&&!$parts) continue;
+            $where=$whole?'1':implode(' OR ',$parts);if ($whole) $args=[];
             $queries[$table]=[$where,$args,$id];
         }
     }

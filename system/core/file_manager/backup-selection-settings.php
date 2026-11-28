@@ -46,6 +46,9 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 <p>Сервисы: <?=sps_panel_h(implode(', ',$m['uses'])?:'—')?>. Зависимости: <?=sps_panel_h(implode(', ',$m['requires'])?:'—')?>.</p>
 <div><?php $pick('module/'.$id.'/all','Весь вклад модуля');$pick('module/'.$id.'/placements','Размещения');$pick('module/'.$id.'/media','Вложения');
 foreach($m['shared'] as $shared) $pick('module/'.$id.'/'.$shared,$shared==='imports'?'Импортированные записи и квитанции':'Квитанции доставки'); ?></div>
+<?php foreach($m['groups']??[] as $group=>$definition): ?><details><summary><?=sps_panel_h($group)?> (<?=count($definition['items'])?>)</summary>
+<?php foreach($definition['items'] as $hash=>$item) $pick('module/'.$id.'/group/'.$group.'/'.$hash,($item['label']!==''?$item['label'].' · ':'').$item['id']); ?>
+</details><?php endforeach; ?>
 <?php foreach($m['records'] as $hash=>$key) $pick('module/'.$id.'/record/'.$hash,$key);
 if ($m['storage']!=='records') foreach($m['tables'] as $table) $pick('module/'.$id.'/table/'.$table,$table); ?>
 </details><?php endforeach; ?>

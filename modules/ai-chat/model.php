@@ -99,6 +99,9 @@ function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): vo
         return;
     }
     if ($action==='claim'&&$m['state']==='active'&&in_array($m['kind'],['group','mixed'],true)) {
+        $owner=cms_query($db,"SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND role='owner' AND state='active'",[$chat])->fetchColumn();
+        if ($owner!==false&&!cms_chat_eligible($db,(int)$owner))
+            cms_query($db,"UPDATE mod_ai_chat__members SET role='member' WHERE chat_id=? AND account_id=?",[$chat,(int)$owner]);
         cms_query($db,"UPDATE mod_ai_chat__members SET role='owner' WHERE chat_id=? AND account_id=?
             AND NOT EXISTS(SELECT 1 FROM mod_ai_chat__members WHERE chat_id=? AND state='active' AND role='owner')",[$chat,$actor,$chat]);
         return;
@@ -205,4 +208,11 @@ function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $an
     $reply=(int)$db->lastInsertId();
     if (cms_query($db,"UPDATE mod_ai_chat__jobs SET status='complete',reply_id=?,finished_at=? WHERE message_id=? AND chat_id=? AND status='pending'",[$reply,time(),$message,$chat])->rowCount()!==1)
         throw new DomainException('AI request changed.');
+}
+
+function cms_chat_member_stamp(PDO $db,string $chat): string {
+    $ctx=hash_init('sha256');
+    foreach(cms_query($db,"SELECT account_id,role,visible_after FROM mod_ai_chat__members WHERE chat_id=? AND state='active' ORDER BY account_id",[$chat]) as $row)
+        hash_update($ctx,json_encode($row,JSON_THROW_ON_ERROR)."\n");
+    return hash_final($ctx);
 }

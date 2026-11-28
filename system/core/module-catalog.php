@@ -45,6 +45,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
         ||($m['capabilities']['media']['source']==='catalog'&&$m['storage']!=='records')))
         throw new InvalidArgumentException('Media references require the common file service and matching module storage.');
+    if (!empty($m['capabilities']['backup']['groups'])&&($m['storage']!=='sql'||!in_array('backups',$uses,true)))
+        throw new InvalidArgumentException('Grouped backup requires owned SQL storage and the backup service.');
     // Only deployment-owned core components may claim core storage.
     if ($m['storage']==='core'&&!cms_core_package($id)) throw new InvalidArgumentException('Core storage is reserved.');
     if (cms_core_package($id)&&$m['storage']!=='core') throw new InvalidArgumentException('Invalid core component storage.');
@@ -121,13 +123,24 @@ function cms_module_capabilities_validate($value,string $id): array {
     }
     if (array_key_exists('backup',$value)) {
         $b=$value['backup'];
-        if (!is_array($b)||array_diff(array_keys($b),['api','shared'])||($b['api']??null)!==1||
+        if (!is_array($b)||array_diff(array_keys($b),['api','shared','groups'])||($b['api']??null)!==1||
             !is_array($b['shared']??null)||!array_is_list($b['shared'])||
             array_filter($b['shared'],static fn($v)=>!is_string($v))||
             array_diff($b['shared'],['imports','delivery'])||count(array_unique($b['shared']))!==count($b['shared'])||
             (in_array('delivery',$b['shared'],true)&&!in_array($id,['telegram','max'],true)))
             throw new InvalidArgumentException('Invalid backup ownership capability.');
-        $out['backup']=$b;
+        $groups=$b['groups']??[];
+        if (!is_array($groups)||($groups&&array_is_list($groups))) throw new InvalidArgumentException('Invalid backup group declarations.');
+        foreach($groups as $key=>$g) {
+            if (!cms_ai_task_key($key)||!is_array($g)||array_diff(array_keys($g),['root','key','label','tables'])||
+                !is_array($g['tables']??null)||!array_is_list($g['tables'])||!$g['tables'])
+                throw new InvalidArgumentException('Invalid backup group.');
+            foreach([$g['root']??null,$g['key']??null,$g['label']??null,...$g['tables']] as $name)
+                if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)) throw new InvalidArgumentException('Invalid backup group identifier.');
+            if (!in_array($g['root'],$g['tables'],true)||count(array_unique($g['tables']))!==count($g['tables']))
+                throw new InvalidArgumentException('Incomplete group table declaration.');
+        }
+        $out['backup']=$b+['groups'=>[]];
     }
     if (array_key_exists('ai',$value)) $out['ai']=cms_ai_declaration($value['ai']);
     return $out;
