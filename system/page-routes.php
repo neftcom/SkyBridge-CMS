@@ -243,7 +243,7 @@ function sps_public_content_read_locks(?string $site=null): array {
 function sps_publication_relink_url(string $url,array $pages,string $key,string $from,string $to,string $origin,?string $index=null): string {
     if (!preg_match('~^(https?://[^/?#]+)?(/[^?#]*)(.*)$~isD',$url,$m)) return $url;
     if ($m[1]!=='' && strcasecmp($m[1],rtrim($origin,'/'))!==0
-        && !in_array(strtolower($m[1]),['https://sps-expert.com','http://sps-expert.com','https://www.sps-expert.com','http://www.sps-expert.com'],true)) return $url;
+        && (sps_site_is_generic() || !in_array(strtolower($m[1]),['https://sps-expert.com','http://sps-expert.com','https://www.sps-expert.com','http://www.sps-expert.com'],true))) return $url;
     if (preg_match('~[\x00-\x20\x7f<>]~',$url) || str_contains($url,'\\')) return $url;
     $path=explode('/',substr($m[2],1));$page=rawurldecode($path[0] ?? '');
     if ($page==='' && count($path)===1 && $key!=='events' && $index!==null) $page=$index;

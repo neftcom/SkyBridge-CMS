@@ -15,6 +15,18 @@ function sps_site_tabs($id,$record) {
         sps_page_composition_check($record);
         return $record['page_view']==='tabs'?$record['page_tabs']:[];
     }
+    if (sps_site_is_generic()) {
+        // Old imported content can have authored tabs, but must never acquire
+        // the former corporate site's synthetic composition.
+        if (($record['page_view'] ?? '')!=='tabs') return [];
+        $tabs=$record['page_tabs'] ?? [];
+        if (!is_array($tabs) || !array_is_list($tabs)) throw new RuntimeException('Повреждены вкладки страницы.');
+        foreach ($tabs as &$tab) {
+            $tab['blocks']=sps_page_blocks_validate($tab['blocks'] ?? []);
+            $tab['appearance']='standard';
+        }
+        unset($tab);return $tabs;
+    }
     if (isset($record['page_view'])) {
         if ($record['page_view']!=='tabs') return [];
         $tabs=$record['page_tabs'] ?? [];

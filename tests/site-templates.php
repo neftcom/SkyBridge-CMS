@@ -7,6 +7,13 @@ class Module {
 }
 require dirname(__DIR__).'/system/site-templates.php';
 function template_check($ok,$message) {if (!$ok) throw new LogicException($message);}
+if (sps_site_is_generic()) {
+    template_check(array_keys(sps_site_template_catalog())===['base-minimal'],'clean profile has only neutral theme');
+    template_check(sps_site_layout_handler('sps-expert','sps-expert.home')==='base-minimal','legacy global selection cannot activate company theme');
+    template_check(sps_site_layout_handler('base-minimal','sps-expert.contacts')==='base-minimal.contacts','neutral contact migration');
+    template_check(sps_site_layout_handler('base-minimal','def/template')==='base-minimal','ordinary neutral page');
+    echo "PASS: clean profile and neutral layouts.\n";exit;
+}
 template_check(array_keys(sps_site_template_catalog())===['sps-expert','sps-expert-industrial','base-minimal'],'three installed themes');
 template_check(sps_site_template_catalog()['sps-expert']['directory']==='templates/sps-expert','classic directory');
 foreach (['sps-expert.home','sps-expert.contacts','def/template','deftpl','missing',[],null] as $value)

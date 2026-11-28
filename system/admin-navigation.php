@@ -2,6 +2,7 @@
 // One navigation policy for all admin modules and their technical views.
 if (!defined('DR')) {http_response_code(404);exit;}
 require_once __DIR__.'/admin-news-tabs.php';
+require_once __DIR__.'/site-profile.php';
 require_once __DIR__.'/admin-module-list.php';
 function sps_admin_module_url(string $id,string $view='index'): string {
     return 'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.rawurlencode($view));
@@ -27,7 +28,7 @@ function sps_admin_module_technical_tabs(string $id): array {
     $def=Module::registry()[$id] ?? [];$tabs=[];
     if (!Module::exists($id)) return [];
     foreach ($def['technical'] ?? [] as $view=>$label)
-        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
+        if (!(sps_site_is_generic() && $id==='sps-expert' && $view!=='theme') && (isset($def['technical_routes'][$view]) || Module::isAdminPage($id)))
             $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
     return $tabs;
 }
