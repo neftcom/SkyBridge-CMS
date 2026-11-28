@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/event-candidates.php';
+require_once __DIR__.'/model.php';
 require_once __DIR__.'/source-read.php';
 // Each call is limited to one configured source. Network failures remain visible;
 // no failed request can be interpreted as an empty successful check.
@@ -30,25 +30,17 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_doc
         $allowed[]=$entry;
     }
     $selected=sps_digest_scan_select($allowed,$limit);
-    $entries=$selected['entries'];$events=sps_digest_event_published();
-    $rows=sps_digest_news_rows();$published=sps_digest_published_news($rows);
-    $oldLinks=sps_digest_legacy_document_links($rows);
-    $add=[];$seenPublished=0;
-    foreach ($entries as $entry) {
-        $id=hash('sha256',$entry['url']);
-        if (isset($published[$id]) || isset($oldLinks[sps_digest_document_identity($entry['url'])]) || (($entry['kind'] ?? '')==='event' && isset($events[sps_digest_event_key($entry['url'])]))) {++$seenPublished;continue;}
-        $add[]=$entry;
-    }
-    $import=$add?sps_digest_import_result($add,[$source,$type]):['added'=>0,'updated'=>0,'inactive'=>0,'ids'=>[],'known'=>0,'published'=>0];
+    $entries=$selected['entries'];
+    $import=$entries?sps_digest_import_result($entries,[$source,$type]):['added'=>0,'updated'=>0,'inactive'=>0,'ids'=>[],'known'=>0,'transferred'=>0];
     return ['found'=>count($all),'selected'=>count($entries),'added'=>$import['added'],
         'known'=>$import['known'],'updated'=>$import['updated'],
-        'published'=>$seenPublished+$import['published'],'past'=>$import['inactive'],'ids'=>$import['ids'],
+        'transferred'=>$import['transferred'],'past'=>$import['inactive'],'ids'=>$import['ids'],
         'filtered'=>$filtered+($import['filtered'] ?? 0),'duplicates'=>$duplicates+($import['duplicates'] ?? 0),'disabled'=>$read['disabled'] ?? false,
         'order'=>$selected['order'],'errors'=>$errors,'warnings'=>$read['warnings'],'fallback'=>$read['fallback'],'type'=>$type];
 }
 function sps_digest_scan_telegram(?int $limit): array {
     $s=sps_digest_read();$groups=[];$ids=[];$found=0;
-    $blocked=sps_digest_blocked($s,sps_digest_published_news());
+    $blocked=sps_digest_blocked($s,sps_digest_receipts());
     foreach ($s['items'] as $id=>$item) {
         if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='') continue;
         $groups[$item['telegram_channel_id'] ?? $item['source']][]=$item+['scan_id'=>$id];
@@ -59,20 +51,20 @@ function sps_digest_scan_telegram(?int $limit): array {
         foreach ($limit===null?$items:array_slice($items,0,$limit) as $item) $ids[]=$item['scan_id'];
     }
     return ['found'=>$found,'selected'=>count($ids),'added'=>0,'known'=>count($ids),
-        'published'=>0,'past'=>0,'ids'=>$ids,'order'=>'stored','errors'=>[],'type'=>'telegram'];
+        'transferred'=>0,'past'=>0,'ids'=>$ids,'order'=>'stored','errors'=>[],'type'=>'telegram'];
 }
 function sps_digest_scan_item_status(string $id): array {
     $s=sps_digest_read();$item=$s['items'][$id] ?? null;
     if (!$item) return ['status'=>'missing'];
+    if (isset(sps_digest_receipts()[$id])) return ['status'=>'transferred'];
     if (($item['kind'] ?? '')==='event') {
         if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
-        $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
+        $today=date('Y-m-d');
         return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];
     }
-    if (isset(sps_digest_published_news()[$id]) || !empty($item['published'])) return ['status'=>'published'];
     if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
     if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
-    if (isset(sps_digest_blocked($s,sps_digest_published_news())[$id])) return ['status'=>'duplicate'];
+    if (isset(sps_digest_blocked($s,sps_digest_receipts())[$id])) return ['status'=>'duplicate'];
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];
     $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];

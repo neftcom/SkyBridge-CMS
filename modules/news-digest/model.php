@@ -1,10 +1,9 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
-require_once dirname(__DIR__).'/newstape/related.php';
-require_once dirname(__DIR__).'/newstape/storage.php';
+require_once dirname(__DIR__,2).'/system/core/content-import.php';
+require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once __DIR__.'/queue-order.php';
 require_once __DIR__.'/source-catalog.php';
-require_once dirname(__DIR__,2).'/system/site-profile.php';
 require_once __DIR__.'/search-policy.php';
 require_once __DIR__.'/dedup.php';
 require_once __DIR__.'/journal-source.php';
@@ -60,20 +59,48 @@ function sps_digest_text($value,$length) {
     $text=trim(preg_replace('/\s+/u',' ',html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
     return mb_substr($text,0,max(0,(int)$length),'UTF-8');
 }
-function sps_digest_import_keys(array $entry): array {
-    $keys=array_merge(sps_digest_journal_keys($entry),sps_digest_fingerprints($entry));
-    $stable=sps_digest_document_identity($entry['url'] ?? '');
+// Receipt identity is durable; fuzzy title/text matches are queue hints only.
+function sps_digest_strong_keys(array $entry): array {
+    $keys=sps_digest_journal_keys($entry);
+    $url=$entry['url']??'';
+    $canonical=sps_digest_canonical_url($url);
+    if ($canonical!=='') $keys[]=$canonical;
+    $stable=sps_digest_document_identity($url);
     if ($stable!=='') $keys[]=$stable;
-    if (($entry['kind'] ?? '')==='event' && !empty($entry['url'])) $keys[]='event:'.sps_digest_event_key($entry['url']);
+    if (($entry['kind']??'')==='event'&&$url!=='') $keys[]='event:'.sps_digest_event_key($url);
+    if (isset($entry['telegram_channel_id'],$entry['telegram_message_id']))
+        $keys[]='telegram:'.$entry['telegram_channel_id'].':'.$entry['telegram_message_id'];
     return array_values(array_unique($keys));
+}
+function sps_digest_import_keys(array $entry): array {
+    return array_values(array_unique(array_merge(sps_digest_strong_keys($entry),sps_digest_fingerprints($entry))));
+}
+function sps_digest_receipts(): array {
+    if (!cms_db_exists()) return [];
+    $out=[];
+    foreach(cms_query(cms_db(),"SELECT r.*,e.type_key,e.state,e.revision,e.publish_at
+        FROM core_content_import_receipts r LEFT JOIN core_content_entries e ON e.entry_id=r.entry_id WHERE r.source_key=?",['news-digest']) as $row)
+        $out[$row['source_identity']]=$row;
+    return $out;
+}
+function sps_digest_receipt_aliases(): array {
+    return cms_db_exists()?cms_content_import_alias_map(cms_db(),'news-digest'):[];
+}
+function sps_digest_alias_receipt(array $entry,array $aliases): bool {
+    foreach(sps_digest_strong_keys($entry) as $key)
+        if (isset($aliases[cms_content_import_alias_hash($key)])) return true;
+    return false;
+}
+function sps_digest_url($value): string {
+    try {return cms_material_value('url',$value);}
+    catch(InvalidArgumentException $e) {return '';}
 }
 function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): array {
     return sps_digest_change(static function (&$data) use($entries,$sourceSnapshot) {
         if ($sourceSnapshot!==null) sps_digest_require_source($data,$sourceSnapshot[0],$sourceSnapshot[1]);
         $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];$filtered=0;$duplicates=0;
-        $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
-        $rows=sps_digest_news_rows();
-        $published=sps_digest_published_news($rows);$oldLinks=sps_digest_legacy_document_links($rows);
+        $today=date('Y-m-d');
+        $receipts=sps_digest_receipts();$receiptAliases=sps_digest_receipt_aliases();
         foreach ($data['items'] as $key=>$item) foreach (sps_digest_import_keys($item) as $alias) {
             if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
             elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
@@ -82,7 +109,7 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             if (sps_digest_filter_reason($entry,$data)!=='') {++$filtered;continue;}
             $id=hash('sha256',$entry['url']);
             $keys=sps_digest_import_keys($entry);
-            if (isset($published[$id]) || array_intersect_key($oldLinks,array_fill_keys($keys,true))) {++$skipped;continue;}
+            if (isset($receipts[$id]) || sps_digest_alias_receipt($entry,$receiptAliases)) {++$skipped;continue;}
             if (!isset($data['items'][$id])) {
                 $matches=[];
                 foreach ($keys as $alias) {
@@ -94,17 +121,17 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
                 if ($matches) {
                     $id=array_key_first($matches);
                     if (sps_digest_filter_reason($data['items'][$id],$data)!=='' && ($data['items'][$id]['source'] ?? '')!==($entry['source'] ?? '')
-                        && empty($data['items'][$id]['published']) && empty($data['items'][$id]['dismissed']) && !isset($published[$id]))
+                        && empty($data['items'][$id]['dismissed']) && !isset($receipts[$id]))
                         $id=hash('sha256',$entry['url']);
                     else ++$duplicates;
                 }
             }
-            if (isset($published[$id])) {++$skipped;continue;}
+            if (isset($receipts[$id])) {++$skipped;continue;}
             $inactiveEntry=sps_digest_event_inactive($entry,$today);
             if (!isset($data['items'][$id]) && $inactiveEntry) {++$inactive;continue;}
             if (!isset($data['items'][$id])) {
                 if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
-                $data['items'][$id]=$entry+['added'=>time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>0];
+                $data['items'][$id]=$entry+['added'=>time(),'dismissed'=>false,'review'=>null,'edited'=>0];
                 ++$new;$newIds[$id]=true;
             } else {
                 $before=$data['items'][$id];
@@ -114,7 +141,7 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
                 if (in_array($before['kind'] ?? '',['rss','json','page','crossref','event'],true)
                     && in_array($entry['kind'] ?? '',['rss','json','page','crossref','event'],true)
                     && ($before['kind']==='event')===($entry['kind']==='event')
-                    && empty($before['dismissed']) && empty($before['published'])
+                    && empty($before['dismissed'])
                     && ($before['source'] ?? '')!==($entry['source'] ?? '')
                     && sps_digest_filter_reason($before,$data)!=='') {
                     $after=array_replace($before,$entry,['review'=>null,'source_changed_at'=>time(),
@@ -135,71 +162,11 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
             if ($inactiveEntry || sps_digest_event_inactive($data['items'][$id],$today)) {unset($ids[$id]);++$inactive;continue;}
             $ids[$id]=true;
         }
-        return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'published'=>$skipped,'filtered'=>$filtered,'duplicates'=>$duplicates];
+        return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'transferred'=>$skipped,'filtered'=>$filtered,'duplicates'=>$duplicates];
     });
 }
 function sps_digest_import($entries) {
     return sps_digest_import_result($entries)['added'];
-}
-function sps_digest_catalogs($state,?array $published=null) {
-    // A topic flag is not a publication receipt. Deleted news and incomplete
-    // records must not keep an old public catalog entry alive.
-    $catalogs=[];$published ??= sps_digest_published_news();
-    foreach ($state['items'] as $key=>$item) {
-        if (empty($item['published']) || !isset($published[$key])) continue;
-        $file=sps_data_path('modules/newstape/txt-'.$published[$key].'.dat');
-        if (!cms_record_is_file($file)) continue;
-        foreach ($item['published'] as $topic) if (isset($state['topics'][$topic])) $catalogs[$topic][$key]=$item;
-    }
-    $ordered=[];
-    foreach ($state['topics'] as $id=>$topic) if (isset($catalogs[$id])) {
-        uasort($catalogs[$id],static fn($a,$b)=>$b['edited']<=>$a['edited']);
-        $ordered[$id]=$catalogs[$id];
-    }
-    return $ordered;
-}
-function sps_digest_catalog_html($page,$topic,$state) {
-    $published=sps_digest_published_news();
-    $groups=sps_digest_catalogs($state,$published); $base='/'.rawurlencode($page).'/topics';
-    if (!$groups || ($topic!==null && !isset($groups[$topic]))) return null;
-    $h='sps_news_h';
-    if ($topic===null) {
-        $html='<h2>Каталоги по темам</h2><ul>';
-        foreach($groups as $id=>$items) $html.='<li><a href="'.$base.'/'.$id.'">'.$h($state['topics'][$id]['name']).'</a> ('.count($items).')</li>';
-        return $html.'</ul>';
-    }
-    $html='<p><a href="'.$base.'">Все темы</a></p><h2>'.$h($state['topics'][$topic]['name']).'</h2>';
-    require_once dirname(__DIR__,2).'/system/page-routes.php';
-    foreach ($groups[$topic] as $id=>$item) {
-        $url=sps_news_web_url($item['url'] ?? '');
-        if ($url==='') $url=isset($published[$id])?sps_site_page_path($page).'?id-news='.rawurlencode($published[$id]):'';
-        $title=$h($item['title']);
-        $html.='<article><h3>'.($url!==''?'<a href="'.$h($url).'">'.$title.'</a>':$title).'</h3><small>'
-            .$h(parse_url($item['url'],PHP_URL_HOST) ?: 'Материал редакции').($item['date']?' · '.$h($item['date']):'').'</small>';
-        if (!empty($item['note'])) $html.='<p>'.$h($item['note']).'</p>';
-        $html.='</article>';
-    }
-    return $html;
-}
-
-function sps_digest_news_rows(): array {
-    $file=sps_module_data('newstape').'/list.dat';
-    if (is_link($file) || (cms_record_exists($file) && !cms_record_is_file($file)))
-        throw new RuntimeException('Недоступен список опубликованных новостей.');
-    if (!cms_record_is_file($file)) return [];
-    [, $rows]=sps_content_index_read($file);
-    return $rows;
-}
-function sps_digest_published_news(?array $rows=null): array {
-    $out=[];
-    foreach ($rows ?? sps_digest_news_rows() as $line) {
-        $f=explode('^',$line);
-        if (preg_match('/^[a-f0-9]{64}$/D',$f[15] ?? '')) {
-            if (isset($out[$f[15]])) throw new RuntimeException('Повтор отметки публикации новости.');
-            $out[$f[15]]=$f[0];
-        }
-    }
-    return $out;
 }
 // Permissions are scoped to a stable source channel ID and delivery context.
 // These are the administrator's recorded confirmations, not evidence that Telegram granted an exception.
@@ -272,7 +239,7 @@ function sps_digest_source_lines(array $s): array {
     return $lines;
 }
 
-// Match only stable document identities in the old publication archive.
+// Match stable document identities across explicitly configured sources.
 // A broad agency landing page must never suppress every future article.
 function sps_digest_document_identity(string $raw): string {
     $url=trim(html_entity_decode($raw,ENT_QUOTES|ENT_HTML5,'UTF-8'));
@@ -295,20 +262,4 @@ function sps_digest_document_identity(string $raw): string {
         return 'standard:'.rtrim(strtolower($path),'/');
     if (in_array($host,['minstroyrf.gov.ru','www.minstroyrf.gov.ru'],true) && preg_match('~^/docs/(\d+)/?$~D',$path,$m)) return 'minstroy:'.$m[1];
     return sps_digest_mdpi_article_key($url) ?: sps_digest_doi_key($url);
-}
-function sps_digest_legacy_document_links(?array $rows=null): array {
-    $out=[];
-    foreach ($rows ?? sps_digest_news_rows() as $line) {
-        $row=explode('^',$line);
-        foreach (sps_digest_fingerprints(['title'=>$row[1] ?? '','date'=>$row[2] ?? '']) as $key) $out[$key]=$row[0];
-        if (preg_match('/^[a-f0-9]{64}$/D',$row[15] ?? '')) {
-            $canonical=sps_digest_canonical_url($row[6] ?? '');
-            if ($canonical!=='') $out[$canonical]=$row[0];
-        }
-        foreach ([$row[3] ?? '',$row[6] ?? ''] as $url) {
-            $key=sps_digest_document_identity($url);
-            if ($key!=='') $out[$key]=$row[0];
-        }
-    }
-    return $out;
 }

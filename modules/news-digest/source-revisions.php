@@ -29,7 +29,7 @@ function sps_digest_source_refresh(array $old,array $entry,int $now): array {
     $kind=$old['kind'] ?? '';$nextKind=$entry['kind'] ?? '';
     $automatic=['rss','json','page','crossref','event'];
     if (!in_array($kind,$automatic,true) || !in_array($nextKind,$automatic,true)
-        || ($kind==='event')!==($nextKind==='event') || !empty($old['published']) || !empty($old['editor_confirmed']))
+        || ($kind==='event')!==($nextKind==='event') || !empty($old['editor_confirmed']))
         return $old;
     if (!is_string($old['source'] ?? null) || !is_string($entry['source'] ?? null)
         || sps_digest_source_identity($old['source'])!==sps_digest_source_identity($entry['source'])) return $old;

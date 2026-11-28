@@ -15,22 +15,8 @@ function sps_publication_page($page,$uri,$moduleUri) {
     $base=sps_site_page_path($page->id);
     $query='id-'.$key;
     $id=$module==='events'?($uri[2] ?? null):($_GET[$query] ?? null);
-    $topics='';
-    if ($module==='newstape' && ($id===null || isset($uri[2]))) {
-        require_once dirname(__DIR__).'/news-digest/model.php';
-        $digest=sps_digest_read();
-        if (($uri[2] ?? '')==='topics' && !isset($uri[4])) {
-            $topic=$uri[3] ?? null;
-            $html=sps_digest_catalog_html($page->id,$topic,$digest);
-            if ($html===null) sps_publication_missing();
-            $page->clear();
-            $page->title=$page->name=$topic===null?'Каталоги по темам':sps_site_h($digest['topics'][$topic]['name']);
-            return '<section class="sps-prose">'.$html.'</section>';
-        }
-        if (sps_digest_catalogs($digest)) $topics='<p><a href="/'.rawurlencode($page->id).'/topics">Каталоги по темам</a></p>';
-    }
     if ($moduleUri!=='/' && ($module!=='events' || !System::validPath($id) || $moduleUri!=='/'.$id)) sps_publication_missing();
-    if ($id===null) return $topics.sps_publication_archive($page,$base,$key);
+    if ($id===null) return sps_publication_archive($page,$base,$key);
     if (!System::validPath($id) || isset($_GET['archive-page'])) sps_publication_missing();
 
     $dir=sps_data_root().'/modules/'.$module;

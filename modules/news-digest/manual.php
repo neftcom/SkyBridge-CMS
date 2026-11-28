@@ -58,7 +58,7 @@ function sps_digest_manual_import(array $post,?callable $fetch=null): string {
     if (strlen($raw)>48000 || strlen($url)>2048 || strlen($post['manual_title'] ?? '')>1000)
         throw new InvalidArgumentException('Слишком большой материал.');
     if ($url!=='') {
-        $url=sps_news_web_url($url);
+        $url=sps_digest_url($url);
         if ($url==='' || sps_digest_telegram_url($url)) throw new InvalidArgumentException('Укажите обычный HTTP(S)-источник; Telegram импортируется через разрешенные каналы.');
         $url=explode('#',$url,2)[0];$submitted=$url;
     }
@@ -81,14 +81,14 @@ function sps_digest_manual_import(array $post,?callable $fetch=null): string {
         'excerpt'=>sps_digest_manual_text($text,2400,true),'source_text'=>$text,'editor_confirmed'=>true];
     return sps_digest_change(static function (&$state) use($entry,$id) {
         $old=$state['items'][$id] ?? null;
-        if (isset(sps_digest_published_news()[$id]) || !empty($old['published']))
+        if (isset(sps_digest_receipts()[$id])||sps_digest_alias_receipt($entry,sps_digest_receipt_aliases()))
             throw new RuntimeException('Из этого источника уже опубликована новость.');
         if ($old && !sps_digest_ai_allowed($old,$state)) throw new RuntimeException('Источник имеет ограничения на обработку.');
         if (!$old && count($state['items'])>=5000) throw new RuntimeException('Очередь заполнена.');
         if ($old && !array_diff_assoc($entry,array_intersect_key($old,$entry))) {
             $state['items'][$id]['dismissed']=false;return $id;
         }
-        $state['items'][$id]=$entry+['added'=>$old['added'] ?? time(),'published'=>[],'dismissed'=>false,'review'=>null,'edited'=>time()];
+        $state['items'][$id]=$entry+['added'=>$old['added'] ?? time(),'dismissed'=>false,'review'=>null,'edited'=>time()];
         return $id;
     });
 }

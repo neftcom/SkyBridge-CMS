@@ -16,7 +16,7 @@ function sps_digest_page_url(string $href,string $page): string {
     if (!$p || strtolower($p['scheme'] ?? '')!=='https' || strtolower($p['host'] ?? '')!==strtolower($base['host']) ||
         ($p['port'] ?? 443)!==443 || isset($p['user']) || isset($p['pass']) ||
         preg_match('~(?:^|/)\.{1,2}(?:/|$)~',rawurldecode($p['path'] ?? ''))) return '';
-    return sps_news_web_url($href);
+    return sps_digest_url($href);
 }
 function sps_digest_page_date(string $raw): string {
     if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/D',trim($raw),$m))

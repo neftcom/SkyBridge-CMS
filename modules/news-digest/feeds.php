@@ -5,7 +5,7 @@ require_once __DIR__.'/network-policy.php';
 function sps_digest_source_url($url) {
     if (is_string($url) && preg_match('~^http://publication\.pravo\.gov\.ru/documents/block/foiv(?:090|098|274|325)/?$~iD',$url))
         $url='https://'.substr($url,7);
-    $url=sps_news_web_url($url); $p=parse_url($url);
+    $url=sps_digest_url($url); $p=parse_url($url);
     if (!$url || strtolower($p['scheme'])!=='https' || ($p['port'] ?? 443)!==443 ||
         !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
     return $url;
@@ -45,7 +45,7 @@ function sps_digest_parse($xml,$source) {
     foreach ($nodes as $node) {
         $field=static fn($name)=>$xp->evaluate('string(./*[local-name()="'.$name.'"][1])',$node);
         $link=$root==='feed'?$xp->evaluate('string(./*[local-name()="link" and (not(@rel) or @rel="alternate")][1]/@href)',$node):$field('link');
-        $url=sps_news_web_url(trim($link)); $title=sps_digest_text($field('title'),500);
+        $url=sps_digest_url(trim($link)); $title=sps_digest_text($field('title'),500);
         if (!$url || $title==='') continue;
         $url=explode('#',$url,2)[0];
         $date=strtotime($field('pubDate') ?: $field('published') ?: $field('date') ?: $field('updated'));
@@ -77,7 +77,7 @@ function sps_digest_json($raw,$source) {
     $out=[];
     foreach ($items as $item) {
         if (!is_array($item)) continue;
-        $url=sps_news_web_url($item['external_url'] ?? $item['url'] ?? $item['link'] ?? '');
+        $url=sps_digest_url($item['external_url'] ?? $item['url'] ?? $item['link'] ?? '');
         if (!$url) continue;
         $plain=$item['content_text'] ?? $item['summary'] ?? $item['description'] ?? $item['content_html'] ?? $item['content'] ?? '';
         $plain=is_string($plain)?sps_digest_text($plain,12000):'';

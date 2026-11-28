@@ -2,10 +2,26 @@
 require_once __DIR__.'/drafts.php';
 require_once dirname(__DIR__,2).'/system/core/content-import.php';
 
-// Owner chooses the target; transfer is not publication.
-function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision): array {
+// The owner chooses a structure and maps metadata to its own fields.
+function sps_digest_transfer_values(array $item,$mapping): array {
+    if (!is_string($mapping)||!preg_match('//u',$mapping)) throw new InvalidArgumentException('Invalid field mapping.');
+    $available=['source_url'=>sps_digest_url($item['url']??''),'source_title'=>$item['title']??'',
+        'source_date'=>$item['date']??'','event_date'=>$item['event_date']??'','event_status'=>$item['event_status']??'',
+        'source_name'=>$item['source']??'','source_kind'=>$item['kind']??''];
+    $values=[];
+    foreach(preg_split('/\R/u',trim($mapping)) as $line) {
+        if ($line==='') continue;
+        if (!preg_match('/^([a-z][a-z0-9_-]{0,62})\s*=\s*([a-z_]+)$/D',trim($line),$m)||
+            !array_key_exists($m[2],$available)||isset($values[$m[1]])) throw new InvalidArgumentException('Invalid or repeated field mapping.');
+        $values[$m[1]]=$available[$m[2]];
+    }
+    return $values;
+}
+function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string $mode='ai',$confirmed=false,$mapping='',$sets=[]): array {
     $id=cms_content_import_hash($id);$revision=cms_content_import_hash($revision);
     $key=cms_content_key($typeKey);$schema=cms_content_revision($typeRevision,1);
+    if (!in_array($mode,['ai','source'],true)||($mode==='source'&&$confirmed!==true)) throw new InvalidArgumentException('Confirm the right to import source metadata.');
+    if (!is_array($sets)||!array_is_list($sets)) throw new InvalidArgumentException('Invalid grouping.');
     $lock=sps_storage_lock(sps_digest_prepare().'/write.lock',true);
     try {
         $db=cms_db();
@@ -13,18 +29,28 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision): arra
         if ($existing) {
             if ($existing['entry_id']===null) throw new DomainException('Черновик удален; квитанция импорта сохранена.');
             if ($existing['type_key']!==$key) throw new DomainException('Материал уже импортирован в другую структуру.');
-            return ['entry_id'=>$existing['entry_id'],'type_key'=>$key,'created'=>false,
-                'source_changed'=>!hash_equals($existing['evidence_sha256'],$revision)];
+            return ['entry_id'=>$existing['entry_id'],'type_key'=>$key,'created'=>false,'source_changed'=>!hash_equals($existing['evidence_sha256'],$revision)];
         }
-        $item=sps_digest_ready_candidate($id);
-        if (($item['kind']??'')==='event'||!hash_equals(sps_digest_candidate_revision($item),$revision))
+        $state=sps_digest_read();
+        $item=$state['items'][$id]??null;
+        if (!$item||isset(sps_digest_blocked($state,sps_digest_receipts())[$id])||
+            !hash_equals(sps_digest_candidate_revision($item,$mode),$revision))
             throw new DomainException('Источник или черновик изменился. Обновите редакционную очередь.');
-        $draft=$item['draft'];
-        $url=$item['url']??'';
-         if (!is_string($url)||!preg_match('~^https?://~i',$url)) $url='';
+        if ($mode==='ai') {
+            $item=sps_digest_ready_candidate($id,$state);$draft=$item['draft'];
+            $locale=cms_language_settings()['digest'];
+        } else {
+            if (!sps_digest_source_ready($item,$state)) throw new DomainException('Источник недоступен для переноса.');
+            $draft=['title'=>$item['title'],'summary'=>$item['excerpt']??'',
+                'paragraphs'=>preg_split('/\R+/u',$item['source_text']??($item['excerpt']??''))];
+            // No language inference; the owner can correct the draft in the editor.
+            $locale=cms_language_settings()['default'];
+        }
         return cms_content_import_draft($db,'news-digest',$id,$revision,[
             'type_key'=>$key,'type_revision'=>$schema,'title'=>$draft['title'],'summary'=>$draft['summary'],
-            'paragraphs'=>$draft['paragraphs'],'locale'=>cms_language_settings()['digest'],'source_url'=>$url
+            'paragraphs'=>$draft['paragraphs'],'locale'=>$locale,'source_url'=>sps_digest_url($item['url']??''),
+            'values'=>sps_digest_transfer_values($item,$mapping),'sets'=>$sets,
+            'aliases'=>array_map('cms_content_import_alias_hash',sps_digest_strong_keys($item))
         ],cms_owner_id($db));
     } finally {fclose($lock);}
 }

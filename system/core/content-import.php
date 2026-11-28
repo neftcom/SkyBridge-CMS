@@ -24,6 +24,15 @@ function cms_content_import_lookup(PDO $db,string $source,string $identity): ?ar
         LEFT JOIN core_content_entries e ON e.entry_id=r.entry_id WHERE r.source_key=? AND r.source_identity=?',
         [cms_content_key($source),cms_content_import_hash($identity)])->fetch()?:null;
 }
+function cms_content_import_alias_hash(string $alias): string {
+    return hash('sha256',$alias);
+}
+function cms_content_import_alias_map(PDO $db,string $source): array {
+    $out=[];
+    foreach(cms_query($db,'SELECT alias_hash,source_identity FROM core_content_import_aliases WHERE source_key=?',[cms_content_key($source)]) as $r)
+        $out[$r['alias_hash']]=$r['source_identity'];
+    return $out;
+}
 function cms_content_import_for_entry(PDO $db,string $id): ?array {
     return cms_query($db,'SELECT source_key,source_identity,evidence_sha256,source_url,created_at
         FROM core_content_import_receipts WHERE entry_id=?',[cms_content_id($id)])->fetch()?:null;
@@ -31,17 +40,20 @@ function cms_content_import_for_entry(PDO $db,string $id): ?array {
 // Claim first; commit receipt and record together. Never overwrite.
 function cms_content_import_draft(PDO $db,string $source,string $identity,string $evidence,array $input,?int $author=null): array {
     $source=cms_content_key($source);$identity=cms_content_import_hash($identity);$evidence=cms_content_import_hash($evidence);
-    if (array_diff(array_keys($input),['type_key','type_revision','title','summary','paragraphs','locale','values','sets','source_url']))
+    if (array_diff(array_keys($input),['type_key','type_revision','title','summary','paragraphs','locale','values','sets','source_url','aliases']))
         throw new InvalidArgumentException('Unknown import field.');
     $key=cms_content_key($input['type_key']??null);$schema=cms_content_revision($input['type_revision']??null,1);
     $url=cms_material_value('url',$input['source_url']??'');
     $values=$input['values']??[];$sets=$input['sets']??[];
     if (!is_array($values)||!is_array($sets)||!array_is_list($sets))
         throw new InvalidArgumentException('Invalid import field mapping.');
+    $aliases=$input['aliases']??[];
+    if (!is_array($aliases)||!array_is_list($aliases)) throw new InvalidArgumentException('Invalid import aliases.');
+    $aliases=array_values(array_unique(array_map('cms_content_import_hash',$aliases)));
     $title=cms_plain_text($input['title']??null,4096);$summary=cms_plain_text($input['summary']??'',16384,true);
     $body=cms_content_import_body($input['paragraphs']??[]);$locale=cms_language($input['locale']??null);
     if ($db->inTransaction()) throw new LogicException('Import requires its own transaction boundary.');
-    return cms_transaction($db,static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author) {
+    return cms_transaction($db,static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author,$aliases) {
         $claimed=cms_query($db,'INSERT INTO core_content_import_receipts(source_key,source_identity,evidence_sha256,source_url,created_at)
             VALUES(?,?,?,?,?) ON CONFLICT(source_key,source_identity) DO NOTHING',[$source,$identity,$evidence,$url,time()])->rowCount()===1;
         if (!$claimed) {
@@ -49,6 +61,11 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
             if (!$r||$r['entry_id']===null) throw new DomainException('Imported content was removed; review the original receipt.');
             if ($r['type_key']!==$key) throw new DomainException('Source already belongs to another content type.');
             return ['entry_id'=>$r['entry_id'],'type_key'=>$r['type_key'],'created'=>false,'source_changed'=>!hash_equals($r['evidence_sha256'],$evidence)];
+        }
+        foreach($aliases as $alias) {
+            if (cms_query($db,'INSERT INTO core_content_import_aliases(source_key,alias_hash,source_identity) VALUES(?,?,?)
+                ON CONFLICT(source_key,alias_hash) DO NOTHING',[$source,$alias,$identity])->rowCount()!==1)
+                throw new DomainException('Source alias already belongs to another import receipt.');
         }
         $type=cms_content_type($db,$key);
         if (!$type||!(int)$type['enabled']||(int)$type['revision']!==$schema)

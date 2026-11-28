@@ -15,20 +15,6 @@ function sps_admin_publication_input(string $name,string $label,$value,bool $req
 }
 function sps_admin_publication_list(string $kind): void {
     $h='sps_panel_h';$lines=sps_admin_publication_lines($kind);$count=count($lines);
-    if ($kind==='events') {
-        require_once dirname(__DIR__).'/news-digest/event-candidates.php';
-        $candidates=sps_digest_event_candidates();
-        echo '<section class="content"><p><a href="module.php?module=news-digest&amp;filter=pending">Проверить источники анонсов</a></p>';
-        if ($candidates) {
-            echo '<h2>Анонсы на проверке</h2><ul>';
-            foreach ($candidates as $candidateId=>$candidate) {
-                $label=$candidate['title'].(($candidate['event_date'] ?? '')!==''?' — '.$candidate['event_date']:' — уточнить дату');
-                echo '<li>'.$h($label).' <a href="module.php?module=events&amp;act=add_block&amp;candidate='.rawurlencode($candidateId).'">Подготовить анонс</a></li>';
-            }
-            echo '</ul>';
-        }
-        echo '</section>';
-    }
     $query=$_GET['q'] ?? '';
     if (!is_string($query) || strlen($query)>512 || !preg_match('//u',$query)) $query='';
     $query=trim($query);
@@ -66,47 +52,19 @@ function sps_admin_publication_list(string $kind): void {
     <?php endforeach; if (!$shown): ?><tr><td colspan="2">Материалы не найдены.</td></tr><?php endif; ?>
     </tbody></table></section><?php
 }
-function sps_admin_publication_candidate(string $kind): array {
-    $candidateId=$_GET['candidate'] ?? '';
-    if (!is_string($candidateId)) throw new InvalidArgumentException('Некорректный материал источника.');
-    if ($candidateId==='') return [];
-    if ($kind==='newstape') {
-        require_once dirname(__DIR__).'/news-digest/drafts.php';
-        if (isset(sps_digest_published_news()[$candidateId])) throw new RuntimeException('Новость уже опубликована.');
-        $candidate=sps_digest_ready_candidate($candidateId);
-        $draft=$candidate['draft'];
-        $article=sps_article_empty(sps_digest_draft_html($draft));
-        $article['summary']=$draft['summary'];
-        $article['seo']=['phrase'=>$draft['phrase'],'title'=>$draft['seo_title'],'description'=>$draft['description']];
-        return ['candidate'=>$candidate,'candidateId'=>$candidateId,'article'=>$article,'title'=>$draft['title'],
-            'source'=>$candidate['url']];
-    }
-    if ($kind==='events') {
-        require_once dirname(__DIR__).'/news-digest/event-candidates.php';
-        $candidate=sps_digest_event_candidate($candidateId);
-        $date='';
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D',$candidate['event_date'] ?? ''))
-            $date=substr($candidate['event_date'],8,2).'.'.substr($candidate['event_date'],5,2).'.'.substr($candidate['event_date'],0,4);
-        return ['title'=>$candidate['title'],'source'=>$candidate['url'],'date'=>$date,
-            'id'=>'event-'.substr(hash('sha256',$candidate['url']),0,24),
-            'article'=>sps_article_empty('<p>'.sps_panel_h($candidate['source_text'] ?? $candidate['title']).'</p>')];
-    }
-    throw new InvalidArgumentException('Материал источника не относится к этому разделу.');
-}
 function sps_admin_publication_form(string $kind,?array $current=null): void {
     global $Config,$status;
     $h='sps_panel_h';$type=sps_admin_publication_type($kind);$edit=$current!==null;
-    $candidate=$edit?[]:sps_admin_publication_candidate($kind);
+    if (isset($_GET['candidate'])) throw new DomainException('Импорт выполняется только в конструкторе.');
     $row=$current['row'] ?? [];$event=$current['event'] ?? [];
-    $article=$current['article'] ?? $candidate['article'] ?? null;
-    $id=$current['id'] ?? $candidate['id'] ?? ($kind==='events'?uniqid():(string)time());
-    $title=$current['title'] ?? $candidate['title'] ?? '';
-    $date=$current['date'] ?? $candidate['date'] ?? ($kind==='events'?'':date('d.m.Y'));
-    $source=$kind==='events'?($event['link_source'] ?? $candidate['source'] ?? ''):($row[6] ?? $candidate['source'] ?? '');
+    $article=$current['article'] ?? null;
+    $id=$current['id'] ?? ($kind==='events'?uniqid():(string)time());
+    $title=$current['title'] ?? '';
+    $date=$current['date'] ?? ($kind==='events'?'':date('d.m.Y'));
+    $source=$kind==='events'?($event['link_source'] ?? ''):($row[6] ?? '');
     $file=$kind==='events'?($event['link_file'] ?? ''):($row[3] ?? '');
     $video=$row[$kind==='jobs'?2:4] ?? '';
-    $approval=$candidate['candidate'] ?? null;
-    $submit=$approval?'Согласовать и опубликовать':'Сохранить';
+    $submit='Сохранить';
     $rss=$kind==='events'?($event['data_for_rss'] ?? ''):($row[$type['rss']] ?? date('D, d M Y'));
     $clock=$kind==='events'?($event['time_for_rss'] ?? ''):($row[$type['rss']+1] ?? date('H:i:s O'));
     ?><section class="content"><form name="forma" data-sps-editor class="sps-publication-editor" method="post" action="<?=$h(sps_admin_module_url($kind))?>">
@@ -115,8 +73,6 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <?=sps_editor_publication_revision_input($kind,$id).sps_admin_publication_hidden($kind==='events'?'nom_file':'id_old',$id)?>
     <?php endif; ?>
     <?=sps_admin_publication_hidden('data_for_rss',$rss).sps_admin_publication_hidden('time_for_rss',$clock)?>
-    <?php if ($kind==='newstape'): ?><?=sps_admin_publication_hidden('rss_candidate',$candidate['candidateId'] ?? '')?><?php endif; ?>
-    <?php if ($approval): ?><?=sps_admin_publication_hidden('rss_candidate_revision',sps_digest_candidate_revision($approval))?><?php endif; ?>
     <?php require_once DR.'/system/core/catalogs.php'; if (cms_catalog_supported($kind)): $catalogForm=cms_catalog_form($kind,$edit?$id:null); require DR.'/templates/admin/components/catalog-membership.php'; endif; ?>
     <div class="page-editor-toolbar">
     <a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a>
@@ -152,11 +108,6 @@ function sps_admin_publication_form(string $kind,?array $current=null): void {
     <label>Ключевые слова <textarea name="keywords_event" rows="3"><?=$h(html_entity_decode($event['keywords_event'] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'))?></textarea></label>
     <label>Описание <textarea name="description_event" rows="3"><?=$h(html_entity_decode($event['description_event'] ?? '',ENT_QUOTES|ENT_HTML5,'UTF-8'))?></textarea></label>
     </div></details><?php endif; ?>
-    <?php if ($approval): ?>
-    <?php if ($approval['url']!==''): ?><p><a href="<?=$h($approval['url'])?>" target="_blank" rel="noopener noreferrer">Проверить оригинал источника</a></p><?php endif; ?>
-    <?php if ($approval['url']==='' || sps_digest_manual($approval)): ?><details><summary>Исходный текст редактора</summary><p><?=$h($approval['source_text'] ?? '')?></p></details><?php endif; ?>
-    <p><label><input type="checkbox" name="candidate_approved" value="1" required> Проверил исходный источник и согласовал окончательный текст для публикации</label></p>
-    <?php endif; ?>
     <div class="page-editor-toolbar"><button type="submit"><?=$h($submit)?></button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     </form></section><script type="module" src="/modules/publication/admin-editor.js?v=1"></script>
     <?php require DR.'/templates/admin/components/wysiwyg.php';

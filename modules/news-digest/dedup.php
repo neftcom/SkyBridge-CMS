@@ -37,22 +37,26 @@ function sps_digest_fingerprints(array $item): array {
 }
 function sps_digest_duplicate_ids(array $items,array $published,array $archive=[],?array $state=null): array {
     $ids=array_keys($items);$ranks=[];
-    foreach ($items as $id=>$item) $ranks[$id]=isset($published[$id])||!empty($item['published'])?0:
+    foreach ($items as $id=>$item) $ranks[$id]=isset($published[$id])?0:
         (!empty($item['dismissed'])?1:($state!==null && sps_digest_filter_reason($item,$state)!==''?3:2));
     usort($ids,static function($a,$b) use($items,$ranks) {
         return ($ranks[$a]<=>$ranks[$b]) ?: (($items[$a]['added'] ?? 0)<=>($items[$b]['added'] ?? 0)) ?: strcmp($a,$b);
     });
     $seen=[];$out=[];
     foreach ($ids as $id) {
-        $item=$items[$id];if (($item['kind'] ?? '')==='event') continue;
+        $item=$items[$id];
         $keys=sps_digest_import_keys($item);
-        if (!isset($published[$id]) && empty($item['published'])) {
+        if (!isset($published[$id])) {
             foreach ($keys as $key) if (isset($archive[$key]) || isset($seen[$key])) {$out[$id]=true;break;}
         }
         foreach ($keys as $key) $seen[$key]=true;
     }
     return $out;
 }
-function sps_digest_blocked(array $state,array $published,?array $rows=null): array {
-    return sps_digest_duplicate_ids($state['items'],$published,sps_digest_legacy_document_links($rows),$state);
+function sps_digest_blocked(array $state,array $receipts): array {
+    $blocked=sps_digest_duplicate_ids($state['items'],$receipts,[],$state);
+    $aliases=sps_digest_receipt_aliases();
+    foreach($state['items'] as $id=>$item)
+        if (!isset($receipts[$id])&&sps_digest_alias_receipt($item,$aliases)) $blocked[$id]=true;
+    return $blocked;
 }

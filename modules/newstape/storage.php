@@ -25,21 +25,8 @@ function sps_news_save($old,$id,$row,$content,$relatedJson=null,$candidate=null,
         foreach ($lines as $existing) if (sps_news_ref(explode('^',$existing))===$fields[14])
             throw new RuntimeException('Этот черновик уже опубликован. Откройте сохраненную новость.');
     }
-    $fields[15]=$previous[15] ?? '';
-    if ($candidate!==null && $candidate!=='') {
-        if (!is_string($candidate) || !preg_match('/^[a-f0-9]{64}$/D',$candidate)) throw new RuntimeException('Неизвестный материал RSS.');
-        require_once dirname(__DIR__).'/news-digest/drafts.php';
-        // Lock order: news section (caller), then candidate catalog. The news row is the durable approval receipt.
-        $candidateLock=sps_storage_lock(sps_digest_prepare().'/write.lock',true);
-        foreach ($lines as $line) if ((explode('^',$line)[15] ?? '')===$candidate) throw new RuntimeException('Из этого материала уже создана новость.');
-        $item=sps_digest_ready_candidate($candidate);
-        if (($post['candidate_approved'] ?? '')!=='1' || !is_string($post['rss_candidate_revision'] ?? null) ||
-            !hash_equals(sps_digest_candidate_revision($item),$post['rss_candidate_revision']))
-            throw new RuntimeException('Требуется актуальное явное согласование черновика.');
-        // Bind provenance to the imported material, never to a model-generated or edited URL.
-        $fields[6]=str_replace('^','%5E',sps_news_h($item['url']));
-        $fields[15]=$candidate;
-    }
+    if ($candidate!==null&&$candidate!=='') throw new DomainException('Импорт выполняется только в конструкторе.');
+    $fields[15]='';
     $fields[13]=$previous[13] ?? '';
     if ($relatedJson!==null) {
         $items=is_string($relatedJson)?json_decode($relatedJson,true):null;

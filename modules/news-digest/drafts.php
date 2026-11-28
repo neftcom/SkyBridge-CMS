@@ -40,28 +40,37 @@ function sps_digest_draft_current(array $item,?array $state=null,?string $scoreP
     $scoreProfile ??= sps_digest_profile($state['topics'],sps_ai_prompt('digest'),$state);
     return ($item['review']['profile'] ?? '')===$scoreProfile;
 }
-function sps_digest_candidate_revision(array $item): string {
-    return hash('sha256',json_encode([$item['draft'] ?? null,sps_digest_evidence($item),$item['dismissed'] ?? false],JSON_THROW_ON_ERROR));
+function sps_digest_candidate_revision(array $item,string $mode='ai'): string {
+    if (!in_array($mode,['ai','source'],true)) throw new InvalidArgumentException('Unknown transfer mode.');
+    return hash('sha256',json_encode([$mode,$mode==='ai'?($item['draft']??null):null,sps_digest_evidence($item),
+        sps_digest_source_revision($item),$item['url']??'',$item['source']??'',$item['permission_revision']??'',$item['dismissed']??false],JSON_THROW_ON_ERROR));
+}
+function sps_digest_source_ready(array $item,array $state): bool {
+    if (!empty($item['dismissed'])||sps_digest_filter_reason($item,$state)!==''||
+        sps_digest_event_inactive($item,date('Y-m-d'))) return false;
+    if (str_starts_with((string)($item['kind']??''),'telegram')) return sps_digest_ai_allowed($item,$state);
+    foreach(['url','source','submitted_url'] as $key) if (sps_digest_telegram_url($item[$key]??'')) return false;
+    return is_string($item['title']??null)&&trim($item['title'])!=='';
 }
 function sps_digest_draft_next($transport=null,?string $target=null): ?string {
     $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
     try {
-        $s=sps_digest_read();$already=sps_digest_published_news();
+        $s=sps_digest_read();$already=sps_digest_receipts();
         $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
         $blocked=sps_digest_blocked($s,$already);
         $prompt=sps_ai_prompt('digest-draft');
         foreach ($s['items'] as $id=>$item) {
             if ($target!==null && $target!==$id) continue;
-            if (isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || $item['published'] ||
+            if (isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] ||
                 (!sps_digest_manual($item) && (!sps_digest_review_supported($item) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
                 sps_digest_draft_current($item,$s,$scoreProfile)) continue;
             $sourceRevision=sps_digest_source_revision($item);
             $draft=sps_digest_draft_ai($item,$transport,$prompt);
             sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile,$sourceRevision) {
                 $item=$now['items'][$id] ?? null;
-                if (!$item || $item['dismissed'] || $item['published'] || isset(sps_digest_published_news()[$id]))
+                if (!$item || $item['dismissed'] || isset(sps_digest_receipts()[$id]))
                     throw new RuntimeException('Состояние материала изменилось. Черновик не сохранен.');
-                if (sps_digest_filter_reason($item,$now)!=='' || isset(sps_digest_blocked($now,sps_digest_published_news())[$id]) || !sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item)
+                if (sps_digest_filter_reason($item,$now)!=='' || isset(sps_digest_blocked($now,sps_digest_receipts())[$id]) || !sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item)
                     || sps_digest_source_revision($item)!==$sourceRevision ||
                     (!sps_digest_manual($item) && sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$scoreProfile) ||
                     sps_ai_prompt('digest-draft')['revision']!==$draft['prompt_revision'])
@@ -75,24 +84,18 @@ function sps_digest_draft_next($transport=null,?string $target=null): ?string {
 }
 function sps_digest_ready_candidate($id,$state=null): array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) throw new RuntimeException('Неизвестный материал.');
-    // The shared candidate gate prevents a second legacy write.
-    require_once dirname(__DIR__,2).'/system/core/content-import.php';
-    if (cms_content_import_lookup(cms_db(),'news-digest',$id))
-        throw new DomainException('Материал передан в общий конструктор.');
     $state ??= sps_digest_read();
     $item=$state['items'][$id] ?? null;
-    if (!$item || $item['dismissed'] || !empty($item['published']) || isset(sps_digest_published_news()[$id])
-        || isset(sps_digest_blocked($state,sps_digest_published_news())[$id]) || !sps_digest_draft_current($item,$state))
+    if (!$item || $item['dismissed'] || isset(sps_digest_receipts()[$id])
+        || isset(sps_digest_blocked($state,sps_digest_receipts())[$id]) || !sps_digest_draft_current($item,$state))
         throw new RuntimeException('Черновик отсутствует или устарел. Подготовьте его заново.');
     return $item;
 }
 function sps_digest_manual_draft(string $id,$transport=null): array {
     $state=sps_digest_read();
     if (!preg_match('/^[a-f0-9]{64}$/D',$id) || !isset($state['items'][$id]) || !sps_digest_manual($state['items'][$id])
-        || isset(sps_digest_published_news()[$id])) throw new RuntimeException('Материал редактора недоступен.');
+        || isset(sps_digest_receipts()[$id])) throw new RuntimeException('Материал редактора недоступен.');
     sps_digest_draft_next($transport,$id);
     return sps_digest_ready_candidate($id);
 }
-function sps_digest_draft_html(array $draft): string {
-    return implode("\n",array_map(static fn($p)=>'<p>'.sps_news_h($p).'</p>',$draft['paragraphs']));
-}
+
