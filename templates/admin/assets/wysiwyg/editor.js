@@ -162,7 +162,7 @@
       const range=at.cloneRange();range.collapse(false);const form=source.form;
       let oldEditable=doc.body.contentEditable;const wasDisabled=mode.disabled;
       try{
-        const client=await import('/modules/site-editor/media-client.js');
+        const client=await import('/templates/admin/assets/core/site-editor/media-client.js');
         if(!source.isConnected||frame.contentDocument!==doc||frame.hidden||form.hasAttribute('data-uploading'))return;
         await client.withMediaLock(form,async()=>{
           doc.body.contentEditable='false';mode.disabled=true;retryFiles.disabled=true;
@@ -278,12 +278,12 @@
       try {
         let selected;
         if (kind === 'img' && uploadEnabled) {
-          const {editPhoto}=await import('/modules/site-editor/media-dialog.js?v=20261126-2');
-          const {withMediaLock,uploadForEditor}=await import('/modules/site-editor/media-client.js');
+          const {editPhoto}=await import('/templates/admin/assets/core/site-editor/media-dialog.js?v=20261126-2');
+          const {withMediaLock,uploadForEditor}=await import('/templates/admin/assets/core/site-editor/media-client.js');
           const form=source.form;
           selected=await withMediaLock(form,()=>editPhoto({send:(file,type)=>uploadForEditor(form,file,type)}));
         } else {
-          const {pickFile} = await import('/modules/file_manager/choose.js?v=20261126-3');
+          const {pickFile} = await import('/templates/admin/assets/core/file_manager/choose.js?v=20261126-3');
           selected = await pickFile(kind === 'img' ? 'image' : 'file',kind==='img'?'body':null);
         }
         if (!selected) return;

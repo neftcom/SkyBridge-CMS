@@ -136,9 +136,9 @@ if ($status === 'admin' && isset($_SERVER['HTTP_SEC_FETCH_SITE'])
 // Keep a complete multi-file edit together while a content backup takes its snapshot.
 if ($status==='admin' && $_SERVER['REQUEST_METHOD']==='POST'
     && in_array(substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '',strlen(DR)),
-        ['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/iframefiles.php',
-         '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php','/modules/file_manager/index.php','/modules/file_manager/upload.php',
-         '/vid/upload.php','/modules/site-editor/draft.php'],true)) {
+        ['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php','/vid/files.php','/vid/file-picker.php',
+         '/vid/history.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php',
+         '/vid/upload.php','/vid/editor-draft.php','/vid/editor-format.php'],true)) {
     require_once DR.'/system/content-backup.php';
     // Destructive file actions must see one coherent view of all content and drafts.
     $exclusiveFiles=realpath($_SERVER['SCRIPT_FILENAME'] ?? '')===DR.'/vid/files.php'

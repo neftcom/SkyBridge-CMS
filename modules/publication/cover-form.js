@@ -1,5 +1,5 @@
-import {editPhoto} from '../site-editor/media-dialog.js?v=20261126-2';
-import {withMediaLock,uploadForEditor} from '../site-editor/media-client.js';
+import {editPhoto} from '/templates/admin/assets/core/site-editor/media-dialog.js?v=20261126-2';
+import {withMediaLock,uploadForEditor} from '/templates/admin/assets/core/site-editor/media-client.js';
 import {coverPhotoUrl,bindCoverPreview} from '/templates/admin/assets/media-preview.js?v=1';
 for(const root of document.querySelectorAll('[data-publication-cover]')) {
   const field=root.querySelector('#inputimg'),preview=root.querySelector('[data-cover-preview]');

@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',sys_get_temp_dir().'/sps-preview-'.bin2hex(random_bytes(8)));
 $source=dirname(__DIR__);
-require $source.'/modules/site-editor/preview-record.php';
+require $source.'/system/core/site-editor/preview-record.php';
 $count=0;
 function preview_check($ok,string $label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function preview_reject(callable $run) {try{$run();}catch(RuntimeException|InvalidArgumentException|JsonException $e){preview_check(true,'Rejected invalid preview');return;}throw new LogicException('Invalid preview accepted');}

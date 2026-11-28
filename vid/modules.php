@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && in_array($act,['switch','schema'],tru
     try {
         $id=$_POST['module'] ?? null;$next=$_POST['enable'] ?? null;
         if ($act==='switch'&&!in_array($next,['0','1'],true)) throw new RuntimeException('Выберите действие.');
-        if (!is_string($id) || !isset(Module::registry()[$id])) throw new RuntimeException('Неизвестный модуль.');
+        if (!is_string($id) || !isset(Module::registry()[$id]) || !empty(Module::registry()[$id]['core'])) throw new RuntimeException('Неизвестный или встроенный компонент.');
         $row=sps_module_health_report()['modules'][$id];
         if (($act==='schema'||$next==='1') && (!$row['installed'] || $row['missing'] || $row['extensions']))
             throw new RuntimeException('Сначала устраните недостатки комплекта модуля или среды PHP.');
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && in_array($act,['switch','schema'],tru
     http_response_code(405);exit('Действие недоступно.');
 }
 $id=$_GET['module'] ?? null;
-if ($act==='info' && (!is_string($id) || !isset(Module::registry()[$id]))) {http_response_code(404);exit('Модуль не найден.');}
+if ($act==='info' && (!is_string($id) || !isset(Module::registry()[$id]) || !empty(Module::registry()[$id]['core']))) {http_response_code(404);exit('Модуль не найден.');}
 $report=sps_module_health_report();$labels=sps_module_health_labels();
 $schemaModel=null;
 if ($act==='info'&&isset($report['modules'][$id])) {
@@ -61,7 +61,7 @@ require DR.'/templates/admin/start.php';
 <?php if ($theme=$def['theme'] ?? null): ?><p>Каталог оформления: <code><?=sps_panel_h($theme['directory'])?></code></p><p>Макеты: обычная страница, <?=sps_panel_h(implode(', ',$theme['layouts']))?>.</p><?php endif; ?>
 <?php if ($def['relations']): ?><h2>Связанные модули</h2><table class="tables"><thead><tr><th>Модуль</th><th>Назначение связи</th><th>Состояние</th></tr></thead><tbody>
 <?php foreach ($def['relations'] as $target=>$purpose): if (!isset($report['modules'][$target])) continue;$related=$report['modules'][$target]; ?>
-<tr><td><a href="modules.php?act=info&amp;module=<?=rawurlencode($target)?>"><?=sps_panel_h($related['title'])?></a></td><td><?=sps_panel_h($purpose)?></td><td><?=sps_panel_h($labels[$related['state']])?></td></tr>
+<tr><td><?php if(!empty(Module::registry()[$target]['core'])): ?><a href="core.php?view=services"><?=sps_panel_h($related['title'])?></a><?php else: ?><a href="modules.php?act=info&amp;module=<?=rawurlencode($target)?>"><?=sps_panel_h($related['title'])?></a><?php endif; ?></td><td><?=sps_panel_h($purpose)?></td><td><?=sps_panel_h($labels[$related['state']])?></td></tr>
 <?php endforeach; ?></tbody></table><p class="comment">Связи не включают и не выключают другие компоненты автоматически.</p><?php endif; ?>
 <?php if (!$row['optional']): ?><p>Основной компонент нельзя отключить целиком: отдельные функции и вывод материалов настраиваются внутри модулей.</p><?php elseif ($row['state']==='off'): ?><p>Для включения используйте значок в перечне модулей.</p><?php endif; ?></div>
 <?php else: ?><div class="content"><?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>

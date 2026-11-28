@@ -5,7 +5,7 @@ function sps_admin_module_groups(array $registry): array {
     $known=['Ядро'=>'core','Материалы'=>'materials','Каналы и сервисы'=>'services','Устройство сайта'=>'structure'];
     $groups=[];
     foreach ($registry as $def) {
-        if (!empty($def['internal'])) continue;
+        if (!empty($def['internal'])||!empty($def['core'])) continue;
         $label=!empty($def['core'])?'Ядро':$def['group'];
         $key=$known[$label] ?? 'group-'.substr(hash('sha256',$label),0,16);
         $groups[$key]=$label;

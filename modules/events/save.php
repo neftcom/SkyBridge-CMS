@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
-require_once dirname(__DIR__).'/site-editor/history.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
 require_once __DIR__.'/record.php';
 
 // Read and write use the existing section lock, shared by edit, history and delete.

@@ -2,7 +2,7 @@
 if (!defined('DR')) {http_response_code(403);exit;}
 require_once __DIR__.'/admin-records.php';
 require_once __DIR__.'/catalog.php';
-require_once dirname(__DIR__).'/site-editor/article-form.php';
+require_once dirname(__DIR__,2).'/system/core/site-editor/article-form.php';
 require_once dirname(__DIR__).'/newstape/media-form.php';
 
 function sps_admin_publication_hidden(string $name,$value): string {

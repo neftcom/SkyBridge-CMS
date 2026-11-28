@@ -45,7 +45,7 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
     if ($mode==='question') {
         try {
             if ($model===null) {
-                require_once dirname(__DIR__).'/site-editor/model-client.php';
+                require_once dirname(__DIR__,2).'/system/core/site-editor/model-client.php';
                 $model='sps_editor_model';
             }
             $answer=sps_assistant_ai_answer($question,$results,$model,$message['language'] ?? 'auto');
@@ -68,7 +68,7 @@ function sps_assistant_process(array $update,array $cfg): void {
             $fresh=sps_bot_assistant_config();
             if (!$fresh['accept'] || !$fresh['ai'] || !hash_equals($fresh['secret'],$cfg['secret'])
                 || !sps_assistant_consent_current($message,$fresh)) throw new RuntimeException('Обработка ИИ отключена.');
-            require_once dirname(__DIR__).'/site-editor/model-client.php';
+            require_once dirname(__DIR__,2).'/system/core/site-editor/model-client.php';
             return sps_editor_model($messages);
         };
         try {$text=sps_assistant_answer($message,$claim,$current,null,$model);} catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$current['origin'].'/contacts';}

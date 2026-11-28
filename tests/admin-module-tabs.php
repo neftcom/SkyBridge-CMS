@@ -21,6 +21,7 @@ foreach (['materials','services','structure'] as $group) {
 $_GET=[];
 module_tabs_check(sps_panel_links()['modules'][1]==='modules.php','sidebar owns list');
 foreach (Module::registry() as $id=>$def) {
+    if (!empty($def['core'])) continue;
     $details=sps_admin_module_tabs($id,'index',true);
     $expected=['details'=>['Сведения','modules.php?act=info&module='.rawurlencode($id)]];
     foreach ($def['technical'] ?? [] as $view=>$label)

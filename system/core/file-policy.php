@@ -2,8 +2,7 @@
 require_once dirname(__DIR__).'/storage/paths.php';
 // A single deployment-wide policy. Modules cannot enable their own uploads.
 function cms_file_policy(?array $saved=null): array {
-    $saved ??= sps_storage_json_read(sps_module_data('file_manager').'/config.json',
-        sps_storage_json_read(sps_module_data('file_manager').'/defaults.json',[]));
+    $saved ??= sps_storage_json_read(sps_data_path('config/file-policy.json'));
     $enabled=$saved['uploads_enabled'] ?? true;
     $limit=$saved['max_file_bytes'] ?? 268435456;
     if (!is_bool($enabled) || !is_int($limit) || $limit<1)

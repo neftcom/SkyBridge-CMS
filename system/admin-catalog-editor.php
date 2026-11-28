@@ -106,7 +106,7 @@ function sps_admin_catalog_form(string $kind,?array $current=null): void {
     endif; ?>
     <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h(sps_admin_module_url($kind))?>">К списку</a></div>
     </form></section>
-    <script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
+    <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=3" defer></script>
     <?php if (in_array($kind,['documents','experts'],true))
         require DR.'/templates/admin/components/wysiwyg.php';
 }

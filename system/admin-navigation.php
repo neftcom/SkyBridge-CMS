@@ -40,17 +40,8 @@ function sps_admin_module_settings_url(string $id): ?string {
 // Resolve the owner of the actual protected settings controller. No arbitrary
 // destination or request-supplied module name is used as a URL.
 function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): ?array {
-    if ($act==='storage') {
-        if ($view===null) $view=$method==='POST'?'upload':'overview';
-        if (!in_array($view,['overview','upload'],true)) return null;
-        $url='setting.php?act=storage'.($view==='upload'?'&view=upload':'');
-    } elseif ($act==='ai') {
-        if ($view!==null && !in_array($view,['connections','prompts'],true)) return null;
-        $prompts=$view==='prompts' || ($method==='POST' && in_array($_POST['action'] ?? '',['prompt-save','prompt-reset','language-save'],true));
-        $url='setting.php?act=ai'.($prompts?'&view=prompts':'');
-    } elseif (in_array($act,['text-files','backups','theme','apply-template'],true)) {
-        $url='setting.php?act='.($act==='apply-template'?'theme':$act);
-    } else return null;
+    if (!in_array($act,['theme','apply-template'],true)) return null;
+    $url='setting.php?act=theme';
     foreach (Module::registry() as $id=>$def) foreach ($def['technical_routes'] ?? [] as $tab=>$route)
         if ($route===$url) return [$id,$tab];
     return null;

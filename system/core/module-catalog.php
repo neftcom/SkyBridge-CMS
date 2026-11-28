@@ -11,6 +11,12 @@ function cms_module_prefix(string $id): string {
     return 'mod_'.str_replace(['.','-'],'_',$id).'__';
 }
 function cms_module_code_root(): string {return dirname(__DIR__,2).'/modules';}
+function cms_package_relative(string $id): string {
+    if (!cms_module_id_valid($id)) throw new InvalidArgumentException('Invalid package ID.');
+    require_once __DIR__.'/services.php';
+    return (cms_core_package($id)?'system/core/':'modules/').$id;
+}
+function cms_package_directory(string $id): string {return dirname(__DIR__,2).'/'.cms_package_relative($id);}
 function cms_module_action_names($value): array {
     if (!is_array($value)||!array_is_list($value)) throw new InvalidArgumentException('Invalid module actions.');
     foreach($value as $v) if (!is_string($v)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$v)) throw new InvalidArgumentException('Invalid action name.');
@@ -144,10 +150,17 @@ function cms_module_discovery(): array {
     static $result=null;
     if ($result!==null) return $result;
     $root=cms_module_code_root();$packages=[];$errors=[];$prefixes=[];
+    require_once __DIR__.'/services.php';
+    $paths=array_map(static fn(string $id)=>cms_package_directory($id).'/module.json',cms_core_packages());
     foreach(glob($root.'/*/module.json')?:[] as $path) {
         $id=basename(dirname($path));
+        if (cms_core_package($id)) {$errors[$id]='Reserved core package in extension directory';continue;}
+        $paths[]=$path;
+    }
+    foreach($paths as $path) {
+        $id=basename(dirname($path));
         try {
-            if (!cms_module_id_valid($id)||realpath($path)!==$path||!is_file($path)||!is_readable($path))
+            if (!cms_module_id_valid($id)||$path!==cms_package_directory($id).'/module.json'||realpath($path)!==$path||!is_file($path)||!is_readable($path))
                 throw new RuntimeException('Invalid manifest location.');
             $raw=file_get_contents($path);
             if ($raw===false) throw new RuntimeException('Cannot read manifest.');

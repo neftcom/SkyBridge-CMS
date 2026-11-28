@@ -1,5 +1,5 @@
 import {editPhoto,pickFile,upload} from './media.js?v=20261126-2';
-import {withMediaLock,uploadQueue} from '../site-editor/media-client.js';
+import {withMediaLock,uploadQueue} from '/templates/admin/assets/core/site-editor/media-client.js';
 import {coverPhotoUrl,bindCoverPreview} from '/templates/admin/assets/media-preview.js?v=1';
 const root=document.getElementById('news-media');
 if (root) {

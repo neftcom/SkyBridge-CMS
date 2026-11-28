@@ -35,7 +35,7 @@ function sps_module_connections(array $report): array {
         $row=$report['modules'][$id] ?? null;
         $canOpen=$row && $row['installed'] && $row['requested']===true && !$row['missing'];
         $rows[]=['title'=>$title,'state'=>sps_module_connection_state($report,$id,$read),
-            'url'=>$canOpen?sps_admin_module_tab_url($id,$view):'modules.php?act=info&module='.rawurlencode($id)];
+            'url'=>!empty(Module::registry()[$id]['core'])?sps_admin_module_tab_url($id,$view):($canOpen?sps_admin_module_tab_url($id,$view):'modules.php?act=info&module='.rawurlencode($id))];
     };
     $add('ИИ — основная модель','site-editor','ai',static function() {
         require_once DR.'/system/ai/profiles.php';

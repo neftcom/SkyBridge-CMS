@@ -191,8 +191,8 @@ def test(site, port, password):
     assert req('/vid/newpassword.php')[0] == 200
     assert req('/vid/newpassword.php',{'action':'reset','recovery':'invalid','password':'test','confirm':'test'},origin_header='https://invalid.example')[0] == 403
     assert req('/vid/modules.php')[0] == 403
-    assert req('/modules/site-editor/draft.php',{'action':'read'})[0] == 403
-    assert req('/modules/site-editor/format.php',{'action':'preview-record'})[0] == 403
+    assert req('/vid/editor-draft.php',{'action':'read'})[0] == 403
+    assert req('/vid/editor-format.php',{'action':'preview-record'})[0] == 403
     assert req('/modules/newstape/search.php')[0] == 403
     status, headers, body = req('/modules/sps-expert.contacts/send.php')
     assert (status, headers.get('Allow'), json.loads(body)) == (405, 'POST', {'ok':'M'})
@@ -224,7 +224,7 @@ def test(site, port, password):
     sort_html=req('/vid/'+sort_url.split('#')[0])[2]
     assert 'id="digest-sorting"' in sort_html and 'name="sort_order"' in sort_html
     # Draft API does not touch the published index. All actions require authentication.
-    draft_url='/modules/site-editor/draft.php'
+    draft_url='/vid/editor-draft.php'
     ctx=json.dumps(dict(kind='jobs',mode='new',id='',base=''))
     data=json.dumps(dict(content=['<p>Private draft</p>']))
     base={'csrf':csrf,'context':ctx}
@@ -242,7 +242,7 @@ def test(site, port, password):
     assert (site/'data/modules/jobs/list.dat').read_bytes()==before
     assert req(draft_url,{**base,'action':'discard','revision':token})[0]==200
     assert json.loads(req(draft_url,{**base,'action':'read'})[2])['draft'] is None
-    preview_url='/modules/site-editor/format.php'
+    preview_url='/vid/editor-format.php'
     preview=dict(csrf=csrf,action='preview-record',context=ctx,selected='0',
                  data=json.dumps({'name_jobs':['Preview only'],'content':['<p>Unsaved body</p>']}))
     assert req(preview_url,{**preview,'csrf':''})[0]==403
@@ -295,7 +295,7 @@ def test(site, port, password):
         links=[href for href in listing.links if parse_qs(urlsplit(href).query).get('act')==['editor']]
         assert links,kind
         edit_url=urljoin('/vid/',links[0]);status,_,body=req(edit_url)
-        assert status==200 and 'data-sps-editor' in body and '/modules/site-editor/editor-guard.js' in body and '/modules/site-editor/editor-drafts.js' in body,kind
+        assert status==200 and 'data-sps-editor' in body and '/templates/admin/assets/core/site-editor/editor-guard.js' in body and '/templates/admin/assets/core/site-editor/editor-drafts.js' in body,kind
         token=re.search(r'name="publication_revision" value="([a-f0-9]{64})"',body)
         id_field='nom_file' if kind=='events' else 'id_old'
         identifier=re.search(r'name="'+id_field+r'" value="([a-zA-Z0-9._-]+)"',body)
@@ -409,12 +409,12 @@ def test(site, port, password):
         check_row_deletion(kind,identifier)
 
     for path in ['pages.php', 'editor.php?new_page=on', 'files.php', 'bloks.php', 'modules.php', 'setting.php',
-                 'setting.php?act=storage', 'setting.php?act=backups', 'setting.php?act=factor', 'setting.php?act=ai', 'notifications.php']:
+                 'core.php?view=file_settings', 'core.php?view=backup_files', 'setting.php?act=factor', 'core.php?view=ai_connections', 'notifications.php']:
         panel('/vid/'+path)
 
     # No automatic backup on dashboard access until the owner opts in.
     assert not list((site/'data/backups').glob('*.zip'))
-    backup_url='/vid/setting.php?act=backups'
+    backup_url='/vid/core.php?view=backup_files'
     _,_,backup_html=req(backup_url)
     assert 'name="enabled" value="1">' in backup_html
     assert backup_html.count('name="include[]"')==4
@@ -498,22 +498,20 @@ def test(site, port, password):
     select_theme('sps-expert')
     assert theme_css not in req('/')[2] and 'sps-industrial-hero' not in req('/')[2]
     assert 'Разработчик' not in req('/vid/modules.php?act=info&module=newstape')[2]
-    assert '3shaga.ru' not in req('/vid/modules.php?act=info&module=file_manager')[2]
+    assert req('/vid/modules.php?act=info&module=file_manager')[0]==404
     for view in ['index','factor','pass']:
         page=panel('/vid/setting.php'+('' if view=='index' else '?act='+view))
         assert page.active_href=='setting.php' and page.section_links==['setting.php','setting.php?act=factor','setting.php?act=pass'] and page.section_active==1, view
-    storage_routes=['setting.php?act=storage','setting.php?act=storage&view=upload',
-                    'setting.php?act=text-files','setting.php?act=backups']
-    storage_tabs=['modules.php?act=info&module=file_manager']+storage_routes
+    storage_routes=['core.php?view=file_settings','core.php?view=file_upload',
+                    'core.php?view=text_files','core.php?view=backup_files']
     for route in storage_routes:
-        page=panel('/vid/'+route)
-        assert page.active_href=='modules.php' and page.section_links==storage_tabs and page.section_active==1 and not page.storage_links, route
+        status,_,body=req('/vid/'+route)
+        assert status==200 and all(r.replace('&','&amp;') in body for r in storage_routes), route
     for file in ('/robots.txt','/ads.txt','/.well-known/security.txt'):
-        page=panel('/vid/setting.php?act=text-files&'+urlencode({'file':file}))
-        assert page.section_links==storage_tabs and page.section_active==1
-    assert req('/vid/setting.php?act=ai&view=unknown')[0]==404
-    assert req('/vid/setting.php?act=storage&view=unknown')[0]==404
-    assert req('/vid/setting.php?act=storage&view=overview',{'csrf':csrf})[0]==405
+        assert req('/vid/core.php?view=text_files&'+urlencode({'file':file}))[0]==200
+    assert req('/vid/core.php?view=unknown')[0]==404
+    assert req('/vid/setting.php?act=storage')[0]==404
+    assert req('/vid/core.php?view=file_settings',{'csrf':csrf})[0]==405
     _,_,overview_html=req('/vid/'+storage_routes[0])
     assert 'name="max_file_mib"' not in overview_html
     _,_,upload_html=req('/vid/'+storage_routes[1])
@@ -531,7 +529,7 @@ def test(site, port, password):
     assert module_list.active_href=='modules.php' and module_list.section_links==group_links and module_list.section_active==1
     modules_html=req('/vid/modules.php')[2]
     assert 'Подключения и сервисы' in modules_html and 'class="module-rows"' not in modules_html
-    for group,own,other in [('materials','newstape','telegram'),('services','telegram','documents'),('structure','file_manager','newstape')]:
+    for group,own,other in [('materials','newstape','telegram'),('services','telegram','documents'),('structure','sps-expert','newstape')]:
         url='/vid/modules.php?group='+group
         group_panel=panel(url)
         body=req(url)[2]
@@ -541,6 +539,7 @@ def test(site, port, password):
         assert 'Настройки хранилища</a>' not in body and 'Настройки ИИ</a>' not in body
     assert 'Подключения и сервисы' in req('/vid/modules.php?group=unknown')[2]
     for name,definition in registry.items():
+        if definition.get('core'): continue
         for view in definition.get('technical',{}):
             details=panel('/vid/modules.php?act=info&module='+name)
             routes=definition.get('technical_routes',{})
@@ -561,7 +560,7 @@ def test(site, port, password):
     assert 'name="sections[news][enabled]"' in showcase_html and 'name="sections[jobs][pin]"' in showcase_html
     assert 'name="formats[]" value="rss"' in feeds_html and 'name="formats[]" value="json"' in feeds_html
     assert 'name="slug"' in feeds_html and 'name="footer[rss]"' in feeds_html
-    assert 'name="map_news"' in req('/vid/module.php?module=mod.sitemap&act=cfg')[2]
+    assert req('/vid/module.php?module=mod.sitemap&act=cfg')[0]==404
     assert 'name="doc_company_description"' in req('/vid/module.php?module=documents&act=cfg')[2]
     assert 'name="review_home_order"' in req('/vid/module.php?module=gratitude&act=cfg')[2]
     assert 'name="people_order"' in req('/vid/module.php?module=experts&act=settings')[2]
@@ -675,8 +674,8 @@ def test(site, port, password):
         for hook in module['hooks']:
             assert req(f'/modules/{name}/{hook}.php')[0] in (403, 404), (name,hook)
     assert 'sps-preset-catalog' in req('/vid/module.php?module=scientific&act=add_block')[2]
-    ai_html=req('/vid/setting.php?act=ai')[2]
-    prompt_html=req('/vid/setting.php?act=ai&view=prompts')[2]
+    ai_html=req('/vid/core.php?view=ai_connections')[2]
+    prompt_html=req('/vid/core.php?view=ai_prompts')[2]
     assert 'id="ai-connections"' in ai_html and 'id="ai-prompts"' not in ai_html
     assert 'id="ai-prompts"' in prompt_html and 'id="ai-connections"' not in prompt_html and 'value="digest"' not in prompt_html
     file_html=req('/vid/files.php?type=documents&order=size-desc')[2]

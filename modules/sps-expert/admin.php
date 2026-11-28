@@ -68,4 +68,4 @@ $image=static function($name,$label,$scope,$number) use($Config,$h) {
 <?=$textarea('blockDown','Перед закрывающим body',8)?>
 <?php endif; ?>
 <div class="page-editor-toolbar"><button type="submit">Сохранить</button></div>
-</form></section><script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
+</form></section><script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=3" defer></script>

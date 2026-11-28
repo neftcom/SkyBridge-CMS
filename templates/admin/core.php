@@ -1,9 +1,7 @@
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v; ?>
 <section class="content">
 <h2><?=$h($tr('core'))?></h2>
-<nav class="panel-tabs">
-<?php foreach($vm['views'] as $name): ?><a href="core.php?view=<?=$h($name)?>" <?=$v===$name?'aria-current="page"':''?>><?=$h($tr($name))?></a><?php endforeach; ?>
-</nav>
+<?php $view=$v;require __DIR__.'/components/core-navigation.php'; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
 <p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?> </p>
 <?php if(!$vm['ready']) return; ?>
@@ -38,6 +36,7 @@
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
 <?php elseif($v==='services'): ?>
 <ul><?php foreach($vm['services'] as $id=>$label): ?><li><strong><?=cms_h(cms_t($label))?></strong> <code><?=cms_h($id)?></code></li><?php endforeach; ?></ul>
+<h3><?=cms_h(cms_t('core_components'))?></h3><ul><?php foreach($vm['core_packages'] as $id=>$row): ?><li><strong><?=cms_h($row['title'])?></strong> · <?=cms_h($vm['core_health_labels'][$row['state']]??$row['state'])?><?php if($row['missing']): ?><ul><?php foreach($row['missing'] as $path): ?><li><code><?=cms_h($path)?></code></li><?php endforeach; ?></ul><?php endif; ?><?php if($row['extensions']): ?> · <?=cms_h(implode(', ',$row['extensions']))?><?php endif; ?></li><?php endforeach; ?></ul>
 <h3><?=cms_h(cms_t('search'))?></h3>
 <ul><?php foreach($vm['providers'] as $module=>$cap): ?><li><?=cms_h($module)?> · <?=cms_h(implode(', ',array_keys($cap['types'])))?></li><?php endforeach; ?></ul>
 <?php elseif($v==='search'): require __DIR__.'/components/search-settings.php'; ?>

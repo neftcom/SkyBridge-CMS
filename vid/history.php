@@ -1,7 +1,7 @@
 <?php
 require '../system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
-require_once DR.'/modules/site-editor/history.php';
+require_once DR.'/system/core/site-editor/history.php';
 require_once DR.'/modules/newstape/related.php';
 require_once DR.'/modules/newstape/attachments.php';
 

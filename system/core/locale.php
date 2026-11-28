@@ -69,7 +69,8 @@ function cms_module_dictionary(string $module): array {
     static $cache=[];
     if (!preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D',$module)) return [];
     if (isset($cache[$module])) return $cache[$module];
-    $root=dirname(__DIR__,2);$path=$root.'/modules/'.$module.'/locales.json';
+    require_once __DIR__.'/services.php';
+    $root=dirname(__DIR__,2);$path=$root.(cms_core_package($module)?'/system/core/':'/modules/').$module.'/locales.json';
     if (!is_file($path) || realpath($path)!==$path || filesize($path)>262144) return $cache[$module]=[];
     $data=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
     if (!is_array($data)) throw new RuntimeException('Invalid module dictionary: '.$module);

@@ -5,7 +5,7 @@ require_once dirname(__DIR__).'/system/storage-atomic.php';
 require_once dirname(__DIR__).'/system/content-index.php';
 require_once dirname(__DIR__).'/system/editor-revision.php';
 require_once dirname(__DIR__).'/system/competencies.php';
-require_once dirname(__DIR__).'/modules/site-editor/article.php';
+require_once dirname(__DIR__).'/system/core/site-editor/article.php';
 $n=0;
 function core_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function core_reject(callable $fn): void {try {$fn();} catch (RuntimeException|JsonException $e) {core_check(true,'Rejected invalid record');return;}throw new LogicException('Accepted invalid record');}

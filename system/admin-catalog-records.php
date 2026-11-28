@@ -2,7 +2,7 @@
 // One record adapter for the four catalog sections. Domain writers retain their
 // storage format and locking contract; this layer owns validation and IDs.
 require_once __DIR__.'/admin-content.php';
-require_once dirname(__DIR__).'/modules/site-editor/article.php';
+require_once dirname(__DIR__).'/system/core/site-editor/article.php';
 
 function sps_admin_catalog_types(): array {
     return [

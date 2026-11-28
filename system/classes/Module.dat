@@ -9,7 +9,7 @@ class Module {
     }
     private static function dir($id) {
         if (!System::validPath($id) || !isset(self::registry()[$id])) return false;
-        $path=DR.'/modules/'.$id;
+        $path=DR.'/'.cms_package_relative($id);
         return realpath($path)===$path && is_dir($path)?$path:false;
     }
     public static function asset($id,$name) {
@@ -102,7 +102,7 @@ class Module {
         if (!System::validPath($id) || !in_array($hook,self::HOOKS,true)) return false;
         $def=self::registry()[$id] ?? null;
         if (!$def || !in_array($hook,$def['hooks'],true)) return false;
-        return $def['hook_files'][$hook] ?? 'modules/'.$id.'/'.$hook.'.php';
+        return $def['hook_files'][$hook] ?? cms_package_relative($id).'/'.$hook.'.php';
     }
     private static function hookPath($id,$hook) {
         $relative=self::hookFile($id,$hook);
@@ -133,10 +133,10 @@ class Module {
         if (!$def) return [];
         require_once dirname(__DIR__).'/core/module-catalog.php';
         $package=cms_module_discovery()['packages'][$id]??null;
-        if (!$package) $missing[]='modules/'.$id.'/module.json';
+        if (!$package) $missing[]=cms_package_relative($id).'/module.json';
         elseif ($package['storage']==='sql') {
             for($v=1;$v<=$package['schema_version'];++$v) {
-                $relative='modules/'.$id.($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
+                $relative=cms_package_relative($id).($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
                 $path=DR.'/'.$relative;
                 if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) $missing[]=$relative;
             }
@@ -144,7 +144,7 @@ class Module {
         foreach ($def['hooks'] as $hook) if (!self::hookPath($id,$hook))
             $missing[]=self::hookFile($id,$hook);
         foreach (array_keys($def['http'] ?? []) as $file) if (!self::asset($id,$file))
-            $missing[]='modules/'.$id.'/'.$file;
+            $missing[]=cms_package_relative($id).'/'.$file;
         if (isset($def['block'])) {
             $required=[$def['block']['provider']??'', 'templates/base-minimal/blocks/'.($def['block']['view']??'').'.php'];
             foreach ($required as $relative) {

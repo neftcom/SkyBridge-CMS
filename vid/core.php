@@ -2,6 +2,7 @@
 require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/admin.php';
+require_once DR.'/system/core/admin-views.php';
 require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
@@ -18,9 +19,25 @@ if (($_GET['reference_picker']??null)==='1') {
     catch(Throwable $e) {http_response_code(503);echo '{}';error_log('CMS: reference picker unavailable');}
     exit;
 }
-$views=['site_builder','services','content_types','content_groups','content_records','content_moderation','blocks','accounts','access','section_access','hosts','translations','search','sitemap','editors','backups'];
+$views=cms_core_admin_views();
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
+// Settings controllers share the same owner-only administration shell.
+// Execute them before rendering chrome; successful POST redirects stay clean.
+if ($service=cms_core_admin_service($view)) {
+    $method=$_SERVER['REQUEST_METHOD']??'';
+    if (!in_array($method,$service['methods'],true)) {header('Allow: '.implode(', ',$service['methods']));http_response_code(405);exit;}
+    require_once DR.'/templates/admin/chrome.php';
+    $storageView=$view==='file_settings'?'overview':'upload';
+    ob_start();
+    require DR.'/'.$service['file'];
+    $serviceHtml=ob_get_clean();
+    require DR.'/templates/admin/start.php';
+    require DR.'/templates/admin/components/core-navigation.php';
+    echo $serviceHtml;
+    require DR.'/templates/admin/end.php';
+    exit;
+}
 $notice='';$error=false;$contentReturn=[];
 $uid=$_GET['page_uid']??$_POST['page_uid']??'';
 $uid=is_string($uid)?$uid:'';
@@ -93,6 +110,10 @@ try {
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'services':
             $vm['services']=cms_core_services();
+            require_once DR.'/system/module-health.php';
+            $report=sps_module_health_report();
+            $vm['core_packages']=array_intersect_key($report['modules'],array_fill_keys(cms_core_packages(),true));
+            $vm['core_health_labels']=sps_module_health_labels();
             $vm['providers']=cms_tool_registry('search');break;
         case 'search':
             $vm['search']=cms_search_policy_model();break;

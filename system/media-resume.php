@@ -57,7 +57,7 @@ function sps_resume_receive($form,$upload) {
             ++$parts;$bytes+=$stat['size'];
         }
         if (is_link($part)) throw new RuntimeException('Недопустимый временный файл.');
-        $policy=sps_storage_json_read(sps_module_data('file_manager').'/config.json',[]);
+        $policy=sps_storage_json_read(sps_data_path('config/file-policy.json'),[]);
         $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
         if (!is_int($quota) || $quota<$limit) throw new RuntimeException('Проверьте квоту дозагрузки.');
         if (file_exists($target) || is_link($target)) {

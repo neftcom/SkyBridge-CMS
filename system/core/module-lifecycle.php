@@ -5,7 +5,7 @@ function cms_module_installed(PDO $db,string $id): ?array {
     return cms_query($db,'SELECT * FROM core_module_schema WHERE module_id=?',[$id])->fetch()?:null;
 }
 function cms_module_schema_file(string $id,int $version): string {
-    $root=cms_module_code_root().'/'.$id;
+    $root=cms_package_directory($id);
     $path=$version===1?$root.'/schema.sql':$root.'/migrations/'.sprintf('%06d',$version).'.sql';
     if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Missing module migration '.$id.'/'.$version);
     $raw=file_get_contents($path);
@@ -147,7 +147,7 @@ function cms_module_runtime_enabled(string $id,array $registry,array $state,?PDO
             $def=$registry[$dep]??null;
             if (!is_array($def)||(!empty($def['optional'])&&($state[$dep]??false)!==true)) return false;
             $p=cms_module_package($dep);
-            $dir=cms_module_code_root().'/'.$dep;
+            $dir=cms_package_directory($dep);
             if (!is_dir($dir)||realpath($dir)!==$dir) return false;
             $row=$db?cms_module_installed($db,$dep):null;
             if ($row) cms_module_runtime_check($db,$p,$row);

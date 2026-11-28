@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 <a href="<?=sps_panel_h(sps_admin_module_url('news-digest','cfg').'#digest-sorting')?>">Настройки отбора и сортировки</a>
 <?php endif; ?></div>
 <div class="content">
-<?php if (function_exists('sps_backup_enabled') && sps_backup_enabled() && is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="setting.php?act=backups">Проверить копии</a></p><?php endif;?>
+<?php if (function_exists('sps_backup_enabled') && sps_backup_enabled() && is_file(sps_data_root().'/logs/backup-retry.dat')): ?><p role="alert">Ежедневная копия не создана. <a href="core.php?view=backup_files">Проверить копии</a></p><?php endif;?>
 <?php if (!is_writable(sps_data_root().'/private') || !is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте права записи PHP в каталоги настроек и материалов.</p><?php endif;?>
 <?php if ($Config->errorReporting): ?><p role="alert">Включен вывод ошибок PHP. <a href="setting.php">Настройки сайта</a></p><?php endif;?>
 <div class="panel-groups">
@@ -41,8 +41,8 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 </ul></section>
 <section><h2>Обслуживание</h2><ul class="panel-list">
 <li><a href="modules.php">Состояние модулей</a></li>
-<li><a href="setting.php?act=storage">Хранилище</a></li>
-<li><a href="setting.php?act=ai">Подключение ИИ</a></li>
+<li><a href="core.php?view=file_settings">Хранилище</a></li>
+<li><a href="core.php?view=ai_connections">Подключение ИИ</a></li>
 <li><a href="setting.php?act=pass">Пароль и восстановление</a></li>
 <li><a href="notifications.php">Журнал событий</a></li>
 </ul></section>

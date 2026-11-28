@@ -18,7 +18,11 @@ cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
 cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
 cap_check(isset(cms_module_capability_registry('sitemap')['experts']));
 cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['sitemap']['types'],true));
-cap_check(cms_module_package('site-editor')['storage']==='core');
+foreach(cms_core_packages() as $id) {
+    cap_check(cms_module_package($id)['storage']==='core');
+    cap_check(cms_package_relative($id)==='system/core/'.$id);
+    cap_check(!is_dir(cms_module_code_root().'/'.$id));
+}
 $media=$m;$media['capabilities']['media']=['api'=>1,'source'=>'scope'];
 cap_check(cms_module_manifest_validate($media,'notes')['capabilities']['media']['source']==='scope');
 $bad=$media;$bad['uses']=['search'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));

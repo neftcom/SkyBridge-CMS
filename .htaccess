@@ -44,7 +44,6 @@ ErrorDocument 500 /templates/500.html
 RewriteEngine on
 RewriteBase /
 # Shared media and editor aliases, independent of the site's presentation.
-RewriteRule ^modules/newstape/photo\.js$ index.php [END]
 # Deny every direct data route; only the media handler exposes allowed files.
 RewriteRule ^(?:data(?:/|$)|\.sps-migration-) - [F,END,NC]
 RewriteRule ^files(?:/|$) index.php [END,NC]
@@ -58,7 +57,7 @@ RewriteRule ^(?:\.git(?:/|$)|(?:bin|docs|tests)(?:/|$)) - [F,END,NC]
 RewriteRule ^system/cli(?:/|$) - [F,END,NC]
 RewriteRule ^system(?:/|$) - [F,END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
-RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/search|site-editor/(?:format|draft)|file_manager/index|publication/serve|contact-inbox/send)\.php$
+RewriteCond %{REQUEST_URI} !^/modules/(?:news-digest/(?:run|telegram-hook)|telegram/assistant-hook|newstape/search|publication/serve|contact-inbox/send)\.php$
 RewriteRule ^modules/.*\.php(?:/|$) - [F,END,NC]
 # Schema packages and manifests are deployment metadata, not public resources.
 RewriteRule ^modules/[^/]+/(?:module\.json|migrations(?:/|$)) - [F,END,NC]

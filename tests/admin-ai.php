@@ -1,7 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/publication.php';
-require_once $source.'/modules/site-editor/model-client.php';
+require_once $source.'/system/core/site-editor/model-client.php';
 require_once $source.'/system/login-limit.php';
 $private=DR.'/data/private/ai';
 foreach (['SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY','SPS_NEWS_AI_URL'] as $v) putenv($v);

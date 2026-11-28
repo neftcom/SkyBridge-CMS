@@ -97,6 +97,6 @@ $path=sps_module_data('newstape').'/list.dat';sps_storage_atomic($path,"a^First\
 $other=sps_module_data('documents').'/list.dat';sps_storage_atomic($other,"a^Second\n");
 life_check(life_table($db,'mod_newstape__records')&&life_table($db,'mod_documents__records'),'separate record tables');
 life_check(sps_record_read_bytes($path)==="a^First\n"&&sps_record_read_bytes($other)==="a^Second\n",'same record IDs in distinct modules');
-life_check((int)$db->query("SELECT count(*) FROM core_records WHERE space LIKE 'module:%' AND space<>'module:file_manager'")->fetchColumn()===0,'no application records in core');
+life_check((int)$db->query("SELECT count(*) FROM core_records WHERE space LIKE 'module:%'")->fetchColumn()===0,'no application records in core');
 life_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks and rollback.\n";

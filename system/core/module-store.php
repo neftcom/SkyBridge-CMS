@@ -13,13 +13,13 @@ function cms_store_address(string $path): ?array {
         return null;
     }
     if (preg_match('~^modules/([a-z0-9][a-z0-9._-]*)/(.+\.(?:dat|json|txt|html?|ini))$~D',$relative,$a)) {
-        if (!cms_module_id_valid($a[1])) throw new InvalidArgumentException('Invalid module namespace.');
+        if (!cms_module_id_valid($a[1])||cms_core_package($a[1])) throw new InvalidArgumentException('Invalid module namespace.');
         $space='module:'.$a[1];$key=$a[2];
     } elseif (preg_match('~^pages/(list\.dat|(?:cfg_|page_)[a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
         $space='pages';$key=$a[1];
     } elseif (preg_match('~^navigation/([a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
         $space='navigation';$key=$a[1];
-    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
     } elseif (preg_match('~^history/((?:page|newstape|jobs|scientific|events)/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
@@ -83,7 +83,7 @@ function cms_store_assert_clean(array $a): void {
 // Runtime identifiers are derived only from a validated package ID and
 // checked against the ownership registry. No user-supplied SQL identifiers.
 function cms_store_tables(PDO $db,array $a,bool $write=false): ?array {
-    if (!str_starts_with($a['space'],'module:')||cms_core_package(substr($a['space'],7)))
+    if (!str_starts_with($a['space'],'module:'))
         return ['core_records','core_record_rows'];
     $id=substr($a['space'],7);$prefix=cms_module_prefix($id);
     $r=cms_module_installed($db,$id);

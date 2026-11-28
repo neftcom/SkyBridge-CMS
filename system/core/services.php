@@ -9,6 +9,7 @@ function cms_core_services(): array {
         'ai'=>'ai_connections','backups'=>'backups','history'=>'history','security'=>'access'
     ];
 }
-function cms_core_package(string $id): bool {
-    return in_array($id,['file_manager','site-editor'],true);
+function cms_core_packages(): array {
+    return ['file_manager','site-editor','content-blocks','mod.sitemap'];
 }
+function cms_core_package(string $id): bool {return in_array($id,cms_core_packages(),true);}

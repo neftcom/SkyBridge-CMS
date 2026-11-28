@@ -1,4 +1,4 @@
-import {pickFile} from '/modules/file_manager/choose.js?v=20261128-2';
+import {pickFile} from '/templates/admin/assets/core/file_manager/choose.js?v=20261128-2';
 import {coverPhotoUrl,bindCoverPreview} from '/templates/admin/assets/media-preview.js?v=1';
 function changed(field) {
   field.dispatchEvent(new Event('input',{bubbles:true}));

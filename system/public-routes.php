@@ -15,7 +15,6 @@ function sps_public_asset_aliases(): array {
         'menu/home.svg','menu/pages.svg','menu/public.svg','menu/setting.svg','menu/users.svg','menu/web.svg'] as $asset) {
         $aliases['/vid/include/'.$asset]='templates/admin/assets/'.$asset;
     }
-    $aliases['/modules/newstape/photo.js']='modules/site-editor/photo.js';
     return $aliases;
 }
 function sps_public_legacy_route(string $root,string $path): bool {

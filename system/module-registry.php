@@ -16,7 +16,7 @@ $registry=[
     'documents'=>$cards('Документы',['integration_page'],['cfg'],['visibility','addcfg']),
     'experts'=>['title'=>'Профили','group'=>'Материалы','hooks'=>['admin'],'views'=>['fields','profile','translation'],'writes'=>['save_collection','save_field','save_profile','delete_profile','save_translation'],'optional'=>true,'block'=>['provider'=>'modules/experts/block.php','view'=>'profiles']],
     'ai-chat'=>['title'=>'Чат с ИИ','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
-    'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/content-blocks/block.php','view'=>'text']],
+    'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
     'advantages'=>$cards('Компетенции',[],[],['visibility']),
     'gratitude'=>$cards('Отзывы',['integration_page'],['cfg'],['addcfg']),
     'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
@@ -25,13 +25,13 @@ $registry=[
     'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'publication'=>['title'=>'Публикации и ленты','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','feeds'],'writes'=>['showcase','save_showcase','save_feeds']],
     'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
-    'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/mod.sitemap/block.php','view'=>'sitemap']],
+    'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
     'snippets'=>['title'=>'Текстовые фрагменты','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['add','edit'],'writes'=>['add2','edit2','dell']],
     'sps-expert'=>['title'=>'Настройки оформления','group'=>'Устройство сайта','hooks'=>['integration_system','admin'],'views'=>['dop'],'writes'=>['settings','adddop']],
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'base-minimal.contacts'=>['title'=>'Базовая форма обратной связи','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true],
-    'file_manager'=>['title'=>'Файловый менеджер','group'=>'Устройство сайта','hooks'=>[],'core'=>true],
+    'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'file_manager'=>['title'=>'Файловый менеджер','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
 
 // The material modules expose the same registered block contract.
@@ -126,23 +126,21 @@ $technical=[
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
-$registry['file_manager']['http']=['index.php'=>['admin','GET','POST']];
 $registry['newstape']['http']=['search.php'=>['admin','GET']];
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
-$registry['site-editor']['http']=['format.php'=>['admin','POST'],'draft.php'=>['admin','POST']];
 $registry['publication']['http']=['serve.php'=>['public','GET','HEAD']];
 $registry['contact-inbox']['http']=['send.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL
 // and owner are declared here, instead of duplicating settings screens.
 $registry['file_manager']['technical_routes']=[
-    'storage'=>'setting.php?act=storage','upload'=>'setting.php?act=storage&view=upload',
-    'text-files'=>'setting.php?act=text-files','backups'=>'setting.php?act=backups'];
+    'storage'=>'core.php?view=file_settings','upload'=>'core.php?view=file_upload',
+    'text-files'=>'core.php?view=text_files','backups'=>'core.php?view=backup_files'];
 $registry['file_manager']['work_url']='files.php';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['mod.sitemap']['work_url']='core.php?view=blocks';
-$registry['site-editor']['technical_routes']=['ai'=>'setting.php?act=ai','prompts'=>'setting.php?act=ai&view=prompts'];
+$registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','prompts'=>'core.php?view=ai_prompts'];
 $registry['sps-expert']['technical_routes']=['theme'=>'setting.php?act=theme'];
 
 // Explicit integration relationships; a related optional service is not a
@@ -169,16 +167,16 @@ $relations=[
 $health=[
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/schema.sql','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
     'experts'=>['modules/experts/model.php','modules/experts/schema.sql','modules/experts/block.php','templates/admin/profiles.php','templates/base-minimal/blocks/profiles.php'],
-    'content-blocks'=>['modules/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
+    'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'publication'=>['modules/publication/catalog.php','modules/publication/feeds.php','modules/publication/output-settings.php','modules/publication/output-admin.php','modules/publication/views.php','modules/publication/public-pages.php'],
     'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
-    'site-editor'=>['modules/site-editor/settings.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','modules/site-editor/prompts-panel.php','system/ai/prompts.php'],
-    'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','modules/file_manager/admin-panel.php','modules/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','vid/include/storage.php','vid/include/backups.php'],
+    'site-editor'=>['system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
+    'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
     'sps-expert'=>['templates/base-minimal/chrome.php','templates/base-minimal/style.css','modules/sps-expert/sections.php','modules/sps-expert/page-tabs.php','vid/include/settings-theme.php'],
-    'mod.sitemap'=>['system/core/sitemap.php','modules/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
+    'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];
 $extensions=[
     'ai-chat'=>['pdo_sqlite','curl'],

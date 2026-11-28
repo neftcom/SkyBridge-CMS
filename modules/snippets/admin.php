@@ -58,7 +58,7 @@ try {
         <?php else: ?><label>Содержимое <input type="<?=$key==='color'?'color':'text'?>" name="<?=$h($name)?>" value="<?=$h($key==='color' && !preg_match('/^#[a-fA-F0-9]{6}$/D',$current)?'#000000':$current)?>"></label><?php endif; ?>
         </div><?php endforeach; ?>
         <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="<?=$h($url)?>">К списку</a></div></form></section>
-        <script src="/modules/snippets/editor.js?v=1" defer></script><script src="/modules/site-editor/editor-guard.js?v=3" defer></script>
+        <script src="/modules/snippets/editor.js?v=1" defer></script><script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=3" defer></script>
         <?php
     }
 } catch (InvalidArgumentException|RuntimeException|JsonException $error) {

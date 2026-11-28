@@ -13,7 +13,7 @@ function sps_site_write_picks($values,$revision=null) {
     $dir=sps_module_data('sps-expert');
     if (is_link($dir) || is_link($dir.'/write.lock')) throw new RuntimeException('Недоступен каталог подборок.');
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Каталог недоступен.');
-    require_once dirname(__DIR__).'/site-editor/history.php';
+    require_once dirname(__DIR__,2).'/system/core/site-editor/history.php';
     $lock=sps_history_lock($dir);
     try {
         $state=sps_site_picks();

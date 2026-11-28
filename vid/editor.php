@@ -1,8 +1,8 @@
 <?php
 require('../system/global.dat');
-require_once DR.'/modules/site-editor/article-form.php';
-require_once DR.'/modules/site-editor/page-tab-form.php';
-require_once DR.'/modules/site-editor/history.php';
+require_once DR.'/system/core/site-editor/article-form.php';
+require_once DR.'/system/core/site-editor/page-tab-form.php';
+require_once DR.'/system/core/site-editor/history.php';
 require_once DR.'/system/editor-revision.php';
 require_once DR.'/system/editor-drafts.php';
 require_once DR.'/system/page-routes.php';
@@ -166,7 +166,7 @@ if($status=='admin'){
 			</tr>
 			</table></section>
             <div class="page-editor-toolbar"><button type="submit">Сохранить</button><a href="pages.php">Вернуться к списку</a></div>
-			</form><script src="/modules/site-editor/page-editor.js" defer></script><script src="/modules/site-editor/editor-guard.js" defer></script>'.sps_editor_draft_script('page').'
+			</form><script src="/templates/admin/assets/core/site-editor/page-editor.js" defer></script><script src="/templates/admin/assets/core/site-editor/editor-guard.js" defer></script>'.sps_editor_draft_script('page').'
 			</div>';
 		}else{
 			if($page == '')$page = 'НЕИЗВЕСТНО';
@@ -187,7 +187,7 @@ setTimeout('window.location.href = \'pages.php?\';', 3000)
         $target=$_POST['new_cfg_id_page'] ?? '';
         $note=$create?'Страница создана.':'Страница сохранена.';
         try {
-            require_once DR.'/modules/site-editor/history.php';
+            require_once DR.'/system/core/site-editor/history.php';
             $pageLock=sps_history_lock(sps_data_root().'/pages');
             if (($_POST['new_cfg_module'] ?? '')!=='no/module' && !Module::isIntegrationPage($_POST['new_cfg_module'] ?? null))
                 throw new RuntimeException('Выберите подключенный модуль страницы.');

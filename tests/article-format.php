@@ -1,7 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/editorial.php';
-require_once $source.'/modules/site-editor/formatting.php';
+require_once $source.'/system/core/site-editor/formatting.php';
 $body='<p>СП 91.13330.2012. Измерено 2,75 МПа.</p><p>Крепь <a href="/jobs">ствола</a>.</p>'
     .'<p>Формула x<sup>2</sup> + y<sub>1</sub>.</p><table><tr><td>15,4</td></tr></table><figure><img src="/files/example.png"><figcaption>Рис. 1</figcaption></figure>';
 $ops=[['type'=>'heading','block'=>0,'label'=>'Задача'],['type'=>'paragraph','block'=>0,'cut'=>0],['type'=>'list','block'=>1,'end'=>2]];

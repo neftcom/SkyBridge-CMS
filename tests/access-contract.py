@@ -13,7 +13,7 @@ for path in (root / "modules").rglob("*"):
     if path.name == "module.json":
         manifest = json.loads(path.read_text(encoding="utf-8"))
         assert set(manifest) <= fields, f"Unauthorized manifest fields: {path}"
-        assert manifest.get("storage") != "core" or manifest["id"] in {"file_manager", "site-editor"}, f"Unauthorized core storage: {path}"
+        assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}, f"Unauthorized core storage: {path}"
         assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "catalogs"}, f"Unauthorized capability: {path}"
     elif path.suffix in {".php", ".dat", ".sql"}:
         match = protected.search(path.read_text(encoding="utf-8"))

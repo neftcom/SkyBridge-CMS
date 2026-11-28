@@ -1,4 +1,4 @@
-import {pickFile} from '../file_manager/choose.js?v=20261126-3';
+import {pickFile} from '/templates/admin/assets/core/file_manager/choose.js?v=20261126-3';
 const form=document.querySelector('form.sps-publication-editor');
 if(form) {
   const file=form.querySelector('[data-publication-file]');

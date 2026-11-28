@@ -20,7 +20,7 @@ function cms_block_contract(string $module): array {
     $def=Module::registry()[$module] ?? null;
     if (!is_array($def) || !is_array($def['block'] ?? null)) throw new InvalidArgumentException('Unknown block type.');
     $contract=$def['block'];
-    $expected='modules/'.$module.'/block.php';
+    $expected=cms_package_relative($module).'/block.php';
     if (($contract['provider'] ?? null)!==$expected || !preg_match('/^[a-z0-9-]+$/D',$contract['view']??''))
         throw new RuntimeException('Invalid deployed block contract.');
     $path=dirname(__DIR__,2).'/'.$expected;

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/prompts.php';
-function sps_ai_prompt_panel(?array $only=null,string $base='setting.php?act=ai&view=prompts',array $hidden=[],bool $settings=true): void {
+function sps_ai_prompt_panel(?array $only=null,string $base='core.php?view=ai_prompts',array $hidden=[],bool $settings=true): void {
     if (!defined('DR') || ($GLOBALS['status'] ?? '')!=='admin') {http_response_code(403);return;}
     $locale=$_GET['prompt_lang'] ?? null;
     $locale=is_string($locale)&&isset(cms_languages()[$locale])?$locale:cms_locale();

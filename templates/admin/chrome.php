@@ -29,13 +29,6 @@ function sps_panel_active($page,$module,$kind,$act='index') {
     if ($page==='setting' && sps_admin_settings_owner($act,$_GET['view'] ?? null,$_SERVER['REQUEST_METHOD'] ?? 'GET')) return 'modules';
     return ['editor'=>'pages','notifications'=>'index'][$page] ?? $page;
 }
-// Protected storage routes retain their meanings; tabs belong to File Manager.
-function sps_panel_storage_view($act,$view=null,$method='GET'): ?string {
-    if ($act==='text-files' || $act==='backups') return $act;
-    if ($act!=='storage') return null;
-    if ($view===null) return $method==='POST'?'upload':'overview';
-    return is_string($view) && in_array($view,['overview','upload'],true)?$view:null;
-}
 // The same navigation definition is used on every view of a section.
 function sps_panel_context($page,$act,$module=null,$kind=null): array {
     $tabs=[];$active='index';$title='';$subtabs=[];$subactive=null;
@@ -50,7 +43,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
     } elseif ($page==='files') {
         $title='Файлы сайта';$tabs=['index'=>['Файлы','files.php'],'audit'=>['Связи и дубли','files.php?act=audit'],'trash'=>['Корзина','files.php?act=trash']];
         $active=in_array($act,['audit','trash'],true)?$act:'index';
-        return ['title'=>$title,'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>[['Настройки файлового менеджера',sps_admin_module_tab_url('file_manager','storage')]]];
+        return ['title'=>$title,'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>[[cms_t('file_settings'),'core.php?view=file_settings']]];
     } elseif ($page==='pages' || $page==='editor' || ($page==='core'&&($_GET['view']??'')==='content_records'&&($_GET['create_page']??'')==='1') || ($page==='history' && $kind==='page')) {
         $title='Страницы';
         $tabs=['index'=>['Список страниц','pages.php'],'add'=>[cms_t('content_page_new'),'core.php?view=content_records&ctype=page&create_page=1'],'layout'=>[cms_t('content_page_layout_editor'),'editor.php?new_page=on']];

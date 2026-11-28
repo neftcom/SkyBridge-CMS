@@ -1,4 +1,4 @@
-import {pickFile} from '/modules/file_manager/choose.js';
+import {pickFile} from '/templates/admin/assets/core/file_manager/choose.js';
 document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-core-file]');
   if(!button)return;

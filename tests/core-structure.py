@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Check the exact clean distribution's physical core/extension boundary."""
+from pathlib import Path
+import json
+import re
+
+root = Path(__file__).resolve().parents[1]
+manifest = json.loads((root / "docs/release-manifest.json").read_text())
+paths = {x["path"] for x in manifest["files"]}
+core = {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}
+for name in core:
+    path = f"system/core/{name}/module.json"
+    assert path in paths and not (root / "modules" / name).exists(), name
+    data = json.loads((root / path).read_text())
+    assert data["id"] == name and data["storage"] == "core", name
+    assert not any(p.startswith(f"data/modules/{name}/") for p in paths), name
+defaults = json.loads((root / "system/core/module-defaults.json").read_text())
+assert not any(k.split("/")[0] in core for k in defaults)
+assert "@core/file-policy.json" in defaults
+assert not core.intersection(json.loads(defaults["@core/module-state.dat"]))
+for path in ("vid/file-picker.php", "vid/editor-draft.php", "vid/editor-format.php",
+             "system/core/admin-views.php", "templates/admin/components/core-navigation.php",
+             "system/core/file_manager/storage-settings.php", "system/core/file_manager/text-files.php",
+             "system/core/file_manager/backup-settings.php", "system/core/site-editor/settings.php",
+             "templates/admin/assets/core/site-editor/article-form.js",
+             "templates/admin/assets/core/file_manager/choose.js"):
+    assert path in paths, path
+for path in ("vid/iframefiles.php", "vid/include/storage.php", "vid/include/text-files.php",
+             "vid/include/backups.php"):
+    assert path not in paths, path
+# Source-level audit of old internal deployment paths, not Git history or docs.
+old = re.compile(r"(?<![A-Za-z])modules/(?:file_manager|site-editor|content-blocks|mod\.sitemap)/|vid/iframefiles\.php|vid/include/(?:storage|text-files|backups)\.php")
+for path in sorted(paths):
+    if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".css", ".json", ".html"):
+        continue
+    body = (root / path).read_text(encoding="utf-8")
+    assert not old.search(body), (path, old.search(body).group(0) if old.search(body) else "")
+print("PASS: fixed core manifests, routes, namespace and physical layout.")

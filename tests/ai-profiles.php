@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 $root=sys_get_temp_dir().'/sps-ai-profiles-'.bin2hex(random_bytes(8));
 mkdir($root,0700);mkdir($root.'/data',0700);
 define('DR',$root);
-require dirname(__DIR__).'/modules/site-editor/model-client.php';
+require dirname(__DIR__).'/system/core/site-editor/model-client.php';
 foreach (['SPS_NEWS_AI_URL','SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY'] as $name) putenv($name);
 function profile_check($ok,$message) {if (!$ok) throw new LogicException($message);}
 function profile_reject(callable $fn) {try {$fn();} catch(RuntimeException|InvalidArgumentException $e) {return;}throw new LogicException('Expected rejection');}

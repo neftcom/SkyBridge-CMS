@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/core/db.php';
+require_once __DIR__.'/core/admin-views.php';
 // Read-only local diagnostics. No network requests, secret reads, repair or
 // automatic state changes. "Ready locally" is not a verified integration.
 function sps_module_registry_errors(array $registry): array {
@@ -14,7 +15,8 @@ function sps_module_registry_errors(array $registry): array {
             if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='') $errors[]=$id.': неверная связь '.$target;
         foreach ($def['technical_routes'] ?? [] as $view=>$url) {
             if (!isset($def['technical'][$view]) || !is_string($url)
-                || !preg_match('~^setting\.php\?act=[a-z-]+(?:&view=[a-z-]+)?$~D',$url) || isset($routes[$url]))
+                || (!preg_match('~^setting\.php\?act=[a-z-]+(?:&view=[a-z-]+)?$~D',$url)
+                    && (empty($def['core'])||!str_starts_with($url,'core.php?view=')||!cms_core_admin_service(substr($url,strlen('core.php?view='))))) || isset($routes[$url]))
                 $errors[]=$id.': неверный или повторяющийся адрес настройки '.$view;
             else $routes[$url]=$id;
         }

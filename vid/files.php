@@ -3,7 +3,7 @@ require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit('Требуется вход в панель управления.');}
 require_once DR.'/system/media-resume.php';
 require_once DR.'/system/media-admin.php';
-require_once DR.'/modules/file_manager/maintenance.php';
+require_once DR.'/system/core/file_manager/maintenance.php';
 require_once DR.'/templates/admin/chrome.php';
 $method=$_SERVER['REQUEST_METHOD'] ?? '';
 $views=['index','editor','audit','trash'];
@@ -107,5 +107,5 @@ if (in_array($act,['audit','trash'],true)) {
     catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.$h($error->getMessage()).'</p>';}
     require DR.'/templates/admin/end.php';return;
 }
-require DR.'/modules/file_manager/admin-panel.php';
+require DR.'/system/core/file_manager/admin-panel.php';
 require DR.'/templates/admin/end.php';
