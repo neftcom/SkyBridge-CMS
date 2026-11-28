@@ -91,12 +91,26 @@ function cms_content_layout_config(array $config,?array $known=null): array {
     if (str_contains($image,"\n")||($known!==null&&isset($known[$image]['field_type'])&&$known[$image]['field_type']!=='image'))
         throw new InvalidArgumentException('Choose an image field.');
     $out['image_field']=$image;
+    $date=cms_content_layout_order($config['date_field']??'*',$known);
+    if (str_contains($date,"\n")||($known!==null&&is_array($known[$date]??null)&&($known[$date]['field_type']??null)!=='date'))
+        throw new InvalidArgumentException('Choose a date field.');
+    $out['date_field']=$date;
     foreach(['show_summary','show_type','show_date','show_author'] as $key) {
         $v=$config[$key]??'auto';
         if (!in_array($v,['auto','0','1',0,1],true)) throw new InvalidArgumentException('Invalid display setting.');
         $out[$key]=(string)$v;
     }
     return $out;
+}
+// An agenda date can only come from the already authorized display projection.
+// No fallback to a publication timestamp; an absent/hidden field is undated.
+function cms_content_layout_date(array $fields,string $key): string {
+    foreach($fields as $id=>$field) {
+        if (($key!=='*'&&$key!==$id)||($field['field_type']??null)!=='date') continue;
+        $value=$field['value']??null;
+        if (is_string($value)&&preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$m)&&checkdate((int)$m[2],(int)$m[3],(int)$m[1])) return $value;
+    }
+    return '';
 }
 function cms_content_layout_flag(array $config,string $key,bool $default): bool {
     $value=$config[$key]??'auto';

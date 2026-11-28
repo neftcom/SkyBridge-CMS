@@ -51,9 +51,9 @@ function cms_content_initialize(PDO $db): void {
     }
     // A gallery item is an ordinary content entry, an album an ordinary group.
     // These are schema definitions only, not demo records or bundled pictures.
-    foreach([['gallery','image','image',1],['profiles','image','image',0],['documents','attachment','file',0],['organization','address','text',0],['organization','website','url',0],['organization','email','email',0],['service','price','number',0],['product','sku','text',0],['product','price','number',0],['product','image','image',0]] as [$type,$key,$kind,$required]) {
+    foreach([['gallery','image','image',1],['profiles','image','image',0],['documents','attachment','file',0],['events','starts_on','date',0],['organization','address','text',0],['organization','website','url',0],['organization','email','email',0],['service','price','number',0],['product','sku','text',0],['product','price','number',0],['product','image','image',0]] as [$type,$key,$kind,$required]) {
         $labels=[];
-        foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t(in_array($key,['address','website','email','price','sku'],true)?'page_field_'.$key:'material_type_'.$kind,$locale);
+        foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t($key==='starts_on'?'content_event_date':(in_array($key,['address','website','email','price','sku'],true)?'page_field_'.$key:'material_type_'.$kind),$locale);
         cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,title_i18n,field_type,required,public) VALUES(?,?,?,?,?,?,1)',
             [$type,$key,$labels['en'],cms_text_versions_encode($labels,4096),$kind,$required]);
     }

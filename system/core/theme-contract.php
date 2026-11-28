@@ -1,15 +1,28 @@
 <?php
 // Template entrypoints are deployment-owned. Data models select keys, never paths.
 // SPDX-License-Identifier: MIT
+// One registry covers every collection and its corresponding detail surface.
+// A type never chooses a PHP filename; a validated placement chooses a view.
+function cms_theme_collection_contracts(): array {
+    return [
+        'list'=>['content_list','article-detail'],'cards'=>['content_cards','catalog-detail'],
+        'table'=>['content_table','record-detail'],'feed'=>['content_feed','article-detail'],
+        'forum'=>['forum','forum-topic'],'gallery'=>['gallery','gallery-photo'],
+        'blog'=>['content_blog','article-detail'],'directory'=>['content_directory','catalog-detail'],
+        'documents'=>['content_documents','record-detail'],'catalog'=>['content_catalog','catalog-detail'],
+        'agenda'=>['content_agenda','event-detail']
+    ];
+}
 function cms_theme_content_views(): array {
-    return ['list','cards','table','feed','forum','gallery','detail','component','form'];
+    $contracts=cms_theme_collection_contracts();
+    return [...array_keys($contracts),...array_values(array_unique(array_column($contracts,1))),'component','form'];
 }
 function cms_theme_content_view(array $model): string {
     if (($model['mode']??null)==='form') return 'form';
     if (array_key_exists('component',$model)) return is_array($model['component'])?'component':'';
-    $mode=$model['mode']??null;
-    if (!is_string($mode)||!in_array($mode,['list','cards','table','feed','forum','gallery'],true)) return '';
-    return !empty($model['detail'])?'detail':$mode;
+    $mode=$model['mode']??null;$contracts=cms_theme_collection_contracts();
+    if (!is_string($mode)||!isset($contracts[$mode])) return '';
+    return !empty($model['detail'])?$contracts[$mode][1]:$mode;
 }
 function cms_theme_file(string $root,string $relative): ?string {
     if (!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*/[a-zA-Z0-9_-]+\\.php$~D',$relative)) return null;
@@ -40,7 +53,8 @@ function cms_theme_required_files(): array {
     $files=['chrome.php','page.php','style.css','search.php','account.php','personal-files.php','content-management.php',
         'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
         'blocks/pagination.php','blocks/chat-search.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
-        'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php'];
+        'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php',
+        'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php'];
     foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';
     return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','system/core/theme-contract.php'];
 }

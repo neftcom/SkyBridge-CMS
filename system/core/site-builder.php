@@ -73,7 +73,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
         $slug=$stem;for($n=2;isset($used[strtolower($slug)]);$n++) $slug=$stem.'-'.$n;
         $rows['new-'.$preset]=['id'=>'new-'.$preset,'preset'=>$preset,'token'=>'','title'=>$choices[$preset],
             'slug'=>$slug,'host'=>'','mode'=>'path','locale'=>cms_language_settings()['default'],'active'=>0,
-            'visibility'=>'public','default_role'=>'member','view'=>$mode,'size'=>20,'comment_size'=>30,'show_fields'=>in_array($mode,['cards','table','feed'],true)?1:0,
+            'visibility'=>'public','default_role'=>'member','view'=>$mode,'size'=>20,'comment_size'=>30,'show_fields'=>in_array($mode,['cards','table','feed','directory','documents','catalog','agenda'],true)?1:0,
             'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config(['order'=>$mode==='gallery'?'position':'newest']);
     }
     return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];

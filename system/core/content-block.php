@@ -70,6 +70,7 @@ function cms_content_block_contract(): array {
                 'options'=>array_map('cms_t',$spec[2]),'default'=>$spec[0],'required'=>true],
                 array_keys(cms_content_layout_enums()),array_values(cms_content_layout_enums())),
             ['key'=>'image_field','label'=>cms_t('content_image_field'),'type'=>'text','default'=>'*'],
+            ['key'=>'date_field','label'=>cms_t('content_date_field'),'type'=>'text','default'=>'*'],
             ['key'=>'preview_groups','label'=>cms_t('content_preview_groups'),'type'=>'textarea','default'=>''],
             ['key'=>'detail_groups','label'=>cms_t('content_detail_groups'),'type'=>'textarea','default'=>''],
             ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',
@@ -150,15 +151,20 @@ function cms_content_block_contract(): array {
                     $item['href']=$item['page_slug']!==null&&!(int)$item['comments']?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
-                    $card=!$detail&&in_array($c['view'],['cards','gallery'],true);
-                    $thumb=!$detail&&$c['view']!=='table'&&$layout['image_position']!=='none'&&$layout['image_field']!=='-'&&
-                        ($card||$layout['image_field']!=='*'||$layout['image_position']!=='top');
-                    $item['attributes']=$detail||($c['show_fields']??0)||$thumb?
+                    $visual=in_array($c['view'],['cards','gallery','blog','directory','catalog','feed'],true);
+                    $thumb=$layout['image_position']!=='none'&&$layout['image_field']!=='-'&&
+                        !in_array($c['view'],['table','forum','documents','agenda'],true)&&
+                        ($visual||$layout['image_field']!=='*'||$layout['image_position']!=='top');
+                    $item['attributes']=$detail||($c['show_fields']??0)||$thumb||$c['view']==='agenda'?
                         cms_content_display_fields($db,$item,$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
-                    $item['image']='';
+                    $item['event_date']=$c['view']==='agenda'?cms_content_layout_date($item['attributes'],$layout['date_field']):'';
+                    $item['image']='';$item['image_original']='';
                     if ($thumb) {
                         $image=cms_content_layout_thumbnail($item['attributes'],$layout['image_field']);
-                        if ($image!=='') $item['image']=sps_image_variant_url($image,'card');
+                        if ($image!=='') {
+                            $item['image_original']=$image;
+                            $item['image']=$detail?$image:sps_image_variant_url($image,'card');
+                        }
                     }
                     if (!$detail&&!($c['show_fields']??0)) $item['attributes']=[];
                     $item['attribute_sections']=cms_content_layout_sections($item['attributes'],$detail?$layout['detail_groups']:$layout['preview_groups']);
@@ -196,8 +202,8 @@ function cms_content_block_contract(): array {
                 $flags=[
                     'summary'=>cms_content_layout_flag($layout,'show_summary',true),
                     'type'=>cms_content_layout_flag($layout,'show_type',$c['view']==='table'),
-                    'date'=>cms_content_layout_flag($layout,'show_date',$c['view']==='feed'),
-                    'author'=>cms_content_layout_flag($layout,'show_author',in_array($c['view'],['feed','forum'],true))];
+                    'date'=>cms_content_layout_flag($layout,'show_date',in_array($c['view'],['feed','blog','forum','documents'],true)),
+                    'author'=>cms_content_layout_flag($layout,'show_author',in_array($c['view'],['feed','blog','forum','documents'],true))];
                 $columns=[];
                 if (!$detail&&$c['view']==='table'&&($c['show_fields']??0)&&$c['type']!=='') {
                     $fields=array_filter(cms_content_fields($db,$c['type']),static fn($f)=>(int)$f['public']&&!(int)$f['archived']);

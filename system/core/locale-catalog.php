@@ -1,5 +1,18 @@
 <?php
 return [
+    'content_blog'=>['ru'=>'Блог','en'=>'Blog','de'=>'Blog','fr'=>'Blog','it'=>'Blog','be'=>'Блог'],
+    'content_directory'=>['ru'=>'Справочник','en'=>'Directory','de'=>'Verzeichnis','fr'=>'Annuaire','it'=>'Elenco','be'=>'Даведнік'],
+    'content_documents'=>['ru'=>'Документы и публикации','en'=>'Documents and publications','de'=>'Dokumente und Publikationen','fr'=>'Documents et publications','it'=>'Documenti e pubblicazioni','be'=>'Дакументы і публікацыі'],
+    'content_catalog'=>['ru'=>'Каталог объектов','en'=>'Object catalog','de'=>'Objektkatalog','fr'=>'Catalogue d’objets','it'=>'Catalogo oggetti','be'=>'Каталог аб’ектаў'],
+    'content_agenda'=>['ru'=>'Расписание','en'=>'Agenda','de'=>'Terminliste','fr'=>'Agenda','it'=>'Agenda','be'=>'Расклад'],
+    'content_event_date'=>['ru'=>'Дата события','en'=>'Event date','de'=>'Veranstaltungsdatum','fr'=>'Date de l’événement','it'=>'Data evento','be'=>'Дата падзеі'],
+    'content_date_field'=>['ru'=>'Поле даты события (* — первое доступное, - — без даты)','en'=>'Event date field (* first available, - none)','de'=>'Datumsfeld (* erstes verfügbares, - keines)','fr'=>'Champ de date (* premier disponible, - aucun)','it'=>'Campo data (* primo disponibile, - nessuno)','be'=>'Поле даты (* першае даступнае, - няма)'],
+    'content_undated'=>['ru'=>'Без указанной даты','en'=>'Date not specified','de'=>'Ohne Datum','fr'=>'Date non précisée','it'=>'Data non specificata','be'=>'Дата не пазначана'],
+    'content_topic'=>['ru'=>'Тема','en'=>'Topic','de'=>'Thema','fr'=>'Sujet','it'=>'Argomento','be'=>'Тэма'],
+    'content_read'=>['ru'=>'Читать далее','en'=>'Read more','de'=>'Weiterlesen','fr'=>'Lire la suite','it'=>'Leggi tutto','be'=>'Чытаць далей'],
+    'content_files'=>['ru'=>'Файлы','en'=>'Files','de'=>'Dateien','fr'=>'Fichiers','it'=>'File','be'=>'Файлы'],
+    'content_topic_new'=>['ru'=>'Новая тема','en'=>'New topic','de'=>'Neues Thema','fr'=>'Nouveau sujet','it'=>'Nuovo argomento','be'=>'Новая тэма'],
+    'content_reply'=>['ru'=>'Ответить','en'=>'Reply','de'=>'Antworten','fr'=>'Répondre','it'=>'Rispondi','be'=>'Адказаць'],
     'account_register'=>['ru'=>'Регистрация','en'=>'Register','de'=>'Registrieren','fr'=>'S’inscrire','it'=>'Registrati','be'=>'Рэгістрацыя'],
     'account_reset'=>['ru'=>'Восстановить пароль пользователя','en'=>'Reset user password','de'=>'Benutzerpasswort zurücksetzen','fr'=>'Réinitialiser le mot de passe','it'=>'Reimposta password','be'=>'Аднавіць пароль карыстальніка'],
     'account_request_code'=>['ru'=>'Запросить код','en'=>'Request code','de'=>'Code anfordern','fr'=>'Demander un code','it'=>'Richiedi codice','be'=>'Запытаць код'],

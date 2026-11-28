@@ -1,13 +1,14 @@
 <?php
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/theme-contract.php';
 
 // One presentation catalog for the whole engine; no module installation.
 function cms_content_presets(): array {
     return [
-        'article'=>'list','news'=>'feed','blog'=>'feed','forum'=>'forum',
-        'gallery'=>'gallery','profiles'=>'cards','documents'=>'table','events'=>'feed',
-        'projects'=>'cards','scientific'=>'list','advantages'=>'cards','reviews'=>'list'
+        'article'=>'list','news'=>'feed','blog'=>'blog','forum'=>'forum',
+        'gallery'=>'gallery','profiles'=>'directory','documents'=>'documents','events'=>'agenda',
+        'projects'=>'catalog','scientific'=>'documents','advantages'=>'cards','reviews'=>'list'
     ];
 }
 function cms_content_preset_model(PDO $db): array {
@@ -21,8 +22,7 @@ function cms_content_preset_model(PDO $db): array {
     return $out;
 }
 function cms_content_view_labels(): array {
-    return ['list'=>'content_list','cards'=>'content_cards','table'=>'content_table',
-        'feed'=>'content_feed','forum'=>'forum','gallery'=>'gallery'];
+    return array_map(static fn(array $contract)=>$contract[0],cms_theme_collection_contracts());
 }
 function cms_content_preset_create(PDO $db,string $uid,array $post): array {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete preset form.');
@@ -53,7 +53,7 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
         }
         $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
         $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,'order'=>$mode==='gallery'?'position':'newest',
-            'show_fields'=>in_array($mode,['cards','table','feed'],true)?1:0,
+            'show_fields'=>in_array($mode,['cards','table','feed','directory','documents','catalog','agenda'],true)?1:0,
             'accept_entries'=>(int)$type['allow_create']];
         $input=['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'config'=>$config];
         if (isset($post['enabled'])) $input['enabled']=1;
