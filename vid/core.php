@@ -54,6 +54,8 @@ try {
                 $contentReturn=['created_block'=>$created['block_id']];
                 break;
             case 'blocks:save_block': cms_block_save($_POST);break;
+            case 'components:place_component':
+                $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
             case 'accounts:save_account': cms_admin_account_save($_POST);break;
             case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
@@ -103,6 +105,9 @@ try {
         case 'site_builder':
             $new=$_GET['new_type']??'';
             $vm['builder']=cms_site_builder_model(cms_db(),cms_primary_origin(),is_string($new)?$new:'');break;
+        case 'components':
+            $vm['component_library']=cms_component_library(cms_db(),$_GET);
+            $vm['pages']=cms_admin_pages();break;
         case 'content_types':
         case 'content_groups':
         case 'content_records':

@@ -3,7 +3,7 @@ require_once __DIR__.'/blocks.php';
 // Recheck at write boundaries and after a slow model call. No credential or
 // permission information is supplied to the model.
 function cms_block_actor_current(PDO $db,array $block,object $user,string $permission='comment',?string $entryId=null): bool {
-    if (!cms_block_available($block['module_id'])) return false;
+    if (!cms_block_available($block['module_id'])||($block['module_id']==='@content'&&($block['config']['view']??'')==='component')) return false;
     $b=cms_query($db,'SELECT 1 FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=? AND enabled=1 AND revision=?',
         [(int)$block['id'],$block['page_uid'],$block['module_id'],(int)$block['revision']])->fetchColumn();
     $hash=sps_user_session_key($_COOKIE['__Host-cms_user']??null);

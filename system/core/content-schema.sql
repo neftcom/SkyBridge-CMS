@@ -32,6 +32,7 @@ CREATE TABLE core_content_entries (
  title TEXT NOT NULL,
  body TEXT NOT NULL,
  summary TEXT NOT NULL DEFAULT '',
+ component_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(component_json) AND json_type(component_json)='object'),
  locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
  author_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
  state TEXT NOT NULL CHECK(state IN ('draft','pending','published','archived')),

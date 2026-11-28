@@ -89,6 +89,7 @@ foreach($typeForms as $t): ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
 <?php require dirname(__DIR__).'/components/wysiwyg.php'; ?>
 <?php if($c['entry']): ?>
+<?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>
 <form method="post" class="core-inline" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="remove_page"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="page_revision" value="<?=$h($c['page']['revision'])?>"><input type="hidden" name="cset" value="<?=$h($c['group'])?>">

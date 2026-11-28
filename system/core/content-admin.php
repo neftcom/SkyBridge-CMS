@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/content-import.php';
+require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/access.php';
 require_once dirname(__DIR__).'/public-search.php';
 
@@ -36,6 +37,8 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             });
             return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'']+
                 (cms_content_page_binding($db,$id)?['create_page'=>'1']:[]);
+        case 'content_records:save_component':
+            return cms_component_save($db,$post);
         case 'content_records:remove_page':
             $entry=cms_content_page_remove($db,$post);
             return ['ctype'=>$entry['type_key'],'entry_id'=>$entry['entry_id'],'cset'=>is_string($post['cset']??null)?$post['cset']:''];
@@ -139,6 +142,8 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     if ($entry) {
         $id=$entry['entry_id'];
         $out['import_receipt']=cms_content_import_for_entry($db,$id);
+        $out['component_layout']=cms_component_decode($entry['component_json']);
+        $out['component_fields']=cms_component_fields($db,$key);
         $out['incoming']=cms_content_incoming_model($db,$id,filter_var($query['rp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
         $lang=$query['translation_locale']??'';
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';

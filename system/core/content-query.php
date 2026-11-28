@@ -14,7 +14,10 @@ function cms_content_selection(array $input): array {
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
     $conditions=cms_content_conditions($raw);
     if ($conditions&&$type==='') throw new InvalidArgumentException('Field conditions require a type.');
-    return compact('type','set','order','conditions');
+    $entry=$input['entry']??'';
+    if ($entry!=='') $entry=cms_content_id($entry);
+    if (($input['view']??'')==='component'&&$entry==='') throw new InvalidArgumentException('Component requires an object.');
+    return compact('type','set','order','conditions')+($entry===''?[]:['entry'=>$entry]);
 }
 function cms_content_selection_scope(array $input): string {
     $s=cms_content_selection($input);unset($s['order']);
@@ -36,6 +39,7 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         ) SELECT 1 FROM core_content_members m JOIN tree t ON t.key=m.set_key WHERE m.entry_id=e.entry_id)';
         $args[]=$s['set'];
     }
+    if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
     if ($s['conditions']) {
         $fields=cms_content_fields($db,$s['type']);
@@ -108,6 +112,7 @@ function cms_content_public_location(PDO $db,string $id,?string $locale=null,boo
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
             if ($entry=cms_content_public_entry($db,$c,$id,$actor)) {
+                if (($c['view']??'')==='component'&&$entry['component_json']==='{}') continue;
                 $title=$entry['title'];
                 if ($locale!==null) {
                     $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();

@@ -13,6 +13,7 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
     $permission='comment';$entry=null;
     if ($row['module_id']==='@content') {
+        if (($row['config']['view']??'')==='component') throw new DomainException('Component actions are navigation only.');
         if (($post['act']??null)==='content_submit') $permission='submit';
         elseif (($post['act']??null)==='content_comment') $entry=cms_content_id($post['entry_id']??null);
         else throw new DomainException('Block action unavailable.');

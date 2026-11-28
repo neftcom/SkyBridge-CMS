@@ -1,4 +1,4 @@
-<?php $m=$block['data'];$form=$m['form']; ?>
+<?php $m=$block['data'];if(isset($m['component'])) {require __DIR__.'/component.php';return;}$form=$m['form']; ?>
 <section class="cms-block" id="block-<?=cms_h($block['id'])?>">
 <h2><?=cms_h($m['title'])?></h2>
 <?php if($m['feeds']??[]): ?><p class="cms-feed-links"><?php foreach($m['feeds'] as $format=>$href): ?><a href="<?=cms_h($href)?>" type="<?=$format==='rss'?'application/rss+xml':'application/feed+json'?>"><?=cms_h($format==='rss'?'RSS':'JSON Feed')?></a> <?php endforeach; ?></p><?php endif; ?>

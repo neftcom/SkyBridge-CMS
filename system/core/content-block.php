@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/content-layout.php';
+require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/content-feeds.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/content-submit.php';
@@ -26,6 +27,7 @@ function cms_content_layout_known(PDO $db,string $type): array {
     if ($type!=='') return cms_content_fields($db,$type);
     return array_fill_keys($db->query('SELECT DISTINCT field_key FROM core_content_fields')->fetchAll(PDO::FETCH_COLUMN),true);
 }
+function cms_content_block_views(): array {return cms_content_view_labels()+['component'=>'content_component'];}
 function cms_content_block_contract(): array {
     return [
         'view'=>'core-content',
@@ -41,9 +43,14 @@ function cms_content_block_contract(): array {
         'fields'=>static fn(array $o)=>[
             ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
             ['key'=>'set','label'=>cms_t('content_groups'),'type'=>'select','options'=>$o['sets'],'default'=>''],
+            ['key'=>'entry','label'=>cms_t('component_entry'),'type'=>'text','default'=>''],
+            ...array_map(static fn($k)=>['key'=>'component_'.$k,'label'=>cms_t('component_'.$k),'type'=>'select',
+                'options'=>array_combine(cms_component_options()[$k],array_map(static fn($v)=>cms_t('component_value_'.$v),cms_component_options()[$k])),'default'=>''],
+                ['direction','align','gap','variant','size']),
+            ['key'=>'component_color','label'=>cms_t('component_color'),'type'=>'text','default'=>''],
             ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
             ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'title'=>cms_t('title'),'position'=>cms_t('position')],'default'=>'newest','required'=>true],
-            ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_view_labels()),'default'=>'list','required'=>true],
+            ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_block_views()),'default'=>'list','required'=>true],
             ['key'=>'show_fields','label'=>cms_t('material_show_fields'),'type'=>'checkbox','default'=>0],
             ['key'=>'preview_fields','label'=>cms_t('content_preview_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
             ['key'=>'detail_fields','label'=>cms_t('content_detail_fields'),'type'=>'ordered_fields','options'=>$o['fieldOptions'],'default'=>'*'],
@@ -78,12 +85,19 @@ function cms_content_block_contract(): array {
             }
             unset($s['conditions']);
             $view=$c['view']??'list';
-            if (!is_string($view)||!isset(cms_content_view_labels()[$view])) throw new InvalidArgumentException('Invalid view.');
+            if (!is_string($view)||!isset(cms_content_block_views()[$view])) throw new InvalidArgumentException('Invalid view.');
+            if (isset($s['entry'])) {
+                $entry=cms_content_entry($db,$s['entry']);
+                if (!$entry||($s['type']!==''&&$entry['type_key']!==$s['type'])) throw new DomainException('Selected object unavailable.');
+                if ($view==='component'&&!cms_component_decode($entry['component_json'])['elements']) throw new DomainException('Configure the component in the object editor.');
+            }
             $accept=$c['accept_entries']??0;$showFields=$c['show_fields']??0;
+            if (isset($s['entry'])&&in_array($accept,[1,'1'],true)) throw new InvalidArgumentException('Fixed object placements cannot accept new records.');
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
-            $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c);
+            $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c)+cms_component_overrides($c);
+            if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
             if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
@@ -92,6 +106,7 @@ function cms_content_block_contract(): array {
             $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
                 $actor=cms_content_access_actor($GLOBALS['User']??null);
+                if (($c['view']??'')==='component') return cms_component_model($db,$c,cms_content_locale(),$actor);
                 if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
                 $layout=cms_content_layout_config($c);$locale=cms_content_locale();$path=sps_site_page_path($page->id);$detail=array_key_exists('pi_'.$id,$_GET);$selected=null;
                 if ($detail) try {$selected=cms_content_id($_GET['pi_'.$id]);}catch(InvalidArgumentException $e){}
@@ -167,6 +182,8 @@ function cms_content_block_contract(): array {
         'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null): iterable {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             $locale=cms_content_locale();
+            $component=($block['config']['view']??'')==='component';
+            if ($component&&!cms_component_model($db,$block['config'],$locale,$actor)) return;
             if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale,$actor) as $entry) {
                 if ($entry['page_slug']!==null) continue; // the page provider owns its canonical result
                 $text=sps_search_plain($entry['body']);$files=[];
@@ -174,7 +191,7 @@ function cms_content_block_contract(): array {
                 foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
                 yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
             }
-            if ($kind!=='core-content') {
+            if (!$component&&$kind!=='core-content') {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
                 foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment)
                     yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
@@ -182,6 +199,7 @@ function cms_content_block_contract(): array {
             }
         },
         'action'=>static function(array $block,object $user,string $action,array $post): array {
+            if (($block['config']['view']??'')==='component') throw new DomainException('Component actions are navigation only.');
             if ($action==='content_submit') {
                 if (!cms_rate_reserve('content-submit',(string)$user->id,5,60)) return ['result'=>'limit'];
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {

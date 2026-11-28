@@ -5,7 +5,7 @@ require_once __DIR__.'/access.php';
 // The placement determines the type, group and fixed criteria. A contributor
 // cannot supply an author, publication state, private field, file or other scope.
 function cms_content_submission_model(PDO $db,array $c): ?array {
-    if (($c['accept_entries']??0)!==1) return null;
+    if (($c['accept_entries']??0)!==1||!empty($c['entry'])||($c['view']??'')==='component') return null;
     $s=cms_content_selection($c);
     if ($s['type']==='') return null;
     $type=cms_content_type($db,$s['type']);
