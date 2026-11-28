@@ -19,18 +19,8 @@ foreach($sections as $section) $sectionLinks[]=[
     'title'=>html_entity_decode($section['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
     'active'=>(bool)($section['published']&&$section['enabled']&&$section['type_enabled'])
 ];
-$navigation=[
-    'Работа с сайтом'=>[
-        [cms_t('content_types'),'core.php?view=content_types'],[cms_t('content_groups'),'core.php?view=content_groups'],
-        ['Обращения','module.php?module=contact-inbox'],[cms_t('content_presets'),'core.php?view=blocks'],
-        ['Страницы и редактор','pages.php'],['Файлы сайта','files.php']
-    ],
-    'Обслуживание'=>[
-        ['Модули','modules.php'],['Хранилище','core.php?view=file_settings'],
-        ['Подключения ИИ','core.php?view=ai_connections'],['Пароль и восстановление','setting.php?act=pass'],
-        ['Журнал событий','notifications.php']
-    ]
-];
+// Use the same functional destinations as the sidebar; no second menu registry.
+$navigation=sps_panel_links();unset($navigation['index']);
 ?>
 <div class="menu_page panel-quick-create" aria-label="Быстрое создание">
 <?php foreach($sectionLinks as $link): if($link['active']): ?><a class="button" href="<?=cms_h($link['href'])?>">+ <?=cms_h($link['title'])?></a><?php endif; endforeach; ?>
@@ -51,8 +41,8 @@ $navigation=[
 <?php foreach($sectionLinks as $link): ?><li><a href="<?=cms_h($link['href'])?>"><?=cms_h($link['title'])?></a><?php if(!$link['active']): ?> · <?=cms_h(cms_t('content_hidden'))?><?php endif; ?></li><?php endforeach; ?>
 <?php if(!$sectionLinks): ?><li><a href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder_add'))?></a></li><?php endif; ?>
 </ul></section>
-<?php foreach($navigation as $heading=>$links): ?><section><h2><?=cms_h($heading)?></h2><ul class="panel-list">
-<?php foreach($links as [$label,$href]): ?><li><a href="<?=cms_h($href)?>"><?=cms_h($label)?></a></li><?php endforeach; ?>
+<?php foreach($navigation as $area=>[$label,$href,$icon]): ?><section><h2><a href="<?=cms_h($href)?>"><?=cms_h($label)?></a></h2><ul class="panel-list">
+<?php foreach(sps_panel_area_tabs($area) as [$tab,$url]): ?><li><a href="<?=cms_h($url)?>"><?=cms_h($tab)?></a></li><?php endforeach; ?>
 </ul></section><?php endforeach; ?>
 </div></div>
 <?php

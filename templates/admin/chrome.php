@@ -33,7 +33,7 @@ function sps_panel_area_tabs(string $area): array {
     return match($area) {
         'core'=>$core($g['core_site_group'])+['pages'=>[cms_t('pages'),'pages.php'],'navigation'=>[cms_t('navigation'),'bloks.php'],'theme'=>[cms_t('theme'),'setting.php?act=theme']],
         'materials'=>$core($g['core_content_group']),
-        'accounts'=>$core($g['core_access_group'])+['login_settings'=>[cms_t('login'),'setting.php?act=access'],'factor'=>[cms_t('admin_factor'),'setting.php?act=factor'],'pass'=>[cms_t('password'),'setting.php?act=pass']],
+        'accounts'=>$core($g['core_access_group'])+['login_settings'=>[cms_t('admin_login_settings'),'setting.php?act=access'],'factor'=>[cms_t('admin_factor'),'setting.php?act=factor'],'pass'=>[cms_t('password'),'setting.php?act=pass']],
         'files'=>['index'=>[cms_t('files'),'files.php'],'audit'=>[cms_t('media_audit'),'files.php?act=audit'],'trash'=>[cms_t('trash'),'files.php?act=trash']]+$core($g['core_storage_group']),
         'ai'=>$core($g['core_ai_group']),
         'setting'=>['index'=>[cms_t('settings'),'setting.php']]+$core([...$g['core_editor_group'],...$g['core_index_group'],...$g['services']]),

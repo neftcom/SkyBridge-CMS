@@ -1,5 +1,12 @@
 <?php
 return [
+    'core_ai_group'=>['ru'=>'ИИ','en'=>'AI','de'=>'KI','fr'=>'IA','it'=>'IA','be'=>'ШІ'],
+    'admin_login_settings'=>['ru'=>'Вход и регистрация','en'=>'Sign-in and registration','de'=>'Anmeldung und Registrierung','fr'=>'Connexion et inscription','it'=>'Accesso e registrazione','be'=>'Уваход і рэгістрацыя'],
+    'admin_factor'=>['ru'=>'Двухфакторная защита','en'=>'Two-factor authentication','de'=>'Zwei-Faktor-Schutz','fr'=>'Authentification à deux facteurs','it'=>'Autenticazione a due fattori','be'=>'Двухфактарная абарона'],
+    'media_audit'=>['ru'=>'Связи и дубли','en'=>'References and duplicates','de'=>'Verweise und Duplikate','fr'=>'Références et doublons','it'=>'Riferimenti e duplicati','be'=>'Сувязі і дублі'],
+    'trash'=>['ru'=>'Корзина','en'=>'Trash','de'=>'Papierkorb','fr'=>'Corbeille','it'=>'Cestino','be'=>'Кошык'],
+    'admin_data_error'=>['ru'=>'Не удалось загрузить данные. Проверьте журнал и состояние базы.','en'=>'Could not load data. Check the log and database.','de'=>'Daten konnten nicht geladen werden. Protokoll und Datenbank prüfen.','fr'=>'Chargement impossible. Vérifiez le journal et la base.','it'=>'Impossibile caricare i dati. Controllare log e database.','be'=>'Не ўдалося загрузіць даныя. Праверце журнал і базу.'],
+    'admin_selection'=>['ru'=>'Источник и отбор','en'=>'Source and selection','de'=>'Quelle und Auswahl','fr'=>'Source et sélection','it'=>'Fonte e selezione','be'=>'Крыніца і адбор'],
     'content_last_activity'=>['ru'=>'Последняя активность','en'=>'Last activity','de'=>'Letzte Aktivität','fr'=>'Dernière activité','it'=>'Ultima attività','be'=>'Апошняя актыўнасць'],
     'content_blog'=>['ru'=>'Блог','en'=>'Blog','de'=>'Blog','fr'=>'Blog','it'=>'Blog','be'=>'Блог'],
     'content_directory'=>['ru'=>'Справочник','en'=>'Directory','de'=>'Verzeichnis','fr'=>'Annuaire','it'=>'Elenco','be'=>'Даведнік'],

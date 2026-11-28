@@ -6,8 +6,8 @@ require_once DR.'/system/site-templates.php';
 $notice='';$noticeError=false;
 if ($status==='admin') {
     $method=$_SERVER['REQUEST_METHOD']??'GET';
-    $writeViews=['addsetting'=>'index','apply-template'=>'theme','addpass'=>'pass'];
-    $screens=['index'=>'settings-main.php','theme'=>'settings-theme.php','pass'=>'settings-password.php','factor'=>'factor.php'];
+    $writeViews=['addsetting'=>'index','addaccess'=>'access','apply-template'=>'theme','addpass'=>'pass'];
+    $screens=['index'=>'settings-main.php','access'=>'settings-main.php','theme'=>'settings-theme.php','pass'=>'settings-password.php','factor'=>'factor.php'];
     $write=isset($writeViews[$act]);
     if (!$write&&!isset($screens[$act])) {http_response_code(404);exit;}
     if (!in_array($method,['GET','HEAD','POST'],true)||($write&&$method!=='POST')||
@@ -39,10 +39,10 @@ if ($status==='admin') {
                     if (!sps_site_template_valid($_POST['template']??null)) throw new InvalidArgumentException('Выберите установленный шаблон.');
                     $replacement->template=$_POST['template'];$success='Шаблон применён.';
                 } else {
-                    $input=$_POST;
-                    $input['template']??=sps_site_template_current($Config->template);
-                    foreach(sps_admin_settings_validate($input,System::getTimeZones(),'sps_site_template_valid',[Page::class,'exists']) as $field=>$value)
-                        $replacement->$field=$value;
+                    $scope=$return;
+                    $input=sps_admin_settings_input($Config,$_POST,$scope);
+                    $values=sps_admin_settings_validate($input,System::getTimeZones(),'sps_site_template_valid',[Page::class,'exists']);
+                    foreach(sps_admin_settings_scope($scope) as $field) $replacement->$field=$values[$field];
                     $success='Настройки сохранены.';
                 }
             }

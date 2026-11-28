@@ -6,6 +6,29 @@ function sps_admin_settings_fields(): array {
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage',
         'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug'];
 }
+function sps_admin_settings_scope(string $scope): array {
+    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt'];
+    return match($scope) {
+        'access'=>$access,
+        'index'=>array_values(array_diff(sps_admin_settings_fields(),$access,['template'])),
+        default=>throw new InvalidArgumentException('Unknown settings section.')
+    };
+}
+// Accept only fields owned by this form, preserve other current settings.
+function sps_admin_settings_input(object $config,array $post,string $scope): array {
+    $owned=sps_admin_settings_scope($scope);$input=[];
+    foreach(sps_admin_settings_fields() as $key) {
+        if (in_array($key,$owned,true)) {
+            if (!array_key_exists($key,$post)) throw new InvalidArgumentException('Incomplete settings form.');
+            $input[$key]=$post[$key];
+        } else {
+            if (array_key_exists($key,$post)) throw new InvalidArgumentException('Setting belongs to another section.');
+            $value=(string)($config->$key??'');
+            $input[$key]=in_array($key,['header','slogan','ticketSalt'],true)?html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'):$value;
+        }
+    }
+    return $input;
+}
 function sps_admin_settings_revision(object $config): string {
     $values=[];
     foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? null;
