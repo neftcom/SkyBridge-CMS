@@ -21,3 +21,10 @@
 Представления не исполняют запросов к БД и не добавляют прав. Для карточек/галерей используется общая адаптивная сетка; выбор ширины, числа колонок, прокрутки, положения картинки и полей остается настройкой размещения. Формы ввода и обсуждения не являются обязательным признаком предметного типа. Отдельный contact layout пока сохраняется как функциональное расширение, замена на типизированный компонент остается в плане.
 
 Приемка: отдельный тест theme-render.php проверяет готовые модели; HTTP/SQL/браузерный gate выполняется отдельно. История веток main согласована: 142bf994 имеет дерево, идентичное общему основанию 95fe6027; merge 7d8dc0fc сохраняет текущий код, behind=0.
+
+
+### Evidence: 2026-11-28, template and MIT transition pass
+
+- PHP CLI 8.4.24: `tests/theme-render.php --models-only` — PASS (54 checks); `tests/runtime-utilities.php --pure` — PASS (11 checks). Actual template/utility source and test copies were checked against Git blob hashes. PHP lint: 26 files, all PASS.
+- These are model-rendering and pure utility tests, not a deployed installation or database integration test. The local runtime has no PDO drivers and no DOM; a full checkout is unavailable. `tests/theme-scenarios.php`, full acceptance, HTTP/browser, load tests and actual ZIP: NOT_RUN.
+- MIT-only status remains NOT_APPROVED: exact historical blob matches are absent, but changed or derived source needs manual provenance review or independent replacement. Original license notice retained. Main unchanged; work branch includes main ancestry without restoring historical modules.
