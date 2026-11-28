@@ -19,7 +19,7 @@ function content_check(bool $ok,string $label): void {if (!$ok) throw new LogicE
 function content_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid content operation accepted.');}
 content_check(isset(cms_block_types()['@content'])&&!cms_db_exists(),'core block options do not create database');
 $db=cms_db();
-content_check(count(cms_content_types($db))===count(cms_content_preset_keys()),'definitions seeded, not records');
+content_check(count(cms_content_types($db))===count(cms_content_preset_keys())+count(cms_content_page_type_keys()),'definitions seeded, not records');
 content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0,'clean content');
 $key=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1,'moderated'=>1]);
 foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,$kind,$public]) {
@@ -130,4 +130,38 @@ content_check(!isset(cms_module_discovery()['packages']['gallery']),'no independ
 content_check(!isset(cms_block_types()['gallery']),'no duplicate gallery provider');
 $entries=cms_content_page($db,['type'=>$gallery['type'],'set'=>$gallery['set'],'order'=>'position'],1,20,false);
 content_check($entries['total']===1&&$entries['items'][0]['entry_id']===$photo,'shared gallery data retained');
-echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets and references.\n";
+// Typed pages use the same object and enforce page privacy in all placements.
+$profileType=cms_content_type_save($db,['type_key'=>'specialist','title'=>'Specialist','revision'=>0,'enabled'=>1]);
+foreach([['department','text',1],['secret','text',0],['attachment','file',1]] as [$field,$kind,$public]) {
+    $def=['type_key'=>$profileType,'type_revision'=>cms_content_type($db,$profileType)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
+    if ($public) $def['public']=1;
+    if ($field==='department') $def['searchable']=1;
+    cms_content_field_save($db,$def);
+}
+file_put_contents(DR.'/data/media/typed-fixture.txt','typed page fixture');
+$profile=cms_content_save($db,['type_key'=>$profileType,'type_revision'=>cms_content_type($db,$profileType)['revision'],
+    'entry_id'=>'','revision'=>0,'title'=>'Specialist','body'=>'<p>Biography</p>','summary'=>'Summary','locale'=>'en','state'=>'published',
+    'values'=>['department'=>'Engineering','secret'=>'Internal','attachment'=>'/files/typed-fixture.txt'],'sets'=>[]]);
+$route=['slug'=>'specialist','presentation'=>'card','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>1,'revision'=>0];
+$pageUid=cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_page_id($db,$pageUid)===$profile&&cms_content_page_binding($db,$profile)['slug']==='specialist','canonical page binding');
+content_check(cms_query($db,'SELECT title FROM core_pages WHERE uid=?',[$pageUid])->fetchColumn()===''&&cms_page_get('specialist')['title']==='Specialist','title projected not stored twice');
+content_check(cms_content_page_location($db,$profile)['block']===null,'direct placement available without catalog');
+content_check(cms_content_has_public_placement($db,$profile),'direct page contributes to media visibility');
+content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===true,'typed page file claim public');
+content_check(!isset(cms_content_display_fields($db,cms_content_entry($db,$profile),'en')['secret']),'private field omitted');
+cms_content_translation_save($db,['entry_id'=>$profile,'revision'=>1,'type_revision'=>cms_content_type($db,$profileType)['revision'],
+    'translation_locale'=>'de','title'=>'Fachkraft','summary'=>'','body'=>'<p>Biografie</p>','values'=>['department'=>'Technik','secret'=>'Intern'],'complete'=>'1']);
+content_check(cms_content_page_entry($db,$pageUid,'de')['title']==='Fachkraft','page uses object translation');
+$route['revision']=1;$route['access']=2;
+cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_public_entry($db,['type'=>$profileType],$profile)===null&&!cms_content_has_public_placement($db,$profile),'restricted page cannot leak through a catalog');
+content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===false,'restricted page revokes public attachment access');
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route)));
+$route['revision']=2;$route['access']=1;$route['slug']='specialist-renamed';
+cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
+content_check(cms_content_page_binding($db,$profile)['uid']===$pageUid&&cms_page_get('specialist')===null&&cms_page_get('specialist-renamed')['entry_id']===$profile,'rename retains object and page identity');
+cms_content_page_remove($db,['entry_id'=>$profile,'revision'=>2,'page_revision'=>3,'confirm_remove'=>'1']);
+content_check(cms_content_page_binding($db,$profile)===null&&cms_content_entry($db,$profile)['state']==='archived','remove address archives rather than loses data');
+content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'typed page foreign keys');
+echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";

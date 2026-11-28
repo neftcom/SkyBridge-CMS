@@ -22,6 +22,7 @@ function sps_panel_links() {
     ];
 }
 function sps_panel_active($page,$module,$kind,$act='index') {
+    if ($page==='core'&&($_GET['view']??'')==='content_records'&&($_GET['create_page']??'')==='1') return 'pages';
     if ($page==='core'&&in_array($_GET['view']??'',['content_records','content_types','content_groups','content_moderation'],true)) return 'materials';
     if ($page==='history') return $kind==='page'?'pages':sps_admin_module_area($kind,'editor');
     if ($page==='module') return sps_admin_module_area($module,$act);
@@ -50,10 +51,10 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         $title='Файлы сайта';$tabs=['index'=>['Файлы','files.php'],'audit'=>['Связи и дубли','files.php?act=audit'],'trash'=>['Корзина','files.php?act=trash']];
         $active=in_array($act,['audit','trash'],true)?$act:'index';
         return ['title'=>$title,'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>[['Настройки файлового менеджера',sps_admin_module_tab_url('file_manager','storage')]]];
-    } elseif ($page==='pages' || $page==='editor' || ($page==='history' && $kind==='page')) {
+    } elseif ($page==='pages' || $page==='editor' || ($page==='core'&&($_GET['view']??'')==='content_records'&&($_GET['create_page']??'')==='1') || ($page==='history' && $kind==='page')) {
         $title='Страницы';
-        $tabs=['index'=>['Список страниц','pages.php'],'add'=>['Создать страницу','editor.php?new_page=on']];
-        $active=$page==='editor' && ($_GET['new_page'] ?? $_POST['new_page'] ?? '')==='on'?'add':'index';
+        $tabs=['index'=>['Список страниц','pages.php'],'add'=>[cms_t('content_page_new'),'core.php?view=content_records&ctype=page&create_page=1'],'layout'=>[cms_t('content_page_layout_editor'),'editor.php?new_page=on']];
+        $active=$page==='core'?'add':($page==='editor' && ($_GET['new_page'] ?? $_POST['new_page'] ?? '')==='on'?'layout':'index');
     } elseif ($page==='bloks') {
         $tabs=['index'=>[cms_t('navigation'),'bloks.php']];
         $active='index';

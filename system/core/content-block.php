@@ -64,32 +64,26 @@ function cms_content_block_contract(): array {
                 $slice=$detail&&$selected===null?['items'=>[],'pages'=>1,'number'=>1]:
                     cms_content_page($db,$c,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale);
                 $counts=!$detail&&$c['view']==='forum'?cms_content_reply_counts($db,array_column($slice['items'],'entry_id')):[];
-                $related=[];
                 foreach($slice['items'] as &$item) {
-                    $item['id']=$item['entry_id'];$item['href']=cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
+                    $item['id']=$item['entry_id'];
+                    $item['href']=$item['page_slug']!==null&&!(int)$item['comments']?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
+                        cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
-                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_values($db,$item['type_key'],$item['id'],true,false,$locale):[];
+                    $item['attributes']=$detail||($c['show_fields']??0)?cms_content_display_fields($db,$item,$locale):[];
                     $item['image']='';$item['files']=[];
                     if ($detail||in_array($c['view'],['cards','gallery'],true)) foreach(cms_content_media_fields($db,$item['type_key'],$item['id'],true,$locale) as $ref) {
                         if ($ref['kind']==='image'&&$item['image']==='') $item['image']=sps_image_variant_url($ref['path'],'card');
                         if ($detail) $item['files'][]=$ref;
                     }
                     if (!$detail&&$c['view']==='forum') $item['replies']=(int)$item['comments']?($counts[$item['id']]??0):0;
-                    foreach($item['attributes'] as $field=>&$attribute) {
-                        if (cms_content_media_type($attribute['field_type'])) {unset($item['attributes'][$field]);continue;}
-                        if ($attribute['field_type']!=='reference') continue;
-                        $target=$attribute['value'];
-                        if (!array_key_exists($target,$related)) $related[$target]=(cms_content_public_location($db,$target,$locale,true)??cms_content_public_location($db,$target,$locale));
-                        $location=$related[$target];
-                        if (!$location) {unset($item['attributes'][$field]);continue;}
-                        $attribute['value']=$location['title'];
-                        $foreign=($location['section_uid']??null)!==null&&($location['host_origin']??'')!==cms_site_section_host_key();
-                        $targetPath=$foreign?($location['host_origin']!==null?$location['host_origin'].'/':cms_primary_origin().'/'.rawurlencode($location['slug'])):sps_site_page_path($location['slug']);
-                        $params=['pi_'.$location['block']=>$target];
-                        if ($foreign) $params['lang']=$locale;
-                        $attribute['href']=cms_local_path($targetPath.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986),$locale).'#block-'.$location['block'];
+                    if ($detail) $item['attributes']=array_filter($item['attributes'],static fn($f)=>!cms_content_media_type($f['field_type']));
+                    elseif ($item['image']!=='') {
+                        // The thumbnail is already visible in the card.
+                        $first=true;
+                        foreach($item['attributes'] as $field=>$f) if ($first&&$f['field_type']==='image') {
+                            unset($item['attributes'][$field]);$first=false;
+                        }
                     }
-                    unset($attribute);
                     $item['date']=gmdate('Y-m-d',(int)($item['publish_at']?:$item['created_at']));
                     if ($detail) $item['body']=sps_publication_local_media_html($item['body']);
                     unset($item['author_id']);
@@ -129,6 +123,7 @@ function cms_content_block_contract(): array {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             $locale=cms_content_locale();
             if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale) as $entry) {
+                if ($entry['page_slug']!==null) continue; // the page provider owns its canonical result
                 $text=sps_search_plain($entry['body']);$files=[];
                 foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value) $text.="\n".$value['title'].': '.$value['value'];
                 foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];

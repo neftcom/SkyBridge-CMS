@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content.php';
+require_once __DIR__.'/content-pages.php';
 
 // A selection is data. Rendering mode and pagination never grant access.
 // Each criterion uses fixed SQL and bound values.
@@ -21,7 +22,7 @@ function cms_content_selection_scope(array $input): string {
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null): array {
     $s=cms_content_selection($selection);$args=[];$where=[];
-    if ($public) {$where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();}
+    if ($public) {$where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();$where[]=cms_content_page_public_gate();}
     if ($s['type']!=='') {$where[]='e.type_key=?';$args[]=$s['type'];}
     if ($s['set']!=='') {
         $where[]='EXISTS (WITH RECURSIVE tree(key) AS (
@@ -70,7 +71,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
         'title'=>($locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)").' COLLATE NOCASE,e.entry_id',
         default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
     };
-    $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position';
+    $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
     if ($id!==null) $cols.=',e.body';
     if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
     $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
@@ -80,7 +81,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
 }
 function cms_content_public_entries(PDO $db,array $selection,?string $locale=null): iterable {
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale);
-    $columns='e.*'.($locale===null?'':cms_content_translation_columns(true));
+    $columns='e.*,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
     foreach(cms_query($db,'SELECT '.$columns.$from.' ORDER BY e.entry_id',$args) as $row)
         yield $locale===null?$row:cms_content_localize_row($row);
 }
@@ -88,6 +89,7 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 // delivered. No cached placement or stored public flag is sufficient.
 function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false): ?array {
     $id=cms_content_id($id);
+    if ($page=cms_content_page_location($db,$id,$locale)) return $page;
     require_once __DIR__.'/site-section-routes.php';
     foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
         WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql())." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {

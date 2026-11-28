@@ -22,8 +22,22 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             return ['cset'=>cms_content_set_save($db,$post)];
         case 'content_records:save_entry':
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
-            $id=cms_content_save($db,$post,cms_owner_id($db));
-            return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:''];
+            $page=$post['page']??null;
+            if ($page!==null&&!is_array($page)) throw new InvalidArgumentException('Invalid page settings.');
+            $id=cms_transaction($db,static function(PDO $db) use($post,$page) {
+                $id=cms_content_save($db,$post,cms_owner_id($db));
+                if ($page!==null) {
+                    $enabled=cms_content_page_bool($page['enabled']??null);
+                    if ($enabled) cms_content_page_save_inside($db,$id,$page);
+                    elseif (cms_content_page_binding($db,$id)) throw new DomainException('Hide the existing page instead of detaching its address.');
+                }
+                return $id;
+            });
+            return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'']+
+                (cms_content_page_binding($db,$id)?['create_page'=>'1']:[]);
+        case 'content_records:remove_page':
+            $entry=cms_content_page_remove($db,$post);
+            return ['ctype'=>$entry['type_key'],'entry_id'=>$entry['entry_id'],'cset'=>is_string($post['cset']??null)?$post['cset']:''];
         case 'content_records:save_translation':
             $id=cms_content_translation_save($db,$post);
             $entry=cms_content_entry($db,$id);
@@ -86,6 +100,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $id=$query['entry_id']??'';$entry=null;
     if (is_string($id)&&preg_match('/^c-[a-f0-9]{32}$/D',$id)) $entry=cms_content_entry($db,$id);
     if ($entry&&$entry['type_key']!==$key) $entry=null;
+    $out['page']=cms_content_page_admin_model($db,$entry,$key,($query['create_page']??null)==='1');
     $out['entry']=$entry;$out['values']=$entry?array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'):[];
     $out['members']=$entry?cms_content_members($db,$entry['entry_id']):($group!==''?[$group]:[]);
     if ($entry) {

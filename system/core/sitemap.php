@@ -67,7 +67,7 @@ function cms_sitemap_page_rows(): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
-    yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module FROM core_pages p
+    yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module,cp.entry_id FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
         WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",[cms_site_section_host_key()]);
 }
 function sps_sitemap_rows(): iterable {
@@ -75,6 +75,15 @@ function sps_sitemap_rows(): iterable {
     foreach(cms_sitemap_page_rows() as $page) {
         if ($page['module']!=='no/module'&&!Module::isIntegrationPage($page['module'])) continue;
         $path=sps_site_page_path($page['slug']);$url=$origin.cms_local_path($path);
+        if (!empty($page['entry_id'])) {
+            require_once __DIR__.'/content-pages.php';
+            $entry=cms_content_page_entry(cms_db(),$page['uid'],cms_content_locale());
+            if ($entry&&!isset($seen[$url])) {
+                $seen[$url]=true;
+                yield ['url'=>$url,'title'=>$entry['title'],'modified'=>max((int)$entry['updated_at'],(int)$page['modified']),'child'=>false];
+            }
+            continue;
+        }
         $title=sps_search_plain($page['title']?:$page['name']);
         $tabs=$page['module']==='no/module'?cms_page_authored_tabs(sps_article_decode($page['body_json'])):[];
         if (!$tabs&&$page['module']==='no/module'&&($translation=cms_translation($page['uid'],cms_content_locale()))!==null)

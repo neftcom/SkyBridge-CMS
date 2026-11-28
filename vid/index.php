@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD']==='GET') {
 
 <a class="button" href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder'))?></a>
 <a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('content_records'))?></a>
-<a class="button" href="editor.php?new_page=on">+ Страница</a>
+<a class="button" href="core.php?view=content_records&amp;ctype=page&amp;create_page=1">+ <?=cms_h(cms_t('pages'))?></a>
 </div>
 <div class="menu_page panel-quick-service">
 <?php if (Module::isAdminPage('news-digest')): ?>

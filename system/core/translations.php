@@ -22,6 +22,7 @@ function cms_translation_save(string $uid,string $locale,$title,$description,$bo
     if (cms_page_by_uid($uid)===null) throw new InvalidArgumentException('Page not found.');
     $args=[cms_plain_text($title,4096),cms_plain_text($description,8192,true),cms_plain_text($body,2000000,true)];
     $locale=cms_language($locale);$db=cms_db();
+    if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Use content translations.');
     if ($revision===0) cms_query($db,'INSERT INTO core_page_translations(title,description,body,page_uid,locale) VALUES(?,?,?,?,?)',[...$args,$uid,$locale]);
     else if (cms_query($db,'UPDATE core_page_translations SET title=?,description=?,body=?,revision=revision+1 WHERE page_uid=? AND locale=? AND revision=?',[...$args,$uid,$locale,$revision])->rowCount()!==1)
         throw new DomainException('Translation changed.');

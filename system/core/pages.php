@@ -35,7 +35,17 @@ function cms_page_get(string $slug,?string $site=null): ?array {
     if (!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$slug)) return null;
     $db=cms_page_db($site);
     if (!$db) {$s=cms_page_seed();return $slug===$s['slug']?$s:null;}
-    return cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$slug])->fetch()?:null;
+    $row=cms_query($db,'SELECT p.*,e.entry_id,e.title AS object_title,e.summary AS object_summary,e.updated_at AS object_modified
+        FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
+        LEFT JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE p.slug=?',[$slug])->fetch();
+    if (!$row) return null;
+    if ($row['entry_id']!==null) {
+        $row['name']=$row['title']=htmlspecialchars($row['object_title'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $row['description']=htmlspecialchars($row['object_summary'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $row['modified']=max((int)$row['modified'],(int)$row['object_modified']);
+    }
+    unset($row['object_title'],$row['object_summary'],$row['object_modified']);
+    return $row;
 }
 function cms_page_list(?string $site=null): array {
     $db=cms_page_db($site);
@@ -77,6 +87,7 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
         cms_page_media_sync($db,$p['uid'],$p['body_json']);
         return;
     }
+    if ($old&&cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$old['uid']])->fetchColumn()!==false) throw new DomainException('Edit this page through its content object.');
     if (!$old||$old['uid']!==$p['uid']||implode('<||>',cms_page_fields($old))!==$expectedRow||$old['body_json']!==$expectedBody)
         throw new DomainException('Page changed.');
     if ($p['module']!=='no/module'&&cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$p['uid']])->fetchColumn()!==false)
@@ -92,6 +103,7 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
 }
 function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
     if (!preg_match('/^page_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new LogicException('Page metadata and list require the page service.');
+    if (cms_query($db,'SELECT 1 FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE p.slug=?',[$m[1]])->fetchColumn()!==false) throw new DomainException('Edit this page through its content object.');
     $record=sps_article_bytes(sps_article_decode($bytes));
     if (cms_query($db,'UPDATE core_pages SET body_json=?,modified=?,revision=revision+1 WHERE slug=?',[$record,time(),$m[1]])->rowCount()!==1)
         throw new DomainException('Page not found.');
@@ -107,6 +119,7 @@ function cms_page_delete(string $slug): bool {
         // and navigation entries cascade by immutable UID.
         $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$slug])->fetchColumn();
         if ($uid===false) return false;
+        if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Manage this page in the content editor.');
         if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Select another homepage for the registered subdomains first.');
         cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);

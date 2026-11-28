@@ -5,7 +5,13 @@ base_minimal_header($Config,$page);
 ?>
 <main id="main" class="base-frame base-main" tabindex="-1">
 <header class="base-title"><h1><?=cms_h($vm['heading'])?></h1></header>
-<?php if ($vm['tabNav']!==''): ?>
+<?php if(isset($vm['typed'])): $typed=$vm['typed']; ?>
+<article class="cms-typed-page <?=$typed['presentation']==='card'?'cms-typed-card':''?>">
+<?php if($typed['summary']!==''): ?><p class="cms-preserve"><?=cms_h($typed['summary'])?></p><?php endif; ?>
+<div class="base-prose" lang="<?=cms_h($typed['locale'])?>"><?=$vm['bodyHtml']?></div>
+<?php $item=['attributes'=>$typed['attributes']];require __DIR__.'/blocks/content-attributes.php'; ?>
+</article>
+<?php elseif ($vm['tabNav']!==''): ?>
 <?=$vm['tabNav']?>
 <section aria-label="<?=cms_h($vm['activeTitle'])?>"><?=$vm['tabBody']?><?=$vm['tabContent']?></section>
 <?php elseif (!$vm['clear']): ?>

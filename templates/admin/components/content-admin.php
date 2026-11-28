@@ -1,7 +1,7 @@
 <?php $c=$vm['content_model'];$type=$c['type'];$key=$c['key'];
-$url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($v==='content_records'?['cset'=>$c['group']??'']:[]),'','&',PHP_QUERY_RFC3986):''); ?>
+$url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($v==='content_records'?['cset'=>$c['group']??'']+(($_GET['create_page']??null)==='1'?['create_page'=>'1']:[]):[]),'','&',PHP_QUERY_RFC3986):''); ?>
 <?php if($v!=='content_groups'): ?>
-<form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">
+<form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>"><?php if($v==='content_records'&&($_GET['create_page']??null)==='1'): ?><input type="hidden" name="create_page" value="1"><?php endif; ?>
 <label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($c['types'] as $k=>$row): ?><option value="<?=$h($k)?>" <?=$key===$k?'selected':''?>><?=$h(cms_content_type_title($row))?> (<?=$h($k)?>)</option><?php endforeach; ?></select></label>
 <?php if($v==='content_records'): ?><label><?=$h($tr('content_groups'))?><select name="cset"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['sets'] as $k=>$set): ?><option value="<?=$h($k)?>" <?=$k===($c['group']??'')?'selected':''?>><?=$h($set['title'])?></option><?php endforeach; ?></select></label><?php endif; ?>
 <button><?=$h($tr('find'))?></button></form>
@@ -71,9 +71,15 @@ foreach($typeForms as $t): ?>
 <?php else: ?><input type="<?=$h(in_array($f['field_type'],['date','url','email'],true)?$f['field_type']:'text')?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>">
 <?php endif; ?></label><?php endforeach; ?></fieldset><?php endif; ?>
 <?php if($c['sets']): ?><fieldset><legend><?=$h($tr('content_groups'))?></legend><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset><?php endif; ?>
+<?php require __DIR__.'/content-page-fields.php'; ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
 <?php require dirname(__DIR__).'/components/wysiwyg.php'; ?>
 <?php if($c['entry']): ?>
+<?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>
+<form method="post" class="core-inline" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="act" value="remove_page"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="page_revision" value="<?=$h($c['page']['revision'])?>"><input type="hidden" name="cset" value="<?=$h($c['group'])?>">
+<label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_page_remove_help'))?></label>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
 <?php require __DIR__.'/content-translation.php'; ?>
 <details><summary><?=$h($tr('history'))?></summary><ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul><?php if($c['snapshot']!==false): ?><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre><?php endif; ?></details>
 <h3><?=$h($tr('content_comments'))?></h3>

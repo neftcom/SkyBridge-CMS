@@ -7,6 +7,17 @@ require_once DR.'/system/editor-revision.php';
 require_once DR.'/system/editor-drafts.php';
 require_once DR.'/system/page-routes.php';
 require_once DR.'/system/site-templates.php';
+if ($status==='admin'&&cms_db_exists()) {
+    require_once DR.'/system/core/content-pages.php';
+    $slug=$_GET['page']??$_POST['page']??null;
+    $row=is_string($slug)&&sps_page_slug_valid($slug)?cms_page_get($slug):null;
+    if ($row&&!empty($row['entry_id'])) {
+        if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {http_response_code(409);exit('Edit the linked content object.');}
+        $entry=cms_content_entry(cms_db(),$row['entry_id']);
+        header('Location: core.php?'.http_build_query(['view'=>'content_records','ctype'=>$entry['type_key'],'entry_id'=>$entry['entry_id'],'create_page'=>'1']),true,303);
+        exit;
+    }
+}
 require(DR.'/templates/admin/start.php');
 
 if($status=='admin'){
