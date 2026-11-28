@@ -1,74 +1,66 @@
 <?php
-require '../system/global.dat';
+require dirname(__DIR__).'/system/global.dat';
 require_once DR.'/templates/admin/chrome.php';
 require_once DR.'/system/admin-settings.php';
 require_once DR.'/system/site-templates.php';
 $notice='';$noticeError=false;
 if ($status==='admin') {
-    $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $writes=['addsetting','apply-template','addpass'];
-    $views=['index','factor','theme','pass'];
-    if (!in_array($act,array_merge($writes,$views),true)) {http_response_code(404);exit('Раздел настроек не найден.');}
-    $owner=sps_admin_settings_owner($act,$_GET['view'] ?? null,$method);
-    if ($owner && !Module::exists($owner[0])) {http_response_code(503);exit('Модуль недоступен. Проверьте комплект файлов.');}
-    if ((in_array($act,$writes,true) && $method!=='POST') || (!in_array($method,['GET','HEAD','POST'],true))
-        || ($method==='POST' && in_array($act,['index','theme','pass'],true))) {
-        http_response_code(405);exit('Действие недоступно.');
-    }
-    if (in_array($act,$writes,true)) {
+    $method=$_SERVER['REQUEST_METHOD']??'GET';
+    $writeViews=['addsetting'=>'index','apply-template'=>'theme','addpass'=>'pass'];
+    $screens=['index'=>'settings-main.php','theme'=>'settings-theme.php','pass'=>'settings-password.php','factor'=>'factor.php'];
+    $write=isset($writeViews[$act]);
+    if (!$write&&!isset($screens[$act])) {http_response_code(404);exit;}
+    if (!in_array($method,['GET','HEAD','POST'],true)||($write&&$method!=='POST')||
+        (!$write&&$method==='POST'&&$act!=='factor')) {http_response_code(405);exit;}
+    $owner=sps_admin_settings_owner($act,$_GET['view']??null,$method);
+    if ($owner&&!Module::exists($owner[0])) {http_response_code(503);exit('Пакет настроек недоступен.');}
+    if ($write) {
         sps_admin_post();
-        $view=match($act) {'addpass'=>'pass','apply-template'=>'theme',default=>'index'};
+        $return=$writeViews[$act];
         try {
+            $replacement=clone $Config;
+            $credential=null;
             if ($act==='addpass') {
-                if (!sps_admin_password_verify($_POST['current_password'] ?? null,(string)$Config->adminPassword,(string)$Config->salt))
-                    throw new InvalidArgumentException('Текущий пароль не подтвержден.');
-                if (!sps_admin_password_valid($_POST['new_cfg_password'] ?? null))
-                    throw new InvalidArgumentException('Пароль должен содержать от 12 до 4096 байт без нулевых символов.');
-                if (isset($_POST['confirm_password']) && $_POST['new_cfg_password']!==$_POST['confirm_password'])
+                $password=$_POST['new_cfg_password']??null;
+                if (!sps_admin_password_verify($_POST['current_password']??null,(string)$Config->adminPassword,(string)$Config->salt))
+                    throw new InvalidArgumentException('Текущий пароль не подтверждён.');
+                if (!sps_admin_password_valid($password)) throw new InvalidArgumentException('Пароль должен содержать от 12 до 4096 байт без NUL.');
+                if (array_key_exists('confirm_password',$_POST)&&$_POST['confirm_password']!==$password)
                     throw new InvalidArgumentException('Новые пароли не совпадают.');
-                $next=clone $Config;
-                $next->adminPassword=cms_account_password($_POST['new_cfg_password']);
-                $next->adminRecoveryHash='';
-                if (!System::saveConfig($next,sps_admin_credential_revision($Config))) throw new RuntimeException('Настройки изменились. Повторите операцию.');
-                $Config=$next;sps_admin_login($Config);
-                System::notification('Изменен пароль администратора','g');
-                $_SESSION['sps_settings_notice']='Пароль изменен.';
+                $credential=sps_admin_credential_revision($Config);
+                $replacement->adminPassword=cms_account_password($password);
+                $replacement->adminRecoveryHash='';
+                $success='Пароль изменён.';
             } else {
-                if (!is_string($_POST['settings_revision'] ?? null) || !hash_equals(sps_admin_settings_revision($Config),$_POST['settings_revision']))
-                    throw new RuntimeException('Настройки изменились. Откройте форму заново.');
-                $next=clone $Config;
+                $stamp=$_POST['settings_revision']??null;
+                if (!is_string($stamp)||!hash_equals(sps_admin_settings_revision($Config),$stamp))
+                    throw new DomainException('Настройки изменились. Откройте форму повторно.');
                 if ($act==='apply-template') {
-                    $theme=$_POST['template'] ?? null;
-                    if (!sps_site_template_valid($theme)) throw new InvalidArgumentException('Выберите установленный шаблон сайта.');
-                    $next->template=$theme;
+                    if (!sps_site_template_valid($_POST['template']??null)) throw new InvalidArgumentException('Выберите установленный шаблон.');
+                    $replacement->template=$_POST['template'];$success='Шаблон применён.';
                 } else {
-                    $post=$_POST;
-                    // A previous form may still submit the global template, but
-                    // a layout-specific module is never a global theme.
-                    $post['template'] ??=sps_site_template_current($Config->template);
-                    $values=sps_admin_settings_validate($post,System::getTimeZones(),'sps_site_template_valid',[Page::class,'exists']);
-                    foreach ($values as $key=>$value) $next->$key=$value;
+                    $input=$_POST;
+                    $input['template']??=sps_site_template_current($Config->template);
+                    foreach(sps_admin_settings_validate($input,System::getTimeZones(),'sps_site_template_valid',[Page::class,'exists']) as $field=>$value)
+                        $replacement->$field=$value;
+                    $success='Настройки сохранены.';
                 }
-                if (!System::saveConfig($next)) throw new RuntimeException('Не удалось сохранить настройки. Повторите операцию.');
-                System::notification($act==='apply-template'?'Применен шаблон сайта':'Изменены настройки сайта','g');
-                $_SESSION['sps_settings_notice']=$act==='apply-template'?'Шаблон применен.':'Настройки сохранены.';
             }
-            header('Location: setting.php'.($view==='index'?'':'?act='.$view),true,303);exit;
-        } catch (InvalidArgumentException|RuntimeException $e) {
-            http_response_code($e instanceof InvalidArgumentException?422:409);
-            $notice=$e->getMessage();$noticeError=true;$act=$view;
+            if (!System::saveConfig($replacement,$credential)) throw new DomainException('Настройки не сохранены: изменились данные.');
+            $Config=$replacement;
+            if ($credential!==null) sps_admin_login($Config);
+            System::notification($success);
+            $_SESSION['sps_settings_notice']=$success;
+            header('Location: setting.php'.($return==='index'?'':'?act='.$return),true,303);exit;
+        } catch(InvalidArgumentException|RuntimeException|DomainException $failure) {
+            http_response_code($failure instanceof InvalidArgumentException?422:409);
+            $notice=$failure->getMessage();$noticeError=true;$act=$return;
         }
     }
-    if ($notice==='' && isset($_SESSION['sps_settings_notice'])) {
-        $notice=(string)$_SESSION['sps_settings_notice'];unset($_SESSION['sps_settings_notice']);
-    }
+    if ($notice==='') $notice=(string)($_SESSION['sps_settings_notice']??'');
+    unset($_SESSION['sps_settings_notice']);
 }
 require DR.'/templates/admin/start.php';
-if ($notice!=='') echo '<p role="'.($noticeError?'alert':'status').'">'.sps_panel_h($notice).'</p>';
-switch ($act) {
-    case 'factor': require DR.'/vid/include/factor.php';break;
-    case 'theme': require DR.'/vid/include/settings-theme.php';break;
-    case 'pass': require DR.'/vid/include/settings-password.php';break;
-    default: require DR.'/vid/include/settings-main.php';break;
-}
+if ($notice!=='') echo '<p role="'.($noticeError?'alert':'status').'">'.cms_h($notice).'</p>';
+require DR.'/vid/include/'.$screens[$act];
 require DR.'/templates/admin/end.php';
