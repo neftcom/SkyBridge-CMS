@@ -61,6 +61,18 @@ catch (InvalidArgumentException $expected) {
 }
 sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1']);
 $db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
+// A chosen section is an empty definition and placement, never a seed record.
+$expectedRoutes=['index',$rows['new-forum']['slug'],$rows['new-gallery']['slug'],$rows['new-news']['slug']];
+sort($expectedRoutes,SORT_STRING);
+generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'only explicitly selected empty sections and neutral home');
+foreach (['core_content_entries','core_content_values','core_content_members','core_content_history','core_content_comments',
+          'core_content_translations','core_content_value_translations','core_content_pages','core_page_translations'] as $table)
+    generic_check((int)$db->query('SELECT count(*) FROM '.$table)->fetchColumn()===0,'no seeded business records: '.$table);
+generic_check((int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn()===3,'only explicitly selected section catalogs');
+generic_check((int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()===1,'only installed owner account');
+generic_check((int)$db->query('SELECT count(*) FROM core_page_blocks')->fetchColumn()===3,'only explicitly selected section placements');
+generic_check((int)$db->query('SELECT count(*) FROM core_navigation_links')->fetchColumn()===4,'no imported navigation');
+generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'installation does not import images or documents');
 generic_check(count($sections)===3&&count(array_unique(array_column($sections,'type_key')))===3&&count(array_unique(array_column($sections,'set_key')))===3,'independent installed sections');
 $forum=$byPreset['forum'];$gallery=$byPreset['gallery'];$news=$byPreset['news'];
 generic_check($forum['host_origin']===null&&$gallery['host_origin']==='https://gallery.example.test'&&$news['host_origin']==='https://news-example.test','all three addressing modes');
