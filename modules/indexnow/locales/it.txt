@@ -1,2 +1,32 @@
 IndexNow
 Notifiche ai motori di ricerca.
+Directory IndexNow non disponibile.
+Cronologia delle richieste danneggiata.
+Cronologia cancellata.
+Indica l’URL completo di questo sito.
+Impossibile creare la chiave.
+La cronologia non è stata salvata.
+Richiesta accettata.
+Richiesta non accettata. Riprova dalla cronologia.
+Impossibile completare la richiesta IndexNow.
+Indicizzazione della pagina
+Seleziona una pagina o inserisci manualmente un indirizzo. L’URL inserito ha la precedenza; puoi inviare anche pagine eliminate.
+Pagina da indicizzare
+URL completo
+Chiave: %s. Richieste totali: %d.
+creata
+creata alla prima richiesta
+Verifica chiave
+Cronologia delle richieste
+Esito della richiesta
+Richieste accettate
+Errori delle richieste
+Totale: %d · Filtrate: %d
+Ora della richiesta
+Risposta del servizio
+Riprova richiesta
+Accettata
+Errore della richiesta
+Pagine della cronologia
+Nessuna richiesta.
+Cancella cronologia richieste

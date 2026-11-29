@@ -5,11 +5,11 @@ require_once DR.'/system/storage-atomic.php';
 
 $directory=sps_module_data('indexnow');
 if (!is_dir($directory)&&!mkdir($directory,0700,true)&&!is_dir($directory))
-    throw new RuntimeException('Каталог IndexNow недоступен.');
+    throw new RuntimeException(cms_mt('indexnow','directory_unavailable'));
 $storage=new EngineStorage('module.indexnow');
 $readHistory=static function() use($storage): array {
     $rows=json_decode($storage->get('listHistory')?:'[]',true,512,JSON_THROW_ON_ERROR);
-    if (!is_array($rows)||!array_is_list($rows)) throw new RuntimeException('Повреждена история запросов.');
+    if (!is_array($rows)||!array_is_list($rows)) throw new RuntimeException(cms_mt('indexnow','history_damaged'));
     return $rows;
 };
 $keyValid=static fn($value)=>is_string($value)&&preg_match('/^[a-zA-Z0-9-]{8,128}$/D',$value)===1;
@@ -21,17 +21,17 @@ if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $return=($_POST['return_view']??'')==='history'?'history':'index';
         switch($act) {
             case 'clear':
-                $storage->set('listHistory','[]');$notice='История очищена.';break;
+                $storage->set('listHistory','[]');$notice=cms_mt('indexnow','history_cleared');break;
             case 'add':
                 $url=$_POST['indexNowUrl']??'';
                 if ($url==='') $url=$_POST['known_url']??'';
                 if (!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL)||
                     !str_starts_with($url,cms_current_origin().'/'))
-                    throw new InvalidArgumentException('Укажите полный адрес этого сайта.');
+                    throw new InvalidArgumentException(cms_mt('indexnow','site_url'));
                 $key=$storage->get('key');
                 if (!$keyValid($key)) {
                     $key=bin2hex(random_bytes(16));
-                    if (!$storage->set('key',$key)) throw new RuntimeException('Не удалось создать ключ.');
+                    if (!$storage->set('key',$key)) throw new RuntimeException(cms_mt('indexnow','key_failed'));
                 }
                 $history=$readHistory();
                 $endpoint='https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$url,'key'=>$key],'','&',PHP_QUERY_RFC3986);
@@ -41,16 +41,16 @@ if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 $accepted=$response!==false&&preg_match('~^HTTP/\S+ (?:200|202)\b~',$headers[0]??'')===1;
                 $history[]=['url'=>$url,'status'=>$accepted?'ok':'error','time'=>time()];
                 if (!$storage->set('listHistory',json_encode($history,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)))
-                    throw new RuntimeException('История не сохранена.');
-                $notice=$accepted?'Запрос принят.':'Запрос не принят. Повтор доступен в истории.';
+                    throw new RuntimeException(cms_mt('indexnow','history_failed'));
+                $notice=$accepted?cms_mt('indexnow','accepted_notice'):cms_mt('indexnow','rejected_notice');
                 break;
-            default: throw new DomainException('Неизвестное действие.');
+            default: throw new DomainException(cms_t('request_rejected'));
         }
         $_SESSION['indexnow_notice']=$notice;
         header('Location: '.sps_admin_module_url('indexnow',$return),true,303);exit;
     } catch(Throwable $e) {
         http_response_code(409);
-        $notice=$e instanceof InvalidArgumentException||$e instanceof DomainException?$e->getMessage():'Не удалось выполнить запрос IndexNow.';
+        $notice=$e instanceof InvalidArgumentException||$e instanceof DomainException?$e->getMessage():cms_mt('indexnow','request_failed');
     } finally {fclose($guard);}
 }
 $history=$readHistory();$key=$storage->get('key');
@@ -63,17 +63,17 @@ $h='cms_h';
 <section class="content">
 <?php if($notice!==''): ?><p role="status"><?=$h($notice)?></p><?php endif; ?>
 <?php if(!$historyView): ?>
-<h2>Индексирование страницы</h2>
-<p>Выберите страницу либо введите адрес вручную. Введённый адрес имеет приоритет; удалённые страницы также можно отправлять.</p>
+<h2><?=cms_h(cms_mt('indexnow','page_indexing'))?></h2>
+<p><?=cms_h(cms_mt('indexnow','url_help'))?></p>
 <form action="<?=$h($rootUrl)?>" method="post" class="settings-fields">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="add">
-<div class="settings-grid"><label>Страница<select name="known_url"><option value="">—</option>
+<div class="settings-grid"><label><?=cms_h(cms_mt('indexnow','page_select'))?><select name="known_url"><option value="">—</option>
 <?php foreach(sps_sitemap_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
-</select></label><label>Полный URL<input type="url" name="indexNowUrl" placeholder="<?=$h(cms_current_origin().'/')?>"></label></div>
-<button>Отправить</button></form>
-<p>Ключ: <?=$keyValid($key)?'создан':'создаётся при первом запросе'?>. Всего запросов: <?=count($history)?>.</p>
-<?php if($keyValid($key)): ?><p><a rel="noopener" target="_blank" href="/<?=$h($key)?>.txt">Проверить ключ</a></p><?php endif; ?>
-<p><a href="<?=$h($historyUrl)?>">История запросов</a></p>
+</select></label><label><?=cms_h(cms_mt('indexnow','full_url'))?><input type="url" name="indexNowUrl" placeholder="<?=$h(cms_current_origin().'/')?>"></label></div>
+<button><?=cms_h(cms_t('send'))?></button></form>
+<p><?=cms_h(sprintf(cms_mt('indexnow','key_summary'), $keyValid($key)?cms_mt('indexnow','key_created'):cms_mt('indexnow','key_first_request'),count($history)))?></p>
+<?php if($keyValid($key)): ?><p><a rel="noopener" target="_blank" href="/<?=$h($key)?>.txt"><?=cms_h(cms_mt('indexnow','check_key'))?></a></p><?php endif; ?>
+<p><a href="<?=$h($historyUrl)?>"><?=cms_h(cms_mt('indexnow','request_history'))?></a></p>
 <?php else:
     $filter=$_GET['result']??'all';
     if (!in_array($filter,['all','ok','error'],true)) $filter='all';
@@ -82,17 +82,17 @@ $h='cms_h';
     $number=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
     $number=min($pages,$number);
 ?>
-<h2>История запросов</h2>
+<h2><?=cms_h(cms_mt('indexnow','request_history'))?></h2>
 <form action="module.php" method="get" class="settings-fields"><input type="hidden" name="module" value="indexnow"><input type="hidden" name="act" value="history">
-<label>Результат<select name="result"><?php foreach(['all'=>'Все','ok'=>'Принятые','error'=>'Ошибки'] as $value=>$label): ?><option value="<?=$h($value)?>" <?=$filter===$value?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button>Показать</button></form>
-<p>Всего: <?=count($history)?> · В выборке: <?=count($filtered)?></p>
-<?php if($filtered): ?><table class="tables"><thead><tr><th>Адрес</th><th>Время</th><th>Ответ</th><th>Повтор</th></tr></thead><tbody>
+<label><?=cms_h(cms_mt('indexnow','request_result'))?><select name="result"><?php foreach(['all'=>cms_t('all'),'ok'=>cms_mt('indexnow','accepted_filter'),'error'=>cms_mt('indexnow','error_filter')] as $value=>$label): ?><option value="<?=$h($value)?>" <?=$filter===$value?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('material_filter_apply'))?></button></form>
+<p><?=cms_h(sprintf(cms_mt('indexnow','history_summary'),count($history),count($filtered)))?></p>
+<?php if($filtered): ?><table class="tables"><thead><tr><th><?=cms_h(cms_t('page_field_address'))?></th><th><?=cms_h(cms_mt('indexnow','request_time'))?></th><th><?=cms_h(cms_mt('indexnow','response'))?></th><th><?=cms_h(cms_mt('indexnow','retry_request'))?></th></tr></thead><tbody>
 <?php foreach(array_slice($filtered,($number-1)*50,50) as $row): ?>
-<tr><td style="overflow-wrap:anywhere"><?=$h($row['url'])?></td><td><?=$h(date('d.m.Y H:i',(int)$row['time']))?></td><td><?=$row['status']==='ok'?'Принят':'Ошибка'?></td>
-<td><?=sps_admin_button($rootUrl,['act'=>'add','indexNowUrl'=>$row['url'],'return_view'=>'history'],'Повторить')?></td></tr>
+<tr><td style="overflow-wrap:anywhere"><?=$h($row['url'])?></td><td><?=$h(date('d.m.Y H:i',(int)$row['time']))?></td><td><?=cms_h($row['status']==='ok'?cms_mt('indexnow','accepted'):cms_mt('indexnow','error'))?></td>
+<td><?=sps_admin_button($rootUrl,['act'=>'add','indexNowUrl'=>$row['url'],'return_view'=>'history'],cms_mt('indexnow','retry_request'))?></td></tr>
 <?php endforeach; ?></tbody></table>
-<nav aria-label="Страницы истории"><?php foreach([$number-1=>'Назад',$number+1=>'Далее'] as $p=>$label): if($p>=1&&$p<=$pages): ?><a href="<?=$h($historyUrl.'&result='.$filter.'&page='.$p)?>"><?=$h($label)?></a> <?php endif; endforeach; ?><?=$number?> / <?=$pages?></nav>
-<?php else: ?><p>Запросы отсутствуют.</p><?php endif; ?>
+<nav aria-label="<?=cms_h(cms_mt('indexnow','history_pages'))?>"><?php foreach([$number-1=>cms_t('previous'),$number+1=>cms_t('next')] as $p=>$label): if($p>=1&&$p<=$pages): ?><a href="<?=$h($historyUrl.'&result='.$filter.'&page='.$p)?>"><?=$h($label)?></a> <?php endif; endforeach; ?><?=$number?> / <?=$pages?></nav>
+<?php else: ?><p><?=cms_h(cms_mt('indexnow','empty_requests'))?></p><?php endif; ?>
 <?php endif; ?>
-<?php if($history) echo sps_admin_button($rootUrl,['act'=>'clear','return_view'=>$historyView?'history':'index'],'Очистить историю',true); ?>
+<?php if($history) echo sps_admin_button($rootUrl,['act'=>'clear','return_view'=>$historyView?'history':'index'],cms_mt('indexnow','clear_history'),true); ?>
 </section>

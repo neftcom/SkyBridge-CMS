@@ -1,2 +1,32 @@
 IndexNow
 Search engine notifications.
+IndexNow directory unavailable.
+Request history is damaged.
+History cleared.
+Enter the full URL of this site.
+Could not create key.
+History was not saved.
+Request accepted.
+Request not accepted. Retry from the history.
+Could not complete the IndexNow request.
+Page indexing
+Select a page or enter an address manually. The entered URL takes priority; deleted pages can also be submitted.
+Page to index
+Full URL
+Key: %s. Total requests: %d.
+created
+created on the first request
+Verify key
+Request history
+Request result
+Accepted requests
+Request errors
+Total: %d · Filtered: %d
+Request time
+Service response
+Retry request
+Accepted
+Request error
+History pages
+No requests yet.
+Clear request history
