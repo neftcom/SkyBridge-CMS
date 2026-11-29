@@ -1,2 +1,31 @@
 Dateimanager
 Dateien, Uploads und Speicher.
+Bild auswählen
+Datei auswählen
+Schließen
+Link kopiert.
+Kopieren Sie den markierten Link.
+Wählen Sie Dateien oder Ordner aus.
+Ausgewählte Elemente in den Papierkorb verschieben?
+Pause
+Dateigröße prüfen:
+Datei wird geprüft
+Melden Sie sich an und wählen Sie dieselbe Datei erneut.
+Datei konnte nicht gespeichert werden.
+Ungültige Serverantwort.
+Der Server hat den nächsten Abschnitt nicht bestätigt.
+Upload pausiert.
+Verbindung unterbrochen.
+Zum Fortsetzen auf Hochladen klicken. Nach Schließen der Seite dieselbe Datei auswählen.
+Aktueller Ordner
+Ordner verwalten
+Dateien auswählen
+Fortsetzbarer Upload pro Datei:
+Standardupload:
+Pro Anfrage:
+In diesem Ordner suchen
+Ordner
+Link kopieren
+Einfügen
+Keine passenden Dateien oder Ordner vorhanden.
+Link zum Kopieren

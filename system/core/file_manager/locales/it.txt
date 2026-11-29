@@ -1,2 +1,31 @@
 Gestore file
 File, caricamenti e archiviazione.
+Scegli immagine
+Scegli file
+Chiudi
+Link copiato.
+Copia il link selezionato.
+Seleziona file o cartelle.
+Spostare gli elementi selezionati nel cestino?
+Pausa
+Controlla la dimensione del file:
+Verifica del file
+Accedi e seleziona di nuovo lo stesso file.
+Impossibile salvare il file.
+Risposta del server non valida.
+Il server non ha confermato il frammento successivo.
+Caricamento in pausa.
+Connessione interrotta.
+Per riprendere, premi Carica. Dopo aver chiuso la pagina, seleziona lo stesso file.
+Cartella corrente
+Gestisci cartella
+Seleziona file
+Caricamento riprendibile per file:
+Caricamento standard:
+Per richiesta:
+Cerca in questa cartella
+Cartella
+Copia link
+Inserisci
+Nessun file o cartella corrispondente.
+Link da copiare

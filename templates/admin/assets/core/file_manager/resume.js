@@ -1,9 +1,11 @@
+(()=>{
+const fmText = (()=>{const values=JSON.parse(document.documentElement.dataset.fmLocale||'{}');return key=>values[key]??key;})();
 (() => {
   if (!globalThis.crypto?.subtle || !globalThis.fetch) return;
   async function signature(file, block, signal) {
     const manifest = new Uint8Array(32 * Math.ceil(file.size / block));
     for (let start = 0, i = 0; start < file.size; start += block, i += 32) {
-      if (signal.aborted) throw new DOMException('Пауза','AbortError');
+      if (signal.aborted) throw new DOMException(fmText('pause'),'AbortError');
       const bytes = await file.slice(start, start + block).arrayBuffer();
       manifest.set(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), i);
     }
@@ -25,7 +27,7 @@
     form.dataset.busy = '1';
     input.disabled = submit.disabled = true;
     const controller = new AbortController();
-    const pause = document.createElement('button'); pause.type = 'button'; pause.textContent = 'Пауза';
+    const pause = document.createElement('button'); pause.type = 'button'; pause.textContent = fmText('pause');
     pause.onclick = () => controller.abort();
     form.append(pause);
     let status = form.querySelector('output');
@@ -33,8 +35,8 @@
     const limit = Number(form.dataset.limit);
     try {
       for (const file of files) {
-        if (!file.size || (limit && file.size > limit)) throw Error('Проверьте размер файла ' + file.name);
-        status.textContent = 'Проверка файла ' + file.name;
+        if (!file.size || (limit && file.size > limit)) throw Error(fmText('size_check')+' ' + file.name);
+        status.textContent = fmText('checking_file')+' ' + file.name;
         const key = await signature(file, block, controller.signal);
         async function send(action, start) {
           const body = new FormData();
@@ -44,12 +46,12 @@
             body.append('offset',start); body.append('chunk',file.slice(start,start+block),'block');
           }
           const response = await fetch('/vid/upload.php',{method:'POST',body,credentials:'same-origin',signal:controller.signal});
-          if (response.status === 403) throw Error('Войдите в панель и снова выберите тот же файл.');
+          if (response.status === 403) throw Error(fmText('login_again'));
           const result = await response.json();
-          if (!response.ok) throw Error(result.error || 'Не удалось сохранить файл.');
+          if (!response.ok) throw Error(result.error || fmText('save_failed'));
           if (!Number.isInteger(result.offset) || result.offset < 0 || result.offset > file.size || typeof result.done!=='boolean'
               || (result.done!== (result.offset===file.size)) || (!result.done && result.offset%block!==0))
-            throw Error('Некорректный ответ сервера.');
+            throw Error(fmText('bad_response'));
           return result;
         }
         let result = await send('status');
@@ -57,12 +59,14 @@
           status.textContent = file.name + ' · ' + Math.floor(100 * result.offset / file.size) + '%';
           const previous=result.offset;
           result = await send('append', previous);
-          if(!result.done && result.offset<=previous)throw Error('Сервер не подтвердил очередной фрагмент.');
+          if(!result.done && result.offset<=previous)throw Error(fmText('chunk_unconfirmed'));
         }
       }
       location.reload();
     } catch (error) {
-      status.textContent = (controller.signal.aborted ? 'Загрузка приостановлена.' : error instanceof TypeError ? 'Связь прервана.' : error.message) + ' Для продолжения нажмите «Загрузить». После закрытия страницы выберите тот же файл.';
+      status.textContent = (controller.signal.aborted ? fmText('paused') : error instanceof TypeError ? fmText('connection_lost') : error.message) + ' '+fmText('resume_help');
     } finally { pause.remove(); input.disabled = submit.disabled = false; delete form.dataset.busy; }
   });
+})();
+
 })();

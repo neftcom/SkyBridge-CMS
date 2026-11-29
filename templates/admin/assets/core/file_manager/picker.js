@@ -1,3 +1,5 @@
+(()=>{
+const fmText = (()=>{const values=JSON.parse(document.documentElement.dataset.fmLocale||'{}');return key=>values[key]??key;})();
 (() => {
   const body = document.body;
   const entries = document.getElementById('entries');
@@ -13,11 +15,11 @@
     if (body.dataset.target === 'browse') {
       try {
         await navigator.clipboard.writeText(path);
-        document.getElementById('notice').textContent = 'Ссылка скопирована.';
+        document.getElementById('notice').textContent = fmText('copied');
       } catch {
         const field = document.getElementById('manual');
         field.value = path; field.hidden = false; field.select();
-        document.getElementById('notice').textContent = 'Скопируйте выделенную ссылку.';
+        document.getElementById('notice').textContent = fmText('copy_manual');
       }
     } else if (body.dataset.target === 'field') {
       const field = parent.document.getElementById(body.dataset.field);
@@ -31,4 +33,6 @@
       parent.postMessage({type:'sps-media', path, name:button.dataset.name}, location.origin);
     }
   });
+})();
+
 })();

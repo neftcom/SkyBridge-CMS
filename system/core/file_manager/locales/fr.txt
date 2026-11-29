@@ -1,2 +1,31 @@
 Gestionnaire de fichiers
 Fichiers, téléversements et stockage.
+Choisir une image
+Choisir un fichier
+Fermer
+Lien copié.
+Copiez le lien sélectionné.
+Sélectionnez des fichiers ou dossiers.
+Mettre les éléments sélectionnés à la corbeille ?
+Pause
+Vérifiez la taille du fichier :
+Vérification du fichier
+Connectez-vous et sélectionnez à nouveau le même fichier.
+Impossible d'enregistrer le fichier.
+Réponse serveur incorrecte.
+Le serveur n'a pas confirmé le fragment suivant.
+Envoi suspendu.
+Connexion interrompue.
+Pour reprendre, cliquez sur Envoyer. Après fermeture de la page, sélectionnez le même fichier.
+Dossier actuel
+Gérer le dossier
+Sélectionner les fichiers
+Envoi reprenable par fichier :
+Envoi standard :
+Par requête :
+Rechercher dans ce dossier
+Dossier
+Copier le lien
+Insérer
+Aucun fichier ou dossier correspondant.
+Lien à copier

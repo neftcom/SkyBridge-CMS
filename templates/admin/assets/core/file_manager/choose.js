@@ -1,3 +1,4 @@
+const fmText = (()=>{const values=JSON.parse(document.documentElement.dataset.fmLocale||'{}');return key=>values[key]??key;})();
 export function libraryPath(value) {
   if(typeof value!=='string'||!value.startsWith('/files/'))return false;
   try {
@@ -12,11 +13,11 @@ export function pickFile(kind) {
   return new Promise(resolve => {
     const dialog=document.createElement('dialog');
     if(typeof dialog.showModal!=='function'||!['image','file'].includes(kind)){resolve(null);return;}
-    dialog.setAttribute('aria-label',kind==='image'?'Выбор изображения':'Выбор файла');
+    dialog.setAttribute('aria-label',kind==='image'?fmText('pick_image'):fmText('pick_file'));
     const panel=document.createElement('iframe');
     panel.title=dialog.getAttribute('aria-label'); panel.src='/vid/file-picker.php?pick='+kind;
     panel.style.cssText='display:block;width:min(720px,78vw);height:50vh;border:0';
-    const cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='Закрыть';
+    const cancel=document.createElement('button'); cancel.type='button'; cancel.textContent=fmText('close_dialog');
     cancel.onclick=()=>dialog.close();
     const opener=document.activeElement;
     let selected=null;
