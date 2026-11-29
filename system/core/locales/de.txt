@@ -628,3 +628,4 @@ Minuten
 Sekunde
 Sekunden
 Sekunden
+Eine HTTPS-Verbindung ist erforderlich.

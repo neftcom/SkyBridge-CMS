@@ -29,6 +29,8 @@ file_put_contents($root.'/modules/empty/locales/ru.txt',"\n");
 mkdir($root.'/modules/linked',0700);symlink($module,$root.'/modules/linked/locales');
 $GLOBALS['settings_reads']=0;$GLOBALS['settings_value']=['default'=>'fr','digest'=>'it'];
 require $root.'/system/core/locale.php';
+mkdir($root.'/system/ai',0700);copy($source.'/system/ai/language.php',$root.'/system/ai/language.php');
+require $root.'/system/ai/language.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 ck(cms_ui_languages()['es']==='Español'&&!isset(cms_ui_languages()['fr']),'discovery independent of missing file');
 ck(array_keys(cms_languages())===CMS_DATA_LOCALES&&cms_language('fr')==='fr','missing UI file does not invalidate saved language');
@@ -64,6 +66,8 @@ for($i=0;$i<30;++$i) {
     ck(cms_t('j0003')==='Guardar'&&cms_mt('example','save')==='Guardar','explicit UI priority');
     ck(cms_locale()==='de'&&cms_content_locale()==='en','data language remains independent');
 }
+ck(cms_ai_language('chat')==='es'&&cms_ai_language('assistant','es')==='es','interactive AI follows UI language');
+ck(cms_ai_language('translation')==='de','translation follows data language');
 ck($GLOBALS['settings_reads']===0,'no settings read for explicit/cookie/host');
 $_GET=[];ck(cms_ui_locale()==='de','cookie priority');
 $_GET=['lang'=>[]];ck(cms_ui_locale()==='de','invalid request value ignored');

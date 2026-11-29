@@ -628,3 +628,4 @@ minutes
 second
 seconds
 seconds
+HTTPS is required.

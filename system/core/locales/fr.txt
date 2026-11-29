@@ -628,3 +628,4 @@ minutes
 seconde
 secondes
 secondes
+Une connexion HTTPS est requise.

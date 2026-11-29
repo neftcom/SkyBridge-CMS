@@ -5,12 +5,13 @@ require_once dirname(__DIR__).'/core/locale.php';
 function cms_ai_language(string $task,$explicit=null): string {
     if ($explicit!==null) {
         if ($explicit==='auto' && in_array($task,['article','assistant','summary'],true)) return 'auto';
-        return cms_language($explicit);
+        return in_array($task,['assistant','chat','moderation'],true)?cms_ui_language($explicit):cms_language($explicit);
     }
     return match($task) {
         'article','summary'=>'auto',
         'digest','digest-draft'=>cms_language_settings()['digest'],
-        'assistant','chat','translation','moderation'=>cms_locale(),
+        'assistant','chat','moderation'=>cms_ui_locale(),
+        'translation'=>cms_locale(),
         default=>throw new InvalidArgumentException('Unknown AI language task.')
     };
 }

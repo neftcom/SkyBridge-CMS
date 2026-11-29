@@ -5,7 +5,7 @@ require_once DR.'/system/core/account-lifecycle.php';
 if (!cms_login_public_accounts($Config)) {http_response_code(404);header('Cache-Control: no-store');exit;}
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
-if (!HTTPS) {http_response_code(403);exit('HTTPS required.');}
+if (!HTTPS) {http_response_code(403);exit(cms_t('https_required'));}
 require_once DR.'/templates/base-minimal/chrome.php';
 require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
@@ -16,11 +16,11 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, PO
 try {
     if (isset($_GET['download'])) cms_personal_download($_GET['download']);
     if ($method==='POST') {
-        if (!sps_same_origin()) throw new DomainException('Request denied.');
+        if (!sps_same_origin()) throw new DomainException(cms_t('access_denied'));
         if (!$User->authorized&&$status!=='admin'&&in_array($act,['register_request','register_finish','reset_request','reset_finish'],true)) {
-            if (!cms_security_token_match($_COOKIE['__Host-cms_login']??null,$_POST['csrf']??null)) throw new DomainException('Request denied.');
+            if (!cms_security_token_match($_COOKIE['__Host-cms_login']??null,$_POST['csrf']??null)) throw new DomainException(cms_t('access_denied'));
             [$purpose,$phase]=explode('_',$act,2);
-            if (!cms_account_challenge_allowed($purpose,$Config)) throw new DomainException('Request denied.');
+            if (!cms_account_challenge_allowed($purpose,$Config)) throw new DomainException(cms_t('access_denied'));
             $actor=hash('sha256',IP);
             if (!cms_rate_reserve('account-'.$phase,$actor,8,600)) {
                 http_response_code(429);throw new DomainException(cms_t('j0044'));
@@ -37,7 +37,7 @@ try {
         } elseif ($act==='login'&&!$User->authorized) {
             $token=$_COOKIE['__Host-cms_login']??null;$csrf=$_POST['csrf']??null;
             if (!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token)||!is_string($csrf)||!hash_equals($token,$csrf))
-                throw new DomainException('Request denied.');
+                throw new DomainException(cms_t('access_denied'));
             if (cms_login_owner_identity($_POST['login']??null,$Config)) {
                 $result=cms_owner_login_attempt($Config,'public',$_POST['login']??null,$_POST['password']??null,$_POST['factor_code']??'',$_POST['csrf']??null);
                 if ($result!=='ok') {
@@ -62,7 +62,7 @@ try {
             header('Location: '.cms_local_path('/account.php?'.http_build_query(['manage_type'=>$type,'saved'=>1]+$params)),true,303);exit;
         } elseif ($User->authorized&&$act==='delete_file') {
             cms_personal_delete($_POST['file_id']??null);
-        } else throw new DomainException('Request denied.');
+        } else throw new DomainException(cms_t('access_denied'));
         if (!in_array($act,['register_request','register_finish','reset_request','reset_finish'],true)) {
             header('Location: '.cms_local_path('/account.php'),true,303);exit;
         }
