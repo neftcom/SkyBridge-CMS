@@ -629,7 +629,8 @@
     "duration_minute_2",
     "duration_second_0",
     "duration_second_1",
-    "duration_second_2"
+    "duration_second_2",
+    "https_required"
   ],
   "aliases": {
     "content_files": "files",

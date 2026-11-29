@@ -48,6 +48,23 @@ function cms_locale_rows(string $dir,string $lang): array {
     // Preserve empty rows, spaces and original UTF-8 bytes; index 0 is row 1.
     return $cache[$key]=$rows;
 }
+// Match an HTTP language range against installed catalogs, preferring the
+// most specific available tag before its parent. Zero weight excludes a range.
+function cms_accept_language(array $languages,$header): ?string {
+    if (!is_string($header)) return null;
+    $best=null;$weight=0.0;
+    foreach(explode(',',$header) as $part) {
+        if (!preg_match('/^\s*([a-z]{2,3}(?:-[a-z0-9]{2,8})*)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/iD',$part,$m)) continue;
+        $q=isset($m[2])?(float)$m[2]:1.0;
+        if ($q<=$weight) continue;
+        $tag=strtolower($m[1]);
+        while ($tag!=='') {
+            if (isset($languages[$tag])) {$best=$tag;$weight=$q;break;}
+            $pos=strrpos($tag,'-');$tag=$pos===false?'':substr($tag,0,$pos);
+        }
+    }
+    return $best;
+}
 function cms_locale_names(): array {
     static $names=null;
     if ($names!==null) return $names;

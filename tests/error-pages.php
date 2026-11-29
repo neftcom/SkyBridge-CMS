@@ -21,6 +21,9 @@ foreach([
  [null,null,null,'en;q=0,ru;q=0.1','ru'],[null,null,null,'xx, *;q=0.5','ru'],
  ['"><script>alert(1)</script>',null,null,null,'ru'],[null,null,null,'fr;q=0.5,it;q=0.5','fr']
 ] as [$explicit,$cookie,$preferred,$accept,$expected]) ck(cms_error_locale($explicit,$cookie,$preferred,$accept)===$expected,'language precedence');
+ck(cms_accept_language(['zh-hant'=>true,'zh'=>true,'en'=>true],'zh-Hant-TW,en;q=0.8')==='zh-hant','regional language range');
+ck(cms_accept_language(['fil'=>true,'en'=>true],'fil-PH,en;q=0.8')==='fil','three-letter language range');
+ck(cms_accept_language(['en'=>true],'en;q=0')===null,'zero quality ignored');
 foreach(array_keys(CMS_ERROR_STATUS) as $code) ck(cms_error_status((string)$code)===$code,'server error code');
 foreach([null,200,'200','301','418','500x',' 500',[], '500;header'] as $bad) ck(cms_error_status($bad)===404,'invalid redirect status');
 $html=cms_error_html(999,'"><script>');ck(str_contains($html,'<html lang="ru">')&&str_contains($html,'<title>404 ·')&&!str_contains($html,'<script>'),'unrecognized code/language safe');
