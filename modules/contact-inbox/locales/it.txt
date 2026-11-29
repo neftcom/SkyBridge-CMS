@@ -1,0 +1,7 @@
+Richieste e canali di consegna.
+Messaggio consegnato.
+Richiesta salvata per la consegna.
+Controlla i campi del modulo.
+Invio negato. Ricarica la pagina.
+Troppe richieste. Riprova più tardi.
+Servizio non disponibile.

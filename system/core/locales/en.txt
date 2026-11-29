@@ -1,0 +1,630 @@
+English
+English
+Update the schema through a verified maintenance plan.
+Create
+Placement
+Display address
+Actions
+Enable display
+Disable display
+Display off
+Data type disabled separately
+New structures are created with display off.
+Delete the placement and its address; records and the data type remain.
+Delete this block
+Block kind
+Settings unavailable: check the module or type.
+Back to structures
+Display
+AI
+Sign-in and registration
+Two-factor authentication
+References and duplicates
+Trash
+Could not load data. Check the log and database.
+Source and selection
+Last activity
+Blog
+Directory
+Documents and publications
+Object catalog
+Agenda
+Event date
+Event date field (* first available, - none)
+Date not specified
+Topic
+Read more
+New topic
+Reply
+Register
+Reset user password
+Request code
+One-time email code
+If eligible, a code will be sent to that email.
+Unable to complete. Check details and code expiry.
+Done. Sign in with your new password.
+Code expires in 30 minutes. Do not share it. Enter only on the indicated site.
+Form
+Form fields (select keys)
+Fields with phone validation
+Who can submit
+Users with submit permission
+All visitors (private data type)
+Submission action
+Save to shared data model
+Save and deliver
+Delivery channel
+Visitor selects
+Reply email field key
+Data validation conditions
+I agree to transfer the entered data to the selected delivery channel.
+Check the fields and form conditions.
+Second-factor code (if enabled)
+Recover access
+Feed title
+Feed description
+Feed text
+Full text
+Public attachments
+Feed order
+Same as placement
+Combined feed placement IDs (blank = current; whitespace-separated)
+By field ascending
+By field descending
+Public date or number field key
+Pin object (ID) first
+Footer feed
+Site identity
+Logo
+Site icon
+Choose the logo and site icon from the site files. An empty field keeps the text name or neutral icon. Build banners and contacts with the constructor.
+Confirm public use of selected images
+Component library
+Composition
+Component object (ID)
+Element layout
+Alignment
+Spacing
+Element
+Data source
+Label source
+Button style
+Color (RGB #RRGGBB)
+Size
+Icon
+Action
+From shared composition
+Compose the component from this object's fields. All placements share the composition. Access and publication rules still apply.
+Create or select a content object, configure its composition, then place it on the desired pages.
+Place
+Placements
+Field / target title
+Field unavailable — replace or remove element
+Group
+Nest in group
+Move out of group
+Move up
+Move down
+Vertical
+Horizontal
+Grid
+Start
+Center
+End
+Stretch
+Compact
+Normal
+Large
+Heading
+Rich text
+Button
+Filled
+Outline
+Text link
+None
+Arrow
+Download
+External link
+Information
+Open
+New tab
+Section permissions
+Who can see the section
+Everyone
+Verified signed-in users
+Explicitly authorized users
+Read restricted content
+Permissions apply only to this independent type. Personal roles override group roles; otherwise groups apply, then the default role.
+Default role for verified users
+No explicit assignment
+Reader
+Member
+Editor
+Moderator
+Section administrator
+Participation blocked
+My managed sections
+Comment
+Submit entries
+Edit entries
+Moderate and archive
+Section behavior settings
+Typed page
+Layout editor
+Remove page address
+Archive the object and remove its page, retaining data and history
+Create a page from a content type
+Dedicated page address
+Standard page
+Object card
+Show page
+Administrator only
+Public
+Restricted access
+Standard pages
+Organizations
+Services
+Products
+Address
+Website
+Price
+SKU
+Site builder
+Site sections
+Section addresses
+Behavior
+Add an independent section
+Primary site path
+Subdomain
+Separate domain
+Page key / path
+HTTPS origin (domain or subdomain)
+Host language
+Configure DNS, the virtual host and the HTTPS certificate separately on the server.
+Disabling hides a section without deleting records or settings.
+Content references
+Select content
+One ID per line. Line order determines link order.
+Incoming links
+Single choice
+Multiple choices
+Choice options
+For choice fields: one option per line, key | title | ru | en | de | fr | it | be. Translations are optional; the key is stable.
+Content reference
+Target type (references only)
+Enter the record ID from the content list.
+Site presets
+Create a separate catalog
+Independent type with its own settings
+Public feeds
+Disabled
+RSS and JSON
+Items per feed
+Publication feed
+Image
+File
+Submit content
+Allow user submissions
+Moderate submissions
+Author can fill this field
+Discussion closed
+Replies
+Author
+Accept submissions in this block
+Content types
+Content records
+Catalogs and categories
+Conditions (one per line: field=value, field>=number, field~text)
+Preview fields
+Detail fields
+Record navigation
+Horizontal scrolling
+Vertical scrolling
+Image position
+Above
+Left
+Right
+No thumbnail
+Thumbnail field (* — automatic, - — none)
+Grid columns
+1
+2
+3
+4
+Scroll height
+Tall
+Show field labels
+Preview groups (title | field keys)
+Detail groups (title | field keys)
+Card width
+Compact
+Normal
+Wide
+Automatic
+No fields
+* — all public fields; - — none. Otherwise enter ordered field keys, one per line. The first selected image is the card thumbnail.
+Presentation
+Content moderation
+Replies per page
+Discussion
+Comment on content
+Reply to comment
+Moderate comments before publication
+Cards
+Table
+Required for publication
+Searchable and filterable
+Draft
+Published
+Archived
+Pending moderation
+Hidden
+Publication time (UTC; blank = now)
+Group key
+Type key
+Create type
+Create record
+Create group
+Source title
+Articles
+News
+Blogs
+Forum topics
+Galleries
+Profiles
+Documents
+Events
+Projects
+Scientific publications
+Advantages
+Reviews
+Classification
+Attributes and categories
+Categories
+Category
+Parent category
+Root level
+New category
+Attributes
+New field
+Field key
+Value type
+Public field
+Enable filtering
+Archived
+Long text
+Number
+Date
+Yes / no
+URL
+Email
+Filter value
+Text: case-sensitive fragment; other types: exact value (yes = 1, no = 0).
+Filter unavailable or invalid.
+Show filters
+Attributes in list
+Apply
+Reset
+Yes
+No
+Catalog
+Catalogs
+Private
+New catalog
+Material catalogs
+With no catalog selected, the material is not published.
+Default catalog
+Allow public placement
+Materials
+Remove material memberships and placements before deleting the catalog.
+All public catalogs
+Unassigned
+An empty translation uses the original text.
+Enter the source-language caption above.
+Edit
+Include page tabs
+Exclude type from sitemap
+Page inclusion is set in page properties. Sitemap settings do not change access or internal search.
+Exclude module from search
+Exclude attachments
+Exclude field
+These settings narrow public search. Access, module placement and the sitemap are unchanged.
+Title is always searchable for included types.
+Summary
+Sitemap
+Site structure
+Content
+Users and access
+Files and storage
+Editor and AI
+Search and indexing
+File uploads
+Service files
+Archives and restore
+Research sources
+Submit public queries only. Search and reading are billed separately under DeepSeek terms. Retrieved text is not executed or published automatically.
+Each operation requires a verified DeepSeek connection and its own AI permission.
+Query (1–128 characters)
+Number of results
+I confirm sending public data to DeepSeek
+Results
+Unsafe addresses or duplicates omitted
+Source summary
+Read selected source
+Check permissions; repeat the search after changes.
+Source text (unverified)
+Clear results
+Request failed. Check input, permissions, connection and API availability.
+Built-in components
+Diagnostics and security
+Core services
+Editors
+Visual editor
+Invalid search query or filter.
+Built-in WYSIWYG (always available)
+Alternative editors
+Deploy reviewed assets and license in the indicated directory.
+Not installed
+Assets verified
+Apply changes
+Cancel
+The alternative editor edits a copy of the HTML. Add files through the built-in editor. Review before applying.
+Site
+Language
+Core integrations
+Search fields
+Search scope
+Placement
+Shared scope
+Search
+Skip to content
+Main menu
+Site links
+Sign in
+Sign out
+Account
+Password
+Username
+Send
+Save
+Forum
+Chats
+Gallery
+Blocks
+Message
+Sign in to your account.
+No entries.
+Temporarily unavailable.
+Control panel
+View site
+Overview
+Publications
+Site content
+Enquiries
+Pages
+Files
+Site menu
+Modules
+Settings
+Details
+Content
+Channels and services
+List
+Add
+Sources
+Filters
+AI prompts
+AI connections
+Feeds
+Showcase
+Delivery channels
+Channel connection
+AI assistant
+Status
+Appearance
+Advanced
+Storage
+Upload
+Site files
+Backups
+Management
+History
+Catalog settings
+AI output language
+Source language
+Default site language
+AI news language
+Language settings
+Saved
+Query
+Search
+Found
+No matches.
+Enter a search query.
+Previous
+Next
+Name
+Email
+Phone
+Message delivery is not configured.
+Contact
+The menu is empty.
+All
+Page translations
+Title
+Description
+Text
+Select a page
+No translation yet. The original is shown.
+Prompt text
+Prompt language
+Restore default
+Default version
+Customized version
+Mandatory contract
+Complete prompt
+Edit each language independently. The mandatory contract and response format remain fixed.
+Prepared for a future module
+Changes affect new requests. Published material remains unchanged.
+File uploads are disabled.
+Core
+Users
+Domains and subdomains
+Translations
+Order
+Enabled
+Delete
+Choose a page, block type and settings. Multiple instances of a module are allowed.
+Records per page
+Add user
+Email verified
+Blocked
+Primary origin
+HTTPS origin
+Configure DNS and HTTPS at the host. Register the origin, language and homepage here.
+Create SQLite snapshot
+Sign-in failed. Check your details or contact the administrator.
+Saved.
+Submitted for review.
+Action failed. Check the data and try again.
+Request limit reached.
+A previous request is still pending.
+Service or block unavailable.
+Database schema
+Schema status
+Installed version
+Package version
+Module tables
+Not created
+Ready
+Update required
+Schema error
+Prepare or update schema
+Disabling a module does not delete tables or records.
+Page links keep their targets when URLs change. Side groups are available to layouts that support them.
+Main menu
+Left
+Right
+Region
+Group type
+Link label
+Link target
+Add navigation group
+Material order
+Newest first
+Oldest first
+Show summary
+Show date
+Show image
+Access
+Roles
+Groups
+Permissions
+Restricted pages
+Personal storage
+Upload personal files
+Interact
+Save access
+Personal storage quota, bytes (0 = no upload)
+Only the core assigns roles and groups. Modules declare permissions without granting them.
+Access denied.
+Personal storage quota exceeded.
+Used
+Also delete the user's personal files
+Initial setup
+Hosting owner token
+Set the canonical HTTPS origin and a one-time secret in the hosting environment.
+Confirm password
+Bad request
+Authentication required
+Access denied
+Page not found
+Method not allowed
+Too many requests
+Server error
+Service temporarily unavailable
+Home
+Search the site
+The address may have changed or the material is no longer published.
+Telegram
+Event log
+Storage tabs
+Section tabs
+Workspace actions
+Admin sign-in
+Authenticator or recovery code
+Request rejected.
+Photo
+From device
+From site files
+Processing
+Mode
+Original
+Crop to size
+Fit preserving aspect ratio
+Stretch to size
+Width, px
+Height, px
+Format
+Quality
+Horizontal crop
+Vertical crop
+Photo preview
+Use photo
+You are blocked
+You are temporarily blocked
+Reason for restriction
+Not specified
+Time remaining
+Your IP is blocked
+Access from this IP is restricted.
+If this is an error, contact the site administrator:
+Template not found
+Page display template not found
+Report the error to the site administrator:
+Open the admin panel
+January
+Jan
+February
+Feb
+March
+Mar
+April
+Apr
+May
+May
+June
+Jun
+July
+Jul
+August
+Aug
+September
+Sep
+October
+Oct
+November
+Nov
+December
+Dec
+year
+years
+years
+month
+months
+months
+week
+weeks
+weeks
+day
+days
+days
+hour
+hours
+hours
+minute
+minutes
+minutes
+second
+seconds
+seconds

@@ -20,7 +20,7 @@ function sps_contact_public_settings(): array {
     return sps_storage_json_read($file,['mail'=>['enabled'=>true],'telegram'=>['enabled'=>false],'max'=>['enabled'=>false]]);
 }
 function sps_contact_channels(array $settings): array {
-    $labels=['mail'=>function_exists('cms_mt')?cms_mt('contact-inbox','email','Email'):'Email','telegram'=>'Telegram','max'=>'MAX'];
+    $labels=['mail'=>function_exists('cms_mt')?cms_mt('contact-inbox','j0447','Email'):'Email','telegram'=>'Telegram','max'=>'MAX'];
     return array_filter($labels,static function($key) use($settings) {
         if (empty($settings[$key]['enabled'])) return false;
         if ($key==='mail')

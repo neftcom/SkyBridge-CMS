@@ -1,6 +1,0 @@
-{
-  "title":["Редактор текста","Content editor","Inhaltseditor","Éditeur de contenu","Editor contenuti","Рэдактар тэксту"],
-  "description":["Редактирование, черновики и ИИ.","Editing, drafts and AI.","Bearbeitung, Entwürfe und KI.","Édition, brouillons et IA.","Modifica, bozze e IA.","Рэдагаванне, чарнавікі і ШІ."],
-  "technical.ai":"ai_connections",
-  "technical.prompts":"prompts"
-}

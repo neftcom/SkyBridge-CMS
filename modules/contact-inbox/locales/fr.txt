@@ -1,0 +1,7 @@
+Demandes et canaux de livraison.
+Message transmis.
+Demande enregistrée pour transmission.
+Vérifiez les champs du formulaire.
+Envoi refusé. Rechargez la page.
+Trop de demandes. Réessayez plus tard.
+Service de demandes indisponible.

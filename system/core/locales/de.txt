@@ -1,0 +1,630 @@
+Deutsch
+German
+Schema über einen geprüften Wartungsplan aktualisieren.
+Erstellen
+Platzierung
+Anzeigeadresse
+Aktionen
+Anzeige aktivieren
+Anzeige deaktivieren
+Anzeige aus
+Datentyp separat deaktiviert
+Neue Strukturen werden ohne aktive Anzeige erstellt.
+Platzierung und Adresse löschen; Datensätze und Datentyp bleiben erhalten.
+Diesen Block löschen
+Blocktyp
+Einstellungen nicht verfügbar: Modul oder Typ prüfen.
+Zur Strukturliste
+Anzeige
+KI
+Anmeldung und Registrierung
+Zwei-Faktor-Schutz
+Verweise und Duplikate
+Papierkorb
+Daten konnten nicht geladen werden. Protokoll und Datenbank prüfen.
+Quelle und Auswahl
+Letzte Aktivität
+Blog
+Verzeichnis
+Dokumente und Publikationen
+Objektkatalog
+Terminliste
+Veranstaltungsdatum
+Datumsfeld (* erstes verfügbares, - keines)
+Ohne Datum
+Thema
+Weiterlesen
+Neues Thema
+Antworten
+Registrieren
+Benutzerpasswort zurücksetzen
+Code anfordern
+Einmalcode aus E-Mail
+Falls möglich, wird ein Code an diese E-Mail gesendet.
+Vorgang fehlgeschlagen. Daten und Gültigkeit prüfen.
+Fertig. Melden Sie sich mit dem neuen Passwort an.
+Der Code gilt 30 Minuten. Nicht weitergeben. Nur auf der angegebenen Website eingeben.
+Formular
+Formularfelder (Schlüssel wählen)
+Felder mit Telefonprüfung
+Wer darf absenden
+Benutzer mit Senderecht
+Alle Besucher (privater Datentyp)
+Aktion nach dem Absenden
+Im gemeinsamen Datenmodell speichern
+Speichern und zustellen
+Zustellkanal
+Besucher wählt
+Feldschlüssel für Antwort-E-Mail
+Datenprüfbedingungen
+Ich stimme der Übermittlung der eingegebenen Daten an den gewählten Kanal zu.
+Prüfen Sie Felder und Bedingungen.
+Zweiter Faktor (falls aktiviert)
+Zugang wiederherstellen
+Feed-Titel
+Feed-Beschreibung
+Feed-Inhalt
+Volltext
+Öffentliche Anhänge
+Feed-Reihenfolge
+Wie Platzierung
+Platzierungs-IDs für kombinierten Feed (leer = aktuell; Leerzeichen)
+Nach Feld aufsteigend
+Nach Feld absteigend
+Öffentliches Datums- oder Zahlenfeld
+Objekt (ID) zuerst anheften
+Feed in der Fußzeile
+Website-Identität
+Logo
+Website-Symbol
+Logo und Symbol aus den Website-Dateien wählen. Leere Felder behalten den Textnamen oder das neutrale Symbol. Banner und Kontakte im Baukasten erstellen.
+Öffentliche Nutzung der Bilder bestätigen
+Komponentenbibliothek
+Komposition
+Komponentenobjekt (ID)
+Elementanordnung
+Ausrichtung
+Abstand
+Element
+Datenquelle
+Beschriftungsquelle
+Schaltflächenstil
+Farbe (RGB #RRGGBB)
+Größe
+Symbol
+Aktion
+Aus der gemeinsamen Komposition
+Erstellen Sie die Komponente aus Objektfeldern. Alle Platzierungen teilen die Komposition. Zugriffs- und Veröffentlichungsregeln gelten weiterhin.
+Erstellen oder wählen Sie ein Inhaltsobjekt, konfigurieren Sie seine Komposition und platzieren Sie diese auf den gewünschten Seiten.
+Platzieren
+Platzierungen
+Feld- / Zieltitel
+Feld nicht verfügbar — Element ersetzen oder entfernen
+Gruppe
+In Gruppe verschieben
+Aus Gruppe verschieben
+Nach oben
+Nach unten
+Vertikal
+Horizontal
+Raster
+Anfang
+Mitte
+Ende
+Strecken
+Kompakt
+Normal
+Groß
+Überschrift
+Formatierter Text
+Schaltfläche
+Gefüllt
+Umriss
+Textlink
+Keine
+Pfeil
+Herunterladen
+Externer Link
+Information
+Öffnen
+Neuer Tab
+Bereichsrechte
+Wer den Bereich sehen darf
+Alle Besucher
+Bestätigte angemeldete Nutzer
+Nur ausdrücklich berechtigte Nutzer
+Geschützte Inhalte lesen
+Rechte gelten nur für diesen eigenständigen Typ. Persönliche Rollen ersetzen Gruppenrollen; sonst Gruppen, dann Standardrolle.
+Standardrolle für bestätigte Nutzer
+Keine eigene Zuweisung
+Leser
+Mitglied
+Redakteur
+Moderator
+Bereichsadministrator
+Teilnahme gesperrt
+Meine verwalteten Bereiche
+Kommentieren
+Einträge erstellen
+Einträge bearbeiten
+Moderieren und archivieren
+Bereichseinstellungen
+Typisierte Seite
+Layout-Editor
+Seitenadresse entfernen
+Objekt archivieren und Seite entfernen, Daten und Verlauf erhalten
+Seite aus Inhaltstyp erstellen
+Eigene Seitenadresse
+Standardseite
+Objektkarte
+Seite anzeigen
+Nur Administrator
+Öffentlich
+Beschränkter Zugriff
+Standardseiten
+Organisationen
+Dienstleistungen
+Produkte
+Adresse
+Website
+Preis
+Artikelnummer
+Website-Konfigurator
+Website-Bereiche
+Bereichsadressen
+Verhalten
+Eigenen Bereich hinzufügen
+Pfad der Hauptwebsite
+Subdomain
+Eigene Domain
+Seitenschlüssel / Pfad
+HTTPS-Adresse (Domain oder Subdomain)
+Host-Sprache
+DNS, virtueller Host und HTTPS-Zertifikat separat auf dem Server konfigurieren.
+Deaktivieren blendet den Bereich aus, ohne Daten zu löschen.
+Inhaltsverweise
+Inhalt auswählen
+Eine ID pro Zeile. Die Zeilenfolge bestimmt die Linkreihenfolge.
+Eingehende Verweise
+Einzelauswahl
+Mehrfachauswahl
+Auswahloptionen
+Für Auswahlfelder: eine Option pro Zeile, Schlüssel | Titel | ru | en | de | fr | it | be. Übersetzungen optional, Schlüssel unveränderlich.
+Inhaltsverweis
+Zieltyp (nur Verweise)
+ID aus der Inhaltsliste eingeben.
+Website-Vorlagen
+Eigenen Katalog erstellen
+Eigener Typ mit Einstellungen
+Öffentliche Feeds
+Deaktiviert
+RSS und JSON
+Einträge im Feed
+Beitragsliste
+Bild
+Datei
+Inhalte erstellen
+Benutzereinträge erlauben
+Einträge moderieren
+Autor darf Feld ausfüllen
+Diskussion geschlossen
+Antworten
+Autor
+Beiträge in diesem Block erlauben
+Inhaltstypen
+Inhalte
+Kataloge und Kategorien
+Bedingungen (eine pro Zeile: Feld=Wert, Feld>=Zahl, Feld~Text)
+Vorschaufelder
+Detailfelder
+Datensatznavigation
+Horizontales Scrollen
+Vertikales Scrollen
+Bildposition
+Oben
+Links
+Rechts
+Ohne Vorschaubild
+Vorschaubildfeld (* — automatisch, - — keines)
+Rasterspalten
+1
+2
+3
+4
+Scrollhöhe
+Hoch
+Feldbezeichnungen anzeigen
+Vorschaugruppen (Titel | Feldschlüssel)
+Detailgruppen (Titel | Feldschlüssel)
+Kartenbreite
+Kompakt
+Normal
+Breit
+Automatisch
+Keine Felder
+* — alle öffentlichen Felder; - — keine. Sonst Feldschlüssel in Reihenfolge, je einer pro Zeile. Das erste gewählte Bild ist das Vorschaubild.
+Darstellung
+Inhaltsmoderation
+Antworten pro Seite
+Diskussion
+Inhalte kommentieren
+Antwort auf Kommentar
+Kommentare vorab moderieren
+Karten
+Tabelle
+Für Veröffentlichung erforderlich
+Such- und filterbar
+Entwurf
+Veröffentlicht
+Archiviert
+Wartet auf Moderation
+Verborgen
+Veröffentlichung (UTC; leer = sofort)
+Gruppenschlüssel
+Typschlüssel
+Typ erstellen
+Inhalt erstellen
+Gruppe erstellen
+Originaltitel
+Artikel
+Nachrichten
+Blogs
+Forenthemen
+Galerien
+Profile
+Dokumente
+Veranstaltungen
+Projekte
+Wissenschaftliche Publikationen
+Vorteile
+Bewertungen
+Klassifizierung
+Merkmale und Kategorien
+Kategorien
+Kategorie
+Übergeordnete Kategorie
+Oberste Ebene
+Neue Kategorie
+Merkmale
+Neues Feld
+Feldschlüssel
+Werttyp
+Öffentliches Feld
+Filterung erlauben
+Archiviert
+Langtext
+Zahl
+Datum
+Ja / nein
+URL
+E-Mail
+Filterwert
+Text: Teilstring mit Groß-/Kleinschreibung; sonst exakter Wert (ja = 1, nein = 0).
+Filter nicht verfügbar oder ungültig.
+Filter anzeigen
+Merkmale in Liste
+Anwenden
+Zurücksetzen
+Ja
+Nein
+Katalog
+Kataloge
+Privat
+Neuer Katalog
+Katalogzuordnung
+Ohne Katalogauswahl wird der Inhalt nicht veröffentlicht.
+Standardkatalog
+Öffentliche Platzierung zulassen
+Inhalte
+Entfernen Sie Zuordnungen und Platzierungen vor dem Löschen.
+Alle öffentlichen Kataloge
+Ohne Katalog
+Bei leerer Übersetzung gilt der Originaltext.
+Die Originalbeschriftung steht oben.
+Bearbeiten
+Seitenregister einbeziehen
+Typ aus Sitemap ausschließen
+Seiten werden in ihren Eigenschaften einbezogen. Die Sitemap ändert weder Zugriff noch interne Suche.
+Modul von der Suche ausschließen
+Anhänge ausschließen
+Feld ausschließen
+Diese Einstellungen beschränken die öffentliche Suche. Zugriff, Modulplatzierung und Sitemap bleiben unverändert.
+Titel sind für einbezogene Typen stets durchsuchbar.
+Zusammenfassung
+Sitemap
+Website-Struktur
+Inhalte
+Benutzer und Zugriff
+Dateien und Speicher
+Editor und KI
+Suche und Indexierung
+Datei-Uploads
+Dienstdateien
+Archive und Wiederherstellung
+Quellenrecherche
+Nur öffentliche Suchanfragen senden. Suche und Abruf werden nach DeepSeek-Bedingungen separat abgerechnet. Abgerufener Text wird nicht ausgeführt oder automatisch veröffentlicht.
+Jeder Vorgang benötigt eine geprüfte DeepSeek-Verbindung und eine eigene KI-Berechtigung.
+Suchanfrage (1–128 Zeichen)
+Anzahl der Ergebnisse
+Ich bestätige das Senden öffentlicher Daten an DeepSeek
+Ergebnisse
+Unsichere Adressen oder Duplikate ausgelassen
+Zusammenfassung der Quelle
+Gewählte Quelle lesen
+Berechtigungen prüfen; nach Änderungen erneut suchen.
+Quelltext (ungeprüft)
+Ergebnisse löschen
+Anfrage fehlgeschlagen. Eingabe, Berechtigungen, Verbindung und API prüfen.
+Integrierte Komponenten
+Diagnose und Sicherheit
+Kerndienste
+Editoren
+Visueller Editor
+Ungültige Suchanfrage oder Filter.
+Integrierter WYSIWYG (immer verfügbar)
+Alternative Editoren
+Geprüfte Dateien und Lizenz im angegebenen Verzeichnis ablegen.
+Nicht installiert
+Dateien geprüft
+Änderungen übernehmen
+Abbrechen
+Der alternative Editor bearbeitet eine HTML-Kopie. Dateien im integrierten Editor hinzufügen. Vor dem Übernehmen prüfen.
+Website
+Sprache
+Kernintegrationen
+Suchfelder
+Suchbereich
+Platzierung
+Gemeinsamer Bereich
+Suche
+Zum Inhalt
+Hauptmenü
+Website-Links
+Anmelden
+Abmelden
+Konto
+Passwort
+Benutzername
+Senden
+Speichern
+Forum
+Chats
+Galerie
+Blöcke
+Nachricht
+Melden Sie sich an.
+Keine Einträge.
+Vorübergehend nicht verfügbar.
+Verwaltung
+Zur Website
+Übersicht
+Publikationen
+Inhalte
+Anfragen
+Seiten
+Dateien
+Website-Menü
+Module
+Einstellungen
+Details
+Inhalte
+Kanäle und Dienste
+Liste
+Hinzufügen
+Quellen
+Filter
+KI-Prompts
+KI-Verbindungen
+Feeds
+Übersicht
+Zustellkanäle
+Kanalverbindung
+KI-Assistent
+Status
+Design
+Erweitert
+Speicher
+Hochladen
+Systemdateien
+Sicherungen
+Verwaltung
+Verlauf
+Katalogeinstellungen
+KI-Ausgabesprache
+Ausgangssprache
+Standardsprache der Website
+Sprache der KI-Nachrichten
+Spracheinstellungen
+Gespeichert
+Suchanfrage
+Suchen
+Gefunden
+Keine Treffer.
+Geben Sie einen Suchbegriff ein.
+Zurück
+Weiter
+Name
+E-Mail
+Telefon
+Der Nachrichtenempfang ist nicht eingerichtet.
+Kontakt
+Das Menü ist leer.
+Alle
+Seitenübersetzungen
+Titel
+Beschreibung
+Text
+Seite auswählen
+Keine Übersetzung vorhanden. Das Original wird angezeigt.
+Prompttext
+Promptsprache
+Standard wiederherstellen
+Standardversion
+Angepasste Version
+Verbindlicher Vertrag
+Vollständiger Prompt
+Bearbeiten Sie jede Sprache separat. Verbindlicher Vertrag und Antwortformat bleiben unverändert.
+Für ein künftiges Modul vorbereitet
+Änderungen betreffen neue Anfragen. Veröffentlichte Inhalte bleiben unverändert.
+Dateiuploads sind deaktiviert.
+Kern
+Benutzer
+Domains und Subdomains
+Übersetzungen
+Reihenfolge
+Aktiv
+Löschen
+Wählen Sie Seite, Blocktyp und Einstellungen. Mehrere Instanzen sind möglich.
+Einträge pro Seite
+Benutzer hinzufügen
+E-Mail bestätigt
+Gesperrt
+Hauptadresse
+HTTPS-Adresse
+DNS und HTTPS beim Hoster konfigurieren. Hier Adresse, Sprache und Startseite registrieren.
+SQLite-Sicherung erstellen
+Anmeldung fehlgeschlagen. Prüfen Sie Ihre Daten oder wenden Sie sich an die Verwaltung.
+Gespeichert.
+Zur Prüfung eingereicht.
+Aktion fehlgeschlagen. Daten prüfen und erneut versuchen.
+Anfragelimit erreicht.
+Eine vorherige Anfrage läuft noch.
+Dienst oder Block nicht verfügbar.
+Datenbankschema
+Schemastatus
+Installierte Version
+Paketversion
+Modultabellen
+Nicht erstellt
+Bereit
+Aktualisierung erforderlich
+Schemafehler
+Schema vorbereiten oder aktualisieren
+Das Deaktivieren löscht keine Tabellen oder Datensätze.
+Seitenlinks bleiben bei URL-Änderungen erhalten. Seitengruppen sind für passende Layouts verfügbar.
+Hauptmenü
+Links
+Rechts
+Bereich
+Gruppentyp
+Linktext
+Linkziel
+Navigationsgruppe hinzufügen
+Reihenfolge der Inhalte
+Neueste zuerst
+Älteste zuerst
+Zusammenfassung anzeigen
+Datum anzeigen
+Bild anzeigen
+Zugriff
+Rollen
+Gruppen
+Berechtigungen
+Geschützte Seiten
+Persönlicher Speicher
+Persönliche Dateien hochladen
+Interagieren
+Zugriff speichern
+Persönliches Speicherlimit, Bytes (0 = kein Upload)
+Nur der Kern weist Rollen und Gruppen zu. Module deklarieren Berechtigungen ohne Vergabe.
+Zugriff verweigert.
+Persönliches Speicherlimit überschritten.
+Belegt
+Auch persönliche Dateien des Nutzers löschen
+Ersteinrichtung
+Token des Hosting-Inhabers
+HTTPS-Adresse und Einmal-Token in der Hosting-Umgebung setzen.
+Passwort bestätigen
+Ungültige Anfrage
+Anmeldung erforderlich
+Zugriff verweigert
+Seite nicht gefunden
+Methode nicht erlaubt
+Zu viele Anfragen
+Serverfehler
+Dienst vorübergehend nicht verfügbar
+Startseite
+Website durchsuchen
+Die Adresse hat sich möglicherweise geändert oder der Inhalt ist nicht mehr veröffentlicht.
+Telegram
+Ereignisprotokoll
+Speicherregisterkarten
+Bereichsregisterkarten
+Arbeitsbereichsaktionen
+Anmeldung im Administrationsbereich
+App- oder Wiederherstellungscode
+Anfrage abgelehnt.
+Foto
+Vom Gerät
+Aus Website-Dateien
+Bearbeitung
+Modus
+Original
+Auf Größe zuschneiden
+Proportional einpassen
+Auf Größe strecken
+Breite, px
+Höhe, px
+Format
+Qualität
+Horizontaler Ausschnitt
+Vertikaler Ausschnitt
+Fotovorschau
+Foto verwenden
+Sie sind gesperrt
+Sie sind vorübergehend gesperrt
+Grund der Sperre
+Nicht angegeben
+Verbleibende Zeit
+Ihre IP-Adresse ist gesperrt
+Der Zugriff von dieser IP ist eingeschränkt.
+Bei einem Fehler wenden Sie sich an die Website-Administration:
+Vorlage nicht gefunden
+Seitenvorlage nicht gefunden
+Melden Sie den Fehler der Website-Administration:
+Administrationsbereich öffnen
+Januar
+Jan
+Februar
+Feb
+März
+Mär
+April
+Apr
+Mai
+Mai
+Juni
+Jun
+Juli
+Jul
+August
+Aug
+September
+Sep
+Oktober
+Okt
+November
+Nov
+Dezember
+Dez
+Jahr
+Jahre
+Jahre
+Monat
+Monate
+Monate
+Woche
+Wochen
+Wochen
+Tag
+Tage
+Tage
+Stunde
+Stunden
+Stunden
+Minute
+Minuten
+Minuten
+Sekunde
+Sekunden
+Sekunden

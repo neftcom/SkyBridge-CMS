@@ -4,7 +4,7 @@ require_once __DIR__.'/guest.php';
 require_once dirname(__DIR__,2).'/system/core/login-policy.php';
 return [
     'options'=>static function(): array {
-        $duty=['0'=>cms_mt('ai-chat','guest_off')];
+        $duty=['0'=>cms_mt('ai-chat','m0045')];
         if (cms_db_exists()) {
             $db=cms_db();
             foreach($db->query('SELECT id,login FROM core_accounts ORDER BY login') as $a)
@@ -13,13 +13,13 @@ return [
         return ['duty'=>$duty];
     },
     'fields'=>static fn(array $o)=>[
-        ['key'=>'guest_mode','label'=>cms_mt('ai-chat','guest_mode'),'type'=>'select','options'=>['off'=>cms_mt('ai-chat','guest_off'),'ai'=>cms_mt('ai-chat','ai'),'duty'=>cms_mt('ai-chat','duty')],'default'=>'off'],
-        ['key'=>'guest_duty','label'=>cms_mt('ai-chat','duty'),'type'=>'select','options'=>$o['duty'],'default'=>'0'],
-        ['key'=>'mode','label'=>cms_mt('ai-chat','mode'),'type'=>'select','options'=>['all'=>cms_mt('ai-chat','all'),'users'=>cms_mt('ai-chat','users'),'ai'=>cms_mt('ai-chat','ai')],'default'=>'all','required'=>true],
-        ['key'=>'context_turns','label'=>cms_mt('ai-chat','context_turns'),'type'=>'number','min'=>0,'max'=>100,'default'=>12,'required'=>true],
-        ['key'=>'per_minute','label'=>cms_mt('ai-chat','per_minute'),'type'=>'number','min'=>1,'max'=>60,'default'=>3,'required'=>true],
-        ['key'=>'daily_limit','label'=>cms_mt('ai-chat','daily_limit'),'type'=>'number','min'=>1,'max'=>1000000,'default'=>200,'required'=>true],
-        ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true]
+        ['key'=>'guest_mode','label'=>cms_mt('ai-chat','m0044'),'type'=>'select','options'=>['off'=>cms_mt('ai-chat','m0045'),'ai'=>cms_mt('ai-chat','m0014'),'duty'=>cms_mt('ai-chat','m0046')],'default'=>'off'],
+        ['key'=>'guest_duty','label'=>cms_mt('ai-chat','m0046'),'type'=>'select','options'=>$o['duty'],'default'=>'0'],
+        ['key'=>'mode','label'=>cms_mt('ai-chat','m0011'),'type'=>'select','options'=>['all'=>cms_mt('ai-chat','m0012'),'users'=>cms_mt('ai-chat','m0013'),'ai'=>cms_mt('ai-chat','m0014')],'default'=>'all','required'=>true],
+        ['key'=>'context_turns','label'=>cms_mt('ai-chat','m0002'),'type'=>'number','min'=>0,'max'=>100,'default'=>12,'required'=>true],
+        ['key'=>'per_minute','label'=>cms_mt('ai-chat','m0003'),'type'=>'number','min'=>1,'max'=>60,'default'=>3,'required'=>true],
+        ['key'=>'daily_limit','label'=>cms_mt('ai-chat','m0004'),'type'=>'number','min'=>1,'max'=>1000000,'default'=>200,'required'=>true],
+        ['key'=>'size','label'=>cms_t('j0478'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true]
     ],
     'validate'=>static function($c): array {
         if (!is_array($c)||!in_array($c['mode']??'all',['all','users','ai'],true)) throw new InvalidArgumentException('Invalid settings.');
@@ -69,7 +69,7 @@ return [
             });
             extract($state,EXTR_OVERWRITE);
         }
-        return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','title'),'items'=>$history['items'],'form'=>$form,
+        return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','j0391'),'items'=>$history['items'],'form'=>$form,
             'audience'=>'registered','actor'=>(int)($GLOBALS['User']->id??0),'inbox'=>$inbox,'selected'=>$selected,'people'=>$people,'send'=>$send,'ready'=>$ready,'kinds'=>$kinds,
             'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>$form['allowed']?bin2hex(random_bytes(16)):'',
             'login'=>cms_login_public_accounts()?cms_local_path('/account.php',cms_locale()):null,'refresh'=>cms_block_url($path,$id,1,$selected?['ch_'.$id=>$selected['chat_id']]:[]). '#block-'.$id]

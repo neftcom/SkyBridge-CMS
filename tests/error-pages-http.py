@@ -3,8 +3,9 @@ import tempfile, pathlib, subprocess, socket, time, urllib.request, urllib.error
 p=pathlib.Path(__file__).resolve().parents[1]; n=0
 with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     root=pathlib.Path(tmp); root.chmod(0o755); site=root/'site'; site.mkdir(mode=0o755)
-    for name in ['error.php','.htaccess','system/core/dictionary.php','system/core/locales.json']:
+    for name in ['error.php','.htaccess','system/core/dictionary.php']:
         (site/name).parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p/name,site/name)
+    shutil.copytree(p/'system/core/locales',site/'system/core/locales')
     (site/'index.php').write_text("<?php require __DIR__.'/error.php';cms_error_page(404);\n")
     rules='\n'.join('RewriteRule ^fixture-'+str(code)+'$ - [R='+str(code)+',END]' for code in (400,401,403,404,405,429,500,503))
     ht=(site/'.htaccess').read_text();(site/'.htaccess').write_text(ht.replace('RewriteEngine On','RewriteEngine On\n'+rules))
@@ -45,12 +46,17 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
             ck(st==status and h.get('Content-Language')==expected and 'PRIVATE-FIXTURE' not in body,(path,st,h,body[:200]))
         status,h,body=request('/error.php','fr',headers={'Redirect-Status':'500','Cookie':'cms_lang=be'});ck(status==404 and h.get('Content-Language')=='be','no status spoof; cookie preference')
         status,h,body=request('/fixture-500','de',headers={'Cookie':'cms_lang=%3Cscript%3E'});ck(status==500 and h.get('Content-Language')=='de' and '<script>' not in body,'invalid cookie ignored')
-        catalog=site/'system/core/locales.json';saved=catalog.read_bytes()
+        catalog=site/'system/core/locales/ids.json';saved=catalog.read_bytes()
         try:
             catalog.unlink()
-            status,h,body=request('/fixture-503','de');ck(status==503 and '<title>503</title>' in body and 'Locale file' not in body,'missing dictionary preserves status')
+            status,h,body=request('/fixture-503','de');ck(status==503 and '<title>503</title>' in body and 'Locale file' not in body,'missing index preserves status')
             catalog.write_bytes(b'{invalid')
-            status,h,body=request('/fixture-500','fr');ck(status==500 and '<title>500</title>' in body and 'invalid' not in body,'malformed dictionary preserves status')
+            status,h,body=request('/fixture-500','fr');ck(status==500 and '<title>500</title>' in body and 'invalid' not in body,'malformed index preserves status')
+        finally:catalog.write_bytes(saved)
+        catalog=site/'system/core/locales/de.txt';saved=catalog.read_bytes()
+        try:
+            catalog.write_bytes(b'Deutsch\nGerman\n')
+            status,h,body=request('/fixture-503','de');ck(status==503 and '<title>503</title>' in body,'truncated selected language preserves status')
         finally:catalog.write_bytes(saved)
         # If the handler itself fails, Apache should terminate internal redirect
         # processing and not publish a custom static file.

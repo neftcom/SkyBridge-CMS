@@ -63,7 +63,7 @@ function cms_chat_guest_thread(PDO $db,array $ctx,string $token,bool $create=fal
     if ($r||!$create) return $r?:null;
     $id=bin2hex(random_bytes(16));
     cms_query($db,'INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,duty_id,title,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',
-        [$id,(int)$b['id'],(int)$b['revision'],$origin,$ctx['mode'],$ctx['duty'],cms_mt('ai-chat','guest').' · '.substr($id,0,8),$now,$now+604800]);
+        [$id,(int)$b['id'],(int)$b['revision'],$origin,$ctx['mode'],$ctx['duty'],cms_mt('ai-chat','m0047').' · '.substr($id,0,8),$now,$now+604800]);
     cms_query($db,'INSERT INTO mod_ai_chat__guest_sessions VALUES(?,?)',[$key,$id]);
     return cms_query($db,'SELECT * FROM mod_ai_chat__guest_threads WHERE chat_id=?',[$id])->fetch();
 }
@@ -101,7 +101,7 @@ function cms_chat_guest_history(PDO $db,string $chat,int $page,int $size): array
 }
 function cms_chat_guest_model(array $block,object $page): array {
     $c=$block['config'];$id=(int)$block['id'];
-    $m=['audience'=>'guest','actor'=>0,'title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','title'),
+    $m=['audience'=>'guest','actor'=>0,'title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','j0391'),
         'form'=>['allowed'=>false],'items'=>[],'selected'=>null,'inbox'=>[],'people'=>[],'send'=>false,'ready'=>false,'kinds'=>[],
         'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>'',
         'login'=>cms_login_public_accounts()?cms_local_path('/account.php',cms_locale()):null,'refresh'=>'','previous'=>null,'next'=>null,'number'=>1,'pages'=>1];
@@ -225,9 +225,9 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
             }
         }
         header('Location: '.cms_block_return($ctx,$result),true,303);exit;
-    } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('form_invalid'));}
-    catch(DomainException $e) {http_response_code(403);exit(cms_t('unavailable'));}
-    catch(Throwable $e) {error_log('CMS: guest chat failed: '.get_class($e));http_response_code(503);exit(cms_t('unavailable'));}
+    } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('j0061'));}
+    catch(DomainException $e) {http_response_code(403);exit(cms_t('j0397'));}
+    catch(Throwable $e) {error_log('CMS: guest chat failed: '.get_class($e));http_response_code(503);exit(cms_t('j0397'));}
 }
 function cms_chat_duty_action(PDO $db,array $block,object $user,string $action,array $post): array {
     $actor=(int)$user->id;$chat=cms_chat_id($post['chat_id']??null);$id=(int)$block['id'];

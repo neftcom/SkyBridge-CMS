@@ -7,32 +7,24 @@ require_once DR.'/error.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidArgumentException|JsonException $e){ck(true,'invalid catalog rejected');return;}throw new LogicException('Invalid catalog accepted.');}
 $core=cms_core_dictionary();
-foreach($core as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) ck(cms_t($key,$lang)===$row[$lang]&&$row[$lang]!=='','core '.$key.'/'.$lang);
-$packages=array_merge(glob(DR.'/modules/*/locales.json'),glob(DR.'/system/core/*/locales.json'));
+foreach($core as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) {
+    $id=cms_locale_slot(CMS_LOCALE_DIR,$key);
+    ck(cms_t($key,$lang)===$row[$lang]&&cms_t(sprintf('j%04d',$id),$lang)===$row[$lang],'core '.$key.'/'.$lang);
+}
+$packages=array_merge(glob(DR.'/modules/*/locales'),glob(DR.'/system/core/*/locales'));
 foreach($packages as $path) {
     $id=basename(dirname($path));$local=cms_module_dictionary($id);
     ck(isset($local['title'],$local['description']),'module metadata '.$id);
-    foreach($local as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) ck(cms_mt($id,$key,'',$lang)===$row[$lang],'module '.$id.'/'.$key.'/'.$lang);
+    foreach($local as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) {
+        $slot=cms_locale_slot($path,$key);$code=sprintf($slot<0?'j%04d':'m%04d',abs($slot));
+        ck(cms_mt($id,$key,'',$lang)===$row[$lang]&&cms_mt($id,$code,'',$lang)===$row[$lang],'module '.$id.'/'.$key.'/'.$lang);
+    }
     foreach(CMS_LOCALE_IDS as $lang) ck(cms_mt($id,'save','',$lang)===cms_t('save',$lang),'inherited shared key');
 }
 ck(cms_mt('contact-inbox','technical.cfg','','de')===cms_t('delivery','de'),'explicit cross-key alias');
 ck(cms_mt('uninstalled-module','title','Manifest name','de')==='Manifest name','external manifest metadata fallback');
 ck(cms_mt('uninstalled-module','missing_locale_key','fallback','de')==='fallback','unknown key fallback');
 ck(cms_module_dictionary('../core')===[]&&cms_module_dictionary('x/y')===[],'unsafe module IDs ignored');
-$test=cms_dictionary_expand(['common'=>['Shared'],'alias'=>'common']);
-ck($test['alias']===$test['common']&&count($test['alias'])===6,'invariant term and direct reference');
-$local=cms_dictionary_expand(['new'=>'alias','other'=>['Other']],$test);
-ck($local['new']===$test['common']&&$local['other']['be']==='Other','module resolves shared alias');
-foreach([['bad'=>[]],['bad'=>['ru'=>'text']],['bad'=>['a','b']],['bad'=>[false]],['bad'=>['']],['../key'=>['text']],['bad'=>null],['bad'=>'missing'],['a'=>'b','b'=>'a'],['a'=>'b','b'=>'c','c'=>['text']]] as $bad) reject(fn()=>cms_dictionary_expand($bad));
-reject(fn()=>cms_dictionary_expand(['local'=>['one'],'alias'=>'local'],$core));
-$tmp=sys_get_temp_dir().'/cms-locale-'.bin2hex(random_bytes(8));mkdir($tmp,0700);
-try {
-    reject(fn()=>cms_dictionary_read($tmp.'/absent.json'));
-    file_put_contents($tmp.'/bad.json','{"bad":');reject(fn()=>cms_dictionary_read($tmp.'/bad.json'));
-    file_put_contents($tmp.'/bad.json','["text"]');reject(fn()=>cms_dictionary_read($tmp.'/bad.json'));
-    file_put_contents($tmp.'/good.json','{"one":["text"]}');symlink($tmp.'/good.json',$tmp.'/link.json');reject(fn()=>cms_dictionary_read($tmp.'/link.json'));
-    ck(cms_dictionary_read($tmp.'/good.json')===['one'=>['text']],'normal file read');
-} finally {foreach(glob($tmp.'/*') as $path) unlink($path);rmdir($tmp);}
 // Check actual templates, not only the data. Use the existing language policy;
 // no site setup, write operation or SQL initialization is needed here.
 $Config=(object)['adminEmail'=>'admin<test@example.org'];$User=(object)['causeBan'=>'<script>unsafe</script>','timeBan'=>time()+3600];

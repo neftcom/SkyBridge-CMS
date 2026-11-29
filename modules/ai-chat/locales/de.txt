@@ -1,0 +1,55 @@
+Direkt-, Gruppen- und KI-Chats.
+Vorherige Dialogpaare im Kontext
+Nutzeranfragen pro Minute
+Blockanfragen pro UTC-Tag
+Anfrage wird bearbeitet.
+Keine Antwort erhalten.
+Meine Nachricht und einen Teil meines Verlaufs an den konfigurierten KI-Anbieter senden.
+KI-Verbindung nicht verfügbar oder nicht freigegeben.
+Dialog löschen
+Diesen privaten KI-Chat löschen.
+Chatmodus
+Alle Chats
+Nur Nutzer
+KI-Chat
+Direktchat
+Gruppenchat
+Gruppe mit KI
+Neuer Chat
+Benutzername
+Chat auswählen oder erstellen.
+Einladung
+Annehmen
+Ablehnen
+Teilnehmer
+Einladen
+Mitglied entfernen
+Verwaiste Gruppe übernehmen
+Nutzersperren
+Sperren
+Entsperren
+Nachrichten aktualisieren
+Als gelesen markieren
+Auf Nachricht antworten
+KI um Antwort auf meine Nachricht bitten
+Nur meinen Nachrichtentext an KI senden. Die Antwort sehen die Teilnehmer.
+Einladung offen oder Chat nicht verfügbar.
+Chat verlassen
+Gelöschtes Konto
+Nachrichten suchen
+Exakte Suche mit Groß-/Kleinschreibung
+Keine passenden Nachrichten.
+Zurück zum Chat
+Nachricht öffnen
+Chat ohne Registrierung
+Deaktiviert
+Diensthabender Mitarbeiter
+Besucher
+Besucherdialog
+Besuchern antworten
+Unterhaltungen
+Nachrichten
+Nachricht schreiben
+Zitat und Sprache
+Dialogaktionen
+Ein Dialog in diesem Browser; Verlauf bis zu 7 Tage. Keine Geheimnisse teilen.

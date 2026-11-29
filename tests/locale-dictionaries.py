@@ -1,53 +1,66 @@
 #!/usr/bin/env python3
-"""One deployment dictionary format, no repeated literal translations in the distribution."""
-import json
+"""Verify the sole positional dictionary format and the stable slot ledger."""
+import json,re
 from pathlib import Path
-import re
-root = Path(__file__).resolve().parents[1]
-
+root=Path(__file__).resolve().parents[1]
+langs=['ru','en','de','fr','it','be']
 def unique(pairs):
-    out = {}
-    for key, value in pairs:
-        assert key not in out, ('duplicate JSON key', key)
-        out[key] = value
+    out={}
+    for k,v in pairs:
+        assert k not in out,('duplicate key',k)
+        out[k]=v
     return out
-
 def read(path):
-    data = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
-    assert isinstance(data, dict), path
-    return data
-
-core_path = root / 'system/core/locales.json'
-core = read(core_path)
-packages = sorted([*root.glob('modules/*/locales.json'), *root.glob('system/core/*/locales.json')])
-for base in [*root.glob('modules/*/module.json'), *root.glob('system/core/*/module.json')]:
-    assert (base.parent / 'locales.json').is_file(), base
-seen = {}
-refs = keys = 0
-for path in [core_path, *packages]:
-    data = read(path)
-    if path != core_path:
-        assert 'title' in data and 'description' in data, path
-    for key, value in data.items():
-        assert re.fullmatch(r'[a-z][a-z0-9_.-]*', key), (path, key)
-        keys += 1
-        if isinstance(value, str):
-            target = core.get(value)
-            assert target is not None, ('unknown shared key', path, key, value)
-            assert isinstance(target, list) or path != core_path and isinstance(core.get(target), list), ('invalid alias chain', path, key)
-            refs += 1
-            continue
-        assert isinstance(value, list) and len(value) in (1, 6), (path, key)
-        assert all(isinstance(text, str) and text for text in value), (path, key)
-        assert len(value) == 1 or len(set(value)) > 1, ('invariant must be written once', path, key)
-        row = tuple(value * 6 if len(value) == 1 else value)
-        assert row not in seen, ('duplicated literal translation row', path, key, seen.get(row))
-        seen[row] = (path.relative_to(root).as_posix(), key)
-assert not (root / 'system/core/locale-catalog.php').exists()
-assert not (root / 'templates/refer.html').exists()
-# These are source-owned PHP/HTML templates, not actual user content. Literal
-# Cyrillic text should use the dictionary; JS/controllers have a separate audit.
-templates = [p for p in (root / 'templates').rglob('*') if p.suffix in ('.php', '.html')]
+    return json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique)
+core=root/'system/core/locales'
+ledger=read(root/'docs/locale-core-slots.json')
+modules=read(root/'docs/locale-module-slots.json')
+expected={k:i for i,k in enumerate(ledger['order'],1)}
+for k,v in ledger['aliases'].items():
+    assert k not in expected and v in expected
+    expected[k]=expected[v]
+assert read(core/'ids.json')==expected
+assert expected['language_native']==1 and expected['language_english']==2
+def rows(path,count):
+    data=path.read_bytes()
+    assert not data.startswith(b'\xef\xbb\xbf')
+    assert not re.search(rb'[\x00-\x09\x0b-\x1f\x7f]',data),path
+    assert data==b'' or data.endswith(b'\n'),path
+    values=[] if not data else data[:-1].decode('utf-8').split('\n')
+    assert len(values)==count,(path,len(values),count)
+    return values
+seen={}
+n=refs=0
+for path,index,slots in [(core,expected,ledger['order'])]+[(root/p/'locales',read(root/p/'locales/ids.json'),d['slots']) for p,d in modules.items()]:
+    if path!=core:
+        info=modules[path.parent.relative_to(root).as_posix()]
+        actual={k:i for i,k in enumerate(slots,1)}
+        assert not set(actual)&set(info['shared'])
+        assert all(type(v) is int and -len(ledger['order'])<=v<0 for v in info['shared'].values())
+        actual.update(info['shared'])
+        assert actual==index and 'title' in index and 'description' in index
+        refs+=len(info['shared'])
+    files={p.stem:p for p in path.glob('*.txt')}
+    assert set(langs)<=files.keys()
+    allrows={}
+    for lang,p in files.items():
+        assert re.fullmatch(r'[a-z]{2,3}(?:-[a-z0-9]{2,8})*',lang),p
+        allrows[lang]=rows(p,len(slots))
+        if path==core:assert allrows[lang][0] and allrows[lang][1],p
+    for i,k in enumerate(slots):
+        row=tuple(allrows[l][i] for l in langs)
+        if not any(row):continue # deleted slot remains reserved, never compacted
+        assert all(row),('incomplete shipped translation',path,k)
+        assert row not in seen,('duplicated translation row',path,k,seen.get(row))
+        seen[row]=(path.relative_to(root).as_posix(),k)
+    n+=len(index)
+for base in [*root.glob('modules/*/module.json'),*root.glob('system/core/*/module.json')]:
+    assert base.parent.relative_to(root).as_posix() in modules
+assert not (root/'system/core/locale-catalog.php').exists()
+assert not (root/'system/core/locales.json').exists()
+assert not list(root.glob('modules/*/locales.json')) and not list(root.glob('system/core/*/locales.json'))
+assert not (root/'templates/refer.html').exists()
+templates=[p for p in (root/'templates').rglob('*') if p.suffix in ('.php','.html')]
 for path in templates:
-    assert not re.search(r'[\u0400-\u04ff]', path.read_text(encoding='utf-8')), ('unlocalized PHP/HTML template candidate', path)
-print(f'PASS: {len(packages)+1} dictionaries, {keys} keys, {refs} shared references, {len(seen)} unique literal rows; {len(templates)} PHP/HTML templates checked.')
+    assert not re.search(r'[\u0400-\u04ff]',path.read_text(encoding='utf-8')),('unlocalized template candidate',path)
+print(f'PASS: {1+len(modules)} catalogs, {n} identifiers, {len(seen)} literal slots, {refs} module references; stable slot ledger and {len(templates)} templates.')

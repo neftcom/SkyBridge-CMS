@@ -1,8 +1,0 @@
-{
-  "title":["Файловый менеджер","File manager","Dateimanager","Gestionnaire de fichiers","Gestore file","Файлавы менеджар"],
-  "description":["Файлы, загрузка и хранение.","Files, uploads and storage.","Dateien, Uploads und Speicher.","Fichiers, téléversements et stockage.","File, caricamenti e archiviazione.","Файлы, загрузка і сховішча."],
-  "technical.storage":"storage",
-  "technical.upload":"upload",
-  "technical.text-files":"site_files",
-  "technical.backups":"backups"
-}

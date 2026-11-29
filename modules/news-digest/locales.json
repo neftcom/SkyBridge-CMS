@@ -1,9 +1,0 @@
-{
-  "title":["Подбор новостей","News digest","Nachrichtenauswahl","Sélection d’actualités","Selezione notizie","Падбор навін"],
-  "description":["Источники, отбор ИИ и согласование черновиков.","Sources, AI selection and draft review.","Quellen, KI-Auswahl und Entwurfsprüfung.","Sources, sélection IA et validation.","Fonti, selezione IA e revisione.","Крыніцы, адбор ШІ і ўзгадненне чарнавікоў."],
-  "technical.cfg":"settings",
-  "technical.sources":"sources",
-  "technical.filters":"filters",
-  "technical.prompts":"prompts",
-  "technical.bot":"telegram"
-}

@@ -1,0 +1,630 @@
+Italiano
+Italian
+Aggiornare lo schema tramite un piano di manutenzione verificato.
+Crea
+Posizione
+Indirizzo di visualizzazione
+Azioni
+Attiva visualizzazione
+Disattiva visualizzazione
+Visualizzazione disattivata
+Tipo dati disattivato separatamente
+Le nuove strutture vengono create con visualizzazione disattivata.
+Elimina il posizionamento e il suo indirizzo; i dati e il tipo rimangono.
+Elimina questo blocco
+Tipo di blocco
+Impostazioni non disponibili: verificare il modulo o il tipo.
+Torna alle strutture
+Visualizzazione
+IA
+Accesso e registrazione
+Autenticazione a due fattori
+Riferimenti e duplicati
+Cestino
+Impossibile caricare i dati. Controllare log e database.
+Fonte e selezione
+Ultima attività
+Blog
+Elenco
+Documenti e pubblicazioni
+Catalogo oggetti
+Agenda
+Data evento
+Campo data (* primo disponibile, - nessuno)
+Data non specificata
+Argomento
+Leggi tutto
+Nuovo argomento
+Rispondi
+Registrati
+Reimposta password
+Richiedi codice
+Codice monouso via email
+Se possibile, verrà inviato un codice all’indirizzo.
+Operazione non riuscita. Verifica dati e scadenza.
+Fatto. Accedi con la nuova password.
+Il codice scade tra 30 minuti. Non condividerlo. Usalo solo sul sito indicato.
+Modulo
+Campi del modulo (chiavi)
+Campi con verifica del telefono
+Chi può inviare
+Utenti autorizzati
+Tutti i visitatori (tipo privato)
+Azione dopo l’invio
+Salva nel modello dati comune
+Salva e consegna
+Canale di consegna
+Scelta del visitatore
+Chiave email di risposta
+Condizioni di verifica
+Acconsento al trasferimento dei dati al canale selezionato.
+Verifica campi e condizioni.
+Codice del secondo fattore (se attivo)
+Recupera accesso
+Titolo del feed
+Descrizione del feed
+Testo del feed
+Testo completo
+Allegati pubblici
+Ordine del feed
+Come nel blocco
+ID dei blocchi per il feed unito (vuoto = corrente; spazi)
+Per campo crescente
+Per campo decrescente
+Chiave del campo data o numero pubblico
+Fissa oggetto (ID) per primo
+Feed nel piè di pagina
+Identità del sito
+Logo
+Icona del sito
+Scegli logo e icona dai file del sito. Un campo vuoto mantiene il nome testuale o l’icona neutra. Crea banner e contatti con il costruttore.
+Conferma l’uso pubblico delle immagini
+Libreria componenti
+Composizione
+Oggetto componente (ID)
+Disposizione elementi
+Allineamento
+Spaziatura
+Elemento
+Fonte dati
+Fonte etichetta
+Stile pulsante
+Colore (RGB #RRGGBB)
+Dimensione
+Icona
+Azione
+Dalla composizione condivisa
+Componi il componente dai campi dell’oggetto. Tutti i posizionamenti condividono la composizione. Restano valide le regole di accesso e pubblicazione.
+Crea o seleziona un oggetto, configura la composizione e posizionala nelle pagine desiderate.
+Posiziona
+Posizionamenti
+Titolo campo / destinazione
+Campo non disponibile — sostituisci o rimuovi l’elemento
+Gruppo
+Inserisci nel gruppo
+Esci dal gruppo
+Sposta su
+Sposta giù
+Verticale
+Orizzontale
+Griglia
+Inizio
+Centro
+Fine
+Estendi
+Compatto
+Normale
+Grande
+Titolo
+Testo formattato
+Pulsante
+Pieno
+Contorno
+Link testuale
+Nessuna
+Freccia
+Scarica
+Link esterno
+Informazioni
+Apri
+Nuova scheda
+Permessi delle sezioni
+Chi può vedere la sezione
+Tutti i visitatori
+Utenti autenticati e verificati
+Utenti esplicitamente autorizzati
+Leggere i contenuti riservati
+I permessi valgono solo per questo tipo indipendente. Il ruolo personale prevale sui gruppi, poi si usa il ruolo predefinito.
+Ruolo predefinito per utenti verificati
+Nessuna assegnazione esplicita
+Lettore
+Partecipante
+Redattore
+Moderatore
+Amministratore di sezione
+Partecipazione bloccata
+Le mie sezioni gestite
+Commentare
+Creare contenuti
+Modificare contenuti
+Moderare e archiviare
+Regole della sezione
+Pagina tipizzata
+Editor di impaginazione
+Rimuovi indirizzo
+Archivia il contenuto e rimuovi la pagina conservando dati e cronologia
+Crea pagina da un tipo di contenuto
+Indirizzo proprio della pagina
+Pagina standard
+Scheda oggetto
+Mostra pagina
+Solo amministratore
+Pubblica
+Accesso limitato
+Pagine ordinarie
+Organizzazioni
+Servizi
+Prodotti
+Indirizzo
+Sito web
+Prezzo
+Codice articolo
+Configuratore del sito
+Sezioni del sito
+Indirizzi delle sezioni
+Regole di funzionamento
+Aggiungi una sezione indipendente
+Percorso del sito principale
+Sottodominio
+Dominio separato
+Chiave pagina / percorso
+Indirizzo HTTPS (dominio o sottodominio)
+Lingua dell’host
+Configura DNS, host virtuale e certificato HTTPS separatamente sul server.
+Disattivare nasconde la sezione senza eliminare dati.
+Riferimenti a contenuti
+Seleziona contenuto
+Un ID per riga. L’ordine delle righe determina quello dei collegamenti.
+Collegamenti in entrata
+Scelta singola
+Scelte multiple
+Opzioni di scelta
+Per i campi di scelta: una opzione per riga, chiave | titolo | ru | en | de | fr | it | be. Traduzioni facoltative, chiave stabile.
+Riferimento a un contenuto
+Tipo di destinazione (solo riferimenti)
+Inserire l’ID dall’elenco dei contenuti.
+Elementi predefiniti
+Crea un catalogo separato
+Tipo indipendente con impostazioni proprie
+Feed pubblici
+Disattivato
+RSS e JSON
+Elementi nel feed
+Flusso di pubblicazioni
+Immagine
+File
+Invia contenuti
+Consenti contributi
+Modera contributi
+Campo compilabile dall’autore
+Discussione chiusa
+Risposte
+Autore
+Accetta contributi qui
+Tipi di contenuto
+Contenuti
+Cataloghi e categorie
+Condizioni (una per riga: campo=valore, campo>=numero, campo~testo)
+Campi di anteprima
+Campi di dettaglio
+Navigazione dei contenuti
+Scorrimento orizzontale
+Scorrimento verticale
+Posizione immagine
+In alto
+A sinistra
+A destra
+Senza miniatura
+Campo miniatura (* — automatico, - — nessuno)
+Colonne griglia
+1
+2
+3
+4
+Altezza scorrimento
+Alta
+Mostra etichette
+Gruppi anteprima (titolo | chiavi)
+Gruppi dettaglio (titolo | chiavi)
+Larghezza delle schede
+Compatta
+Normale
+Larga
+Automatico
+Nessun campo
+* — tutti i campi pubblici; - — nessuno. Altrimenti inserire le chiavi in ordine, una per riga. La prima immagine è la miniatura.
+Presentazione
+Moderazione dei contenuti
+Risposte per pagina
+Discussione
+Commentare i contenuti
+Rispondi al commento
+Modera prima di pubblicare
+Schede
+Tabella
+Obbligatorio per pubblicare
+Ricerca e filtro
+Bozza
+Pubblicato
+Archiviato
+In moderazione
+Nascosto
+Pubblicazione (UTC; vuoto = subito)
+Chiave gruppo
+Chiave tipo
+Crea tipo
+Crea contenuto
+Crea gruppo
+Titolo originale
+Articoli
+Notizie
+Blog
+Discussioni del forum
+Gallerie
+Profili
+Documenti
+Eventi
+Progetti
+Pubblicazioni scientifiche
+Vantaggi
+Recensioni
+Classificazione
+Caratteristiche e categorie
+Categorie
+Categoria
+Categoria superiore
+Livello principale
+Nuova categoria
+Caratteristiche
+Nuovo campo
+Chiave campo
+Tipo di valore
+Campo pubblico
+Consenti filtro
+Archiviato
+Testo lungo
+Numero
+Data
+Sì / no
+URL
+Email
+Valore del filtro
+Testo: frammento con distinzione maiuscole; altri tipi: valore esatto (sì = 1, no = 0).
+Filtro non disponibile o non valido.
+Mostra filtri
+Caratteristiche in elenco
+Applica
+Reimposta
+Sì
+No
+Catalogo
+Cataloghi
+Privato
+Nuovo catalogo
+Cataloghi del contenuto
+Senza cataloghi selezionati il contenuto non viene pubblicato.
+Catalogo principale
+Consenti pubblicazione
+Materiali
+Rimuovi associazioni e posizionamenti prima di eliminare il catalogo.
+Tutti i cataloghi pubblici
+Senza catalogo
+Una traduzione vuota usa il testo originale.
+Inserisci la didascalia originale sopra.
+Modifica
+Includi le schede
+Escludi il tipo dalla mappa
+L’inclusione delle pagine si imposta nelle proprietà. La mappa non modifica accessi o ricerca interna.
+Escludi il modulo dalla ricerca
+Escludi gli allegati
+Escludi il campo
+Queste impostazioni limitano la ricerca pubblica senza modificare accessi, moduli o mappa del sito.
+Il titolo è sempre ricercabile per i tipi inclusi.
+Riepilogo
+Mappa del sito
+Struttura del sito
+Contenuti
+Utenti e accesso
+File e archiviazione
+Editor e IA
+Ricerca e indicizzazione
+Caricamento file
+File di servizio
+Archivi e ripristino
+Ricerca fonti
+Inviare solo ricerche pubbliche. Ricerca e lettura sono fatturate separatamente secondo le condizioni di DeepSeek. Il testo ricevuto non viene eseguito né pubblicato automaticamente.
+Ogni operazione richiede una connessione DeepSeek verificata e una propria autorizzazione IA.
+Ricerca (1–128 caratteri)
+Numero di risultati
+Confermo l’invio di dati pubblici a DeepSeek
+Risultati
+Indirizzi non sicuri o duplicati esclusi
+Sintesi della fonte
+Leggi la fonte selezionata
+Verificare le autorizzazioni; ripetere la ricerca dopo le modifiche.
+Testo della fonte (non verificato)
+Cancella risultati
+Richiesta non riuscita. Verificare input, autorizzazioni, connessione e API.
+Componenti integrati
+Diagnostica e sicurezza
+Servizi del nucleo
+Editor
+Editor visuale
+Ricerca o filtro non valido.
+WYSIWYG integrato (sempre disponibile)
+Editor alternativi
+Distribuire file verificati e licenza nella cartella indicata.
+Non installato
+File verificati
+Applica modifiche
+Annulla
+L’editor alternativo modifica una copia HTML. Aggiungere i file nell’editor integrato. Verificare prima di applicare.
+Sito
+Lingua
+Integrazioni del nucleo
+Campi di ricerca
+Ambito di ricerca
+Posizionamento
+Ambito condiviso
+Cerca
+Vai al contenuto
+Menu principale
+Link del sito
+Accedi
+Esci
+Account
+Password
+Nome utente
+Invia
+Salva
+Forum
+Chat
+Galleria
+Blocchi
+Messaggio
+Accedi al tuo account.
+Nessuna voce.
+Temporaneamente non disponibile.
+Amministrazione
+Vai al sito
+Panoramica
+Pubblicazioni
+Contenuti
+Richieste
+Pagine
+File
+Menu del sito
+Moduli
+Impostazioni
+Dettagli
+Contenuti
+Canali e servizi
+Elenco
+Aggiungi
+Fonti
+Filtri
+Prompt IA
+Connessioni IA
+Feed
+Vetrina
+Canali di consegna
+Connessione del canale
+Assistente IA
+Stato
+Aspetto
+Avanzate
+Archivio
+Carica
+File del sito
+Backup
+Gestione
+Cronologia
+Impostazioni catalogo
+Lingua di output IA
+Lingua del testo originale
+Lingua predefinita del sito
+Lingua delle notizie IA
+Impostazioni lingua
+Salvato
+Ricerca
+Cerca
+Trovati
+Nessun risultato.
+Inserisci una ricerca.
+Indietro
+Avanti
+Nome
+Email
+Telefono
+La ricezione dei messaggi non è configurata.
+Contatti
+Il menu è vuoto.
+Tutti
+Traduzioni della pagina
+Titolo
+Descrizione
+Testo
+Seleziona una pagina
+Traduzione non disponibile. È mostrato l’originale.
+Testo del prompt
+Lingua del prompt
+Ripristina predefinito
+Versione predefinita
+Versione personalizzata
+Contratto obbligatorio
+Prompt completo
+Modifica ogni lingua separatamente. Il contratto obbligatorio e il formato della risposta restano invariati.
+Predisposto per un modulo futuro
+Le modifiche valgono per le nuove richieste. I contenuti pubblicati restano invariati.
+Il caricamento è disabilitato.
+Nucleo
+Utenti
+Domini e sottodomini
+Traduzioni
+Ordine
+Attivo
+Elimina
+Scegli pagina, tipo e impostazioni. Sono consentite più istanze.
+Schede per pagina
+Aggiungi utente
+Email verificata
+Bloccato
+Indirizzo principale
+Indirizzo HTTPS
+Configura DNS e HTTPS sull’hosting. Registra qui indirizzo, lingua e homepage.
+Crea snapshot SQLite
+Accesso non riuscito. Verifica i dati o contatta l’amministratore.
+Salvato.
+Inviato per revisione.
+Operazione non completata. Verifica i dati e riprova.
+Limite richieste raggiunto.
+Una richiesta precedente è in corso.
+Servizio o blocco non disponibile.
+Schema del database
+Stato dello schema
+Versione installata
+Versione del pacchetto
+Tabelle del modulo
+Non creato
+Pronto
+Aggiornamento necessario
+Errore dello schema
+Prepara o aggiorna lo schema
+Disabilitare il modulo non elimina tabelle o dati.
+I collegamenti alle pagine rimangono validi se cambia l'URL. I gruppi laterali sono disponibili per i layout compatibili.
+Menu principale
+Sinistra
+Destra
+Area
+Tipo di gruppo
+Etichetta del link
+Destinazione del link
+Aggiungi gruppo di navigazione
+Ordine dei contenuti
+Più recenti prima
+Meno recenti prima
+Mostra il riepilogo
+Mostra la data
+Mostra l’immagine
+Accesso
+Ruoli
+Gruppi
+Permessi
+Pagine riservate
+Archivio personale
+Carica file personali
+Interagisci
+Salva accessi
+Quota personale, byte (0 = nessun caricamento)
+Solo il nucleo assegna ruoli e gruppi. I moduli dichiarano i permessi senza concederli.
+Accesso negato.
+Quota personale superata.
+Utilizzato
+Elimina anche i file personali dell'utente
+Configurazione iniziale
+Token del proprietario
+Imposta l'origine HTTPS e il segreto monouso nell'ambiente hosting.
+Conferma password
+Richiesta non valida
+Autenticazione richiesta
+Accesso negato
+Pagina non trovata
+Metodo non consentito
+Troppe richieste
+Errore del server
+Servizio temporaneamente non disponibile
+Pagina iniziale
+Cerca nel sito
+L’indirizzo potrebbe essere cambiato o il contenuto non è più pubblicato.
+Telegram
+Registro eventi
+Schede di archiviazione
+Schede della sezione
+Azioni dell’area di lavoro
+Accesso all’amministrazione
+Codice dell’app o di recupero
+Richiesta rifiutata.
+Foto
+Dal dispositivo
+Dai file del sito
+Elaborazione
+Modalità
+Originale
+Ritaglia alle dimensioni
+Adatta mantenendo le proporzioni
+Estendi alle dimensioni
+Larghezza, px
+Altezza, px
+Formato
+Qualità
+Ritaglio orizzontale
+Ritaglio verticale
+Anteprima foto
+Usa foto
+Accesso bloccato
+Accesso temporaneamente bloccato
+Motivo del blocco
+Non specificato
+Tempo rimanente
+Il tuo IP è bloccato
+L’accesso da questo IP è limitato.
+In caso di errore, contatta l’amministratore del sito:
+Modello non trovato
+Modello di visualizzazione della pagina non trovato
+Segnala l’errore all’amministratore del sito:
+Apri il pannello di amministrazione
+gennaio
+gen
+febbraio
+feb
+marzo
+mar
+aprile
+apr
+maggio
+mag
+giugno
+giu
+luglio
+lug
+agosto
+ago
+settembre
+set
+ottobre
+ott
+novembre
+nov
+dicembre
+dic
+anno
+anni
+anni
+mese
+mesi
+mesi
+settimana
+settimane
+settimane
+giorno
+giorni
+giorni
+ora
+ore
+ore
+minuto
+minuti
+minuti
+secondo
+secondi
+secondi

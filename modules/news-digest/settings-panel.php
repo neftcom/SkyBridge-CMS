@@ -69,7 +69,7 @@ foreach($sourceRows as [$url,$type]):
 <button name="action" value="filters">Сохранить фильтры</button></form>
 <?php elseif($settingsTab==='prompts'): ?>
 <?php require_once DR.'/system/ai/prompt-panel.php';sps_ai_prompt_panel(['digest','digest-draft'],$base.'&act=prompts',['act'=>'save_prompts'],false); ?>
-<p><a href="core.php?view=ai_connections&amp;view=prompts"><?=cms_h(cms_t('language_settings'))?> · <?=cms_h(cms_t('prompts'))?></a></p>
+<p><a href="core.php?view=ai_connections&amp;view=prompts"><?=cms_h(cms_t('j0437'))?> · <?=cms_h(cms_t('j0416'))?></a></p>
 <?php elseif($settingsTab==='bot'): ?>
 <h3>Telegram — бот сбора новостей</h3>
 <?php try { $botCfg=sps_bot_digest_config(); ?>

@@ -1,0 +1,7 @@
+Enquiries and delivery channels.
+Message delivered.
+Enquiry accepted and saved for delivery.
+Check the form fields.
+Submission denied. Reload the page.
+Too many submissions. Try again later.
+Submission service unavailable.

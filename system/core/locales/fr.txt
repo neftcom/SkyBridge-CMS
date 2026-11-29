@@ -1,0 +1,630 @@
+Français
+French
+Mettre à jour le schéma via un plan de maintenance vérifié.
+Créer
+Emplacement
+Adresse d’affichage
+Actions
+Activer l’affichage
+Désactiver l’affichage
+Affichage désactivé
+Type de données désactivé séparément
+Les nouvelles structures sont créées sans affichage actif.
+Supprimer le placement et son adresse ; les données et le type restent.
+Supprimer ce bloc
+Type de bloc
+Paramètres indisponibles : vérifier le module ou le type.
+Retour aux structures
+Affichage
+IA
+Connexion et inscription
+Authentification à deux facteurs
+Références et doublons
+Corbeille
+Chargement impossible. Vérifiez le journal et la base.
+Source et sélection
+Dernière activité
+Blog
+Annuaire
+Documents et publications
+Catalogue d’objets
+Agenda
+Date de l’événement
+Champ de date (* premier disponible, - aucun)
+Date non précisée
+Sujet
+Lire la suite
+Nouveau sujet
+Répondre
+S’inscrire
+Réinitialiser le mot de passe
+Demander un code
+Code reçu par e-mail
+Si possible, un code sera envoyé à cette adresse.
+Échec. Vérifiez les données et la validité du code.
+Terminé. Connectez-vous avec le nouveau mot de passe.
+Le code expire dans 30 minutes. Ne le partagez pas. Utilisez uniquement le site indiqué.
+Formulaire
+Champs du formulaire (clés)
+Champs avec validation du téléphone
+Qui peut envoyer
+Utilisateurs autorisés
+Tous les visiteurs (type privé)
+Action après envoi
+Enregistrer dans le modèle commun
+Enregistrer et transmettre
+Canal de transmission
+Choix du visiteur
+Clé du champ email de réponse
+Conditions de validation
+J’accepte la transmission des données saisies au canal choisi.
+Vérifiez les champs et conditions.
+Code du second facteur (si activé)
+Récupérer l’accès
+Titre du flux
+Description du flux
+Texte du flux
+Texte intégral
+Pièces jointes publiques
+Ordre du flux
+Comme le bloc
+ID des blocs à réunir (vide = actuel ; espaces)
+Par champ croissant
+Par champ décroissant
+Clé du champ date ou nombre public
+Épingler un objet (ID) en premier
+Flux en pied de page
+Identité du site
+Logo
+Icône du site
+Choisissez le logo et l’icône dans les fichiers du site. Un champ vide conserve le nom textuel ou l’icône neutre. Créez les bannières et contacts avec le constructeur.
+Confirmer l’utilisation publique des images
+Bibliothèque de composants
+Composition
+Objet du composant (ID)
+Disposition des éléments
+Alignement
+Espacement
+Élément
+Source de données
+Source du libellé
+Style du bouton
+Couleur (RGB #RRGGBB)
+Taille
+Icône
+Action
+Depuis la composition partagée
+Composez le composant à partir des champs de cet objet. Tous les placements partagent la composition. Les règles d’accès et de publication restent applicables.
+Créez ou sélectionnez un objet de contenu, configurez sa composition puis placez-la sur les pages souhaitées.
+Placer
+Placements
+Titre du champ / de la cible
+Champ indisponible — remplacez ou supprimez l’élément
+Groupe
+Imbriquer
+Sortir du groupe
+Monter
+Descendre
+Vertical
+Horizontal
+Grille
+Début
+Centre
+Fin
+Étirer
+Compact
+Normal
+Grand
+Titre
+Texte enrichi
+Bouton
+Plein
+Contour
+Lien textuel
+Aucun
+Flèche
+Télécharger
+Lien externe
+Information
+Ouvrir
+Nouvel onglet
+Droits des sections
+Qui peut voir la section
+Tous les visiteurs
+Utilisateurs connectés et vérifiés
+Utilisateurs explicitement autorisés
+Lire les contenus restreints
+Les droits concernent uniquement ce type indépendant. Le rôle personnel prime sur les groupes, puis le rôle par défaut.
+Rôle par défaut des utilisateurs vérifiés
+Sans attribution explicite
+Lecteur
+Participant
+Éditeur
+Modérateur
+Administrateur de section
+Participation bloquée
+Mes sections gérées
+Commenter
+Créer des contenus
+Modifier des contenus
+Modérer et archiver
+Règles de la section
+Page typée
+Éditeur de mise en page
+Supprimer l’adresse
+Archiver le contenu et supprimer sa page, conserver les données et l’historique
+Créer une page depuis un type de contenu
+Adresse propre de la page
+Page standard
+Fiche objet
+Afficher la page
+Administrateur seulement
+Publique
+Accès restreint
+Pages ordinaires
+Organisations
+Services
+Produits
+Adresse
+Site web
+Prix
+Référence
+Constructeur de site
+Sections du site
+Adresses des sections
+Règles de fonctionnement
+Ajouter une section indépendante
+Chemin du site principal
+Sous-domaine
+Domaine distinct
+Clé de page / chemin
+Origine HTTPS (domaine ou sous-domaine)
+Langue de l’hôte
+Configurer DNS, hôte virtuel et certificat HTTPS séparément sur le serveur.
+Désactiver masque la section sans supprimer les données.
+Liens vers des contenus
+Choisir un contenu
+Un identifiant par ligne. L’ordre des lignes définit celui des liens.
+Liens entrants
+Choix unique
+Choix multiples
+Options de choix
+Pour les champs de choix : une option par ligne, clé | titre | ru | en | de | fr | it | be. Traductions facultatives, clé stable.
+Lien vers un contenu
+Type cible (liens uniquement)
+Saisir l’identifiant du contenu dans la liste.
+Éléments types
+Créer un catalogue distinct
+Type indépendant avec ses réglages
+Flux publics
+Désactivé
+RSS et JSON
+Éléments du flux
+Flux de publications
+Image
+Fichier
+Soumettre du contenu
+Autoriser les contributions
+Modérer les contributions
+Champ accessible à l’auteur
+Discussion fermée
+Réponses
+Auteur
+Recevoir des contributions ici
+Types de contenu
+Contenus
+Catalogues et catégories
+Conditions (une par ligne : champ=valeur, champ>=nombre, champ~texte)
+Champs de l’aperçu
+Champs détaillés
+Navigation des contenus
+Défilement horizontal
+Défilement vertical
+Position de l’image
+En haut
+À gauche
+À droite
+Sans miniature
+Champ miniature (* — automatique, - — aucun)
+Colonnes de la grille
+1
+2
+3
+4
+Hauteur de défilement
+Haute
+Afficher les libellés
+Groupes d’aperçu (titre | clés)
+Groupes de détail (titre | clés)
+Largeur des cartes
+Compacte
+Normale
+Large
+Automatique
+Aucun champ
+* — tous les champs publics ; - — aucun. Sinon, saisissez les clés dans l’ordre, une par ligne. La première image choisie est la miniature.
+Présentation
+Modération des contenus
+Réponses par page
+Discussion
+Commenter les contenus
+Répondre au commentaire
+Modérer avant publication
+Cartes
+Tableau
+Requis pour publier
+Recherche et filtrage
+Brouillon
+Publié
+Archivé
+En attente de modération
+Masqué
+Publication (UTC ; vide = immédiat)
+Clé du groupe
+Clé du type
+Créer un type
+Créer un contenu
+Créer un groupe
+Titre d’origine
+Articles
+Actualités
+Blogs
+Sujets du forum
+Galeries
+Profils
+Documents
+Événements
+Projets
+Publications scientifiques
+Avantages
+Avis
+Classification
+Caractéristiques et catégories
+Catégories
+Catégorie
+Catégorie parente
+Niveau racine
+Nouvelle catégorie
+Caractéristiques
+Nouveau champ
+Clé du champ
+Type de valeur
+Champ public
+Autoriser le filtrage
+Archivé
+Texte long
+Nombre
+Date
+Oui / non
+URL
+E-mail
+Valeur du filtre
+Texte : fragment sensible à la casse ; autres types : valeur exacte (oui = 1, non = 0).
+Filtre indisponible ou incorrect.
+Afficher les filtres
+Caractéristiques en liste
+Appliquer
+Réinitialiser
+Oui
+Non
+Catalogue
+Catalogues
+Privé
+Nouveau catalogue
+Catalogues du contenu
+Sans catalogue sélectionné, le contenu reste non publié.
+Catalogue principal
+Autoriser la publication
+Contenus
+Retirez les contenus et placements avant la suppression.
+Tous les catalogues publics
+Sans catalogue
+Une traduction vide utilise le texte original.
+Saisissez la légende originale ci-dessus.
+Modifier
+Inclure les onglets
+Exclure le type du plan
+L’inclusion des pages se règle dans leurs propriétés. Le plan ne modifie ni les accès ni la recherche.
+Exclure le module de la recherche
+Exclure les pièces jointes
+Exclure le champ
+Ces paramètres limitent la recherche publique sans modifier les accès, les modules ni le plan du site.
+Le titre reste recherchable pour les types inclus.
+Résumé
+Plan du site
+Structure du site
+Contenus
+Utilisateurs et accès
+Fichiers et stockage
+Éditeur et IA
+Recherche et indexation
+Téléversements
+Fichiers de service
+Archives et restauration
+Recherche de sources
+Envoyez uniquement des requêtes publiques. La recherche et la lecture sont facturées séparément selon les conditions de DeepSeek. Le texte reçu n’est ni exécuté ni publié automatiquement.
+Chaque opération nécessite une connexion DeepSeek vérifiée et une autorisation IA distincte.
+Requête (1–128 caractères)
+Nombre de résultats
+Je confirme l’envoi de données publiques à DeepSeek
+Résultats
+Adresses non sûres ou doublons écartés
+Résumé de la source
+Lire la source choisie
+Vérifiez les autorisations ; relancez la recherche après modification.
+Texte de la source (non vérifié)
+Effacer les résultats
+Échec de la requête. Vérifiez la saisie, les autorisations, la connexion et l’API.
+Composants intégrés
+Diagnostic et sécurité
+Services du noyau
+Éditeurs
+Éditeur visuel
+Requête ou filtre invalide.
+WYSIWYG intégré (toujours disponible)
+Éditeurs alternatifs
+Déployez les fichiers vérifiés et la licence dans le répertoire indiqué.
+Non installé
+Fichiers vérifiés
+Appliquer les modifications
+Annuler
+L’éditeur alternatif modifie une copie du HTML. Ajoutez les fichiers via l’éditeur intégré. Vérifiez avant d’appliquer.
+Site
+Langue
+Intégrations du noyau
+Champs de recherche
+Périmètre de recherche
+Emplacement
+Périmètre partagé
+Recherche
+Aller au contenu
+Menu principal
+Liens du site
+Connexion
+Déconnexion
+Compte
+Mot de passe
+Identifiant
+Envoyer
+Enregistrer
+Forum
+Discussions
+Galerie
+Blocs
+Message
+Connectez-vous.
+Aucune entrée.
+Temporairement indisponible.
+Administration
+Voir le site
+Vue d’ensemble
+Publications
+Contenu
+Demandes
+Pages
+Fichiers
+Menu du site
+Modules
+Paramètres
+Détails
+Contenu
+Canaux et services
+Liste
+Ajouter
+Sources
+Filtres
+Instructions IA
+Connexions IA
+Flux
+Vitrine
+Canaux de livraison
+Connexion du canal
+Assistant IA
+État
+Apparence
+Avancé
+Stockage
+Téléverser
+Fichiers du site
+Sauvegardes
+Gestion
+Historique
+Paramètres du catalogue
+Langue de sortie IA
+Langue du texte source
+Langue par défaut du site
+Langue des actualités IA
+Paramètres de langue
+Enregistré
+Requête
+Rechercher
+Trouvé
+Aucun résultat.
+Saisissez une requête.
+Précédent
+Suivant
+Nom
+E-mail
+Téléphone
+La réception de messages n’est pas configurée.
+Contact
+Le menu est vide.
+Tous
+Traductions de page
+Titre
+Description
+Texte
+Sélectionner une page
+Pas encore de traduction. L’original est affiché.
+Texte du prompt
+Langue du prompt
+Rétablir le texte par défaut
+Version par défaut
+Version personnalisée
+Contrat obligatoire
+Prompt complet
+Modifiez chaque langue séparément. Le contrat obligatoire et le format de réponse restent fixes.
+Préparé pour un futur module
+Les modifications concernent les nouvelles demandes. Les contenus publiés restent inchangés.
+Le téléversement est désactivé.
+Noyau
+Utilisateurs
+Domaines et sous-domaines
+Traductions
+Ordre
+Activé
+Supprimer
+Choisissez la page, le type et les paramètres du bloc. Plusieurs instances sont possibles.
+Fiches par page
+Ajouter un utilisateur
+E-mail vérifié
+Bloqué
+Adresse principale
+Adresse HTTPS
+Configurez DNS et HTTPS chez l’hébergeur. Enregistrez ici l’adresse, la langue et la page d’accueil.
+Créer un instantané SQLite
+Connexion impossible. Vérifiez vos données ou contactez l’administrateur.
+Enregistré.
+Envoyé pour validation.
+Action non terminée. Vérifiez les données et réessayez.
+Limite de requêtes atteinte.
+Une requête précédente est en cours.
+Service ou bloc indisponible.
+Schéma de la base
+État du schéma
+Version installée
+Version du paquet
+Tables du module
+Non créé
+Prêt
+Mise à jour nécessaire
+Erreur du schéma
+Préparer ou mettre à jour le schéma
+La désactivation ne supprime ni tables ni données.
+Les liens vers les pages sont conservés si leur URL change. Les groupes latéraux sont disponibles pour les mises en page compatibles.
+Menu principal
+Gauche
+Droite
+Zone
+Type de groupe
+Libellé du lien
+Cible du lien
+Ajouter un groupe de navigation
+Ordre des contenus
+Plus récents d’abord
+Plus anciens d’abord
+Afficher le résumé
+Afficher la date
+Afficher l’image
+Accès
+Rôles
+Groupes
+Autorisations
+Pages restreintes
+Stockage personnel
+Téléverser des fichiers personnels
+Interagir
+Enregistrer les accès
+Quota personnel, octets (0 = pas de téléversement)
+Seul le noyau attribue les rôles et groupes. Les modules déclarent les droits sans les accorder.
+Accès refusé.
+Quota personnel dépassé.
+Utilisé
+Supprimer aussi les fichiers personnels
+Configuration initiale
+Jeton du propriétaire
+Définissez l'adresse HTTPS et le secret à usage unique dans l'environnement d'hébergement.
+Confirmer le mot de passe
+Requête incorrecte
+Authentification requise
+Accès refusé
+Page introuvable
+Méthode non autorisée
+Trop de requêtes
+Erreur du serveur
+Service temporairement indisponible
+Accueil
+Rechercher sur le site
+L’adresse a pu changer ou le contenu n’est plus publié.
+Telegram
+Journal des événements
+Onglets du stockage
+Onglets de section
+Actions de l’espace de travail
+Connexion à l’administration
+Code d’authentification ou de secours
+Requête refusée.
+Photo
+Depuis l’appareil
+Depuis les fichiers du site
+Traitement
+Mode
+Original
+Recadrer aux dimensions
+Ajuster en conservant les proportions
+Étirer aux dimensions
+Largeur, px
+Hauteur, px
+Format
+Qualité
+Cadrage horizontal
+Cadrage vertical
+Aperçu de la photo
+Utiliser la photo
+Vous êtes bloqué
+Vous êtes temporairement bloqué
+Motif du blocage
+Non précisé
+Temps restant
+Votre adresse IP est bloquée
+L’accès depuis cette IP est restreint.
+En cas d’erreur, contactez l’administration du site :
+Modèle introuvable
+Modèle d’affichage de page introuvable
+Signalez l’erreur à l’administration du site :
+Ouvrir l’administration
+janvier
+janv.
+février
+févr.
+mars
+mars
+avril
+avr.
+mai
+mai
+juin
+juin
+juillet
+juil.
+août
+août
+septembre
+sept.
+octobre
+oct.
+novembre
+nov.
+décembre
+déc.
+an
+ans
+ans
+mois
+mois
+mois
+semaine
+semaines
+semaines
+jour
+jours
+jours
+heure
+heures
+heures
+minute
+minutes
+minutes
+seconde
+secondes
+secondes

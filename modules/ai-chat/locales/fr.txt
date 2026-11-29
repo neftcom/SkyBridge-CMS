@@ -1,0 +1,55 @@
+Discussions privées, de groupe et IA.
+Échanges précédents dans le contexte
+Requêtes utilisateur par minute
+Requêtes du bloc par jour UTC
+Requête en cours.
+Aucune réponse reçue.
+Envoyer mon message et une partie de mon historique au fournisseur IA configuré.
+Connexion IA indisponible ou non autorisée.
+Effacer la conversation
+Supprimer cette discussion privée avec l’IA.
+Mode de discussion
+Toutes les discussions
+Utilisateurs uniquement
+Chat IA
+Discussion privée
+Discussion de groupe
+Groupe avec IA
+Nouvelle discussion
+Identifiant utilisateur
+Choisir ou créer une discussion.
+Invitation
+Accepter
+Refuser
+Participants
+Inviter
+Exclure
+Reprendre un groupe sans responsable
+Blocage des utilisateurs
+Bloquer
+Débloquer
+Actualiser les messages
+Marquer comme lu
+Répondre au message
+Demander à l’IA de répondre à mon message
+Partager uniquement mon message avec l’IA. Les participants verront la réponse.
+Invitation en attente ou discussion indisponible.
+Quitter la discussion
+Compte supprimé
+Rechercher des messages
+Correspondance exacte, sensible à la casse
+Aucun message trouvé.
+Retour à la discussion
+Ouvrir le message
+Discussion sans inscription
+Désactivé
+Agent de permanence
+Visiteur
+Discussion visiteur
+Répondre aux visiteurs
+Discussions
+Messages
+Rédiger un message
+Citation et langue
+Actions de discussion
+Une discussion dans ce navigateur, historique jusqu’à 7 jours. Ne partagez pas de secrets.

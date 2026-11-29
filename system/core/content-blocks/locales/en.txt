@@ -1,0 +1,2 @@
+Text blocks
+Reusable text blocks on any page.

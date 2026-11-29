@@ -1,0 +1,55 @@
+Chat private, di gruppo e IA.
+Scambi precedenti nel contesto
+Richieste utente al minuto
+Richieste del blocco per giorno UTC
+Richiesta in corso.
+Nessuna risposta ricevuta.
+Inviare il mio messaggio e parte della cronologia al fornitore IA configurato.
+Connessione IA non disponibile o non autorizzata.
+Cancella conversazione
+Elimina questa chat privata con IA.
+Modalità chat
+Tutte le chat
+Solo utenti
+Chat IA
+Chat privata
+Chat di gruppo
+Gruppo con IA
+Nuova chat
+Nome utente
+Seleziona o crea una chat.
+Invito
+Accetta
+Rifiuta
+Partecipanti
+Invita
+Rimuovi membro
+Assumi gruppo senza proprietario
+Blocco utenti
+Blocca
+Sblocca
+Aggiorna messaggi
+Segna come letto
+Rispondi al messaggio
+Chiedi all’IA di rispondere al mio messaggio
+Invia all’IA solo il mio messaggio. I partecipanti vedranno la risposta.
+Invito in attesa o chat non disponibile.
+Abbandona chat
+Account eliminato
+Cerca messaggi
+Corrispondenza esatta, distingue maiuscole e minuscole
+Nessun messaggio trovato.
+Torna alla conversazione
+Apri messaggio
+Chat senza registrazione
+Disattivato
+Operatore di turno
+Visitatore
+Conversazione visitatore
+Rispondi ai visitatori
+Conversazioni
+Messaggi
+Scrivi messaggio
+Citazione e lingua
+Azioni conversazione
+Una conversazione in questo browser, cronologia fino a 7 giorni. Non condividere segreti.

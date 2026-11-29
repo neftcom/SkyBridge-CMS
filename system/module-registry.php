@@ -97,10 +97,9 @@ foreach ($registry as $id=>&$definition) {
     $definition['extensions']=$extensions[$id] ?? [];
     $definition['title']=$id;$definition['description']='';
     if (empty($cmsRegistryRaw)) {
-        $locale=cms_locale();$dictionary=cms_module_dictionary($id);
-        $definition['title']=cms_dictionary_lookup($dictionary,'title',$locale,$id);
-        if (isset($dictionary['description'])) $definition['description']=cms_dictionary_lookup($dictionary,'description',$locale);
-        foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_dictionary_lookup($dictionary,'technical.'.$key,$locale,$key);
+        $definition['title']=cms_mt($id,'title',$id);
+        $definition['description']=cms_mt($id,'description',$id);
+        foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$key);
     }
     $package=$packages[$id]??null;
     $definition['schema_version']=$package['schema_version']??null;

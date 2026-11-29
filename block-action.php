@@ -12,7 +12,7 @@ if (in_array($_POST['act']??null,['guest_chat_send','guest_chat_clear'],true)) {
     cms_chat_guest_http($_POST,$User,$Config);
 }
 try {$ctx=cms_block_action_context($_POST,$User,$Config);}
-catch(Throwable $e){http_response_code(403);exit(cms_t('unavailable'));}
+catch(Throwable $e){http_response_code(403);exit(cms_t('j0397'));}
 try {
     $action=$_POST['act']??null;
     if (!is_string($action)) throw new InvalidArgumentException('Invalid block action.');

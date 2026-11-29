@@ -1,23 +1,23 @@
 <?php
 // The emergency renderer has no bootstrap, database, session or asset dependency.
 require_once __DIR__.'/system/core/dictionary.php';
-const CMS_ERROR_KEYS=['error_400','error_401','error_403','error_404','error_405','error_429','error_500','error_503','error_home','error_search','error_find','error_404_notice'];
+const CMS_ERROR_IDS=[538,539,540,541,542,543,544,545,546,547,440,548];
 function cms_error_text(string $lang): array {
-    $dictionary=cms_core_dictionary();$out=[];
-    foreach(CMS_ERROR_KEYS as $key) {
-        if (!isset($dictionary[$key][$lang])) throw new RuntimeException('Error translation unavailable.');
-        $out[]=$dictionary[$key][$lang];
+    $rows=cms_locale_rows(CMS_LOCALE_DIR,$lang);$out=[];
+    foreach(CMS_ERROR_IDS as $id) {
+        if (($rows[$id-1]??'')==='') throw new RuntimeException('Error translation unavailable.');
+        $out[]=$rows[$id-1];
     }
     return $out;
 }
 const CMS_ERROR_STATUS=[400=>0,401=>1,403=>2,404=>3,405=>4,429=>5,500=>6,503=>7];
 function cms_error_locale($explicit,$cookie,$preferred,$accept): string {
-    foreach([$explicit,$cookie,$preferred] as $lang) if (is_string($lang)&&in_array($lang,CMS_LOCALE_IDS,true)) return $lang;
+    foreach([$explicit,$cookie,$preferred] as $lang) if (is_string($lang)&&isset(cms_locale_names()[$lang])) return $lang;
     $best='ru';$weight=0.0;
     if (is_string($accept)) foreach(explode(',',$accept) as $part) {
         if (!preg_match('/^\s*([a-z]{2})(?:-[a-z0-9]{2,8})*(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/iD',$part,$m)) continue;
         $lang=strtolower($m[1]);$q=isset($m[2])?(float)$m[2]:1.0;
-        if (in_array($lang,CMS_LOCALE_IDS,true)&&$q>$weight) {$best=$lang;$weight=$q;}
+        if (isset(cms_locale_names()[$lang])&&$q>$weight) {$best=$lang;$weight=$q;}
     }
     return $best;
 }
@@ -28,7 +28,7 @@ function cms_error_status($value): int {
 function cms_error_html(int $code,string $lang): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     if (!isset(CMS_ERROR_STATUS[$code])) $code=404;
-    if (!in_array($lang,CMS_LOCALE_IDS,true)) $lang='ru';
+    if (!isset(cms_locale_names()[$lang])) $lang='ru';
     try {$t=cms_error_text($lang);} catch(Throwable) {
         // If even the dictionary is damaged, retain the original status without a misleading language fallback.
         return '<!doctype html><meta charset="utf-8"><title>'.$code.'</title><h1>'.$code.'</h1>';
@@ -43,7 +43,7 @@ function cms_error_page(int $code): void {
     $explicit=$_GET['lang']??null;
     // Apache may retain the original query only in REDIRECT_QUERY_STRING.
     if ($explicit===null&&isset($_SERVER['REDIRECT_STATUS'])&&is_string($_SERVER['REDIRECT_QUERY_STRING']??null)
-        &&preg_match('/(?:^|&)lang=([a-z]{2})(?:&|$)/D',$_SERVER['REDIRECT_QUERY_STRING'],$m)) $explicit=$m[1];
+        &&preg_match('/(?:^|&)lang=([a-z]{2,3}(?:-[a-z0-9]{2,8})*)(?:&|$)/D',$_SERVER['REDIRECT_QUERY_STRING'],$m)) $explicit=$m[1];
     $lang=cms_error_locale($explicit,$_COOKIE['cms_lang']??null,$GLOBALS['cms_host']['locale']??null,$_SERVER['HTTP_ACCEPT_LANGUAGE']??null);
     http_response_code($code);
     if (!headers_sent()) {

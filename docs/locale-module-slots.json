@@ -1,0 +1,181 @@
+{
+  "modules/ai-chat": {
+    "slots": [
+      "description",
+      "context_turns",
+      "per_minute",
+      "daily_limit",
+      "waiting",
+      "failed",
+      "consent",
+      "not_configured",
+      "clear",
+      "confirm_clear",
+      "mode",
+      "all",
+      "users",
+      "ai",
+      "direct",
+      "group",
+      "mixed",
+      "new",
+      "peer",
+      "choose",
+      "invited",
+      "accept",
+      "decline",
+      "participants",
+      "invite",
+      "remove",
+      "claim",
+      "blocking",
+      "block",
+      "unblock",
+      "refresh",
+      "mark_read",
+      "quote",
+      "ask_ai",
+      "mixed_consent",
+      "waiting_peer",
+      "leave",
+      "deleted_account",
+      "search_messages",
+      "search_literal",
+      "search_empty",
+      "search_back",
+      "search_open",
+      "guest_mode",
+      "guest_off",
+      "duty",
+      "guest",
+      "support",
+      "permission.support",
+      "conversations",
+      "history",
+      "compose",
+      "compose_options",
+      "conversation_tools",
+      "guest_privacy"
+    ],
+    "shared": {
+      "title": -391
+    }
+  },
+  "modules/base-minimal": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {}
+  },
+  "modules/contact-inbox": {
+    "slots": [
+      "description",
+      "result_delivered",
+      "result_queued",
+      "result_invalid",
+      "result_denied",
+      "result_limit",
+      "result_unavailable"
+    ],
+    "shared": {
+      "title": -403,
+      "technical.cfg": -420,
+      "feedback": -450,
+      "name": -446,
+      "email": -447,
+      "phone": -448,
+      "delivery": -420,
+      "message": -394,
+      "send": -388,
+      "no_channels": -449
+    }
+  },
+  "modules/indexnow": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {
+      "technical.index": -430,
+      "technical.history": -431
+    }
+  },
+  "modules/max": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {
+      "technical.cfg": -421
+    }
+  },
+  "modules/news-digest": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {
+      "technical.cfg": -408,
+      "technical.sources": -414,
+      "technical.filters": -415,
+      "technical.prompts": -416,
+      "technical.bot": -549
+    }
+  },
+  "modules/telegram": {
+    "slots": [
+      "description"
+    ],
+    "shared": {
+      "title": -549,
+      "technical.cfg": -421,
+      "technical.assistant": -422
+    }
+  },
+  "system/core/content-blocks": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {}
+  },
+  "system/core/diagnostics": {
+    "slots": [
+      "description"
+    ],
+    "shared": {
+      "title": -359
+    }
+  },
+  "system/core/file_manager": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {
+      "technical.storage": -426,
+      "technical.upload": -427,
+      "technical.text-files": -428,
+      "technical.backups": -429
+    }
+  },
+  "system/core/mod.sitemap": {
+    "slots": [
+      "description"
+    ],
+    "shared": {
+      "title": -334
+    }
+  },
+  "system/core/site-editor": {
+    "slots": [
+      "title",
+      "description"
+    ],
+    "shared": {
+      "technical.ai": -417,
+      "technical.prompts": -416
+    }
+  }
+}

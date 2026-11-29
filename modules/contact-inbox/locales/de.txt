@@ -1,0 +1,7 @@
+Anfragen und Zustellkanäle.
+Nachricht zugestellt.
+Anfrage zur Zustellung gespeichert.
+Bitte prüfen Sie die Formularfelder.
+Übermittlung abgelehnt. Seite neu laden.
+Zu viele Anfragen. Später erneut versuchen.
+Anfragedienst vorübergehend nicht verfügbar.

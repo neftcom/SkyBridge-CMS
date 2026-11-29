@@ -1,0 +1,55 @@
+Direct, group and AI conversations.
+Previous exchanges in context
+User requests per minute
+Block requests per UTC day
+Request pending.
+No answer received.
+Send my message and part of my conversation history to the configured AI provider.
+AI connection unavailable or not approved.
+Clear conversation
+Delete this private AI conversation.
+Chat mode
+All conversations
+Users only
+AI chat
+Direct chat
+Group chat
+Group with AI
+New chat
+User login
+Select or create a chat.
+Invitation
+Accept
+Decline
+Participants
+Invite
+Remove member
+Claim ownerless group
+User blocking
+Block
+Unblock
+Refresh messages
+Mark as read
+Reply to message
+Ask AI to answer my message
+Share only the text of my message with AI. Participants will see the reply.
+The invitation is pending or conversation is unavailable.
+Leave chat
+Deleted account
+Search messages
+Literal, case-sensitive match
+No matching messages.
+Back to conversation
+Open message
+Chat without registration
+Disabled
+Duty operator
+Visitor
+Visitor conversation
+Reply to visitors
+Conversations
+Messages
+Compose message
+Quote and language
+Conversation actions
+One conversation in this browser; history is available for up to 7 days. Do not share secrets.
