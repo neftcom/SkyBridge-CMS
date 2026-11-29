@@ -31,7 +31,14 @@ $report['modules']['fixture']['requested']=false;
 group_check(sps_module_connection_state($report,'fixture',fn()=>throw new LogicException('not called'))==='Модуль выключен','disabled skips read');
 group_check(sps_module_connection_state($report,'absent',fn()=>throw new LogicException('not called'))==='Модуль недоступен','missing skips read');
 $report['modules']['fixture']['requested']=true;
-group_check(sps_module_connection_state($report,'fixture',fn()=>throw new RuntimeException('secret-fixture'))==='Не удалось прочитать настройки','errors not exposed');
+$previousLog=ini_get('error_log');$expectedLog=tempnam(sys_get_temp_dir(),'cms-group-log-');
+if ($expectedLog===false) throw new RuntimeException('Cannot create expected diagnostic log.');
+try {
+    ini_set('error_log',$expectedLog);
+    group_check(sps_module_connection_state($report,'fixture',fn()=>throw new RuntimeException('secret-fixture'))==='Не удалось прочитать настройки','errors not exposed');
+    $log=file_get_contents($expectedLog);
+    group_check(is_string($log)&&str_contains($log,'RuntimeException')&&!str_contains($log,'secret-fixture'),'expected diagnostic stays private');
+} finally {ini_set('error_log',(string)$previousLog);unlink($expectedLog);}
 group_check(sps_module_connection_ai(['active'=>'none'],[])==='Основная модель не выбрана','no active model');
 group_check(sps_module_connection_ai(['active'=>'legacy'],['configured'=>true,'enabled'=>true,'verified'=>false])==='Настроено, требуется проверка','configured not verified');
 group_check(sps_module_connection_messenger(true,['channel'=>'-100123','auto'=>true])==='Канал настроен · автопубликация включена','channel without private ID');

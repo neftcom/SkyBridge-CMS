@@ -58,6 +58,11 @@ try {
     // A base from the same site before the selected change.
     $baseId=sps_backup_create(true);
     $d=cms_content_save($db,array_replace($post,['title'=>'New recovery entry','sets'=>[$child]]));
+    // Force distinct archive and restore times and a gap in publication seq.
+    // Deterministic: no dependence on the speed of the test host.
+    cms_query($db,'UPDATE core_content_publications SET opened_at=1,seq=seq+100 WHERE entry_id=?',[$d]);
+    $sourceMarker=cms_query($db,'SELECT * FROM core_content_publications WHERE entry_id=?',[$d])->fetch();
+    $existingMarker=cms_query($db,'SELECT * FROM core_content_publications WHERE entry_id=?',[$a])->fetch();
     $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
     $m=sps_backup_verify_archive($file);
     ck($m['tables']['core_content_entries']['count']===2,'group and type intersection, overlapping scopes deduplicated');
@@ -92,6 +97,18 @@ try {
     $restored=cms_db_connect(DR.'/data/temp/restore/merge-fixture/data/private/core/site.sqlite3');
     ck(cms_content_entry($restored,$d)['title']==='New recovery entry'&&cms_content_entry($restored,$b)['title']==='Not selected','staged insert preserves unrelated data');
     ck($receipt['status']==='STAGED_SELECTION'&&hash_file('sha256',$basePath)===$baseHash,'immutable source archive');
+    ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$d])->fetch()===$sourceMarker,'archive publication sequence and historical time preserved');
+    ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$a])->fetch()===$existingMarker,'pre-existing publication not replaced');
+    ck((int)$restored->query("SELECT seq FROM sqlite_sequence WHERE name='core_content_publications'")->fetchColumn()>=(int)$sourceMarker['seq'],'publication cursor remains monotonic');
+    $restored->beginTransaction();
+    try {
+        cms_query($restored,'UPDATE core_content_publications SET seq=seq+1000 WHERE entry_id=?',[$a]);
+        $stream=fopen($stage.'/selection/records.jsonl','rb');
+        try {
+            $conflicted=cms_backup_restore_preview($restored,$stream,$m,DR.'/data/temp/restore/merge-fixture');
+            ck(!$conflicted['ready_for_merge_review']&&$conflicted['tables']['core_content_publications']['conflict']>0,'pre-existing publication with different sequence is a conflict');
+        } finally {fclose($stream);}
+    } finally {$restored->rollBack();}
     $restored=null;
     $preview=sps_backup_preview_selected($file);
     ck($preview['schema_matches']&&$preview['identical']>0&&$preview['conflict']===0&&$preview['incompatible']===0,'preview of exact target');

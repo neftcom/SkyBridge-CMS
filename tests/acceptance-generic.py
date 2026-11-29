@@ -157,7 +157,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-catalog.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")])
-for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-selection.php"):
+for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-publication-restore.php", "backup-selection.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
 gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root / "tests/install-tree-package.py")] + (["--development"] if args.development else []))
