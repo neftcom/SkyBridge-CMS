@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $root=sps_media_root();$relative=ltrim(substr($dir,strlen($root)),'/');
-$hidden=static fn($name,$value)=>'<input type="hidden" name="'.sps_panel_h($name).'" value="'.sps_panel_h($value).'">';
+$hidden=static fn($name,$value)=>'<input type="hidden" name="'.cms_h($name).'" value="'.cms_h($value).'">';
 $folderFields=sps_admin_csrf_input().$hidden('dir',sps_admin_media_ref($dir));
 $folderUrl=sps_admin_media_href($dir);
 ?>

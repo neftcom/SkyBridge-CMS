@@ -5,7 +5,7 @@ if (!$accessView) {
     require_once DR.'/system/runtime-check.php';
     $runtime=sps_runtime_report();
 }
-$h='sps_panel_h';
+$h='cms_h';
 $decode=static fn($value)=>html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8');
 $select=static function(string $name,array $options,$value) use ($h): string {
     $out='<select name="'.$h($name).'">';

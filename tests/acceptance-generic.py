@@ -67,6 +67,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "image-variants.php
 gate.run("environment", "target PHP/SQLite and required extensions", [php, str(root / "system/cli/runtime-check.php"), "--release"] if not args.development else [php, str(root / "system/cli/runtime-check.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-render.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "audit-refactor.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")])
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])

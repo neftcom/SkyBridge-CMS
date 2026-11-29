@@ -64,7 +64,7 @@ try {
     $view=sps_admin_page_slice([],1);
 } finally {if (is_resource($guard)) fclose($guard);}
 
-$h='sps_panel_h';
+$h='cms_h';
 require DR.'/templates/admin/start.php';
 if ($message!=='') echo '<p role="alert">'.$h($message).'</p>';
 sps_page_visibility_notice();

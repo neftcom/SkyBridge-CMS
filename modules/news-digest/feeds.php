@@ -33,7 +33,6 @@ function sps_digest_fetch_document($url,bool $manual=false): array {
             } finally {curl_close($ch);}
         });
 }
-function sps_digest_fetch($url) {return sps_digest_fetch_document($url)['body'];}
 function sps_digest_parse($xml,$source) {
     if (!is_string($xml) || strlen($xml)>2097152 || str_contains($xml,"\0") || stripos($xml,'<!DOCTYPE')!==false || stripos($xml,'<!ENTITY')!==false) throw new RuntimeException('Неподдерживаемый XML.');
     $doc=new DOMDocument();

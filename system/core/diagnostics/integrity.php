@@ -1,6 +1,9 @@
 <?php
 // The deployment owner imports a separately trusted release inventory. This
 // is not trust-on-first-use, a signature verifier or a malware scanner.
+function cms_diag_inventory_path(string $path): bool {
+    return $path!==''&&!preg_match('~[\x00-\x1f\x7f:\\\\]|(?:^|/)\.{1,2}(?:/|$)|^/|//|/$~D',$path);
+}
 function cms_diag_source_path(string $path): bool {
     return preg_match('~^(?:system|modules|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)===1
         &&!preg_match('~(?:^|/)\.{1,2}(?:/|$)|//|/$~D',$path)
@@ -9,10 +12,11 @@ function cms_diag_source_path(string $path): bool {
 function cms_diag_source_records(array $manifest): array {
     if (($manifest['schema']??null)!=='sps.release.manifest'||($manifest['version']??null)!==1
         ||!is_array($manifest['files']??null)||!array_is_list($manifest['files'])) throw new RuntimeException('Invalid source inventory.');
-    $records=[];$seen=[];
+    $records=[];$seen=['docs/release-manifest.json'=>true];
     foreach($manifest['files'] as $row) {
+        if (!is_array($row)) throw new RuntimeException('Invalid source record.');
         $p=$row['path']??null;$n=$row['bytes']??null;$sha=$row['git_blob_sha1']??null;
-        if (!is_string($p)||$p===''||isset($seen[$p])||!is_int($n)||$n<0||!is_string($sha)||!preg_match('/^[a-f0-9]{40}$/D',$sha))
+        if (!is_string($p)||!cms_diag_inventory_path($p)||isset($seen[$p])||!is_int($n)||$n<0||!is_string($sha)||!preg_match('/^[a-f0-9]{40}$/D',$sha))
             throw new RuntimeException('Invalid source record.');
         $seen[$p]=true;
         if (cms_diag_source_path($p)) $records[$p]=[$n,$sha];
@@ -21,6 +25,10 @@ function cms_diag_source_records(array $manifest): array {
     }
     foreach(['.htaccess','index.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php'] as $p)
         if (!isset($records[$p])) throw new RuntimeException('Incomplete source inventory.');
+    foreach($seen as $path=>$_) {
+        for($parent=dirname($path);$parent!=='.';$parent=dirname($parent))
+            if (isset($seen[$parent])) throw new RuntimeException('Conflicting source inventory paths.');
+    }
     ksort($records,SORT_STRING);return $records;
 }
 function cms_diag_source_members(string $root): array {
@@ -40,6 +48,12 @@ function cms_diag_source_members(string $root): array {
     }
     return $actual;
 }
+// A path replacement or a write during the scan must not yield a verified result.
+function cms_diag_source_same_stat($a,$b): bool {
+    if (!is_array($a)||!is_array($b)||($a['mode']&0170000)!==0100000||($b['mode']&0170000)!==0100000) return false;
+    foreach(['dev','ino','mode','size','mtime','ctime'] as $key) if ($a[$key]!==$b[$key]) return false;
+    return true;
+}
 function cms_diag_source_check(string $root,array $manifest): array {
     clearstatcache(true);$records=cms_diag_source_records($manifest);$actual=cms_diag_source_members($root);
     $result=['checked'=>0,'changed'=>[],'missing'=>[],'unexpected'=>[],'unreadable'=>[]];
@@ -48,15 +62,18 @@ function cms_diag_source_check(string $root,array $manifest): array {
         if (!isset($actual[$p])) {$result['missing'][]=$p;continue;}
         unset($actual[$p]);
         if (is_link($file)||realpath($file)!==$file||!is_file($file)) {$result['changed'][]=$p;continue;}
+        clearstatcache(true,$file);$entry=@lstat($file);
+        if (!$entry||($entry['mode']&0170000)!==0100000) {$result['unreadable'][]=$p;continue;}
         $fp=@fopen($file,'rb');if (!$fp) {$result['unreadable'][]=$p;continue;}
         try {
             $before=fstat($fp);
-            if (!$before) {$result['unreadable'][]=$p;continue;}
+            if (!cms_diag_source_same_stat($entry,$before)) {$result['unreadable'][]=$p;continue;}
             if ($before['size']!==$bytes) {$result['changed'][]=$p;continue;}
             $ctx=hash_init('sha1');hash_update($ctx,'blob '.$bytes."\0");
-            $read=hash_update_stream($ctx,$fp);$digest=hash_final($ctx);$after=fstat($fp);
-            if (!$before||!$after||$before['size']!==$after['size']||$before['mtime']!==$after['mtime']||$read!==$after['size']) $result['unreadable'][]=$p;
-            else {++$result['checked'];if ($read!==$bytes||!hash_equals($sha,$digest)) $result['changed'][]=$p;}
+            $read=hash_update_stream($ctx,$fp,$bytes);$digest=hash_final($ctx);$after=fstat($fp);
+            clearstatcache(true,$file);$current=@lstat($file);
+            if (!cms_diag_source_same_stat($before,$after)||!cms_diag_source_same_stat($after,$current)||realpath($file)!==$file||$read!==$bytes) $result['unreadable'][]=$p;
+            else {++$result['checked'];if (!hash_equals($sha,$digest)) $result['changed'][]=$p;}
         } finally {fclose($fp);}
     }
     $result['unexpected']=array_keys($actual);sort($result['unexpected'],SORT_STRING);

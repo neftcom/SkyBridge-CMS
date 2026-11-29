@@ -13,7 +13,7 @@ function sps_page_visibility_button($page,bool $icon=false,?string $revision=nul
 function sps_page_visibility_notice() {
     $message=$_SESSION['page_visibility_message'] ?? '';
     unset($_SESSION['page_visibility_message']);
-    if ($message!=='') echo '<p role="status">'.sps_panel_h($message).'</p>';
+    if ($message!=='') echo '<p role="status">'.cms_h($message).'</p>';
 }
 
 function sps_page_update_visibility() {

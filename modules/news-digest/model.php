@@ -173,9 +173,6 @@ function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): a
         return ['added'=>$new,'updated'=>$updated,'inactive'=>$inactive,'ids'=>array_keys($ids),'known'=>count(array_diff_key($ids,$newIds)),'transferred'=>$skipped,'filtered'=>$filtered,'duplicates'=>$duplicates];
     });
 }
-function sps_digest_import($entries) {
-    return sps_digest_import_result($entries)['added'];
-}
 // Permissions are scoped to a stable source channel ID and delivery context.
 // These are the administrator's recorded confirmations, not evidence that Telegram granted an exception.
 function sps_digest_telegram_permission(array $state,string $channel,string $context): ?array {

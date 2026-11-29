@@ -167,27 +167,6 @@ function sps_article_bytes($record) {
     return json_encode($record,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
 }
 
-function sps_article_teaser($record) {
-    if ($record['summary']!=='') return $record['summary'];
-    $text=sps_article_plain($record['source_html']);
-    if (!preg_match('/^(.{1,240})(.+)$/usD',$text,$m)) return $text;
-    $cut=preg_replace('/\s+\S*$/u','',$m[1]);
-    return rtrim($cut ?: $m[1]).'…';
-}
-
-// A public view is derived from the original article and never persisted.
-// Explicit competence bindings apply in detail views, cards, feeds, search,
-// and the publication preview; unrelated historical text is not keyword-filtered.
-function sps_article_public_view(array $record,?string $site=null,bool $withTeaser=true): array {
-    $rendered=sps_article_html($record);
-    $html=$rendered;
-    $view=['html'=>$html,'summary'=>$record['summary']];
-    if ($withTeaser) {
-        $teaserRecord=$html===$rendered?$record:array_replace($record,['source_html'=>$html]);
-        $view['teaser']=sps_article_teaser($teaserRecord);
-    }
-    return $view;
-}
 
 require_once dirname(__DIR__,3).'/system/storage-atomic.php';
 function sps_article_atomic($path,$body) {sps_storage_atomic($path,$body);}

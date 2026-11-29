@@ -33,12 +33,3 @@ function sps_contact_choose(array $settings,$requested=null): string {
     if ($requested===null || $requested==='') return (string)(array_key_first($channels) ?? '');
     return is_string($requested) && isset($channels[$requested])?$requested:'';
 }
-function sps_contact_public_links() {
-    $settings=sps_contact_public_settings();
-    $links=[];
-    foreach (['max'=>'MAX','telegram'=>'Telegram'] as $key=>$label) {
-        $url=sps_contact_public_url($key,$settings[$key]['public_url'] ?? '');
-        if ($url) $links[]='<a href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">Написать в '.$label.'</a>';
-    }
-    return $links ? '<p class="sps-contact-channels">'.implode(' ',$links).'</p>' : '';
-}

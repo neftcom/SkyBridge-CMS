@@ -57,8 +57,3 @@ function sps_site_layout_editor_value($layout,string $theme): string {
 }
 
 // Theme capabilities are selected by deployment metadata, not request parameters.
-function sps_site_theme_minimal(?string $theme=null): bool {
-    global $Config;
-    $theme ??= $Config->template ?? '';
-    return true;
-}

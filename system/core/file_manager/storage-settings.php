@@ -6,10 +6,10 @@ if ($storageView==='overview') {
     ?>
     <div class="content">
     <h2>Состояние хранилища</h2><p>Единый каталог данных: <strong>data/</strong>. Публичные ссылки на вложения: /files/…</p>
-    <?php if ($free!==false && $total!==false): ?><p>Свободное место на разделе: <strong><?=sps_panel_h(convert_size($free))?></strong> из <?=sps_panel_h(convert_size($total))?>. Это объем всего дискового раздела, не квота аккаунта хостинга.</p><?php endif; ?>
+    <?php if ($free!==false && $total!==false): ?><p>Свободное место на разделе: <strong><?=cms_h(convert_size($free))?></strong> из <?=cms_h(convert_size($total))?>. Это объем всего дискового раздела, не квота аккаунта хостинга.</p><?php endif; ?>
     <table class="tables"><thead><tr><th>Область</th><th>Состояние</th></tr></thead><tbody>
     <?php foreach ($folders as $folder): $path=sps_data_path($folder); ?>
-    <tr><td>data/<?=sps_panel_h($folder)?>/</td><td><?=is_dir($path)?(is_writable($path)?'Доступна для записи':'Только чтение'):'Создается по необходимости'?></td></tr>
+    <tr><td>data/<?=cms_h($folder)?>/</td><td><?=is_dir($path)?(is_writable($path)?'Доступна для записи':'Только чтение'):'Создается по необходимости'?></td></tr>
     <?php endforeach; ?></tbody></table>
     <div class="page-editor-toolbar"><a href="files.php">Файлы сайта</a><a href="files.php?act=audit">Связи и дубли</a><a href="files.php?act=trash">Корзина</a></div>
     <p>Настройки загрузки, служебных файлов и резервного копирования находятся в соседних вкладках.</p>
@@ -44,13 +44,13 @@ $state=sps_storage_json_read($policyPath);
 $policy=cms_file_policy();$limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
 ?>
 <div class="content">
-<?php if ($notice!==''): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif; ?>
+<?php if ($notice!==''): ?><p role="status"><?=cms_h($notice)?></p><?php endif; ?>
 <form method="post" action="core.php?view=file_upload">
 <?=sps_admin_csrf_input()?>
-<input type="hidden" name="revision" value="<?=sps_panel_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
+<input type="hidden" name="revision" value="<?=cms_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
 <label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> Разрешить загрузку файлов</label>
 <p>Настройка действует на все модули, включая редакторы, галереи и дозагрузку. Для личных файлов дополнительно необходимы права ядра и квота группы.</p>
 <label>Максимальный размер файла с дозагрузкой, МиБ <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
-<p>Обычная загрузка: <?=sps_panel_h(convert_size($single))?>. Размер запроса: <?=sps_panel_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=sps_panel_h(convert_size(sps_resume_block_size()))?>.</p>
+<p>Обычная загрузка: <?=cms_h(convert_size($single))?>. Размер запроса: <?=cms_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=cms_h(convert_size(sps_resume_block_size()))?>.</p>
 <button type="submit">Сохранить</button>
 </form></div>

@@ -21,7 +21,6 @@ try {
 $folder = ltrim(substr($dir,strlen($root)),'/');
 $route = '/vid/file-picker.php';
 $params = $target==='browse' ? [] : ($target==='field' ? ['id'=>$field] : ['pick'=>$target]);
-function picker_h($v) { return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
 function picker_url($folder) {
     global $route,$params;
     return $route.'?'.http_build_query($params+['folder'=>$folder],'','&',PHP_QUERY_RFC3986);
@@ -49,25 +48,25 @@ foreach (sps_admin_media_children($dir) as $item) {
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Файлы сайта</title>
 <link rel="stylesheet" href="/templates/admin/assets/panel.css?v=18">
-<body class="sps-picker" data-target="<?=picker_h($target)?>" data-field="<?=picker_h($field ?? '')?>">
-<nav aria-label="Текущая папка"><a href="<?=picker_h(picker_url(''))?>">Файлы</a>
+<body class="sps-picker" data-target="<?=cms_h($target)?>" data-field="<?=cms_h($field ?? '')?>">
+<nav aria-label="Текущая папка"><a href="<?=cms_h(picker_url(''))?>">Файлы</a>
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>
- / <a href="<?=picker_h(picker_url(implode('/',$parts)))?>"><?=picker_h($segment)?></a>
+ / <a href="<?=cms_h(picker_url(implode('/',$parts)))?>"><?=cms_h($segment)?></a>
 <?php endforeach; ?>
 <?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../data/media'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener">Управление папкой</a><?php endif; ?></nav>
-<?php if (cms_file_upload_enabled_for_request()): ?><form data-resume-folder="<?=picker_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=picker_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
-<input type="hidden" name="csrf" value="<?=picker_h($_SESSION['csrf'])?>">
+<?php if (cms_file_upload_enabled_for_request()): ?><form data-resume-folder="<?=cms_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=cms_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="<?=cms_h($_SESSION['csrf'])?>">
 <input type="file" name="userfile[]" aria-label="Выбрать файлы" required multiple>
-<button>Загрузить</button><small>На файл с дозагрузкой <?=picker_h(convert_size(sps_media_total_limit()))?>. <?php if ($perFile): ?>Обычная загрузка <?=picker_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=picker_h(convert_size($perBatch))?>.<?php endif; ?></small></form><?php else: ?><p><?=cms_h(cms_t('upload_disabled'))?></p><?php endif; ?>
-<?php foreach ($notices as $notice): ?><p role="status"><?=picker_h($notice)?></p><?php endforeach; ?>
+<button>Загрузить</button><small>На файл с дозагрузкой <?=cms_h(convert_size(sps_media_total_limit()))?>. <?php if ($perFile): ?>Обычная загрузка <?=cms_h(convert_size($perFile))?>. <?php endif; if ($perBatch): ?>На запрос <?=cms_h(convert_size($perBatch))?>.<?php endif; ?></small></form><?php else: ?><p><?=cms_h(cms_t('upload_disabled'))?></p><?php endif; ?>
+<?php foreach ($notices as $notice): ?><p role="status"><?=cms_h($notice)?></p><?php endforeach; ?>
 <input id="filter" type="search" aria-label="Найти в папке" placeholder="Найти в этой папке">
 <ul id="entries">
-<?php foreach ($dirs as $name): ?><li data-name="<?=picker_h($name)?>"><img src="/templates/admin/assets/dir.svg" alt="Папка"><a href="<?=picker_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=picker_h($name)?></a></li><?php endforeach; ?>
+<?php foreach ($dirs as $name): ?><li data-name="<?=cms_h($name)?>"><img src="/templates/admin/assets/dir.svg" alt="Папка"><a href="<?=cms_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=cms_h($name)?></a></li><?php endforeach; ?>
 <?php foreach ($files as [$name,$image]):
     $raw='/files/'.ltrim($folder.'/'.$name,'/'); $url=implode('/',array_map('rawurlencode',explode('/',$raw))); $preview='/vid/media-preview.php?path='.rawurlencode($url); ?>
-<li data-name="<?=picker_h($name)?>"><img loading="lazy" src="<?=picker_h($image?$preview:'/templates/admin/assets/file.svg')?>" alt="">
-<span><a target="_blank" rel="noopener" href="<?=picker_h($preview)?>"><?=picker_h($name)?></a><br><small><?=picker_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
-<button type="button" data-file="<?=picker_h($url)?>" data-name="<?=picker_h($name)?>"><?=$target==='browse'?'Копировать ссылку':'Вставить'?></button></li>
+<li data-name="<?=cms_h($name)?>"><img loading="lazy" src="<?=cms_h($image?$preview:'/templates/admin/assets/file.svg')?>" alt="">
+<span><a target="_blank" rel="noopener" href="<?=cms_h($preview)?>"><?=cms_h($name)?></a><br><small><?=cms_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
+<button type="button" data-file="<?=cms_h($url)?>" data-name="<?=cms_h($name)?>"><?=$target==='browse'?'Копировать ссылку':'Вставить'?></button></li>
 <?php endforeach; ?></ul>
 <p id="empty" <?=($dirs||$files)?'hidden':''?>>В этой папке нет подходящих файлов или папок.</p>
 <p id="notice" role="status"></p><input id="manual" aria-label="Ссылка для копирования" readonly hidden>

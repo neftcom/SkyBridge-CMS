@@ -110,9 +110,9 @@ try {
 <div class="content"><?php if ($notice): ?><p role="<?=$failed?'alert':'status'?>"><?=htmlspecialchars($notice,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')?></p><?php endif; ?>
 <p><?=!$dates?'Сохраненных копий пока нет.':'Последняя проверенная копия — '.htmlspecialchars(date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip')))?></p>
 <?php $total=0;foreach ($dates as $day) {$size=@filesize($dir.'/'.$day.'.zip');if ($size!==false) $total+=$size;} ?>
-<p>Архивов: <?=count($dates)?> · Общий объем: <?=sps_panel_h(convert_size($total))?>.</p>
+<p>Архивов: <?=count($dates)?> · Общий объем: <?=cms_h(convert_size($total))?>.</p>
 <?php if ($preview!==null): ?><h2>План восстановления</h2><dl>
-<?php foreach(['absent'=>'Отсутствуют','identical'=>'Совпадают','conflict'=>'Конфликты','incompatible'=>'Несовместимая схема','dependencies_missing'=>'Нет внешней зависимости','attachment_conflicts'=>'Конфликты вложений'] as $key=>$label): ?><dt><?=sps_panel_h($label)?></dt><dd><?=sps_panel_h($preview[$key])?></dd><?php endforeach; ?>
+<?php foreach(['absent'=>'Отсутствуют','identical'=>'Совпадают','conflict'=>'Конфликты','incompatible'=>'Несовместимая схема','dependencies_missing'=>'Нет внешней зависимости','attachment_conflicts'=>'Конфликты вложений'] as $key=>$label): ?><dt><?=cms_h($label)?></dt><dd><?=cms_h($preview[$key])?></dd><?php endforeach; ?>
 </dl><p>Это диагностика, не автоматический импорт.</p>
 <?php if(!empty($preview['issues'])): ?><details><summary>Конфликты и необходимые действия</summary><pre><?=cms_h(json_encode($preview['issues'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?></pre></details><?php endif; endif; ?>
 <?php require __DIR__.'/recovery-settings.php'; ?>
@@ -123,10 +123,10 @@ try {
 <p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']&&!isset($policy['scope'])?' checked':''?>> Автоматическое ежедневное копирование</label></p>
 <fieldset><legend>Состав резервной копии</legend>
 <?php foreach(sps_backup_categories() as $key=>$label): ?>
-<p><label><input type="checkbox" name="include[]" value="<?=sps_panel_h($key)?>"<?=in_array($key,$policy['include'],true)?' checked':''?>> <?=sps_panel_h($label)?></label></p>
+<p><label><input type="checkbox" name="include[]" value="<?=cms_h($key)?>"<?=in_array($key,$policy['include'],true)?' checked':''?>> <?=cms_h($label)?></label></p>
 <?php endforeach; ?>
 </fieldset>
-<label>Число последних дат для каждого набора файлов (0 — хранить все) <input type="number" min="0" step="1" name="keep_dates" required value="<?=sps_panel_h($policy['keep_dates'])?>"></label>
+<label>Число последних дат для каждого набора файлов (0 — хранить все) <input type="number" min="0" step="1" name="keep_dates" required value="<?=cms_h($policy['keep_dates'])?>"></label>
 <p class="comment">Очистка старых архивов выполняется только после создания и проверки новой копии того же набора. Сохранение настроек само по себе ничего не удаляет.</p>
 <p class="comment">Сохраненные настройки используются для автоматического запуска. Ручная копия использует отмеченные сейчас категории, не меняя настройки. Частичная копия может содержать ссылки на файлы, не включенные в нее.</p>
 <button type="submit" name="action" value="save">Сохранить настройки</button>
@@ -135,14 +135,14 @@ try {
 <details><summary>Когда создаются копии</summary><p>По умолчанию автоматическое копирование выключено. После включения копия создается при первом посещении главной панели за день или по команде планировщика <code>php <?=htmlspecialchars(DR.'/system/cli/content-backup.php',ENT_QUOTES,'UTF-8')?> daily</code>. Число хранимых дат задается выше отдельно для каждого состава копии. Полная копия не удаляется при создании частичной. Каждая ручная копия имеет отдельный идентификатор и не удаляется ежедневной ротацией. Полная копия может содержать пароли в виде хешей, ключи интеграций и обращения. Выборочная копия по модулям тоже может содержать секретные настройки. Не передавайте архив третьим лицам.</p></details>
 <?php require __DIR__.'/backup-selection-settings.php'; ?>
 <?php if ($dates): ?><h2>Сохраненные копии</h2><table class="tables"><thead><tr><th>Дата и состав</th><th>Размер</th><th>Действия</th></tr></thead><tbody>
-<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=sps_panel_h(substr($day,0,10))?><br><small><?=preg_match('/-m[a-f0-9]{16}$/D',$day)?'Ручная · '.sps_panel_h(substr($day,-8)).' · ':''?><?=sps_panel_h(substr($day,10,2)==='-p'?'Выборочная копия · '.substr($day,12,12):implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small>
+<?php foreach ($dates as $day): $bytes=@filesize($dir.'/'.$day.'.zip'); ?><tr><td><?=cms_h(substr($day,0,10))?><br><small><?=preg_match('/-m[a-f0-9]{16}$/D',$day)?'Ручная · '.cms_h(substr($day,-8)).' · ':''?><?=cms_h(substr($day,10,2)==='-p'?'Выборочная копия · '.substr($day,12,12):implode('; ',array_intersect_key(sps_backup_categories(),array_flip(sps_backup_id_scope($day)))))?></small>
 <?php if (substr($day,10,2)==='-p'&&($summary=sps_backup_archive_summary($dir.'/'.$day.'.zip'))): ?>
-<details><summary>Состав: <?=count($summary['scope'])?> групп · <?=sps_panel_h($summary['rows'])?> строк</summary>
-<ul><?php foreach($summary['scope'] as $item): ?><li><?=sps_panel_h($item)?></li><?php endforeach; ?></ul>
-<p>Внешних зависимостей: <?=sps_panel_h($summary['external'])?>. Отсутствующих вложений: <?=sps_panel_h($summary['missing'])?>.</p>
+<details><summary>Состав: <?=count($summary['scope'])?> групп · <?=cms_h($summary['rows'])?> строк</summary>
+<ul><?php foreach($summary['scope'] as $item): ?><li><?=cms_h($item)?></li><?php endforeach; ?></ul>
+<p>Внешних зависимостей: <?=cms_h($summary['external'])?>. Отсутствующих вложений: <?=cms_h($summary['missing'])?>.</p>
 <p>Сведения из описи; целостность проверяется отдельным действием.</p></details>
 <?php endif; ?></td>
-<td><?=$bytes===false?'Недоступен':sps_panel_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
+<td><?=$bytes===false?'Недоступен':cms_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>">Скачать ZIP</a>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'verify','day'=>$day],'Проверить архив')?>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],'Пробное восстановление')?>
 <?php if(substr($day,10,2)==='-p') echo sps_admin_button('core.php?view=backup_files',['action'=>'preview','day'=>$day],'Сравнить с текущей БД'); ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>

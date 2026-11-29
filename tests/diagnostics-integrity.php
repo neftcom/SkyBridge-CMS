@@ -42,6 +42,25 @@ foreach(['../secret','system/../secret','system//core.php','system/a/../../secre
 $bad=$manifest;$bad['files'][]=$files[0];reject(fn()=>cms_diag_source_records($bad));
 $bad=$manifest;array_shift($bad['files']);reject(fn()=>cms_diag_source_records($bad));
 $bad=$manifest;$bad['files'][0]['git_blob_sha1']='not-a-hash';reject(fn()=>cms_diag_source_records($bad));
+// The excluded parts of the manifest still have to be valid relative paths.
+foreach(['data/../secret','docs//file','tests/file/','data/./file','docs/a:b','data/a\\b','docs/release-manifest.json',"data/a\x7f"] as $invalid) {
+    $bad=$manifest;$bad['files'][]=['path'=>$invalid,'bytes'=>0,'git_blob_sha1'=>str_repeat('0',40)];reject(fn()=>cms_diag_source_records($bad));
+}
+$bad=$manifest;$bad['files'][]=false;reject(fn()=>cms_diag_source_records($bad));
+$bad=$manifest;$bad['files'][]=['path'=>'modules/example/test.php/child','bytes'=>0,'git_blob_sha1'=>str_repeat('0',40)];reject(fn()=>cms_diag_source_records($bad));
+$bad=$manifest;$bad['files'][]=['path'=>'data','bytes'=>0,'git_blob_sha1'=>str_repeat('0',40)];reject(fn()=>cms_diag_source_records($bad));
+$fp=fopen(DR.'/index.php','rb');$opened=fstat($fp);$entry=lstat(DR.'/index.php');
+ck(cms_diag_source_same_stat($opened,$entry),'descriptor and path identify same regular file');
+rename(DR.'/index.php',DR.'/index-before.php');fixture('index.php','fixture index.php');clearstatcache(true,DR.'/index.php');
+ck(!cms_diag_source_same_stat($opened,lstat(DR.'/index.php')),'same-size replacement cannot verify old descriptor');fclose($fp);unlink(DR.'/index-before.php');
+$stat=lstat(DR.'/index.php');foreach(['dev','ino','size','mtime','ctime','mode'] as $key) {
+    $other=$stat;++$other[$key];ck(!cms_diag_source_same_stat($stat,$other),'changed stat '.$key);
+}
+ck(!cms_diag_source_same_stat($stat,false),'missing path not verified');
+$zero=fixture('modules/example/empty.php','');$withEmpty=$manifest;$withEmpty['files'][]=$zero;
+ck(cms_diag_source_check(DR,$withEmpty)['status']==='ok','zero-byte file verified');unlink(DR.'/modules/example/empty.php');
+$bad=$manifest;$bad['files'][]=['path'=>'data/../escape','bytes'=>0,'git_blob_sha1'=>str_repeat('0',40)];
+reject(fn()=>cms_diag_source_import($bad));ck(file_get_contents($baseline)===$bytes,'invalid inventory cannot replace trusted baseline');
 ck(cms_diag_source_fact()['status']==='ok','repaired source matches without replacing baseline');
 $fact=cms_diag_fact('error',['checked'=>4,'changed'=>['private-name.php'],'missing'=>[],'unexpected'=>['SECRET.php'],'unreadable'=>[]]);
 $payload=cms_diag_ai_messages(['source_integrity'=>$fact,'backup_integrity'=>cms_diag_fact('ok',true)],'cli')[1]['content'];

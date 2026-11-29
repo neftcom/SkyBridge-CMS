@@ -8,9 +8,6 @@ function cms_content_access_policy(PDO $db,string $key): array {
     if (!$row) throw new DomainException('Unknown structure.');
     return $row;
 }
-function cms_content_access_policy_token(PDO $db,string $type): int {
-    return (int)cms_content_access_policy($db,$type)['revision'];
-}
 // Only the owner controller can change roles or assignments. The local
 // administrator's settings right never includes access administration.
 function cms_content_access_admin_save(array $post): string {

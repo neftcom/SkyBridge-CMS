@@ -1,6 +1,6 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
-$h='sps_panel_h';
+$h='cms_h';
 $theme=sps_site_template_current($Config->template);$themes=sps_site_template_catalog();
 $revision=sps_admin_settings_revision($Config);
 $select=static function(string $name,array $options,$value) use ($h): string {

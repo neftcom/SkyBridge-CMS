@@ -9,7 +9,7 @@ function sps_panel_site_name(): string {
     global $Config;
     return trim(html_entity_decode(strip_tags((string)($Config->header ?? '')),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?: 'Сайт';
 }
-function sps_panel_h($value) {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function sps_panel_h($value) {return cms_h($value);}
 // Every entry is a canonical, existing controller. Disabled optional
 // workspaces are reached through the modules list rather than dead links.
 function sps_panel_links(): array {
@@ -96,31 +96,31 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
-    $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title">'.sps_panel_h($context['title']).'</h1>';
+    $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title">'.cms_h($context['title']).'</h1>';
     if (!empty($context['quick'])) {
         $html.='<div class="panel-context-quick">';
-        foreach ($context['quick'] as [$label,$url]) $html.='<a href="'.sps_panel_h($url).'">'.sps_panel_h($label).'</a>';
+        foreach ($context['quick'] as [$label,$url]) $html.='<a href="'.cms_h($url).'">'.cms_h($label).'</a>';
         $html.='</div>';
     }
     $html.='</div>';
     if (!empty($context['tabs'])) {
         $html.='<nav class="panel-tabs" aria-label="Вкладки раздела">';
         foreach ($context['tabs'] as $id=>[$label,$url])
-            $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
+            $html.='<a href="'.cms_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.cms_h($label).'</a>';
         $html.='</nav>';
     }
     if (!empty($context['subtabs'])) {
-        $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.sps_panel_h($context['subLabel'] ?? 'Действия рабочего раздела').'">';
+        $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.cms_h($context['subLabel'] ?? 'Действия рабочего раздела').'">';
         foreach ($context['subtabs'] as $id=>[$label,$url])
-            $html.='<a href="'.sps_panel_h($url).'"'.($id===$context['subactive']?' aria-current="page"':'').'>'.sps_panel_h($label).'</a>';
+            $html.='<a href="'.cms_h($url).'"'.($id===$context['subactive']?' aria-current="page"':'').'>'.cms_h($label).'</a>';
         $html.='</nav>';
     }
     return $html.'</div>';
 }
 function sps_panel_login($notice='',string $entry='/vid/in.php',string $recovery='/vid/newpassword.php') { $loginToken=sps_admin_login_token(); ?>
 <main class="login-screen"><form class="login-card" action="<?=cms_h($entry)?>" method="post">
-<p>SkyBridge CMS</p><p class="site-name"><?=sps_panel_h(sps_panel_site_name())?></p><h1>Вход в панель</h1>
-<?php if ($notice): ?><p role="alert"><?=sps_panel_h($notice)?></p><?php endif;?>
+<p>SkyBridge CMS</p><p class="site-name"><?=cms_h(sps_panel_site_name())?></p><h1>Вход в панель</h1>
+<?php if ($notice): ?><p role="alert"><?=cms_h($notice)?></p><?php endif;?>
 <?php if(cms_owner_row()===null): ?><p><a href="/vid/setup.php"><?=cms_h(cms_t('setup'))?></a></p><?php else: ?>
 <input type="hidden" name="login_csrf" value="<?=cms_h($loginToken)?>"><label><?=cms_h(cms_t('username'))?><input name="login" value="owner" autocomplete="username" required></label><label><?=cms_h(cms_t('password'))?><input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
 <?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>

@@ -93,7 +93,7 @@ try {
 }
 if ($notice==='') $notice=(string)($_SESSION['media_notice']??'');
 unset($_SESSION['media_notice']);
-$h='sps_panel_h';
+$h='cms_h';
 require DR.'/templates/admin/start.php';
 if ($notice!=='') echo '<p role="'.($failed?'alert':'status').'" class="media-notice">'.$h($notice).'</p>';
 foreach($resultLinks as [$label,$href]) echo '<p><a href="'.$h($href).'">'.$h($label).'</a></p>';

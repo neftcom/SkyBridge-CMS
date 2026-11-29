@@ -6,36 +6,36 @@ function sps_file_audit_view(): void {
     $gate=sps_backup_lock(true);
     try {$report=sps_usage_report(DR);}
     finally {fclose($gate);}
-    echo '<h2>Связи и дубли</h2><p>Файлов: '.$report['files'].' · Объем: '.sps_panel_h(convert_size($report['bytes']))
+    echo '<h2>Связи и дубли</h2><p>Файлов: '.$report['files'].' · Объем: '.cms_h(convert_size($report['bytes']))
         .' · Найдены ссылки: '.$report['referenced'].' · Без найденных ссылок: '.count($report['candidates'])
         .' · Групп дублей: '.count($report['duplicates']).' · Возможных отсутствующих файлов: '.count($report['missing']).'</p>';
     echo '<p>Проверяются текущие материалы, скрытые записи, настройки, история и черновики. Внешние закладки и динамические ссылки могут не обнаруживаться. Ничего не удаляется автоматически.</p>';
     if ($report['errors']) {
         echo '<p role="alert">Проверка неполная. Нельзя считать список кандидатов полным.</p><ul>';
-        foreach($report['errors'] as $error) echo '<li>'.sps_panel_h($error).'</li>';
+        foreach($report['errors'] as $error) echo '<li>'.cms_h($error).'</li>';
         echo '</ul>';
     }
     echo '<details open><summary>Файлы без найденных ссылок ('.count($report['candidates']).')</summary><ul>';
     foreach($report['candidates'] as $relative) {
         $folder=dirname($relative);$url='files.php?dir='.rawurlencode('../data/media'.($folder==='.'?'':'/'.$folder));
-        echo '<li><a href="'.sps_panel_h($url).'">'.sps_panel_h($relative).'</a></li>';
+        echo '<li><a href="'.cms_h($url).'">'.cms_h($relative).'</a></li>';
     }
     echo '</ul></details><details><summary>Ссылки на отсутствующие файлы</summary>';
     echo '<p>Проверяйте источник перед исправлением: учитываются также исторические версии и черновики.</p><dl>';
     foreach($report['missing'] as $relative=>$sources) {
-        echo '<dt>'.sps_panel_h($relative).'</dt>';
-        foreach($sources as $source) echo '<dd>'.sps_panel_h($source).'</dd>';
+        echo '<dt>'.cms_h($relative).'</dt>';
+        foreach($sources as $source) echo '<dd>'.cms_h($source).'</dd>';
     }
     echo '</dl></details><details><summary>Дубли по SHA-256</summary>';
     foreach($report['duplicates'] as $duplicate) {
-        echo '<p>'.sps_panel_h(convert_size($duplicate['bytes'])).' · '.count($duplicate['files']).' одинаковых файла</p><ul>';
-        foreach($duplicate['files'] as $relative) echo '<li>'.sps_panel_h($relative).'</li>';
+        echo '<p>'.cms_h(convert_size($duplicate['bytes'])).' · '.count($duplicate['files']).' одинаковых файла</p><ul>';
+        foreach($duplicate['files'] as $relative) echo '<li>'.cms_h($relative).'</li>';
         echo '</ul>';
     }
     echo '</details><details><summary>Используемые файлы и источники ссылок</summary><dl>';
     foreach($report['references'] as $relative=>$sources) if ($sources) {
-        echo '<dt>'.sps_panel_h($relative).'</dt>';
-        foreach($sources as $source) echo '<dd>'.sps_panel_h($source).'</dd>';
+        echo '<dt>'.cms_h($relative).'</dt>';
+        foreach($sources as $source) echo '<dd>'.cms_h($source).'</dd>';
     }
     echo '</dl></details>';
 }
@@ -50,8 +50,8 @@ function sps_file_trash_view(): void {
     if ($errors) echo '<p role="alert">Неполных записей или недоступных разделов: '.$errors.'. Требуется проверка хранилища.</p>';
     if (!$entries) {echo '<p>Корзина пуста.</p>';return;}
     echo '<table class="tables"><thead><tr><th>Материал или путь</th><th>Раздел / тип</th><th>Удалено</th><th>Действие</th></tr></thead><tbody>';
-    foreach($entries as $entry) echo '<tr><td>'.sps_panel_h($entry['title']).'</td><td>'.sps_panel_h($entry['type'])
-        .'</td><td>'.sps_panel_h(date('d.m.Y H:i',$entry['removed'])).'</td><td>'
+    foreach($entries as $entry) echo '<tr><td>'.cms_h($entry['title']).'</td><td>'.cms_h($entry['type'])
+        .'</td><td>'.cms_h(date('d.m.Y H:i',$entry['removed'])).'</td><td>'
         .sps_admin_button('files.php',$entry['params'],'Восстановить',true).'</td></tr>';
     echo '</tbody></table>';
 }

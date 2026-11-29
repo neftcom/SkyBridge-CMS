@@ -18,7 +18,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 ?>
 <!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?=sps_panel_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
+<title><?=cms_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
 <link rel="icon" type="image/svg+xml" href="/templates/components/icons/site.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
 <script src="/templates/admin/assets/slug.js" data-lower="<?=empty($Config->idToLowerCase)?'0':'1'?>" data-space="<?=cms_h($Config->spaceCharacter==='-'?'-':'_')?>"></script>
 <?php
@@ -45,6 +45,6 @@ require DR.'/templates/admin/components/photo-dialog.php';
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
-<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><?=sps_panel_h($title)?></a>
+<a href="<?=cms_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><?=cms_h($title)?></a>
 <?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">
 <?=sps_panel_context_html(sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null))?>

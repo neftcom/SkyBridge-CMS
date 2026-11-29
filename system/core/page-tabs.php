@@ -6,9 +6,7 @@ require_once dirname(__DIR__).'/site-templates.php';
 require_once dirname(__DIR__).'/publication-links.php';
 require_once __DIR__.'/locale.php';
 
-function sps_site_h($value) {
-    return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-}
+function sps_site_h($value) {return cms_h($value);}
 // Page names never synthesize corporate tabs or bind records to old catalogs.
 function sps_site_tabs($id,$record) {return cms_page_authored_tabs($record);}
 function sps_site_public_tabs($id,array $record): array {return cms_page_authored_tabs($record);}
@@ -71,8 +69,8 @@ function sps_site_page_form_record($record,$post,$pageId='') {
 function sps_site_tab_nav($id,$tabs,$active) {
     $html='<nav class="sps-tabs" aria-label="'.cms_h(cms_t('pages')).'">';
     foreach ($tabs as $tab) {
-        $html.='<a data-page-tab="'.sps_site_h($tab['id']).'" href="'.cms_h(cms_local_path(sps_site_page_path($id).'?tab='.rawurlencode($tab['id']))).'"'
-            .($tab['id']===$active?' aria-current="page"':'').'>'.sps_site_h($tab['title']).'</a>';
+        $html.='<a data-page-tab="'.cms_h($tab['id']).'" href="'.cms_h(cms_local_path(sps_site_page_path($id).'?tab='.rawurlencode($tab['id']))).'"'
+            .($tab['id']===$active?' aria-current="page"':'').'>'.cms_h($tab['title']).'</a>';
     }
     return $html.'</nav>';
 }

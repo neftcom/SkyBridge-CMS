@@ -28,13 +28,13 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 <input type="hidden" name="view" value="text_files">
 <label>Служебный файл<select name="file">
 <?php foreach ($routes as $path=>$name): ?>
-<option value="<?=sps_panel_h($path)?>" <?=$route===$path?'selected':''?>><?=sps_panel_h($name)?></option>
+<option value="<?=cms_h($path)?>" <?=$route===$path?'selected':''?>><?=cms_h($name)?></option>
 <?php endforeach;?>
 </select></label><button type="submit">Открыть</button>
 </form>
-<?php if ($notice): ?><p role="status"><?=sps_panel_h($notice)?></p><?php endif;?>
-<form method="post" action="<?=sps_panel_h($url)?>"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="revision" value="<?=sps_panel_h($revision)?>">
-<label><?=sps_panel_h($route)?><textarea name="body" rows="13" spellcheck="false" style="width:100%;font-family:monospace"><?=sps_panel_h($value ?? '')?></textarea></label>
-<button type="submit">Сохранить</button> <?php if (sps_site_text_read(DR,$route)!==null): ?><a href="<?=sps_panel_h($route)?>" target="_blank" rel="noopener">Открыть на сайте</a><?php endif;?>
+<?php if ($notice): ?><p role="status"><?=cms_h($notice)?></p><?php endif;?>
+<form method="post" action="<?=cms_h($url)?>"><?=sps_admin_csrf_input()?>
+<input type="hidden" name="revision" value="<?=cms_h($revision)?>">
+<label><?=cms_h($route)?><textarea name="body" rows="13" spellcheck="false" style="width:100%;font-family:monospace"><?=cms_h($value ?? '')?></textarea></label>
+<button type="submit">Сохранить</button> <?php if (sps_site_text_read(DR,$route)!==null): ?><a href="<?=cms_h($route)?>" target="_blank" rel="noopener">Открыть на сайте</a><?php endif;?>
 </form></div>
