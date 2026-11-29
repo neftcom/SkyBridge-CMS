@@ -33,7 +33,7 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         elseif(in_array($act,['addcfg','save_bot'],true) && in_array($action,['bot-connect','bot-status','bot-disconnect','bot-remove','bot-disable-local'],true)) {
             $mode=substr($action,4);
             $origin=$mode==='connect'?($_POST['bot_origin'] ?? null):null;
-            if ($mode==='connect' && !is_string($origin)) throw new InvalidArgumentException(cms_t('ai_endpoint_invalid'));
+            if ($mode==='connect' && !is_string($origin)) throw new InvalidArgumentException(cms_mt('telegram','assistant_origin'));
             $botResult=sps_digest_bot_control($mode,$mode==='connect'?($_POST['bot_token'] ?? ''):'',$origin);
         }
         elseif($act==='index' && $action==='core-import') {

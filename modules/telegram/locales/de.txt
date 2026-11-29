@@ -1,1 +1,77 @@
 Telegram-Anbindung und Publikation.
+Assistenteneinstellungen nicht verfügbar.
+MAX hat das Token nicht bestätigt.
+Telegram hat das Token abgelehnt (HTTP %d). Prüfen Sie das vollständige BotFather-Token.
+Telegram hat das Token nicht bestätigt.
+Telegram hat das Token nicht bestätigt (Code %d).
+Token geprüft und gespeichert.
+Trennen Sie zuerst den Veröffentlichungskanal.
+Deaktivieren Sie zuerst die Zustellung von Anfragen über diesen Bot in den Anfrageeinstellungen.
+Token entfernt.
+Prüfen Sie die Kanalfelder.
+Geben Sie den öffentlichen HTTPS-Kanallink an.
+Speichern Sie zuerst das Bot-Token.
+Kanal verbunden. Veröffentlichungsrecht bestätigt.
+Kanal getrennt.
+Abgleichergebnis gespeichert.
+Inhalt gesendet.
+Inhalt bereits gesendet.
+%s-Verbindung
+Token-Einstellungen konnten nicht gelesen werden.
+Bot-Token konfiguriert.
+Bot-Token nicht konfiguriert.
+Token des Veröffentlichungsbots
+Neues Token (nur zum Ersetzen)
+Bot-Token einfügen
+Token prüfen und speichern
+Token entfernen? Die Zustellung von Anfragen über diesen Bot wird beendet.
+Bot-Token entfernen
+Verbindungsdiagnose
+Die Prüfung erfolgt vom Website-Host ohne Tokenübertragung. IPv4 und IPv6 werden getrennt geprüft.
+API-Zugriff prüfen
+Verbindungsmodus
+Prüfergebnis
+Eine HTTP-Antwort zeigt HTTPS-Erreichbarkeit; die Tokengültigkeit wird separat geprüft.
+Veröffentlichungskanal
+Für die Zustellung von Anfragen genügen Token und Empfänger. Zum Veröffentlichen von Inhalten fügen Sie den Bot als Kanaladministrator hinzu.
+Kanal
+Kanal-ID
+Öffentliche Kanal-URL für die Fußzeile
+Quelle für automatische Verteilung
+Neu veröffentlichte Inhalte automatisch senden
+Für automatischen Versand planen Sie regelmäßige CLI-Ausführungen von system/cli/distribute-content.php. Zuvor veröffentlichte Inhalte werden beim Aktivieren nicht versandt.
+Kanal prüfen und speichern
+Kanal trennen
+Zur Inhaltsveröffentlichung
+Inhalte in %s
+Verbindungseinstellungen
+Kanal nicht verbunden.
+Inhaltsquelle
+Keine veröffentlichten Inhalte verfügbar.
+An Kanal gesendet
+Veröffentlichungsabgleich erforderlich
+Öffentliche Inhalte konnten nicht abgerufen werden. Prüfen Sie Website-Adresse und Quelle.
+Prüfen Sie den Versand von %s im Kanal %s vor der Wiederholung.
+Veröffentlichung gefunden
+Im Kanal nicht vorhanden, manuelle Wiederholung erlauben
+Telegram-Besucherassistent
+Empfang lokal deaktiviert; Status des entfernten Webhooks nicht geprüft.
+Ein anderer Webhook ist konfiguriert.
+Nachrichtenempfang durch Telegram bestätigt.
+Empfang nicht verbunden.
+Ausstehende Nachrichten:
+Suche in öffentlichen Inhalten, Dokumenten und Diensten der Website. KI antwortet nur anhand gefundener Inhalte nach Einwilligung des Besuchers. Nachrichtenveröffentlichung und Anfragezustellung bleiben unabhängig.
+Speichern Sie zuerst das Telegram-Token.
+Telegram-Token-Einstellungen
+Lokaler Status:
+Empfang erlaubt
+deaktiviert
+Öffentliche Website-Adresse
+Tägliche KI-Anfragen für alle Besucher
+Tägliche KI-Anfragen pro Besucher
+KI-Antworten erlauben
+KI-Antworten erfordern eine separate KI-Berechtigung. Suche und Kontaktformular funktionieren ohne Modell.
+Assistent verbinden und speichern
+Nachrichtenempfang lokal stoppen
+Befehle: /start, /search Anfrage, /ai (KI-Einwilligung), /stop (Einwilligung widerrufen), /contact Anfragetext.
+Zustellkanäle für Anfragen an Fachkräfte
