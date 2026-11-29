@@ -157,3 +157,125 @@ Ordner konnte nicht wiederhergestellt werden.
 Element wiederhergestellt: %s
 Datei gespeichert: %s
 Im Papierkorb: %s
+Inventar, Schema und Integrität des wiederhergestellten Baums geprüft.
+Datenbank-Kontrollpunkt in separatem Verzeichnis %s wiederhergestellt.
+Datenbank-Kontrollpunkt geprüft.
+Separater Datenbaum vorbereitet. Die laufende Website bleibt unverändert.
+Bestätigen Sie, dass beide Archive vertrauenswürdig sind und von derselben Website stammen.
+Testzusammenführung in separater Kopie geprüft.
+Ausgewählte Daten in separatem Website-Baum wiederhergestellt.
+Ungültiger Sicherungsmodus.
+Selektive Sicherungsrichtlinie gespeichert.
+Selektive Sicherung geprüft.
+Externe Abhängigkeiten: %d. Fehlende Anhänge: %d.
+Sicherungseinstellungen gespeichert.
+Sicherung ausgewählter Inhalte erstellt und geprüft.
+Vergleich mit aktueller Datenbank abgeschlossen. Keine Änderungen vorgenommen.
+Archiv geprüft. Inventareinträge: %d. Alle Prüfsummen stimmen überein.
+Selektives Paket in separatem Verzeichnis entpackt und geprüft. Keine Daten in die laufende Datenbank geschrieben.
+Testwiederherstellung erfolgreich. Alle Prüfsummen stimmen überein.
+Sicherung konnte nicht verarbeitet werden.
+Noch keine gespeicherten Sicherungen.
+Letzte geprüfte Sicherung — %s
+Archive: %d · Gesamtgröße: %s.
+Wiederherstellungsplan
+Fehlend
+Identisch
+Konflikte
+Inkompatibles Schema
+Externe Abhängigkeit fehlt
+Anhangkonflikte
+Dies ist eine Diagnose, kein automatischer Import.
+Konflikte und notwendige Maßnahmen
+Notfallsicherung der Website und Dateien
+Ein vollständiger SQLite-Snapshot enthält Anmeldedaten, Integrationsschlüssel und weitere vertrauliche Informationen. Nur geschützt aufbewahren.
+Automatische tägliche Sicherung
+Sicherungsumfang
+Anzahl letzter Daten je Dateisatz (0 — alle behalten)
+Alte Archive werden erst nach Erstellung und Prüfung einer neuen Sicherung desselben Satzes entfernt. Das Speichern der Einstellungen löscht nichts.
+Gespeicherte Einstellungen gelten für automatische Läufe. Manuelle Sicherungen nutzen aktuell markierte Kategorien ohne Einstellungsänderung. Teilsicherungen können auf nicht enthaltene Dateien verweisen.
+Sicherung jetzt erstellen
+Wann Sicherungen erstellt werden
+Automatische Sicherung ist standardmäßig deaktiviert. Nach Aktivierung erfolgt sie beim ersten Dashboard-Besuch des Tages oder über den geplanten Befehl
+Aufbewahrungsdaten werden oben je Sicherungsumfang festgelegt. Eine Vollsicherung wird bei Teilsicherungen nicht gelöscht. Jede manuelle Sicherung hat eine eigene ID und wird nicht täglich rotiert. Vollsicherungen können Passwort-Hashes, Integrationsschlüssel und Anfragen enthalten. Selektive Modulsicherungen können ebenfalls Geheimnisse enthalten. Archive nicht an Dritte weitergeben.
+Gespeicherte Sicherungen
+Datum und Umfang
+Manuelle Sicherung
+Selektive Sicherung
+Umfang: %d Gruppen · %d Zeilen
+Inventarangaben; Integrität wird separat geprüft.
+Archiv nicht verfügbar
+ZIP herunterladen
+Archiv prüfen
+Testwiederherstellung
+Mit aktueller Datenbank vergleichen
+Felddefinitionen und Rechte
+Einträge und Übersetzungen
+Einträge und Diskussionen
+Einträge und Verlauf
+Einträge und Anhänge
+Platzierungen und Seiten
+Rechtezuweisungen
+Einträge und Belege
+Selektive Sicherung von Strukturen und Modulen
+Wählen Sie Strukturen, Gruppen oder einzelne Datentypen. Die Sicherung enthält ausgewählte Einträge aller Zustände und nötige Definitionen; externe Verweise bleiben ohne Kopieren fremder Einträge erhalten. Dies ist ein logisches Paket, kein vollständiger Website-Snapshot.
+Sicherungskatalog nicht verfügbar. Initialisieren und prüfen Sie zuerst den Speicher.
+Ausgewähltes logisches Paket täglich erstellen
+Aktueller Modus: %s.
+selektiv
+Notfall
+Anzahl letzter Daten für dieselbe Auswahl (0 — alle)
+Builder-Strukturen
+Kataloge und Kategorien aller Typen
+Seiten und ihre Datengruppen
+Inhalt und Übersetzungen
+Platzierungen
+Seitendateien
+Seitenverlauf
+Modulsystem
+gespeicherte Daten
+Dienste: %s. Abhängigkeiten: %s.
+Gesamter Modulbeitrag
+Modulspeicher nicht initialisiert; gemeinsame Platzierungen und Verknüpfungen sind verfügbar.
+Anhänge
+Importierte Einträge und Belege
+Zustellbelege
+Gespeicherte Auswahl enthält entfernte Gruppen: %s. Aktualisieren Sie die Richtlinie ausdrücklich.
+Das Archiv enthält vertrauliche Daten und möglicherweise Modulgeheimnisse. Die vollständige Notfallsicherung bleibt separat. Eine Testwiederherstellung prüft und entpackt das Paket, ohne die aktuelle Datenbank zu ändern.
+Auswahl für tägliche Sicherung speichern
+Selektive Sicherung erstellen
+Aktualisierung und Wiederherstellung
+Schemaprüfung, separate Kontrollpunkte und Wiederherstellung in ein neues privates Verzeichnis. Die laufende Website wird nicht automatisch ersetzt.
+Datenbankaktualisierungen prüfen
+Schema: %s → %s · %s
+Wartung erforderlich
+Aktuell
+Plan und Modulversionen
+Vollständiges Archiv sichern, HTTP und Schreibaufgaben stoppen. Nach Planprüfung auf dem Server ausführen:
+Kontrollpunkte für Datenbankaktualisierung
+Noch keine Kontrollpunkte.
+Kontrollpunkt
+Inhalt
+Dateien vorhanden
+Unvollständiger Kontrollpunkt
+Kontrollpunkt prüfen
+Geprüfte Datenbank herunterladen
+Datenbank separat wiederherstellen
+Neues Verzeichnis
+Datenbankkopie vorbereiten
+Wiederhergestellten Baum prüfen
+Name des vorbereiteten Verzeichnisses
+Inventar und Datenbank prüfen
+Wiederherstellung des Vollarchivs
+Vollarchiv
+Datenbaum vorbereiten
+Kein Vollarchiv vorhanden.
+Selektive Wiederherstellung
+Basis-Vollarchiv
+Selektives Archiv
+Beide Archive sind vertrauenswürdig und gehören zur selben Website; Kontoidentitäten wurden geprüft.
+Zusammenführungsplan prüfen
+Für die Zusammenführung werden ein Vollarchiv und ein selektives Archiv benötigt.
+Ergebnis und Konflikte
+Ich bestätige den geprüften Plan und die Herkunft der Archive.
+Wiederhergestellten Baum erstellen

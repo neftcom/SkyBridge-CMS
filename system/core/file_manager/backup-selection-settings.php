@@ -2,7 +2,7 @@
 if (($status??'')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/backup-selection.php';
 $selected=$policy['scope']??[];
-$labels=['all'=>'Всё','definition'=>'Определения полей и права','records'=>'Записи и переводы','comments'=>'Записи и обсуждения','history'=>'Записи и история','media'=>'Записи и вложения','placements'=>'Размещения и страницы','access'=>'Назначения прав','receipts'=>'Записи и квитанции'];
+$labels=['all'=>cms_t('all'),'definition'=>cms_mt('file_manager','backup_definitions'),'records'=>cms_mt('file_manager','backup_records_translations'),'comments'=>cms_mt('file_manager','backup_records_comments'),'history'=>cms_mt('file_manager','backup_records_history'),'media'=>cms_mt('file_manager','backup_records_media'),'placements'=>cms_mt('file_manager','backup_placements_pages'),'access'=>cms_mt('file_manager','backup_access_assignments'),'receipts'=>cms_mt('file_manager','backup_records_receipts')];
 try {$catalog=cms_db_exists()?cms_backup_catalog(cms_db()):null;}
 catch(Throwable $error) {$catalog=null;error_log('CMS: backup inventory unavailable');}
 $shown=[];
@@ -11,15 +11,15 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
     ?><label style="display:inline-block;margin:.25rem .7rem .25rem 0"><input type="checkbox" name="scope[]" value="<?=cms_h($key)?>"<?=in_array($key,$selected,true)?' checked':''?>> <?=cms_h($label)?></label><?php
 };
 ?>
-<h2>Выборочное копирование структур и модулей</h2>
-<p>Выбирайте структуры, группы или отдельные виды данных. В копию входят выбранные записи всех состояний и необходимые определения; внешние ссылки сохраняются без копирования чужих записей. Это логический пакет, а не полный снимок сайта.</p>
-<?php if ($catalog===null): ?><p role="status">Каталог резервирования недоступен. Сначала инициализируйте хранилище и проверьте его состояние.</p><?php else: ?>
+<h2><?=cms_h(cms_mt('file_manager','backup_selective_heading'))?></h2>
+<p><?=cms_h(cms_mt('file_manager','backup_selection_help'))?></p>
+<?php if ($catalog===null): ?><p role="status"><?=cms_h(cms_mt('file_manager','backup_catalog_unavailable'))?></p><?php else: ?>
 <form class="settings-fields" method="post" action="core.php?view=backup_files" data-backup-selection>
 <?=sps_admin_csrf_input()?>
-<p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']&&isset($policy['scope'])?' checked':''?>> Ежедневно создавать выбранный логический пакет</label></p>
-<p>Действующий режим: <?=isset($policy['scope'])?'выборочный':'аварийный'?>.</p>
-<label>Число последних дат для одинакового выбора (0 — все) <input name="keep_dates" type="number" min="0" step="1" required value="<?=cms_h($policy['keep_dates'])?>"></label>
-<fieldset><legend>Структуры конструктора</legend>
+<p><label><input type="checkbox" name="enabled" value="1"<?=$policy['enabled']&&isset($policy['scope'])?' checked':''?>> <?=cms_h(cms_mt('file_manager','backup_daily_selection'))?></label></p>
+<p><?=cms_h(sprintf(cms_mt('file_manager','backup_current_mode'),isset($policy['scope'])?cms_mt('file_manager','backup_mode_selection'):cms_mt('file_manager','backup_mode_emergency')))?></p>
+<label><?=cms_h(cms_mt('file_manager','backup_selection_keep'))?> <input name="keep_dates" type="number" min="0" step="1" required value="<?=cms_h($policy['keep_dates'])?>"></label>
+<fieldset><legend><?=cms_h(cms_mt('file_manager','backup_builder_structures'))?></legend>
 <?php foreach($catalog['types'] as $type=>$t): ?>
 <details><summary><?=cms_h($t['title'].' · '.$type)?></summary>
 <div><?php foreach($labels as $part=>$label) $pick('content/'.$type.'/*/'.$part,$label); ?></div>
@@ -29,25 +29,25 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 </details><?php endforeach; ?>
 </details><?php endforeach; ?>
 </fieldset>
-<fieldset><legend>Каталоги и категории всех типов</legend>
+<fieldset><legend><?=cms_h(cms_mt('file_manager','backup_catalog_categories'))?></legend>
 <?php foreach($catalog['sets'] as $key=>$set): ?>
 <details><summary><?=cms_h($set['title'].' · '.$key.($set['parent']?' ← '.$set['parent']:''))?></summary>
 <?php foreach(array_diff_key($labels,['access'=>true]) as $part=>$label) $pick('content/*/'.$key.'/'.$part,$label); ?>
 </details><?php endforeach; ?>
 </fieldset>
-<fieldset><legend>Страницы и их группы данных</legend>
+<fieldset><legend><?=cms_h(cms_mt('file_manager','backup_page_groups'))?></legend>
 <?php foreach($catalog['pages'] as $uid=>$page): ?><details><summary><?=cms_h($page['name'].' · /'.$page['slug'])?></summary>
-<?php foreach(['all'=>'Всё','definition'=>'Содержание и переводы','placements'=>'Размещения','media'=>'Файлы страницы','history'=>'История страницы'] as $part=>$label) $pick('page/'.$uid.'/'.$part,$label); ?>
+<?php foreach(['all'=>cms_t('all'),'definition'=>cms_mt('file_manager','backup_content_translations'),'placements'=>cms_mt('file_manager','backup_placements'),'media'=>cms_mt('file_manager','backup_page_files'),'history'=>cms_mt('file_manager','backup_page_history')] as $part=>$label) $pick('page/'.$uid.'/'.$part,$label); ?>
 </details><?php endforeach; ?>
 </fieldset>
-<fieldset><legend>Модульная система</legend>
+<fieldset><legend><?=cms_h(cms_mt('file_manager','backup_module_system'))?></legend>
 <?php foreach($catalog['modules'] as $id=>$m): ?>
-<details><summary><?=cms_h($id.($m['deployed']?'':' (сохраненные данные)').' · '.$m['storage'].' · schema '.($m['version']??'—'))?></summary>
-<p>Сервисы: <?=cms_h(implode(', ',$m['uses'])?:'—')?>. Зависимости: <?=cms_h(implode(', ',$m['requires'])?:'—')?>.</p>
-<div><?php if(cms_backup_module_scope_error($m,['module',$id,'all'])===null) $pick('module/'.$id.'/all','Весь вклад модуля');
-else echo '<p class="comment">Хранилище модуля не инициализировано; доступны общие размещения и связи.</p>';
-$pick('module/'.$id.'/placements','Размещения');$pick('module/'.$id.'/media','Вложения');
-foreach($m['shared'] as $shared) $pick('module/'.$id.'/'.$shared,$shared==='imports'?'Импортированные записи и квитанции':'Квитанции доставки'); ?></div>
+<details><summary><?=cms_h($id.($m['deployed']?'':' ('.cms_mt('file_manager','backup_stored_data').')').' · '.$m['storage'].' · schema '.($m['version']??'—'))?></summary>
+<p><?=cms_h(sprintf(cms_mt('file_manager','backup_module_services'),implode(', ',$m['uses'])?:'—',implode(', ',$m['requires'])?:'—'))?></p>
+<div><?php if(cms_backup_module_scope_error($m,['module',$id,'all'])===null) $pick('module/'.$id.'/all',cms_mt('file_manager','backup_whole_module'));
+else echo '<p class="comment">'.cms_h(cms_mt('file_manager','backup_module_uninitialized')).'</p>';
+$pick('module/'.$id.'/placements',cms_mt('file_manager','backup_placements'));$pick('module/'.$id.'/media',cms_mt('file_manager','backup_attachments'));
+foreach($m['shared'] as $shared) $pick('module/'.$id.'/'.$shared,$shared==='imports'?cms_mt('file_manager','backup_import_receipts'):cms_mt('file_manager','backup_delivery_receipts')); ?></div>
 <?php foreach($m['groups']??[] as $group=>$definition): ?><details><summary><?=cms_h($group)?> (<?=count($definition['items'])?>)</summary>
 <?php foreach($definition['items'] as $hash=>$item) $pick('module/'.$id.'/group/'.$group.'/'.$hash,($item['label']!==''?$item['label'].' · ':'').$item['id']); ?>
 </details><?php endforeach; ?>
@@ -55,12 +55,12 @@ foreach($m['shared'] as $shared) $pick('module/'.$id.'/'.$shared,$shared==='impo
 if ($m['storage']!=='records') foreach($m['tables'] as $table) $pick('module/'.$id.'/table/'.$table,$table); ?>
 </details><?php endforeach; ?>
 </fieldset>
-<?php if ($stale=array_diff_key(array_fill_keys($selected,true),$shown)): ?><p role="alert">Сохраненный выбор содержит удаленные группы: <?=cms_h(implode(', ',array_keys($stale)))?>. Обновите политику явно.</p><?php endif; ?>
-<p>Архив содержит закрытые данные и может содержать секреты модулей. Полный аварийный бэкап остается отдельным. Пробное восстановление проверяет и распаковывает пакет, но не изменяет текущую БД.</p>
+<?php if ($stale=array_diff_key(array_fill_keys($selected,true),$shown)): ?><p role="alert"><?=cms_h(sprintf(cms_mt('file_manager','backup_stale_scope'),implode(', ',array_keys($stale))))?></p><?php endif; ?>
+<p><?=cms_h(cms_mt('file_manager','backup_selection_warning'))?></p>
 <input type="hidden" name="scope_json" value="">
 <input type="hidden" name="complete" value="1">
-<button name="action" value="save-selection">Сохранить выбор для ежедневного копирования</button>
-<button name="action" value="create-selection">Создать выборочную копию</button>
+<button name="action" value="save-selection"><?=cms_h(cms_mt('file_manager','backup_save_selection'))?></button>
+<button name="action" value="create-selection"><?=cms_h(cms_mt('file_manager','backup_create_selection'))?></button>
 </form>
 <script type="module" src="/templates/admin/assets/backup-selection.js"></script>
 <?php endif; ?>

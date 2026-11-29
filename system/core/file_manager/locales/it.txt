@@ -157,3 +157,125 @@ Impossibile ripristinare la cartella.
 Elemento ripristinato: %s
 File salvato: %s
 Nel cestino: %s
+Inventario, schema e integrità dell’albero ripristinato verificati.
+Checkpoint del database ripristinato nella directory separata %s.
+Checkpoint del database verificato.
+Albero dati separato preparato. Il sito attivo è invariato.
+Conferma che entrambi gli archivi sono affidabili e provengono dallo stesso sito.
+Unione di prova verificata in una copia separata.
+Dati selezionati ripristinati in un albero del sito separato.
+Modalità di backup non valida.
+Politica di backup selettivo salvata.
+Backup selettivo verificato.
+Dipendenze esterne: %d. Allegati mancanti: %d.
+Impostazioni backup salvate.
+Backup dei contenuti selezionati creato e verificato.
+Confronto con il database corrente completato. Nessuna modifica.
+Archivio verificato. Voci inventario: %d. Tutti i checksum corrispondono.
+Pacchetto selettivo estratto e verificato in directory separata. Nessun dato scritto nel database attivo.
+Ripristino di prova riuscito. Tutti i checksum corrispondono.
+Impossibile elaborare il backup.
+Nessun backup salvato.
+Ultimo backup verificato — %s
+Archivi: %d · Dimensione totale: %s.
+Piano di ripristino
+Assenti
+Identici
+Conflitti
+Schema incompatibile
+Dipendenza esterna mancante
+Conflitti allegati
+Questa è diagnostica, non importazione automatica.
+Conflitti e azioni necessarie
+Backup di emergenza del sito e dei file
+Uno snapshot SQLite completo contiene credenziali, chiavi di integrazione e altre informazioni riservate. Conservalo solo in un luogo protetto.
+Backup giornaliero automatico
+Contenuto del backup
+Numero di date recenti da conservare per gruppo di file (0 — tutte)
+Gli archivi precedenti vengono rimossi solo dopo la creazione e verifica di un nuovo backup dello stesso gruppo. Salvare le impostazioni non elimina nulla.
+Le impostazioni salvate servono alle esecuzioni automatiche. Il backup manuale usa le categorie selezionate senza modificare le impostazioni. Un backup parziale può riferirsi a file non inclusi.
+Crea backup ora
+Quando vengono creati i backup
+Il backup automatico è disattivato per impostazione predefinita. Dopo l’attivazione viene creato alla prima visita giornaliera del pannello o tramite il comando pianificato
+La conservazione è definita sopra per ogni composizione. Un backup completo non viene eliminato creando uno parziale. Ogni backup manuale ha un ID distinto e non viene rimosso dalla rotazione giornaliera. I backup completi possono contenere hash delle password, chiavi e richieste. Anche quelli selettivi dei moduli possono contenere segreti. Non condividere gli archivi con terzi.
+Backup salvati
+Data e contenuto
+Backup manuale
+Backup selettivo
+Contenuto: %d gruppi · %d righe
+Informazioni dall’inventario; integrità verificata separatamente.
+Archivio non disponibile
+Scarica ZIP
+Verifica archivio
+Ripristino di prova
+Confronta con il database corrente
+Definizioni campi e permessi
+Record e traduzioni
+Record e discussioni
+Record e cronologia
+Record e allegati
+Posizionamenti e pagine
+Assegnazioni permessi
+Record e ricevute
+Backup selettivo di strutture e moduli
+Seleziona strutture, gruppi o tipi di dati. Il backup include i record selezionati di ogni stato e le definizioni necessarie; i riferimenti esterni vengono mantenuti senza copiare record estranei. È un pacchetto logico, non uno snapshot completo.
+Catalogo backup non disponibile. Inizializza e verifica prima l’archivio.
+Crea ogni giorno il pacchetto logico selezionato
+Modalità attuale: %s.
+selettivo
+emergenza
+Numero di date recenti per la stessa selezione (0 — tutte)
+Strutture del costruttore
+Cataloghi e categorie di tutti i tipi
+Pagine e relativi gruppi di dati
+Contenuto e traduzioni
+Posizionamenti
+File della pagina
+Cronologia pagina
+Sistema moduli
+dati conservati
+Servizi: %s. Dipendenze: %s.
+Intero contributo del modulo
+Archivio del modulo non inizializzato; posizionamenti e collegamenti comuni sono disponibili.
+Allegati
+Record importati e ricevute
+Ricevute di consegna
+La selezione salvata contiene gruppi rimossi: %s. Aggiorna esplicitamente la politica.
+L’archivio contiene dati privati e può contenere segreti dei moduli. Il backup di emergenza completo resta separato. Il ripristino di prova verifica ed estrae il pacchetto senza modificare il database corrente.
+Salva selezione per backup giornaliero
+Crea backup selettivo
+Aggiornamento e ripristino
+Verifica schema, checkpoint separati e ripristino in una nuova directory privata. Il sito attivo non viene sostituito automaticamente.
+Verifica aggiornamenti database
+Schema: %s → %s · %s
+Manutenzione necessaria
+Aggiornato
+Piano e versioni moduli
+Salva un archivio completo, arresta HTTP e attività di scrittura. Dopo la verifica del piano, esegui sul server:
+Checkpoint aggiornamento database
+Nessun checkpoint.
+Checkpoint
+Contenuto
+File presenti
+Checkpoint incompleto
+Verifica checkpoint
+Scarica database verificato
+Ripristina database separatamente
+Nuova directory
+Prepara copia database
+Verifica albero ripristinato
+Nome directory preparata
+Verifica inventario e database
+Ripristino archivio completo
+Archivio completo
+Prepara albero dati
+Nessun archivio completo.
+Ripristino selettivo
+Archivio completo di base
+Archivio selettivo
+Entrambi gli archivi sono affidabili e appartengono allo stesso sito; le identità degli account sono state verificate.
+Verifica piano di unione
+Per l’unione servono un archivio completo e uno selettivo.
+Risultato e conflitti
+Confermo il piano verificato e la provenienza degli archivi.
+Crea albero ripristinato

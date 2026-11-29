@@ -157,3 +157,125 @@ Impossible de restaurer le dossier.
 Élément restauré : %s
 Fichier enregistré : %s
 Dans la corbeille : %s
+Inventaire, schéma et intégrité de l’arborescence restaurée vérifiés.
+Point de contrôle de la base restauré dans le répertoire distinct %s.
+Point de contrôle de la base vérifié.
+Arborescence de données distincte préparée. Le site en service reste inchangé.
+Confirmez que les deux archives sont fiables et proviennent du même site.
+Fusion d’essai vérifiée dans une copie distincte.
+Données sélectionnées restaurées dans une arborescence distincte.
+Mode de sauvegarde non valide.
+Politique de sauvegarde sélective enregistrée.
+Sauvegarde sélective vérifiée.
+Dépendances externes : %d. Pièces jointes manquantes : %d.
+Réglages de sauvegarde enregistrés.
+Sauvegarde des contenus sélectionnés créée et vérifiée.
+Comparaison avec la base actuelle effectuée. Aucune modification.
+Archive vérifiée. Éléments de l’inventaire : %d. Toutes les sommes de contrôle correspondent.
+Paquet sélectif extrait et vérifié dans un répertoire distinct. Aucune donnée ajoutée à la base en service.
+Restauration d’essai réussie. Toutes les sommes de contrôle correspondent.
+Impossible de traiter la sauvegarde.
+Aucune sauvegarde enregistrée pour le moment.
+Dernière sauvegarde vérifiée — %s
+Archives : %d · Taille totale : %s.
+Plan de restauration
+Absents
+Identiques
+Conflits
+Schéma incompatible
+Dépendance externe manquante
+Conflits de pièces jointes
+Il s’agit d’un diagnostic, pas d’un import automatique.
+Conflits et actions nécessaires
+Sauvegarde de secours du site et des fichiers
+Un instantané SQLite complet contient des identifiants, clés d’intégration et autres informations privées. Conservez-le uniquement dans un emplacement protégé.
+Sauvegarde quotidienne automatique
+Contenu de la sauvegarde
+Nombre de dates récentes à conserver par ensemble de fichiers (0 — toutes)
+Les anciennes archives ne sont supprimées qu’après création et vérification d’une nouvelle sauvegarde du même ensemble. Enregistrer les réglages ne supprime rien.
+Les réglages enregistrés servent aux exécutions automatiques. Une sauvegarde manuelle utilise les catégories cochées sans modifier les réglages. Une sauvegarde partielle peut référencer des fichiers non inclus.
+Créer une sauvegarde maintenant
+Quand les sauvegardes sont créées
+La sauvegarde automatique est désactivée par défaut. Une fois activée, elle est créée lors de la première visite du tableau de bord de la journée ou via la commande planifiée
+La conservation est définie ci-dessus par composition. Une sauvegarde complète n’est pas supprimée lors d’une sauvegarde partielle. Chaque sauvegarde manuelle a un identifiant distinct et échappe à la rotation quotidienne. Les sauvegardes complètes peuvent contenir des hachages de mots de passe, des clés et des demandes. Les sauvegardes sélectives de modules peuvent aussi contenir des secrets. Ne transmettez pas les archives à des tiers.
+Sauvegardes enregistrées
+Date et contenu
+Sauvegarde manuelle
+Sauvegarde sélective
+Contenu : %d groupes · %d lignes
+Informations de l’inventaire ; intégrité vérifiée séparément.
+Archive indisponible
+Télécharger ZIP
+Vérifier l’archive
+Restauration d’essai
+Comparer avec la base actuelle
+Définitions des champs et droits
+Enregistrements et traductions
+Enregistrements et discussions
+Enregistrements et historique
+Enregistrements et pièces jointes
+Emplacements et pages
+Attributions des droits
+Enregistrements et reçus
+Sauvegarde sélective des structures et modules
+Choisissez structures, groupes ou types de données. La sauvegarde inclut les enregistrements sélectionnés de tous états et les définitions requises ; les références externes sont conservées sans copier les autres enregistrements. C’est un paquet logique, pas un instantané complet.
+Catalogue de sauvegarde indisponible. Initialisez et vérifiez d’abord le stockage.
+Créer quotidiennement le paquet logique sélectionné
+Mode actuel : %s.
+sélectif
+de secours
+Nombre de dates récentes pour la même sélection (0 — toutes)
+Structures du constructeur
+Catalogues et catégories de tous types
+Pages et leurs groupes de données
+Contenu et traductions
+Emplacements
+Fichiers de page
+Historique de la page
+Système de modules
+données conservées
+Services : %s. Dépendances : %s.
+Contribution complète du module
+Stockage du module non initialisé ; les emplacements et liens communs sont disponibles.
+Pièces jointes
+Enregistrements importés et reçus
+Reçus de transmission
+La sélection enregistrée contient des groupes supprimés : %s. Mettez explicitement la politique à jour.
+L’archive contient des données privées et peut contenir des secrets de modules. La sauvegarde de secours complète reste distincte. La restauration d’essai vérifie et extrait le paquet sans modifier la base actuelle.
+Enregistrer la sélection pour la sauvegarde quotidienne
+Créer une sauvegarde sélective
+Mise à jour et restauration
+Vérification du schéma, points de contrôle distincts et restauration dans un nouveau répertoire privé. Le site en service n’est pas remplacé automatiquement.
+Vérifier les mises à jour de la base
+Schéma : %s → %s · %s
+Maintenance requise
+À jour
+Plan et versions des modules
+Enregistrez une archive complète, arrêtez HTTP et les tâches d’écriture. Après vérification du plan, exécutez sur le serveur :
+Points de contrôle de mise à jour de la base
+Aucun point de contrôle pour le moment.
+Point de contrôle
+Contenu
+Fichiers présents
+Point de contrôle incomplet
+Vérifier le point de contrôle
+Télécharger la base vérifiée
+Restaurer la base séparément
+Nouveau répertoire
+Préparer une copie de la base
+Vérification de l’arborescence restaurée
+Nom du répertoire préparé
+Vérifier l’inventaire et la base
+Restauration de l’archive complète
+Archive complète
+Préparer l’arborescence de données
+Aucune archive complète.
+Restauration sélective
+Archive complète de base
+Archive sélective
+Les deux archives sont fiables et appartiennent au même site ; l’identité des comptes a été vérifiée.
+Vérifier le plan de fusion
+Une archive complète et une archive sélective sont requises pour la fusion.
+Résultat et conflits
+Je confirme le plan vérifié et la provenance des archives.
+Créer l’arborescence restaurée

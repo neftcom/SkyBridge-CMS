@@ -7,42 +7,42 @@ $recoveryOptions=static function(array $ids,?string $selected=null): void {
     foreach($ids as $id) { ?><option value="<?=cms_h($id)?>" <?=$selected===$id?'selected':''?>><?=cms_h($id)?></option><?php }
 };
 ?>
-<details open><summary>Обновление и восстановление</summary>
-<p>Проверка схемы, отдельные контрольные точки и восстановление в новый закрытый каталог. Рабочий сайт не заменяется автоматически.</p>
-<form method="post" action="<?=$url?>"><?=sps_admin_csrf_input()?><button name="action" value="update-plan">Проверить обновления БД</button></form>
-<?php if($updatePlan!==null): ?><p>Схема: <?=cms_h($updatePlan['from'])?> → <?=cms_h($updatePlan['target'])?> · <?=$updatePlan['changed']?'Требуется обслуживание':'Актуальна'?></p>
-<details><summary>План и версии модулей</summary><pre><?=cms_h(json_encode($updatePlan,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE))?></pre></details>
-<?php if($updatePlan['changed']): ?><p>Сохраните полный архив, остановите HTTP и задачи записи. После проверки плана выполните на сервере:</p><pre>php system/cli/database-update.php apply <?=cms_h($updatePlan['id'])?> --offline</pre><?php endif; endif; ?>
-<h3>Контрольные точки обновления БД</h3>
-<?php if(!$points): ?><p>Контрольных точек пока нет.</p><?php else: ?>
-<div class="structure-table"><table class="tables"><thead><tr><th>Точка</th><th>Размер</th><th>Состав</th><th>Действия</th></tr></thead><tbody>
-<?php foreach($points as $point): ?><tr><td><?=cms_h($point['id'])?></td><td><?=cms_h($point['bytes'])?> B</td><td><?=$point['complete']?'Файлы присутствуют':'Неполная точка'?></td><td>
+<details open><summary><?=cms_h(cms_mt('file_manager','backup_update_restore'))?></summary>
+<p><?=cms_h(cms_mt('file_manager','backup_recovery_help'))?></p>
+<form method="post" action="<?=$url?>"><?=sps_admin_csrf_input()?><button name="action" value="update-plan"><?=cms_h(cms_mt('file_manager','backup_check_updates'))?></button></form>
+<?php if($updatePlan!==null): ?><p><?=cms_h(sprintf(cms_mt('file_manager','backup_schema_transition'),$updatePlan['from'],$updatePlan['target'],$updatePlan['changed']?cms_mt('file_manager','backup_maintenance_needed'):cms_mt('file_manager','backup_schema_current')))?></p>
+<details><summary><?=cms_h(cms_mt('file_manager','backup_module_versions'))?></summary><pre><?=cms_h(json_encode($updatePlan,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE))?></pre></details>
+<?php if($updatePlan['changed']): ?><p><?=cms_h(cms_mt('file_manager','backup_update_offline'))?></p><pre>php system/cli/database-update.php apply <?=cms_h($updatePlan['id'])?> --offline</pre><?php endif; endif; ?>
+<h3><?=cms_h(cms_mt('file_manager','backup_checkpoints'))?></h3>
+<?php if(!$points): ?><p><?=cms_h(cms_mt('file_manager','backup_no_checkpoints'))?></p><?php else: ?>
+<div class="structure-table"><table class="tables"><thead><tr><th><?=cms_h(cms_mt('file_manager','backup_checkpoint'))?></th><th><?=cms_h(cms_t('component_size'))?></th><th><?=cms_h(cms_mt('file_manager','backup_contents'))?></th><th><?=cms_h(cms_t('structure_actions'))?></th></tr></thead><tbody>
+<?php foreach($points as $point): ?><tr><td><?=cms_h($point['id'])?></td><td><?=cms_h($point['bytes'])?> B</td><td><?=$point['complete']?cms_mt('file_manager','backup_files_present'):cms_mt('file_manager','backup_incomplete_checkpoint')?></td><td>
 <form method="post" action="<?=$url?>" class="structure-actions"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>">
-<button name="action" value="checkpoint-verify"<?=cms_admin_icon_control('check','Проверить контрольную точку')?>><?=cms_admin_icon('check')?></button>
-<button name="action" value="checkpoint-download"<?=cms_admin_icon_control('files','Скачать проверенную БД')?>><?=cms_admin_icon('files')?></button></form>
-<details><summary>Восстановить БД отдельно</summary><form method="post" action="<?=$url?>"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>"><label>Новый каталог <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
-<button name="action" value="checkpoint-stage"<?=cms_admin_icon_control('check','Подготовить копию БД')?>><?=cms_admin_icon('check')?></button></form></details>
+<button name="action" value="checkpoint-verify"<?=cms_admin_icon_control('check',cms_mt('file_manager','backup_verify_checkpoint'))?>><?=cms_admin_icon('check')?></button>
+<button name="action" value="checkpoint-download"<?=cms_admin_icon_control('files',cms_mt('file_manager','backup_download_db'))?>><?=cms_admin_icon('files')?></button></form>
+<details><summary><?=cms_h(cms_mt('file_manager','backup_restore_db_separate'))?></summary><form method="post" action="<?=$url?>"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>"><label><?=cms_h(cms_mt('file_manager','backup_new_directory'))?> <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
+<button name="action" value="checkpoint-stage"<?=cms_admin_icon_control('check',cms_mt('file_manager','backup_prepare_db'))?>><?=cms_admin_icon('check')?></button></form></details>
 </td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
-<h3>Проверка восстановленного дерева</h3>
+<h3><?=cms_h(cms_mt('file_manager','backup_verify_tree'))?></h3>
 <form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
-<label>Имя подготовленного каталога <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
-<button name="action" value="stage-verify">Проверить опись и БД</button></form>
-<h3>Восстановление полного архива</h3>
+<label><?=cms_h(cms_mt('file_manager','backup_prepared_dir'))?> <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
+<button name="action" value="stage-verify"><?=cms_h(cms_mt('file_manager','backup_verify_inventory'))?></button></form>
+<h3><?=cms_h(cms_mt('file_manager','backup_full_restore'))?></h3>
 <?php if($fullIds): ?><form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
-<label>Полный архив <select name="base_archive" required><?php $recoveryOptions($fullIds);?></select></label>
-<label>Новый каталог <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
-<button name="action" value="restore-full">Подготовить дерево данных</button></form><?php else: ?><p>Нет полного архива.</p><?php endif; ?>
-<h3>Выборочное восстановление</h3>
+<label><?=cms_h(cms_mt('file_manager','backup_full_archive'))?> <select name="base_archive" required><?php $recoveryOptions($fullIds);?></select></label>
+<label><?=cms_h(cms_mt('file_manager','backup_new_directory'))?> <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
+<button name="action" value="restore-full"><?=cms_h(cms_mt('file_manager','backup_prepare_tree'))?></button></form><?php else: ?><p><?=cms_h(cms_mt('file_manager','backup_no_full_archive'))?></p><?php endif; ?>
+<h3><?=cms_h(cms_mt('file_manager','backup_selective_restore'))?></h3>
 <?php if($fullIds&&$selectionIds): ?><form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
-<label>Базовый полный архив <select name="base_archive" required><?php $recoveryOptions($fullIds,$recovery['base']??null);?></select></label>
-<label>Выборочный архив <select name="selection_archive" required><?php $recoveryOptions($selectionIds,$recovery['selection']??null);?></select></label>
-<label><input type="checkbox" name="trusted_same_site" value="1" required> Оба архива доверенные и принадлежат одному сайту; идентичность учетных записей проверена.</label>
-<button name="action" value="merge-plan">Проверить план слияния</button></form><?php else: ?><p>Для слияния нужны полный и выборочный архивы.</p><?php endif; ?>
-<?php if($recovery!==null): ?><details open><summary>Результат и конфликты</summary><pre><?=cms_h(json_encode($recovery,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE))?></pre></details>
+<label><?=cms_h(cms_mt('file_manager','backup_base_archive'))?> <select name="base_archive" required><?php $recoveryOptions($fullIds,$recovery['base']??null);?></select></label>
+<label><?=cms_h(cms_mt('file_manager','backup_selection_archive'))?> <select name="selection_archive" required><?php $recoveryOptions($selectionIds,$recovery['selection']??null);?></select></label>
+<label><input type="checkbox" name="trusted_same_site" value="1" required> <?=cms_h(cms_mt('file_manager','backup_confirm_identity'))?></label>
+<button name="action" value="merge-plan"><?=cms_h(cms_mt('file_manager','backup_merge_plan'))?></button></form><?php else: ?><p><?=cms_h(cms_mt('file_manager','backup_both_required'))?></p><?php endif; ?>
+<?php if($recovery!==null): ?><details open><summary><?=cms_h(cms_mt('file_manager','backup_merge_result'))?></summary><pre><?=cms_h(json_encode($recovery,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE))?></pre></details>
 <?php if(!isset($recovery['status'])&&($recovery['report']['ready_for_merge_review']??false)): ?>
 <form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
 <?php foreach(['base_archive'=>$recovery['base'],'selection_archive'=>$recovery['selection'],'plan_id'=>$recovery['id']] as $key=>$value): ?><input type="hidden" name="<?=cms_h($key)?>" value="<?=cms_h($value)?>"><?php endforeach;?>
-<label>Новый каталог <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
-<label><input type="checkbox" name="trusted_same_site" value="1" required> Подтверждаю проверенный план и происхождение архивов.</label><button name="action" value="merge-stage">Создать восстановленное дерево</button></form>
+<label><?=cms_h(cms_mt('file_manager','backup_new_directory'))?> <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
+<label><input type="checkbox" name="trusted_same_site" value="1" required> <?=cms_h(cms_mt('file_manager','backup_confirm_plan'))?></label><button name="action" value="merge-stage"><?=cms_h(cms_mt('file_manager','backup_create_restored'))?></button></form>
 <?php endif; endif; ?>
 </details>

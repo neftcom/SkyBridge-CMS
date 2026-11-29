@@ -157,3 +157,125 @@ Could not restore folder.
 Item restored: %s
 File saved: %s
 Moved to trash: %s
+Restored tree inventory, schema and integrity verified.
+Database checkpoint restored in separate directory %s.
+Database checkpoint verified.
+Separate data tree prepared. The live site is unchanged.
+Confirm that both archives are trusted and originate from the same site.
+Merge trial verified in a separate copy.
+Selected data restored in a separate site tree.
+Invalid backup mode.
+Selective backup policy saved.
+Selective backup verified.
+External dependencies: %d. Missing attachments: %d.
+Backup settings saved.
+Backup of selected content created and verified.
+Comparison with the current database completed. No changes made.
+Archive verified. Inventory entries: %d. All checksums matched.
+Selective package extracted and verified in a separate directory. No data was written to the live database.
+Trial restoration succeeded. All checksums matched.
+Could not process backup.
+No saved backups yet.
+Latest verified backup — %s
+Archives: %d · Total size: %s.
+Restoration plan
+Absent
+Identical
+Conflicts
+Incompatible schema
+External dependency missing
+Attachment conflicts
+This is diagnostics, not automatic import.
+Conflicts and required actions
+Emergency site and file backup
+A full SQLite snapshot includes credentials, integration keys and other private information. Store it only in a protected location.
+Automatic daily backup
+Backup contents
+Number of recent dates to retain per file set (0 — keep all)
+Old archives are removed only after a new backup of the same set is created and verified. Saving settings alone deletes nothing.
+Saved settings are used for automatic runs. A manual backup uses currently selected categories without changing settings. A partial backup may reference files not included in it.
+Create backup now
+When backups are created
+Automatic backup is disabled by default. Once enabled, a backup is created on the first dashboard visit of the day or via the scheduled command
+Retention dates are set above for each backup composition. A full backup is not deleted when creating a partial one. Each manual backup has a distinct ID and is not removed by daily rotation. Full backups may contain password hashes, integration keys and inquiries. Selective module backups may also contain secrets. Do not share archives with third parties.
+Saved backups
+Date and contents
+Manual backup
+Selective backup
+Contents: %d groups · %d rows
+Inventory information; integrity is verified separately.
+Archive unavailable
+Download ZIP
+Verify archive
+Trial restoration
+Compare with current database
+Field definitions and permissions
+Records and translations
+Records and discussions
+Records and history
+Records and attachments
+Placements and pages
+Permission assignments
+Records and receipts
+Selective backup of structures and modules
+Select structures, groups or individual data types. The backup includes selected records in all states and required definitions; external references are retained without copying unrelated records. This is a logical package, not a full site snapshot.
+Backup catalog unavailable. Initialize storage and check its status first.
+Create the selected logical package daily
+Current mode: %s.
+selective
+emergency
+Number of recent dates for the same selection (0 — all)
+Builder structures
+Catalogs and categories of all types
+Pages and their data groups
+Content and translations
+Placements
+Page files
+Page history
+Module system
+stored data
+Services: %s. Dependencies: %s.
+Entire module contribution
+Module storage is not initialized; shared placements and links are available.
+Attachments
+Imported records and receipts
+Delivery receipts
+Saved selection contains removed groups: %s. Update the policy explicitly.
+The archive contains private data and may contain module secrets. A full emergency backup remains separate. Trial restoration verifies and extracts the package without modifying the current database.
+Save selection for daily backup
+Create selective backup
+Update and restoration
+Schema verification, separate checkpoints and restoration into a new private directory. The live site is not replaced automatically.
+Check database updates
+Schema: %s → %s · %s
+Maintenance required
+Up to date
+Plan and module versions
+Save a full archive, stop HTTP and write tasks. After verifying the plan, run on the server:
+Database update checkpoints
+No checkpoints yet.
+Checkpoint
+Contents
+Files present
+Incomplete checkpoint
+Verify checkpoint
+Download verified database
+Restore database separately
+New directory
+Prepare database copy
+Verify restored tree
+Prepared directory name
+Verify inventory and database
+Full archive restoration
+Full archive
+Prepare data tree
+No full archive.
+Selective restoration
+Base full archive
+Selective archive
+Both archives are trusted and belong to the same site; account identities have been verified.
+Verify merge plan
+A full and a selective archive are required for merging.
+Result and conflicts
+I confirm the verified plan and archive provenance.
+Create restored tree
