@@ -7,9 +7,11 @@ function sps_install_site(string $site,string $title,string $email,string $origi
     if ($site!==(defined('DR')?DR:dirname(__DIR__))||realpath($site)!==$site) throw new InvalidArgumentException('Invalid site root.');
     $title=trim($title);$email=cms_account_email(trim($email));
     if ($title===''||!preg_match('//u',$title)||preg_match('/[\x00-\x1f\x7f]/',$title)) throw new InvalidArgumentException('Invalid site name.');
-    $origin=sps_site_origin_from_server([],$origin);
+    $origin=sps_site_primary_choice('',sps_site_origin_from_server([],$origin));
     if (!str_starts_with(strtolower($origin),'https://')) throw new InvalidArgumentException('HTTPS required.');
     if (!sps_site_is_generic($site)) throw new DomainException('Clean installation required.');
+    $configured=sps_site_origin_configured($site);
+    if ($configured!==''&&$configured!==$origin) throw new DomainException('Installation primary origin does not match deployment.');
     sps_storage_assert_layout();
     $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);
     try {

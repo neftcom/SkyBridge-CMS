@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__.'/site-profile.php';
-// Explicit deployment URL wins. Never use forwarded headers or paths as the canonical public origin.
+require_once __DIR__.'/core/security.php';
+// The deployment selects the primary origin before setup. Once stored, it cannot drift.
 function sps_site_origin_from_server(?array $server=null,?string $configured=null): string {
     $server ??= $_SERVER;
-    $configured ??= (string)(getenv('SPS_SITE_URL') ?: sps_site_profile_record()['origin']);
+    $configured ??= sps_site_origin_configured();
     if ($configured!=='') {
         $url=rtrim($configured,'/');
         if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?$~iD',$url)
@@ -23,7 +24,23 @@ function sps_site_origin_from_server(?array $server=null,?string $configured=nul
     return ($https?'https':'http').'://'.strtolower($host).($port===($https?443:80)?'':':'.$port);
 }
 
+function sps_site_primary_choice(string $stored,string $deployment): string {
+    $normalize=static function(string $value): string {
+        if ($value==='') return '';
+        $origin=cms_security_origin(sps_site_origin_from_server([],$value));
+        if ($origin===null) throw new RuntimeException('Invalid primary origin.');
+        return $origin;
+    };
+    $stored=$normalize($stored);$deployment=$normalize($deployment);
+    if ($stored!==''&&$deployment!==''&&$stored!==$deployment)
+        throw new RuntimeException('Deployment origin does not match the installed primary origin.');
+    return $stored!==''?$stored:$deployment;
+}
 function sps_site_origin_configured(?string $site=null): string {
-    $value=(string)(getenv('SPS_SITE_URL') ?: sps_site_profile_record($site)['origin']);
-    return $value===''?'':sps_site_origin_from_server([],$value);
+    return sps_site_primary_choice(sps_site_profile_record($site)['origin'],(string)getenv('SPS_SITE_URL'));
+}
+function sps_site_setup_primary($submitted,string $expected): string {
+    if (!is_string($submitted)||$expected===''||!str_starts_with($expected,'https://')||$submitted!==$expected)
+        throw new DomainException('Confirm the configured primary HTTPS origin.');
+    return $expected;
 }

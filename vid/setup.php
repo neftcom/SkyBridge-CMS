@@ -10,6 +10,7 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {http_response_code(405);exit
 if ($method==='POST') {
     try {
         if (!$ready||!sps_same_origin()) throw new DomainException('Setup unavailable.');
+        sps_site_setup_primary($_POST['primary_origin']??null,$origin);
         require_once DR.'/system/login-limit.php';
         if (sps_login_window(sps_data_path('temp/setup-rate'),IP,time())) throw new DomainException('Setup unavailable.');
         $given=$_POST['setup_token']??null;$password=$_POST['password']??null;

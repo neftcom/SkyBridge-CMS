@@ -24,6 +24,17 @@ foreach (['https://user@evil.test','https://example.test/path','http://example.t
 }
 try {sps_site_origin_from_server(['SERVER_NAME'=>'evil.test/path','SERVER_PORT'=>'443'],'');throw new LogicException('invalid host accepted');}
 catch (RuntimeException $e) {base_check(true,'invalid server name');}
+foreach ([['','https://Example.test:443/','https://example.test'],['https://example.test','', 'https://example.test'],['https://example.test/','https://EXAMPLE.test:443','https://example.test'],['','',''],['','https://example.test:8443','https://example.test:8443']] as [$stored,$deployment,$expected])
+    base_check(sps_site_primary_choice($stored,$deployment)===$expected,'stable primary origin');
+foreach (['https://other.test','http://example.test','https://example.test:8443','https://example.test/path'] as $bad) {
+    try {sps_site_primary_choice('https://example.test',$bad);throw new LogicException('primary drift accepted');}
+    catch (RuntimeException $e) {base_check(true,'reject primary drift');}
+}
+base_check(sps_site_setup_primary('https://example.test','https://example.test')==='https://example.test','confirmed primary');
+foreach ([null,[], 'https://forum.example.test','https://example.test/vid',''] as $bad) {
+    try {sps_site_setup_primary($bad,'https://example.test');throw new LogicException('untrusted setup origin');}
+    catch (DomainException $e) {base_check(true,'reject forged primary');}
+}
 $Config=(object)['template'=>'base-minimal','header'=>'Тестовый &amp; сайт','emailAddress'=>'old@example.test','adminEmail'=>'admin@example.test'];
 base_check(sps_contact_default_email($Config)==='','no implicit recipient');
 base_check(!sps_contact_channels(['mail'=>['enabled'=>true,'to'=>'']]),'unconfigured mail unavailable');

@@ -2,7 +2,8 @@
 <link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css"></head>
 <body class="sps-panel"><main class="login-screen"><section class="login-card site-builder-setup"><h1>SkyBridge CMS</h1><h2><?=cms_h(cms_t('j0534'))?></h2>
 <?php if($vm['notice']!==''): ?><p role="alert"><?=cms_h($vm['notice'])?></p><?php endif; ?>
-<?php if($vm['ready']): ?><p><?=cms_h($vm['origin'])?></p><form method="post" action="setup.php">
+<?php if($vm['ready']): ?><form method="post" action="setup.php">
+<label><?=cms_h(cms_t('primary_origin'))?><input type="url" name="primary_origin" value="<?=cms_h($vm['origin'])?>" readonly></label>
 <label><?=cms_h(cms_t('j0535'))?><input type="password" name="setup_token" autocomplete="off" required></label>
 <label><?=cms_h(cms_t('j0454'))?><input name="title" value="SkyBridge CMS" required></label>
 <label><?=cms_h(cms_t('j0447'))?><input type="email" name="email" required></label>
