@@ -13,7 +13,7 @@ MANIFEST = 'docs/release-manifest.json'
 REQUIRED = {'.htaccess', 'index.php', 'data/layout.json', 'system/core/module-defaults.json',
             'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION'}
 SOURCE_LIMIT = 2 * 1024**3
-INSTALL_LIMIT = 2_000_000
+INSTALL_LIMIT = 2 * 1024**2  # 2 MiB; both unpacked files and ZIP
 MANIFEST_LIMIT = 4 * 1024**2
 # Clean distribution only; not a restriction on uploaded user media.
 RASTER_SUFFIXES = {'.png', '.apng', '.jpg', '.jpeg', '.jpe', '.jfif', '.gif', '.webp',
@@ -193,7 +193,7 @@ def verify(source, target=None):
 def verify_install(source, expected, *, enforce_budget=True):
     selected = install_records(expected, enforce_budget=enforce_budget)
     if enforce_budget and Path(source).stat().st_size > INSTALL_LIMIT:
-        raise ValueError('Installation ZIP exceeds 2,000,000 bytes')
+        raise ValueError(f'Installation ZIP exceeds {INSTALL_LIMIT} bytes (2 MiB)')
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         if set(members) != selected.keys():
