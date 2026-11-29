@@ -5,3 +5,53 @@ Bitte prüfen Sie die Formularfelder.
 Übermittlung abgelehnt. Seite neu laden.
 Zu viele Anfragen. Später erneut versuchen.
 Anfragedienst vorübergehend nicht verfügbar.
+E-Mail
+Wartet
+Übermittelt
+Abgelehnt
+Abgleich erforderlich
+Zustelleinstellungen gespeichert.
+Anfrage bearbeitet.
+Anfrage über alle gewählten Kanäle übermittelt.
+Zustellstatus aktualisiert.
+Anfrage konnte nicht bearbeitet werden.
+Numerische ID eines privaten oder geschlossenen Chats
+ID eines geschlossenen Chats oder user:ID
+Zustellkanäle für Anfragen
+Kanal verwenden
+Empfänger
+Link für Besucher
+Für einen privaten Dialog muss der Empfänger zuerst dem Bot schreiben. Standardmäßig wird die E-Mail-Adresse aus den Website-Einstellungen verwendet.
+Prüfen und speichern
+Zurück zum Posteingang
+Zustelleinstellungen
+Öffentliche Kontaktdaten im Website-Builder
+Keine Anfragen in der Warteschlange.
+Anfrage %s konnte nicht gelesen werden. Sie bleibt in der Warteschlange.
+Bestätigen Sie mit dem Empfänger die Zustellung von Teil %d.
+Erhalten
+Fehlt, erneut senden
+Nicht zugestellte Teile erneut senden
+Bearbeitet, löschen
+Zustelleinstellungen nicht verfügbar.
+Geben Sie die E-Mail-Adresse des Empfängers an.
+Geben Sie die numerische Telegram-Chat-ID an.
+Wählen Sie einen privaten Dialog oder eine geschlossene Telegram-Gruppe, auf die der Bot zugreifen kann.
+Prüfen Sie das MAX-Bot-Token.
+Geben Sie eine numerische MAX-Chat-ID oder user:ID für einen privaten Dialog an.
+Wählen Sie einen privaten oder geschlossenen MAX-Chat, auf den der Bot zugreifen kann.
+Prüfen Sie den öffentlichen Kontaktlink.
+Wählen Sie mindestens eine Zustellmethode.
+Anfrage nicht verfügbar.
+Anfrage beschädigt.
+Anfragetext beschädigt.
+Zustellstatus der Anfrage beschädigt.
+Nachricht von der Website
+Keine Bestätigung erhalten.
+Ungültige Anfrage.
+Anfragestatus geändert. Aktualisieren Sie die Liste.
+Anfrage konnte nicht gelöscht werden.
+Anfragetext konnte nicht gelesen werden.
+Unbekannter Zustellkanal.
+Diese Zustellung wurde bereits verarbeitet.
+Zugestellte Anfrage konnte nicht gelöscht werden.

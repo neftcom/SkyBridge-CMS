@@ -5,3 +5,53 @@ Vérifiez les champs du formulaire.
 Envoi refusé. Rechargez la page.
 Trop de demandes. Réessayez plus tard.
 Service de demandes indisponible.
+Courriel
+En attente
+Transmis
+Refusé
+Vérification nécessaire
+Réglages de livraison enregistrés.
+Demande traitée.
+Demande transmise par tous les canaux sélectionnés.
+État de livraison mis à jour.
+Impossible de traiter la demande.
+ID numérique d’une conversation privée ou fermée
+ID de conversation fermée ou user:ID
+Canaux de transmission des demandes
+Utiliser le canal
+Destinataire
+Lien pour les visiteurs
+Pour une conversation privée, le destinataire doit d’abord écrire au bot. Le champ e-mail utilise par défaut l’adresse des réglages du site.
+Vérifier et enregistrer
+Retour aux demandes reçues
+Réglages de transmission
+Coordonnées publiques dans le constructeur de site
+Aucune demande en attente.
+Impossible de lire la demande %s. Elle reste dans la file.
+Vérifiez auprès du destinataire la réception de la partie %d.
+Reçue
+Absente, renvoyer
+Réessayer les parties non transmises
+Traitée, supprimer
+Réglages de livraison indisponibles.
+Indiquez l’adresse e-mail du destinataire.
+Indiquez l’ID numérique de la conversation Telegram.
+Sélectionnez une conversation privée ou un groupe Telegram fermé accessible au bot.
+Vérifiez le jeton du bot MAX.
+Indiquez un ID numérique de conversation MAX ou user:ID pour une conversation privée.
+Sélectionnez une conversation MAX privée ou fermée accessible au bot.
+Vérifiez le lien de contact public.
+Sélectionnez au moins un mode de transmission.
+Demande indisponible.
+Demande endommagée.
+Texte de la demande endommagé.
+État de transmission de la demande endommagé.
+Message du site
+Aucune confirmation reçue.
+Demande non valide.
+L’état de la demande a changé. Actualisez la liste.
+Impossible de supprimer la demande.
+Impossible de lire le texte de la demande.
+Canal de transmission inconnu.
+Cet envoi a déjà été traité.
+Impossible de supprimer la demande transmise.

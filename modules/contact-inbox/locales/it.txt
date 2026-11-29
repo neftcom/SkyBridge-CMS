@@ -5,3 +5,53 @@ Controlla i campi del modulo.
 Invio negato. Ricarica la pagina.
 Troppe richieste. Riprova più tardi.
 Servizio non disponibile.
+Posta
+In attesa
+Inoltrato
+Rifiutato
+Verifica necessaria
+Impostazioni di consegna salvate.
+Richiesta elaborata.
+Richiesta inoltrata tramite tutti i canali selezionati.
+Stato della consegna aggiornato.
+Impossibile elaborare la richiesta.
+ID numerico di una chat privata o chiusa
+ID della chat chiusa o user:ID
+Canali di consegna delle richieste
+Usa canale
+Destinatario
+Link per i visitatori
+Per una conversazione privata, il destinatario deve prima scrivere al bot. Il campo email usa per impostazione predefinita l’indirizzo del sito.
+Verifica e salva
+Torna alla posta in arrivo
+Impostazioni di consegna
+Contatti pubblici nel costruttore del sito
+Nessuna richiesta in coda.
+Impossibile leggere la richiesta %s. Rimane in coda.
+Verifica con il destinatario la consegna della parte %d.
+Ricevuta
+Mancante, invia di nuovo
+Riprova le parti non consegnate
+Elaborata, elimina
+Impostazioni di consegna non disponibili.
+Indica l’indirizzo email del destinatario.
+Indica l’ID numerico della chat Telegram.
+Seleziona una conversazione privata o un gruppo Telegram chiuso accessibile al bot.
+Controlla il token del bot MAX.
+Indica l’ID numerico della chat MAX o user:ID per una conversazione privata.
+Seleziona una chat MAX privata o chiusa accessibile al bot.
+Controlla il link pubblico di contatto.
+Seleziona almeno un metodo di consegna.
+Richiesta non disponibile.
+Richiesta danneggiata.
+Testo della richiesta danneggiato.
+Stato di consegna della richiesta danneggiato.
+Messaggio dal sito
+Nessuna conferma ricevuta.
+Richiesta non valida.
+Lo stato della richiesta è cambiato. Aggiorna l’elenco.
+Impossibile eliminare la richiesta.
+Impossibile leggere il testo della richiesta.
+Canale di consegna sconosciuto.
+Questo invio è già stato elaborato.
+Impossibile eliminare la richiesta consegnata.

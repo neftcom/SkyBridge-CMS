@@ -5,3 +5,53 @@ Check the form fields.
 Submission denied. Reload the page.
 Too many submissions. Try again later.
 Submission service unavailable.
+Mail
+Waiting
+Delivered
+Rejected
+Reconciliation required
+Delivery settings saved.
+Inquiry processed.
+Inquiry delivered through all selected channels.
+Delivery status updated.
+Could not process inquiry.
+Numeric ID of a private or closed chat
+Closed chat ID or user:ID
+Inquiry delivery channels
+Use channel
+Recipient
+Link for visitors
+For a private conversation, the recipient must first message the bot. The email field defaults to the site settings address.
+Verify and save
+Back to inbox
+Delivery settings
+Public contact details in the site builder
+No inquiries in the queue.
+Could not read inquiry %s. It remains in the queue.
+Confirm delivery of part %d with the recipient.
+Received
+Missing, resend
+Retry undelivered parts
+Processed, delete
+Delivery settings unavailable.
+Enter the recipient’s email address.
+Enter the numeric Telegram chat ID.
+Select a private conversation or closed Telegram group accessible to the bot.
+Check the MAX bot token.
+Enter a numeric MAX chat ID or user:ID for a private conversation.
+Select a private or closed MAX chat accessible to the bot.
+Check the public contact link.
+Select at least one delivery method.
+Inquiry unavailable.
+Inquiry is damaged.
+Inquiry text is damaged.
+Inquiry delivery state is damaged.
+Message from the website
+No confirmation received.
+Invalid inquiry.
+Inquiry state changed. Refresh the list.
+Could not delete inquiry.
+Could not read inquiry text.
+Unknown delivery channel.
+This delivery has already been processed.
+Could not delete delivered inquiry.
