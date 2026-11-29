@@ -77,3 +77,21 @@ function cms_ai_master_save(array $post): void {
         $saved['master_enabled']=$enabled==='1';return $saved;
     });
 }
+
+// One explicit owner action assigns the reviewed current catalog to the
+// primary connection. Individual grants remain the only execution authority.
+function cms_ai_primary_save(array $post): void {
+    $expected=$post['primary_revision']??null;
+    if (($post['confirm_primary']??null)!=='1'||!cms_ai_hex($expected,64))
+        throw new InvalidArgumentException('Confirm the displayed AI tasks and their data classes.');
+    sps_ai_write(static function(array $saved) use($expected): array {
+        $state=sps_ai_profile_state($saved);
+        $profile=$state['active'];$connections=['legacy'=>$state['legacy']]+$state['profiles'];
+        $requests=cms_ai_requests();
+        if (!hash_equals(cms_ai_primary_revision($requests,$connections,$profile,cms_ai_epoch($saved)),$expected))
+            throw new DomainException('AI catalog or connection changed. Refresh the page.');
+        cms_ai_grants($saved); // Fail closed on damaged saved permissions.
+        $saved['grants']=cms_ai_primary_grants($requests,$connections,$profile);
+        return $saved;
+    });
+}

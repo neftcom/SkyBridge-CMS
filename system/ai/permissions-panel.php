@@ -2,7 +2,7 @@
 if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
 ?>
 <section id="ai-permissions"><h2>Разрешения на использование ИИ</h2>
-<p>Манифест запрашивает доступ, но не выдает его. Выберите подключение для каждой разрешенной задачи. Новые задачи запрещены по умолчанию. Смена модели, адреса или ключа требует повторного подтверждения.</p>
+<p>Манифест запрашивает доступ, но не выдает его. Назначьте основной ИИ всем перечисленным задачам одним подтверждением либо настройте отдельные разрешения. Новые задачи запрещены по умолчанию. Смена модели, адреса или ключа требует повторного подтверждения.</p>
 <?php try {
     $saved=sps_ai_saved();$requests=cms_ai_requests();$grants=cms_ai_grants($saved);$connections=cms_ai_connections($saved);
     $master=cms_ai_master_enabled($saved); ?>
@@ -13,6 +13,21 @@ if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
 <input type="hidden" name="master_enabled" value="<?=$master?'0':'1'?>">
 <button name="action" value="master-save"<?=$secureInput?'':' disabled'?>><?=$master?'Остановить все вызовы ИИ':'Включить разрешенные назначения'?></button></form>
 <?php $dataLabels=['editorial'=>'Редактируемый материал','public-source'=>'Вопрос и открытые материалы','licensed-source'=>'Разрешенные источники','private-own'=>'Собственный диалог','explicit-message'=>'Явно отправленное сообщение'];
+    $primary=sps_ai_profile_state($saved)['active'];$primaryConn=$connections[$primary]??null;
+    if ($requests&&is_array($primaryConn)&&!empty($primaryConn['ready'])&&!empty($primaryConn['verified'])): ?>
+<form method="post" action="core.php?view=ai_connections#ai-permissions" class="settings-fields">
+<?=sps_admin_csrf_input()?>
+<input type="hidden" name="primary_revision" value="<?=cms_h(cms_ai_primary_revision($requests,$connections,$primary,cms_ai_epoch($saved)))?>">
+<h3>Один ИИ для всех задач</h3>
+<p>Основное подключение: <strong><?=cms_h(($primaryConn['label']??$primary).' · '.$primaryConn['model'])?></strong></p>
+<ul><?php foreach($requests as $id=>$tasks) foreach($tasks as $task=>$decl): ?>
+<li><?=cms_h($id.'/'.$task)?> — <?=cms_h($decl['description'])?> · <?=cms_h($dataLabels[$decl['data']]??'—')?></li>
+<?php endforeach; ?></ul>
+<p>Все перечисленные задачи получат разрешение на это подключение; предыдущие назначения, включая исключения, будут заменены. Задачи, добавленные позже, не получают доступ автоматически. Общее включение ИИ, права пользователей и согласия не меняются.</p>
+<label><input type="checkbox" name="confirm_primary" value="1" required> Подтверждаю перечисленные задачи и классы данных</label>
+<button name="action" value="primary-save"<?=$secureInput?'':' disabled'?>>Назначить основной ИИ всем перечисленным задачам</button>
+</form>
+<?php elseif($requests): ?><p>Для единого назначения выберите, включите и проверьте основное подключение.</p><?php endif;
     foreach($grants as $id=>$tasks) foreach($tasks as $task=>$grant) $requests[$id][$task]??=null;
     foreach($requests as $id=>$tasks): ?>
 <h3><?=cms_h($id)?></h3>

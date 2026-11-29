@@ -25,6 +25,8 @@ try {
         if (!$secureInput) throw new RuntimeException('Откройте панель управления по HTTPS.');
         if ($action==='master-save') {
             cms_ai_master_save($_POST);
+        } elseif ($action==='primary-save') {
+            cms_ai_primary_save($_POST);
         } elseif ($action==='permission-save') {
             cms_ai_permission_save($_POST);
         } elseif (is_string($action) && str_starts_with($action,'profile-')) {
@@ -57,9 +59,9 @@ $h='cms_h';
 <?php if ($message!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($message)?></p><?php endif; ?>
 <?php if ($promptsView): require __DIR__.'/prompts-panel.php'; ?>
 </div><?php return; endif; ?>
-<p>Единая точка управления ИИ. Проверка подключения запрашивает список моделей без передачи материалов. Модули получают доступ только после отдельного разрешения ниже.</p>
+<p>Единая точка управления ИИ. Проверка подключения запрашивает список моделей без передачи материалов. Выберите один основной ИИ и подтвердите все перечисленные задачи ниже либо настройте их по отдельности.</p>
 <section id="ai-connections"><h2>Подключенные ИИ</h2>
-<p class="comment">Доступ каждого назначения привязывается к явно выбранному подключению. При его замене, выключении или удалении запросы останавливаются; автоматического переключения на другой сервис нет.</p>
+<p class="comment">Основное подключение может обслуживать все задачи. Каждое разрешение привязывается к явно подтвержденному подключению. При его замене, выключении или удалении запросы останавливаются; автоматического переключения на другой сервис нет.</p>
 <?php if ($c && $c['configured']): ?>
 <div class="sps-ai-cards"><article class="sps-ai-card">
 <div class="sps-ai-card-heading"><h3><?=$c['deepseek']?'DeepSeek':$h(parse_url($c['url'],PHP_URL_HOST))?></h3><span class="sps-ai-state" data-enabled="<?=$c['enabled']?'yes':'no'?>"><?=$c['enabled']?'Включен':'Выключен'?></span></div>

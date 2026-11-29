@@ -97,3 +97,23 @@ function cms_ai_choice_revision(?array $decl,array $connections): string {
     ksort($map,SORT_STRING);
     return hash('sha256',json_encode([$decl,$map],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
+
+// The primary connection is an administration shortcut, not an implicit
+// grant or runtime fallback. Freeze the reviewed catalog and destination.
+function cms_ai_primary_revision(array $requests,array $connections,string $profile,string $epoch): string {
+    ksort($requests,SORT_STRING);
+    foreach($requests as &$tasks) ksort($tasks,SORT_STRING);
+    unset($tasks);
+    return hash('sha256',json_encode([$requests,$profile,$epoch,cms_ai_choice_revision(null,$connections)],JSON_THROW_ON_ERROR));
+}
+function cms_ai_primary_grants(array $requests,array $connections,string $profile): array {
+    $c=$connections[$profile]??null;
+    if (!$requests||!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||empty($c['verified']))
+        throw new DomainException('Select and verify the primary AI connection first.');
+    $destination=sps_ai_fingerprint($c);$grants=[];
+    foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl)
+        $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
+            'destination'=>$destination,'generation'=>bin2hex(random_bytes(16))];
+    if (!$grants) throw new DomainException('No declared AI tasks.');
+    return cms_ai_grants(['grants'=>$grants]);
+}

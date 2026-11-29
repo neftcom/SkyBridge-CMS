@@ -45,4 +45,28 @@ foreach([null,$bind(array_replace($g,['generation'=>str_repeat('d',32)]),$decl)]
     reject(fn()=>cms_ai_exchange([],$resolve,$send));
 }
 reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),static fn()=>['choices'=>[]]));
+// One verified provider can serve the entire explicitly reviewed catalog.
+$catalog=['ai-chat'=>['private-chat'=>$decl],'news-digest'=>['draft'=>['data'=>'editorial','description'=>'Draft']]];
+$verified=array_replace($c,['verified'=>true]);
+$choices=[$profile=>$verified,'legacy'=>$connections['legacy']];
+$batch=cms_ai_primary_grants($catalog,$choices,$profile);
+ck(count($batch)===2);
+foreach($catalog as $owner=>$tasks) foreach($tasks as $task=>$d) {
+    ck($batch[$owner][$task]['profile']===$profile);
+    ck(cms_ai_binding($owner,$task,$d,$batch[$owner][$task],$choices,true)['connection']===$verified);
+}
+ck(!isset($batch['news-digest']['selection']));
+ck(cms_ai_binding('ai-chat','private-chat',$decl,$batch['ai-chat']['private-chat'],$choices,false)===null);
+reject(fn()=>cms_ai_primary_grants($catalog,$connections,$profile));
+reject(fn()=>cms_ai_primary_grants($catalog,$choices,'none'));
+reject(fn()=>cms_ai_primary_grants([],$choices,$profile));
+$rev=cms_ai_primary_revision($catalog,$choices,$profile,'epoch');
+ck($rev===cms_ai_primary_revision(array_reverse($catalog,true),array_reverse($choices,true),$profile,'epoch'));
+ck($rev!==cms_ai_primary_revision($catalog,$choices,'legacy','epoch'));
+ck($rev!==cms_ai_primary_revision($catalog,$choices,$profile,'changed'));
+ck($rev!==cms_ai_primary_revision($catalog,[$profile=>array_replace($verified,['key'=>'rotated']),'legacy'=>$choices['legacy']],$profile,'epoch'));
+$changed=$catalog;$changed['news-digest']['selection']=$catalog['news-digest']['draft'];
+ck($rev!==cms_ai_primary_revision($changed,$choices,$profile,'epoch'));
+ck(cms_ai_binding('ai-chat','private-chat',$decl,$batch['ai-chat']['private-chat'],[$profile=>array_replace($verified,['key'=>'rotated'])],true)===null);
+ck(cms_ai_permission_revision($batch['ai-chat']['private-chat'])!==cms_ai_permission_revision(cms_ai_primary_grants($catalog,$choices,$profile)['ai-chat']['private-chat']));
 echo "PASS: $n declaration, approval, destination and revocation checks.\n";
