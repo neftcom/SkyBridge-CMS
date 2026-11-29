@@ -20,7 +20,14 @@ foreach(sps_ai_prompt_registry() as $id=>$def) foreach(cms_languages() as $lang=
     prompt_check(str_starts_with($p['text'],$p['contract_text']) && str_ends_with($p['text'],$p['standard']),'contract and editable text');
     prompt_check(!isset($seen[$p['revision']]),'distinct revision');$seen[$p['revision']]=true;
 }
-prompt_check(count($seen)===48,'8 tasks x 6 languages');
+prompt_check(count($seen)===count(sps_ai_prompt_registry())*count(cms_languages()),'all task-language combinations');
+$regional=sps_ai_prompt('chat','en-gb','en-gb');
+prompt_check($regional['standard']===sps_ai_prompt('chat','en','en')['standard']&&$regional['language']==='en-gb','regional prompt fallback preserves output language');
+$extra=sps_ai_prompt('chat','pt-br','pt-br');
+prompt_check($extra['standard']===sps_ai_prompt('chat','ru','ru')['standard']&&str_contains($extra['contract_text'],'pt-br (pt-br)'),'new language without deployed prompt variant');
+$custom=sps_ai_prompt_save('chat','Responda em português.',$extra['revision'],false,'pt-br','pt-br');
+prompt_check($custom['custom']&&$custom['language']==='pt-br','custom additional-language prompt');
+prompt_check(sps_ai_prompt_save('chat',null,$custom['revision'],true,'pt-br','pt-br')===$extra,'reset only additional language');
 $de=sps_ai_prompt('page','de');$en=sps_ai_prompt('page','en');$ru=sps_ai_prompt('page','ru');
 $saved=sps_ai_prompt_save('page','Nur belegte Angaben.',$de['revision'],false,'de','de');
 prompt_check($saved['custom']&&$saved['editable']==='Nur belegte Angaben.'&&$saved['revision']!==$de['revision'],'complete replacement');
@@ -46,4 +53,4 @@ prompt_check($auto['language']==='auto'&&$auto['prompt_language']==='fr','articl
 prompt_check(sps_ai_prompt('chat')['language']==='en','interactive follows user');
 prompt_reject(fn()=>cms_language_save('de','en',cms_language_revision($settings)));
 prompt_reject(fn()=>sps_ai_result_object('{"answer":"ok","extra":true}',['answer']));
-echo "PASS: $n prompt checks, 48 language variants, isolated updates, reset and language policy.\n";
+echo "PASS: $n prompt checks, all language variants, isolated updates, reset and language policy.\n";

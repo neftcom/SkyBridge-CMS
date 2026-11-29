@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__.'/dictionary.php';
 // The protocol's per-document limits are handled by parts, never truncation.
 function cms_sitemap_escape(string $value): string {
     return htmlspecialchars($value,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED,'UTF-8');
 }
 function cms_sitemap_render(iterable $rows,string $indexUrl,?int $part=null,int $size=4000): ?string {
     if ($size<1||$size>4000||($part!==null&&$part<1)) throw new InvalidArgumentException('Invalid sitemap part.');
-    if (!preg_match('~^(https?://[a-z0-9.-]+(?::[0-9]+)?)/sitemap\.xml(?:\?lang=[a-z]{2})?$~iD',$indexUrl,$m))
+    if (!preg_match('~^(https?://[a-z0-9.-]+(?::[0-9]+)?)/sitemap\.xml(?:\?lang=([^&]+))?$~iD',$indexUrl,$m)||isset($m[2])&&!cms_locale_code($m[2]))
         throw new InvalidArgumentException('Invalid sitemap origin.');
     $origin=$m[1];
     $head='<?xml version="1.0" encoding="UTF-8"?>';

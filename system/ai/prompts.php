@@ -17,7 +17,9 @@ function sps_ai_prompt_library(): array {
         if (!is_string($id) || !preg_match('/^[a-z][a-z0-9-]*$/D',$id) || !is_array($row) ||
             !is_string($row['module'] ?? null) || !is_string($row['contract'] ?? null))
             throw new RuntimeException('Invalid prompt definition.');
-        foreach (array_keys(cms_languages()) as $locale) {
+        if (!is_array($row['title']??null)||!is_array($row['text']??null)) throw new RuntimeException('Invalid prompt language maps.');
+        foreach (array_unique([...CMS_DATA_LOCALES,...array_keys($row['title']),...array_keys($row['text'])]) as $locale) {
+            cms_language($locale);
             sps_ai_prompt_text($row['title'][$locale] ?? null,512);
             sps_ai_prompt_text($row['text'][$locale] ?? null,32000);
         }
@@ -38,6 +40,9 @@ function sps_ai_prompt_text($value,int $maxBytes,bool $empty=false): string {
     $value=trim(str_replace(["\r\n","\r"],"\n",$value));
     if (!$empty && $value==='') throw new InvalidArgumentException('Промт не должен быть пустым.');
     return $value;
+}
+function sps_ai_prompt_default(array $def,string $field,string $locale): string {
+    return sps_ai_prompt_text(cms_dictionary_lookup($def,$field,$locale),$field==='title'?512:32000);
 }
 function sps_ai_prompt_locale(string $id,?string $language=null,?string $locale=null): array {
     $def=sps_ai_prompt_library()[$id] ?? null;
@@ -103,7 +108,7 @@ PROMPT,
 }
 function sps_ai_prompt(string $id,?string $language=null,?string $locale=null): array {
     [$def,$output,$locale]=sps_ai_prompt_locale($id,$language,$locale);
-    $standard=sps_ai_prompt_text($def['text'][$locale],32000);
+    $standard=sps_ai_prompt_default($def,'text',$locale);
     $path=sps_ai_prompt_path($id,$locale);
     $state=sps_storage_json_read($path,[]);
     $editable=$standard;
@@ -118,7 +123,7 @@ function sps_ai_prompt(string $id,?string $language=null,?string $locale=null): 
     // a clearly marked section. An application-side validator remains mandatory.
     $text=$contract."\n\nEDITORIAL INSTRUCTIONS (subordinate to mandatory contract)\n".$editable;
     $revision=hash('sha256',json_encode([$id,$output,$locale,$text],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
-    return ['id'=>$id,'module'=>$def['module'],'contract'=>$def['contract'],'title'=>$def['title'][$locale],
+    return ['id'=>$id,'module'=>$def['module'],'contract'=>$def['contract'],'title'=>sps_ai_prompt_default($def,'title',$locale),
         'language'=>$output,'prompt_language'=>$locale,'standard'=>$standard,'editable'=>$editable,
         'custom'=>$editable!==$standard,'contract_text'=>$contract,'text'=>$text,'revision'=>$revision];
 }
@@ -126,7 +131,7 @@ function sps_ai_prompt(string $id,?string $language=null,?string $locale=null): 
 // merely a suffix. It never writes the deployed library or the contract.
 function sps_ai_prompt_save(string $id,$value,$revision,bool $reset=false,?string $language=null,?string $locale=null): array {
     [$def,$output,$locale]=sps_ai_prompt_locale($id,$language,$locale);
-    $value=$reset?$def['text'][$locale]:sps_ai_prompt_text($value,32000);
+    $value=$reset?sps_ai_prompt_default($def,'text',$locale):sps_ai_prompt_text($value,32000);
     require_once dirname(__DIR__).'/private-storage.php';
     require_once dirname(__DIR__).'/storage-atomic.php';
     $root=sps_private_mkdir(sps_private_area('ai').'/prompts');

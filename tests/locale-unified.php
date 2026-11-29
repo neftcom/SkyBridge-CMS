@@ -37,6 +37,7 @@ ck(array_keys(cms_languages())===[...CMS_DATA_LOCALES,'es']&&cms_language('fr')=
 ck(CMS_AI_LANGUAGES['fr']==='fr','missing language metadata retains code');
 ck(cms_t('j0003','fr')==='Сохранить','known but missing UI language falls back');
 ck(cms_t('j0003','es')==='Guardar','new language UI');
+ck(cms_t('j0003','es-mx')==='Guardar'&&cms_dictionary_lookup(['x'=>['es'=>'Sí','ru'=>'Да']],'x','es-mx')==='Sí','regional parent fallback');
 ck(cms_t('save','es')===cms_t('j0003','es'),'dynamic core key and direct ID');
 foreach(['ru','en','de','es','fr'] as $lang) {
     ck(cms_mt('example','j0003','',$lang)===cms_t('j0003',$lang),'explicit core reference');

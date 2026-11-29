@@ -43,10 +43,11 @@ function numDec($number,$forms): string {
 function human_time($seconds,string $locale='ru'): string {
     require_once __DIR__.'/dictionary.php';
     $seconds=max(0,(float)$seconds);
-    if (!isset(cms_locale_names()[$locale])) $locale='ru';
+    if (!cms_locale_code($locale)) $locale='ru';
     foreach([31536000=>'year',2592000=>'month',604800=>'week',86400=>'day',3600=>'hour',60=>'minute',1=>'second'] as $duration=>$unit) if ($seconds>=$duration||$duration===1) {
         $count=(int)round($seconds/$duration);
-        $form=in_array($locale,['ru','be'],true)?numDec($count,[0,1,2]):(($count===1||($locale==='fr'&&$count===0))?0:2);
+        $primary=explode('-',$locale,2)[0];
+        $form=in_array($primary,['ru','be'],true)?numDec($count,[0,1,2]):(($count===1||($primary==='fr'&&$count===0))?0:2);
         return $count.' '.cms_core_text('duration_'.$unit.'_'.$form,$locale);
     }
     return '';
@@ -55,7 +56,7 @@ function dirname7($path,$levels=1): string {return dirname($path,$levels);}
 function Rdate($format,$time,string $locale='ru'): string {
     require_once __DIR__.'/dictionary.php';
     $map=[];
-    if (!isset(cms_locale_names()[$locale])) $locale='ru';
+    if (!cms_locale_code($locale)) $locale='ru';
     for($month=1;$month<=12;++$month) {
         $date=new DateTimeImmutable(sprintf('2000-%02d-01',$month));
         $map[$date->format('F')]=cms_core_text('month_'.$month,$locale);

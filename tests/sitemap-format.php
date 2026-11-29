@@ -23,4 +23,10 @@ foreach(['https://other.test/x',$origin.'/bad#frag',$origin.'/x y'] as $url) {
     try {cms_sitemap_render([['url'=>$url]],$index);throw new LogicException('Invalid URL accepted');}
     catch(RuntimeException $e){sitemap_check(true);}
 }
+foreach(['pt-br','zh-hant-tw','fil'] as $language)
+    sitemap_check(str_contains(cms_sitemap_render($rows,$origin.'/sitemap.xml?lang='.$language,null,2),'?lang='.$language.'&amp;part=3'));
+foreach(['en-US','en-','../en','en&part=1','x','en_uk'] as $bad) {
+    try {cms_sitemap_render($rows,$origin.'/sitemap.xml?lang='.$bad);throw new LogicException('Invalid locale accepted');}
+    catch(InvalidArgumentException $e){sitemap_check(true);}
+}
 echo "PASS: $count sitemap XML, parts and URL checks.\n";

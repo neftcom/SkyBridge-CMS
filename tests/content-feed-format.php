@@ -15,6 +15,8 @@ feed_check(cms_content_feed_route('/feeds/block-123/feed.json')===[123,'json']);
 foreach (['/feeds/block-0/rss.xml','/feeds/block-01/rss.xml','/feeds/block-999999999999999999999999/rss.xml','/feeds/block-1/../rss.xml','/feeds/block-1/rss.xml/','/feeds/block-1/rss.xml?lang=en'] as $bad)
     feed_check(cms_content_feed_route($bad)===null);
 feed_check(cms_content_feed_path(7,'json','de')==='/feeds/block-7/feed.json?lang=de');
+foreach(['pt-br','zh-hant-tw','fil'] as $lang) feed_check(cms_content_feed_path(7,'rss',$lang)==='/feeds/block-7/rss.xml?lang='.$lang);
+foreach(['../de','en-','en_US','EN','en&x=1'] as $bad) {try {cms_content_feed_path(7,'rss',$bad);throw new LogicException('Invalid feed language accepted');} catch(InvalidArgumentException $e){feed_check(true);}}
 $m=['title'=>'A & B','home'=>'https://example.test/','url'=>'https://example.test/feeds/block-7/rss.xml?lang=en','locale'=>'en','items'=>[
     ['id'=>'urn:cms:fixture','title'=>'A < B','summary'=>'<script> & "text"','url'=>'https://example.test/?pi_7=fixture&lang=en','published'=>100,'modified'=>200]
 ]];

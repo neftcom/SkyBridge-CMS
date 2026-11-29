@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/plain-text.php';
+require_once __DIR__.'/dictionary.php';
 // The format has no knowledge of storage, sessions, or specialized content types.
 function cms_content_feed_modes(): array {
     return ['off'=>'content_feed_off','rss'=>'RSS','json'=>'JSON Feed','both'=>'content_feed_both'];
@@ -43,7 +44,7 @@ function cms_content_feed_route(string $path): ?array {
     return $id===false?null:[$id,$m[2]==='rss.xml'?'rss':'json'];
 }
 function cms_content_feed_path(int $id,string $format,string $locale): string {
-    if ($id<1||!in_array($format,['rss','json'],true)||!preg_match('/^[a-z]{2}$/D',$locale))
+    if ($id<1||!in_array($format,['rss','json'],true)||!cms_locale_code($locale))
         throw new InvalidArgumentException('Invalid feed address.');
     return '/feeds/block-'.$id.'/'.($format==='rss'?'rss.xml':'feed.json').'?lang='.$locale;
 }

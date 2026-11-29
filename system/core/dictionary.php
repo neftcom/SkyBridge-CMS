@@ -8,6 +8,15 @@ const CMS_DATA_LOCALES=CMS_LOCALE_IDS;
 function cms_locale_code($lang): bool {
     return is_string($lang)&&preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D',$lang)===1;
 }
+// Regional variants inherit the closest available parent before defaults.
+function cms_locale_fallback_chain(string $lang): array {
+    $out=[];
+    if (cms_locale_code($lang)) while ($lang!=='') {
+        $out[]=$lang;$at=strrpos($lang,'-');
+        $lang=$at===false?'':substr($lang,0,$at);
+    }
+    return array_values(array_unique([...$out,'ru','en']));
+}
 function cms_locale_file(string $path): bool {
     return is_file($path)&&!is_link($path)&&realpath($path)===$path;
 }
@@ -104,7 +113,7 @@ function cms_position_text(string $dir,int $id,string $lang,string $fallback='')
         if ($dir===CMS_LOCALE_DIR||$id===PHP_INT_MIN) return $fallback;
         $dir=CMS_LOCALE_DIR;$id=-$id;
     }
-    if ($id>0) foreach(array_unique([$lang,'ru','en']) as $language) {
+    if ($id>0) foreach(cms_locale_fallback_chain($lang) as $language) {
         $file=$dir.'/'.$language;
         if (isset($unavailable[$file])) continue;
         try {$text=cms_locale_rows($dir,$language)[$id-1]??'';}
@@ -143,7 +152,7 @@ function cms_core_dictionary(): array {return cms_position_dictionary(CMS_LOCALE
 // Other data domains (e.g. editable AI prompts) still have keyed language maps.
 function cms_dictionary_lookup(array $dictionary,string $key,string $locale,string $fallback=''): string {
     $row=$dictionary[$key]??[];
-    if (is_array($row)) foreach ([$locale,'ru','en'] as $lang)
+    if (is_array($row)) foreach (cms_locale_fallback_chain($locale) as $lang)
         if (is_string($row[$lang]??null)&&$row[$lang]!=='') return $row[$lang];
     return $fallback!==''?$fallback:$key;
 }
