@@ -28,4 +28,4 @@ function cms_text_version(string $original,string $raw,string $locale,int $maxBy
     return cms_text_versions_read($raw,$maxBytes)[cms_language($locale)]??$original;
 }
 // SQL consumers use a bound path, never a request-supplied SQL identifier.
-function cms_text_locale_path(string $locale): string {return '$.'.cms_language($locale);}
+function cms_text_locale_path(string $locale): string {return '$."'.cms_language($locale).'"';}

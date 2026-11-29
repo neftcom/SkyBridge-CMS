@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/schema-locale.php';
 // Parse deployed SQL into owned operations. Only explicit versioned upgrades
 // can transform existing data or remove obsolete columns/indexes.
 function cms_module_migration_plan(string $sql,string $prefix,bool $upgrade=false): array {
@@ -17,7 +18,8 @@ function cms_module_migration_plan(string $sql,string $prefix,bool $upgrade=fals
             preg_match('/\b(?:SELECT|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|TRIGGER|VIEW|VIRTUAL|INSERT|REPLACE|RETURNING|LOAD_EXTENSION|READFILE|WRITEFILE)\b/i',$mask))
             throw new InvalidArgumentException('Only approved module migration operations are allowed.');
         $op='';$name='';$table=null;
-        if (preg_match('/^CREATE\s+TABLE\s+'.$identifier.'\s*\(/iD',$mask,$m)) {$op='create-table';$name=$m[1];}
+        if ($upgrade&&preg_match('/^ALTER\s+TABLE\s+'.$identifier.'\s+EXPAND\s+LOCALE$/iD',$mask,$m)) {$op='expand-locale';$name=$m[1];}
+        elseif (preg_match('/^CREATE\s+TABLE\s+'.$identifier.'\s*\(/iD',$mask,$m)) {$op='create-table';$name=$m[1];}
         elseif (preg_match('/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+'.$identifier.'\s+ON\s+'.$identifier.'\s*\(/iD',$mask,$m)) {$op='create-index';$name=$m[1];$table=$m[2];}
         elseif (preg_match('/^ALTER\s+TABLE\s+'.$identifier.'\s+ADD\s+(?:COLUMN\s+)?'.$identifier.'\b/iD',$mask,$m)) {$op='alter-table';$name=$m[1];}
         elseif ($upgrade&&preg_match('/^ALTER\s+TABLE\s+'.$identifier.'\s+RENAME\s+COLUMN\s+'.$identifier.'\s+TO\s+'.$identifier.'$/iD',$mask,$m)) {$op='alter-table';$name=$m[1];}
@@ -69,7 +71,8 @@ function cms_module_execute_plan(PDO $db,array $plan,array $owned): array {
         } else {
             $type=$op==='drop-index'?'index':'table';
             if (($known[$name]??null)!==$type) throw new DomainException('Migration target is not an owned '.$type.'.');
-            $db->exec($step['sql']);
+            if ($op==='expand-locale') cms_schema_expand_locale($db,$name);
+            else $db->exec($step['sql']);
             if ($op==='drop-index') {unset($known[$name]);$dropped[$name]=true;}
         }
     }

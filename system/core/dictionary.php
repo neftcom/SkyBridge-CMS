@@ -2,8 +2,8 @@
 // Positional interface catalog. No database, session or application bootstrap.
 const CMS_LOCALE_DIR=__DIR__.'/locales';
 const CMS_LOCALE_IDS=['ru','en','de','fr','it','be'];
-// This is the existing storage-language contract, not the list of UI files.
-// Additional UI languages do not silently change a persisted SQL enum.
+// Built-in locale order and safe fallback if a catalog is absent.
+// Data language codes use the same syntax as discovered catalogs.
 const CMS_DATA_LOCALES=CMS_LOCALE_IDS;
 function cms_locale_code($lang): bool {
     return is_string($lang)&&preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D',$lang)===1;

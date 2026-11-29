@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=27;
+const CMS_DB_SCHEMA=28;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {
@@ -43,14 +43,15 @@ function cms_db_initialize(PDO $db): void {
     $schema=cms_core_base_sql();
     cms_transaction($db,static function(PDO $db) use ($schema) {
         foreach($schema as $sql) $db->exec($sql);
+        $db->exec('PRAGMA user_version='.CMS_DB_BASE);
+        cms_core_migrate_inside($db,CMS_DB_BASE,null);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';
         cms_page_initialize($db);
         require_once __DIR__.'/content.php';
         cms_content_initialize($db);
-        $db->exec('PRAGMA user_version='.CMS_DB_BASE);
-        cms_core_migrate_inside($db,CMS_DB_BASE,null);
+        cms_db_integrity($db);
     });
 }
 // Maintenance must be able to inspect a known source schema without
@@ -107,6 +108,22 @@ function cms_transaction(PDO $db,callable $fn): mixed {
     $db->beginTransaction();
     try {$result=$fn($db);$db->commit();return $result;}
     catch (Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
+}
+// Only an offline, checkpointed table rebuild suspends FK enforcement.
+// The final full check is inside the transaction, before COMMIT.
+function cms_schema_rebuild_transaction(PDO $db,callable $fn): mixed {
+    if (PHP_SAPI!=='cli'||$db->inTransaction()||(int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1)
+        throw new LogicException('Offline schema rebuild requires an idle protected connection.');
+    $db->exec('PRAGMA foreign_keys=OFF');
+    try {
+        if ((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==0) throw new RuntimeException('Cannot start schema rebuild.');
+        return cms_transaction($db,static function(PDO $db) use($fn) {
+            $result=$fn($db);cms_db_integrity($db,true);return $result;
+        });
+    } finally {
+        $db->exec('PRAGMA foreign_keys=ON');
+        if ((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1) throw new RuntimeException('Cannot restore foreign keys.');
+    }
 }
 // Module schemas are registered and prepared by the lifecycle service.
 function cms_module_db(string $id): PDO {

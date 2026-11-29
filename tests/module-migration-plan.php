@@ -11,4 +11,8 @@ plan_ok(array_column(cms_module_migration_plan($sql,$p,true),'op')===['alter-tab
 foreach(['UPDATE mod_fixture__t SET title=1','DROP INDEX mod_fixture__idx','ALTER TABLE mod_fixture__t RENAME COLUMN a TO b','ALTER TABLE mod_fixture__t DROP COLUMN a'] as $s) plan_deny($s,false);
 foreach(['UPDATE core_accounts SET login=1','UPDATE mod_other__t SET title=1','UPDATE mod_fixture__t SET title=(SELECT login FROM core_accounts)','UPDATE mod_fixture__t SET title=login FROM core_accounts','UPDATE OR REPLACE mod_fixture__t SET title=1','DROP INDEX core_pages_order','DROP TABLE mod_fixture__t','DELETE FROM mod_fixture__t','ALTER TABLE mod_fixture__t RENAME TO core_pages','CREATE TABLE mod_fixture__t AS SELECT * FROM core_accounts','CREATE INDEX mod_fixture__idx ON core_accounts(login)','CREATE TABLE mod_fixture__t (id INTEGER REFERENCES core_records)','ALTER TABLE mod_fixture__t DROP COLUMN a; ATTACH DATABASE \'x\' AS test','CREATE TRIGGER mod_fixture__t AFTER INSERT ON core_accounts BEGIN SELECT 1; END','UPDATE "mod_fixture__t" SET title=1'] as $s) plan_deny($s);
 plan_ok(count(cms_module_migration_plan("UPDATE mod_fixture__t SET caption='a;DROP INDEX core_pages_order' --comment;\n;",$p,true))===1);
+plan_ok(array_column(cms_module_migration_plan('ALTER TABLE mod_fixture__t EXPAND LOCALE;',$p,true),'op')===['expand-locale']);
+plan_deny('ALTER TABLE mod_fixture__t EXPAND LOCALE',false);
+plan_deny('ALTER TABLE core_accounts EXPAND LOCALE');
+plan_deny('ALTER TABLE mod_other__t EXPAND LOCALE');
 echo "PASS: $pass migration parser cases\n";

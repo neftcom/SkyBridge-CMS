@@ -33,7 +33,7 @@ mkdir($root.'/system/ai',0700);copy($source.'/system/ai/language.php',$root.'/sy
 require $root.'/system/ai/language.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 ck(cms_ui_languages()['es']==='Español'&&!isset(cms_ui_languages()['fr']),'discovery independent of missing file');
-ck(array_keys(cms_languages())===CMS_DATA_LOCALES&&cms_language('fr')==='fr','missing UI file does not invalidate saved language');
+ck(array_keys(cms_languages())===[...CMS_DATA_LOCALES,'es']&&cms_language('fr')==='fr'&&cms_language('es')==='es','missing UI file does not invalidate saved language');
 ck(CMS_AI_LANGUAGES['fr']==='fr','missing language metadata retains code');
 ck(cms_t('j0003','fr')==='Сохранить','known but missing UI language falls back');
 ck(cms_t('j0003','es')==='Guardar','new language UI');
@@ -68,10 +68,12 @@ try {cms_t('j0003','xx');throw new LogicException('invalid language accepted');}
 $_GET=['lang'=>'es'];$_COOKIE=['cms_lang'=>'de'];$GLOBALS['cms_host']=['locale'=>'en'];
 for($i=0;$i<30;++$i) {
     ck(cms_t('j0003')==='Guardar'&&cms_mt('example','save')==='Guardar','explicit UI priority');
-    ck(cms_locale()==='de'&&cms_content_locale()==='en','data language remains independent');
+    ck(cms_locale()==='es'&&cms_content_locale()==='es','discovered language applies to data too');
 }
 ck(cms_ai_language('chat')==='es'&&cms_ai_language('assistant','es')==='es','interactive AI follows UI language');
-ck(cms_ai_language('translation')==='de','translation follows data language');
+ck(cms_ai_language('translation')==='es','translation follows data language');
+ck(cms_language('pt-br')==='pt-br'&&cms_language_tag('ES-MX')==='es','stored regional code and installed parent');
+try {cms_language('../es');throw new LogicException('invalid code accepted');} catch(InvalidArgumentException $e){ck(true,'invalid data code rejected');}
 ck($GLOBALS['settings_reads']===0,'no settings read for explicit/cookie/host');
 $_GET=[];ck(cms_ui_locale()==='de','cookie priority');
 $_GET=['lang'=>[]];ck(cms_ui_locale()==='de','invalid request value ignored');

@@ -1,11 +1,11 @@
 <?php
 require_once dirname(__DIR__).'/storage/paths.php';
 require_once __DIR__.'/dictionary.php';
-// UI discovery is independent of the existing storage-language contract.
+// Discovered catalogs extend the selectable content languages.
 $cmsNames=cms_locale_names();
 define('CMS_UI_LANGUAGES',array_map(static fn($v)=>$v[0],$cmsNames));
 $cmsDataNames=array_combine(CMS_DATA_LOCALES,CMS_DATA_LOCALES);
-define('CMS_LANGUAGES',array_replace($cmsDataNames,array_intersect_key(CMS_UI_LANGUAGES,$cmsDataNames)));
+define('CMS_LANGUAGES',array_replace($cmsDataNames,CMS_UI_LANGUAGES));
 define('CMS_AI_LANGUAGES',array_replace($cmsDataNames,array_map(static fn($v)=>$v[1],$cmsNames)));
 unset($cmsNames,$cmsDataNames);
 function cms_ui_languages(): array {return CMS_UI_LANGUAGES;}
@@ -18,20 +18,23 @@ function cms_language_pick(array $languages,...$candidates): ?string {
     return null;
 }
 function cms_request_locale(array $languages,bool $preference=true): string {
-    return cms_language_pick($languages,$_GET['lang']??null,$preference?($_COOKIE['cms_lang']??null):null,$GLOBALS['cms_host']['locale']??null)
-        ??cms_language_settings()['default'];
+    $chosen=cms_language_pick($languages,$_GET['lang']??null,$preference?($_COOKIE['cms_lang']??null):null);
+    if ($chosen!==null) return $chosen;
+    $host=$GLOBALS['cms_host']['locale']??null;
+    return cms_locale_code($host)?$host:cms_language_settings()['default'];
 }
 function cms_ui_locale(): string {return cms_request_locale(CMS_UI_LANGUAGES+CMS_LANGUAGES);}
 
 function cms_languages(): array {return CMS_LANGUAGES;}
 function cms_language($value): string {
-    if (!is_string($value) || !isset(CMS_LANGUAGES[$value])) throw new InvalidArgumentException('Unsupported language.');
+    // Stored translations remain readable even when a language pack is removed.
+    if (!cms_locale_code($value)) throw new InvalidArgumentException('Invalid language code.');
     return $value;
 }
 function cms_language_tag($tag): ?string {
-    if (!is_string($tag) || !preg_match('/^[a-z]{2}(?:[-_][a-z0-9]{2,8})*$/iD',$tag)) return null;
-    $code=strtolower(substr($tag,0,2));
-    return isset(CMS_LANGUAGES[$code])?$code:null;
+    if (!is_string($tag)) return null;
+    $code=strtolower(str_replace('_','-',$tag));
+    return cms_locale_code($code)?cms_accept_language(CMS_LANGUAGES,$code):null;
 }
 function cms_language_settings(?string $site=null): array {
     $site ??=defined('DR')?DR:dirname(__DIR__,2);
@@ -43,7 +46,7 @@ function cms_language_revision(array $settings): string {
 }
 function cms_language_save($default,$digest,$revision,?string $site=null): void {
     $site ??=defined('DR')?DR:dirname(__DIR__,2);
-    $next=['default'=>cms_language($default),'digest'=>cms_language($digest)];
+    $next=['default'=>cms_ui_language($default),'digest'=>cms_ui_language($digest)];
     require_once dirname(__DIR__).'/storage-atomic.php';
     $path=sps_data_path('config/languages.json',$site);$lock=sps_storage_lock($path.'.lock',true);
     try {
@@ -53,7 +56,7 @@ function cms_language_save($default,$digest,$revision,?string $site=null): void 
     } finally {fclose($lock);}
 }
 function cms_language_resolve($explicit,$preference,$host,string $default): string {
-    return cms_language_pick(CMS_LANGUAGES,$explicit,$preference,$host,$default)??'ru';
+    return cms_language_pick(CMS_LANGUAGES,$explicit,$preference)??(cms_locale_code($host)?$host:(cms_locale_code($default)?$default:'ru'));
 }
 function cms_locale(): string {
     return cms_request_locale(CMS_LANGUAGES);
@@ -133,5 +136,5 @@ function cms_local_path(string $path,?string $language=null): string {
     $parts=explode('#',$path,2);
     $url=$parts[0];$fragment=isset($parts[1])?'#'.$parts[1]:'';
     if (preg_match('/(?:\?|&)lang=/',$url)) return $path;
-    return $url.(str_contains($url,'?')?'&':'?').'lang='.rawurlencode(cms_ui_language($language)).$fragment;
+    return $url.(str_contains($url,'?')?'&':'?').'lang='.rawurlencode(cms_language($language)).$fragment;
 }

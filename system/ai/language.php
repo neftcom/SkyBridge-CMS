@@ -19,7 +19,7 @@ function cms_ai_language_instruction(string $task,$explicit=null): string {
     $lang=cms_ai_language($task,$explicit);
     $instruction=$lang==='auto'
         ? (in_array($task,['article','summary'],true)?'Use the language of the source material for newly generated editorial text.':'Answer in the language of the user’s question.')
-        : 'Use '.CMS_AI_LANGUAGES[$lang].' ('.$lang.') for newly generated natural-language text.';
+        : 'Use '.(CMS_AI_LANGUAGES[$lang]??$lang).' ('.$lang.') for newly generated natural-language text.';
     return "OUTPUT LANGUAGE: ".$instruction
         ." Keep source quotations and evidence verbatim in their original language. Do not translate URLs, identifiers, JSON keys, enum values, numeric fields or code. Do not alter source documents or relax the task's mandatory output schema and safety rules.";
 }

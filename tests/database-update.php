@@ -15,7 +15,7 @@ try {
         cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),1,'https://example.test',2000000000]);
     });
     $plan=cms_db_update_plan($db);
-    ck($plan['from']===26&&$plan['target']===27&&$plan['changed']);
+    ck($plan['from']===26&&$plan['target']===28&&$plan['changed']);
     ck((int)$db->query('PRAGMA user_version')->fetchColumn()===26);
     reject(fn()=>cms_db_apply_update($db,str_repeat('0',64)));
     ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
@@ -30,8 +30,10 @@ try {
     $a=cms_db_checkpoint_create($db,$plan);$b=cms_db_checkpoint_create($db,$plan);
     ck($a['id']!==$b['id']&&cms_db_checkpoint_verify($a['id'])===$a);
     $result=cms_db_apply_update($db,$plan['id']);
-    ck($result['status']==='UPDATED'&&$result['schema']===27);
+    ck($result['status']==='UPDATED'&&$result['schema']===28);
     ck($db->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
+    ck((int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
+    ck(str_contains($db->query("SELECT sql FROM sqlite_schema WHERE name='core_content_entries'")->fetchColumn(),'locale NOT GLOB'));
     ck((int)$db->query('SELECT count(*) FROM core_user_sessions')->fetchColumn()===1);
     ck($db->query('SELECT checkpoint_id FROM core_schema_migrations')->fetchColumn()===$result['checkpoint']);
     ck($db->query('SELECT checkpoint_id FROM core_database_updates')->fetchColumn()===$result['checkpoint']);
@@ -45,8 +47,8 @@ try {
     ck(!$now['changed']&&cms_db_apply_update($db,$now['id'])['status']==='CURRENT');
     $db->exec("UPDATE core_schema_migrations SET sha256='".str_repeat('0',64)."'");
     reject(fn()=>cms_db_update_plan($db));
-    $digest=cms_core_migration_steps(26)[27]['sha256'];
-    cms_query($db,'UPDATE core_schema_migrations SET sha256=?',[$digest]);cms_db_integrity($db,true);
+    foreach(cms_core_migration_steps(26) as $version=>$step) cms_query($db,'UPDATE core_schema_migrations SET sha256=? WHERE version=?',[$step['sha256'],$version]);
+    cms_db_integrity($db,true);
     file_put_contents(cms_db_checkpoint_directory($b['id']).'/site.sqlite3','tampered',FILE_APPEND);
     reject(fn()=>cms_db_checkpoint_verify($b['id']));
     ck(cms_db_checkpoint_verify($a['id'])===$a);
