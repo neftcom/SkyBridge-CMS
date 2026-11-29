@@ -18,7 +18,7 @@ function cms_recovery_digest(string $file): string {
     return $digest;
 }
 function cms_recovery_write(string $path,string $raw): void {
-    $file=fopen($path,'xb');
+    $file=@fopen($path,'xb');
     if (!$file) throw new RuntimeException('Cannot write recovery metadata.');
     try {
         if (!chmod($path,0600)||fwrite($file,$raw)!==strlen($raw)||!fflush($file)||!fsync($file))
@@ -40,6 +40,8 @@ function cms_recovery_full(string $archive,string $stage): array {
         if ($raw===false) throw new RuntimeException('Missing deployment data layout.');
         cms_recovery_write($data.'/'.$file,$raw);
     }
+    // Operational logs are not restored as live state.
+    cms_recovery_write($data.'/logs/notifications.dat','');
     $db=cms_db_connect($data.'/private/core/site.sqlite3');cms_db_require_version($db);
     $plan=cms_db_update_plan($db);$db=null;
     return ['schema'=>$manifest['schema']??$plan['from'],'update_required'=>$plan['changed'],'update_plan'=>$plan['id']];

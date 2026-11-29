@@ -92,6 +92,7 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
     $report=['schema_matches'=>(int)$db->query('PRAGMA user_version')->fetchColumn()===$manifest['schema'],
         'tables'=>[],'incompatible_tables'=>0,'absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0,'dependencies_present'=>0,'dependencies_missing'=>0,
         'missing_attachments'=>$manifest['missing_media_count'],'archive_attachments'=>0,'attachment_conflicts'=>0,'issues'=>[]];
+    if (!$report['schema_matches']) $report['issues'][]=['kind'=>'schema-version','action'=>'prepare-compatible-schema'];
     $infos=[];
     foreach($manifest['tables'] as $table=>$spec) {
         $infos[$table]=cms_backup_restore_table($db,$table,$spec);

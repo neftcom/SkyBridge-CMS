@@ -41,7 +41,8 @@ try {
     $restored=DR.'/data/temp/restore/full-fixture/data';
     zip_check($receipt['status']==='STAGED_FULL'&&is_file($restored.'/layout.json')&&is_file($restored.'/.htaccess'),'complete isolated layout');
     zip_check(file_get_contents($restored.'/media/test.pdf')==='original bytes'&&is_file($restored.'/private/core/site.sqlite3'),'data and files recovered');
-    zip_reject(fn()=>cms_recovery_stage_full($manualA,'full-fixture'));
+    try {cms_recovery_stage_full($manualA,'full-fixture');throw new LogicException('Existing recovery directory replaced');}
+    catch(DomainException $expected) {zip_check(true,'existing recovery directory protected');}
     zip_check(hash_file('sha256',$archive)===$originalArchive,'staging does not change sources');
     sps_backup_policy_save(true,['images'],3);
     zip_check(sps_backup_policy()['keep_dates']===3,'configurable retention persists');
