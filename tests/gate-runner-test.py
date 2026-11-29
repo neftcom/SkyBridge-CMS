@@ -19,8 +19,10 @@ with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringI
     assert gate.run("syntax", "stdin", [sys.executable, "-c", "import sys; assert sys.stdin.read()=='fixture'"], input_text="fixture") == "PASS"
     gate.record("package", "development", "NOT_RELEASE")
     gate.record("external", "HTTP", "NOT_RUN")
+    assert gate.run("functional", "missing decoder", [sys.executable, "-c", "print('SKIP: GD unavailable')"]) == "BLOCKED"
+    assert gate.run("recovery", "missing ZIP", [sys.executable, "-c", "import sys; print('BLOCKED: ZIP unavailable',file=sys.stderr);sys.exit(1)"]) == "BLOCKED"
     gate.summary()
-    assert gate.failed and len(gate.results) == 7
+    assert gate.failed and len(gate.results) == 9
     assert "FAIL=1" in log.getvalue() and "BLOCKED=1" in log.getvalue()
     fast = Gate(root, fail_fast=True)
     try:
@@ -33,4 +35,4 @@ with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringI
     clean.record("package", "development", "NOT_RELEASE")
     clean.record("functional", "ok", "PASS")
     assert not clean.failed
-print("PASS: independent subprocess failure, warnings, missing tools, stdin, summaries, development status and optional fail-fast.")
+print("PASS: independent subprocess failure, warnings, skipped requirements, missing tools, stdin, summaries, development status and optional fail-fast.")

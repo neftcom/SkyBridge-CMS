@@ -39,11 +39,11 @@ function sps_media_inspect(string $path): ?array {
         // Check the decoder when safe. Do not reject large originals solely
         // because the host cannot generate a reduced representation.
         $decoder='imagecreatefrom'.($ext==='jpg'?'jpeg':$ext);
-        if (max($info[0],$info[1])<=8192&&$info[0]*$info[1]<=16000000&&
+        if (filesize($path)<=20*1024*1024&&max($info[0],$info[1])<=8192&&$info[0]*$info[1]<=16000000&&
             8*$info[0]*$info[1]+16*1024*1024<=sps_image_memory_budget()&&
             function_exists($decoder)&&($ext!=='webp'||sps_image_is_static($path,$mime))) {
             $image=@$decoder($path);
-            if (!$image||imagesx($image)!==$info[0]||imagesy($image)!==$info[1]) return null;
+            if (!$image||($ext!=='gif'&&(imagesx($image)!==$info[0]||imagesy($image)!==$info[1]))) return null;
         }
     }
     return ['mime'=>$mime,'ext'=>$ext];

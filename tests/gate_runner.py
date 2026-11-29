@@ -34,8 +34,13 @@ class Gate:
         except OSError as exc:
             return self.record(group, name, "BLOCKED", str(exc))
         # A warning on stderr remains a failed check, as in the original gate.
-        status = "FAIL" if r.returncode or r.stderr.strip() else "PASS"
-        detail = (f"exit={r.returncode}\n" if status == "FAIL" else "") + r.stdout + r.stderr
+        lines = (r.stdout + "\n" + r.stderr).splitlines()
+        declared_block = any(line.startswith(("SKIP:", "BLOCKED:")) for line in lines)
+        if r.returncode or r.stderr.strip():
+            status = "BLOCKED" if any(line.startswith("BLOCKED:") for line in lines) else "FAIL"
+        else:
+            status = "BLOCKED" if declared_block else "PASS"
+        detail = (f"exit={r.returncode}\n" if status != "PASS" else "") + r.stdout + r.stderr
         return self.record(group, name, status, detail, quiet=quiet)
 
     def summary(self):
