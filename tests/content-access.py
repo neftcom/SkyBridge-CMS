@@ -10,7 +10,7 @@ q=json.loads(subprocess.check_output(['php',str(root/'tests/content-access-query
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 for name in ('schema.sql','access-schema.sql','content-schema.sql','content-language.sql',
-             'site-sections.sql','content-pages.sql','content-access.sql'):
+             'site-sections.sql','content-pages.sql','content-access.sql','migrations/000030.sql'):
     db.executescript((root/'system/core'/name).read_text())
 n=0
 
@@ -99,5 +99,19 @@ db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('closed','C
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps({'type':'forum-c','set':'closed'})))
 db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key) VALUES(?,1,'forum','forum-c','closed')",(uid,))
 check(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']+' ORDER BY slug').fetchall()==[('forum-a',)],'private landing page excluded')
+# Explicit individual allow/deny has precedence over role assignments.
+db.execute("INSERT INTO core_account_individual VALUES(2)")
+db.execute("INSERT INTO core_account_individual_scopes VALUES(2,'forum-a',32)")
+db.execute("INSERT INTO core_account_individual_scopes VALUES(2,'forum-c',43)")
+check(mask(2,'forum-a')==32 and mask(2,'forum-b')==0 and mask(2,'forum-c')==43,'individual allow and deny')
+check(visible(2)==['forum-a','forum-c'],'restricted discovery follows individual permission')
+reject("INSERT INTO core_account_individual VALUES(4)")
+reject("INSERT INTO core_account_individual_scopes VALUES(2,'forum-b',8)")
+db.execute("UPDATE core_accounts SET banned_until=? WHERE id=2",(q['time']+100,))
+check(mask(2,'forum-c')==0,'individual grants do not bypass ban')
+db.execute("UPDATE core_accounts SET banned_until=0 WHERE id=2")
+db.execute("DELETE FROM core_account_individual WHERE account_id=2")
+check(mask(2,'forum-b')==32 and mask(2,'forum-c')==47,'disabling restores inherited roles')
+check(db.execute('SELECT count(*) FROM core_account_individual_scopes').fetchone()[0]==0,'individual masks removed')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} scoped permission and visibility SQL checks; SQLite {sqlite3.sqlite_version}')

@@ -30,6 +30,8 @@ function cms_content_access_sql(string $typeExpr='?'): string {
         WHERE ag.account_id IN (SELECT id FROM eligible) AND gr.type_key=(SELECT type FROM params)
     )
     SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM eligible) THEN 0
+        WHEN EXISTS(SELECT 1 FROM core_account_individual WHERE account_id IN (SELECT id FROM eligible))
+            THEN coalesce((SELECT permissions FROM core_account_individual_scopes WHERE account_id IN (SELECT id FROM eligible) AND type_key=(SELECT type FROM params)),0)
         WHEN EXISTS(SELECT 1 FROM personal) THEN (SELECT permissions FROM personal)
         WHEN EXISTS(SELECT 1 FROM inherited WHERE role_key='blocked') THEN 0
         WHEN EXISTS(SELECT 1 FROM inherited) THEN (SELECT

@@ -28,11 +28,22 @@ function cms_access_owner(PDO $db,int $id): bool {return cms_owner_id($db)===$id
 function cms_access_current(PDO $db,int $id): bool {
     return cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND email_checked=1 AND banned_until<=?',[$id,time()])->fetchColumn()!==false;
 }
+function cms_access_individual_enabled(PDO $db,int $id): bool {
+    return cms_query($db,'SELECT 1 FROM core_account_individual WHERE account_id=?',[$id])->fetchColumn()!==false;
+}
+function cms_access_role_grants(PDO $db,int $id): array {
+    $rows=cms_query($db,'SELECT DISTINCT p.permission FROM core_role_permissions p WHERE
+        EXISTS(SELECT 1 FROM core_account_roles ar WHERE ar.account_id=? AND ar.role_id=p.role_id)
+        OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)',[$id,$id])->fetchAll(PDO::FETCH_COLUMN);
+    return array_values(array_intersect($rows,array_keys(cms_permission_catalog())));
+}
 function cms_access_allowed(PDO $db,int $id,string $permission): bool {
     if (!isset(cms_permission_catalog()[$permission])||!cms_access_current($db,$id)) return false;
     // The owner uses a distinct, second-factor-protected admin session.
     // A public User object never confers owner privileges.
     if (cms_access_owner($db,$id)) return false;
+    if (cms_access_individual_enabled($db,$id))
+        return cms_query($db,'SELECT 1 FROM core_account_individual_permissions WHERE account_id=? AND permission=?',[$id,$permission])->fetchColumn()!==false;
     $sql='SELECT 1 FROM core_role_permissions p WHERE p.permission=? AND (
       EXISTS(SELECT 1 FROM core_account_roles ar WHERE ar.account_id=? AND ar.role_id=p.role_id)
       OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)) LIMIT 1';

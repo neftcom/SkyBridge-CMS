@@ -36,6 +36,15 @@ cms_query($db,"INSERT INTO core_account_roles(account_id,role_id) VALUES(?,'edit
 access_check(cms_access_allowed($db,$id,'files.upload')&&!cms_access_allowed($db,$other,'files.upload'),'explicit per-account core grant');
 cms_query($db,"DELETE FROM core_account_roles WHERE account_id=? AND role_id='editor'",[$id]);
 access_check(!cms_access_allowed($db,$id,'files.upload'),'revocation applies immediately');
+cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$id,true));
+access_check(cms_access_individual_enabled($db,$id)&&cms_access_allowed($db,$id,'files.private'),'activation copies current grants');
+cms_query($db,"DELETE FROM core_account_individual_permissions WHERE account_id=? AND permission='files.private'",[$id]);
+cms_query($db,"INSERT INTO core_account_individual_permissions VALUES(?,'files.upload')",[$id]);
+access_check(!cms_access_allowed($db,$id,'files.private')&&cms_access_allowed($db,$id,'files.upload'),'individual deny and allow replace role policy');
+access_check(!cms_access_allowed($db,$other,'files.upload'),'other account unchanged');
+cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$id,false));
+access_check(!cms_access_individual_enabled($db,$id)&&cms_access_allowed($db,$id,'files.private')&&!cms_access_allowed($db,$id,'files.upload'),'disable restores role policy');
+access_reject(fn()=>cms_access_individual_admin(['account_id'=>$id,'revision'=>1,'act'=>'individual_mode','complete'=>'1','enabled'=>'1']));
 cms_query($db,"UPDATE core_groups SET quota_bytes=1000 WHERE group_id='members'");
 access_check(cms_access_quota($db,$id)===1000&&!cms_access_allowed($db,$id,'files.upload'),'quota is not upload permission');
 cms_transaction($db,static fn(PDO $db)=>cms_owner_create_inside($db,'owner@example.test','owner-fixture-password'));

@@ -69,3 +69,64 @@ function cms_access_model(): array {
     foreach(cms_permission_catalog() as $key=>$unused) $labels[$key]=cms_access_permission_label($key);
     return ['roles'=>$roles,'groups'=>$groups,'permissions'=>$labels,'role_options'=>array_column($roles,'title','role_id'),'group_options'=>array_column($groups,'title','group_id')];
 }
+
+// Called only in the core-owned account transaction. The first activation
+// snapshots the effective role policy; later role changes do not alter it.
+function cms_access_individual_mode_inside(PDO $db,int $id,bool $enabled): void {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    if (cms_access_owner($db,$id)||cms_query($db,'SELECT 1 FROM core_accounts WHERE id=?',[$id])->fetchColumn()===false)
+        throw new DomainException('Unknown or protected account.');
+    if (!$enabled) {
+        cms_query($db,'DELETE FROM core_account_individual WHERE account_id=?',[$id]);return;
+    }
+    if (cms_access_individual_enabled($db,$id)) return;
+    require_once __DIR__.'/content-access.php';
+    $grants=cms_access_role_grants($db,$id);$scopes=[];
+    foreach($db->query('SELECT type_key FROM core_content_access')->fetchAll(PDO::FETCH_COLUMN) as $key) {
+        $mask=cms_content_access_effective($db,$id,$key);if ($mask&32) $scopes[$key]=$mask;
+    }
+    cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$id]);
+    foreach($grants as $p) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,$p]);
+    foreach($scopes as $key=>$mask) cms_query($db,'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',[$id,$key,$mask]);
+}
+function cms_access_individual_admin(array $post): int {
+    cms_access_admin_require();
+    if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete permissions form.');
+    $id=cms_access_number($post['account_id']??null);$rev=cms_access_number($post['revision']??null);
+    require_once __DIR__.'/content-access.php';
+    return cms_transaction(cms_db(),static function(PDO $db) use($post,$id,$rev) {
+        if (cms_access_owner($db,$id)) throw new DomainException('Owner permissions are managed by the core.');
+        if (cms_query($db,'UPDATE core_accounts SET revision=revision+1 WHERE id=? AND revision=?',[$id,$rev])->rowCount()!==1)
+            throw new DomainException('Account changed.');
+        $action=$post['act']??null;
+        if ($action==='individual_mode') {
+            if (isset($post['enabled'])&&$post['enabled']!=='1') throw new InvalidArgumentException('Invalid permissions mode.');
+            cms_access_individual_mode_inside($db,$id,isset($post['enabled']));
+        } else {
+            if (!cms_access_individual_enabled($db,$id)) throw new DomainException('Individual permissions are not enabled.');
+            if ($action==='individual_global') {
+                $grants=cms_access_list($post['permissions']??[],cms_permission_catalog());
+                cms_query($db,'DELETE FROM core_account_individual_permissions WHERE account_id=?',[$id]);
+                foreach($grants as $p) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,$p]);
+            } elseif ($action==='individual_scope') {
+                $key=$post['type_key']??null;
+                if (!is_string($key)||cms_query($db,'SELECT 1 FROM core_content_access WHERE type_key=?',[$key])->fetchColumn()===false)
+                    throw new InvalidArgumentException('Unknown structure.');
+                $mask=cms_content_access_mask($post['permissions']??[]);if (!($mask&32)) $mask=0;
+                cms_query($db,'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)
+                    ON CONFLICT(account_id,type_key) DO UPDATE SET permissions=excluded.permissions',[$id,$key,$mask]);
+            } else throw new InvalidArgumentException('Unknown individual permissions action.');
+        }
+        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);return $id;
+    });
+}
+function cms_access_individual_model(PDO $db,int $id): array {
+    if (!cms_access_individual_enabled($db,$id)||cms_access_owner($db,$id)) throw new DomainException('Individual permissions are not enabled.');
+    require_once __DIR__.'/content-access.php';
+    require_once __DIR__.'/content.php';
+    $grants=cms_query($db,'SELECT permission FROM core_account_individual_permissions WHERE account_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
+    $masks=array_column(cms_query($db,'SELECT type_key,permissions FROM core_account_individual_scopes WHERE account_id=?',[$id])->fetchAll(),'permissions','type_key');
+    $scopes=[];
+    foreach(cms_content_types($db) as $key=>$type) $scopes[$key]=['title'=>cms_content_type_title($type),'mask'=>(int)($masks[$key]??0)];
+    return ['grants'=>$grants,'scopes'=>$scopes,'bits'=>cms_content_access_permissions()];
+}
