@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
 
@@ -8,13 +9,13 @@ function cms_ai_endpoint_url($value): bool {
     return is_array($parts)&&in_array($parts['scheme']??'',['https','http'],true)&&!empty($parts['host'])&&!isset($parts['user'])&&!isset($parts['pass'])&&!isset($parts['fragment']);
 }
 function sps_ai_request($connection,$url,$payload=null) {
-    if (!function_exists('curl_init')) throw new RuntimeException('Для подключения модели требуется расширение PHP cURL.');
+    if (!function_exists('curl_init')) throw new RuntimeException(cms_t('ai_curl_required'));
     if (!cms_ai_endpoint_url($url) || (parse_url($url,PHP_URL_SCHEME)!=='https'
         && !in_array(parse_url($url,PHP_URL_HOST),['localhost','127.0.0.1','[::1]'],true))) {
-        throw new RuntimeException('Укажите адрес модели с HTTPS или локальный адрес сервера.');
+        throw new RuntimeException(cms_t('ai_endpoint_invalid'));
     }
     $key=$connection['key'];
-    if (preg_match('/[\r\n]/',$key)) throw new RuntimeException('Ошибка настройки ключа модели.');
+    if (preg_match('/[\r\n]/',$key)) throw new RuntimeException(cms_t('ai_key_format'));
     $ch=curl_init($url);
     $body=''; $headers=['Accept: application/json'];
     if ($key!=='') $headers[]='Authorization: Bearer '.$key;
@@ -28,28 +29,28 @@ function sps_ai_request($connection,$url,$payload=null) {
             if (strlen($body)+strlen($part)>262144) return 0;
             $body.=$part; return strlen($part);
         }]);
-    if (!curl_exec($ch)) throw new RuntimeException('Не удалось связаться с сервисом ИИ. Проверьте соединение сервера.');
+    if (!curl_exec($ch)) throw new RuntimeException(cms_t('ai_transport_failed'));
     $status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
     if ($status!==200) throw new RuntimeException(match ($status) {
-        401,403=>'Сервис ИИ отклонил ключ или доступ к модели.',
-        402=>'Недостаточно средств на балансе API.',
-        429=>'Достигнут лимит запросов. Повторите позднее.',
-        default=>'Сервис ИИ отклонил запрос (HTTP '.(int)$status.').'
+        401,403=>cms_t('ai_access_rejected'),
+        402=>cms_t('ai_balance'),
+        429=>cms_t('ai_rate_limit'),
+        default=>sprintf(cms_t('ai_http_rejected'),(int)$status)
     });
     $result=json_decode($body,true);
-    if (!is_array($result)) throw new RuntimeException('Сервис ИИ вернул некорректный ответ.');
+    if (!is_array($result)) throw new RuntimeException(cms_t('ai_invalid_response'));
     return $result;
 }
 function sps_ai_check($c,$request='sps_ai_request') {
-    if (!$c['model'] || ($c['deepseek'] && !$c['key'])) throw new RuntimeException('Сначала сохраните модель и ключ.');
-    if (!str_ends_with($c['url'],'/chat/completions')) throw new RuntimeException('Для проверки нужен совместимый адрес /chat/completions.');
+    if (!$c['model'] || ($c['deepseek'] && !$c['key'])) throw new RuntimeException(cms_t('ai_save_model_key'));
+    if (!str_ends_with($c['url'],'/chat/completions')) throw new RuntimeException(cms_t('ai_verify_endpoint'));
     $result=$request($c,substr($c['url'],0,-strlen('/chat/completions')).'/models');
-    if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException('Выбранной модели нет в списке доступных для ключа.');
+    if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException(cms_t('ai_model_missing'));
 }
 // Every supported inference call has an owner and a declared task. The
 // module never receives a connection object or API key.
 function cms_ai_model(string $module,string $task,array $messages): string {
-    if (in_array($task,['web-search','web-fetch'],true)) throw new DomainException('Web tasks do not authorize inference.');
+    if (in_array($task,['web-search','web-fetch'],true)) throw new DomainException(cms_t('access_denied'));
     $file=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     cms_ai_check_caller($module,$file);
     return cms_ai_exchange($messages,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request');

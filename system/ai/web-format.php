@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 // Only explicit public-source operations. The browser never supplies a service
 // endpoint or a credential; provider adapters map the declared task to an API.
 function cms_ai_web_endpoint(array $c,string $task): ?string {
@@ -32,27 +33,27 @@ function cms_ai_web_input(string $task,array $input): array {
         $query=$input['query']??null;$count=$input['count']??null;
         if (array_diff(array_keys($input),['query','count'])||!is_string($query)||!preg_match('/\A.{1,128}\z/us',$query)||
             !preg_match('/[^\p{Z}\s]/u',$query)||preg_match('/[\x00-\x1f\x7f]/',$query)||!is_int($count)||$count<1||$count>50)
-            throw new InvalidArgumentException('Invalid public search query or count.');
+            throw new InvalidArgumentException(cms_t('search_invalid'));
         return ['query'=>$query,'count'=>$count,'need_content'=>false];
     }
     if ($task==='web-fetch'&&array_keys($input)===['url']&&cms_ai_web_url($input['url'])) return $input;
-    throw new InvalidArgumentException('Invalid public web operation.');
+    throw new InvalidArgumentException(cms_t('request_rejected'));
 }
 function cms_ai_web_text($v): string {
-    if (!is_string($v)||!preg_match('//u',$v)) throw new RuntimeException('Invalid web response text.');
+    if (!is_string($v)||!preg_match('//u',$v)) throw new RuntimeException(cms_t('ai_invalid_response'));
     return $v;
 }
 function cms_ai_web_result(string $task,array $result,array $input): array {
     if ($task==='web-fetch') {
         $content=cms_ai_web_text($result['content']??null);
-        if (trim($content)==='') throw new RuntimeException('Empty web page.');
+        if (trim($content)==='') throw new RuntimeException(cms_t('ai_web_empty'));
         return ['url'=>$input['url'],'title'=>cms_ai_web_text($result['title']??null),'content'=>$content];
     }
     $rows=$result['results']??null;
-    if (!is_array($rows)||!array_is_list($rows)||count($rows)>$input['count']) throw new RuntimeException('Invalid web results.');
+    if (!is_array($rows)||!array_is_list($rows)||count($rows)>$input['count']) throw new RuntimeException(cms_t('ai_invalid_response'));
     $out=[];$seen=[];$omitted=0;
     foreach($rows as $row) {
-        if (!is_array($row)||!is_string($row['url']??null)) throw new RuntimeException('Invalid web result.');
+        if (!is_array($row)||!is_string($row['url']??null)) throw new RuntimeException(cms_t('ai_invalid_response'));
         $url=$row['url'];
         if (!cms_ai_web_url($url)||isset($seen[$url])) {++$omitted;continue;}
         $seen[$url]=true;$score=$row['rerank_score']??null;$authority=$row['authority']??null;
@@ -66,10 +67,10 @@ function cms_ai_web_result(string $task,array $result,array $input): array {
 }
 function cms_ai_web_exchange(string $task,array $input,string $stamp,callable $resolve,callable $send): array {
     $payload=cms_ai_web_input($task,$input);
-    if (!cms_ai_hex($stamp,64)) throw new DomainException('Invalid web authorization revision.');
+    if (!cms_ai_hex($stamp,64)) throw new DomainException(cms_t('ai_permission_changed'));
     $result=cms_ai_authorized_call($resolve,static function($c) use($task,$payload,$send) {
         $endpoint=cms_ai_web_endpoint($c,$task);
-        if ($endpoint===null) throw new DomainException('Web operation unavailable on this connection.');
+        if ($endpoint===null) throw new DomainException(cms_t('ai_web_unavailable'));
         return $send($c,$endpoint,$payload);
     },$stamp);
     return cms_ai_web_result($task,$result,$payload);
@@ -80,8 +81,8 @@ function cms_ai_web_selection(array $state,array $post,?array $search,?array $fe
     $index=$post['source']??null;$revision=$post['revision']??null;
     if ($search===null||$fetch===null||($state['access']??null)!==$search||$search['destination']!==$fetch['destination']||
         !is_string($revision)||!hash_equals($state['revision']??'',$revision)||($post['stamp']??null)!==$fetch['stamp']||
-        !is_string($index)||!preg_match('/\A(?:0|[1-9][0-9]*)\z/D',$index)) throw new DomainException('Search selection or authorization changed.');
+        !is_string($index)||!preg_match('/\A(?:0|[1-9][0-9]*)\z/D',$index)) throw new DomainException(cms_t('ai_web_selection'));
     $url=$state['results'][$index]['url']??null;
-    if (!cms_ai_web_url($url)) throw new InvalidArgumentException('Unknown public source.');
+    if (!cms_ai_web_url($url)) throw new InvalidArgumentException(cms_t('ai_web_source'));
     return $url;
 }

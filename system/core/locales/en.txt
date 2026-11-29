@@ -629,3 +629,56 @@ second
 seconds
 seconds
 HTTPS is required.
+Could not read AI connection settings.
+Set permissions 0700 on the private directory.
+Select a DeepSeek model.
+Invalid API key format.
+This key is managed by the host.
+Check the key and selected action.
+Enter the model and key first.
+Save the model and key first.
+Connect an AI service first.
+The host manages this key or the connection is missing.
+The PHP cURL extension is required to connect the model.
+Specify an HTTPS model endpoint or a local server address.
+Could not reach the AI service. Check the server connection.
+The AI service rejected the key or model access.
+Insufficient API balance.
+Request limit reached. Try again later.
+The AI service rejected the request (HTTP %d).
+The AI service returned an invalid response.
+Verification requires a compatible /chat/completions endpoint.
+The selected model is not available for this key.
+Enter the exact API model identifier.
+Invalid saved AI configuration.
+Could not read the connection list.
+Invalid connection identifier.
+Connection not found.
+Could not identify the selected connection.
+Select an AI service.
+Select a configured and enabled AI connection.
+Invalid prompt text or size limit exceeded.
+Prompt must not be empty.
+Unknown AI prompt profile.
+Prompt changed. Open it again.
+Could not reset instructions.
+Prompt library unavailable or damaged.
+Invalid saved prompt.
+Invalid AI response size.
+The model returned invalid JSON.
+AI response does not match the required format.
+AI returned invalid text.
+AI returned text of an invalid length.
+AI returned an empty response.
+AI access is not approved or the approved connection changed.
+AI permissions or connection changed. Refresh the page.
+AI settings changed. Refresh the page.
+Invalid AI authorization request.
+The module no longer requests this access.
+Confirm the displayed AI tasks and data classes.
+Select and verify the primary AI connection first.
+No declared AI tasks.
+Search or reading is unavailable on this connection.
+The selected source or permission changed. Repeat the search.
+The source contains no text.
+Unknown public source.

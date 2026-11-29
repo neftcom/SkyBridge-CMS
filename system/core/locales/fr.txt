@@ -629,3 +629,56 @@ seconde
 secondes
 secondes
 Une connexion HTTPS est requise.
+Impossible de lire les réglages de connexion IA.
+Définissez les droits 0700 sur le dossier privé.
+Sélectionnez un modèle DeepSeek.
+Format de clé API non valide.
+Cette clé est gérée par l’hébergeur.
+Vérifiez la clé et l’action sélectionnée.
+Indiquez d’abord le modèle et la clé.
+Enregistrez d’abord le modèle et la clé.
+Connectez d’abord un service IA.
+L’hébergeur gère cette clé ou la connexion est absente.
+L’extension PHP cURL est nécessaire pour connecter le modèle.
+Indiquez une adresse HTTPS du modèle ou une adresse de serveur local.
+Impossible de joindre le service IA. Vérifiez la connexion du serveur.
+Le service IA a refusé la clé ou l’accès au modèle.
+Solde API insuffisant.
+Limite de requêtes atteinte. Réessayez plus tard.
+Le service IA a refusé la requête (HTTP %d).
+Le service IA a renvoyé une réponse incorrecte.
+La vérification nécessite une adresse /chat/completions compatible.
+Le modèle sélectionné n’est pas disponible pour cette clé.
+Indiquez l’identifiant exact du modèle API.
+Configuration IA enregistrée incorrecte.
+Impossible de lire la liste des connexions.
+Identifiant de connexion non valide.
+Connexion introuvable.
+Impossible d’identifier la connexion sélectionnée.
+Sélectionnez un service IA.
+Sélectionnez une connexion IA configurée et activée.
+Texte du prompt incorrect ou taille maximale dépassée.
+Le prompt ne doit pas être vide.
+Profil de prompt IA inconnu.
+Le prompt a changé. Rouvrez-le.
+Impossible de réinitialiser les instructions.
+Bibliothèque de prompts indisponible ou endommagée.
+Prompt enregistré incorrect.
+Taille de réponse IA incorrecte.
+Le modèle a renvoyé un JSON incorrect.
+La réponse IA ne respecte pas le format requis.
+L’IA a renvoyé un texte non valide.
+L’IA a renvoyé un texte de longueur incorrecte.
+L’IA a renvoyé une réponse vide.
+L’accès IA n’est pas autorisé ou la connexion approuvée a changé.
+Les autorisations IA ou la connexion ont changé. Actualisez la page.
+Les réglages IA ont changé. Actualisez la page.
+Demande d’autorisation IA incorrecte.
+Le module ne demande plus cet accès.
+Confirmez les tâches IA et les catégories de données affichées.
+Sélectionnez et vérifiez d’abord la connexion IA principale.
+Aucune tâche IA déclarée.
+La recherche ou la lecture est indisponible pour cette connexion.
+La source sélectionnée ou l’autorisation a changé. Relancez la recherche.
+La source ne contient aucun texte.
+Source publique inconnue.

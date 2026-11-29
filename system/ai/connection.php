@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/policy-format.php';
 const SPS_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
@@ -15,7 +16,7 @@ function sps_ai_saved() {
     if (!is_array($record) || !in_array($record['model'] ?? '',SPS_DEEPSEEK_MODELS,true)
         || !is_string($record['key'] ?? null) || !is_bool($record['enabled'] ?? null)
         || (isset($record['verified']) && (!is_string($record['verified']) || !preg_match('/^[a-f0-9]{64}$/D',$record['verified']))))
-        throw new RuntimeException('Не удалось прочитать настройки подключения ИИ.');
+        throw new RuntimeException(cms_t('ai_read_connection'));
     return $record;
 }
 function sps_ai_connection($saved=null) {
@@ -34,7 +35,7 @@ function sps_ai_connection($saved=null) {
 // One atomic writer for connection edits, enable/disable and verified state.
 function sps_ai_write(callable $change): array {
     $dir=sps_ai_settings_dir();
-    if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Установите для закрытого каталога права 0700.');
+    if ((fileperms($dir)&0077)!==0) throw new RuntimeException(cms_t('ai_private_mode'));
     require_once dirname(__DIR__,2).'/system/storage-atomic.php';
     $lock=sps_storage_lock($dir.'/write.lock',true);
     try {
@@ -49,16 +50,16 @@ function sps_ai_save_settings($post,?callable $verify=null) {
         $c=sps_ai_connection($saved);
         if ($c['deepseek'] && !getenv('SPS_NEWS_AI_MODEL')) {
             $model=$post['model'] ?? '';
-            if (!in_array($model,SPS_DEEPSEEK_MODELS,true)) throw new RuntimeException('Выберите модель DeepSeek.');
+            if (!in_array($model,SPS_DEEPSEEK_MODELS,true)) throw new RuntimeException(cms_t('ai_select_deepseek'));
             $saved['model']=$model;
         }
         $key=$post['api_key'] ?? '';
-        if (!is_string($key)) throw new RuntimeException('Неверный формат ключа.');
+        if (!is_string($key)) throw new RuntimeException(cms_t('ai_key_format'));
         $key=trim($key);
         if ($key!=='' || isset($post['remove_key'])) {
-            if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException('Этим ключом управляет хостинг.');
+            if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_host_key'));
             if ($key!=='' && (isset($post['remove_key']) || !preg_match('/^[!-~]{1,512}$/D',$key)))
-                throw new RuntimeException('Проверьте ключ и выбор действия.');
+                throw new RuntimeException(cms_t('ai_key_action'));
             $saved['key']=$key;
         }
         $saved['enabled']=isset($post['enabled']);
@@ -66,7 +67,7 @@ function sps_ai_save_settings($post,?callable $verify=null) {
         if (!$candidate['verified']) unset($saved['verified']);
         // A failed provider check leaves the previous working key untouched.
         if ($verify!==null) {
-            if (!$candidate['configured']) throw new RuntimeException('Сначала укажите модель и ключ.');
+            if (!$candidate['configured']) throw new RuntimeException(cms_t('ai_model_key'));
             $verify($candidate);
             $saved['verified']=sps_ai_fingerprint($candidate);
         }
@@ -76,30 +77,30 @@ function sps_ai_save_settings($post,?callable $verify=null) {
 function sps_ai_verify_saved(callable $verify) {
     return sps_ai_write(static function($saved) use($verify) {
         $c=sps_ai_connection($saved);
-        if (!$c['configured']) throw new RuntimeException('Сначала сохраните модель и ключ.');
+        if (!$c['configured']) throw new RuntimeException(cms_t('ai_save_model_key'));
         $verify($c);$saved['verified']=sps_ai_fingerprint($c);return $saved;
     });
 }
 function sps_ai_toggle(bool $enabled) {
     return sps_ai_write(static function($saved) use($enabled) {
-        if ($enabled && !sps_ai_connection($saved)['configured']) throw new RuntimeException('Сначала подключите ИИ.');
+        if ($enabled && !sps_ai_connection($saved)['configured']) throw new RuntimeException(cms_t('ai_connect_first'));
         $saved['enabled']=$enabled;return $saved;
     });
 }
 function sps_ai_remove_local_key() {
     return sps_ai_write(static function($saved) {
         $c=sps_ai_connection($saved);
-        if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException('Этим ключом управляет хостинг.');
+        if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_host_key'));
         $saved['key']='';$saved['enabled']=false;unset($saved['verified']);return $saved;
     });
 }
 
 function sps_ai_replace_key(string $key,callable $verify) {
     $key=trim($key);
-    if (!preg_match('/^[!-~]{1,512}$/D',$key)) throw new RuntimeException('Проверьте формат нового ключа.');
+    if (!preg_match('/^[!-~]{1,512}$/D',$key)) throw new RuntimeException(cms_t('ai_key_format'));
     return sps_ai_write(static function($saved) use($key,$verify) {
         $c=sps_ai_connection($saved);
-        if (!$c['configured'] || !$c['deepseek'] || $c['server_key']) throw new RuntimeException('Ключом этого подключения управляет хостинг или подключение отсутствует.');
+        if (!$c['configured'] || !$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_key_host_or_missing'));
         $saved['key']=$key;
         $candidate=sps_ai_connection($saved);
         $verify($candidate);$saved['verified']=sps_ai_fingerprint($candidate);

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once dirname(__DIR__).'/storage/paths.php';
 require_once dirname(__DIR__).'/site-profile.php';
@@ -10,14 +11,14 @@ function sps_ai_prompt_library(): array {
     static $library=null;
     if ($library!==null) return $library;
     $raw=cms_record_contents(__DIR__.'/prompt-library.json');
-    if ($raw===false) throw new RuntimeException('Prompt library unavailable.');
+    if ($raw===false) throw new RuntimeException(cms_t('prompt_library_invalid'));
     $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-    if (!is_array($data)) throw new RuntimeException('Invalid prompt library.');
+    if (!is_array($data)) throw new RuntimeException(cms_t('prompt_library_invalid'));
     foreach ($data as $id=>$row) {
         if (!is_string($id) || !preg_match('/^[a-z][a-z0-9-]*$/D',$id) || !is_array($row) ||
             !is_string($row['module'] ?? null) || !is_string($row['contract'] ?? null))
-            throw new RuntimeException('Invalid prompt definition.');
-        if (!is_array($row['title']??null)||!is_array($row['text']??null)) throw new RuntimeException('Invalid prompt language maps.');
+            throw new RuntimeException(cms_t('prompt_library_invalid'));
+        if (!is_array($row['title']??null)||!is_array($row['text']??null)) throw new RuntimeException(cms_t('prompt_library_invalid'));
         foreach (array_unique([...CMS_DATA_LOCALES,...array_keys($row['title']),...array_keys($row['text'])]) as $locale) {
             cms_language($locale);
             sps_ai_prompt_text($row['title'][$locale] ?? null,512);
@@ -36,9 +37,9 @@ function sps_ai_prompt_registry(): array {
 function sps_ai_prompt_text($value,int $maxBytes,bool $empty=false): string {
     if (!is_string($value) || strlen($value)>$maxBytes || !preg_match('//u',$value)
         || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$value))
-        throw new InvalidArgumentException('Некорректный текст промта или превышен предел размера.');
+        throw new InvalidArgumentException(cms_t('prompt_invalid_text'));
     $value=trim(str_replace(["\r\n","\r"],"\n",$value));
-    if (!$empty && $value==='') throw new InvalidArgumentException('Промт не должен быть пустым.');
+    if (!$empty && $value==='') throw new InvalidArgumentException(cms_t('prompt_empty'));
     return $value;
 }
 function sps_ai_prompt_default(array $def,string $field,string $locale): string {
@@ -46,7 +47,7 @@ function sps_ai_prompt_default(array $def,string $field,string $locale): string 
 }
 function sps_ai_prompt_locale(string $id,?string $language=null,?string $locale=null): array {
     $def=sps_ai_prompt_library()[$id] ?? null;
-    if (!$def) throw new InvalidArgumentException('Неизвестный профиль ИИ.');
+    if (!$def) throw new InvalidArgumentException(cms_t('prompt_unknown'));
     $output=cms_ai_language($def['contract'],$language);
     // Auto means preserve the source/question language. It is not a request
     // to select a random template based on the administrator's browser.
@@ -54,7 +55,7 @@ function sps_ai_prompt_locale(string $id,?string $language=null,?string $locale=
     return [$def,$output,$locale];
 }
 function sps_ai_prompt_path(string $id,string $locale): string {
-    if (!isset(sps_ai_prompt_library()[$id])) throw new InvalidArgumentException('Unknown prompt.');
+    if (!isset(sps_ai_prompt_library()[$id])) throw new InvalidArgumentException(cms_t('prompt_unknown'));
     return sps_data_path('private/ai/prompts/'.cms_language($locale).'/'.$id.'.json');
 }
 // Immutable technical protocol. Editable language-specific instructions cannot
@@ -102,7 +103,7 @@ PROMPT,
 MODERATION PROPOSAL
 Inputs: content and explicit community rules with stable IDs. Return {"decision":"allow|review","findings":[{"rule":"id","evidence":"...","reason":"..."}]}; decision is exactly allow or review. Each finding uses a supplied rule ID and a verbatim excerpt of content. If no rule violation is supported, findings=[]; uncertain cases are review. Never ban, delete or apply a penalty; a human or authorized deterministic policy makes the decision.
 PROMPT,
-        default=>throw new InvalidArgumentException('Unknown AI contract.')
+        default=>throw new InvalidArgumentException(cms_t('prompt_unknown'))
     };
     return $base."\n\n".$format;
 }
@@ -115,9 +116,9 @@ function sps_ai_prompt(string $id,?string $language=null,?string $locale=null): 
     if ($state!==[]) {
         if (($state['schema'] ?? '')!=='cms.ai.prompt' || ($state['version'] ?? null)!==1 ||
             ($state['id'] ?? null)!==$id || ($state['locale'] ?? null)!==$locale)
-            throw new RuntimeException('Invalid saved prompt.');
+            throw new RuntimeException(cms_t('prompt_saved_invalid'));
         $editable=sps_ai_prompt_text($state['text'] ?? null,32000);
-    } elseif (cms_record_is_file($path)) throw new RuntimeException('Empty saved prompt.');
+    } elseif (cms_record_is_file($path)) throw new RuntimeException(cms_t('prompt_saved_invalid'));
     $contract=sps_ai_prompt_contract($def['contract'],$output);
     // Put the mandatory contract first and last-bound editorial instructions in
     // a clearly marked section. An application-side validator remains mandatory.
@@ -140,9 +141,9 @@ function sps_ai_prompt_save(string $id,$value,$revision,bool $reset=false,?strin
     try {
         $current=sps_ai_prompt($id,$output,$locale);
         if (!is_string($revision) || !hash_equals($current['revision'],$revision))
-            throw new DomainException('Промт изменился. Откройте его заново.');
+            throw new DomainException(cms_t('prompt_changed'));
         if ($value===$current['standard']) {
-            if (cms_record_is_file($path) && !cms_record_unlink($path)) throw new RuntimeException('Не удалось сбросить инструкции.');
+            if (cms_record_is_file($path) && !cms_record_unlink($path)) throw new RuntimeException(cms_t('prompt_reset_failed'));
         } else {
             sps_storage_json_write($path,['schema'=>'cms.ai.prompt','version'=>1,'id'=>$id,'locale'=>$locale,'text'=>$value]);
         }
@@ -150,18 +151,18 @@ function sps_ai_prompt_save(string $id,$value,$revision,bool $reset=false,?strin
     } finally {fclose($lock);}
 }
 function sps_ai_result_object($raw,array $keys,array $optional=[]): array {
-    if (!is_string($raw) || strlen($raw)>262144) throw new RuntimeException('Недопустимый размер ответа ИИ.');
+    if (!is_string($raw) || strlen($raw)>262144) throw new RuntimeException(cms_t('ai_response_size'));
     try {$value=json_decode($raw,true,64,JSON_THROW_ON_ERROR);}
-    catch (JsonException $e) {throw new RuntimeException('Модель вернула некорректный JSON.');}
+    catch (JsonException $e) {throw new RuntimeException(cms_t('ai_response_json'));}
     if (!is_array($value) || array_is_list($value) || array_diff($keys,array_keys($value))
-        || array_diff(array_keys($value),array_merge($keys,$optional))) throw new RuntimeException('Ответ ИИ не соответствует формату.');
+        || array_diff(array_keys($value),array_merge($keys,$optional))) throw new RuntimeException(cms_t('ai_response_format'));
     return $value;
 }
 function sps_ai_result_text($value,int $limit,bool $empty=true): string {
     if (!is_string($value) || !preg_match('//u',$value) || preg_match('/[\x00-\x1f\x7f]/',$value)
-        || preg_match('~<\s*/?\s*[a-z!][^>]*>~iu',$value)) throw new RuntimeException('ИИ вернул недопустимый текст.');
+        || preg_match('~<\s*/?\s*[a-z!][^>]*>~iu',$value)) throw new RuntimeException(cms_t('ai_response_text'));
     $value=trim($value);
     if ((!$empty && $value==='') || !preg_match('/^.{0,'.$limit.'}$/usD',$value))
-        throw new RuntimeException('ИИ вернул текст неверной длины.');
+        throw new RuntimeException(cms_t('ai_response_length'));
     return $value;
 }

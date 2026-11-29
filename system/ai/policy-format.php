@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 // Declarative requests are not grants. No provider credentials or executable
 // parameters are accepted from a package manifest.
 function sps_ai_fingerprint(array $c): string {
@@ -13,14 +14,14 @@ function cms_ai_data_classes(): array {
 function cms_ai_declaration($raw): array {
     if (!is_array($raw)||array_diff(array_keys($raw),['api','tasks'])||($raw['api']??null)!==1||
         !is_array($raw['tasks']??null)||!$raw['tasks']||array_is_list($raw['tasks']))
-        throw new InvalidArgumentException('Invalid AI access request.');
+        throw new InvalidArgumentException(cms_t('ai_request_invalid'));
     $tasks=[];
     foreach($raw['tasks'] as $key=>$task) {
         if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description'])||
             !in_array($task['data']??null,cms_ai_data_classes(),true)||!is_string($task['description']??null)||
             trim($task['description'])===''||!preg_match('//u',$task['description'])||
             preg_match('/[\\x00-\\x1f\\x7f]/',$task['description']))
-            throw new InvalidArgumentException('Invalid AI task declaration.');
+            throw new InvalidArgumentException(cms_t('ai_request_invalid'));
         $tasks[$key]=['data'=>$task['data'],'description'=>trim($task['description'])];
     }
     ksort($tasks,SORT_STRING);return ['api'=>1,'tasks'=>$tasks];
@@ -36,15 +37,15 @@ function cms_ai_hex($value,int $length): bool {
 }
 function cms_ai_grants(array $saved): array {
     $raw=array_key_exists('grants',$saved)?$saved['grants']:[];
-    if (!is_array($raw)||($raw&&array_is_list($raw))) throw new RuntimeException('Invalid AI permissions.');
+    if (!is_array($raw)||($raw&&array_is_list($raw))) throw new RuntimeException(cms_t('ai_request_invalid'));
     foreach($raw as $module=>$tasks) {
         if (!is_string($module)||!preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$module)||
-            !is_array($tasks)||($tasks&&array_is_list($tasks))) throw new RuntimeException('Invalid AI permission owner.');
+            !is_array($tasks)||($tasks&&array_is_list($tasks))) throw new RuntimeException(cms_t('ai_request_invalid'));
         foreach($tasks as $task=>$g) {
             if (!cms_ai_task_key($task)||!is_array($g)||array_diff(array_keys($g),['profile','declaration','destination','generation'])||
                 !cms_ai_profile_id($g['profile']??null)||!cms_ai_hex($g['declaration']??null,64)||
                 !cms_ai_hex($g['destination']??null,64)||!cms_ai_hex($g['generation']??null,32))
-                throw new RuntimeException('Invalid AI permission.');
+                throw new RuntimeException(cms_t('ai_request_invalid'));
         }
         ksort($raw[$module],SORT_STRING);
     }
@@ -66,12 +67,12 @@ function cms_ai_binding(string $module,string $task,?array $decl,?array $grant,a
 function cms_ai_authorized_call(callable $resolve,callable $call,?string $expected=null): array {
     $before=$resolve();
     if ($before===null||($expected!==null&&!hash_equals($expected,$before['stamp'])))
-        throw new DomainException('AI access is not approved or the approved connection changed.');
+        throw new DomainException(cms_t('ai_not_approved'));
     $c=$before['connection'];$result=$call($c);
     $after=$resolve();
     if ($after===null||!hash_equals($before['stamp'],$after['stamp'])||
         !hash_equals(sps_ai_fingerprint($c),sps_ai_fingerprint($after['connection'])))
-        throw new DomainException('AI permission or connection changed during the request.');
+        throw new DomainException(cms_t('ai_permission_changed'));
     return $result;
 }
 function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
@@ -81,7 +82,7 @@ function cms_ai_exchange(array $messages,callable $resolve,callable $send): stri
         return $send($c,$c['url'],$payload);
     });
     $content=$result['choices'][0]['message']['content']??null;
-    if (!is_string($content)||trim($content)==='') throw new RuntimeException('Empty AI response.');
+    if (!is_string($content)||trim($content)==='') throw new RuntimeException(cms_t('ai_response_empty'));
     return $content;
 }
 
@@ -89,12 +90,12 @@ function cms_ai_exchange(array $messages,callable $resolve,callable $send): stri
 // invalidates a reply even if the final settings equal the previous ones.
 function cms_ai_epoch(array $saved): string {
     $v=$saved['execution_epoch']??'';
-    if ($v!==''&&!cms_ai_hex($v,32)) throw new RuntimeException('Invalid AI settings revision.');
+    if ($v!==''&&!cms_ai_hex($v,32)) throw new RuntimeException(cms_t('ai_settings_changed'));
     return $v;
 }
 function cms_ai_master_enabled(array $saved): bool {
     $value=array_key_exists('master_enabled',$saved)?$saved['master_enabled']:false;
-    if (!is_bool($value)) throw new RuntimeException('Invalid AI master setting.');
+    if (!is_bool($value)) throw new RuntimeException(cms_t('form_invalid'));
     return $value;
 }
 function cms_ai_choice_revision(?array $decl,array $connections): string {
@@ -116,11 +117,11 @@ function cms_ai_primary_revision(array $requests,array $connections,string $prof
 function cms_ai_primary_grants(array $requests,array $connections,string $profile): array {
     $c=$connections[$profile]??null;
     if (!$requests||!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||empty($c['verified']))
-        throw new DomainException('Select and verify the primary AI connection first.');
+        throw new DomainException(cms_t('ai_primary_verify'));
     $destination=sps_ai_fingerprint($c);$grants=[];
     foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl)
         $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
             'destination'=>$destination,'generation'=>bin2hex(random_bytes(16))];
-    if (!$grants) throw new DomainException('No declared AI tasks.');
+    if (!$grants) throw new DomainException(cms_t('ai_no_tasks'));
     return cms_ai_grants(['grants'=>$grants]);
 }

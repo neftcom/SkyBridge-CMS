@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/connection.php';
 // Additional connections share the existing private atomic settings record.
 // URLs are bound to providers; keys are never sent to arbitrary addresses.
@@ -11,19 +12,19 @@ function sps_ai_profile_providers(): array {
 }
 function sps_ai_profile_model($model): string {
     if (!is_string($model) || !preg_match('~^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,191}$~D',$model))
-        throw new InvalidArgumentException('Укажите точный идентификатор модели API.');
+        throw new InvalidArgumentException(cms_t('ai_model_id'));
     return $model;
 }
 function sps_ai_profile_key($key): string {
     if (!is_string($key) || !preg_match('/^[!-~]{1,512}$/D',trim($key)))
-        throw new InvalidArgumentException('Проверьте формат API-ключа.');
+        throw new InvalidArgumentException(cms_t('ai_key_format'));
     return trim($key);
 }
 function sps_ai_profile_connection(array $profile): array {
     $provider=$profile['provider'] ?? '';
     $providers=sps_ai_profile_providers();
     if (!is_string($provider) || !isset($providers[$provider]) || !is_bool($profile['enabled'] ?? null))
-        throw new RuntimeException('Некорректная сохраненная конфигурация ИИ.');
+        throw new RuntimeException(cms_t('ai_config_invalid'));
     $model=sps_ai_profile_model($profile['model'] ?? null);
     $key=sps_ai_profile_key($profile['key'] ?? null);
     $c=['provider'=>$provider,'label'=>$providers[$provider]['label'],'url'=>$providers[$provider]['url'],
@@ -36,18 +37,18 @@ function sps_ai_profile_connection(array $profile): array {
 function sps_ai_profile_state(?array $saved=null): array {
     $saved ??=sps_ai_saved();
     $raw=$saved['profiles'] ?? [];
-    if (!is_array($raw)) throw new RuntimeException('Не удалось прочитать список подключений.');
+    if (!is_array($raw)) throw new RuntimeException(cms_t('ai_connections_read'));
     $legacy=sps_ai_connection($saved);
     $legacy['label']=$legacy['deepseek']?'DeepSeek':(string)parse_url($legacy['url'],PHP_URL_HOST);
     $profiles=[];
     foreach ($raw as $id=>$entry) {
         if (!is_string($id) || !preg_match('/^ai-[0-9a-f]{24}$/D',$id) || !is_array($entry))
-            throw new RuntimeException('Некорректный идентификатор подключения.');
+            throw new RuntimeException(cms_t('ai_connection_id'));
         $profiles[$id]=sps_ai_profile_connection($entry);
     }
     $active=$saved['active'] ?? 'legacy';
     if (!is_string($active) || (!in_array($active,['legacy','none'],true) && !isset($profiles[$active])))
-        throw new RuntimeException('Не удалось определить выбранное подключение.');
+        throw new RuntimeException(cms_t('ai_selected_missing'));
     return ['legacy'=>$legacy,'profiles'=>$profiles,'active'=>$active];
 }
 function sps_ai_active_connection(?array $saved=null): array {
@@ -65,7 +66,7 @@ function sps_ai_profile_change(string $action,array $post,callable $verify): voi
         if ($action==='profile-add') {
             $provider=$post['provider'] ?? null;
             if (!is_string($provider) || !isset(sps_ai_profile_providers()[$provider]))
-                throw new InvalidArgumentException('Выберите сервис ИИ.');
+                throw new InvalidArgumentException(cms_t('ai_select_service'));
             $entry=['provider'=>$provider,'model'=>sps_ai_profile_model($post['model'] ?? null),
                 'key'=>sps_ai_profile_key($post['api_key'] ?? null),'enabled'=>true];
             $candidate=sps_ai_profile_connection($entry);
@@ -79,13 +80,13 @@ function sps_ai_profile_change(string $action,array $post,callable $verify): voi
         } elseif ($action==='profile-select') {
             $choices=['legacy'=>$state['legacy']]+$state['profiles'];
             if (!is_string($id) || !isset($choices[$id]) || !$choices[$id]['ready'])
-                throw new InvalidArgumentException('Выберите подключенное и включенное ИИ.');
+                throw new InvalidArgumentException(cms_t('ai_select_enabled'));
             $active=$id;
         } else {
-            if (!is_string($id) || !isset($entries[$id])) throw new InvalidArgumentException('Подключение не найдено.');
+            if (!is_string($id) || !isset($entries[$id])) throw new InvalidArgumentException(cms_t('ai_connection_missing'));
             $entry=$entries[$id];
             if ($action==='profile-toggle') {
-                if (!in_array($post['enabled'] ?? null,['0','1'],true)) throw new InvalidArgumentException('Некорректное состояние.');
+                if (!in_array($post['enabled'] ?? null,['0','1'],true)) throw new InvalidArgumentException(cms_t('form_invalid'));
                 $entry['enabled']=$post['enabled']==='1';
                 $entries[$id]=$entry;
             } elseif (in_array($action,['profile-replace','profile-model','profile-test'],true)) {
@@ -98,7 +99,7 @@ function sps_ai_profile_change(string $action,array $post,callable $verify): voi
             } elseif ($action==='profile-remove') {
                 unset($entries[$id]);
                 if ($active===$id) $active='none';
-            } else throw new InvalidArgumentException('Неизвестное действие.');
+            } else throw new InvalidArgumentException(cms_t('request_rejected'));
         }
         $saved['profiles']=$entries;
         $saved['active']=$active;

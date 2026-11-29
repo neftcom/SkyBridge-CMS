@@ -629,3 +629,56 @@ Sekunde
 Sekunden
 Sekunden
 Eine HTTPS-Verbindung ist erforderlich.
+KI-Verbindungseinstellungen konnten nicht gelesen werden.
+Setzen Sie die Rechte des privaten Verzeichnisses auf 0700.
+Wählen Sie ein DeepSeek-Modell.
+Ungültiges API-Schlüsselformat.
+Dieser Schlüssel wird vom Hostinganbieter verwaltet.
+Prüfen Sie den Schlüssel und die gewählte Aktion.
+Geben Sie zuerst Modell und Schlüssel an.
+Speichern Sie zuerst Modell und Schlüssel.
+Verbinden Sie zuerst einen KI-Dienst.
+Der Host verwaltet diesen Schlüssel oder die Verbindung fehlt.
+Für die Modellverbindung ist die PHP-cURL-Erweiterung erforderlich.
+Geben Sie einen HTTPS-Modellendpunkt oder eine lokale Serveradresse an.
+KI-Dienst nicht erreichbar. Prüfen Sie die Serververbindung.
+Der KI-Dienst hat den Schlüssel oder Modellzugriff abgelehnt.
+Unzureichendes API-Guthaben.
+Anfragelimit erreicht. Versuchen Sie es später erneut.
+Der KI-Dienst hat die Anfrage abgelehnt (HTTP %d).
+Der KI-Dienst hat eine ungültige Antwort geliefert.
+Zur Prüfung ist ein kompatibler Endpunkt /chat/completions erforderlich.
+Das ausgewählte Modell ist für diesen Schlüssel nicht verfügbar.
+Geben Sie die genaue API-Modellkennung an.
+Ungültige gespeicherte KI-Konfiguration.
+Verbindungsliste konnte nicht gelesen werden.
+Ungültige Verbindungskennung.
+Verbindung nicht gefunden.
+Ausgewählte Verbindung konnte nicht ermittelt werden.
+Wählen Sie einen KI-Dienst.
+Wählen Sie eine konfigurierte und aktivierte KI-Verbindung.
+Ungültiger Prompttext oder Größenlimit überschritten.
+Der Prompt darf nicht leer sein.
+Unbekanntes KI-Promptprofil.
+Prompt geändert. Öffnen Sie ihn erneut.
+Anweisungen konnten nicht zurückgesetzt werden.
+Promptbibliothek nicht verfügbar oder beschädigt.
+Ungültiger gespeicherter Prompt.
+Ungültige Größe der KI-Antwort.
+Das Modell hat ungültiges JSON geliefert.
+Die KI-Antwort entspricht nicht dem erforderlichen Format.
+Die KI hat ungültigen Text geliefert.
+Die KI hat Text mit ungültiger Länge geliefert.
+Die KI hat eine leere Antwort geliefert.
+KI-Zugriff ist nicht genehmigt oder die genehmigte Verbindung wurde geändert.
+KI-Berechtigungen oder Verbindung geändert. Aktualisieren Sie die Seite.
+KI-Einstellungen geändert. Aktualisieren Sie die Seite.
+Ungültige KI-Berechtigungsanfrage.
+Das Modul fordert diesen Zugriff nicht mehr an.
+Bestätigen Sie die angezeigten KI-Aufgaben und Datenklassen.
+Wählen und prüfen Sie zuerst die primäre KI-Verbindung.
+Keine deklarierten KI-Aufgaben.
+Suche oder Lesen ist für diese Verbindung nicht verfügbar.
+Ausgewählte Quelle oder Berechtigung geändert. Wiederholen Sie die Suche.
+Die Quelle enthält keinen Text.
+Unbekannte öffentliche Quelle.

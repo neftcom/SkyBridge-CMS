@@ -629,3 +629,56 @@ secondo
 secondi
 secondi
 È necessaria una connessione HTTPS.
+Impossibile leggere le impostazioni di connessione IA.
+Imposta i permessi 0700 sulla cartella privata.
+Seleziona un modello DeepSeek.
+Formato della chiave API non valido.
+Questa chiave è gestita dall’hosting.
+Controlla la chiave e l’azione selezionata.
+Indica prima il modello e la chiave.
+Salva prima il modello e la chiave.
+Collega prima un servizio IA.
+L’hosting gestisce questa chiave oppure manca la connessione.
+Per connettere il modello serve l’estensione PHP cURL.
+Indica un endpoint HTTPS del modello o un indirizzo locale del server.
+Impossibile raggiungere il servizio IA. Controlla la connessione del server.
+Il servizio IA ha rifiutato la chiave o l’accesso al modello.
+Saldo API insufficiente.
+Limite di richieste raggiunto. Riprova più tardi.
+Il servizio IA ha rifiutato la richiesta (HTTP %d).
+Il servizio IA ha restituito una risposta non valida.
+La verifica richiede un endpoint /chat/completions compatibile.
+Il modello selezionato non è disponibile per questa chiave.
+Indica l’identificativo esatto del modello API.
+Configurazione IA salvata non valida.
+Impossibile leggere l’elenco delle connessioni.
+Identificativo di connessione non valido.
+Connessione non trovata.
+Impossibile identificare la connessione selezionata.
+Seleziona un servizio IA.
+Seleziona una connessione IA configurata e attiva.
+Testo del prompt non valido o limite di dimensione superato.
+Il prompt non deve essere vuoto.
+Profilo di prompt IA sconosciuto.
+Prompt modificato. Riaprilo.
+Impossibile ripristinare le istruzioni.
+Libreria dei prompt non disponibile o danneggiata.
+Prompt salvato non valido.
+Dimensione della risposta IA non valida.
+Il modello ha restituito JSON non valido.
+La risposta IA non rispetta il formato richiesto.
+L’IA ha restituito testo non valido.
+L’IA ha restituito testo di lunghezza non valida.
+L’IA ha restituito una risposta vuota.
+L’accesso IA non è autorizzato o la connessione approvata è cambiata.
+Autorizzazioni IA o connessione modificate. Aggiorna la pagina.
+Impostazioni IA modificate. Aggiorna la pagina.
+Richiesta di autorizzazione IA non valida.
+Il modulo non richiede più questo accesso.
+Conferma le attività IA e le classi di dati mostrate.
+Seleziona e verifica prima la connessione IA principale.
+Nessuna attività IA dichiarata.
+Ricerca o lettura non disponibile per questa connessione.
+Fonte selezionata o autorizzazione modificata. Ripeti la ricerca.
+La fonte non contiene testo.
+Fonte pubblica sconosciuta.
