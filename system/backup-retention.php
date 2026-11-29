@@ -9,12 +9,13 @@ function sps_backup_retention($value): int {
 }
 function sps_backup_retention_candidates(array $ids,string $created,int $keep): array {
     $keep=sps_backup_retention($keep);$scope=substr($created,10);
-    if ($keep===0) return [];
+    // Manual recovery points are never expired by the automatic daily policy.
+    if ($keep===0||preg_match('/-m[a-f0-9]{16}$/D',$created)) return [];
     $dates=[];$out=[];
     // Accept only validated archive identifiers provided by the caller.
     $ids=array_values(array_unique($ids));rsort($ids,SORT_STRING);
     foreach ($ids as $id) {
-        if (substr($id,10)!==$scope) continue;
+        if (preg_match('/-m[a-f0-9]{16}$/D',$id)||substr($id,10)!==$scope) continue;
         $date=substr($id,0,10);
         $dates[$date]=true;
         if ($id!==$created && count($dates)>$keep) $out[]=$id;

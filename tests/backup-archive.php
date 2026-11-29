@@ -32,6 +32,10 @@ try {
     zip_check(!is_dir(DR.'/data/temp/restore'),'Daily backup does not create extracted staging copy');
     $verified=sps_backup_verify_archive($archive);
     $originalArchive=hash_file('sha256',$archive);
+    $manualA=sps_backup_create(true);$manualB=sps_backup_create(true);
+    zip_check($manualA!==$manualB&&$manualA!==$day&&is_file(sps_data_path('backups/'.$manualA.'.zip'))&&is_file(sps_data_path('backups/'.$manualB.'.zip')),'manual points are distinct');
+    zip_check(hash_file('sha256',$archive)===$originalArchive,'manual backup preserves daily point');
+    zip_check($verified['schema']===CMS_DB_SCHEMA,'database schema verified in archive');
     sps_backup_policy_save(true,['images'],3);
     zip_check(sps_backup_policy()['keep_dates']===3,'configurable retention persists');
     $partial=sps_backup_daily();$partialPath=sps_data_path('backups/'.$partial.'.zip');

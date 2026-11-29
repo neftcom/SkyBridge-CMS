@@ -82,12 +82,12 @@ function sps_backup_is_image(string $name): bool {
     return in_array(strtolower(pathinfo($name,PATHINFO_EXTENSION)),
         ['jpg','jpeg','jfif','png','gif','webp','avif','svg','ico','bmp','tif','tiff','heic','heif','jxl','apng'],true);
 }
-function sps_backup_files(?array $include=null) {
+function sps_backup_files(?array $include=null,?PDO $snapshotDb=null) {
     $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
     // Database and private file payloads are one backup category.
     if (in_array('articles',$scope,true)) {
         require_once __DIR__.'/core/db.php';
-        if (cms_db_exists()) foreach(cms_db()->query('SELECT file_id,bytes,sha256 FROM core_user_files ORDER BY file_id') as $row) {
+        if ($snapshotDb!==null||cms_db_exists()) foreach(($snapshotDb??cms_db())->query('SELECT file_id,bytes,sha256 FROM core_user_files ORDER BY file_id') as $row) {
             $id=$row['file_id'];
             if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('Invalid private file identity.');
             $name='data/private/user-files/'.$id;$path=DR.'/'.$name;
@@ -119,15 +119,15 @@ function sps_backup_id_for(string $day,array $include): string {
     $day=sps_backup_day($day);$mask=sps_backup_scope_mask($include);
     return $day.($mask===15?'':'-s'.$mask);
 }
-// Legacy full archives keep their original filename. Partial archives must
-// never replace full archives or archives with a different selection.
+// Daily points are identified by date and scope; manual points are independent.
+function sps_backup_manual_id(string $daily): string {return sps_backup_id($daily).'-m'.bin2hex(random_bytes(8));}
 function sps_backup_id($id): string {
-    if (!is_string($id) || !preg_match('/^(\\d{4}-\\d{2}-\\d{2})(?:-s([1-9]|1[0-4])|-p[a-f0-9]{64})?$/D',$id,$m))
+    if (!is_string($id) || !preg_match('/^(\\d{4}-\\d{2}-\\d{2})(?:-s([1-9]|1[0-4])|-p[a-f0-9]{64})?(?:-m[a-f0-9]{16})?$/D',$id,$m))
         throw new RuntimeException('Выберите копию.');
     sps_backup_day($m[1]);return $id;
 }
 function sps_backup_id_scope(string $id): array {
-    $id=sps_backup_id($id);if (substr($id,10,2)==='-p') return [];
+    $id=preg_replace('/-m[a-f0-9]{16}$/D','',sps_backup_id($id));if (substr($id,10,2)==='-p') return [];
     $mask=strlen($id)===10?15:(int)substr($id,12);$include=[];
     foreach (array_keys(sps_backup_categories()) as $bit=>$key) if ($mask&(1<<$bit)) $include[]=$key;
     return $include;
@@ -172,7 +172,7 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
         throw new RuntimeException('Архив недоступен.');
     if ($dest!==null && (realpath(dirname($dest))!==dirname($dest) || file_exists($dest) || is_link($dest)))
         throw new RuntimeException('Выберите новый каталог проверки.');
-    $zip=new ZipArchive();$opened=false;$created=false;
+    $zip=new ZipArchive();$opened=false;$created=false;$dbScratch=null;$databasePath=null;
     try {
         if ($zip->open($archive,ZipArchive::RDONLY)!==true) throw new RuntimeException('Не удалось открыть копию.');
         $opened=true;
@@ -210,13 +210,19 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                 if (!is_dir($parent) && !mkdir($parent,0700,true)) throw new RuntimeException('Не удалось создать каталог восстановления.');
             }
             if ($isDir) continue;
+            if ($name==='data/private/core/site.sqlite3') {
+                // Even a verify-only run checks the actual database, not just
+                // the ZIP member hash. Use a protected temporary file.
+                if ($target===null) $target=$dbScratch=sps_private_area('core-backups').'/.verify-'.bin2hex(random_bytes(16)).'.sqlite3';
+                $databasePath=$target;
+            }
             $in=$zip->getStream($name);
             if (!$in) throw new RuntimeException('Не удалось прочитать файл архива.');
             $out=null;
             try {
                 if ($target!==null) {
                     $out=fopen($target,'xb');
-                    if (!$out) throw new RuntimeException('Не удалось восстановить файл.');
+                    if (!$out||!chmod($target,0600)) throw new RuntimeException('Не удалось восстановить файл.');
                 }
                 sps_backup_copy_checked($in,$out,$plan['members'][$name],$digest);
                 if ($out!==null) {
@@ -224,14 +230,7 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                     if (!$closed) throw new RuntimeException('Не удалось завершить запись восстановленного файла.');
                     sps_backup_verify_restored_file($target,$plan['members'][$name],$digest);
                     if (!chmod($target,0600)) throw new RuntimeException('Could not protect restored file.');
-                    if ($name==='data/private/core/site.sqlite3') {
-                        require_once __DIR__.'/core/db.php';
-                        if (!chmod($target,0600)) throw new RuntimeException('Cannot protect restored database.');
-                        $check=cms_db_connect($target);cms_db_require_version($check);
-                        $check->exec('PRAGMA query_only=ON');
-                        if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA || $check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('Restored database failed integrity checks.');
-                        $check=null;
-                    }
+
                 }
             } finally {if (is_resource($out)) fclose($out);fclose($in);}
         }
@@ -245,16 +244,8 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
                     throw new RuntimeException('Could not retain selection manifest.');
             }
         }
-        if ($dest!==null&&isset($manifest['files']['data/private/core/site.sqlite3'])) {
-            $db=cms_db_connect($dest.'/data/private/core/site.sqlite3');$db->exec('PRAGMA query_only=ON');
-            $expected=[];
-            foreach($db->query('SELECT file_id,bytes,sha256 FROM core_user_files') as $row) {
-                $name='data/private/user-files/'.$row['file_id'];$expected[$name]=true;$path=$dest.'/'.$name;
-                if (!preg_match('/^[a-f0-9]{32}$/D',$row['file_id'])||!isset($manifest['files'][$name])||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']||!chmod($path,0600)) throw new RuntimeException('Private file does not match restored database.');
-            }
-            foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
-            $db=null;
-        }
+        if ($databasePath!==null) sps_backup_verify_database($databasePath,$manifest,$plan['members']);
+        elseif (isset($manifest['schema'])&&($manifest['version']??null)===1) throw new RuntimeException('Missing database for declared schema.');
         return $manifest;
     } catch (Throwable $e) {
         if ($created) {
@@ -262,24 +253,61 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
             catch (Throwable $cleanup) {error_log('SPS: failed restore staging cleanup');}
         }
         throw $e;
-    } finally {if ($opened) $zip->close();}
+    } finally {
+        if ($opened) $zip->close();
+        if ($dbScratch!==null&&is_file($dbScratch)&&!is_link($dbScratch)) unlink($dbScratch);
+    }
+}
+function sps_backup_verify_database(string $path,array $manifest,array $members): void {
+    require_once __DIR__.'/core/db.php';
+    $db=cms_db_connect($path);$db->exec('PRAGMA query_only=ON');cms_db_require_version($db);
+    $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
+    if (isset($manifest['schema'])&&$manifest['schema']!==$version) throw new RuntimeException('Archive database schema mismatch.');
+    cms_core_verify_schema($db,$version);cms_db_integrity($db,true);
+    foreach(['core_account_challenges','core_user_sessions'] as $table)
+        if ($db->query('SELECT 1 FROM '.$table.' LIMIT 1')->fetchColumn()!==false) throw new RuntimeException('Archive contains live session credentials.');
+    if ($db->query("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__guest_sessions' AND type='table'")->fetchColumn()!==false&&
+        $db->query('SELECT 1 FROM mod_ai_chat__guest_sessions LIMIT 1')->fetchColumn()!==false)
+        throw new RuntimeException('Archive contains live guest credentials.');
+    $expected=[];
+    foreach($db->query('SELECT file_id,bytes,sha256 FROM core_user_files') as $row) {
+        $name='data/private/user-files/'.$row['file_id'];$expected[$name]=true;
+        if (!preg_match('/^[a-f0-9]{32}$/D',$row['file_id'])||
+            ($manifest['files'][$name]??null)!==$row['sha256']||($members[$name]??null)!==(int)$row['bytes'])
+            throw new RuntimeException('Private file does not match archived database.');
+    }
+    foreach($manifest['files'] as $name=>$digest)
+        if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
 }
 function sps_backup_create($force=false,?array $include=null) {
     $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
-    $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);$final=$dir.'/'.$day.'.zip';
+    $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);
+    if ($force) $day=sps_backup_manual_id($day);
+    $final=$dir.'/'.$day.'.zip';
     if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
-    if (!$force && is_file($final)) return $day;
     $mutex=sps_storage_lock($dir.'/backup.lock',true);
     $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));
     try {
         if (is_link($final) || (file_exists($final) && !is_file($final))) throw new RuntimeException('Недопустимый файл копии.');
-        if (!$force && is_file($final)) return $day;
+        if (is_file($final)) {
+            if ($force) throw new RuntimeException('Manual recovery point already exists.');
+            $existing=sps_backup_verify_archive($final);
+            if (($existing['version']??null)===1&&($existing['include']??null)===$include) return $day;
+            throw new RuntimeException('Existing recovery point has a different scope.');
+        }
         if (!class_exists('ZipArchive')) throw new RuntimeException('Для копий требуется расширение PHP ZIP.');
-        $gate=sps_backup_lock(true);$zip=new ZipArchive();$snapshot=null;
+        $gate=sps_backup_lock(true);$zip=new ZipArchive();$snapshot=null;$snapshotDb=null;
         try {
             if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Не удалось создать архив.');
             $manifest=['version'=>1,'created'=>date(DATE_ATOM),'include'=>$include,'files'=>[]];
-            foreach (sps_backup_files($include) as $name) {
+            require_once __DIR__.'/core/db.php';
+            if (in_array('articles',$include,true)&&cms_db_exists()) {
+                // Capture the database before enumerating its private files.
+                $snapshot=sps_data_path('private/core-backups/'.cms_db_snapshot());
+                $snapshotDb=cms_db_connect($snapshot);
+                $manifest['schema']=(int)$snapshotDb->query('PRAGMA user_version')->fetchColumn();
+            }
+            foreach (sps_backup_files($include,$snapshotDb) as $name) {
                 if (str_ends_with($name,'/')) {$ok=$zip->addEmptyDir(rtrim($name,'/'));$digest=null;}
                 else {
                     $digest=hash_file('sha256',DR.'/'.$name);$ok=$digest!==false && $zip->addFile(DR.'/'.$name,$name);
@@ -288,9 +316,7 @@ function sps_backup_create($force=false,?array $include=null) {
                 if (!$ok) throw new RuntimeException('Не удалось скопировать материал.');
                 $manifest['files'][$name]=$digest;
             }
-            require_once __DIR__.'/core/db.php';
-            if (in_array('articles',$include,true)&&cms_db_exists()) {
-                $snapshot=sps_data_path('private/core-backups/'.cms_db_snapshot());
+            if ($snapshot!==null) {
                 $name='data/private/core/site.sqlite3';
                 $digest=hash_file('sha256',$snapshot);
                 if ($digest===false||!$zip->addFile($snapshot,$name)) throw new RuntimeException('Could not archive SQLite snapshot.');
@@ -299,9 +325,9 @@ function sps_backup_create($force=false,?array $include=null) {
             if (!$manifest['files']) throw new RuntimeException('Нет материалов в выбранных категориях.');
             if (!$zip->addFromString('manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)) || !$zip->close())
                 throw new RuntimeException('Не удалось завершить архив.');
-        } finally {unset($zip);if ($snapshot!==null&&is_file($snapshot)) unlink($snapshot);fclose($gate);}
+        } finally {unset($snapshotDb,$zip);if ($snapshot!==null&&is_file($snapshot)) unlink($snapshot);fclose($gate);}
         sps_backup_verify_archive($tmp);
-        if (!chmod($tmp,0600) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
+        if (!chmod($tmp,0600) || file_exists($final) || is_link($final) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
         // Only a newly verified archive can trigger retention. A partial backup
         // never removes a full backup or another scope. Damaged policy => keep all.
         try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
@@ -341,12 +367,14 @@ function sps_backup_create_selected(bool $force,array $scope): string {
     require_once __DIR__.'/core/backup-selection.php';
     $scope=cms_backup_scope($scope);
     $dir=sps_private_area('backups');$id=sps_backup_selection_id(date('Y-m-d'),$scope);
+    if ($force) $id=sps_backup_manual_id($id);
     $final=$dir.'/'.$id.'.zip';
     $mutex=sps_storage_lock($dir.'/backup.lock',true);
     $tmp=$dir.'/.build-'.bin2hex(random_bytes(12));$rows=$tmp.'.jsonl';$snapshot=null;$gate=null;$stream=null;$zip=null;
     try {
         if (is_link($final)||(file_exists($final)&&!is_file($final))) throw new RuntimeException('Invalid backup target.');
-        if (!$force&&is_file($final)) {
+        if (is_file($final)) {
+            if ($force) throw new RuntimeException('Manual recovery point already exists.');
             $existing=sps_backup_verify_archive($final);
             if (($existing['kind']??null)==='selection'&&$existing['scope']===$scope&&$existing['missing_media_count']===0) return $id;
             throw new RuntimeException('Existing recovery point is incomplete or has a different scope.');
@@ -394,7 +422,7 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         // recovery point. Never replace or expire a previous copy in this case.
         if ($manifest['missing_media_count'])
             throw new RuntimeException('Requested attachments missing; no incomplete recovery point installed.');
-        if (!chmod($tmp,0600)||!rename($tmp,$final)) throw new RuntimeException('Could not save verified selection archive.');
+        if (!chmod($tmp,0600)||file_exists($final)||is_link($final)||!rename($tmp,$final)) throw new RuntimeException('Could not save verified selection archive.');
         if ($manifest['missing_media_count']===0) {
             try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
             foreach(sps_backup_retention_candidates(sps_backup_list($dir),$id,$keep) as $old) {

@@ -112,6 +112,11 @@ try {
     backup_check(sps_backup_id_for('2026-11-26',['images'])==='2026-11-26-s2','Partial archive name');
     backup_check(sps_backup_id_scope('2026-11-26-s5')===['articles','files'],'Archive scope roundtrip');
     backup_check(sps_backup_id_for('2026-11-26',array_keys(sps_backup_categories()))==='2026-11-26','Legacy full archive name');
+    $manual=sps_backup_manual_id('2026-11-26-s5');
+    backup_check(sps_backup_id_scope($manual)===['articles','files'],'manual scope roundtrip');
+    backup_check(sps_backup_manual_id('2026-11-26-s5')!==$manual,'independent manual points');
+    backup_check(sps_backup_retention_candidates([$manual,'2026-11-27-s5','2026-11-26-s5'],'2026-11-27-s5',1)===['2026-11-26-s5'],'daily retention preserves manual');
+    backup_check(sps_backup_retention_candidates([$manual,'2026-11-26-s5'],$manual,1)===[],'manual does not expire daily');
     foreach (['2026-11-26-s0','2026-11-26-s15','2026-11-26-s01','../2026-11-26','2026-02-30-s2'] as $bad)
         backup_reject(fn()=>sps_backup_id($bad));
     $shared=sps_backup_lock(false);$second=null;
