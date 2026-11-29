@@ -14,6 +14,15 @@ try {
         date_default_timezone_set('UTC');
         echo sps_backup_create(true,array_keys(sps_backup_categories())),PHP_EOL;exit;
     }
+    if (in_array($cmd,['restore-full','merge-plan','merge-stage'],true)) {
+        require_once DR.'/system/core/backup-recovery.php';
+        $n=count($argv);
+        if ($cmd==='restore-full'&&$n===4) $result=cms_recovery_stage_full($argv[2],$argv[3]);
+        elseif ($cmd==='merge-plan'&&$n===5&&$argv[4]==='--same-site') $result=cms_recovery_selection($argv[2],$argv[3]);
+        elseif ($cmd==='merge-stage'&&$n===7&&$argv[6]==='--same-site') $result=cms_recovery_selection($argv[2],$argv[3],$argv[5],$argv[4]);
+        else throw new InvalidArgumentException('restore-full ARCHIVE_ID NAME | merge-plan BASE_ID SELECTION_ID --same-site | merge-stage BASE_ID SELECTION_ID PLAN_ID NAME --same-site');
+        echo json_encode($result,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE),PHP_EOL;exit;
+    }
     if (!in_array($cmd,['verify','restore'],true)) {
         $timezone=sps_storage_json_read(sps_data_path('config/config.dat'))['timeZone']??'default';
         if ($timezone!=='default') date_default_timezone_set($timezone);
@@ -42,7 +51,7 @@ try {
         if (($manifest['version']??null)===2) echo 'External dependencies: '.$manifest['external_count'].'; missing attachments: '.$manifest['missing_media_count'],PHP_EOL;
         exit;
     }
-    if ($cmd!=='restore' || count($argv)!==4 || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/D',$argv[3])) throw new RuntimeException('content-backup.php create-full --offline | daily | catalog | select <scope> [scope ...] | create [articles,images,files,trash] | preview <архив.zip> | verify <архив.zip> | restore <архив.zip> <имя новой папки>');
+    if ($cmd!=='restore' || count($argv)!==4 || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/D',$argv[3])) throw new RuntimeException('content-backup.php restore-full ARCHIVE_ID NAME | merge-plan BASE_ID SELECTION_ID --same-site | merge-stage BASE_ID SELECTION_ID PLAN_ID NAME --same-site | create-full --offline | daily | catalog | select <scope> [scope ...] | create [articles,images,files,trash] | preview <архив.zip> | verify <архив.zip> | restore <архив.zip> <имя новой папки>');
     $parent=sps_private_mkdir(sps_data_path('temp/restore'));$name=$argv[3];
     if (file_exists($parent.'/'.$name) || is_link($parent.'/'.$name)) throw new RuntimeException('Выберите новое имя каталога восстановления.');
     sps_backup_unpack($argv[2],$parent.'/'.$name);

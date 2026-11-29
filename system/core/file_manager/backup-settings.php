@@ -1,7 +1,7 @@
 <?php
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
-require_once DR.'/system/content-backup.php';
-$notice='';$preview=null;$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
+require_once DR.'/system/core/backup-recovery.php';
+$notice='';$preview=null;$recovery=null;$updatePlan=null;$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
 try {
     $dir=sps_private_area('backups');
     $dates=sps_backup_list($dir);
@@ -18,7 +18,38 @@ try {
         // the inherited lock or invert that ordering in this controller.
         if (isset($contentBackupGate)&&is_resource($contentBackupGate)) {fclose($contentBackupGate);$contentBackupGate=null;}
         $action=$_POST['action'] ?? '';
-        if (in_array($action,['save-selection','create-selection'],true)) {
+        if (in_array($action,['checkpoint-verify','checkpoint-stage','checkpoint-download','update-plan','restore-full','merge-plan','merge-stage'],true)) {
+            if ($action==='update-plan') {
+                $db=cms_db_open_existing();$db->exec('PRAGMA query_only=ON');$updatePlan=cms_db_update_plan($db);$db=null;
+            } elseif (str_starts_with($action,'checkpoint-')) {
+                $id=cms_db_checkpoint_id($_POST['checkpoint']??null);
+                $recovery=cms_db_checkpoint_verify($id);
+                if ($action==='checkpoint-download') {
+                    // A checkpoint is a sensitive database, never a public URL.
+                    $path=cms_db_checkpoint_directory($id).'/site.sqlite3';
+                    while(ob_get_level()) ob_end_clean();
+                    header('Content-Type: application/vnd.sqlite3');
+                    header('Content-Disposition: attachment; filename="'.$id.'.sqlite3"');
+                    header('Content-Length: '.filesize($path));header('Cache-Control: no-store');
+                    header('X-Content-Type-Options: nosniff');readfile($path);exit;
+                }
+                if ($action==='checkpoint-stage') {
+                    $name=cms_recovery_name($_POST['restore_name']??null);
+                    cms_db_checkpoint_stage($id,$name);
+                    $notice='Контрольная точка БД восстановлена в отдельном каталоге '.$name.'.';
+                } else $notice='Контрольная точка БД проверена.';
+                $recovery=null; // Do not display the full checkpoint manifest.
+            } elseif ($action==='restore-full') {
+                $recovery=cms_recovery_stage_full(sps_backup_id($_POST['base_archive']??null),cms_recovery_name($_POST['restore_name']??null));
+                $notice='Подготовлено отдельное дерево данных. Рабочий сайт не изменен.';
+            } else {
+                if (($_POST['trusted_same_site']??null)!=='1') throw new DomainException('Подтвердите доверенное происхождение обоих архивов из одного сайта.');
+                $base=sps_backup_id($_POST['base_archive']??null);$selection=sps_backup_id($_POST['selection_archive']??null);
+                $recovery=$action==='merge-plan'?cms_recovery_selection($base,$selection):
+                    cms_recovery_selection($base,$selection,cms_recovery_name($_POST['restore_name']??null),(string)($_POST['plan_id']??''));
+                $notice=$action==='merge-plan'?'Выполнена пробная проверка слияния в отдельной копии.':'Выборочные данные восстановлены в отдельном дереве сайта.';
+            }
+        } elseif (in_array($action,['save-selection','create-selection'],true)) {
             if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete backup selection form.');
             $raw=$_POST['scope_json']??'';
             if (!is_string($raw)) throw new InvalidArgumentException('Invalid scope data.');
@@ -35,7 +66,7 @@ try {
             }
             header('Location: core.php?view=backup_files',true,303);exit;
         }
-        if (in_array($action,['save','create'],true)) {
+        elseif (in_array($action,['save','create'],true)) {
             $include=sps_backup_selection($_POST['include'] ?? null);
             if ($action==='save') {
                 $enabled=$_POST['enabled'] ?? '0';
@@ -51,7 +82,7 @@ try {
             if (is_file($retry) && ($action==='save' || $include===$policy['include'])) unlink($retry);
             header('Location: core.php?view=backup_files',true,303);exit;
         }
-        if (!in_array($action,['check','verify','preview'],true)) throw new RuntimeException('Неизвестное действие.');
+        elseif (in_array($action,['check','verify','preview'],true)) {
         $day=sps_backup_id($_POST['day'] ?? '');
         $lock=sps_storage_lock($dir.'/backup.lock',false);
         try {
@@ -68,6 +99,7 @@ try {
                 sps_backup_remove_tree($stage);$notice=($manifest['version']??null)===2?'Выборочный пакет распакован и проверен в отдельном каталоге. В рабочую БД данные не внесены. Внешних зависимостей: '.$manifest['external_count'].'. Отсутствующих вложений: '.$manifest['missing_media_count'].'.':'Пробное восстановление прошло успешно. Все контрольные суммы совпали.';
             }
         } finally {fclose($lock);}
+        } else throw new RuntimeException('Неизвестное действие.');
     }
     if (isset($_SESSION['backup_notice'])) {$notice=(string)$_SESSION['backup_notice'];unset($_SESSION['backup_notice']);}
 } catch(Throwable $e) {http_response_code($e instanceof InvalidArgumentException?422:409);$failed=true;$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():'Не удалось обработать копию.';}
@@ -78,7 +110,9 @@ try {
 <p>Архивов: <?=count($dates)?> · Общий объем: <?=sps_panel_h(convert_size($total))?>.</p>
 <?php if ($preview!==null): ?><h2>План восстановления</h2><dl>
 <?php foreach(['absent'=>'Отсутствуют','identical'=>'Совпадают','conflict'=>'Конфликты','incompatible'=>'Несовместимая схема','dependencies_missing'=>'Нет внешней зависимости','attachment_conflicts'=>'Конфликты вложений'] as $key=>$label): ?><dt><?=sps_panel_h($label)?></dt><dd><?=sps_panel_h($preview[$key])?></dd><?php endforeach; ?>
-</dl><p>Это диагностика, не автоматический импорт.</p><?php endif; ?>
+</dl><p>Это диагностика, не автоматический импорт.</p>
+<?php if(!empty($preview['issues'])): ?><details><summary>Конфликты и необходимые действия</summary><pre><?=cms_h(json_encode($preview['issues'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?></pre></details><?php endif; endif; ?>
+<?php require __DIR__.'/recovery-settings.php'; ?>
 <h2>Аварийное копирование сайта и файлов</h2>
 <p>Полный снимок SQLite включает учетные данные, ключи интеграций и другие закрытые сведения. Храните архив только в защищенном месте.</p>
 <form class="settings-fields" method="post" action="core.php?view=backup_files">

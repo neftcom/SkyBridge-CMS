@@ -5,6 +5,7 @@ mkdir(DR.'/data/media',0700,true);
 require dirname(__DIR__).'/system/content-backup.php';
 require_once dirname(__DIR__).'/system/core/backup-selection.php';
 require_once dirname(__DIR__).'/system/core/content.php';
+require_once dirname(__DIR__).'/system/core/backup-recovery.php';
 $n=0;function ck($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 try {
     $db=cms_db();
@@ -40,9 +41,12 @@ try {
     $catalog=cms_backup_catalog($db);
     ck(isset($catalog['types'][$type]['sets'][$parent],$catalog['modules']['news-digest']['records'][hash('sha256','settings.dat')]),'dynamic owners and group hierarchy');
     $scope=['content/'.$type.'/'.$parent.'/all','content/'.$type.'/'.$child.'/records','module/news-digest/record/'.hash('sha256','settings.dat')];
+    // A base from the same site before the selected change.
+    $baseId=sps_backup_create(true);
+    $d=cms_content_save($db,array_replace($post,['title'=>'New recovery entry','sets'=>[$child]]));
     $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
     $m=sps_backup_verify_archive($file);
-    ck($m['tables']['core_content_entries']['count']===1,'group and type intersection, overlapping scopes deduplicated');
+    ck($m['tables']['core_content_entries']['count']===2,'group and type intersection, overlapping scopes deduplicated');
     ck($m['tables']['core_content_comments']['count']===1,'selected discussions');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
@@ -53,15 +57,28 @@ try {
     ck(is_file($stage.'/manifest.json')&&file_get_contents($stage.'/data/media/selected.pdf')==='selected bytes','staged manifest and payload');
     $mixed=sps_backup_create_selected(true,['content/*/'.$parent.'/records']);
     $m2=sps_backup_verify_archive(DR.'/data/backups/'.$mixed.'.zip');
-    ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===2&&$m2['tables']['core_content_comments']['count']===0,'mixed group with records only');
+    ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===3&&$m2['tables']['core_content_comments']['count']===0,'mixed group with records only');
     ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
     ck(is_file($file),'another selection preserves prior copy');
+    $basePath=DR.'/data/backups/'.$baseId.'.zip';$baseHash=hash_file('sha256',$basePath);
+    $merge=cms_recovery_selection($baseId,$id);
+    ck($merge['report']['ready_for_merge_review']&&$merge['report']['inserted']>0,'same-site selection dry run');
+    $receipt=cms_recovery_selection($baseId,$id,'merge-fixture',$merge['id']);
+    $restored=cms_db_connect(DR.'/data/temp/restore/merge-fixture/data/private/core/site.sqlite3');
+    ck(cms_content_entry($restored,$d)['title']==='New recovery entry'&&cms_content_entry($restored,$b)['title']==='Not selected','staged insert preserves unrelated data');
+    ck($receipt['status']==='STAGED_SELECTION'&&hash_file('sha256',$basePath)===$baseHash,'immutable source archive');
+    $restored=null;
     $preview=sps_backup_preview_selected($file);
     ck($preview['schema_matches']&&$preview['identical']>0&&$preview['conflict']===0&&$preview['incompatible']===0,'preview of exact target');
     cms_query($db,"UPDATE core_content_entries SET title='Changed fixture' WHERE entry_id=?",[$a]);
     $preview=sps_backup_preview_selected($file);
     ck($preview['conflict']>0&&!$preview['ready_for_merge_review'],'changed target detected without overwrite');
     ck(cms_content_entry($db,$a)['title']==='Changed fixture','preview never writes to live database');
+    $conflictBase=sps_backup_create(true);
+    $conflict=cms_recovery_selection($conflictBase,$id);
+    ck(!$conflict['report']['ready_for_merge_review']&&in_array('row-conflict',array_column($conflict['report']['issues'],'kind'),true),'conflict report contains row identity');
+    try {cms_recovery_selection($conflictBase,$id,'conflict-fixture',$conflict['id']);throw new LogicException('Conflict published');} catch(DomainException $expected) {}
+    ck(!file_exists(DR.'/data/temp/restore/conflict-fixture'),'conflict leaves no published stage');
     unlink(DR.'/data/media/selected.pdf');
     $previous=hash_file('sha256',$file);
     try {sps_backup_create_selected(true,$scope);throw new LogicException('Incomplete replacement accepted');} catch(RuntimeException $e) {}

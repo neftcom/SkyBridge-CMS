@@ -63,6 +63,16 @@ function cms_db_checkpoint_verify(string $id): array {
     if (!is_string($digest)||!hash_equals($digest,hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)))||
         ($plan['from']??null)!==($m['database']['schema']??null)) throw new RuntimeException('Checkpoint plan mismatch.');
     cms_db_checkpoint_check_file($dir.'/site.sqlite3',$m['database']);
+    $db=cms_db_connect($dir.'/site.sqlite3');$db->exec('PRAGMA query_only=ON');
+    $modules=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
+    if (!is_array($plan['modules']??null)||array_diff_key($modules,$plan['modules'])||array_diff_key($plan['modules'],$modules))
+        throw new RuntimeException('Checkpoint module inventory mismatch.');
+    foreach($modules as $id=>$row) {
+        $p=$plan['modules'][$id];
+        if (($p['from']??null)!==(int)$row['version']||($p['storage']??null)!==$row['storage']||
+            ($p['objects']??null)!==cms_module_owned_objects($db,$id))
+            throw new RuntimeException('Checkpoint module receipt mismatch.');
+    }
     return $m;
 }
 function cms_db_checkpoint_create(PDO $db,array $plan): array {
