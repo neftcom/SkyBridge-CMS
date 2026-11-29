@@ -1,5 +1,6 @@
 <?php
 return [
+    'schema_maintenance'=>['ru'=>'Обновите схему через проверяемый план обслуживания.','en'=>'Update the schema through a verified maintenance plan.','de'=>'Schema über einen geprüften Wartungsplan aktualisieren.','fr'=>'Mettre à jour le schéma via un plan de maintenance vérifié.','it'=>'Aggiornare lo schema tramite un piano di manutenzione verificato.','be'=>'Абнавіце схему праз правераны план абслугоўвання.'],
     'structure_create'=>['ru'=>'Создать','en'=>'Create','de'=>'Erstellen','fr'=>'Créer','it'=>'Crea','be'=>'Стварыць'],
     'structure_location'=>['ru'=>'Место размещения','en'=>'Placement','de'=>'Platzierung','fr'=>'Emplacement','it'=>'Posizione','be'=>'Месца размяшчэння'],
     'structure_address'=>['ru'=>'Адрес вывода','en'=>'Display address','de'=>'Anzeigeadresse','fr'=>'Adresse d’affichage','it'=>'Indirizzo di visualizzazione','be'=>'Адрас вываду'],

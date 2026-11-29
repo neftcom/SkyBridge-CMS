@@ -67,7 +67,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
         if ($installed['table_prefix']!==$prefix||$installed['storage']!==$p['storage']||$current>$target)
             throw new RuntimeException('Incompatible module schema.');
         cms_module_check_receipts($db,$p,$installed);
-        if (!$upgrade&&$current<$target) throw new RuntimeException('Module schema update required in administration.');
+        if ($current<$target&&(!$upgrade||PHP_SAPI!=='cli')) throw new RuntimeException('Module schema update requires a verified maintenance checkpoint; run system/cli/database-update.php plan.');
     }
     if ($current===$target) return;
     cms_module_migration_boundary($db,$prefix);
@@ -156,6 +156,7 @@ function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);
 }
 function cms_module_prepare(string $id,bool $upgrade=false): PDO {
+    if ($upgrade) throw new DomainException('Use the database maintenance update command.');
     $db=cms_db();
     if ($db->inTransaction()) {cms_module_prepare_inside($db,$id,$upgrade);return $db;}
     $dir=sps_private_area('core');$lock=sps_storage_lock($dir.'/schema.lock',true);

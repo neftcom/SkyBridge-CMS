@@ -52,7 +52,7 @@ require DR.'/templates/admin/start.php';
 <?php if($act==='info'):
     $def=$registry[$id];$row=$report['modules'][$id];
     $schemaModel=$row['schema'];
-    $schemaModel['can_prepare']=$row['installed']&&!$row['missing']&&!$row['extensions']&&in_array($schemaModel['status'],['not-created','update','ready'],true);
+    $schemaModel['can_prepare']=$row['installed']&&!$row['missing']&&!$row['extensions']&&in_array($schemaModel['status'],['not-created','ready'],true);
     $schemaModel['module_id']=$id;$schemaModel['csrf']=$_SESSION['csrf']??'';
     $capabilityModel=$row['capabilities'];
     $facts=['Идентификатор'=>$id,'Назначение'=>$def['description']??'','Тип'=>$row['optional']?'Отключаемый':'Основной',

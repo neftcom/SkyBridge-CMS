@@ -7,6 +7,7 @@
 <dt><?=cms_h(cms_t('schema_tables'))?></dt><dd><?=cms_h(count($schema['tables']))?></dd>
 </dl>
 <?php if($schema['tables']): ?><details><summary><?=cms_h(cms_t('schema_tables'))?></summary><ul><?php foreach($schema['tables'] as $table): ?><li><code><?=cms_h($table)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>
+<?php if($schema['status']==='update'): ?><p role="status"><?=cms_h(cms_t('schema_maintenance'))?> <code>php system/cli/database-update.php plan</code></p><?php endif; ?>
 <?php if($schema['can_prepare']): ?>
 <form method="post" action="modules.php">
 <input type="hidden" name="csrf" value="<?=cms_h($schema['csrf'])?>">

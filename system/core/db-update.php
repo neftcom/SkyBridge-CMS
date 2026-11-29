@@ -1,0 +1,133 @@
+<?php
+// SPDX-License-Identifier: MIT
+require_once __DIR__.'/db.php';
+
+// Plan every installed module in dependency order. A missing package or
+// dependency is a blocker, never a request to drop data or install a module.
+function cms_db_update_plan(PDO $db): array {
+    $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
+    cms_core_verify_schema($db,$from);
+    cms_db_integrity($db,true);
+    $core=array_map(static fn($s)=>$s['sha256'],cms_core_migration_steps($from));
+    $installed=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
+    $ordered=[];
+    foreach($installed as $id=>$row)
+        foreach(cms_module_dependency_order($id) as $dep) {
+            if (!isset($installed[$dep])) throw new DomainException('Installed module dependency has no registered schema: '.$dep);
+            $ordered[$dep]=true;
+        }
+    $modules=[];$changed=$core!==[];
+    foreach(array_keys($ordered) as $id) {
+        $p=cms_module_package($id);$row=$installed[$id];
+        cms_module_check_receipts($db,$p,$row);
+        $current=(int)$row['version'];$target=$p['schema_version'];$steps=[];
+        for($v=$current+1;$v<=$target;++$v) {
+            $sql=cms_module_migration_sql($p,$v);
+            cms_module_migration_plan($sql,cms_module_prefix($id),true);
+            $steps[$v]=hash('sha256',$sql);
+        }
+        $modules[$id]=['from'=>$current,'target'=>$target,'storage'=>$p['storage'],'steps'=>$steps,
+            'objects'=>cms_module_owned_objects($db,$id)];
+        if ($steps) $changed=true;
+    }
+    $plan=['from'=>$from,'target'=>CMS_DB_SCHEMA,'core'=>$core,'modules'=>$modules,'changed'=>$changed];
+    $plan['id']=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
+    return $plan;
+}
+function cms_db_checkpoint_id($id): string {
+    if (!is_string($id)||!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid checkpoint ID.');
+    return $id;
+}
+function cms_db_checkpoint_directory(string $id): string {
+    return sps_private_area('db-updates').'/'.cms_db_checkpoint_id($id);
+}
+function cms_db_checkpoint_check_file(string $file,array $meta): void {
+    clearstatcache(true,$file);
+    if (!is_file($file)||realpath($file)!==$file||(fileperms($file)&0077)!==0||
+        !is_int($meta['bytes']??null)||$meta['bytes']<=0||filesize($file)!==$meta['bytes']||
+        !is_string($meta['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256'])||
+        !hash_equals($meta['sha256'],hash_file('sha256',$file))||!is_int($meta['schema']??null))
+        throw new RuntimeException('Checkpoint bytes or permissions do not match.');
+    $db=cms_db_connect($file);$db->exec('PRAGMA query_only=ON');
+    cms_db_require_version($db);cms_core_verify_schema($db,$meta['schema']);cms_db_integrity($db,true);
+}
+function cms_db_checkpoint_verify(string $id): array {
+    $dir=cms_db_checkpoint_directory($id);$path=$dir.'/checkpoint.json';
+    if (!is_dir($dir)||realpath($dir)!==$dir||(fileperms($dir)&0077)!==0||
+        !is_file($path)||realpath($path)!==$path||(fileperms($path)&0077)!==0)
+        throw new RuntimeException('Incomplete or unprotected checkpoint.');
+    $m=json_decode(file_get_contents($path),true,64,JSON_THROW_ON_ERROR);
+    if (!is_array($m)||($m['format']??null)!==1||($m['id']??null)!==$id||
+        !is_array($m['plan']??null)||!is_array($m['database']??null)) throw new RuntimeException('Invalid checkpoint manifest.');
+    $plan=$m['plan'];$digest=$plan['id']??null;unset($plan['id']);
+    if (!is_string($digest)||!hash_equals($digest,hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)))||
+        ($plan['from']??null)!==($m['database']['schema']??null)) throw new RuntimeException('Checkpoint plan mismatch.');
+    cms_db_checkpoint_check_file($dir.'/site.sqlite3',$m['database']);
+    return $m;
+}
+function cms_db_checkpoint_create(PDO $db,array $plan): array {
+    $id=gmdate('Ymd-His').'-'.bin2hex(random_bytes(8));$dir=cms_db_checkpoint_directory($id);
+    if (!mkdir($dir,0700)) throw new RuntimeException('Cannot create independent recovery point.');
+    $mask=umask(0077);
+    try {
+        $meta=cms_db_snapshot_file($db,$dir.'/site.sqlite3');
+        $manifest=['format'=>1,'id'=>$id,'created'=>gmdate(DATE_ATOM),'plan'=>$plan,'database'=>$meta];
+        $raw=json_encode($manifest,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";
+        $file=fopen($dir.'/checkpoint.json','xb');
+        if (!$file) throw new RuntimeException('Cannot create checkpoint receipt.');
+        try {
+            if (fwrite($file,$raw)!==strlen($raw)||!fflush($file)||!fsync($file)) throw new RuntimeException('Cannot persist checkpoint receipt.');
+        } finally {fclose($file);}
+        return cms_db_checkpoint_verify($id);
+    } catch(Throwable $e) {
+        foreach(['checkpoint.json','site.sqlite3'] as $name) if (is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name)) unlink($dir.'/'.$name);
+        rmdir($dir);throw $e;
+    } finally {umask($mask);}
+}
+function cms_db_apply_update(PDO $db,string $expected): array {
+    if (PHP_SAPI!=='cli'||$db->inTransaction()) throw new DomainException('Offline CLI maintenance required.');
+    $lock=sps_storage_lock(sps_private_area('core').'/schema.lock',true,false,true);
+    $checkpoint=null;
+    try {
+        $dataVersion=(int)$db->query('PRAGMA data_version')->fetchColumn();
+        $plan=cms_db_update_plan($db);
+        if (!hash_equals($plan['id'],$expected)) throw new DomainException('Update plan changed. Inspect a new plan.');
+        if (!$plan['changed']) return ['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null];
+        $checkpoint=cms_db_checkpoint_create($db,$plan);
+        // VACUUM INTO cannot run inside a write transaction. Refuse an
+        // intervening commit; reserve the SQLite writer before rechecking.
+        cms_transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
+            $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');
+            if ((int)$db->query('PRAGMA data_version')->fetchColumn()!==$dataVersion||
+                !hash_equals($plan['id'],cms_db_update_plan($db)['id']))
+                throw new DomainException('Database changed after planning or checkpoint; retry offline.');
+            cms_core_migrate_inside($db,$plan['from'],$checkpoint['id']);
+            foreach($plan['modules'] as $id=>$step)
+                if ($step['from']<$step['target']) cms_module_prepare_one($db,cms_module_package($id),true);
+            $after=cms_db_update_plan($db);
+            if ($after['changed']) throw new RuntimeException('Incomplete schema update.');
+            cms_query($db,'INSERT INTO core_database_updates VALUES(?,?,?,?,?)',
+                [$checkpoint['id'],$plan['id'],$plan['from'],CMS_DB_SCHEMA,time()]);
+            cms_db_integrity($db,true);
+        });
+        return ['status'=>'UPDATED','schema'=>CMS_DB_SCHEMA,'checkpoint'=>$checkpoint['id']];
+    } catch(Throwable $e) {
+        if ($checkpoint!==null) throw new RuntimeException('Update stopped; checkpoint retained: '.$checkpoint['id'].'; '.$e->getMessage(),0,$e);
+        throw $e;
+    } finally {fclose($lock);}
+}
+// A verified database-only recovery point can be staged without overwriting
+// the live site or claiming that media and other files have been restored.
+function cms_db_checkpoint_stage(string $id,string $name): string {
+    if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/D',$name)) throw new InvalidArgumentException('Invalid recovery directory.');
+    $manifest=cms_db_checkpoint_verify($id);
+    $root=sps_private_mkdir(sps_data_path('temp/restore'));$dest=$root.'/'.$name;
+    if (file_exists($dest)||is_link($dest)||!mkdir($dest,0700)) throw new RuntimeException('Select a new recovery directory.');
+    $path=$dest.'/site.sqlite3';$mask=umask(0077);
+    try {
+        if (!copy(cms_db_checkpoint_directory($id).'/site.sqlite3',$path)||!chmod($path,0600)) throw new RuntimeException('Cannot stage recovery database.');
+        cms_db_checkpoint_check_file($path,$manifest['database']);
+        return $path;
+    } catch(Throwable $e) {if (is_file($path)&&!is_link($path)) unlink($path);rmdir($dest);throw $e;}
+    finally {umask($mask);}
+}

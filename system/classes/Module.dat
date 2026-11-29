@@ -73,7 +73,7 @@ class Module {
                 if ($expected!==null&&($state[$id]??false)!==$expected)
                     throw new DomainException('Module state changed. Reload the page.');
                 if ($next===false) self::noDependents($id,$state);
-                else {self::ready($id,$state);cms_module_prepare_inside($db,$id,true);}
+                else {self::ready($id,$state);cms_module_prepare_inside($db,$id,false);}
                 if ($next!==null) {
                     $state[$id]=$next;
                     sps_storage_json_write(self::statePath('module-state.dat'),$state);
