@@ -6,13 +6,21 @@ $n=0;
 function core_view_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $groups=cms_core_admin_groups();$views=cms_core_admin_views();
 core_view_check(count($groups)===8,'eight functional groups');
-core_view_check(count($views)===25&&count(array_unique($views))===count($views),'single owner of every view');
+core_view_check(count($views)===26&&count(array_unique($views))===count($views),'single owner of every view');
 foreach($groups as $group=>$items) foreach($items as $view) core_view_check(cms_core_admin_group($view)===$group,'group '.$view);
-foreach(['file_settings','file_upload','text_files','backup_files','ai_connections','ai_prompts','diagnostics'] as $view) {
+foreach(['file_settings','file_upload','text_files','backup_files','ai_connections','ai_prompts','ai_research','diagnostics'] as $view) {
     $s=cms_core_admin_service($view);
     core_view_check(is_array($s)&&str_starts_with($s['file'],'system/core/'),'fixed core controller '.$view);
     core_view_check(in_array('GET',$s['methods'],true)&&in_array('HEAD',$s['methods'],true)&&!in_array('DELETE',$s['methods'],true),'safe methods '.$view);
     core_view_check(in_array('POST',$s['methods'],true)===($view!=='file_settings'),'write policy '.$view);
+}
+$expectedServices=['file_settings'=>'file_manager/storage-settings.php','file_upload'=>'file_manager/storage-settings.php',
+    'text_files'=>'file_manager/text-files.php','backup_files'=>'file_manager/backup-settings.php',
+    'ai_connections'=>'site-editor/settings.php','ai_prompts'=>'site-editor/settings.php','ai_research'=>'site-editor/research.php','diagnostics'=>'diagnostics/admin.php'];
+foreach($views as $view) {
+    $service=cms_core_admin_service($view);
+    core_view_check(isset($expectedServices[$view])?$service['file']==='system/core/'.$expectedServices[$view]:$service===null,'exact dispatch '.$view);
+    if ($service!==null) core_view_check(is_file(dirname(__DIR__).'/'.$service['file']),'existing controller '.$view);
 }
 foreach(['unknown','../system/global.dat','backups','blocks','components','branding','storage','ai'] as $view)
     core_view_check(cms_core_admin_service($view)===null,'no arbitrary include '.$view);
@@ -21,7 +29,7 @@ catch(InvalidArgumentException $expected) {core_view_check(true,'unknown view re
 core_view_check(cms_core_packages()===['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'],'fixed components');
 foreach(cms_core_packages() as $id) core_view_check(cms_core_package($id),'reserved '.$id);
 core_view_check(!cms_core_package('file-manager')&&!cms_core_package('../site-editor')&&!cms_core_package('notes'),'external IDs not reserved');
-foreach(['site_builder'=>'core','content_records'=>'materials','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'files','ai_connections'=>'ai','ai_prompts'=>'ai','search'=>'setting','diagnostics'=>'setting'] as $view=>$area)
+foreach(['site_builder'=>'core','content_records'=>'materials','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'files','ai_connections'=>'ai','ai_prompts'=>'ai','ai_research'=>'ai','search'=>'setting','diagnostics'=>'setting'] as $view=>$area)
     core_view_check(cms_core_admin_area($view)===$area,'navigation owner '.$view);
 $keys=['title','type','filter_text','view','date_field','form_action','component_gap','feed_format','comment_size','extra_field'];
 $fields=array_map(static fn($key)=>['key'=>$key,'value'=>'fixture'], $keys);

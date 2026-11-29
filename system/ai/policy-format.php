@@ -62,17 +62,24 @@ function cms_ai_binding(string $module,string $task,?array $decl,?array $grant,a
     if (!is_array($c)||empty($c['ready'])||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
     return ['connection'=>$c,'stamp'=>cms_ai_permission_revision($grant)];
 }
-function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
+// The common execution boundary applies to inference and external tools.
+function cms_ai_authorized_call(callable $resolve,callable $call,?string $expected=null): array {
     $before=$resolve();
-    if ($before===null) throw new DomainException('AI access is not approved or the approved connection is unavailable.');
-    $c=$before['connection'];
-    $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
-    if (!empty($c['deepseek'])) $payload['thinking']=['type'=>'disabled'];
-    $result=$send($c,$c['url'],$payload);
+    if ($before===null||($expected!==null&&!hash_equals($expected,$before['stamp'])))
+        throw new DomainException('AI access is not approved or the approved connection changed.');
+    $c=$before['connection'];$result=$call($c);
     $after=$resolve();
     if ($after===null||!hash_equals($before['stamp'],$after['stamp'])||
         !hash_equals(sps_ai_fingerprint($c),sps_ai_fingerprint($after['connection'])))
         throw new DomainException('AI permission or connection changed during the request.');
+    return $result;
+}
+function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
+    $result=cms_ai_authorized_call($resolve,static function($c) use($messages,$send) {
+        $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
+        if (!empty($c['deepseek'])) $payload['thinking']=['type'=>'disabled'];
+        return $send($c,$c['url'],$payload);
+    });
     $content=$result['choices'][0]['message']['content']??null;
     if (!is_string($content)||trim($content)==='') throw new RuntimeException('Empty AI response.');
     return $content;

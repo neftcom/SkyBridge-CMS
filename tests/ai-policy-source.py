@@ -13,8 +13,8 @@ for folder in ("modules","system","vid","templates"):
         if rel!="system/ai/client.php":
             assert not re.search(r"\bsps_ai_request\s*\(",raw),rel
         if rel=="system/ai/client.php":continue
-        for match in re.finditer(r"\bcms_ai_model\s*\(",raw):
-            call=re.match(r"cms_ai_model\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
+        for match in re.finditer(r"\bcms_ai_(?:model|web)\s*\(",raw):
+            call=re.match(r"cms_ai_(?:model|web)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
             assert call,rel
             owner,task=call.groups()
             package=root/("system/core" if owner in {"site-editor","diagnostics"} else "modules")/owner
@@ -22,5 +22,5 @@ for folder in ("modules","system","vid","templates"):
             declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"]
             assert task in declaration,(owner,task)
             calls.append((owner,task))
-assert {("site-editor","article-format"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis")} <= set(calls)
+assert {("site-editor","article-format"),("site-editor","web-search"),("site-editor","web-fetch"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis")} <= set(calls)
 print(f"PASS: {len(calls)} deployed inference callsites have scoped manifest owners.")

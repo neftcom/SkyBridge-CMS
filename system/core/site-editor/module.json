@@ -15,6 +15,14 @@
         "article-format": {
           "data": "editorial",
           "description": "Format and summarize the current article in the editor"
+        },
+        "web-search": {
+          "data": "public-source",
+          "description": "Search public web sources using explicitly submitted public keywords"
+        },
+        "web-fetch": {
+          "data": "public-source",
+          "description": "Read an explicitly selected public search result as untrusted text"
         }
       }
     }
