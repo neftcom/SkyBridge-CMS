@@ -95,6 +95,7 @@ function sps_backup_files(?array $include=null,?PDO $snapshotDb=null) {
             yield $name;
         }
     }
+    if (in_array('articles',$scope,true)&&is_file(sps_data_path('private/backup-policy.json'))) yield 'data/private/backup-policy.json';
     foreach (sps_backup_folders() as $folder) {
         if ($folder==='data/media') {
             if (!in_array('images',$scope,true) && !in_array('files',$scope,true)) continue;
@@ -278,6 +279,13 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
     }
     foreach($manifest['files'] as $name=>$digest)
         if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
+    if (sps_backup_selection($manifest['include']??[])===array_keys(sps_backup_categories())) {
+        require_once __DIR__.'/core/media-identity.php';
+        foreach($db->query('SELECT DISTINCT path FROM core_media_references') as $row) {
+            $name='data/media/'.rawurldecode(substr(cms_media_reference_key($row['path']),7));
+            if (!isset($manifest['files'][$name])) throw new RuntimeException('Full archive is missing referenced media: '.$name);
+        }
+    }
 }
 function sps_backup_create($force=false,?array $include=null) {
     $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));

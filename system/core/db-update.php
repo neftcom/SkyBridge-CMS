@@ -131,3 +131,15 @@ function cms_db_checkpoint_stage(string $id,string $name): string {
     } catch(Throwable $e) {if (is_file($path)&&!is_link($path)) unlink($path);rmdir($dest);throw $e;}
     finally {umask($mask);}
 }
+
+function cms_db_checkpoint_list(): array {
+    $out=[];$root=sps_private_area('db-updates');
+    foreach(new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $entry) {
+        $id=$entry->getFilename();
+        if (!$entry->isDir()||$entry->isLink()||!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{16}$/D',$id)) continue;
+        $path=$entry->getPathname().'/checkpoint.json';$data=$entry->getPathname().'/site.sqlite3';
+        $out[$id]=['id'=>$id,'bytes'=>is_file($data)&&!is_link($data)?filesize($data):0,
+            'complete'=>is_file($path)&&!is_link($path)&&is_file($data)&&!is_link($data)];
+    }
+    krsort($out,SORT_STRING);return array_values($out);
+}

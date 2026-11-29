@@ -8,6 +8,10 @@ function cms_backup_restore_table(PDO $db,string $table,array $spec): ?array {
     $q=cms_query($db,"SELECT sql FROM sqlite_schema WHERE type='table' AND name=?",[$table]);
     $sql=$q->fetchColumn();
     if (!is_string($sql)||!hash_equals($spec['schema_sha256'],hash('sha256',$sql))) return null;
+    if (!in_array($table,cms_backup_core_tables(),true)) {
+        $owner=$spec['owner'];
+        if (!isset(cms_module_owned_objects($db,$owner)[$table])) return null;
+    }
     $name=cms_backup_sql_name($table);$columns=[];$primary=[];
     foreach($db->query('PRAGMA table_xinfo('.$name.')') as $c) if ((int)$c['hidden']===0) {
         $columns[]=$c['name'];
@@ -57,7 +61,15 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
         $path=sps_data_path('media/'.rawurldecode(substr($url,7)),$site);
         return is_file($path)&&realpath($path)===$path;
     }
-    if ($target==='module') return isset(cms_module_discovery()['packages'][$key['module_id']??'']);
+    if ($target==='module') {
+        $id=$key['module_id']??null;
+        if (!is_string($id)||!isset(cms_module_discovery()['packages'][$id])) return false;
+        if (!isset($key['record_key'])) return true;
+        $row=cms_module_installed($db,$id);
+        $table=cms_module_prefix($id).'records';
+        return $row&&$row['storage']==='records'&&isset(cms_module_owned_objects($db,$id)[$table])&&
+            cms_query($db,'SELECT 1 FROM '.cms_backup_sql_name($table).' WHERE space=? AND record_key=?',['module:'.$id,$key['record_key']])->fetchColumn()!==false;
+    }
     // Resolve only actual target tables and their declared columns.
     // External dependency keys are existence checks, not permission grants.
     if (!is_string($target)||!$key) return false;
@@ -66,6 +78,7 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
     $name=cms_backup_sql_name($target);
     $columns=array_column($db->query('PRAGMA table_xinfo('.$name.')')->fetchAll(),'name');
     if ($r['source']==='core_page_blocks') unset($key['block_id'],$key['field']);
+    if ($r['source']===cms_module_prefix('contact-inbox').'records'&&$target==='core_content_entries') unset($key['record_key']);
     if (array_keys($key)===['id']&&$target==='core_content_entries') $key=['entry_id'=>$key['id']];
     if (!$key||array_diff(array_keys($key),$columns)) return false;
     $where=implode(' AND ',array_map(static fn($v)=>cms_backup_sql_name($v).' IS ?',array_keys($key)));
@@ -78,11 +91,13 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
     if (!rewind($stream)) throw new RuntimeException('Selection preview requires a seekable verified stream.');
     $report=['schema_matches'=>(int)$db->query('PRAGMA user_version')->fetchColumn()===$manifest['schema'],
         'tables'=>[],'incompatible_tables'=>0,'absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0,'dependencies_present'=>0,'dependencies_missing'=>0,
-        'missing_attachments'=>$manifest['missing_media_count'],'archive_attachments'=>0,'attachment_conflicts'=>0];
+        'missing_attachments'=>$manifest['missing_media_count'],'archive_attachments'=>0,'attachment_conflicts'=>0,'issues'=>[]];
     $infos=[];
     foreach($manifest['tables'] as $table=>$spec) {
         $infos[$table]=cms_backup_restore_table($db,$table,$spec);
-        if ($infos[$table]===null) ++$report['incompatible_tables'];
+        if ($infos[$table]===null) {
+            ++$report['incompatible_tables'];$report['issues'][]=['table'=>$table,'kind'=>'schema','action'=>'prepare-compatible-schema'];
+        }
         $report['tables'][$table]=['absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0];
     }
     while (($line=fgets($stream))!==false) {
@@ -91,17 +106,65 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
             $table=$r['table'];$info=$infos[$table];
             $state=$info===null?'incompatible':cms_backup_restore_row($db,$table,$info,$r['row']);
             ++$report[$state];++$report['tables'][$table][$state];
+            if ($state==='conflict'||($state==='absent'&&str_starts_with($table,'core_module_'))||
+                ($state==='absent'&&$table==='mod_ai_chat__guest_sessions')) {
+                $key=array_intersect_key($r['row'],array_fill_keys($info['primary'],true));
+                $report['issues'][]=['table'=>$table,'kind'=>$state==='conflict'?'row-conflict':'protected-row',
+                    'key_sha256'=>hash('sha256',json_encode($key,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRESERVE_ZERO_FRACTION)),
+                    'action'=>'review-identity-and-preserve-target'];
+            }
         } elseif ($r['kind']==='external') {
             $state=cms_backup_restore_dependency($db,$r,$site)?'dependencies_present':'dependencies_missing';
             ++$report[$state];
+            if ($state==='dependencies_missing') $report['issues'][]=['table'=>$r['source'],'target'=>$r['target'],'kind'=>'dependency',
+                'key_sha256'=>hash('sha256',json_encode($r['key'],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)),'action'=>'restore-dependency-first'];
+        } elseif ($r['kind']==='missing_media') {
+            $report['issues'][]=['kind'=>'missing-media','path'=>$r['path'],'action'=>'recover-original-file'];
         }
     }
     foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/media/')) {
         ++$report['archive_attachments'];
         $path=sps_data_path(substr($name,5),$site);
-        if (file_exists($path)&&(!is_file($path)||hash_file('sha256',$path)!==$digest)) ++$report['attachment_conflicts'];
+        if (file_exists($path)&&(!is_file($path)||hash_file('sha256',$path)!==$digest)) {
+            ++$report['attachment_conflicts'];$report['issues'][]=['kind'=>'file-conflict','path'=>$name,'action'=>'preserve-target-and-review-file'];
+        }
     }
     $report['ready_for_merge_review']=$report['schema_matches']&&!$report['conflict']&&!$report['incompatible_tables']&&!$report['incompatible']&&
-        !$report['dependencies_missing']&&!$report['missing_attachments']&&!$report['attachment_conflicts'];
+        !$report['dependencies_missing']&&!$report['missing_attachments']&&!$report['attachment_conflicts']&&!$report['issues'];
     return $report;
+}
+
+// Only a verified private staging database is passed here. No replace/upsert
+// semantics: a differing row, protected identity or unique collision aborts.
+function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
+    if (!$db->inTransaction()) throw new LogicException('Restore transaction required.');
+    if (!rewind($stream)) throw new RuntimeException('Selection stream unavailable.');
+    $db->exec('PRAGMA defer_foreign_keys=ON');
+    $db->exec('CREATE TEMP TABLE restore_seen(table_name TEXT,key_hash TEXT,PRIMARY KEY(table_name,key_hash)) WITHOUT ROWID');
+    $infos=[];$inserted=0;
+    foreach($manifest['tables'] as $table=>$spec) {
+        $infos[$table]=cms_backup_restore_table($db,$table,$spec)??throw new DomainException('Incompatible restore table: '.$table);
+        if ($table==='mod_ai_chat__guest_sessions'&&$spec['count']!==0) throw new DomainException('Guest credentials cannot be imported.');
+    }
+    while (($line=fgets($stream))!==false) {
+        $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
+        if ($r['kind']!=='row') continue;
+        $table=$r['table'];$row=$r['row'];$info=$infos[$table];
+        $key=array_intersect_key($row,array_fill_keys($info['primary'],true));
+        cms_query($db,'INSERT INTO restore_seen VALUES(?,?)',[$table,hash('sha256',json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION))]);
+        $state=cms_backup_restore_row($db,$table,$info,$row);
+        if ($state==='identical') continue;
+        if ($state!=='absent'||str_starts_with($table,'core_module_')||$table==='mod_ai_chat__guest_sessions')
+            throw new DomainException('Restore identity conflict: '.$table);
+        $cols=array_map('cms_backup_sql_name',$info['columns']);
+        $q=$db->prepare('INSERT INTO '.cms_backup_sql_name($table).'('.implode(',',$cols).') VALUES('.implode(',',array_fill(0,count($cols),'?')).')');
+        foreach(array_values($row) as $i=>$value) cms_backup_restore_bind($q,$i+1,$value);
+        $q->execute();
+        if (cms_backup_restore_row($db,$table,$info,$row)!=='identical') throw new RuntimeException('Restored row differs: '.$table);
+        ++$inserted;
+    }
+    if (!feof($stream)) throw new RuntimeException('Selection read failed.');
+    $db->exec('DROP TABLE restore_seen');
+    cms_db_integrity($db,true);
+    return $inserted;
 }
