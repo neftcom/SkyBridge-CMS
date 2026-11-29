@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""A failed subprocess must not hide independent checks."""
+import contextlib
+import io
+from pathlib import Path
+import sys
+import tempfile
+sys.dont_write_bytecode = True
+from gate_runner import Gate
+
+with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as log:
+    root = Path(tmp)
+    gate = Gate(root)
+    assert gate.run("package", "bad size", [sys.executable, "-c", "raise SystemExit(2)"]) == "FAIL"
+    assert gate.run("functional", "independent", [sys.executable, "-c", "from pathlib import Path; Path('ran').touch()"]) == "PASS"
+    assert (root / "ran").exists()
+    assert gate.run("functional", "warning", [sys.executable, "-c", "import sys; print('warning',file=sys.stderr)"]) == "FAIL"
+    assert gate.run("external", "missing", [str(root / "no-executable")]) == "BLOCKED"
+    assert gate.run("syntax", "stdin", [sys.executable, "-c", "import sys; assert sys.stdin.read()=='fixture'"], input_text="fixture") == "PASS"
+    gate.record("package", "development", "NOT_RELEASE")
+    gate.record("external", "HTTP", "NOT_RUN")
+    gate.summary()
+    assert gate.failed and len(gate.results) == 7
+    assert "FAIL=1" in log.getvalue() and "BLOCKED=1" in log.getvalue()
+    fast = Gate(root, fail_fast=True)
+    try:
+        fast.run("package", "bad", [sys.executable, "-c", "raise SystemExit(1)"])
+    except SystemExit as exc:
+        assert exc.code == 1 and len(fast.results) == 1
+    else:
+        raise AssertionError("fail-fast did not stop")
+    clean = Gate(root)
+    clean.record("package", "development", "NOT_RELEASE")
+    clean.record("functional", "ok", "PASS")
+    assert not clean.failed
+print("PASS: independent subprocess failure, warnings, missing tools, stdin, summaries, development status and optional fail-fast.")

@@ -23,6 +23,10 @@ $recoveryOptions=static function(array $ids,?string $selected=null): void {
 <details><summary>Восстановить БД отдельно</summary><form method="post" action="<?=$url?>"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>"><label>Новый каталог <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
 <button name="action" value="checkpoint-stage"<?=cms_admin_icon_control('check','Подготовить копию БД')?>><?=cms_admin_icon('check')?></button></form></details>
 </td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<h3>Проверка восстановленного дерева</h3>
+<form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
+<label>Имя подготовленного каталога <input name="restore_name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}"></label>
+<button name="action" value="stage-verify">Проверить опись и БД</button></form>
 <h3>Восстановление полного архива</h3>
 <?php if($fullIds): ?><form method="post" action="<?=$url?>" class="settings-fields"><?=sps_admin_csrf_input()?>
 <label>Полный архив <select name="base_archive" required><?php $recoveryOptions($fullIds);?></select></label>

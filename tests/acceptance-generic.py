@@ -4,120 +4,142 @@ import argparse
 import json
 from pathlib import Path
 import shutil
-import subprocess
+import sys
+sys.dont_write_bytecode = True
+from gate_runner import Gate
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
+parser.add_argument("--fail-fast", action="store_true", help="Stop after the first failed or blocked check (diagnostic mode)")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
-profile = json.loads(defaults["@core/site-profile.json"])
-if profile.get("profile") != "generic":
-    raise SystemExit("Expected the clean generic installation profile")
-php = shutil.which("php")
-node = shutil.which("node")
-if not php or not node:
-    raise SystemExit("PHP and Node.js are required")
+gate = Gate(root, fail_fast=args.fail_fast)
+try:
+    defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
+    profile = json.loads(defaults["@core/site-profile.json"])
+    gate.record("integrity", "neutral profile", "PASS" if profile.get("profile") == "generic" else "FAIL")
+except (OSError, KeyError, ValueError, TypeError) as exc:
+    gate.record("integrity", "neutral profile", "FAIL", str(exc))
+php = shutil.which("php") or "php"
+node = shutil.which("node") or "node"
 
-def check(args):
-    result = subprocess.run(args, cwd=root, text=True, capture_output=True)
-    if result.returncode or result.stderr.strip():
-        raise SystemExit("FAILED: " + " ".join(map(str, args)) + "\n" + result.stdout + result.stderr)
-    return result.stdout.strip()
+def check(command):
+    name = Path(command[-1]).name
+    if name.endswith((".php", ".py", ".mjs")):
+        group = ("recovery" if any(k in name for k in ("backup", "recovery", "database-update", "module-lifecycle"))
+                 else "package" if any(k in name for k in ("package", "budget"))
+                 else "functional")
+    else:
+        group = "functional"
+    gate.run(group, name, command)
 
 php_files = [root / "index.php", root / "account.php", root / "block-action.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
 for path in php_files:
-    check([php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l", str(path)])
+    gate.run("syntax", str(path.relative_to(root)), [php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l", str(path)], quiet=True)
 js_files = [p for folder in ("modules", "templates", "vid")
             for p in (root / folder).rglob("*.js")]
 for path in js_files:
-    result = subprocess.run([node, "--input-type=module", "--check"], cwd=root,
-                            input=path.read_text(encoding="utf-8"), text=True, capture_output=True)
-    if result.returncode or result.stderr.strip():
-        raise SystemExit(f"FAILED: {path.relative_to(root)}\n{result.stderr}")
-print(f"Syntax checks: {len(php_files)} PHP and {len(js_files)} JavaScript")
-# The exact installation inventory is verified, not a hand-maintained estimate.
-print(check(["python3", str(root / "system/cli/package-site.py"), str(root), "--tree"] + ([] if args.development else ["--check-install"])))
-print(check(["python3", str(root / "tests/package-budget.py")]))
-print(check(["python3", str(root / "tests/asset-policy.py")]))
-print(check(["python3", str(root / "tests/core-structure.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-render.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")]))
+    try:
+        gate.run("syntax", str(path.relative_to(root)), [node, "--input-type=module", "--check"],
+                 input_text=path.read_text(encoding="utf-8"), quiet=True)
+    except (OSError, UnicodeError) as exc:
+        gate.record("syntax", str(path.relative_to(root)), "FAIL", str(exc))
+print(f"Syntax checks scheduled: {len(php_files)} PHP and {len(js_files)} JavaScript")
+# Keep integrity, the unpacked budget, package regressions and actual ZIP
+# generation independent, even when one fails.
+package = [sys.executable, "-B", str(root / "system/cli/package-site.py"), str(root), "--tree"]
+gate.run("integrity", "source inventory", package)
+if args.development:
+    gate.record("package", "strict unpacked budget", "NOT_RELEASE", "Development mode permits intermediate excess.")
+else:
+    gate.run("package", "strict unpacked budget", package + ["--check-install"])
+check([sys.executable, "-B", str(root / "tests/package-budget.py")])
+check([sys.executable, "-B", str(root / "tests/release-package.py")])
+check([sys.executable, "-B", str(root / "tests/gate-runner-test.py")])
+check(["python3", str(root / "tests/asset-policy.py")])
+check(["python3", str(root / "tests/core-structure.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-render.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")])
 for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
-    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check([node, str(root / "tests" / "component-editor.mjs")]))
-print(check([node, str(root / "tests" / "digest-queue-refresh.mjs")]))
-print(check(["python3", str(root / "tests/content-order-sql.py")]))
-print(check(["python3", str(root / "tests/content-delivery-schema.py")]))
-print(check(["python3", str(root / "tests/content-import-schema.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feeds.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")]))
-print(check(["python3", str(root / "tests/retired-catalogs.py")]))
-print(check(["python3", str(root / "tests/license-provenance.py")]))
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check([node, str(root / "tests" / "component-editor.mjs")])
+check([node, str(root / "tests" / "digest-queue-refresh.mjs")])
+check(["python3", str(root / "tests/content-order-sql.py")])
+check(["python3", str(root / "tests/content-delivery-schema.py")])
+check(["python3", str(root / "tests/content-import-schema.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feeds.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")])
+check(["python3", str(root / "tests/retired-catalogs.py")])
+check(["python3", str(root / "tests/license-provenance.py")])
 for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-scope.php", "admin-structure-icons.php"):
-    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check(["python3", str(root / "tests/catalog-schema.py")]))
-print(check(["python3", str(root / "tests/catalog-metadata-schema.py")]))
-print(check(["python3", str(root / "tests/content-schema.py")]))
-print(check(["python3", str(root / "tests/content-language.py")]))
-print(check(["python3", str(root / "tests/content-discussion.py")]))
-print(check(["python3", str(root / "tests/site-sections.py")]))
-print(check(["python3", str(root / "tests/content-pages.py")]))
-print(check(["python3", str(root / "tests/content-access.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-access.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.php")]))
-print(check(["python3", str(root / "tests/access-contract.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")]))
-print(check(["python3", str(root / "tests" / "ai-policy-source.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-profiles.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")]))
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check(["python3", str(root / "tests/catalog-schema.py")])
+check(["python3", str(root / "tests/catalog-metadata-schema.py")])
+check(["python3", str(root / "tests/content-schema.py")])
+check(["python3", str(root / "tests/content-language.py")])
+check(["python3", str(root / "tests/content-discussion.py")])
+check(["python3", str(root / "tests/site-sections.py")])
+check(["python3", str(root / "tests/content-pages.py")])
+check(["python3", str(root / "tests/content-access.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-access.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.php")])
+check(["python3", str(root / "tests/access-contract.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
+check(["python3", str(root / "tests" / "ai-policy-source.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-profiles.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
 for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
-    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check([node, str(root / "tests" / "branding.mjs")]))
-print(check([node, str(root / "tests" / "editor-preview.mjs")]))
-print(check([node, str(root / "tests" / "editor-media-client.mjs")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-revision.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-media.php")]))
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check([node, str(root / "tests" / "branding.mjs")])
+check([node, str(root / "tests" / "editor-preview.mjs")])
+check([node, str(root / "tests" / "editor-media-client.mjs")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-revision.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-media.php")])
 for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publication-links.php", "article-format.php"):
-    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check([php, str(root / "tests" / "page-composition.php")]))
-print(check(["python3", str(root / "tests/branding-schema.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")]))
-print(check(["python3", str(root / "tests" / "database-update-schema.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")]))
-print(check(["python3", str(root / "tests" / "chat-schema.py")]))
-print(check(["python3", str(root / "tests" / "guest-chat-schema.py")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-layout.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-scenarios.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-scenarios.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-catalog.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")]))
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check([php, str(root / "tests" / "page-composition.php")])
+check(["python3", str(root / "tests/branding-schema.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")])
+check(["python3", str(root / "tests" / "database-update-schema.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")])
+check(["python3", str(root / "tests" / "chat-schema.py")])
+check(["python3", str(root / "tests" / "guest-chat-schema.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-layout.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-scenarios.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-scenarios.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-catalog.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")])
 for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-selection.php"):
-    print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
-print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")]))
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
+gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root / "tests/install-tree-package.py")] + (["--development"] if args.development else []))
+gate.record("external", "HTTP/Apache, browser and live API acceptance", "NOT_RUN", "Run on the target environment; offline gate alone is not release acceptance.")
+gate.summary()
+if gate.failed:
+    raise SystemExit(1)
 print("PASS: development functional gate; NOT a release" if args.development else "PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")

@@ -18,8 +18,11 @@ try {
         // the inherited lock or invert that ordering in this controller.
         if (isset($contentBackupGate)&&is_resource($contentBackupGate)) {fclose($contentBackupGate);$contentBackupGate=null;}
         $action=$_POST['action'] ?? '';
-        if (in_array($action,['checkpoint-verify','checkpoint-stage','checkpoint-download','update-plan','restore-full','merge-plan','merge-stage'],true)) {
-            if ($action==='update-plan') {
+        if (in_array($action,['checkpoint-verify','checkpoint-stage','checkpoint-download','update-plan','restore-full','merge-plan','merge-stage','stage-verify'],true)) {
+            if ($action==='stage-verify') {
+                $recovery=cms_recovery_verify_stage(cms_recovery_name($_POST['restore_name']??null));
+                $notice='Опись, схема и целостность восстановленного дерева проверены.';
+            } elseif ($action==='update-plan') {
                 $db=cms_db_open_existing();$db->exec('PRAGMA query_only=ON');$updatePlan=cms_db_update_plan($db);$db=null;
             } elseif (str_starts_with($action,'checkpoint-')) {
                 $id=cms_db_checkpoint_id($_POST['checkpoint']??null);
