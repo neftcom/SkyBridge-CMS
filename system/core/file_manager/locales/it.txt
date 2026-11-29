@@ -81,3 +81,79 @@ Contenuto o percorso
 Sezione / tipo
 Rimosso
 Ripristina elemento
+Percorso non valido.
+Percorso fuori dai file del sito.
+Il file o la cartella non è più disponibile.
+Controlla il nome del file o della cartella.
+Controlla la richiesta di ricerca.
+Si possono modificare solo file TXT.
+Il file non è testo UTF-8 leggibile.
+Il file è cambiato dopo l’apertura. Apri la versione corrente e trasferisci le modifiche.
+Il contenuto deve essere testo UTF-8.
+La dimensione supera il limite configurato.
+Crea un file con estensione TXT.
+Nome già usato o cartella non scrivibile.
+Impossibile impostare i permessi del file.
+L’estensione del file deve essere mantenuta durante la rinomina.
+Nome già usato.
+Impossibile rinominare la cartella.
+Impossibile rinominare il file.
+Impossibile completare la rinomina del file.
+Dimensione del frammento non valida.
+Impossibile aprire il file da caricare.
+Impossibile leggere il file.
+Controlla nome, tipo e dimensione del file.
+Cartella non disponibile.
+File temporaneo non valido.
+File temporaneo non disponibile.
+Controlla la quota dei caricamenti riprendibili.
+Un file con questo nome esiste già nella cartella.
+Impossibile riprendere il caricamento.
+Quota dei caricamenti temporanei esaurita.
+Frammento del file incompleto.
+Spazio libero insufficiente.
+Impossibile salvare il frammento.
+Spazio insufficiente per il caricamento.
+Il contenuto del file non ha superato la verifica.
+Impossibile pubblicare il file.
+La dimensione della richiesta supera il limite del server.
+Controlla i file selezionati.
+Struttura del caricamento non valida.
+Parametri di caricamento non validi.
+Dimensione totale del caricamento superata.
+caricato
+file oltre il limite del server
+file ricevuto parzialmente
+nessun file selezionato
+File non ricevuto o danneggiato.
+Il file supera il limite di caricamento.
+Tipo di file non supportato.
+Contesto di caricamento sconosciuto.
+Seleziona un elemento del cestino.
+Elemento ripristinato.
+Il file deve trovarsi nella cartella selezionata.
+File salvato.
+Nessuna modifica.
+File creato.
+Cartella creata.
+Nome modificato.
+Elementi con permessi non ripristinati: %d.
+Permessi di lettura ripristinati.
+Elementi spostati: %d.
+Impossibile recuperare i dati dell’archivio.
+Elemento del cestino non valido.
+Elemento del cestino danneggiato.
+Contenuto del cestino non disponibile.
+Nome dell’elemento non valido.
+Il cestino deve trovarsi sullo stesso dispositivo del file system.
+Impossibile creare un elemento del cestino.
+Impossibile spostare l’elemento nel cestino.
+Il nome originale è occupato. Liberalo prima del ripristino.
+Ripristina prima la cartella originale.
+La cartella originale è su un altro dispositivo del file system.
+Impossibile ripristinare il file: nome occupato o accesso negato.
+Impossibile completare il ripristino del file.
+Impossibile ripristinare la cartella.
+Elemento ripristinato: %s
+File salvato: %s
+Nel cestino: %s

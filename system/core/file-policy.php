@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/locale.php';
 require_once dirname(__DIR__).'/storage/paths.php';
 // A single deployment-wide policy. Modules cannot enable their own uploads.
 function cms_file_policy(?array $saved=null): array {
@@ -20,7 +21,7 @@ function cms_file_upload_allowed(string $actor,?array $policy=null): bool {
 }
 class CmsUploadForbidden extends DomainException {}
 function cms_file_require_upload(string $actor): void {
-    if (!cms_file_upload_allowed($actor)) throw new CmsUploadForbidden('Загрузка файлов запрещена настройками хранилища.');
+    if (!cms_file_upload_allowed($actor)) throw new CmsUploadForbidden(cms_t('upload_disabled'));
 }
 function cms_file_upload_enabled_for_request(): bool {
     return cms_file_upload_allowed(($GLOBALS['status'] ?? '')==='admin'?'admin':'guest');

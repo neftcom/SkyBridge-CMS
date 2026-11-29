@@ -15,7 +15,7 @@ if (isset($_GET['dir']) || isset($_POST['dir'])) {
     $input=$parts[1] ?? '';
 }
 try {
-    if (!is_string($input)) throw new InvalidArgumentException('Недопустимая папка.');
+    if (!is_string($input)) throw new InvalidArgumentException(cms_mt('file_manager','bad_path'));
     $dir=sps_admin_media_resolve($root.($input!==''?'/'.$input:''),'dir');
 } catch (Throwable $error) {sps_media_denied();}
 $folder = ltrim(substr($dir,strlen($root)),'/');

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/core/file-policy.php';
 require_once __DIR__.'/storage/image-variants.php';
@@ -21,7 +22,7 @@ function sps_media_limits() {
 function sps_media_check_request_size() {
     $limit=sps_media_ini_bytes('post_max_size');
     if ($limit && (int)($_SERVER['CONTENT_LENGTH'] ?? 0)>$limit) {
-        http_response_code(413); exit('Размер запроса превышает предел сервера.');
+        http_response_code(413); exit(cms_mt('file_manager','request_limit_exceeded'));
     }
 }
 // Shared by ordinary, resumed, editor and personal uploads.
@@ -88,47 +89,47 @@ function sps_store_upload($directory,$name,$tmp) {
 function sps_media_upload_rows(array $batch): array {
     $columns=['name','size','error','tmp_name'];
     foreach ($columns as $key) if (!array_key_exists($key,$batch))
-        throw new InvalidArgumentException('Проверьте выбранные файлы.');
+        throw new InvalidArgumentException(cms_mt('file_manager','check_files'));
     $multiple=is_array($batch['name']);
     $rows=[];
     if ($multiple) {
         $keys=array_keys($batch['name']);
         foreach ($columns as $key) if (!is_array($batch[$key]) || array_keys($batch[$key])!==$keys)
-            throw new InvalidArgumentException('Некорректная структура загрузки.');
+            throw new InvalidArgumentException(cms_mt('file_manager','upload_structure'));
         foreach ($keys as $index) {
             $row=[];
             foreach ($columns as $key) $row[$key]=$batch[$key][$index];
             $rows[]=$row;
         }
     } else $rows[]=$batch;
-    if (!$rows) throw new InvalidArgumentException('Выберите файлы.');
+    if (!$rows) throw new InvalidArgumentException(cms_mt('file_manager','choose_files'));
     foreach ($rows as $row) {
         if (!is_string($row['name']) || !preg_match('//u',$row['name']) || !is_int($row['size']) || $row['size']<0
             || !is_int($row['error']) || !is_string($row['tmp_name']))
-            throw new InvalidArgumentException('Некорректные параметры загрузки.');
+            throw new InvalidArgumentException(cms_mt('file_manager','upload_params'));
     }
     return $rows;
 }
 function sps_media_store_batch(string $directory,array $batch): array {
-    if (!cms_file_policy()['uploads_enabled']) throw new CmsUploadForbidden('Загрузка файлов запрещена настройками хранилища.');
+    if (!cms_file_policy()['uploads_enabled']) throw new CmsUploadForbidden(cms_t('upload_disabled'));
     $rows=sps_media_upload_rows($batch);
-    if (!sps_media_upload_directory($directory)) throw new InvalidArgumentException('Папка недоступна.');
+    if (!sps_media_upload_directory($directory)) throw new InvalidArgumentException(cms_mt('file_manager','folder_unavailable'));
     [, $limit]=sps_media_limits();
     $total=0;
     foreach ($rows as $row) {
         $total+=$row['size'];
-        if ($limit && $total>$limit) throw new InvalidArgumentException('Превышен суммарный размер загрузки.');
+        if ($limit && $total>$limit) throw new InvalidArgumentException(cms_mt('file_manager','batch_limit'));
     }
     $results=[];
     foreach ($rows as $row) {
         $name=$row['name'];$error=$row['error'];$saved=false;
         if ($error===UPLOAD_ERR_OK) $saved=sps_store_upload($directory,$name,$row['tmp_name']);
-        $message=$saved?'загружен':match($error) {
-            UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE=>'файл превышает предел сервера',
-            UPLOAD_ERR_PARTIAL=>'файл получен частично',
-            UPLOAD_ERR_NO_FILE=>'файл не выбран',
+        $message=$saved?cms_mt('file_manager','uploaded'):match($error) {
+            UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE=>cms_mt('file_manager','server_file_limit'),
+            UPLOAD_ERR_PARTIAL=>cms_mt('file_manager','partial_file'),
+            UPLOAD_ERR_NO_FILE=>cms_mt('file_manager','no_file'),
             default=>sps_media_upload_name($name) && (file_exists($directory.'/'.$name)||is_link($directory.'/'.$name))
-                ?'имя уже занято':'проверьте имя, формат и размер файла'
+                ?cms_mt('file_manager','name_taken'):cms_mt('file_manager','check_upload')
         };
         $results[]=['name'=>$name,'saved'=>$saved,'message'=>$message];
     }

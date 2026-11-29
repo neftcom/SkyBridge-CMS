@@ -81,3 +81,79 @@ Inhalt oder Pfad
 Bereich / Typ
 Entfernt
 Element wiederherstellen
+Ungültiger Pfad.
+Pfad außerhalb der Website-Dateien.
+Datei oder Ordner nicht mehr verfügbar.
+Datei- oder Ordnernamen prüfen.
+Suchanfrage prüfen.
+Nur TXT-Dateien können bearbeitet werden.
+Datei ist kein lesbarer UTF-8-Text.
+Datei wurde nach dem Öffnen geändert. Öffnen Sie die aktuelle Version und übertragen Sie Ihre Änderungen.
+Inhalt muss UTF-8-Text sein.
+Größe überschreitet das konfigurierte Dateilimit.
+Erstellen Sie eine Datei mit der Erweiterung TXT.
+Name bereits belegt oder Ordner nicht beschreibbar.
+Dateirechte konnten nicht gesetzt werden.
+Die Dateierweiterung muss beim Umbenennen erhalten bleiben.
+Name bereits belegt.
+Ordner konnte nicht umbenannt werden.
+Datei konnte nicht umbenannt werden.
+Umbenennen der Datei konnte nicht abgeschlossen werden.
+Ungültige Fragmentgröße.
+Upload-Datei konnte nicht geöffnet werden.
+Datei konnte nicht gelesen werden.
+Dateiname, Dateityp und Größe prüfen.
+Ordner nicht verfügbar.
+Ungültige temporäre Datei.
+Temporäre Datei nicht verfügbar.
+Kontingent für fortsetzbare Uploads prüfen.
+In diesem Ordner gibt es bereits eine Datei mit diesem Namen.
+Upload konnte nicht fortgesetzt werden.
+Kontingent für temporäre Uploads ausgeschöpft.
+Unvollständiges Dateifragment.
+Nicht genügend freier Speicherplatz.
+Fragment konnte nicht gespeichert werden.
+Nicht genügend Speicherplatz für den Upload.
+Dateiinhalt hat die Prüfung nicht bestanden.
+Datei konnte nicht veröffentlicht werden.
+Anfragegröße überschreitet das Serverlimit.
+Ausgewählte Dateien prüfen.
+Ungültige Upload-Struktur.
+Ungültige Upload-Parameter.
+Gesamtgröße des Uploads überschritten.
+hochgeladen
+Datei überschreitet Serverlimit
+Datei teilweise empfangen
+keine Datei ausgewählt
+Datei nicht empfangen oder beschädigt.
+Datei überschreitet Upload-Limit.
+Nicht unterstützter Dateityp.
+Unbekannter Upload-Kontext.
+Papierkorbeintrag auswählen.
+Element wiederhergestellt.
+Datei muss im ausgewählten Ordner liegen.
+Datei gespeichert.
+Keine Änderungen.
+Datei erstellt.
+Ordner erstellt.
+Name geändert.
+Elemente mit nicht wiederhergestellten Rechten: %d.
+Leserechte wiederhergestellt.
+Verschobene Elemente: %d.
+Speicherdaten konnten nicht geladen werden.
+Ungültiger Papierkorbeintrag.
+Papierkorbeintrag beschädigt.
+Papierkorbinhalt nicht verfügbar.
+Ungültiger Elementname.
+Der Papierkorb muss auf demselben Dateisystemgerät liegen.
+Papierkorbeintrag konnte nicht erstellt werden.
+Element konnte nicht in den Papierkorb verschoben werden.
+Ursprünglicher Name belegt. Geben Sie ihn vor der Wiederherstellung frei.
+Zuerst den ursprünglichen Ordner wiederherstellen.
+Ursprüngliches Verzeichnis liegt auf einem anderen Dateisystemgerät.
+Datei konnte nicht wiederhergestellt werden: Name belegt oder Zugriff verweigert.
+Dateiwiederherstellung konnte nicht abgeschlossen werden.
+Ordner konnte nicht wiederhergestellt werden.
+Element wiederhergestellt: %s
+Datei gespeichert: %s
+Im Papierkorb: %s

@@ -81,3 +81,79 @@ Contenu ou chemin
 Rubrique / type
 Supprimé
 Restaurer l’élément
+Chemin non valide.
+Chemin hors des fichiers du site.
+Le fichier ou dossier n’est plus disponible.
+Vérifiez le nom du fichier ou du dossier.
+Vérifiez la requête de recherche.
+Seuls les fichiers TXT peuvent être modifiés.
+Le fichier n’est pas un texte UTF-8 lisible.
+Le fichier a changé après son ouverture. Ouvrez la version actuelle et reportez vos modifications.
+Le contenu doit être du texte UTF-8.
+La taille dépasse la limite de fichier configurée.
+Créez un fichier avec l’extension TXT.
+Nom déjà utilisé ou dossier non accessible en écriture.
+Impossible de définir les droits du fichier.
+L’extension du fichier doit être conservée lors du renommage.
+Nom déjà utilisé.
+Impossible de renommer le dossier.
+Impossible de renommer le fichier.
+Impossible de terminer le renommage du fichier.
+Taille de fragment incorrecte.
+Impossible d’ouvrir le fichier à téléverser.
+Impossible de lire le fichier.
+Vérifiez le nom, le type et la taille du fichier.
+Dossier indisponible.
+Fichier temporaire non valide.
+Fichier temporaire indisponible.
+Vérifiez le quota de reprise des téléversements.
+Un fichier portant ce nom existe déjà dans ce dossier.
+Impossible de reprendre le téléversement.
+Quota de téléversement temporaire épuisé.
+Fragment de fichier incomplet.
+Espace libre insuffisant.
+Impossible d’enregistrer le fragment.
+Espace insuffisant pour le téléversement.
+Le contenu du fichier n’a pas passé la validation.
+Impossible de publier le fichier.
+La taille de la requête dépasse la limite du serveur.
+Vérifiez les fichiers sélectionnés.
+Structure de téléversement incorrecte.
+Paramètres de téléversement incorrects.
+Taille totale du téléversement dépassée.
+téléversé
+fichier trop volumineux pour le serveur
+fichier reçu partiellement
+aucun fichier sélectionné
+Fichier non reçu ou endommagé.
+Le fichier dépasse la limite de téléversement.
+Type de fichier non pris en charge.
+Contexte de téléversement inconnu.
+Sélectionnez une entrée de la corbeille.
+Élément restauré.
+Le fichier doit se trouver dans le dossier sélectionné.
+Fichier enregistré.
+Aucune modification.
+Fichier créé.
+Dossier créé.
+Nom modifié.
+Éléments dont les droits n’ont pas été rétablis : %d.
+Droits de lecture rétablis.
+Éléments déplacés : %d.
+Impossible de récupérer les données du stockage.
+Entrée de corbeille incorrecte.
+Entrée de corbeille endommagée.
+Contenu de la corbeille indisponible.
+Nom d’élément incorrect.
+La corbeille doit se trouver sur le même périphérique de fichiers.
+Impossible de créer une entrée de corbeille.
+Impossible de déplacer l’élément vers la corbeille.
+Le nom d’origine est utilisé. Libérez-le avant la restauration.
+Restaurez d’abord le dossier d’origine.
+Le dossier d’origine est sur un autre périphérique de fichiers.
+Impossible de restaurer le fichier : nom utilisé ou accès refusé.
+Impossible de terminer la restauration du fichier.
+Impossible de restaurer le dossier.
+Élément restauré : %s
+Fichier enregistré : %s
+Dans la corbeille : %s

@@ -81,3 +81,79 @@ Content or path
 Section / type
 Removed
 Restore item
+Invalid path.
+Path outside site files.
+File or folder is no longer available.
+Check the file or folder name.
+Check the search query.
+Only TXT files can be edited.
+File is not readable UTF-8 text.
+File changed after opening. Open the current version and transfer your edits.
+Content must be UTF-8 text.
+Size exceeds the configured file limit.
+Create a file with the TXT extension.
+Name already exists or folder is not writable.
+Could not set file permissions.
+File extension must be retained when renaming.
+Name already exists.
+Could not rename folder.
+Could not rename file.
+Could not finish renaming the file.
+Invalid chunk size.
+Could not open upload file.
+Could not read file.
+Check the file name, type and size.
+Folder unavailable.
+Invalid temporary file.
+Temporary file unavailable.
+Check the resumable upload quota.
+A file with this name already exists in this folder.
+Could not resume upload.
+Temporary upload quota exhausted.
+Incomplete file chunk.
+Insufficient free space.
+Could not save chunk.
+Insufficient space for upload.
+File content failed validation.
+Could not publish file.
+Request size exceeds the server limit.
+Check the selected files.
+Invalid upload structure.
+Invalid upload parameters.
+Total upload size exceeded.
+uploaded
+file exceeds server limit
+file received partially
+no file selected
+File not received or damaged.
+File exceeds upload limit.
+Unsupported file type.
+Unknown upload context.
+Select a trash entry.
+Item restored.
+File must be in the selected folder.
+File saved.
+No changes.
+File created.
+Folder created.
+Name changed.
+Items whose permissions could not be restored: %d.
+Read permissions restored.
+Items moved: %d.
+Could not retrieve storage data.
+Invalid trash entry.
+Trash entry is damaged.
+Trash contents unavailable.
+Invalid item name.
+Trash must be on the same filesystem device.
+Could not create trash entry.
+Could not move item to trash.
+Original name is in use. Free it before restoring.
+Restore the original folder first.
+Original directory is on a different filesystem device.
+Could not restore file: name in use or access denied.
+Could not finish restoring file.
+Could not restore folder.
+Item restored: %s
+File saved: %s
+Moved to trash: %s
