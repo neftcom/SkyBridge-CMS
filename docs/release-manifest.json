@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-29",
-  "base_code_commit": "3e2b166dddd467886faf3ce810af758dec713c1e",
+  "base_code_commit": "53bc31782c5f22ee9cefc804725488cd5b20a6ad",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 42191,
-      "git_blob_sha1": "bd535aadcc64cc63c7592454d9f4b0eb4b4a6ad4"
+      "bytes": 46713,
+      "git_blob_sha1": "c395d2b5812a3c156ca80936993916fb23b70790"
     },
     {
       "path": "docs/license-audit.json",
