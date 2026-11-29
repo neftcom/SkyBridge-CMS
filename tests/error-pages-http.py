@@ -47,6 +47,13 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         for path in ['/system/locales/ids.json','/system/locales/ru.txt']:
             status,h,body=request(path,'en')
             ck(status==403 and h.get('Content-Language')=='en' and 'language_native' not in body,'shared locale files cannot be downloaded directly')
+        # Apache-generated denials must retain explicit language even if the
+        # internal redirect does not carry the original QUERY_STRING.
+        for path,code in [('/fixture-404?lang=it',404),('/data/layout.json?lang=de',403),('/system/locales/ru.txt?lang=fr',403)]:
+            expected=path.rsplit('=',1)[1]
+            for method in ('GET','HEAD'):
+                st,h,body=request(path,'en',method,{'Cookie':'cms_lang=be'})
+                ck(st==code and h.get('Content-Language')==expected and (not body if method=='HEAD' else f'<html lang="{expected}">' in body),(path,method,st,h,body[:120]))
         status,h,body=request('/error.php','fr',headers={'Redirect-Status':'500','Cookie':'cms_lang=be'});ck(status==404 and h.get('Content-Language')=='be','no status spoof; cookie preference')
         status,h,body=request('/fixture-500','de',headers={'Cookie':'cms_lang=%3Cscript%3E'});ck(status==500 and h.get('Content-Language')=='de' and '<script>' not in body,'invalid cookie ignored')
         catalog=site/'system/locales/ids.json';saved=catalog.read_bytes()

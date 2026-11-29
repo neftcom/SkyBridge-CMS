@@ -4,7 +4,7 @@
 
 | Параметр | Действующее значение и источник |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.6-dev |
+| Версия приложения | [VERSION](../VERSION): 0.1b.7-dev |
 | Целевая схема ядра SQLite | **28** — `CMS_DB_SCHEMA` в [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **26** — `CMS_DB_BASE` в [db-migrations.php](../system/core/db-migrations.php); последовательные шаги 27 и 28. Это не версия чистой установки |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); шаги 2 (гостевые чаты) и 3 (языковые коды) |

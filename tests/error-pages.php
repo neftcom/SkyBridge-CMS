@@ -24,6 +24,18 @@ foreach([
 ck(cms_accept_language(['zh-hant'=>true,'zh'=>true,'en'=>true],'zh-Hant-TW,en;q=0.8')==='zh-hant','regional language range');
 ck(cms_accept_language(['fil'=>true,'en'=>true],'fil-PH,en;q=0.8')==='fil','three-letter language range');
 ck(cms_accept_language(['en'=>true],'en;q=0')===null,'zero quality ignored');
+foreach([
+    [['lang'=>'de'],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?lang=fr'],'de'],
+    [[],['REDIRECT_STATUS'=>'404','REDIRECT_QUERY_STRING'=>'lang=it','REQUEST_URI'=>'/x?lang=fr'],'it'],
+    [[],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?lang=de&token=private'],'de'],
+    [[],['REDIRECT_STATUS'=>'404','REDIRECT_QUERY_STRING'=>'','REQUEST_URI'=>'/x?lang=%66r'],'fr'],
+    [[],['REDIRECT_STATUS'=>'404','REDIRECT_QUERY_STRING'=>'q=a','REQUEST_URI'=>'/x?lang=it'],'it'],
+    [[],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?lang=de&lang=be'],'be'],
+    [[],['REQUEST_URI'=>'/error.php?lang=de'],null],
+    [['lang'=>[]],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/x?lang=de'],[]],
+    [[],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?q=lang=de'],null]
+] as [$query,$server,$expected]) ck(cms_error_request_language($query,$server)===$expected,'original request language extraction');
+ck(cms_error_locale(cms_error_request_language([],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/x?lang=%3Cscript%3E']),null,null,'fr')==='fr','invalid original query cannot select a catalog');
 foreach(array_keys(CMS_ERROR_STATUS) as $code) ck(cms_error_status((string)$code)===$code,'server error code');
 foreach([null,200,'200','301','418','500x',' 500',[], '500;header'] as $bad) ck(cms_error_status($bad)===404,'invalid redirect status');
 $html=cms_error_html(999,'"><script>');ck(str_contains($html,'<html lang="ru">')&&str_contains($html,'<title>404 ·')&&!str_contains($html,'<script>'),'unrecognized code/language safe');

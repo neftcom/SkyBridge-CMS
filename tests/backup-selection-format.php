@@ -35,6 +35,32 @@ function verify_fixture(array $manifest,array $rows): void {
     finally {fclose($stream);}
 }
 verify_fixture($manifest,$rows);ck(true);
+// Exercise the real preview's verification boundary even on a PHP build
+// without PDO_SQLITE. The full database scenarios live in backup-selection.php.
+require_once dirname(__DIR__).'/system/core/backup-restore-plan.php';
+final class PreviewStreamProbe extends PDO {
+    public int $calls=0;
+    public function __construct(private $stream) {}
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs): PDOStatement|false {
+        if ($query!=='PRAGMA user_version'||ftell($this->stream)!==0) throw new LogicException('Preview did not rewind verified data.');
+        ++$this->calls;throw new LogicException('verification-boundary');
+    }
+}
+$stream=fopen('php://temp','w+b');
+try {
+    foreach($rows as $row) cms_backup_stream_write($stream,$row);
+    $probe=new PreviewStreamProbe($stream);
+    foreach(['eof','partial','start'] as $position) {
+        if ($position==='eof') {fseek($stream,0,SEEK_END);fgetc($stream);}
+        else {rewind($stream);if ($position==='partial') fgets($stream);}
+        try {cms_backup_restore_preview($probe,$stream,$manifest,'unused');throw new LogicException('Preview skipped database boundary.');}
+        catch(LogicException $e) {ck($e->getMessage()==='verification-boundary');}
+    }
+    ck($probe->calls===3);
+    $invalid=$manifest;++$invalid['tables']['core_media_claims']['count'];
+    rejected(fn()=>cms_backup_restore_preview($probe,$stream,$invalid,'unused'));
+    ck($probe->calls===3); // invalid stream is rejected before database access
+} finally {fclose($stream);}
 $entries=[['name'=>'manifest.json','size'=>100],['name'=>'selection/records.jsonl','size'=>100],['name'=>'data/media/a.pdf','size'=>20]];
 ck(sps_backup_preflight($manifest,$entries,['data/media'],120)['bytes']===120);
 rejected(fn()=>sps_backup_preflight($manifest,$entries,['data/media'],119));

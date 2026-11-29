@@ -95,6 +95,8 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
     $q->execute();return $q->fetchColumn()!==false;
 }
 function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site): array {
+    // The same extracted stream is reused after insertion; verify from byte zero.
+    if (!rewind($stream)) throw new RuntimeException('Selection preview requires a seekable verified stream.');
     cms_backup_stream_verify($stream,$manifest);
     if (!rewind($stream)) throw new RuntimeException('Selection preview requires a seekable verified stream.');
     $report=['schema_matches'=>(int)$db->query('PRAGMA user_version')->fetchColumn()===$manifest['schema'],

@@ -66,6 +66,17 @@ try {
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
     ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');
     $stage=DR.'/verified';sps_backup_unpack($file,$stage);
+    // A verified extracted stream is intentionally reused, including at EOF
+    // and after partial reads. The result must not depend on cursor position.
+    $stream=fopen($stage.'/selection/records.jsonl','rb');
+    if (!$stream) throw new RuntimeException('Fixture stream unavailable.');
+    try {
+        $first=cms_backup_restore_preview($db,$stream,$m,DR);
+        ck(feof($stream)&&$first['identical']>0,'preview consumed a nonempty verified stream');
+        ck(cms_backup_restore_preview($db,$stream,$m,DR)===$first,'repeat preview at EOF');
+        rewind($stream);fgets($stream);
+        ck(cms_backup_restore_preview($db,$stream,$m,DR)===$first,'repeat preview after partial read');
+    } finally {fclose($stream);}
     $text=file_get_contents($stage.'/selection/records.jsonl');
     ck(str_contains($text,'Selected')&&!str_contains($text,'Not selected')&&!str_contains($text,'Other type')&&!str_contains($text,'fixture other.dat'),'staged selected data');
     ck(is_file($stage.'/manifest.json')&&file_get_contents($stage.'/data/media/selected.pdf')==='selected bytes','staged manifest and payload');

@@ -35,12 +35,24 @@ function cms_error_html(int $code,string $lang,?string &$renderedLanguage=null):
     if ($code===404) $html.='<p>'.$h($t[11]).'</p><form role="search" action="/search" method="get"><label>'.$h($t[9]).' <input name="q" type="search" maxlength="120" required></label><input type="hidden" name="lang" value="'.$lang.'"><button>'.$h($t[10]).'</button></form>';
     return $html.'<p><a href="/?lang='.$lang.'">'.$h($t[8]).'</a></p></main></body></html>';
 }
+// A server-generated error can lose its query during the internal redirect.
+// Consult only the request language; neither URI nor query controls the status.
+function cms_error_request_language(array $query,array $server): mixed {
+    if (array_key_exists('lang',$query)) return $query['lang'];
+    if (!isset($server['REDIRECT_STATUS'])) return null;
+    $uri=$server['REQUEST_URI']??null;
+    $original=is_string($uri)?strstr($uri,'?'):false;
+    foreach([$server['REDIRECT_QUERY_STRING']??null,$original===false?null:substr($original,1)] as $raw) {
+        if (!is_string($raw)) continue;
+        // Decode exact scalar lang parameters only; normal catalog validation
+        // below rejects unknown or malformed values. Last scalar wins.
+        if (preg_match_all('/(?:^|&)lang=([^&]*)/D',$raw,$m)) return urldecode(end($m[1]));
+    }
+    return null;
+}
 function cms_error_page(int $code): void {
     if (!isset(CMS_ERROR_STATUS[$code])) $code=404;
-    $explicit=$_GET['lang']??null;
-    // Apache may retain the original query only in REDIRECT_QUERY_STRING.
-    if ($explicit===null&&isset($_SERVER['REDIRECT_STATUS'])&&is_string($_SERVER['REDIRECT_QUERY_STRING']??null)
-        &&preg_match('/(?:^|&)lang=([a-z]{2,3}(?:-[a-z0-9]{2,8})*)(?:&|$)/D',$_SERVER['REDIRECT_QUERY_STRING'],$m)) $explicit=$m[1];
+    $explicit=cms_error_request_language($_GET,$_SERVER);
     $lang=cms_error_locale($explicit,$_COOKIE['cms_lang']??null,$GLOBALS['cms_host']['locale']??null,$_SERVER['HTTP_ACCEPT_LANGUAGE']??null);
     $renderedLanguage=null;$html=cms_error_html($code,$lang,$renderedLanguage);
     http_response_code($code);
