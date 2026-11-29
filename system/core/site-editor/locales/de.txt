@@ -94,3 +94,28 @@ Geben Sie positive ganzzahlige Breite und Höhe ein.
 Für die Verarbeitung maximal 8192 Pixel pro Seite und 16 Megapixel wählen.
 Bild konnte nicht vorbereitet werden.
 Browser konnte das gewählte Format nicht speichern. Wählen Sie PNG oder JPEG.
+Textformatierung
+Seiteninhalt
+Upload wiederholen
+Editor geändert. Hochgeladene Datei ist in der Bibliothek gespeichert.
+Upload: 
+Eingefügt: 
+ · Fehler: 
+Dateien konnten nicht hochgeladen werden.
+Visuelle Bearbeitung
+HTML bearbeiten
+Editor geändert. Ausgewählte Datei ist in der Bibliothek verfügbar.
+Bildbeschreibung
+Linktext
+Website-Dateien konnten nicht geöffnet werden.
+Wählen Sie für eine Überschrift oder Liste einen normalen Absatz.
+Linkadresse
+Prüfen Sie die Adresse.
+Text des ersten Listeneintrags
+Überschriftentext
+Zu formatierender Text
+Fett
+Kursiv
+Hyperlink
+Foto
+Dateien hochladen

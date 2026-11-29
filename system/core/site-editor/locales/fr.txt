@@ -94,3 +94,28 @@ Saisissez une largeur et une hauteur entières positives.
 Pour le traitement, choisissez jusqu’à 8192 pixels par côté et 16 mégapixels.
 Impossible de préparer l’image.
 Le navigateur n’a pas pu enregistrer le format choisi. Choisissez PNG ou JPEG.
+Mise en forme du texte
+Contenu de la page
+Réessayer le téléversement
+L’éditeur a changé. Le fichier téléversé est enregistré dans la bibliothèque.
+Téléversement : 
+Insérés : 
+ · Erreurs : 
+Impossible de téléverser les fichiers.
+Édition visuelle
+Modifier le HTML
+L’éditeur a changé. Le fichier sélectionné est disponible dans la bibliothèque.
+Description de l’image
+Texte du lien
+Impossible d’ouvrir les fichiers du site.
+Sélectionnez un paragraphe simple pour un titre ou une liste.
+Adresse du lien
+Vérifiez l’adresse.
+Texte du premier élément
+Texte du titre
+Texte à mettre en forme
+Gras
+Italique
+Hyperlien
+Photo
+Téléverser des fichiers

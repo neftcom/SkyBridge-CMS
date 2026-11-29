@@ -94,3 +94,28 @@ Inserisci larghezza e altezza intere positive.
 Per l’elaborazione scegli fino a 8192 pixel per lato e 16 megapixel.
 Impossibile preparare l’immagine.
 Il browser non ha potuto salvare il formato scelto. Scegli PNG o JPEG.
+Formattazione del testo
+Contenuto della pagina
+Riprova caricamento
+Editor modificato. Il file caricato è salvato nella libreria.
+Caricamento: 
+Inseriti: 
+ · Errori: 
+Impossibile caricare i file.
+Modifica visuale
+Modifica HTML
+Editor modificato. Il file selezionato è disponibile nella libreria.
+Descrizione immagine
+Testo del link
+Impossibile aprire i file del sito.
+Seleziona un paragrafo normale per un titolo o un elenco.
+Indirizzo del link
+Controlla l’indirizzo.
+Testo del primo elemento
+Testo del titolo
+Testo da formattare
+Grassetto
+Corsivo
+Collegamento
+Foto
+Carica file

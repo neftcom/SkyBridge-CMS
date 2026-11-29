@@ -359,14 +359,42 @@
       "photo_dimensions",
       "photo_limits",
       "photo_prepare_failed",
-      "photo_format_failed"
+      "photo_format_failed",
+      "format_text",
+      "page_contents",
+      "upload_retry",
+      "uploaded_preserved",
+      "upload_progress",
+      "inserted_count",
+      "upload_errors",
+      "uploads_failed",
+      "visual_edit",
+      "html_edit",
+      "selection_preserved",
+      "image_description",
+      "link_text",
+      "library_open_failed",
+      "paragraph_required",
+      "link_address",
+      "link_check",
+      "first_item",
+      "heading_text",
+      "format_value",
+      "bold",
+      "italic",
+      "link",
+      "photo",
+      "upload_files"
     ],
     "shared": {
       "technical.ai": -417,
       "technical.prompts": -416,
       "cancel": -370,
       "image": -204,
-      "overview": -400
+      "overview": -400,
+      "heading": -118,
+      "file": -205,
+      "list": -412
     }
   }
 }

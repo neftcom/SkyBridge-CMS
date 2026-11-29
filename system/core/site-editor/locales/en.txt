@@ -94,3 +94,28 @@ Enter positive integer width and height.
 For processing, choose up to 8192 pixels per side and up to 16 megapixels.
 Could not prepare image.
 Browser could not save the selected format. Choose PNG or JPEG.
+Text formatting
+Page content
+Retry upload
+Editor changed. Uploaded file is saved in the library.
+Uploading 
+Inserted: 
+ · Errors: 
+Could not upload files.
+Visual editing
+Edit HTML
+Editor changed. Selected file is available in the library.
+Image description
+Link text
+Could not open site files.
+Select a plain paragraph for a heading or list.
+Link address
+Check the address.
+First list item text
+Heading text
+Text to format
+Bold
+Italic
+Hyperlink
+Photo
+Upload files

@@ -1,4 +1,6 @@
 (() => {
+  const messages=JSON.parse(document.documentElement.dataset.editorLocale||'{}');
+  const editorText=key=>messages[key]??key;
   function clipboardFragment(doc, data) {
     const out = doc.createDocumentFragment();
     const template = doc.createElement('template');
@@ -130,9 +132,9 @@
 
     const toolbar = document.createElement('div');
     toolbar.setAttribute('role', 'group');
-    toolbar.setAttribute('aria-label', 'Оформление текста');
+    toolbar.setAttribute('aria-label', editorText("format_text"));
     const frame = document.createElement('iframe');
-    frame.title = 'Содержимое страницы';
+    frame.title = editorText("page_contents");
     frame.setAttribute('sandbox', 'allow-same-origin');
     frame.style.cssText = 'width:100%;min-height:300px;border:1px solid #aaa;background:white';
     frame.hidden = true;
@@ -145,7 +147,7 @@
     const uploadEnabled=!!source.form?.hasAttribute('data-sps-editor');
     let failedFiles=[];
     const uploadStatus=document.createElement('span');uploadStatus.setAttribute('role','status');
-    const retryFiles=document.createElement('button');retryFiles.type='button';retryFiles.textContent='Повторить загрузку';retryFiles.hidden=true;
+    const retryFiles=document.createElement('button');retryFiles.type='button';retryFiles.textContent=editorText("upload_retry");retryFiles.hidden=true;
     function currentRange(doc) {
       const range=savedRange?.cloneRange()||doc.createRange();
       if(!savedRange||!doc.body.contains(range.commonAncestorContainer)){range.selectNodeContents(doc.body);range.collapse(false);}
@@ -167,21 +169,21 @@
         await client.withMediaLock(form,async()=>{
           doc.body.contentEditable='false';mode.disabled=true;retryFiles.disabled=true;
           const result=await client.uploadQueue(files,file=>client.uploadForEditor(form,file,'file'),(saved,file)=>{
-            if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error('Редактор изменился. Загруженный файл сохранен в библиотеке.');
+            if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error(editorText("uploaded_preserved"));
             const image=/\.(?:png|jpe?g|webp|gif)$/i.test(saved.path);
             const node=doc.createElement(image?'img':'a');
             if(image){node.setAttribute('src',saved.path);node.alt=saved.name||file.name||'';}
-            else{node.setAttribute('href',saved.path);node.textContent=saved.name||file.name||'Файл';}
+            else{node.setAttribute('href',saved.path);node.textContent=saved.name||file.name||editorText("file");}
             range.insertNode(node);range.setStartAfter(node);range.collapse(true);
             const sep=doc.createElement('br');range.insertNode(sep);range.setStartAfter(sep);range.collapse(true);
             changed=true;sync();
-          },({file,index,total})=>{uploadStatus.textContent='Загрузка '+index+'/'+total+': '+file.name;});
+          },({file,index,total})=>{uploadStatus.textContent=editorText("upload_progress")+index+'/'+total+': '+file.name;});
           failedFiles=result.failed.map(item=>item.file);
           retryFiles.hidden=!failedFiles.length;
-          uploadStatus.textContent='Вставлено: '+result.done+(result.failed.length?' · Ошибки: '+result.failed.map(item=>item.file.name+' — '+item.message).join(' · '):'');
+          uploadStatus.textContent=editorText("inserted_count")+result.done+(result.failed.length?editorText("upload_errors")+result.failed.map(item=>item.file.name+' — '+item.message).join(' · '):'');
           if(source.isConnected&&frame.contentDocument===doc&&doc.body.contains(range.commonAncestorContainer))savedRange=range.cloneRange();
         });
-      }catch(error){uploadStatus.textContent=error.message||'Не удалось загрузить файлы.';}
+      }catch(error){uploadStatus.textContent=error.message||editorText("uploads_failed");}
       finally{if(frame.contentDocument===doc)doc.body.contentEditable=oldEditable;mode.disabled=wasDisabled;retryFiles.disabled=false;}
     }
     function previewImages(body) {
@@ -211,7 +213,7 @@
         sync();
         frame.hidden = toolbar.hidden = true;
         source.hidden = false;
-        mode.textContent = 'Визуальное редактирование';
+        mode.textContent = editorText("visual_edit");
         return;
       }
       changed = false;
@@ -259,7 +261,7 @@
       frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src &#39;self&#39; data:; style-src &#39;unsafe-inline&#39;; form-action &#39;none&#39;"><body>' + source.value;
       source.hidden = true;
       frame.hidden = toolbar.hidden = false;
-      mode.textContent = 'Редактировать HTML';
+      mode.textContent = editorText("html_edit");
     }
     function address(value, image) {
       if (!value || !value.trim()) return null;
@@ -287,20 +289,20 @@
           selected = await pickFile(kind === 'img' ? 'image' : 'file',kind==='img'?'body':null);
         }
         if (!selected) return;
-        if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error('Редактор изменился. Выбранный файл доступен в библиотеке.');
+        if(!source.isConnected||frame.contentDocument!==doc||!doc.body.contains(range.commonAncestorContainer))throw Error(editorText("selection_preserved"));
         const node = doc.createElement(kind);
         if (kind === 'img') {
-          const alt = window.prompt('Описание изображения',range.toString());
+          const alt = window.prompt(editorText("image_description"),range.toString());
           if (alt === null) return;
           node.src = selected.path; node.alt = alt;
         } else {
-          const label = window.prompt('Текст ссылки',range.toString() || selected.name);
+          const label = window.prompt(editorText("link_text"),range.toString() || selected.name);
           if (!label) return;
           node.setAttribute('href',selected.path); node.textContent = label;
         }
         range.deleteContents(); range.insertNode(node);
         range.setStartAfter(node); range.collapse(true); finish(doc,range);
-      } catch(error) { window.alert(error.message || 'Не удалось открыть файлы сайта.'); }
+      } catch(error) { window.alert(error.message || editorText("library_open_failed")); }
     }
     function insert(kind) {
       if (kind === 'img' || kind === 'file') { chooseMedia(kind === 'img' ? 'img' : 'a'); return; }
@@ -332,20 +334,20 @@
           return;
         }
         if (blocks.some(child => child.nodeType === 1 && child.tagName !== 'BR')) {
-          window.alert('Для заголовка или списка выберите обычный абзац.');
+          window.alert(editorText("paragraph_required"));
           return;
         }
       }
       if (kind === 'a') {
-        const raw = window.prompt('Адрес ссылки');
+        const raw = window.prompt(editorText("link_address"));
         if (raw === null) return;
         const url = address(raw, false);
-        if (!url) { window.alert('Проверьте адрес.'); return; }
-        const label = selected || window.prompt('Текст ссылки', raw);
+        if (!url) { window.alert(editorText("link_check")); return; }
+        const label = selected || window.prompt(editorText("link_text"), raw);
         if (!label) return;
         node.href = url; node.textContent = label;
       } else if (kind === 'ul') {
-        const list = selected || window.prompt('Текст первого пункта');
+        const list = selected || window.prompt(editorText("first_item"));
         if (!list) return;
         for (const line of list.split(/\r?\n/).filter(Boolean)) {
           const item = doc.createElement('li');
@@ -354,7 +356,7 @@
         }
       } else {
         if (range.collapsed) {
-          const label = window.prompt(kind === 'h2' ? 'Текст заголовка' : 'Текст для оформления');
+          const label = window.prompt(kind === 'h2' ? editorText("heading_text") : editorText("format_value"));
           if (!label) return;
           node.textContent = label;
         } else {
@@ -376,7 +378,7 @@
       changed = true;
       sync();
     }
-    for (const [kind, label] of [['h2','Заголовок'],['strong','Полужирный'],['em','Курсив'],['ul','Список'],['a','Ссылка'],['file','Файл'],['img','Фото']]) {
+    for (const [kind, label] of [['h2',editorText("heading")],['strong',editorText("bold")],['em',editorText("italic")],['ul',editorText("list")],['a',editorText("link")],['file',editorText("file")],['img',editorText("photo")]]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
@@ -387,13 +389,13 @@
     if(uploadEnabled){
       const picker=document.createElement('input');picker.type='file';picker.multiple=true;picker.hidden=true;
       picker.accept='.pdf,.zip,.txt,.png,.jpg,.jpeg,.gif,.webp';
-      const uploadButton=document.createElement('button');uploadButton.type='button';uploadButton.textContent='Загрузить файлы';
+      const uploadButton=document.createElement('button');uploadButton.type='button';uploadButton.textContent=editorText("upload_files");
       uploadButton.onclick=()=>{if(!source.form?.hasAttribute('data-uploading'))picker.click();};
       picker.onchange=()=>{const files=Array.from(picker.files||[]);picker.value='';void uploadFiles(files,frame.contentDocument);};
       retryFiles.onclick=()=>{const files=failedFiles.slice();void uploadFiles(files,frame.contentDocument);};
       toolbar.append(uploadButton,picker,retryFiles,uploadStatus);
     }
-    mode.textContent = 'Визуальное редактирование';
+    mode.textContent = editorText("visual_edit");
     toolbar.hidden = true;
     mode.addEventListener('click', toggle);
     source.addEventListener('sps-reload-editor', () => {
