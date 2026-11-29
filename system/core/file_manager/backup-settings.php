@@ -1,10 +1,10 @@
 <?php
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/backup-recovery.php';
-$notice='';$preview=null;$recovery=null;$updatePlan=null;$dates=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
+$notice='';$preview=null;$recovery=null;$updatePlan=null;$dates=[];$points=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
 try {
     $dir=sps_private_area('backups');
-    $dates=sps_backup_list($dir);
+    $dates=sps_backup_list($dir);$points=cms_db_checkpoint_list();
     // A damaged policy must not enable automatic jobs or prevent the
     // administrator from replacing it with an explicitly saved valid one.
     try {$policy=sps_backup_policy();}
@@ -27,7 +27,7 @@ try {
                 if ($action==='checkpoint-download') {
                     // A checkpoint is a sensitive database, never a public URL.
                     $path=cms_db_checkpoint_directory($id).'/site.sqlite3';
-                    while(ob_get_level()) ob_end_clean();
+                    while(ob_get_level()) if (!ob_end_clean()) throw new RuntimeException('Cannot start protected download.');
                     header('Content-Type: application/vnd.sqlite3');
                     header('Content-Disposition: attachment; filename="'.$id.'.sqlite3"');
                     header('Content-Length: '.filesize($path));header('Cache-Control: no-store');

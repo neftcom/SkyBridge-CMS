@@ -14,7 +14,7 @@ $recoveryOptions=static function(array $ids,?string $selected=null): void {
 <details><summary>План и версии модулей</summary><pre><?=cms_h(json_encode($updatePlan,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE))?></pre></details>
 <?php if($updatePlan['changed']): ?><p>Сохраните полный архив, остановите HTTP и задачи записи. После проверки плана выполните на сервере:</p><pre>php system/cli/database-update.php apply <?=cms_h($updatePlan['id'])?> --offline</pre><?php endif; endif; ?>
 <h3>Контрольные точки обновления БД</h3>
-<?php $points=cms_db_checkpoint_list();if(!$points): ?><p>Контрольных точек пока нет.</p><?php else: ?>
+<?php if(!$points): ?><p>Контрольных точек пока нет.</p><?php else: ?>
 <div class="structure-table"><table class="tables"><thead><tr><th>Точка</th><th>Размер</th><th>Состав</th><th>Действия</th></tr></thead><tbody>
 <?php foreach($points as $point): ?><tr><td><?=cms_h($point['id'])?></td><td><?=cms_h($point['bytes'])?> B</td><td><?=$point['complete']?'Файлы присутствуют':'Неполная точка'?></td><td>
 <form method="post" action="<?=$url?>" class="structure-actions"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>">

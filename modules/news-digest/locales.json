@@ -1,58 +1,9 @@
 {
-  "title": {
-    "ru": "Подбор новостей",
-    "en": "News digest",
-    "de": "Nachrichtenauswahl",
-    "fr": "Sélection d’actualités",
-    "it": "Selezione notizie",
-    "be": "Падбор навін"
-  },
-  "description": {
-    "ru": "Источники, отбор ИИ и согласование черновиков.",
-    "en": "Sources, AI selection and draft review.",
-    "de": "Quellen, KI-Auswahl und Entwurfsprüfung.",
-    "fr": "Sources, sélection IA et validation.",
-    "it": "Fonti, selezione IA e revisione.",
-    "be": "Крыніцы, адбор ШІ і ўзгадненне чарнавікоў."
-  },
-  "technical.cfg": {
-    "ru": "Настройки",
-    "en": "Settings",
-    "de": "Einstellungen",
-    "fr": "Paramètres",
-    "it": "Impostazioni",
-    "be": "Налады"
-  },
-  "technical.sources": {
-    "ru": "Источники",
-    "en": "Sources",
-    "de": "Quellen",
-    "fr": "Sources",
-    "it": "Fonti",
-    "be": "Крыніцы"
-  },
-  "technical.filters": {
-    "ru": "Фильтры",
-    "en": "Filters",
-    "de": "Filter",
-    "fr": "Filtres",
-    "it": "Filtri",
-    "be": "Фільтры"
-  },
-  "technical.prompts": {
-    "ru": "Промты ИИ",
-    "en": "AI prompts",
-    "de": "KI-Prompts",
-    "fr": "Instructions IA",
-    "it": "Prompt IA",
-    "be": "Промпты ШІ"
-  },
-  "technical.bot": {
-    "ru": "Telegram",
-    "en": "Telegram",
-    "de": "Telegram",
-    "fr": "Telegram",
-    "it": "Telegram",
-    "be": "Telegram"
-  }
+  "title":{"ru":"Подбор новостей","en":"News digest","de":"Nachrichtenauswahl","fr":"Sélection d’actualités","it":"Selezione notizie","be":"Падбор навін"},
+  "description":{"ru":"Источники, отбор ИИ и согласование черновиков.","en":"Sources, AI selection and draft review.","de":"Quellen, KI-Auswahl und Entwurfsprüfung.","fr":"Sources, sélection IA et validation.","it":"Fonti, selezione IA e revisione.","be":"Крыніцы, адбор ШІ і ўзгадненне чарнавікоў."},
+  "technical.cfg":{"ru":"Настройки","en":"Settings","de":"Einstellungen","fr":"Paramètres","it":"Impostazioni","be":"Налады"},
+  "technical.sources":{"ru":"Источники","en":"Sources","de":"Quellen","fr":"Sources","it":"Fonti","be":"Крыніцы"},
+  "technical.filters":{"ru":"Фильтры","en":"Filters","de":"Filter","fr":"Filtres","it":"Filtri","be":"Фільтры"},
+  "technical.prompts":{"ru":"Промты ИИ","en":"AI prompts","de":"KI-Prompts","fr":"Instructions IA","it":"Prompt IA","be":"Промпты ШІ"},
+  "technical.bot":{"ru":"Telegram","en":"Telegram","de":"Telegram","fr":"Telegram","it":"Telegram","be":"Telegram"}
 }

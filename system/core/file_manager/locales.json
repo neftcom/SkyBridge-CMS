@@ -1,50 +1,8 @@
 {
-  "title": {
-    "ru": "Файловый менеджер",
-    "en": "File manager",
-    "de": "Dateimanager",
-    "fr": "Gestionnaire de fichiers",
-    "it": "Gestore file",
-    "be": "Файлавы менеджар"
-  },
-  "description": {
-    "ru": "Файлы, загрузка и хранение.",
-    "en": "Files, uploads and storage.",
-    "de": "Dateien, Uploads und Speicher.",
-    "fr": "Fichiers, téléversements et stockage.",
-    "it": "File, caricamenti e archiviazione.",
-    "be": "Файлы, загрузка і сховішча."
-  },
-  "technical.storage": {
-    "ru": "Хранилище",
-    "en": "Storage",
-    "de": "Speicher",
-    "fr": "Stockage",
-    "it": "Archivio",
-    "be": "Сховішча"
-  },
-  "technical.upload": {
-    "ru": "Загрузка",
-    "en": "Upload",
-    "de": "Hochladen",
-    "fr": "Téléverser",
-    "it": "Carica",
-    "be": "Загрузка"
-  },
-  "technical.text-files": {
-    "ru": "Служебные файлы",
-    "en": "Site files",
-    "de": "Systemdateien",
-    "fr": "Fichiers du site",
-    "it": "File del sito",
-    "be": "Службовыя файлы"
-  },
-  "technical.backups": {
-    "ru": "Резервные копии",
-    "en": "Backups",
-    "de": "Sicherungen",
-    "fr": "Sauvegardes",
-    "it": "Backup",
-    "be": "Рэзервовыя копіі"
-  }
+  "title":{"ru":"Файловый менеджер","en":"File manager","de":"Dateimanager","fr":"Gestionnaire de fichiers","it":"Gestore file","be":"Файлавы менеджар"},
+  "description":{"ru":"Файлы, загрузка и хранение.","en":"Files, uploads and storage.","de":"Dateien, Uploads und Speicher.","fr":"Fichiers, téléversements et stockage.","it":"File, caricamenti e archiviazione.","be":"Файлы, загрузка і сховішча."},
+  "technical.storage":{"ru":"Хранилище","en":"Storage","de":"Speicher","fr":"Stockage","it":"Archivio","be":"Сховішча"},
+  "technical.upload":{"ru":"Загрузка","en":"Upload","de":"Hochladen","fr":"Téléverser","it":"Carica","be":"Загрузка"},
+  "technical.text-files":{"ru":"Служебные файлы","en":"Site files","de":"Systemdateien","fr":"Fichiers du site","it":"File del sito","be":"Службовыя файлы"},
+  "technical.backups":{"ru":"Резервные копии","en":"Backups","de":"Sicherungen","fr":"Sauvegardes","it":"Backup","be":"Рэзервовыя копіі"}
 }

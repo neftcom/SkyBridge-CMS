@@ -117,7 +117,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-ca
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")]))
-for test in ("backup-selection-format.php", "backup-validation.php", "backup-archive.php", "backup-selection.php"):
+for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-selection.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")]))
 print("PASS: development functional gate; NOT a release" if args.development else "PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")
