@@ -5,7 +5,7 @@ $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$supp
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
 <?php if(!$form['allowed']): ?><?php if(!empty($m['login'])): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('signin_required'))?></a></p><?php else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php else: ?>
-<div class="cms-chat-layout <?=$guest?'cms-chat-two':'cms-chat-three'?>" data-chat-audience="<?=$guest?'guest':'registered'?>">
+<div class="cms-chat-layout <?=$guest?'cms-chat-two':'cms-chat-three'?>" data-chat-audience="<?=$guest?'guest':'registered'?>" data-chat-latest="<?=($m['number']??1)===1?'1':'0'?>">
 <?php if(!$guest): ?><nav aria-label="<?=cms_h($tr('conversations'))?>" class="cms-chat-list">
 <h3><?=cms_h($tr('conversations'))?></h3>
 <?php foreach($m['inbox'] as $row): ?>
@@ -69,3 +69,4 @@ $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$supp
 <?php if($chat&&$chat['state']==='active'): require __DIR__.'/chat-compose.php'; else: ?><small><?=cms_h($tr('choose'))?></small><?php endif; ?>
 </div></div>
 <?php endif; ?></section>
+<?php if($form['allowed']): ?><script type="module" src="/templates/base-minimal/chat.js?v=1"></script><?php endif; ?>

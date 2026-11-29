@@ -1,0 +1,36 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+function cms_h($x): string {return htmlspecialchars((string)$x,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function cms_t($k): string {return $k;}
+function cms_mt($module,$key): string {return $key;}
+$n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Chat layout '.($n+1));++$n;}
+function render_chat(array $m): string {
+    $block=['id'=>7,'data'=>$m];ob_start();
+    require dirname(__DIR__).'/templates/base-minimal/blocks/chat.php';return ob_get_clean();
+}
+$id=str_repeat('a',32);
+$message=['id'=>1,'kind'=>'user','sender_id'=>9,'author'=>'A','body'=>'<unsafe>','locale'=>'en','created_at'=>1,'quote_body'=>null,'job_status'=>null];
+$m=['audience'=>'registered','actor'=>9,'title'=>'Chat','notice'=>'','form'=>['allowed'=>true,'id'=>7,'revision'=>1,'csrf'=>'fixture','lang'=>'en'],
+    'items'=>[$message,array_replace($message,['id'=>2,'sender_id'=>8,'author'=>'B','body'=>'Other'])],
+    'inbox'=>[['chat_id'=>$id,'title'=>'One','kind'=>'direct','state'=>'active','unread'=>1,'href'=>'/fixture?ch_7='.$id]],
+    'selected'=>['chat_id'=>$id,'title'=>'One','kind'=>'direct','state'=>'active','role'=>'member'],'people'=>[],
+    'send'=>true,'ready'=>false,'kinds'=>['direct','group'],'languages'=>['en'=>'English'],'locale'=>'en','request_key'=>str_repeat('b',32),
+    'login'=>'/account.php','refresh'=>'/fixture','pages'=>1,'number'=>1,'previous'=>null,'next'=>null];
+$s=render_chat($m);
+ck(str_contains($s,'cms-chat-three')&&str_contains($s,'class="cms-chat-list"')&&str_contains($s,'class="cms-chat-history"')&&str_contains($s,'class="cms-chat-composer"'));
+ck(str_contains($s,'cms-chat-mine')&&str_contains($s,'cms-chat-other'));
+ck(str_contains($s,'&lt;unsafe&gt;')&&!str_contains($s,'<unsafe>'));
+ck(str_contains($s,'name="act" value="chat_send"')&&str_contains($s,'name="act" value="chat_search"')&&str_contains($s,'value="chat_leave"'));
+$guest=array_replace($m,['audience'=>'guest','actor'=>0,'items'=>[array_replace($message,['kind'=>'guest'])],'selected'=>['title'=>'AI','kind'=>'ai','state'=>'active'],'ready'=>true,'inbox'=>[]]);
+$s=render_chat($guest);
+ck(str_contains($s,'cms-chat-two')&&!str_contains($s,'class="cms-chat-list"')&&str_contains($s,'class="cms-chat-history"')&&str_contains($s,'class="cms-chat-composer"'));
+ck(str_contains($s,'name="act" value="guest_chat_send"')&&!str_contains($s,'name="chat_id"')&&!str_contains($s,'chat_open')&&!str_contains($s,'chat_invite'));
+ck(str_contains($s,'name="consent" type="checkbox" value="1" required'));
+ck(str_contains($s,'value="guest_chat_clear"')&&str_contains($s,'name="confirm" value="1" required'));
+$s=render_chat(array_replace($guest,['selected'=>['title'=>'Duty','kind'=>'support','state'=>'active']]));
+ck(str_contains($s,'guest_chat_send')&&!str_contains($s,'name="consent"'));
+$s=render_chat(array_replace($m,['selected'=>['chat_id'=>$id,'title'=>'Visitor','kind'=>'support','state'=>'active'],'items'=>[array_replace($message,['kind'=>'guest'])]]));
+ck(str_contains($s,'cms-chat-three')&&str_contains($s,'support_send')&&str_contains($s,'support_read')&&!str_contains($s,'chat_invite'));
+$s=render_chat(array_replace($guest,['form'=>['allowed'=>false],'login'=>'/account.php']));
+ck(!str_contains($s,'guest_chat_send')&&str_contains($s,'signin_required'));
+echo "PASS: $n messenger layout, accessible actions and output isolation checks.\n";

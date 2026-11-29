@@ -157,7 +157,7 @@ function cms_db_snapshot(): string {
         $check->exec('DELETE FROM core_account_challenges; DELETE FROM core_user_sessions');
         // Expiring browser credentials are never restored from an archive.
         if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
-            $check->exec('DELETE FROM mod_ai_chat__guest_sessions');
+            $check->exec('DELETE FROM mod_ai_chat__guest_threads WHERE expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions');
         // Eliminate deleted credentials from free pages of the snapshot as well.
         $check->exec('VACUUM');
         if ($check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false)

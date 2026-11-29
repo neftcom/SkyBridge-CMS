@@ -107,6 +107,8 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-life
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")]))
 print(check(["python3", str(root / "tests" / "chat-schema.py")]))
+print(check(["python3", str(root / "tests" / "guest-chat-schema.py")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-layout.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-scenarios.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-scenarios.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-catalog.php")]))

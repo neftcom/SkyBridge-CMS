@@ -146,3 +146,5 @@ button:hover{background:#41454a}.base-search{display:grid;grid-template-columns:
 .cms-chat-send{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:40px;flex:none}
 .cms-chat-list :focus-visible,.cms-chat-history:focus-visible,.cms-chat-composer :focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:700px){.cms-chat-layout{height:auto;min-height:0}.cms-chat-three{grid-template-columns:1fr;grid-template-areas:"inbox" "history" "compose";grid-template-rows:auto minmax(16rem,48vh) auto}.cms-chat-two{grid-template-rows:minmax(16rem,60vh) auto}.cms-chat-list{max-height:12rem;border-right:0;border-bottom:1px solid var(--line)}.cms-chat-history{padding:.75rem}.cms-chat-bubble{max-width:95%}}
+
+.cms-chat-composer{max-height:min(45vh,22rem);overflow:auto}.cms-chat-layout .base-form{min-width:0}.cms-chat-list .base-form{padding:0;margin:0}.cms-chat-input-row button{margin:0}

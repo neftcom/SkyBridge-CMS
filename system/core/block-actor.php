@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/blocks.php';
+require_once __DIR__.'/login-policy.php';
 // Recheck at write boundaries and after a slow model call. No credential or
 // permission information is supplied to the model.
 function cms_block_actor_current(PDO $db,array $block,object $user,string $permission='comment',?string $entryId=null): bool {
