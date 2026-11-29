@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Optional Chromium regression: real form submission and DOM control contracts."""
+import hashlib,json,pathlib,subprocess,shutil
+from playwright.sync_api import sync_playwright
+root=pathlib.Path(__file__).resolve().parents[1]
+fixtures=json.loads(subprocess.check_output(["php","-d","error_reporting=-1",str(root/"tests/admin-form-controls.php"),"render"],text=True))
+SCRIPT='''() => {
+ const attrs=e=>Array.from(e.attributes).map(x=>[x.name,x.value]).sort((a,b)=>a[0].localeCompare(b[0]));
+ const control=e=>({tag:e.tagName,attrs:attrs(e),type:e.type??null,value:e.value??null,checked:e.checked??null,disabled:e.disabled??null,options:e.tagName==='SELECT'?Array.from(e.options).map(o=>({attrs:attrs(o),text:o.textContent,value:o.value,selected:o.selected})):null,text:e.tagName==='BUTTON'?e.textContent:null});
+ const forms=Array.from(document.forms);
+ const payload=f=>Array.from(new FormData(f).entries());
+ const data=forms.map(f=>({attrs:attrs(f),controls:Array.from(f.elements).map(control),data:payload(f),buttons:Array.from(f.querySelectorAll('button')).filter(b=>b.type==='submit').map(b=>Array.from(new FormData(f,b).entries()))}));
+ const bindings=Array.from(document.querySelectorAll('*')).filter(e=>Array.from(e.attributes).some(a=>a.name.startsWith('data-'))).map(e=>[e.tagName,attrs(e).filter(x=>x[0].startsWith('data-'))]);
+ for (const e of document.querySelectorAll('select')) if(e.options.length) e.selectedIndex=e.options.length-1;
+ for (const e of document.querySelectorAll('input[type=checkbox]')) if(!e.disabled) e.checked=!e.checked;
+ const changed=forms.map(payload);
+ return {data,bindings,changed,scripts:Array.from(document.scripts).map(attrs),bad:document.querySelectorAll('script:not([src])').length};
+}'''
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    context=browser.new_context();context.route('**/*',lambda route:route.abort());page=context.new_page();out={};forms=controls=0
+    for name,html in fixtures.items():
+        page.set_content(html,wait_until='domcontentloaded');a=page.evaluate(SCRIPT)
+        assert a['bad']==0,name
+        out[name]=a;forms+=len(a['data']);controls+=sum(len(f['controls']) for f in a['data'])
+    browser.close()
+raw=json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode();digest=hashlib.sha256(raw).hexdigest()
+assert (len(out),forms,controls)==(11,40,502)
+assert digest=='ed79f2c1077effba9849e55c269fd414a34853bba81794dfb144c7144ed31cc8',digest
+print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; unchanged browser payload, selection and bindings.')

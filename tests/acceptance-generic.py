@@ -73,6 +73,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "unified-forms.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-form-controls.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "error-pages.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")])

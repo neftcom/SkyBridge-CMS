@@ -35,3 +35,16 @@ function cms_material_control(array $field,string $key,string $value,string $loc
     } elseif ($kind==='boolean') $control['options']=$display['options']??['1'=>cms_t('yes'),'0'=>cms_t('no')];
     return cms_field_control('values['.$key.']',$control,$value);
 }
+
+// Fixed, server-owned form metadata. This only renders fields; it does not
+// grant authority or replace the controller's CSRF/revision checks.
+function cms_field_hidden(array $fields): string {
+    $html='';foreach($fields as $name=>$value) {
+        if (!is_string($name)||(!is_scalar($value)&&$value!==null)) throw new LogicException('Invalid hidden field.');
+        $html.='<input type="hidden" name="'.cms_h($name).'" value="'.cms_h($value).'">';
+    }
+    return $html;
+}
+function cms_field_select(string $name,array $options,string $value='',string|false $empty=false,bool $required=false): string {
+    return cms_field_control($name,['type'=>'select','options'=>$options,'empty'=>$empty,'required'=>$required],$value);
+}

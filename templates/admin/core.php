@@ -1,3 +1,4 @@
+<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v;
 if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['page_uid'=>$vm['page_uid'],'block_id'=>$vm['selected_block']]); ?>
 <section class="content">
@@ -18,9 +19,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <details <?=!empty($vm['selected_block'])||!$b['id']?'open':''?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
 <?php if($b['editable']): ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_block">
-<input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="module_id" value="<?=$h($b['module_id'])?>">
-<input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_block','page_uid'=>$vm['page_uid'],'module_id'=>$b['module_id'],'block_id'=>$b['id'],'revision'=>$b['revision']])?>
 <?php foreach(cms_admin_block_field_groups($b['fields']) as $label=>$fields): ?>
 <details class="settings-advanced" <?=$label==='settings'||$label==='admin_selection'||$label==='content_view'?'open':''?>><summary><?=$h($tr($label))?></summary>
 <?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?>
@@ -28,7 +27,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php if(empty($vm['selected_block'])): ?><label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label><?php endif; ?>
 <?php if(!empty($vm['selected_block'])): ?><button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button><?php else: ?><button><?=$h($tr('save'))?></button><?php endif; ?></form>
 <?php endif; ?>
-<?php if($b['id']&&empty($vm['selected_block'])): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+<?php if($b['id']&&empty($vm['selected_block'])): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_block','page_uid'=>$vm['page_uid'],'block_id'=>$b['id'],'revision'=>$b['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 </details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=1"></script>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
@@ -47,7 +46,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php $forms=$vm['accounts']['items'];$forms[]=['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0]; ?>
 <?php foreach($forms as $a): ?><details <?=$a['login']===''?'open':''?>><summary><?=$h($a['login']?:$tr('add_account'))?></summary>
 <form method="post" class="core-field-form" action="<?=$h($base)?>">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_account','old_login'=>$a['login'],'revision'=>$a['revision']])?>
 <label><?=$h($tr('username'))?><input name="login" required value="<?=$h($a['login'])?>"></label>
 <label><?=$h($tr('email'))?><input type="email" name="email" required value="<?=$h($a['email'])?>"></label>
 <label><?=$h($tr('password'))?><input type="password" name="password" autocomplete="new-password" minlength="12" <?=$a['login']===''?'required':''?>></label>
@@ -56,10 +55,10 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <button><?=$h($tr('save'))?></button></form>
 <?php if($a['login']!==''): ?>
 <form method="post" class="core-field-form" action="<?=$h($base)?>">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="assign_access"><input type="hidden" name="account_id" value="<?=$h($a['id'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'assign_access','account_id'=>$a['id'],'revision'=>$a['revision']])?>
 <?php foreach(['roles'=>'role_options','groups'=>'group_options'] as $key=>$options): ?><fieldset><legend><?=$h($tr($key))?></legend><?php foreach($vm['access'][$options] as $id=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($key)?>[]" value="<?=$h($id)?>" <?=in_array($id,$a[$key],true)?'checked':''?>><?=$h($label)?></label><?php endforeach; ?></fieldset><?php endforeach; ?>
 <button><?=$h($tr('save_access'))?></button></form>
-<form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_account"><input type="hidden" name="old_login" value="<?=$h($a['login'])?>"><input type="hidden" name="revision" value="<?=$h($a['revision'])?>"><label class="core-inline"><input type="checkbox" name="confirm_files" value="1"><?=$h($tr('confirm_files'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_account','old_login'=>$a['login'],'revision'=>$a['revision']])?><label class="core-inline"><input type="checkbox" name="confirm_files" value="1"><?=$h($tr('confirm_files'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
 <nav class="core-inline"><?php if($vm['accounts']['number']>1): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']-1))?>">← <?=$h($tr('previous'))?></a><?php endif; ?><?=$h($vm['accounts']['number'])?> / <?=$h($vm['accounts']['pages'])?><?php if($vm['accounts']['number']<$vm['accounts']['pages']): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']+1))?>"><?=$h($tr('next'))?> →</a><?php endif; ?></nav>
 <?php elseif($v==='access'): require __DIR__.'/access.php'; ?>
 <?php elseif($v==='section_access'): require __DIR__.'/components/content-access.php'; ?>
@@ -67,19 +66,19 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <p><?=$h($tr('primary_origin'))?>: <?=$h($vm['origin']?:'—')?>. <?=$h($tr('host_help'))?></p>
 <?php $forms=$vm['hosts'];$forms[]=['origin'=>'','locale'=>'en','home_uid'=>'','revision'=>0];foreach($forms as $host): ?>
 <details <?=$host['revision']?'':'open'?>><summary><?=$h($host['origin']?:$tr('add'))?></summary><form method="post" class="core-field-form" action="<?=$h($base)?>">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_host"><input type="hidden" name="revision" value="<?=$h($host['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_host','revision'=>$host['revision']])?>
 <label><?=$h($tr('origin'))?><input name="origin" type="url" required <?=$host['revision']?'readonly':''?> value="<?=$h($host['origin'])?>" placeholder="https://en.example.test"></label>
 <label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $id=>$name): ?><option value="<?=$h($id)?>" <?=$id===$host['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('choose_page'))?><select name="home_uid" required><option value=""></option><?php foreach($vm['pages'] as $uid=>$p): if(!$p['public'])continue;?><option value="<?=$h($uid)?>" <?=$uid===$host['home_uid']?'selected':''?>><?=$h($p['label'])?></option><?php endforeach; ?></select></label><button><?=$h($tr('save'))?></button></form>
-<?php if($host['revision']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_host"><input type="hidden" name="origin" value="<?=$h($host['origin'])?>"><input type="hidden" name="revision" value="<?=$h($host['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<?php if($host['revision']): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_host','origin'=>$host['origin'],'revision'=>$host['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
 <?php elseif($v==='translations'&&$vm['page_uid']!==''): $t=$vm['translation']??['title'=>'','description'=>'','body'=>'','revision'=>0]; ?>
 <form method="post" class="core-field-form" action="<?=$h($base)?>">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_translation"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="language" value="<?=$h($vm['language'])?>"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision']])?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($t['title'])?>" required></label><label><?=$h($tr('description'))?><input name="description" value="<?=$h($t['description'])?>"></label>
 <label><?=$h($tr('body'))?><textarea name="body" rows="10"><?=$h($t['body'])?></textarea></label><button><?=$h($tr('save'))?></button></form>
-<?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_translation"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="language" value="<?=$h($vm['language'])?>"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+<?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 <?php elseif($v==='backups'): ?>
-<form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="snapshot"><button><?=$h($tr('snapshot'))?></button></form>
+<form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'snapshot'])?><button><?=$h($tr('snapshot'))?></button></form>
 <ul><?php foreach($vm['snapshots'] as $s): ?><li><a href="<?=$h($base.'&download='.rawurlencode($s['name']))?>"><?=$h($s['name'])?></a> · <?=$h($s['bytes'])?> B</li><?php endforeach; ?></ul>
 <?php endif; ?>
 </section>

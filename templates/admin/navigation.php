@@ -1,3 +1,4 @@
+<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
 <?php $h='cms_h';$tr='cms_t'; ?>
 <section class="content">
 <h2><?=$h($tr('navigation'))?></h2>
@@ -8,7 +9,7 @@
 <details open><summary><?=$h($g['group_id']==='gorizont'?$tr('menu'):($g['title']?:$g['group_id']))?> · <?=$h($tr('nav_'.$g['side']))?></summary>
 <?php if($g['group_id']!=='gorizont'): ?>
 <form class="core-field-form" method="post">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_group"><input type="hidden" name="group_id" value="<?=$h($g['group_id'])?>"><input type="hidden" name="revision" value="<?=$h($g['revision'])?>"><input type="hidden" name="kind" value="<?=$h($g['kind'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_group','group_id'=>$g['group_id'],'revision'=>$g['revision'],'kind'=>$g['kind']])?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($g['title'])?>"></label>
 <label><?=$h($tr('nav_side'))?><select name="side"><?php foreach(['left','right'] as $side): ?><option value="<?=$h($side)?>" <?=$g['side']===$side?'selected':''?>><?=$h($tr('nav_'.$side))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input name="position" type="number" min="0" value="<?=$h($g['position'])?>"></label>
@@ -18,7 +19,7 @@
 <?php if($g['kind']==='links'): ?>
 <?php foreach([...$g['links'],['id'=>0,'label'=>'','page_uid'=>null,'url'=>'']] as $link): ?>
 <form class="core-field-form" method="post">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="group_id" value="<?=$h($g['group_id'])?>"><input type="hidden" name="revision" value="<?=$h($g['revision'])?>"><input type="hidden" name="link_id" value="<?=$h($link['id'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'group_id'=>$g['group_id'],'revision'=>$g['revision'],'link_id'=>$link['id']])?>
 <div class="core-grid">
 <label><?=$h($tr('nav_label'))?><input name="label" required value="<?=$h($link['label'])?>"></label>
 <label><?=$h($tr('nav_target'))?><select name="target_type"><option value="page" <?=$link['page_uid']!==null||!$link['id']?'selected':''?>><?=$h($tr('choose_page'))?></option><option value="http" <?=$link['id']&&$link['page_uid']===null?'selected':''?>>URL</option></select></label>
@@ -31,12 +32,12 @@
 <?php endforeach; ?>
 <?php endif; ?>
 <?php if($g['group_id']!=='gorizont'): ?>
-<form method="post"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_group"><input type="hidden" name="group_id" value="<?=$h($g['group_id'])?>"><input type="hidden" name="revision" value="<?=$h($g['revision'])?>"><button><?=$h($tr('delete'))?></button></form>
+<form method="post"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_group','group_id'=>$g['group_id'],'revision'=>$g['revision']])?><button><?=$h($tr('delete'))?></button></form>
 <?php endif; ?></details>
 <?php endforeach; ?>
 <details><summary><?=$h($tr('nav_add_group'))?></summary>
 <form method="post" class="core-field-form">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_group"><input type="hidden" name="revision" value="0">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_group','revision'=>'0'])?>
 <label>ID<input name="group_id" required></label>
 <label><?=$h($tr('title'))?><input name="title"></label>
 <label><?=$h($tr('nav_side'))?><select name="side"><option value="left"><?=$h($tr('nav_left'))?></option><option value="right"><?=$h($tr('nav_right'))?></option></select></label>
