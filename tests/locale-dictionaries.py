@@ -64,3 +64,22 @@ templates=[p for p in (root/'templates').rglob('*') if p.suffix in ('.php','.htm
 for path in templates:
     assert not re.search(r'[\u0400-\u04ff]',path.read_text(encoding='utf-8')),('unlocalized template candidate',path)
 print(f'PASS: {1+len(modules)} catalogs, {n} identifiers, {len(seen)} literal slots, {refs} module references; stable slot ledger and {len(templates)} templates.')
+
+# Client scripts must not carry a second Russian UI dictionary or reference
+# undefined positions. The transliteration alphabet is functional data.
+scripts=[*root.glob('templates/**/*.js'),*root.glob('modules/**/*.js')]
+for path in scripts:
+    if 'vendor' in path.parts: continue
+    source=path.read_text(encoding='utf-8')
+    if path.relative_to(root).as_posix()=='templates/admin/assets/slug.js':
+        source=source.replace('абвгдеёжзийклмнопрстуфхцчшщъыьэюя','')
+    assert not re.search(r'[\u0400-\u04ff]',source),('unlocalized client candidate',path)
+    module = ('system/core/file_manager' if 'file_manager' in path.parts else
+              'system/core/site-editor' if 'site-editor' in path.parts or 'wysiwyg' in path.parts else
+              'modules/news-digest' if 'news-digest' in path.parts else None)
+    if module:
+        known=read(root/module/'locales/ids.json')
+        if module=='system/core/site-editor': known['close']=True # supplied shared file-manager label
+        for key in re.findall(r'\b(?:fmText|editorText\w*|digestText\w*)\([\'"]([a-z0-9_.-]+)[\'"]\)',source):
+            assert key in known,('undefined client translation',path,key)
+print(f'PASS: {len(scripts)} client scripts examined for Russian literals and undefined locale references.')

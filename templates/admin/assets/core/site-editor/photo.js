@@ -1,4 +1,4 @@
-const editorTextphoto=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextphoto=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 // Source rectangle and pixel dimensions for the exported copy.
 export function geometry(iw, ih, mode, w, h, focusX = 0.5, focusY = 0.5) {
   if (mode === 'original') return {x:0,y:0,sw:iw,sh:ih,w:iw,h:ih};

@@ -1,4 +1,4 @@
-const editorTextpage_tabs=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 (() => {
   const mode = document.getElementById('page-view');
   const tabs = document.getElementById('page-tabs-editor');

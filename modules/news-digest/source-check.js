@@ -1,4 +1,4 @@
-const digestTextsource_check=(()=>{const values=JSON.parse(document.documentElement.dataset.digestLocale||'{}');return key=>values[key]??key;})();
+const digestTextsource_check=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.digestLocale||'{}');return key=>values[key]??key;})();
 const root=document.getElementById('digest-source-check');
 if(root){
   const rows=[...root.querySelectorAll('[data-probe-source]')],all=root.querySelector('[data-probe-all]'),stop=root.querySelector('[data-probe-stop]'),summary=root.querySelector('[data-probe-summary]');

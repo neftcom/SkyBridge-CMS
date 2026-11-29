@@ -1,4 +1,4 @@
-const editorTextmedia_client=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextmedia_client=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 import {libraryPath} from '../file_manager/choose.js';
 export function editorMediaScope(form) {
   if(!form?.hasAttribute('data-sps-editor'))return '';

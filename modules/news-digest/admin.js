@@ -1,4 +1,4 @@
-const digestTextadmin=(()=>{const values=JSON.parse(document.documentElement.dataset.digestLocale||'{}');return key=>values[key]??key;})();
+const digestTextadmin=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.digestLocale||'{}');return key=>values[key]??key;})();
 import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=3';
 (() => {
   const box=document.getElementById('news-digest');if(!box)return;

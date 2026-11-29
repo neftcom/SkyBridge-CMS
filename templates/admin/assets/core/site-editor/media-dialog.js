@@ -1,4 +1,4 @@
-const editorTextmedia_dialog=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextmedia_dialog=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 import {geometry,paint,encode} from './photo.js';
 import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-3';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};

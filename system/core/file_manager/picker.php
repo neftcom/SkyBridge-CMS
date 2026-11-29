@@ -23,7 +23,7 @@ $route = '/vid/file-picker.php';
 $params = $target==='browse' ? [] : ($target==='field' ? ['id'=>$field] : ['pick'=>$target]);
 function picker_url($folder) {
     global $route,$params;
-    return $route.'?'.http_build_query($params+['folder'=>$folder],'','&',PHP_QUERY_RFC3986);
+    return $route.'?'.http_build_query($params+['folder'=>$folder,'lang'=>cms_ui_locale()],'','&',PHP_QUERY_RFC3986);
 }
 [$perFile,$perBatch]=sps_media_limits();
 $notices=[];
@@ -45,7 +45,7 @@ foreach (sps_admin_media_children($dir) as $item) {
     elseif ($item['image'] || in_array($target,['browse','file'],true)) $files[]=[$item['name'],$item['image']];
 }
 ?>
-<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>" data-fm-locale="<?=cms_h(json_encode(array_map(static fn($key)=>cms_mt('file_manager',$key),array_combine(['pick_image','pick_file','close_dialog','copied','copy_manual','select_items','trash_confirm','pause','size_check','checking_file','login_again','save_failed','bad_response','chunk_unconfirmed','paused','connection_lost','resume_help','current_folder','manage_folder','choose_files','resume_limit','normal_limit','request_limit','find_folder','folder','copy_link','insert_file','empty_folder','link_copy'],['pick_image','pick_file','close_dialog','copied','copy_manual','select_items','trash_confirm','pause','size_check','checking_file','login_again','save_failed','bad_response','chunk_unconfirmed','paused','connection_lost','resume_help','current_folder','manage_folder','choose_files','resume_limit','normal_limit','request_limit','find_folder','folder','copy_link','insert_file','empty_folder','link_copy'])),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>" data-fm-locale="<?=cms_client_locale('file_manager')?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=cms_h(cms_t('site_files'))?></title>
 <link rel="stylesheet" href="/templates/admin/assets/panel.css?v=18">
 <body class="sps-picker" data-target="<?=cms_h($target)?>" data-field="<?=cms_h($field ?? '')?>">

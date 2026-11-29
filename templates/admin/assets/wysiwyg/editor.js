@@ -1,5 +1,5 @@
 (() => {
-  const messages=JSON.parse(document.documentElement.dataset.editorLocale||'{}');
+  const messages=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');
   const editorText=key=>messages[key]??key;
   function clipboardFragment(doc, data) {
     const out = doc.createDocumentFragment();

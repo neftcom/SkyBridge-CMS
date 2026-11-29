@@ -50,6 +50,10 @@ foreach(['ru','en','de','es','fr'] as $lang) {
     ck(cms_mt('example','j0005','',$lang)===cms_t('common',$lang),'explicit common translation bypasses local meaning');
     ck(cms_mt('missing','common','',$lang)===cms_t('common',$lang),'missing module inherits generic semantic key');
 }
+$_GET=['lang'=>'es'];$_COOKIE=[];
+$client=cms_client_locale('example',['extra'=>'<img src=x>']);
+$payload=json_decode(html_entity_decode($client,ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
+ck($payload['save']==='Guardar'&&$payload['extra']==='<img src=x>'&&!str_contains($client,'<img'),'safe selected-language client payload');
 ck(cms_mt('broken','common','SAFE','en')==='SAFE','broken local index cannot select unrelated core row');
 ck(cms_mt('missing','title','Manifest name','en')==='Manifest name','manifest metadata fallback');
 ck(cms_mt('empty','title','Specific','en')==='Specific','empty local slot does not fall through to core title');

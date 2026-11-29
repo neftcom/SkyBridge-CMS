@@ -1,4 +1,4 @@
-const editorTextarticle_form=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextarticle_form=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 import {previewDocument,previewFrame} from './preview-dialog.js';
 const labels = {title:editorTextarticle_form("article_name"), summary:editorTextarticle_form("article_summary"), phrase:editorTextarticle_form("search_phrase"), seo_title:editorTextarticle_form("seo_title"), description:editorTextarticle_form("seo_description")};
 

@@ -1,4 +1,4 @@
-const editorTexteditor_drafts=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 // Editorial drafts are private server records, not publication requests.
 (() => {
   const script=document.currentScript;

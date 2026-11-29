@@ -1,5 +1,5 @@
 (()=>{
-const fmText = (()=>{const values=JSON.parse(document.documentElement.dataset.fmLocale||'{}');return key=>values[key]??key;})();
+const fmText = (()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.fmLocale||'{}');return key=>values[key]??key;})();
 (() => {
   const root=document.querySelector('.sps-media-panel');
   if(!root)return;

@@ -1,4 +1,4 @@
-const digestTextqueue_refresh=(()=>{const values=JSON.parse(document.documentElement.dataset.digestLocale||'{}');return key=>values[key]??key;})();
+const digestTextqueue_refresh=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.digestLocale||'{}');return key=>values[key]??key;})();
 // Fresh HTML is rendered by the same authenticated queue controller.
 export function digestQueueUrl(filter) {
   if (!['pending','ready','transferred','dismissed','excluded'].includes(filter)) throw Error(digestTextqueue_refresh("queue_unknown"));

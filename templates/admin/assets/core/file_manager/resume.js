@@ -1,5 +1,5 @@
 (()=>{
-const fmText = (()=>{const values=JSON.parse(document.documentElement.dataset.fmLocale||'{}');return key=>values[key]??key;})();
+const fmText = (()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.fmLocale||'{}');return key=>values[key]??key;})();
 (() => {
   if (!globalThis.crypto?.subtle || !globalThis.fetch) return;
   async function signature(file, block, signal) {

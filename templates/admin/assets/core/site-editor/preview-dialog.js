@@ -1,4 +1,4 @@
-const editorTextpreview_dialog=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
+const editorTextpreview_dialog=(()=>{const values=JSON.parse(globalThis.document?.documentElement?.dataset?.editorLocale||'{}');return key=>values[key]??key;})();
 // Both the AI suggestion and the record preview use the same inert document
 // builder. Never inject editable HTML into the administrative DOM.
 export function previewImagePath(value,origin) {
