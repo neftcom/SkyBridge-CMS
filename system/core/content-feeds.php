@@ -115,7 +115,7 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
         $set=$c['set']!==''?(cms_content_sets($db)[$c['set']]??null):null;
         $type=$c['type']!==''?cms_content_type($db,$c['type']):null;
         $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):
-            ($type?cms_content_type_title($type,$locale):cms_t('content_records',$locale));
+            ($type?cms_content_type_title($type,$locale):cms_t('j0215',$locale));
     }
     $origin=cms_current_origin();$path=sps_site_page_path($row['slug']);$sources=cms_content_feed_sources($db,$row,$policy);
     if ($policy['feed_order']!=='placement') $c['order']=$policy['feed_order'];

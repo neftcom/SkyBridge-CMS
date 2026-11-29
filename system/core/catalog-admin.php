@@ -53,7 +53,7 @@ function cms_catalog_admin_controller(string $module,string $act): ?array {
             header('Location: '.sps_admin_module_url($module,$view).$suffix,true,303);return null;
         }
     } catch(Throwable $e) {
-        $error=$e instanceof DomainException||$e instanceof InvalidArgumentException?$e->getMessage():cms_t('block_error');
+        $error=$e instanceof DomainException||$e instanceof InvalidArgumentException?$e->getMessage():cms_t('j0489');
         http_response_code($e instanceof InvalidArgumentException?422:409);
     }
     try {
@@ -62,6 +62,6 @@ function cms_catalog_admin_controller(string $module,string $act): ?array {
             'metadata'=>cms_meta_editor(cms_db(),$module,$_GET['id']??$_POST['id']??'')+['module'=>$module,'csrf'=>$_SESSION['csrf']],
             default=>cms_catalog_admin_model($module,$_GET)
         };
-    } catch(Throwable $e) {$vm=null;$error=$error?:cms_t('unavailable');http_response_code(503);}
+    } catch(Throwable $e) {$vm=null;$error=$error?:cms_t('j0397');http_response_code(503);}
     return ['vm'=>$vm,'error'=>$error,'view'=>$view];
 }

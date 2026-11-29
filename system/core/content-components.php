@@ -5,9 +5,9 @@ require_once dirname(__DIR__).'/publication-links.php';
 
 function cms_component_fields(PDO $db,string $type): array {
     $out=[
-        '@title'=>['field_type'=>'text','title'=>cms_t('title')],
-        '@summary'=>['field_type'=>'textarea','title'=>cms_t('description')],
-        '@body'=>['field_type'=>'html','title'=>cms_t('body')]
+        '@title'=>['field_type'=>'text','title'=>cms_t('j0454')],
+        '@summary'=>['field_type'=>'textarea','title'=>cms_t('j0455')],
+        '@body'=>['field_type'=>'html','title'=>cms_t('j0456')]
     ];
     foreach(cms_content_fields($db,$type) as $key=>$f) if ((int)$f['public']&&!(int)$f['archived']) {
         $out[$key]=['field_type'=>$f['field_type'],'title'=>cms_text_version($f['title'],$f['title_i18n'],cms_locale(),4096)];
@@ -74,9 +74,9 @@ function cms_component_model(PDO $db,array $config,string $locale,?int $actor): 
     $layout=cms_component_decode($entry['component_json']);
     if (!$layout['elements']) return null;
     $fields=cms_content_display_fields($db,$entry,$locale,$actor);
-    $fields['@title']=['field_type'=>'text','title'=>cms_t('title',$locale),'value'=>$entry['title']];
-    $fields['@summary']=['field_type'=>'textarea','title'=>cms_t('description',$locale),'value'=>$entry['summary']];
-    $fields['@body']=['field_type'=>'html','title'=>cms_t('body',$locale),'value'=>sps_publication_local_media_html($entry['body'])];
+    $fields['@title']=['field_type'=>'text','title'=>cms_t('j0454',$locale),'value'=>$entry['title']];
+    $fields['@summary']=['field_type'=>'textarea','title'=>cms_t('j0455',$locale),'value'=>$entry['summary']];
+    $fields['@body']=['field_type'=>'html','title'=>cms_t('j0456',$locale),'value'=>sps_publication_local_media_html($entry['body'])];
     $model=cms_component_project($layout,$fields,$config);
     return $model['nodes']?['title'=>$config['title']??'','component'=>$model]:null;
 }

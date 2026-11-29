@@ -97,8 +97,8 @@ function sps_admin_workspace_context(string $id,string $act): array {
         }
     }
     if (isset($def['capabilities']['catalogs'])) {
-        $subtabs['catalogs']=[cms_t('catalogs'),sps_admin_module_url($id,'catalogs')];
-        $subtabs['classification']=[cms_t('material_classification'),sps_admin_module_url($id,'classification')];
+        $subtabs['catalogs']=[cms_t('j0311'),sps_admin_module_url($id,'catalogs')];
+        $subtabs['classification']=[cms_t('j0281'),sps_admin_module_url($id,'classification')];
         $view=sps_admin_view_for_action($act);
         if (in_array($view,['catalogs','classification','metadata'],true)) $subactive=$view==='classification'?'classification':'catalogs';
     }

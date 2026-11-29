@@ -39,7 +39,7 @@ function cms_block_contract(string $module): array {
 }
 function cms_block_types(): array {
     $core=cms_block_contract('@content');
-    $out=['@content'=>['label'=>cms_t('content_records'),'fields'=>($core['fields'])(($core['options'])())]];
+    $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
     foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
         $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[]];
@@ -47,7 +47,7 @@ function cms_block_types(): array {
     return $out;
 }
 function cms_block_field_models(array $type,array $config): array {
-    $out=[['key'=>'title','label'=>cms_t('title'),'type'=>'text','value'=>$config['title']??'','required'=>false]];
+    $out=[['key'=>'title','label'=>cms_t('j0454'),'type'=>'text','value'=>$config['title']??'','required'=>false]];
     foreach($type['fields'] as $field) {
         $key=$field['key']??'';
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||$key==='title'||
@@ -165,7 +165,7 @@ function cms_block_models(object $page): array {
             // A disabled, incomplete or damaged module must not take down
             // unrelated page content. Do not expose paths or SQL errors.
             error_log('CMS: block model unavailable: '.$block['module_id'].' '.get_class($e));
-            $provider=['view'=>'unavailable'];$model=['title'=>$block['module_id']==='@content'?cms_t('content_records'):(Module::registry()[$block['module_id']]['title']??$block['module_id'])];
+            $provider=['view'=>'unavailable'];$model=['title'=>$block['module_id']==='@content'?cms_t('j0215'):(Module::registry()[$block['module_id']]['title']??$block['module_id'])];
         }
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';

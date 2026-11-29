@@ -37,7 +37,7 @@ function cms_account_challenge_send(string $purpose,$email,string $origin): void
         if ($token===null) return;
         $sent=false;
         try {$sent=@addmail($email,cms_t($purpose==='register'?'account_register':'account_reset'),
-            cms_t('account_code_mail')."\n".$origin."\n\n".$token);}
+            cms_t('j0046')."\n".$origin."\n\n".$token);}
         catch(Throwable $e) {}
         if (!$sent) {
             cms_query($db,'DELETE FROM core_account_challenges WHERE token_hash=?',[hash('sha256',$token)]);

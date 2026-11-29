@@ -18,14 +18,14 @@ if ($method==='POST') {
         header('Location: bloks.php',true,303);exit;
     } catch(Throwable $failure) {
         $error=true;
-        $notice=$failure instanceof InvalidArgumentException||$failure instanceof DomainException?$failure->getMessage():cms_t('block_error');
+        $notice=$failure instanceof InvalidArgumentException||$failure instanceof DomainException?$failure->getMessage():cms_t('j0489');
         http_response_code(409);
     }
 } elseif ($act!=='index'||!in_array($method,['HEAD','GET'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);return;
 }
 try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf']]+cms_nav_admin_model();}
-catch(Throwable) {$vm=['notice'=>cms_t('unavailable'),'error'=>true];http_response_code(503);}
+catch(Throwable) {$vm=['notice'=>cms_t('j0397'),'error'=>true];http_response_code(503);}
 require DR.'/templates/admin/start.php';
 require DR.'/templates/admin/navigation.php';
 require DR.'/templates/admin/end.php';

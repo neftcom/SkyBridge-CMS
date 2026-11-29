@@ -4,19 +4,24 @@ require_once __DIR__.'/dictionary.php';
 // UI discovery is independent of the existing storage-language contract.
 $cmsNames=cms_locale_names();
 define('CMS_UI_LANGUAGES',array_map(static fn($v)=>$v[0],$cmsNames));
-define('CMS_LANGUAGES',array_intersect_key(CMS_UI_LANGUAGES,array_fill_keys(CMS_DATA_LOCALES,true)));
-define('CMS_AI_LANGUAGES',array_map(static fn($v)=>$v[1],$cmsNames));
-unset($cmsNames);
+$cmsDataNames=array_combine(CMS_DATA_LOCALES,CMS_DATA_LOCALES);
+define('CMS_LANGUAGES',array_replace($cmsDataNames,array_intersect_key(CMS_UI_LANGUAGES,$cmsDataNames)));
+define('CMS_AI_LANGUAGES',array_replace($cmsDataNames,array_map(static fn($v)=>$v[1],$cmsNames)));
+unset($cmsNames,$cmsDataNames);
 function cms_ui_languages(): array {return CMS_UI_LANGUAGES;}
 function cms_ui_language($value): string {
-    if (!is_string($value)||!isset(CMS_UI_LANGUAGES[$value])) throw new InvalidArgumentException('Unsupported UI language.');
+    if (!is_string($value)||(!isset(CMS_UI_LANGUAGES[$value])&&!isset(CMS_LANGUAGES[$value]))) throw new InvalidArgumentException('Unsupported UI language.');
     return $value;
 }
-function cms_ui_locale(): string {
-    foreach([$_GET['lang']??null,$_COOKIE['cms_lang']??null,$GLOBALS['cms_host']['locale']??null,cms_language_settings()['default']] as $value)
-        if (is_string($value)&&isset(CMS_UI_LANGUAGES[$value])) return $value;
-    return 'ru';
+function cms_language_pick(array $languages,...$candidates): ?string {
+    foreach($candidates as $value) if (is_string($value)&&isset($languages[$value])) return $value;
+    return null;
 }
+function cms_request_locale(array $languages,bool $preference=true): string {
+    return cms_language_pick($languages,$_GET['lang']??null,$preference?($_COOKIE['cms_lang']??null):null,$GLOBALS['cms_host']['locale']??null)
+        ??cms_language_settings()['default'];
+}
+function cms_ui_locale(): string {return cms_request_locale(CMS_UI_LANGUAGES+CMS_LANGUAGES);}
 
 function cms_languages(): array {return CMS_LANGUAGES;}
 function cms_language($value): string {
@@ -48,16 +53,14 @@ function cms_language_save($default,$digest,$revision,?string $site=null): void 
     } finally {fclose($lock);}
 }
 function cms_language_resolve($explicit,$preference,$host,string $default): string {
-    foreach ([$explicit,$preference,$host,$default] as $value)
-        if (is_string($value) && isset(CMS_LANGUAGES[$value])) return $value;
-    return 'ru';
+    return cms_language_pick(CMS_LANGUAGES,$explicit,$preference,$host,$default)??'ru';
 }
 function cms_locale(): string {
-    return cms_language_resolve($_GET['lang'] ?? null,$_COOKIE['cms_lang'] ?? null,$GLOBALS['cms_host']['locale'] ?? null,cms_language_settings()['default']);
+    return cms_request_locale(CMS_LANGUAGES);
 }
 function cms_content_locale(): string {
     // A cookie never silently changes the indexed content of an ordinary URL.
-    return cms_language_resolve($_GET['lang'] ?? null,null,$GLOBALS['cms_host']['locale'] ?? null,cms_language_settings()['default']);
+    return cms_request_locale(CMS_LANGUAGES,false);
 }
 function cms_locale_http(): void {
     if (PHP_SAPI==='cli' || headers_sent()) return;
@@ -82,16 +85,7 @@ function cms_module_dictionary(string $module): array {
     return $dir===null?[]:cms_position_dictionary($dir);
 }
 function cms_mt(string $module,int|string $key,string $fallback='',?string $locale=null): string {
-    $lang=$locale===null?cms_ui_locale():cms_ui_language($locale);
-    if (is_string($key)&&preg_match('/^j[0-9]{4,}$/D',$key)) return cms_core_text($key,$lang,$fallback);
-    $dir=cms_module_locale_dir($module);
-    if ($dir!==null) {
-        $id=cms_locale_slot($dir,$key);
-        if ($id!==0) return cms_position_text($dir,$id,$lang,$fallback!==''?$fallback:(string)$key);
-    }
-    if (is_int($key)) return $fallback!==''?$fallback:(string)$key;
-    if ($fallback!==''&&($key==='title'||$key==='description'||str_starts_with($key,'technical.'))) return $fallback;
-    return cms_core_text($key,$lang,$fallback);
+    return cms_locale_text(cms_module_locale_dir($module),$key,$locale===null?cms_ui_locale():cms_ui_language($locale),$fallback);
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 // Public browse parameters are scoped to a block and are never authority.

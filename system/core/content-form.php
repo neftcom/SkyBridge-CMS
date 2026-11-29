@@ -118,7 +118,7 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     return ['block'=>$row,'path'=>$path,'queue'=>$queue];
 }
 function cms_content_form_submit_http(array $post,object $config): never {
-    if (!HTTPS||!sps_same_origin()) {http_response_code(403);exit(cms_t('unavailable'));}
+    if (!HTTPS||!sps_same_origin()) {http_response_code(403);exit(cms_t('j0397'));}
     try {
         $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['block_revision']??null,1);
         $schema=cms_block_int($post['type_revision']??null,1);
@@ -126,14 +126,14 @@ function cms_content_form_submit_http(array $post,object $config): never {
             throw new DomainException('Invalid form token.');
         // Shared anti-abuse buckets, not a second file-based contact limiter.
         if (!cms_rate_reserve('form-'.$id,hash('sha256',IP),5,60)||
-            !cms_rate_reserve('form-'.$id,'all',200,60)) {http_response_code(429);exit(cms_t('block_limit'));}
+            !cms_rate_reserve('form-'.$id,'all',200,60)) {http_response_code(429);exit(cms_t('j0490'));}
         $ctx=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_form_submit_inside($db,$post,$config));
         if ($ctx['queue']!==null) {
             // No network I/O while holding the SQLite writer transaction.
             try {sps_contact_process($ctx['queue'],'');} catch(Throwable) {}
         }
         header('Location: '.cms_block_return($ctx,'saved'),true,303);exit;
-    } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('form_invalid'));}
-    catch(DomainException $e) {http_response_code(403);exit(cms_t('unavailable'));}
-    catch(Throwable $e) {error_log('CMS form: '.get_class($e));http_response_code(503);exit(cms_t('unavailable'));}
+    } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('j0061'));}
+    catch(DomainException $e) {http_response_code(403);exit(cms_t('j0397'));}
+    catch(Throwable $e) {error_log('CMS form: '.get_class($e));http_response_code(503);exit(cms_t('j0397'));}
 }

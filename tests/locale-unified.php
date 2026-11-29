@@ -1,0 +1,78 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);$root=sys_get_temp_dir().'/cms-locale-unified-'.bin2hex(random_bytes(8));
+mkdir($root.'/system/core/locales',0700,true);mkdir($root.'/system/storage',0700,true);
+register_shutdown_function(static function()use($root){
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
+    rmdir($root);
+});
+foreach(['dictionary.php','locale.php','services.php'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
+file_put_contents($root.'/system/storage/paths.php',<<<'STUB'
+<?php
+function sps_data_path($path,$site=null): string {return ($site??'fixture').'/'.$path;}
+function sps_storage_json_read($path,$default=[]): array {++$GLOBALS['settings_reads'];return $GLOBALS['settings_value'];}
+STUB);
+$core=$root.'/system/core/locales';
+file_put_contents($core.'/ids.json','{"language_native":1,"language_english":2,"save":3,"title":4,"common":5,"retired":6}');
+foreach(['ru'=>['Русский','Russian','Сохранить','Заголовок','Общее',''],'en'=>['English','English','Save','Title','Common',''],'de'=>['Deutsch','German','Speichern','Titel','Gemeinsam',''],'es'=>['Español','Spanish','Guardar','Título','Común','']] as $lang=>$rows)
+    file_put_contents($core.'/'.$lang.'.txt',implode("\n",$rows)."\n");
+foreach(['modules/example','modules/other','system/core/diagnostics','modules/broken','modules/empty'] as $package) mkdir($root.'/'.$package.'/locales',0700,true);
+$module=$root.'/modules/example/locales';$other=$root.'/modules/other/locales';$internal=$root.'/system/core/diagnostics/locales';
+foreach([$module,$other,$internal] as $dir) file_put_contents($dir.'/ids.json','{"title":1,"description":2,"save":-3,"common":3}');
+file_put_contents($module.'/ru.txt',"Модуль\nОписание\nСвое\n");file_put_contents($module.'/en.txt',"Module\nDescription\nLocal\n");
+file_put_contents($other.'/ru.txt',"Другой\nОписание\nДругие\n");
+file_put_contents($internal.'/ru.txt',"Диагностика\nПроверки\nКонтроль\n");
+file_put_contents($root.'/modules/broken/locales/ids.json','{broken');
+file_put_contents($root.'/modules/empty/locales/ids.json','{"title":1}');
+file_put_contents($root.'/modules/empty/locales/ru.txt',"\n");
+mkdir($root.'/modules/linked',0700);symlink($module,$root.'/modules/linked/locales');
+$GLOBALS['settings_reads']=0;$GLOBALS['settings_value']=['default'=>'fr','digest'=>'it'];
+require $root.'/system/core/locale.php';
+$n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+ck(cms_ui_languages()['es']==='Español'&&!isset(cms_ui_languages()['fr']),'discovery independent of missing file');
+ck(array_keys(cms_languages())===CMS_DATA_LOCALES&&cms_language('fr')==='fr','missing UI file does not invalidate saved language');
+ck(CMS_AI_LANGUAGES['fr']==='fr','missing language metadata retains code');
+ck(cms_t('j0003','fr')==='Сохранить','known but missing UI language falls back');
+ck(cms_t('j0003','es')==='Guardar','new language UI');
+ck(cms_t('save','es')===cms_t('j0003','es'),'dynamic core key and direct ID');
+foreach(['ru','en','de','es','fr'] as $lang) {
+    ck(cms_mt('example','j0003','',$lang)===cms_t('j0003',$lang),'explicit core reference');
+    ck(cms_mt('example','save','',$lang)===cms_t('j0003',$lang),'module alias shares core row');
+    ck(cms_mt('missing','j0003','',$lang)===cms_t('j0003',$lang),'core reference independent of absent module');
+    ck(cms_mt('broken','j0003','',$lang)===cms_t('j0003',$lang),'core reference independent of broken module');
+    ck(cms_mt('example','m0001','',$lang)===($lang==='en'?'Module':'Модуль'),'local row in selected/fallback language');
+    ck(cms_mt('other','m0001','',$lang)==='Другой','local ID scoped to module');
+    ck(cms_mt('diagnostics','m0001','',$lang)==='Диагностика','internal package same loader');
+    ck(cms_mt('example','common','',$lang)===($lang==='en'?'Local':'Свое'),'local meaning does not inherit same core key');
+    ck(cms_mt('example','j0005','',$lang)===cms_t('common',$lang),'explicit common translation bypasses local meaning');
+    ck(cms_mt('missing','common','',$lang)===cms_t('common',$lang),'missing module inherits generic semantic key');
+}
+ck(cms_mt('broken','common','SAFE','en')==='SAFE','broken local index cannot select unrelated core row');
+ck(cms_mt('missing','title','Manifest name','en')==='Manifest name','manifest metadata fallback');
+ck(cms_mt('empty','title','Specific','en')==='Specific','empty local slot does not fall through to core title');
+ck(cms_mt('linked','m0001','SAFE','en')==='SAFE','symlinked module directory rejected');
+ck(cms_mt('../example','m0001','SAFE','en')==='SAFE','invalid module ID rejected');
+ck(cms_mt('example','m9999','SAFE','en')==='SAFE','invalid local position');
+ck(cms_t('m0001','en')==='m0001','local position requires module');
+ck(cms_t('j0006','en')==='j0006','reserved empty row');
+ck(cms_locale_text($module,PHP_INT_MIN,'en','SAFE')==='SAFE','negative integer overflow avoided');
+ck(cms_core_text('j9223372036854775808','en','SAFE')==='SAFE','oversize identifier rejected');
+try {cms_t('j0003','xx');throw new LogicException('invalid language accepted');} catch(InvalidArgumentException $e){ck(true,'invalid explicit UI language rejected');}
+$_GET=['lang'=>'es'];$_COOKIE=['cms_lang'=>'de'];$GLOBALS['cms_host']=['locale'=>'en'];
+for($i=0;$i<30;++$i) {
+    ck(cms_t('j0003')==='Guardar'&&cms_mt('example','save')==='Guardar','explicit UI priority');
+    ck(cms_locale()==='de'&&cms_content_locale()==='en','data language remains independent');
+}
+ck($GLOBALS['settings_reads']===0,'no settings read for explicit/cookie/host');
+$_GET=[];ck(cms_ui_locale()==='de','cookie priority');
+$_GET=['lang'=>[]];ck(cms_ui_locale()==='de','invalid request value ignored');
+$_COOKIE=[];ck(cms_ui_locale()==='en'&&cms_content_locale()==='en','host language');
+$GLOBALS['cms_host']=[];$_GET=[];
+ck(cms_ui_locale()==='fr'&&cms_locale()==='fr'&&cms_content_locale()==='fr','persisted default still accepted');
+ck(cms_t('j0003')==='Сохранить','default missing file safe fallback');
+ck($GLOBALS['settings_reads']===4,'settings read only when needed');
+ck(cms_language_resolve('fr','en','de','ru')==='fr','direct resolver respects stored code');
+ck(cms_language_query(['token'=>'secret','q'=>'test'],'es')==='?q=test&lang=es','new interface language and secret exclusion');
+ck(str_contains(cms_language_switch(),'hreflang="es"'),'new language selectable');
+echo "PASS: $n shared loader, namespace, fallback, missing-language and request-selection checks.\n";

@@ -9,7 +9,7 @@ function sps_article_form($kind,$record=null,$id=null) {
     $layout=$record['layout']?json_encode(['ops'=>$record['layout'],'hash'=>sps_article_hash($record['source_html'])],JSON_THROW_ON_ERROR):'';
     ob_start(); ?>
     <div class="article-tools" data-kind="<?=$h($kind)?>" data-token="<?=$h($_SESSION['csrf'])?>">
-    <label><?=cms_h(cms_t('ai_language'))?> <select data-ai-language><option value="auto"><?=cms_h(cms_t('source_language'))?></option><?php foreach(cms_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>"><?=cms_h($name)?></option><?php endforeach; ?></select></label>
+    <label><?=cms_h(cms_t('j0433'))?> <select data-ai-language><option value="auto"><?=cms_h(cms_t('j0434'))?></option><?php foreach(cms_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>"><?=cms_h($name)?></option><?php endforeach; ?></select></label>
     <button type="button" data-suggest>Оформить с ИИ</button>
     <a href="setting.php?act=ai" target="_blank" rel="noopener">Подключение ИИ</a>
     <a href="setting.php?act=ai#ai-prompts" target="_blank" rel="noopener">Промты</a>

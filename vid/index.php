@@ -24,9 +24,9 @@ $navigation=sps_panel_links();unset($navigation['index']);
 ?>
 <div class="menu_page panel-quick-create" aria-label="Быстрое создание">
 <?php foreach($sectionLinks as $link): if($link['active']): ?><a class="button" href="<?=cms_h($link['href'])?>">+ <?=cms_h($link['title'])?></a><?php endif; endforeach; ?>
-<a class="button" href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder'))?></a>
-<a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('content_records'))?></a>
-<a class="button" href="core.php?view=content_records&amp;ctype=page&amp;create_page=1">+ <?=cms_h(cms_t('pages'))?></a>
+<a class="button" href="core.php?view=site_builder"><?=cms_h(cms_t('j0172'))?></a>
+<a class="button" href="core.php?view=content_records">+ <?=cms_h(cms_t('j0215'))?></a>
+<a class="button" href="core.php?view=content_records&amp;ctype=page&amp;create_page=1">+ <?=cms_h(cms_t('j0404'))?></a>
 </div>
 <?php if(Module::isAdminPage('news-digest')): ?><div class="menu_page panel-quick-service">
 <a class="button" href="<?=cms_h(sps_admin_module_url('news-digest').'&filter=ready')?>">Подготовленные новости</a>
@@ -37,9 +37,9 @@ $navigation=sps_panel_links();unset($navigation['index']);
 <?php if(!is_writable(sps_data_root().'/private')||!is_writable(sps_data_root().'/modules')): ?><p role="alert">Проверьте разрешения записи в хранилище.</p><?php endif; ?>
 <?php if($Config->errorReporting): ?><p role="alert">Включено расширенное протоколирование PHP. <a href="setting.php">Настройки</a></p><?php endif; ?>
 <div class="panel-groups">
-<section><h2><?=cms_h(cms_t('content_records'))?></h2><ul class="panel-list">
-<?php foreach($sectionLinks as $link): ?><li><a href="<?=cms_h($link['href'])?>"><?=cms_h($link['title'])?></a><?php if(!$link['active']): ?> · <?=cms_h(cms_t('content_hidden'))?><?php endif; ?></li><?php endforeach; ?>
-<?php if(!$sectionLinks): ?><li><a href="core.php?view=site_builder"><?=cms_h(cms_t('site_builder_add'))?></a></li><?php endif; ?>
+<section><h2><?=cms_h(cms_t('j0215'))?></h2><ul class="panel-list">
+<?php foreach($sectionLinks as $link): ?><li><a href="<?=cms_h($link['href'])?>"><?=cms_h($link['title'])?></a><?php if(!$link['active']): ?> · <?=cms_h(cms_t('j0261'))?><?php endif; ?></li><?php endforeach; ?>
+<?php if(!$sectionLinks): ?><li><a href="core.php?view=site_builder"><?=cms_h(cms_t('j0176'))?></a></li><?php endif; ?>
 </ul></section>
 <?php foreach($navigation as $area=>[$label,$href,$icon]): ?><section><h2><a href="<?=cms_h($href)?>"><?=cms_h($label)?></a></h2><ul class="panel-list">
 <?php foreach(sps_panel_area_tabs($area) as [$tab,$url]): ?><li><a href="<?=cms_h($url)?>"><?=cms_h($tab)?></a></li><?php endforeach; ?>

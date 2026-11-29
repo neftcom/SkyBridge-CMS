@@ -113,7 +113,7 @@ function cms_search_items(string $kind='all',?int $actor=null): iterable {
 // The controller prepares the view model; the template only displays it.
 function cms_search_view(array $query): array {
     $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$results=[];$terms=[];$error='';
-    $labels=['all'=>cms_t('all')];
+    $labels=['all'=>cms_t('j0452')];
     try {
         $labels=sps_search_kinds();
         $terms=sps_search_terms($q);
@@ -121,8 +121,8 @@ function cms_search_view(array $query): array {
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if ($number===false) throw new InvalidArgumentException('Invalid result page.');
         if ($terms) $results=sps_search_results(cms_search_items($kind,cms_search_request_actor()),$terms,$kind);
-    } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('search_invalid');$number=1;}
-    catch(Throwable $e) {http_response_code(503);$error=cms_t('unavailable');$number=1;error_log('CMS: search unavailable');}
+    } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('j0363');$number=1;}
+    catch(Throwable $e) {http_response_code(503);$error=cms_t('j0397');$number=1;error_log('CMS: search unavailable');}
     $q=is_string($q)&&strlen($q)<=480?$q:'';$kind=is_string($kind)&&isset($labels[$kind])?$kind:'all';
     $total=count($results);$size=12;$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
     $pager=static fn($p)=>cms_local_path('/search?'.http_build_query(['q'=>$q,'kind'=>$kind,'p'=>$p],'','&',PHP_QUERY_RFC3986));

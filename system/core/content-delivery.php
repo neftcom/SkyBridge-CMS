@@ -33,7 +33,7 @@ function cms_delivery_source(PDO $db,string $source): ?array {
     } catch (InvalidArgumentException|JsonException $e) {return null;}
 }
 function cms_delivery_sources(PDO $db): array {
-    $out=['pages'=>cms_t('pages')];
+    $out=['pages'=>cms_t('j0404')];
     foreach($db->query("SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 ORDER BY p.position,b.position,b.id") as $row) {
         $id='block-'.$row['id'];

@@ -54,7 +54,7 @@ function cms_catalog_rows(string $module,?PDO $db=null): array {
 function cms_catalog_options(string $module): array {
     $out=[];
     foreach(cms_catalog_rows($module) as $row)
-        $out[$row['scope_key']]=cms_catalog_title($module,$row).((int)$row['public']?'':' · '.cms_t('catalog_private'));
+        $out[$row['scope_key']]=cms_catalog_title($module,$row).((int)$row['public']?'':' · '.cms_t('j0312'));
     return $out;
 }
 function cms_catalog_get(PDO $db,string $module,string $scope): ?array {

@@ -7,6 +7,6 @@ $result=cms_owner_login_attempt($Config,'direct',$_POST['login']??'owner',$_POST
     $_POST['factor_code']??'',$_POST['login_csrf']??null);
 if ($result==='ok') {header('Location: /vid/index.php',true,303);exit;}
 http_response_code(cms_owner_login_status($result));
-$loginNotice=cms_t('login_failed');
+$loginNotice=cms_t('j0486');
 $status='gost';
 require DR.'/templates/admin/start.php';

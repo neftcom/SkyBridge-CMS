@@ -6,7 +6,7 @@ require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/search-policy.php';
 function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
-    $out=['all'=>cms_t('all',$locale),'page'=>cms_t('pages',$locale),'document'=>cms_t('search_documents',$locale)];
+    $out=['all'=>cms_t('j0452',$locale),'page'=>cms_t('j0404',$locale),'document'=>cms_t('j0275',$locale)];
     foreach(cms_search_registry() as $id=>$cap) {
         if ($id!=='@content'&&class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
         foreach($cap['types'] as $kind=>$type)

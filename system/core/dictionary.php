@@ -8,14 +8,19 @@ const CMS_DATA_LOCALES=CMS_LOCALE_IDS;
 function cms_locale_code($lang): bool {
     return is_string($lang)&&preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D',$lang)===1;
 }
+function cms_locale_file(string $path): bool {
+    return is_file($path)&&!is_link($path)&&realpath($path)===$path;
+}
+function cms_locale_read(string $path): string {
+    if (!cms_locale_file($path)) throw new RuntimeException('Locale file unavailable.');
+    $raw=@file_get_contents($path);
+    if ($raw===false) throw new RuntimeException('Locale file unreadable.');
+    return $raw;
+}
 function cms_locale_index(string $dir): array {
     static $cache=[];
     if (isset($cache[$dir])) return $cache[$dir];
-    $path=$dir.'/ids.json';
-    if (!is_file($path)||is_link($path)||realpath($path)!==$path) throw new RuntimeException('Locale index unavailable.');
-    $raw=@file_get_contents($path);
-    if ($raw===false) throw new RuntimeException('Locale index unreadable.');
-    $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    $data=json_decode(cms_locale_read($dir.'/ids.json'),true,32,JSON_THROW_ON_ERROR);
     if (!is_array($data)||($data&&array_is_list($data))) throw new RuntimeException('Invalid locale index.');
     $max=0;
     foreach($data as $key=>$id) {
@@ -33,10 +38,8 @@ function cms_locale_rows(string $dir,string $lang): array {
     if (!cms_locale_code($lang)) throw new InvalidArgumentException('Invalid locale code.');
     $key=$dir.'/'.$lang;
     if (isset($cache[$key])) return $cache[$key];
-    $path=$key.'.txt';
-    if (!is_file($path)||is_link($path)||realpath($path)!==$path) throw new RuntimeException('Locale file unavailable.');
-    $raw=@file_get_contents($path);$count=cms_locale_index($dir)['count'];
-    if ($raw===false||($raw!==''&&!str_ends_with($raw,"\n"))||!preg_match('//u',$raw)
+    $raw=cms_locale_read($key.'.txt');$count=cms_locale_index($dir)['count'];
+    if (($raw!==''&&!str_ends_with($raw,"\n"))||!preg_match('//u',$raw)
         ||str_starts_with($raw,"\xef\xbb\xbf")||preg_match('/[\x00-\x09\x0b-\x1f\x7f]/',$raw))
         throw new RuntimeException('Invalid locale file.');
     $rows=$raw===''?[]:explode("\n",substr($raw,0,-1));
@@ -52,7 +55,7 @@ function cms_locale_names(): array {
     // Only the two metadata lines are read to discover available languages.
     foreach(glob(CMS_LOCALE_DIR.'/*.txt')?:[] as $path) {
         $lang=basename($path,'.txt');
-        if (!cms_locale_code($lang)||is_link($path)||realpath($path)!==$path||!is_file($path)) continue;
+        if (!cms_locale_code($lang)||!cms_locale_file($path)) continue;
         $fp=@fopen($path,'rb');if (!$fp) continue;
         try {$native=fgets($fp);$english=fgets($fp);} finally {fclose($fp);}
         if (!is_string($native)||!is_string($english)||!str_ends_with($native,"\n")||!str_ends_with($english,"\n")) continue;
@@ -79,15 +82,36 @@ function cms_locale_slot(string $dir,int|string $key): int {
     return cms_locale_index($dir)['ids'][$key]??0;
 }
 function cms_position_text(string $dir,int $id,string $lang,string $fallback=''): string {
-    if ($id<0&&$dir!==CMS_LOCALE_DIR) return cms_position_text(CMS_LOCALE_DIR,-$id,$lang,$fallback);
+    static $unavailable=[];
+    if ($id<0) {
+        if ($dir===CMS_LOCALE_DIR||$id===PHP_INT_MIN) return $fallback;
+        $dir=CMS_LOCALE_DIR;$id=-$id;
+    }
     if ($id>0) foreach(array_unique([$lang,'ru','en']) as $language) {
-        try {$text=cms_locale_rows($dir,$language)[$id-1]??'';} catch(RuntimeException|JsonException|InvalidArgumentException) {continue;}
+        $file=$dir.'/'.$language;
+        if (isset($unavailable[$file])) continue;
+        try {$text=cms_locale_rows($dir,$language)[$id-1]??'';}
+        catch(RuntimeException|JsonException|InvalidArgumentException) {$unavailable[$file]=true;continue;}
         if ($text!=='') return $text;
     }
     return $fallback;
 }
+// All UI lookup paths share namespace resolution, validation and fallback.
+// A null directory means a missing module, not an arbitrary filesystem path.
+function cms_locale_text(?string $dir,int|string $key,string $lang,string $fallback=''): string {
+    $missing=$fallback!==''?$fallback:(string)$key;
+    if (is_string($key)&&preg_match('/^j[0-9]{4,}$/D',$key)) $dir=CMS_LOCALE_DIR;
+    try {
+        if ($dir!==null&&($id=cms_locale_slot($dir,$key))!==0) return cms_position_text($dir,$id,$lang,$missing);
+        if ($dir!==CMS_LOCALE_DIR&&is_string($key)&&!($fallback!==''&&($key==='title'||$key==='description'||str_starts_with($key,'technical.'))))
+            return cms_position_text(CMS_LOCALE_DIR,cms_locale_slot(CMS_LOCALE_DIR,$key),$lang,$missing);
+    } catch(RuntimeException|JsonException|InvalidArgumentException) {
+        // A broken local index must not silently select an unrelated core key.
+    }
+    return $missing;
+}
 function cms_core_text(int|string $key,string $lang,string $fallback=''): string {
-    return cms_position_text(CMS_LOCALE_DIR,cms_locale_slot(CMS_LOCALE_DIR,$key),$lang,$fallback!==''?$fallback:(string)$key);
+    return cms_locale_text(CMS_LOCALE_DIR,$key,$lang,$fallback);
 }
 // Explicit inspection of the complete catalog. Ordinary UI lookups do not
 // construct this multi-language representation.

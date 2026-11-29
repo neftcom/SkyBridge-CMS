@@ -54,7 +54,7 @@ function cms_private_login_view(object $config,string $status): void {
         $result=cms_owner_login_attempt($config,'private',$_POST['login']??null,$_POST['password_form']??null,
             $_POST['factor_code']??'',$_POST['login_csrf']??null);
         if ($result==='ok') {header('Location: /vid/index.php',true,303);return;}
-        http_response_code(cms_owner_login_status($result));$notice=cms_t('login_failed');
+        http_response_code(cms_owner_login_status($result));$notice=cms_t('j0486');
     }
     $entry=cms_login_private_path($config);
     require DR.'/templates/admin/private-login.php';

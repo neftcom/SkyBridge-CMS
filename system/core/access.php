@@ -17,7 +17,7 @@ function cms_access_permission_label(string $key): string {
     $label=cms_permission_catalog()[$key]??$key;
     if ($label!==$key) return cms_t($label);
     if (preg_match('/^module\.(.+)\.([a-z][a-z0-9_-]*)$/D',$key,$m))
-        return cms_mt($m[1],'title',$m[1]).' · '.cms_mt($m[1],'permission.'.$m[2],$m[2]==='interact'?cms_t('permission_interact'):$m[2]);
+        return cms_mt($m[1],'title',$m[1]).' · '.cms_mt($m[1],'permission.'.$m[2],$m[2]==='interact'?cms_t('j0526'):$m[2]);
     return $key;
 }
 function cms_owner_id(PDO $db): ?int {

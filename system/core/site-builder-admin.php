@@ -11,7 +11,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
-    $tabs=['@blocks'=>cms_t('blocks')]+$tabs;
+    $tabs=['@blocks'=>cms_t('j0393')]+$tabs;
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@blocks') {

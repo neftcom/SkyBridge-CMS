@@ -46,7 +46,7 @@ try {
         else throw new RuntimeException('Неизвестное действие.');
         header('Location: core.php?view=ai_connections&saved=1#ai-connections',true,303);exit;
     }
-    if (isset($_GET['prompt_saved'])) $message=cms_t('saved');
+    if (isset($_GET['prompt_saved'])) $message=cms_t('j0438');
     elseif (isset($_GET['saved'])) $message='Настройки подключения сохранены.';
     if (!$promptsView) {$profiles=sps_ai_profile_state();$c=$profiles['legacy'];}
 } catch(Throwable $e) {

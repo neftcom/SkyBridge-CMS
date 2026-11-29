@@ -48,7 +48,7 @@ function cms_admin_account_delete(array $post): void {
     try {
         $files=cms_transaction($db,static function(PDO $db) use($id,$revision,$post) {
             $files=cms_query($db,'SELECT file_id FROM core_user_files WHERE account_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
-            if ($files&&($post['confirm_files']??null)!=='1') throw new DomainException(cms_t('confirm_files'));
+            if ($files&&($post['confirm_files']??null)!=='1') throw new DomainException(cms_t('j0533'));
             cms_query($db,'DELETE FROM core_user_files WHERE account_id=?',[$id]);
             if (cms_query($db,'DELETE FROM core_accounts WHERE id=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$id,$revision])->rowCount()!==1) throw new DomainException('Account changed.');
             return $files;

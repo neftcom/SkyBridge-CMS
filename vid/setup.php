@@ -17,7 +17,7 @@ if ($method==='POST') {
             ||!is_string($_POST['title']??null)||!is_string($_POST['email']??null)) throw new DomainException('Setup unavailable.');
         sps_install_site(DR,$_POST['title'],$_POST['email'],$origin,$password,$_POST);
         header('Location: index.php',true,303);exit;
-    } catch(Throwable $e) {http_response_code(403);$notice=cms_t('block_error');}
+    } catch(Throwable $e) {http_response_code(403);$notice=cms_t('j0489');}
 }
 $vm=['ready'=>$ready,'notice'=>$notice,'origin'=>$origin];
 if ($ready) $vm['builder']=cms_site_builder_model(null,cms_origin_normalize($origin));

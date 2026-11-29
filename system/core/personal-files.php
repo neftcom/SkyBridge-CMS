@@ -15,7 +15,7 @@ function cms_personal_path(string $id): string {
 function cms_personal_actor(PDO $db,string $permission): int {
     $user=sps_user_session_user($_COOKIE['__Host-cms_user']??null);
     if (!defined('HTTPS')||!HTTPS||!$user->authorized||!is_int($user->id)||!cms_access_allowed($db,$user->id,$permission))
-        throw new DomainException(cms_t('access_denied'));
+        throw new DomainException(cms_t('j0530'));
     return $user->id;
 }
 function cms_personal_usage(PDO $db,int $id): int {
@@ -23,7 +23,7 @@ function cms_personal_usage(PDO $db,int $id): int {
 }
 function cms_personal_row(PDO $db,int $owner,string $id): array {
     $row=cms_query($db,'SELECT * FROM core_user_files WHERE file_id=? AND account_id=?',[cms_personal_id($id),$owner])->fetch();
-    if (!$row) throw new DomainException(cms_t('access_denied'));
+    if (!$row) throw new DomainException(cms_t('j0530'));
     return $row;
 }
 function cms_personal_model(?object $user,int $number=1): ?array {
@@ -51,10 +51,10 @@ function cms_personal_upload(array $file): void {
     try {
         $lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$owner.'.lock',true);
         cms_transaction($db,static function(PDO $db) use($owner,$name,$v,&$path,&$created) {
-            if (cms_personal_actor($db,'files.upload')!==$owner||!cms_access_allowed($db,$owner,'files.private')) throw new DomainException(cms_t('access_denied'));
+            if (cms_personal_actor($db,'files.upload')!==$owner||!cms_access_allowed($db,$owner,'files.private')) throw new DomainException(cms_t('j0530'));
             cms_file_require_upload('user');
             $quota=cms_access_quota($db,$owner);$used=cms_personal_usage($db,$owner);
-            if ($quota===0||$used>$quota||$v['bytes']>$quota-$used) throw new DomainException(cms_t('quota_exceeded'));
+            if ($quota===0||$used>$quota||$v['bytes']>$quota-$used) throw new DomainException(cms_t('j0531'));
             sps_private_area('user-files');$id=bin2hex(random_bytes(16));$path=cms_personal_path($id);
             if (file_exists($path)||is_link($path)) throw new RuntimeException('File identity collision.');
             $mask=umask(0077);
@@ -78,7 +78,7 @@ function cms_personal_delete($id): void {
     try {
         $lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$owner.'.lock',true);
         cms_transaction($db,static function(PDO $db) use($owner,$id) {
-            if (cms_personal_actor($db,'files.private')!==$owner) throw new DomainException(cms_t('access_denied'));
+            if (cms_personal_actor($db,'files.private')!==$owner) throw new DomainException(cms_t('j0530'));
             cms_personal_row($db,$owner,$id);
             cms_query($db,'DELETE FROM core_user_files WHERE file_id=? AND account_id=?',[$id,$owner]);
         });
@@ -89,13 +89,13 @@ function cms_personal_delete($id): void {
     } finally {if(is_resource($lock)) fclose($lock);fclose($gate);}
 }
 function cms_personal_download($id): never {
-    if (!in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) throw new DomainException(cms_t('access_denied'));
+    if (!in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) throw new DomainException(cms_t('j0530'));
     $db=cms_db();$owner=cms_personal_actor($db,'files.private');$id=cms_personal_id($id);
     $lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$owner.'.lock',false);
     try {
         $row=cms_personal_row($db,$owner,$id);
         $path=cms_personal_path($id);
-        if (realpath($path)!==$path||!is_file($path)||(fileperms($path)&0077)!==0||filesize($path)!==(int)$row['bytes']||!($in=fopen($path,'rb'))) throw new DomainException(cms_t('access_denied'));
+        if (realpath($path)!==$path||!is_file($path)||(fileperms($path)&0077)!==0||filesize($path)!==(int)$row['bytes']||!($in=fopen($path,'rb'))) throw new DomainException(cms_t('j0530'));
         header('Content-Type: application/octet-stream');
         header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode($row['name']));
         header('Content-Length: '.$row['bytes']);header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
