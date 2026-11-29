@@ -1,14 +1,14 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 $root=sys_get_temp_dir().'/cms-position-'.bin2hex(random_bytes(8));
-mkdir($root.'/locales',0700,true);mkdir($root.'/module',0700);
+mkdir($root.'/system/locales',0700,true);mkdir($root.'/system/core',0700);mkdir($root.'/module',0700);
 register_shutdown_function(static function()use($root){
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
     rmdir($root);
 });
-copy(dirname(__DIR__).'/system/core/dictionary.php',$root.'/dictionary.php');
-require $root.'/dictionary.php';
+copy(dirname(__DIR__).'/system/core/dictionary.php',$root.'/system/core/dictionary.php');
+require $root.'/system/core/dictionary.php';
 $module=$root.'/module';
 file_put_contents(CMS_LOCALE_DIR.'/ids.json','{"language_native":1,"language_english":2,"save":3,"settings":4,"deleted":5,"next":6,"alias":3}');
 $names=['ru'=>['Русский','Russian','Сохранить','Настройки','Далее'],'en'=>['English','English','Save','Settings','Next'],'de'=>['Deutsch','German','Speichern','Einstellungen','Weiter'],'fr'=>['Français','French','Enregistrer','Paramètres','Suivant'],'it'=>['Italiano','Italian','Salva','Impostazioni','Avanti'],'be'=>['Беларуская','Belarusian','Захаваць','Налады','Далей'],'es'=>['Español','Spanish','Guardar','Ajustes','Siguiente']];

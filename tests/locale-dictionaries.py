@@ -12,7 +12,8 @@ def unique(pairs):
     return out
 def read(path):
     return json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique)
-core=root/'system/core/locales'
+core=root/'system/locales'
+assert not (root/'system/core/locales').exists(), 'obsolete shared locale directory'
 ledger=read(root/'docs/locale-core-slots.json')
 modules=read(root/'docs/locale-module-slots.json')
 expected={k:i for i,k in enumerate(ledger['order'],1)}
@@ -58,6 +59,7 @@ for base in [*root.glob('modules/*/module.json'),*root.glob('system/core/*/modul
     assert base.parent.relative_to(root).as_posix() in modules
 assert not (root/'system/core/locale-catalog.php').exists()
 assert not (root/'system/core/locales.json').exists()
+assert not (root/'system/locales.json').exists()
 assert not list(root.glob('modules/*/locales.json')) and not list(root.glob('system/core/*/locales.json'))
 assert not (root/'templates/refer.html').exists()
 templates=[p for p in (root/'templates').rglob('*') if p.suffix in ('.php','.html')]

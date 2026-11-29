@@ -1,7 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);$root=sys_get_temp_dir().'/cms-locale-unified-'.bin2hex(random_bytes(8));
-mkdir($root.'/system/core/locales',0700,true);mkdir($root.'/system/storage',0700,true);
+mkdir($root.'/system/locales',0700,true);mkdir($root.'/system/core',0700,true);mkdir($root.'/system/storage',0700,true);
 register_shutdown_function(static function()use($root){
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
@@ -13,7 +13,7 @@ file_put_contents($root.'/system/storage/paths.php',<<<'STUB'
 function sps_data_path($path,$site=null): string {return ($site??'fixture').'/'.$path;}
 function sps_storage_json_read($path,$default=[]): array {++$GLOBALS['settings_reads'];return $GLOBALS['settings_value'];}
 STUB);
-$core=$root.'/system/core/locales';
+$core=$root.'/system/locales';
 file_put_contents($core.'/ids.json','{"language_native":1,"language_english":2,"save":3,"title":4,"common":5,"retired":6}');
 foreach(['ru'=>['Русский','Russian','Сохранить','Заголовок','Общее',''],'en'=>['English','English','Save','Title','Common',''],'de'=>['Deutsch','German','Speichern','Titel','Gemeinsam',''],'es'=>['Español','Spanish','Guardar','Título','Común','']] as $lang=>$rows)
     file_put_contents($core.'/'.$lang.'.txt',implode("\n",$rows)."\n");

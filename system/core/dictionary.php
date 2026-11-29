@@ -1,6 +1,6 @@
 <?php
 // Positional interface catalog. No database, session or application bootstrap.
-const CMS_LOCALE_DIR=__DIR__.'/locales';
+define('CMS_LOCALE_DIR',dirname(__DIR__).'/locales');
 const CMS_LOCALE_IDS=['ru','en','de','fr','it','be'];
 // Built-in locale order and safe fallback if a catalog is absent.
 // Data language codes use the same syntax as discovered catalogs.
