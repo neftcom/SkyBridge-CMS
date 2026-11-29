@@ -9,7 +9,7 @@ function cms_structure_address_parse($value,string $primary): array {
     $primary=cms_origin_normalize($primary);
     if (!str_starts_with($primary,'https://')||!is_string($value))
         throw new InvalidArgumentException('HTTPS address required.');
-    $value=trim($value);
+    $value=trim($value,' ');
     if ($value===''||preg_match('~[\x00-\x20\x7f\\\\%?#@]~',$value)||str_starts_with($value,'//'))
         throw new InvalidArgumentException('Invalid structure address.');
     if (str_starts_with($value,'/')) {
@@ -21,6 +21,7 @@ function cms_structure_address_parse($value,string $primary): array {
             isset($parts['user'])||isset($parts['pass']))
             throw new InvalidArgumentException('Invalid HTTPS address.');
         $origin=cms_host_origin($parts['host'].(isset($parts['port'])?':'.$parts['port']:'')); 
+        if (!str_contains($parts['host'],'.')) throw new InvalidArgumentException('Use a fully qualified domain or a path starting with /.');
         $path=$parts['path']??'/';
     }
     if (str_contains($path,'//')) throw new InvalidArgumentException('Empty path segment.');

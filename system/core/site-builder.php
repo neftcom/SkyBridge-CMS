@@ -27,7 +27,8 @@ function cms_site_builder_token(array $row): string {
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
     $rows=[];$used=[];$managed=[];
     if ($db) {
-        $used=array_fill_keys(array_map('strtolower',$db->query('SELECT slug FROM core_pages')->fetchAll(PDO::FETCH_COLUMN)),true);
+        $used=array_fill_keys(array_map('strtolower',$db->query("SELECT p.slug FROM core_pages p WHERE NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)
+            UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
         foreach(cms_site_builder_rows($db) as $key=>$r) {
             $managed[$r['type_key']]=true;
             $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);

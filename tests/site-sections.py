@@ -7,7 +7,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-for name in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql'):
+for name in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql'):
     db.executescript((root/name).read_text())
 n = 0
 
@@ -63,9 +63,12 @@ check(db.execute(query,('',)).fetchall()==[('forum',),('gallery',),('index',)],'
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} managed section SQL checks; SQLite {sqlite3.sqlite_version}')
 
-# Apply the deployed canonical-route migration to a populated v26 fixture.
+# Apply the deployed canonical-route migration to a populated fixture.
+db.execute("INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES('https://images.test','de',?)",(b,))
+db.execute("UPDATE core_site_sections SET host_origin='https://images.test' WHERE page_uid=?",(b,))
 db.executescript((root/'migrations/000029.sql').read_text())
 check(db.execute('SELECT route_path FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()==('/forum',),'existing primary path preserved')
+check(db.execute('SELECT host_origin,route_path FROM core_site_sections WHERE page_uid=?',(b,)).fetchone()==('https://images.test','/'),'existing host root preserved')
 db.execute("INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES('https://shared.test','en',NULL)")
 db.execute("UPDATE core_site_sections SET host_origin='https://shared.test',route_path='/community/forum' WHERE page_uid=?",(a,))
 db.execute("UPDATE core_site_sections SET host_origin='https://shared.test',route_path='/community/gallery.html' WHERE page_uid=?",(b,))

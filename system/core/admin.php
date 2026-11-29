@@ -8,7 +8,13 @@ function cms_admin_pages(): array {
     foreach($routes as $id) {
         $m=sps_page_read_metadata($id,null,$routes);
         if ($m===null) continue;
-        $out[$m['uid']]=['id'=>$id,'label'=>html_entity_decode(strip_tags($m['fields'][0]),ENT_QUOTES|ENT_HTML5,'UTF-8').' · /'.$id,'public'=>$m['public']];
+        $address=sps_site_page_path($id);
+        if (cms_db_exists()) {
+            require_once __DIR__.'/site-section-routes.php';
+            $route=cms_site_section_route(cms_db(),$m['uid']);
+            if ($route!==null) $address=($route['host_origin']??'').$route['route_path'];
+        }
+        $out[$m['uid']]=['id'=>$id,'label'=>html_entity_decode(strip_tags($m['fields'][0]),ENT_QUOTES|ENT_HTML5,'UTF-8').' · '.$address,'public'=>$m['public']];
     }
     return $out;
 }

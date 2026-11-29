@@ -88,7 +88,8 @@ try {
     $URI=$route['parts'];$MODULE_URI=$route['module'];
     switch($mapped?($route['trailing']?($Config->slashRule==1?301:($Config->slashRule==2?404:200)):200):cms_request_page_status($route,$publicPath,(string)$Config->indexPage,$Config->slashRule)) {
         case 301:
-            $canonical=sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$target['query']:'');
+            $canonical=$mapped?$canonicalPath.($target['query']!==''?'?'.$target['query']:''):
+                sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$target['query']:'');
             if ($canonical===null) {cms_error_page(400);return;}
             header('Location: '.$canonical,true,301);return;
         case 404:

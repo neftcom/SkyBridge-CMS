@@ -64,7 +64,8 @@ function cms_site_section_register_origin(PDO $db,string $origin,string $path,st
     if ($home!==null&&$row&&$row['home_uid']!==null&&$row['home_uid']!==$uid)
         throw new DomainException('Host root already assigned.');
     cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)
-        ON CONFLICT(origin) DO UPDATE SET locale=excluded.locale,home_uid=coalesce(excluded.home_uid,core_site_hosts.home_uid),revision=core_site_hosts.revision+1',
+        ON CONFLICT(origin) DO UPDATE SET locale=excluded.locale,home_uid=coalesce(excluded.home_uid,core_site_hosts.home_uid),revision=core_site_hosts.revision+1
+        WHERE core_site_hosts.locale<>excluded.locale OR (excluded.home_uid IS NOT NULL AND core_site_hosts.home_uid IS NOT excluded.home_uid)',
         [$origin,$locale,$home]);
 }
 function cms_site_section_release_origin(PDO $db,string $origin,string $uid): void {

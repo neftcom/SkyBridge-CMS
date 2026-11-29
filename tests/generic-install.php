@@ -55,9 +55,9 @@ generic_check(array_keys($plan['rows'])===['new-news','new-forum','new-gallery',
 $rows=$plan['rows'];
 $rows['new-forum']['active']=1;
 $rows['new-forum']['visibility']='assigned';
-$rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'mode'=>'subdomain','host'=>'https://gallery.example.test','locale'=>'de']);
-$rows['new-news']=array_replace($rows['new-news'],['active'=>1,'mode'=>'domain','host'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
-$broken=$rows;$broken['new-news']['slug']='search';
+$rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'address'=>'gallery.example.test','locale'=>'de']);
+$rows['new-news']=array_replace($rows['new-news'],['active'=>1,'address'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
+$broken=$rows;$broken['new-news']['address']='/search';
 try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1']);throw new LogicException('Invalid section plan accepted');}
 catch (InvalidArgumentException $expected) {
     generic_check(cms_owner_row()===null&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
@@ -65,7 +65,7 @@ catch (InvalidArgumentException $expected) {
 sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1']);
 $db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
 // A chosen section is an empty definition and placement, never a seed record.
-$expectedRoutes=['index',$rows['new-forum']['slug'],$rows['new-gallery']['slug'],$rows['new-news']['slug']];
+$expectedRoutes=['index',...array_column($sections,'slug')];
 sort($expectedRoutes,SORT_STRING);
 generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'only explicitly selected empty sections and neutral home');
 foreach (['core_content_entries','core_content_values','core_content_links','core_content_choice_values','core_content_choice_options','core_content_members','core_content_history','core_content_comments',
@@ -82,6 +82,8 @@ generic_check($byPreset['forum']['visibility']==='assigned'&&$byPreset['gallery'
 generic_check((int)$db->query('SELECT count(*) FROM core_content_account_roles')->fetchColumn()===0,'no automatic administrative assignments');
 $forum=$byPreset['forum'];$gallery=$byPreset['gallery'];$news=$byPreset['news'];
 generic_check($forum['host_origin']===null&&$gallery['host_origin']==='https://gallery.example.test'&&$news['host_origin']==='https://news-example.test','all three addressing modes');
+generic_check($forum['route_path']==='/forum'&&$gallery['route_path']==='/'&&$news['route_path']==='/', 'canonical installed addresses');
+generic_check(cms_site_section_resolve($db,'/forum','')['page_uid']===$forum['page_uid']&&cms_site_section_resolve($db,'/'.$forum['slug'],'')===null,'only canonical route resolves');
 generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&!cms_site_section_page_allowed($db,$gallery['page_uid'],'')&&cms_site_section_page_allowed($db,$gallery['page_uid'],$gallery['host_origin']),'host-bound section routing');
 generic_check(cms_host_resolve('https://news-example.test',$primary,['https://news-example.test'=>['home_uid'=>$news['page_uid'],'locale'=>'en']])['home_uid']===$news['page_uid']&&cms_host_resolve('https://unknown.test',$primary,[])===null,'only registered alternate hosts');
 generic_check((int)$forum['allow_create']===1&&(int)$gallery['allow_create']===0,'independent creation policies');
@@ -101,16 +103,18 @@ cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary)
 generic_check(count(cms_site_builder_rows($db))===4&&cms_content_type($db,$forum['type_key'])['moderated']===1,'new instance independent of existing forum');
 // Instance controls are separate from bulk installation and definition state.
 $beforeSections=cms_site_builder_rows($db);
-$uid=cms_structure_create($db,['preset'=>'forum','title'=>'Third forum','slug'=>'third-forum','mode'=>'path','host'=>''],$primary);
+$uid=cms_structure_create($db,['preset'=>'forum','title'=>'Third forum','address'=>'/community/third-forum'],$primary);
 $created=cms_site_builder_rows($db)[$uid];
 generic_check(!(int)$created['published']&&!(int)$created['enabled']&&(int)$created['type_enabled']===1,'new instance not published but definition enabled');
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'create preserves other sections');
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
-$settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';
+$settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
 cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings]],$primary);
 $row=cms_site_builder_rows($db)[$uid];
 generic_check(!(int)$row['published']&&!(int)$row['enabled']&&json_decode($row['config_json'],true)['view']==='table','settings do not publish');
+generic_check($row['slug']===$created['slug']&&$row['route_path']==='/community/third-forum/topics'&&cms_site_section_resolve($db,'/community/third-forum','')===null,'moving route preserves identity and removes former address');
+generic_check(cms_site_section_resolve($db,'/community/third-forum/topics','')['page_uid']===$uid,'nested route resolves');
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'settings preserve other sections');
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings,$forum['page_uid']=>$settings]],$primary);throw new LogicException('Multi-instance settings accepted');}
 catch(InvalidArgumentException $expected) {generic_check(true,'other instance rejected');}
@@ -129,6 +133,14 @@ catch(DomainException $expected) {generic_check(true,'confirmation required');}
 cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($hidden),'confirm'=>'1']);
 generic_check(!isset(cms_site_builder_rows($db)[$uid])&&cms_content_entry($db,$thirdEntry)!==null&&cms_content_type($db,$hidden['type_key'])!==null,'delete instance, preserve records');
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'delete preserves other sections');
+$shared=cms_structure_create($db,['preset'=>'forum','title'=>'Shared domain forum','address'=>'https://gallery.example.test/community/forum'],$primary);
+$sr=cms_site_builder_rows($db)[$shared];
+generic_check($sr['host_origin']===$gallery['host_origin']&&$sr['route_path']==='/community/forum','multiple routes on one domain');
+generic_check(cms_site_section_resolve($db,'/',$gallery['host_origin'])['page_uid']===$gallery['page_uid']&&cms_site_section_resolve($db,'/community/forum',$gallery['host_origin'])['page_uid']===$shared,'root and nested route resolve independently');
+try {cms_structure_create($db,['preset'=>'forum','title'=>'Collision','address'=>'https://gallery.example.test/community/forum'],$primary);throw new LogicException('Duplicate address accepted');}
+catch(DomainException $expected) {generic_check(true,'duplicate address rejected');}
+cms_structure_delete($db,['section_uid'=>$shared,'token'=>cms_site_builder_token($sr),'confirm'=>'1']);
+generic_check(cms_site_section_resolve($db,'/',$gallery['host_origin'])['page_uid']===$gallery['page_uid'],'delete nested route preserves domain root');
 generic_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'section foreign keys');
 $after=cms_site_config();
 generic_check(sps_admin_password_verify($password,$after['adminPassword']),'new password hash');
