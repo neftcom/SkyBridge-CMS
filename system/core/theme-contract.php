@@ -52,7 +52,7 @@ function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
     $files=['chrome.php','page.php','style.css','search.php','account.php','personal-files.php','content-management.php',
         'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
-        'blocks/pagination.php','blocks/chat-search.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
+        'blocks/pagination.php','blocks/chat-search.php','blocks/chat-messages.php','blocks/chat-compose.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
         'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php',
         'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php'];
     foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';

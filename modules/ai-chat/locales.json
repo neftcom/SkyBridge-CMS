@@ -350,5 +350,101 @@
     "fr": "Ouvrir le message",
     "it": "Apri messaggio",
     "be": "Адкрыць паведамленне"
+  },
+  "guest_mode": {
+    "ru": "Чат без регистрации",
+    "en": "Chat without registration",
+    "de": "Chat ohne Registrierung",
+    "fr": "Discussion sans inscription",
+    "it": "Chat senza registrazione",
+    "be": "Чат без рэгістрацыі"
+  },
+  "guest_off": {
+    "ru": "Выключен",
+    "en": "Disabled",
+    "de": "Deaktiviert",
+    "fr": "Désactivé",
+    "it": "Disattivato",
+    "be": "Выключаны"
+  },
+  "duty": {
+    "ru": "Дежурный сотрудник",
+    "en": "Duty operator",
+    "de": "Diensthabender Mitarbeiter",
+    "fr": "Agent de permanence",
+    "it": "Operatore di turno",
+    "be": "Дзяжурны супрацоўнік"
+  },
+  "guest": {
+    "ru": "Посетитель",
+    "en": "Visitor",
+    "de": "Besucher",
+    "fr": "Visiteur",
+    "it": "Visitatore",
+    "be": "Наведвальнік"
+  },
+  "support": {
+    "ru": "Обращение посетителя",
+    "en": "Visitor conversation",
+    "de": "Besucherdialog",
+    "fr": "Discussion visiteur",
+    "it": "Conversazione visitatore",
+    "be": "Зварот наведвальніка"
+  },
+  "permission.support": {
+    "ru": "Отвечать посетителям",
+    "en": "Reply to visitors",
+    "de": "Besuchern antworten",
+    "fr": "Répondre aux visiteurs",
+    "it": "Rispondi ai visitatori",
+    "be": "Адказваць наведвальнікам"
+  },
+  "conversations": {
+    "ru": "Диалоги",
+    "en": "Conversations",
+    "de": "Unterhaltungen",
+    "fr": "Discussions",
+    "it": "Conversazioni",
+    "be": "Дыялогі"
+  },
+  "history": {
+    "ru": "Переписка",
+    "en": "Messages",
+    "de": "Nachrichten",
+    "fr": "Messages",
+    "it": "Messaggi",
+    "be": "Перапіска"
+  },
+  "compose": {
+    "ru": "Ввод сообщения",
+    "en": "Compose message",
+    "de": "Nachricht schreiben",
+    "fr": "Rédiger un message",
+    "it": "Scrivi messaggio",
+    "be": "Увод паведамлення"
+  },
+  "compose_options": {
+    "ru": "Цитата и язык",
+    "en": "Quote and language",
+    "de": "Zitat und Sprache",
+    "fr": "Citation et langue",
+    "it": "Citazione e lingua",
+    "be": "Цытата і мова"
+  },
+  "conversation_tools": {
+    "ru": "Действия диалога",
+    "en": "Conversation actions",
+    "de": "Dialogaktionen",
+    "fr": "Actions de discussion",
+    "it": "Azioni conversazione",
+    "be": "Дзеянні дыялогу"
+  },
+  "guest_privacy": {
+    "ru": "Один диалог в этом браузере, история доступна до 7 дней. Не передавайте секреты.",
+    "en": "One conversation in this browser; history is available for up to 7 days. Do not share secrets.",
+    "de": "Ein Dialog in diesem Browser; Verlauf bis zu 7 Tage. Keine Geheimnisse teilen.",
+    "fr": "Une discussion dans ce navigateur, historique jusqu’à 7 jours. Ne partagez pas de secrets.",
+    "it": "Una conversazione in questo browser, cronologia fino a 7 giorni. Non condividere segreti.",
+    "be": "Адзін дыялог у гэтым браўзеры, гісторыя да 7 дзён. Не перадавайце сакрэты."
   }
 }

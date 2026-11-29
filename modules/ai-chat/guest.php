@@ -113,8 +113,11 @@ function cms_chat_guest_model(array $block,object $page): array {
     catch(DomainException $e) {return $m;}
     header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
     $token=cms_chat_guest_cookie(true);if ($token===null) return $m;
-    $r=cms_chat_guest_thread($db,$ctx,$token);
-    $history=$r?cms_chat_guest_history($db,$r['chat_id'],cms_block_number($id),(int)$c['size']):['items'=>[],'pages'=>1,'number'=>1];
+    $history=cms_transaction($db,static function() use($db,$ctx,$token,$id,$c) {
+        $live=cms_chat_guest_live($db,$id,(int)$ctx['block']['revision']);
+        $r=cms_chat_guest_thread($db,$live,$token);
+        return $r?cms_chat_guest_history($db,$r['chat_id'],cms_block_number($id),(int)$c['size']):['items'=>[],'pages'=>1,'number'=>1];
+    });
     $ready=$ctx['mode']==='duty'||cms_ai_allowed('ai-chat','guest-chat');
     return array_replace($m,[
         'guest_mode'=>$ctx['mode'],'items'=>$history['items'],'send'=>$ready,'ready'=>$ready,
@@ -135,12 +138,12 @@ function cms_chat_guest_message(PDO $db,array $thread,string $kind,array $post,s
     $reply=($post['reply_to']??'')===''?null:cms_block_int($post['reply_to'],1);
     if ($reply!==null&&cms_query($db,'SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id=?',[$chat,$reply])->fetchColumn()===false)
         throw new DomainException('Quoted message unavailable.');
+    cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' AND created_at<?",[$chat,time()-180]);
     $old=cms_query($db,'SELECT * FROM mod_ai_chat__guest_messages WHERE chat_id=? AND kind=? AND request_key=?',[$chat,$kind,$nonce])->fetch();
     if ($old) {
         if ($old['body']!==$body||$old['locale']!==$lang||$old['reply_to']!==$reply) throw new DomainException('Request identity changed.');
         return $old+['new'=>false];
     }
-    cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' AND created_at<?",[$chat,time()-180]);
     if ($status==='pending'&&cms_query($db,"SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND status='pending'",[$chat])->fetchColumn()!==false)
         return ['new'=>false,'status'=>'pending'];
     cms_query($db,'INSERT INTO mod_ai_chat__guest_messages(chat_id,kind,body,locale,request_key,reply_to,status,created_at) VALUES(?,?,?,?,?,?,?,?)',

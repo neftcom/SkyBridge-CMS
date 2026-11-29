@@ -51,6 +51,7 @@ return [
                 unset($row);
                 if ($selected&&$selected['state']==='active') {
                     $chat=$selected['chat_id'];
+                    if ($selected['kind']==='direct') foreach($inbox as $row) if ($row['chat_id']===$chat&&$selected['title']==='') $selected['title']=$row['peer']??'';
                     $size=cms_block_bounded_int($c['size']??null,1,200,20);
                     $number=cms_block_number($id);
                     if ($selected['kind']==='support') {
