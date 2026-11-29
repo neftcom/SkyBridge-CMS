@@ -8,7 +8,7 @@ function cms_ai_task_key($key): bool {
     return is_string($key)&&preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$key)===1;
 }
 function cms_ai_data_classes(): array {
-    return ['editorial','public-source','licensed-source','private-own','explicit-message'];
+    return ['editorial','public-source','licensed-source','private-own','explicit-message','diagnostic-summary'];
 }
 function cms_ai_declaration($raw): array {
     if (!is_array($raw)||array_diff(array_keys($raw),['api','tasks'])||($raw['api']??null)!==1||

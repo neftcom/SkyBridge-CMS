@@ -17,6 +17,7 @@ $registry=[
     'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['title'=>'Файловый менеджер','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'diagnostics'=>['title'=>'Диагностика и безопасность','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
 
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];

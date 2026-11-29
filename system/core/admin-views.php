@@ -9,7 +9,7 @@ function cms_core_admin_groups(): array {
         'core_editor_group'=>['editors'],
         'core_ai_group'=>['ai_connections','ai_prompts'],
         'core_index_group'=>['search','sitemap'],
-        'services'=>['services']
+        'services'=>['services','diagnostics']
     ];
 }
 function cms_core_admin_views(): array {return array_merge(...array_values(cms_core_admin_groups()));}
@@ -50,7 +50,8 @@ function cms_core_admin_service(string $view): ?array {
         'text_files'=>['file'=>'system/core/file_manager/text-files.php','methods'=>$write],
         'backup_files'=>['file'=>'system/core/file_manager/backup-settings.php','methods'=>$write],
         'ai_connections'=>['file'=>'system/core/site-editor/settings.php','methods'=>$write],
-        'ai_prompts'=>['file'=>'system/core/site-editor/settings.php','methods'=>$write]
+        'ai_prompts'=>['file'=>'system/core/site-editor/settings.php','methods'=>$write],
+        'diagnostics'=>['file'=>'system/core/diagnostics/admin.php','methods'=>$write]
     ];
     return $services[$view]??null;
 }

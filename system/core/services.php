@@ -10,6 +10,6 @@ function cms_core_services(): array {
     ];
 }
 function cms_core_packages(): array {
-    return ['file_manager','site-editor','content-blocks','mod.sitemap'];
+    return ['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'];
 }
 function cms_core_package(string $id): bool {return in_array($id,cms_core_packages(),true);}

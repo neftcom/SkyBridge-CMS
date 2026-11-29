@@ -48,7 +48,7 @@ Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(array_keys($settings['tabs'])===['index','editors','search','sitemap','services'],'general settings, no access or theme duplicates');
+module_tabs_check(array_keys($settings['tabs'])===['index','editors','search','sitemap','services','diagnostics'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 foreach(cms_core_admin_views() as $view) {

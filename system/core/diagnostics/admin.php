@@ -1,0 +1,85 @@
+<?php
+if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
+require_once __DIR__.'/monitor.php';
+$h='cms_h';$notice='';$error=false;$secure=sps_admin_transport_allowed(HTTPS,$_SERVER);
+try {
+    if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
+        sps_admin_post();
+        if (!$secure) throw new DomainException('Откройте панель управления по HTTPS.');
+        if (($_POST['action']??null)==='save') cms_diag_save($_POST);
+        elseif (($_POST['action']??null)==='run') cms_diag_run(true);
+        else throw new InvalidArgumentException('Unknown diagnostic action.');
+        header('Location: core.php?view=diagnostics&saved=1',true,303);exit;
+    }
+    if (isset($_GET['saved'])) $notice=cms_t('saved');
+} catch(Throwable $e) {$error=true;$notice='Не удалось выполнить операцию диагностики.';}
+$cfg=null;$ids=[];$report=null;$page=1;$pages=1;
+try {
+    $cfg=cms_diag_settings();$ids=cms_diag_history_ids();
+    $pages=max(1,(int)ceil(count($ids)/20));
+    $page=min($pages,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));
+    $id=$_GET['snapshot']??($ids[0]??null);
+    if ($id!==null) $report=cms_diag_snapshot($id);
+} catch(Throwable $e) {$error=true;$notice='Часть данных диагностики недоступна.';}
+$labels=[
+    'php_version'=>'Версия PHP','sqlite_version'=>'Версия SQLite','disk_free_percent'=>'Свободное место на разделе данных, %',
+    'host_load_1m'=>'Нагрузка окружения за 1 минуту (load average)','host_memory_used_percent'=>'Память окружения, использовано, %',
+    'db_private_mode'=>'Закрытые права файла БД','db_quick_check'=>'Быстрая проверка SQLite (quick_check)',
+    'data_guard_present'=>'Наличие файла защиты data/.htaccess (не HTTP-проверка)',
+    'php_display_errors'=>'Вывод ошибок PHP в веб-ответ','php_error_sample'=>'Категории в последних 64 КиБ доступного журнала PHP (не счетчик за период)',
+    'backup_age_hours'=>'Возраст последнего архива по времени файла, часы (не проверка содержимого)',
+    'module_manifest_errors'=>'Ошибки обнаружения манифестов','advisory_feed'=>'Сверка с актуальными бюллетенями CVE',
+    'http_probe'=>'Внешние проверки HTTP и защиты каталогов','backup_integrity'=>'Проверка содержимого архивов',
+    'source_integrity'=>'Сверка файлов с доверенной контрольной описью'
+];
+$states=['ok'=>'Проверено / показатель получен','warning'=>'Внимание','error'=>'Ошибка','unavailable'=>'Не проверено / недоступно'];
+?>
+<section class="content">
+<?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
+<p>Локальные проверки работают без ИИ. Состояние «не проверено» не означает отсутствие ошибок или уязвимостей. Показатели CLI и веб-сервера могут отличаться, а данные ОС на общем хостинге не обязательно относятся к выделенным ресурсам сайта.</p>
+<?php if($cfg!==null): ?>
+<form method="post" class="settings-fields" action="core.php?view=diagnostics">
+<?=sps_admin_csrf_input()?><input type="hidden" name="revision" value="<?=$h($cfg['revision'])?>">
+<label><input type="checkbox" name="enabled" value="1" <?=$cfg['enabled']?'checked':''?>> Автоматический мониторинг (требуется планировщик хостинга)</label>
+<label>Интервал, минут <input type="number" name="interval" min="1" required value="<?=$h($cfg['interval'])?>"></label>
+<label><input type="checkbox" name="ai" value="1" <?=$cfg['ai']?'checked':''?>> Анализировать изменения с помощью подключенного ИИ</label>
+<label><input type="checkbox" name="nvd" value="1" <?=$cfg['nvd']?'checked':''?>> Сверять версии PHP и SQLite с базой CVE NIST NVD</label>
+<p>NVD получает только названия компонентов и номера версий (и обычные сетевые метаданные). Результат по каждой версии кэшируется до суток, при сбое повтор через час. Совпадения требуют проверки применимости с учетом исправлений дистрибутива. Первая страница до 50 идентификаторов на компонент; общее число и неполное покрытие показаны явно. Не является полным сканированием сервера.</p>
+<p>ИИ получает только сводные показатели. Для передачи необходимо разрешение diagnostics/health-analysis в разделе ИИ. Исходные журналы, ключи и данные пользователей не передаются. Анализ не выполняет исправления.</p>
+<button name="action" value="save"<?=$secure?'':' disabled'?>>Сохранить</button>
+</form>
+<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>>Проверить сейчас</button></form>
+<?php endif; ?>
+<p>Для автоматической проверки настройте на хостинге запуск <code>php system/cli/diagnostics.php</code> от пользователя сайта, например каждую минуту. Интервал и отключение учитывает сама CMS; переключатель не устанавливает cron.</p>
+<?php if($report!==null): ?>
+<h3>Снимок: <?=$h(gmdate('Y-m-d H:i:s',$report['checked_at']))?> UTC · <?=$h($report['scope'])?></h3>
+<table><thead><tr><th>Проверка</th><th>Состояние</th><th>Показатель</th></tr></thead><tbody>
+<?php foreach($labels as $key=>$label): $row=$report['facts'][$key]??['status'=>'unavailable','value'=>null];$v=$row['value']??null; ?>
+<tr><td><?=$h($label)?></td><td><?=$h($states[$row['status']]??'Не проверено')?></td><td><?=$h($v===null?'—':(is_bool($v)?($v?'Да':'Нет'):(is_array($v)?json_encode($v,JSON_UNESCAPED_UNICODE):(string)$v)))?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
+<?php $advisories=cms_diag_nvd_public($report['facts']['advisory_feed']['value']??null);
+if ($advisories): ?>
+<h3>Бюллетени NVD: возможные совпадения</h3>
+<?php foreach($advisories as $component=>$item): ?>
+<p><strong><?=$h($component)?> <?=$h($item['version']??'—')?></strong>:
+<?=$h($item['total']===null?'Не удалось проверить':('Совпадений: '.$item['total']))?><?=$item['state']==='partial'?' (неполный список)':''?>.</p>
+<?php foreach($item['ids'] as $cve): ?>
+<a href="https://nvd.nist.gov/vuln/detail/<?=$h($cve)?>" target="_blank" rel="noopener noreferrer"><?=$h($cve)?></a>
+<?php endforeach; ?>
+<?php endforeach; ?>
+<p>Источник: NIST National Vulnerability Database. NVD не подтверждает наличие уязвимости в конкретной установке.</p>
+<?php endif; ?>
+<h3>Анализ ИИ</h3>
+<?php $aiLabels=['disabled'=>'Выключен','unchanged'=>'Нет новых категорий замечаний; повторный запрос не отправлен','not-authorized'=>'Нет действующего разрешения','failed'=>'Анализ не получен','ok'=>'Получено заключение']; ?>
+<p><?=$h($aiLabels[$report['ai_status']]??'Неизвестно')?></p>
+<?php if(is_string($report['ai_summary']??null)): ?><p style="white-space:pre-wrap"><?=$h($report['ai_summary'])?></p><?php endif; ?>
+<?php if($report['ai_status']==='unchanged'): ?><p>Предыдущее заключение доступно в истории.</p><?php endif; ?>
+<?php endif; ?>
+<h3>История проверок (<?=count($ids)?>)</h3>
+<?php foreach(array_slice($ids,($page-1)*20,20) as $item): ?>
+<p><a href="core.php?view=diagnostics&amp;p=<?=$page?>&amp;snapshot=<?=$h($item)?>"><?=$h($item)?></a></p>
+<?php endforeach; ?>
+<?php if($page>1): ?><a href="core.php?view=diagnostics&amp;p=<?=$page-1?>">Назад</a><?php endif; ?>
+<?php if($page<$pages): ?><a href="core.php?view=diagnostics&amp;p=<?=$page+1?>">Далее</a><?php endif; ?>
+</section>

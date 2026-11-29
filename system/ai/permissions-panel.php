@@ -12,7 +12,7 @@ if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
 <p>Общее состояние ИИ: <strong><?=$master?'Разрешенные назначения активны':'Все вызовы запрещены'?></strong></p>
 <input type="hidden" name="master_enabled" value="<?=$master?'0':'1'?>">
 <button name="action" value="master-save"<?=$secureInput?'':' disabled'?>><?=$master?'Остановить все вызовы ИИ':'Включить разрешенные назначения'?></button></form>
-<?php $dataLabels=['editorial'=>'Редактируемый материал','public-source'=>'Вопрос и открытые материалы','licensed-source'=>'Разрешенные источники','private-own'=>'Собственный диалог','explicit-message'=>'Явно отправленное сообщение'];
+<?php $dataLabels=['editorial'=>'Редактируемый материал','public-source'=>'Вопрос и открытые материалы','licensed-source'=>'Разрешенные источники','private-own'=>'Собственный диалог','explicit-message'=>'Явно отправленное сообщение','diagnostic-summary'=>'Обезличенные сводные показатели диагностики сайта и окружения'];
     $primary=sps_ai_profile_state($saved)['active'];$primaryConn=$connections[$primary]??null;
     if ($requests&&is_array($primaryConn)&&!empty($primaryConn['ready'])&&!empty($primaryConn['verified'])): ?>
 <form method="post" action="core.php?view=ai_connections#ai-permissions" class="settings-fields">

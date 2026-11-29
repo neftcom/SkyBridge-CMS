@@ -47,7 +47,8 @@ $bad=$ai;unset($bad['capabilities']['ai']);cap_reject(fn()=>cms_module_manifest_
 $bad=$ai;$bad['uses']=$m['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$ai;$bad['capabilities']['ai']['tasks']['summarize']['granted']=true;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $requests=cms_module_capability_registry('ai');
-cap_check(isset($requests['site-editor']['tasks']['article-format'],$requests['news-digest']['tasks']['selection'],$requests['news-digest']['tasks']['draft'],$requests['telegram']['tasks']['assistant'],$requests['ai-chat']['tasks']['private-chat'],$requests['ai-chat']['tasks']['mixed-chat']));
+cap_check(isset($requests['site-editor']['tasks']['article-format'],$requests['news-digest']['tasks']['selection'],$requests['news-digest']['tasks']['draft'],$requests['telegram']['tasks']['assistant'],$requests['ai-chat']['tasks']['private-chat'],$requests['ai-chat']['tasks']['mixed-chat'],$requests['diagnostics']['tasks']['health-analysis']));
+cap_check($requests['diagnostics']['tasks']['health-analysis']['data']==='diagnostic-summary');
 $grouped=$m;$grouped['uses'][]='backups';$grouped['capabilities']['backup']=['api'=>1,'shared'=>[],
     'groups'=>['folder'=>['root'=>'folders','key'=>'folder_id','label'=>'title','tables'=>['folders','items']]]];
 cap_check(isset(cms_module_manifest_validate($grouped,'notes')['capabilities']['backup']['groups']['folder']));
