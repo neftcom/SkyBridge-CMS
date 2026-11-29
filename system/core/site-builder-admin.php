@@ -16,12 +16,12 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@blocks') {
         $types=cms_block_types();
-        foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access FROM core_page_blocks b
-            JOIN core_pages p ON p.uid=b.page_uid
+        foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin FROM core_page_blocks b
+            JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
             WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id) ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
-            $row['address']=$primary.sps_site_page_path($row['slug']).'#block-'.$row['id'];
+            $row['address']=($row['host_origin']!==null?$row['host_origin'].'/':$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
             $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
             $row['available']=isset($types[$row['module_id']]);
             $rows[]=$row;
@@ -39,7 +39,10 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
         if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
         $selected=$rows[$edit];
     }
-    return compact('tabs','tab','rows','draft','selected');
+    $editor=$model;
+    $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
+    $editor['presets']=$tabs;
+    return compact('tabs','tab','rows','draft','selected','editor');
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
@@ -49,6 +52,8 @@ function cms_structure_row(PDO $db,$uid,$token): array {
 }
 function cms_structure_create(PDO $db,array $post,string $primary): string {
     $preset=cms_content_key($post['preset']??null);
+    foreach(['title','slug','mode','host'] as $field)
+        if (!is_string($post[$field]??null)) throw new InvalidArgumentException('Incomplete structure form.');
     return cms_transaction($db,static function(PDO $db) use($preset,$post,$primary) {
         $draft=cms_site_builder_model($db,$primary,$preset)['rows']['new-'.$preset]??null;
         if (!$draft) throw new DomainException('Structure definition unavailable.');

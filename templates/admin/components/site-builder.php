@@ -1,8 +1,8 @@
 <?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$tabs=['sections'=>'site_builder_sections','addresses'=>'site_builder_addresses','views'=>'content_view','feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
-<h3><?=$h($tr('site_builder'))?></h3>
+<h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3>
 <nav class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
-<p><?=$h($tr('site_builder_preserve'))?></p>
+<?php if(empty($vm['builder_single'])): ?><p><?=$h($tr('site_builder_preserve'))?></p><?php endif; ?>
 <?php foreach($tabs as $tab=>$label): ?>
 <section data-builder-pane="<?=$h($tab)?>"><h4><?=$h($tr($label))?></h4>
 <?php if($tab==='addresses'): ?><p><code><?=$h($builder['primary'])?></code> · <?=$h($tr('site_builder_dns'))?></p><?php endif; ?>
@@ -10,7 +10,8 @@
 <fieldset class="site-builder-row" data-builder-row="<?=$h($r['id'])?>" data-builder-existing="<?=$r['token']!==''?1:0?>"><legend><span data-builder-name><?=$h($r['title'])?></span> · <?=$h($builder['presets'][$r['preset']]??$r['preset'])?></legend>
 <?php if($tab==='sections'): ?>
 <input type="hidden" name="<?=$h($n.'[token]')?>" value="<?=$h($r['token'])?>">
-<label class="core-inline"><?=$h($tr('enabled'))?><select data-builder-active name="<?=$h($n.'[active]')?>"><option value="0" <?=$r['active']?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$r['active']?'selected':''?>><?=$h($tr('yes'))?></option></select></label>
+<?php if(!empty($vm['builder_single'])): ?><input type="hidden" data-builder-active name="<?=$h($n.'[active]')?>" value="<?=$h($r['active'])?>">
+<?php else: ?><label class="core-inline"><?=$h($tr('enabled'))?><select data-builder-active name="<?=$h($n.'[active]')?>"><option value="0" <?=$r['active']?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$r['active']?'selected':''?>><?=$h($tr('yes'))?></option></select></label><?php endif; ?>
 <label><?=$h($tr('title'))?><input data-builder-title name="<?=$h($n.'[title]')?>" value="<?=$h($r['title'])?>" required></label>
 <?php if(isset($r['records_url'])): ?><div><a href="<?=$h($r['records_url'])?>"><?=$h($tr('content_records'))?></a> · <a href="<?=$h($r['type_url'])?>"><?=$h($tr('content_types'))?></a> · <a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a></div><?php endif; ?>
 <?php elseif($tab==='addresses'): ?>
@@ -21,6 +22,7 @@
 <label data-builder-host-language><?=$h($tr('site_builder_host_language'))?><select name="<?=$h($n.'[locale]')?>"><?php foreach($builder['languages'] as $code=>$name): ?><option value="<?=$h($code)?>" <?=$code===$r['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <?php elseif($tab==='views'): ?>
 <label><?=$h($tr('content_view'))?><select name="<?=$h($n.'[view]')?>"><?php foreach($builder['views'] as $key=>$name): ?><option value="<?=$h($key)?>" <?=$key===$r['view']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('content_query'))?><textarea name="<?=$h($n.'[filter_text]')?>" rows="2"><?=$h($r['filter_text']??'')?></textarea></label>
 <label><?=$h($tr('material_order'))?><select name="<?=$h($n.'[order]')?>"><?php foreach(cms_content_order_modes() as $key=>$name): ?><option value="<?=$h($key)?>" <?=$key===$r['order']?'selected':''?>><?=$h($tr($name))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_sort_field'))?><input name="<?=$h($n.'[sort_field]')?>" value="<?=$h($r['sort_field'])?>"></label>
 <label><?=$h($tr('content_pin'))?><input name="<?=$h($n.'[pin]')?>" value="<?=$h($r['pin'])?>"></label>

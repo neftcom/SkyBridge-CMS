@@ -11,7 +11,7 @@ require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
-require_once DR.'/system/core/site-builder.php';
+require_once DR.'/system/core/site-builder-admin.php';
 if (($_GET['reference_picker']??null)==='1') {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
     if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
@@ -49,13 +49,32 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         switch($view.':'.$act) {
-            case 'site_builder:save_sections': cms_site_builder_save(cms_db(),$_POST,cms_primary_origin());break;
+            case 'site_builder:create_structure':
+                cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
+            case 'site_builder:save_structure':
+                $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
+                $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
+            case 'site_builder:toggle_structure':
+                $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];break;
+            case 'site_builder:delete_structure':
+                $contentReturn=['structure'=>cms_structure_delete(cms_db(),$_POST)];break;
+            case 'site_builder:create_structure_block':
+            case 'site_builder:toggle_structure_block':
+            case 'site_builder:delete_structure_block':
+                cms_structure_block_action(cms_db(),$act,$_POST);$contentReturn=['structure'=>'@blocks'];break;
             case 'blocks:create_preset':
                 $created=cms_content_preset_create(cms_db(),$uid,$_POST);
                 $contentReturn=['created_block'=>$created['block_id']];
                 break;
             case 'branding:save_branding': cms_branding_save(cms_db(),$_POST);break;
-            case 'blocks:save_block': cms_block_save($_POST);break;
+            case 'blocks:save_block':
+                if (isset($_GET['block_id'])) {
+                    $target=cms_block_int($_GET['block_id'],1);
+                    if ($target!==cms_block_int($_POST['block_id']??null,1)||$uid!==($_POST['page_uid']??null))
+                        throw new DomainException('Block identity changed.');
+                    $contentReturn=['block_id'=>$target];
+                }
+                cms_block_save($_POST);break;
             case 'components:place_component':
                 $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
@@ -105,8 +124,8 @@ try {
     }
     switch($view) {
         case 'site_builder':
-            $new=$_GET['new_type']??'';
-            $vm['builder']=cms_site_builder_model(cms_db(),cms_primary_origin(),is_string($new)?$new:'');break;
+            $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null);
+            break;
         case 'branding':
             $vm['branding']=cms_branding_model(cms_db());break;
         case 'components':
@@ -133,6 +152,13 @@ try {
             $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
             $vm['block_forms']=cms_admin_block_forms($blocks,$types);
             $vm['presets']=cms_content_preset_model(cms_db());
+            $vm['selected_block']=null;
+            if (isset($_GET['block_id'])) {
+                $selected=cms_block_int($_GET['block_id'],1);
+                $vm['block_forms']=array_values(array_filter($vm['block_forms'],static fn($b)=>(int)$b['id']===$selected));
+                if (!$vm['block_forms']) throw new DomainException('Block not found on this page.');
+                $vm['selected_block']=$selected;$vm['presets']=[];
+            }
             $created=filter_var($_GET['created_block']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             $vm['created']=null;
             foreach($blocks as $b) if ((int)$b['id']===$created&&$b['module_id']==='@content') {

@@ -1,20 +1,21 @@
-<?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v; ?>
+<?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v;
+if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['page_uid'=>$vm['page_uid'],'block_id'=>$vm['selected_block']]); ?>
 <section class="content">
 <?php $view=$v;require __DIR__.'/components/core-navigation.php'; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
 <?php if(!$vm['ready']||$v==='services'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
 <?php if(!$vm['ready']) return; ?>
-<?php if(in_array($v,['blocks','translations'],true)): ?>
+<?php if(in_array($v,['blocks','translations'],true)&&empty($vm['selected_block'])): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">
 <label><?=$h($tr('choose_page'))?><select name="page_uid"><?php foreach($vm['pages'] as $uid=>$p): ?><option value="<?=$h($uid)?>" <?=$uid===$vm['page_uid']?'selected':''?>><?=$h($p['label'])?></option><?php endforeach; ?></select></label>
 <?php if($v==='translations'): ?><label><?=$h($tr('language'))?><select name="language"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$vm['language']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label><?php endif; ?>
 <button><?=$h($tr('find'))?></button></form>
 <?php endif; ?>
 <?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
-<p><?=$h($tr('block_help'))?></p>
+<?php if(!empty($vm['selected_block'])): ?><p><a href="<?=$h(cms_structure_url('@blocks'))?>">← <?=$h($tr('blocks'))?></a></p><?php else: ?><p><?=$h($tr('block_help'))?></p><?php endif; ?>
 <?php if($vm['presets']): require __DIR__.'/components/content-presets.php'; endif; ?>
 <?php foreach($vm['block_forms'] as $b): ?>
-<details <?=$b['id']?'':'open'?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
+<details <?=!empty($vm['selected_block'])||!$b['id']?'open':''?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
 <?php if($b['editable']): ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_block">
@@ -27,14 +28,11 @@
 <label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label>
 <button><?=$h($tr('save'))?></button></form>
 <?php endif; ?>
-<?php if($b['id']): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+<?php if($b['id']&&empty($vm['selected_block'])): ?><form method="post" action="<?=$h($base)?>"><input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="delete_block"><input type="hidden" name="page_uid" value="<?=$h($vm['page_uid'])?>"><input type="hidden" name="block_id" value="<?=$h($b['id'])?>"><input type="hidden" name="revision" value="<?=$h($b['revision'])?>"><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 </details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=1"></script>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
-<?php elseif($v==='site_builder'): ?>
-<form method="get" class="core-inline"><input type="hidden" name="view" value="site_builder"><label><?=$h($tr('site_builder_add'))?><select name="new_type"><?php foreach($vm['builder']['presets'] as $key=>$name): ?><option value="<?=$h($key)?>"><?=$h($name)?></option><?php endforeach; ?></select></label><button><?=$h($tr('add'))?></button></form>
-<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_sections">
-<?php require __DIR__.'/components/site-builder.php'; ?><button><?=$h($tr('save'))?></button></form>
+<?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
 <?php elseif($v==='content_moderation'): require __DIR__.'/components/content-moderation.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
 <?php elseif($v==='services'): ?>
