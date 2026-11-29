@@ -211,7 +211,7 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
     // an identity. Include the queue record without exporting the module's
     // unrelated messages, credentials, or settings.
     $contact=$catalog['modules']['contact-inbox']??null;
-    if ($contact&&$contact['storage']==='records') {
+    if ($contact&&$contact['version']!==null&&$contact['storage']==='records') {
         $table=cms_module_prefix('contact-inbox').'records';
         if (!in_array($table,$contact['tables'],true)) throw new RuntimeException('Invalid delivery owner.');
         $linked=cms_query($db,'SELECT r.record_key FROM '.cms_backup_sql_name($table)." r

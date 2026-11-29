@@ -27,6 +27,11 @@ try {
     foreach(['settings.dat','other.dat'] as $key)
         cms_query($db,'INSERT INTO '.$prefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',['module:news-digest',$key,'text','fixture '.$key]);
     $catalog=cms_backup_catalog($db);
+    ck($catalog['modules']['contact-inbox']['version']===null,'contact inbox not initialized');
+    $clean=sps_backup_create_selected(true,['content/'.$type.'/'.$parent.'/all']);
+    $cleanManifest=sps_backup_verify_archive(DR.'/data/backups/'.$clean.'.zip');
+    ck($cleanManifest['tables']['core_content_entries']['count']===1,'ordinary content backup before delivery module initialization');
+    ck(!isset($cleanManifest['tables'][cms_module_prefix('contact-inbox').'records'])&&cms_module_installed($db,'contact-inbox')===null,'backup does not initialize delivery storage');
     cms_module_prepare('contact-inbox');
     $contactPrefix=cms_module_prefix('contact-inbox');
     foreach([substr($a,2).'.dat',substr($b,2).'.dat','settings.dat'] as $key)
