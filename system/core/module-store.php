@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/services.php';
+require_once __DIR__.'/dictionary.php';
 require_once __DIR__.'/pages.php';
 // Logical record repository. Legacy editorial interfaces still identify
 // records by names, but these namespaces have only one durable backend: SQLite.
@@ -56,9 +57,10 @@ function cms_store_address(string $path): ?array {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];
-    } elseif (preg_match('~^private/(ai/(?:connection\.json|prompts/(?:ru|en|de|fr|it|be)/[a-z][a-z0-9-]*\.json)|messengers/connection\.json|backup-policy\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^private/(ai/(?:connection\.json|prompts/'.CMS_LOCALE_PATTERN.'/[a-z][a-z0-9-]*\.json)|messengers/connection\.json|backup-policy\.json)$~D',$relative,$a)) {
         $space='private';$key=$a[1];
-    } else return null;
+    } elseif (str_starts_with($relative,'private/ai/prompts/')) throw new InvalidArgumentException('Invalid prompt record address.');
+    else return null;
     if (!preg_match('~^[a-zA-Z0-9_-][a-zA-Z0-9._/-]*$~D',$key)||preg_match('~(?:^|/)\.|//~',$key))
         throw new InvalidArgumentException('Invalid logical record key.');
     return ['site'=>$site,'relative'=>$relative,'space'=>$space,'key'=>$key];

@@ -5,8 +5,9 @@ const CMS_LOCALE_IDS=['ru','en','de','fr','it','be'];
 // Built-in locale order and safe fallback if a catalog is absent.
 // Data language codes use the same syntax as discovered catalogs.
 const CMS_DATA_LOCALES=CMS_LOCALE_IDS;
+const CMS_LOCALE_PATTERN='[a-z]{2,3}(?:-[a-z0-9]{2,8})*';
 function cms_locale_code($lang): bool {
-    return is_string($lang)&&preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D',$lang)===1;
+    return is_string($lang)&&preg_match('/^'.CMS_LOCALE_PATTERN.'$/D',$lang)===1;
 }
 // Regional variants inherit the closest available parent before defaults.
 function cms_locale_fallback_chain(string $lang): array {
@@ -63,7 +64,7 @@ function cms_accept_language(array $languages,$header): ?string {
     if (!is_string($header)) return null;
     $best=null;$weight=0.0;
     foreach(explode(',',$header) as $part) {
-        if (!preg_match('/^\s*([a-z]{2,3}(?:-[a-z0-9]{2,8})*)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/iD',$part,$m)) continue;
+        if (!preg_match('/^\s*('.CMS_LOCALE_PATTERN.')(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/iD',$part,$m)) continue;
         $q=isset($m[2])?(float)$m[2]:1.0;
         if ($q<=$weight) continue;
         $tag=strtolower($m[1]);
