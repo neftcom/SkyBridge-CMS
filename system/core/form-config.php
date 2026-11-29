@@ -7,9 +7,6 @@ require_once __DIR__.'/content-conditions.php';
 // Input configuration projects the canonical content schema. No separate
 // contact schema, executable validator, destination URL or client-supplied
 // storage identifier is accepted.
-function cms_form_input_kind(string $kind): bool {
-    return in_array($kind,[...cms_material_field_types(),'choice','choices'],true);
-}
 function cms_form_definition(array $config,array $all): array {
     $available=array_filter($all,static fn($f)=>!(int)$f['archived']&&cms_form_input_kind($f['field_type']));
     $order=cms_content_layout_order($config['form_fields']??'-',$available);

@@ -1,0 +1,37 @@
+<?php
+// Shared presentation of trusted field projections; controllers retain validation,
+// authorization, revisions, submission completeness and file/reference handling.
+// Like the other theme partials, use the core helpers loaded by the dispatcher.
+function cms_field_control(string $name,array $field,string $value=''): string {
+    $kind=$field['type'];$h='cms_h';$attr=' name="'.$h($name).'"';
+    $required=!empty($field['required'])?' required':'';
+    if ($kind==='checkbox') return '<input type="hidden"'.$attr.' value="0"><input type="checkbox"'.$attr.' value="1"'.(!empty($value)?' checked':'').'>';
+    if (in_array($kind,['choice','choices','select','boolean'],true)) {
+        $multiple=$kind==='choices';$options=$field['options']??($kind==='boolean'?['1'=>cms_t('yes'),'0'=>cms_t('no')]:[]);
+        $selected=($multiple||$kind==='choice')?cms_content_choice_ids($kind,$value):[$value];
+        if ($multiple) $attr=' name="'.$h($name.'[]').'"';
+        $out=($multiple?'<input type="hidden"'.$attr.' value="">':'').'<select'.$attr.$required.($multiple?' multiple':'').'>';
+        if (!$multiple&&($field['empty']??'—')!==false) $out.='<option value="">'.$h($field['empty']??'—').'</option>';
+        foreach($options as $key=>$label) $out.='<option value="'.$h($key).'"'.(in_array((string)$key,$selected,true)?' selected':'').'>'.$h($label).'</option>';
+        return $out.'</select>';
+    }
+    $max=$field['max_chars']??null;
+    // Browsers count UTF-16 units, while the declared policy counts Unicode code points.
+    // Do not reject valid supplementary characters; the server enforces the exact limit.
+    $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?' maxlength="'.($max*2).'"':'';
+    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.'>'.$h($value).'</textarea>';
+    $type=match($kind) {'text','number'=>'text','integer'=>'number','phone'=>'tel','date','url','email'=>$kind,default=>throw new LogicException('Unknown field control.')};
+    $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit;
+    if ($kind==='number') $out.=' inputmode="decimal"';
+    if (isset($field['autocomplete'])) $out.=' autocomplete="'.$h($field['autocomplete']).'"';
+    if ($kind==='integer') foreach(['min','max'] as $bound) if (isset($field[$bound])) $out.=' '.$bound.'="'.$h($field[$bound]).'"';
+    return $out.'>';
+}
+function cms_material_control(array $field,string $key,string $value,string $locale,array $display=[]): string {
+    $kind=$field['field_type'];$control=['type'=>$kind]+$display;
+    if (cms_content_choice_type($kind)) {
+        $control['options']=[];
+        foreach($field['options'] as $id=>$option) $control['options'][$id]=cms_text_version($option['title'],$option['title_i18n'],$locale,4096);
+    } elseif ($kind==='boolean') $control['options']=$display['options']??['1'=>cms_t('yes'),'0'=>cms_t('no')];
+    return cms_field_control('values['.$key.']',$control,$value);
+}

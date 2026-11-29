@@ -56,5 +56,5 @@ function cms_theme_required_files(): array {
         'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php',
         'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php','blocks/content/preview.php','blocks/content/detail.php'];
     foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';
-    return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','system/core/theme-contract.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','templates/components/field-control.php','system/core/theme-contract.php'];
 }

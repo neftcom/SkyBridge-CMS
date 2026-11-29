@@ -1,4 +1,5 @@
 <?php $m=$vm['management'];$h='cms_h';$tr='cms_t';if(!$m['types']) return;
+require_once dirname(__DIR__).'/components/field-control.php';
 $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['manage_type'=>$m['key']],'','&',PHP_QUERY_RFC3986));
 ?>
 <section class="cms-block"><h2><?=$h($tr('scope_manage'))?></h2>
@@ -8,7 +9,7 @@ $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['m
 <?php if(!empty($_GET['saved'])): ?><p role="status"><?=$h($tr('saved'))?></p><?php endif; ?>
 <?php if($type=$m['settings']): ?><details><summary><?=$h($tr('settings'))?></summary><form method="post" action="<?=$h($url([]))?>" class="base-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="scope_settings"><input type="hidden" name="manage_type" value="<?=$h($m['key'])?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="complete" value="1">
-<?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label><?=$h($tr($label))?><select name="<?=$h($key)?>"><option value="0" <?=$type[$key]?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$type[$key]?'selected':''?>><?=$h($tr('yes'))?></option></select></label><?php endforeach; ?><button><?=$h($tr('save'))?></button></form></details><?php endif; ?>
+<?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label><?=$h($tr($label))?><?=cms_field_control($key,['type'=>'boolean','empty'=>false,'options'=>['0'=>$tr('no'),'1'=>$tr('yes')]],$type[$key]?'1':'0')?></label><?php endforeach; ?><button><?=$h($tr('save'))?></button></form></details><?php endif; ?>
 <?php if($q=$m['queue']): ?>
 <h3><?=$h($tr('content_moderation'))?> · <?=$h($q['total'])?></h3>
 <nav class="base-pager"><?php foreach(['pending','published','hidden'] as $state): ?><a href="<?=$h($url(['state'=>$state]))?>"><?=$h($tr('content_'.$state))?></a><?php endforeach; ?></nav>
@@ -25,6 +26,8 @@ $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['m
 <?php if($e=$m['entry']): ?><form action="<?=$h($url(['entry_id'=>$e['entry_id']]))?>" method="post" class="base-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="scope_edit_entry"><input type="hidden" name="manage_type" value="<?=$h($m['key'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="type_revision" value="<?=$h($m['type_revision'])?>"><input type="hidden" name="complete" value="1">
 <label><?=$h($tr('title'))?><input name="title" required value="<?=$h($e['title'])?>"></label><label><?=$h($tr('description'))?><textarea name="summary"><?=$h($e['summary'])?></textarea></label><label><?=$h($tr('body'))?> (HTML)<textarea name="body" rows="10"><?=$h($e['body'])?></textarea></label>
-<?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?php if(cms_content_choice_type($f['field_type'])): $choiceField=$f;$choiceKey=$key;$choiceValue=$m['values'][$key]??'';$choiceLocale=cms_content_locale();require dirname(__DIR__).'/components/content-choice-input.php';else: ?><textarea name="values[<?=$h($key)?>]" rows="2"><?=$h($m['values'][$key]??'')?></textarea><?php endif; ?></label><?php endforeach; ?>
+<?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?php
+if(cms_content_choice_type($f['field_type'])) echo cms_material_control($f,$key,$m['values'][$key]??'',cms_content_locale());
+else echo cms_field_control('values['.$key.']',['type'=>'textarea','rows'=>2],$m['values'][$key]??''); ?></label><?php endforeach; ?>
 <button><?=$h($tr('save'))?></button></form><?php endif; endif; ?>
 <?php endif; ?></section>

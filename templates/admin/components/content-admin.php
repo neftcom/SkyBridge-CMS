@@ -73,10 +73,7 @@ foreach($typeForms as $t): ?>
 <?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
 <?php elseif(cms_content_reference_type($f['field_type'])): $rid='content-reference-'.$k; ?>
 <?php if($f['field_type']==='reference'): ?><input id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><?php else: ?><textarea id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea><?php endif; ?>
-<?php elseif(cms_content_choice_type($f['field_type'])): $choiceField=$f;$choiceKey=$k;$choiceValue=$value;$choiceLocale=cms_locale();require dirname(__DIR__,2).'/components/content-choice-input.php'; ?>
-<?php elseif($f['field_type']==='textarea'): ?><textarea name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea>
-<?php elseif($f['field_type']==='boolean'): ?><select name="values[<?=$h($k)?>]"><option value="">—</option><?php foreach(['0'=>'no','1'=>'yes'] as $n=>$label): ?><option value="<?=$h($n)?>" <?=(string)$n===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select>
-<?php else: ?><input type="<?=$h(in_array($f['field_type'],['date','url','email'],true)?$f['field_type']:'text')?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>">
+<?php else: require_once dirname(__DIR__,2).'/components/field-control.php';echo cms_material_control($f,$k,(string)$value,cms_locale(),['rows'=>3,'options'=>['0'=>cms_t('no'),'1'=>cms_t('yes')]]); ?>
 <?php endif; ?></label>
 <?php if(cms_content_reference_type($f['field_type'])): ?>
 <details data-content-picker data-input="<?=$h($rid)?>" data-type="<?=$h($key)?>" data-field="<?=$h($k)?>" data-entry="<?=$h($e['entry_id'])?>" data-multiple="<?=$f['field_type']==='references'?'1':'0'?>" data-error="<?=$h($tr('unavailable'))?>">

@@ -5,39 +5,38 @@ require_once __DIR__.'/content-choices.php';
 
 // Normalize a declared input projection, not arbitrary fields supplied by
 // the browser. The same scalar representation can be persisted in core.
+function cms_form_input_kind(string $kind): bool {
+    return in_array($kind,[...cms_material_field_types(),'choice','choices'],true);
+}
 function cms_form_values(array $fields,$input): array {
     if (!is_array($input)||array_diff_key($input,$fields))
         throw new InvalidArgumentException('Unknown form field.');
     $result=[];
     foreach($fields as $key=>$field) {
         cms_material_field_key($key);
-        $kind=$field['type']??null;
-        $maximum=$field['max_bytes']??16384;
-        if (!is_string($kind)||!is_int($maximum)||$maximum<1||$maximum>262144)
+        if (!is_array($field)) throw new InvalidArgumentException('Invalid form definition.');
+        $kind=$field['type']??null;$maximum=$field['max_bytes']??16384;$chars=$field['max_chars']??null;
+        if (!is_string($kind)||($kind!=='phone'&&!cms_form_input_kind($kind))||!is_int($maximum)||$maximum<1||$maximum>262144
+            ||($chars!==null&&(!is_int($chars)||$chars<0))||(cms_content_choice_type($kind)&&!is_array($field['options']??null)))
             throw new InvalidArgumentException('Invalid form definition.');
         $raw=array_key_exists($key,$input)?$input[$key]:'';
         if ($kind==='choices') {
-            $ids=cms_content_choice_ids('choices',$raw);
+            $ids=cms_content_choice_ids($kind,$raw);
             foreach($ids as $id) if (!isset($field['options'][$id])) throw new InvalidArgumentException('Invalid option.');
             $raw=implode("\n",$ids);
-            if ($raw===''&&!empty($field['required'])) throw new InvalidArgumentException('Required field: '.$key);
-            $result[$key]=cms_plain_text($raw,$maximum,true);continue;
         }
         $value=cms_plain_text($raw,$maximum,true);
         if ($value===''&&!empty($field['required'])) throw new InvalidArgumentException('Required field: '.$key);
-        if ($value!=='') {
-            if ($kind!=='textarea'&&preg_match('/[\r\n\t]/',$value))
-                throw new InvalidArgumentException('Expected one line.');
-            if (isset($field['max_chars'])&&preg_match_all('/./us',$value)>$field['max_chars'])
-                throw new InvalidArgumentException('Input exceeds field policy.');
+        if ($chars!==null&&preg_match_all('/./us',$value)>$chars) throw new InvalidArgumentException('Input exceeds field policy.');
+        if ($value!==''&&$kind!=='choices') {
+            if ($kind!=='textarea'&&preg_match('/[\r\n\t]/',$value)) throw new InvalidArgumentException('Expected one line.');
             if ($kind==='phone') {
                 if (!preg_match('/^\+?[0-9 ()\-.]+$/D',$value)||preg_match_all('/[0-9]/',$value)<4)
                     throw new InvalidArgumentException('Invalid phone.');
             } elseif ($kind==='choice') {
                 if (!isset($field['options'][$value])) throw new InvalidArgumentException('Invalid option.');
             } else $value=cms_material_value($kind,$value);
-        } elseif (!in_array($kind,[...cms_material_field_types(),'phone','choice'],true))
-            throw new InvalidArgumentException('Invalid form type.');
+        }
         $result[$key]=$value;
     }
     return $result;

@@ -13,9 +13,7 @@
 <fieldset><legend><?=$h(cms_t('material_fields'))?></legend>
 <?php foreach($vm['fields'] as $key=>$f): if($f['archived']) continue; $name='values['.$key.']';$value=$vm['state']['values'][$key]??''; ?>
 <label><?=$h($f['label'])?> <?=$f['public']?'':' · '.$h(cms_t('catalog_private'))?>
-<?php if($f['field_type']==='textarea'): ?><textarea name="<?=$h($name)?>" rows="5"><?=$h($value)?></textarea>
-<?php elseif($f['field_type']==='boolean'): ?><select name="<?=$h($name)?>"><option value=""></option><option value="1" <?=$value==='1'?'selected':''?>><?=$h(cms_t('yes'))?></option><option value="0" <?=$value==='0'?'selected':''?>><?=$h(cms_t('no'))?></option></select>
-<?php else: ?><input name="<?=$h($name)?>" value="<?=$h($value)?>" type="<?=$h(match($f['field_type']){'date'=>'date','email'=>'email','url'=>'url',default=>'text'})?>" <?=$f['field_type']==='number'?'inputmode="decimal"':''?>><?php endif; ?></label>
+<?php require_once dirname(__DIR__).'/components/field-control.php';echo cms_material_control($f,$key,(string)$value,cms_locale(),['rows'=>5,'empty'=>'']); ?></label>
 <?php endforeach; ?></fieldset>
 <input type="hidden" name="metadata_complete" value="1"><button><?=$h(cms_t('save'))?></button>
 </form></section>
