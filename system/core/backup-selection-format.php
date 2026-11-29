@@ -37,6 +37,48 @@ function cms_backup_scope($items): array {
 function cms_backup_scope_hash(array $items): string {
     return hash('sha256',json_encode(cms_backup_scope($items),JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
 }
+// Distinguish an empty installed store from a package with no schema.
+function cms_backup_module_scope_error(?array $module,array $parts): ?string {
+    $id=implode('/',$parts);
+    if ($module===null) return 'Unknown backup resource: '.$id;
+    $part=$parts[2];
+    if (($module['version']??null)===null&&in_array($module['storage'],['records','sql'],true)&&
+        in_array($part,['all','record','group','table'],true))
+        return 'Module storage not initialized: '.$id;
+    if (($part==='record'&&!isset($module['records'][$parts[3]]))||
+        ($part==='group'&&!isset($module['groups'][$parts[3]]['items'][$parts[4]]))||
+        ($part==='table'&&!in_array($parts[3],$module['tables'],true))||
+        (in_array($part,['imports','delivery'],true)&&!in_array($part,$module['shared'],true)))
+        return 'Backup resource unavailable: '.$id;
+    return null;
+}
+function cms_backup_identity_table(string $table): bool {
+    return in_array($table,['core_accounts','core_groups'],true);
+}
+// Bind external ACL identities without exporting account secrets or profiles.
+// A changed identity needs review rather than silently reusing an integer ID.
+function cms_backup_identity_digest(string $table,array $row): string {
+    $keys=match($table) {
+        'core_accounts'=>['id','login','email','created_at'],
+        'core_groups'=>['group_id','title','revision'],
+        default=>throw new InvalidArgumentException('Unsupported restore identity.')
+    };
+    $values=[];foreach($keys as $key) {
+        if (!array_key_exists($key,$row)||!is_scalar($row[$key])) throw new InvalidArgumentException('Incomplete restore identity.');
+        $values[]=(string)$row[$key];
+    }
+    return hash('sha256',json_encode([$table,$values],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+function cms_backup_external_identity(PDO $db,string $table,array $key): ?string {
+    $spec=match($table) {
+        'core_accounts'=>['id','SELECT id,login,email,created_at FROM core_accounts WHERE id=?'],
+        'core_groups'=>['group_id','SELECT group_id,title,revision FROM core_groups WHERE group_id=?'],
+        default=>null
+    };
+    if ($spec===null||array_keys($key)!==[$spec[0]]) return null;
+    $row=cms_query($db,$spec[1],[$key[$spec[0]]])->fetch();
+    return $row?cms_backup_identity_digest($table,$row):null;
+}
 function cms_backup_sql_name(string $name): string {
     if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D',$name)) throw new RuntimeException('Invalid registered table or column.');
     return '"'.$name.'"';
@@ -119,6 +161,9 @@ function cms_backup_stream_verify($stream,array $manifest): void {
         } elseif (($r['kind']??null)==='external') {
             if (!is_string($r['source']??null)||!is_string($r['target']??null)||!is_array($r['key']??null))
                 throw new RuntimeException('Invalid external dependency.');
+            if (array_key_exists('identity',$r)&&(!cms_backup_identity_table($r['target'])||
+                !is_string($r['identity'])||!preg_match('/^[a-f0-9]{64}$/D',$r['identity'])))
+                throw new RuntimeException('Invalid external identity proof.');
             if ($r['target']==='media') {
                 $path=cms_media_reference_key($r['key']['path']??null);
                 if (isset($coverage[$path])) throw new RuntimeException('Duplicate attachment coverage.');

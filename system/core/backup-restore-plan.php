@@ -45,6 +45,10 @@ function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): s
     if ($actual===false) return 'absent';
     $n=count($cols);
     foreach($info['columns'] as $i=>$key) {
+        // Receipt timestamps describe preparation of the destination schema.
+        // Ownership, versions and migration hashes must still match exactly.
+        if (($table==='core_module_schema'&&$key==='updated_at')||
+            ($table==='core_module_migrations'&&$key==='applied_at')) continue;
         $v=match($actual[$n+$i]) {
             'blob'=>['base64'=>base64_encode($actual[$i])],
             'integer'=>(int)$actual[$i],'real'=>(float)$actual[$i],'null'=>null,default=>$actual[$i]
@@ -69,6 +73,10 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
         $table=cms_module_prefix($id).'records';
         return $row&&$row['storage']==='records'&&isset(cms_module_owned_objects($db,$id)[$table])&&
             cms_query($db,'SELECT 1 FROM '.cms_backup_sql_name($table).' WHERE space=? AND record_key=?',['module:'.$id,$key['record_key']])->fetchColumn()!==false;
+    }
+    if (cms_backup_identity_table($target)) {
+        $digest=cms_backup_external_identity($db,$target,$key);
+        return $digest!==null&&is_string($r['identity']??null)&&hash_equals($digest,$r['identity']);
     }
     // Resolve only actual target tables and their declared columns.
     // External dependency keys are existence checks, not permission grants.
@@ -118,7 +126,7 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
             $state=cms_backup_restore_dependency($db,$r,$site)?'dependencies_present':'dependencies_missing';
             ++$report[$state];
             if ($state==='dependencies_missing') $report['issues'][]=['table'=>$r['source'],'target'=>$r['target'],'kind'=>'dependency',
-                'key_sha256'=>hash('sha256',json_encode($r['key'],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)),'action'=>'restore-dependency-first'];
+                'key_sha256'=>hash('sha256',json_encode($r['key'],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)),'action'=>cms_backup_identity_table($r['target'])?'review-account-or-group-identity':'restore-dependency-first'];
         } elseif ($r['kind']==='missing_media') {
             $report['issues'][]=['kind'=>'missing-media','path'=>$r['path'],'action'=>'recover-original-file'];
         }
@@ -168,4 +176,40 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
     $db->exec('DROP TABLE restore_seen');
     cms_db_integrity($db,true);
     return $inserted;
+}
+
+// Prepare missing schemas in the disposable recovery clone, never from
+// archive SQL or receipts. Existing versions cannot be silently upgraded.
+function cms_backup_restore_prepare_modules(PDO $db,array $manifest): array {
+    $prepared=[];$wanted=[];
+    foreach($manifest['modules'] as $id=>$meta) {
+        if (($meta['version']??null)===null) continue;
+        if (!is_int($meta['version'])) throw new DomainException('Invalid source module version: '.$id);
+        $package=cms_module_package($id);
+        if ($package['schema_version']!==$meta['version']||$package['storage']!==($meta['storage']??null))
+            throw new DomainException('Incompatible deployed module: '.$id);
+        foreach(cms_module_dependency_order($id) as $dep) $wanted[$dep]=true;
+    }
+    cms_transaction($db,static function(PDO $db) use($wanted,$manifest,&$prepared) {
+        foreach(array_keys($wanted) as $id) {
+            $p=cms_module_package($id);$installed=cms_module_installed($db,$id);
+            if (!$installed) {
+                if (($manifest['modules'][$id]['version']??null)!==$p['schema_version'])
+                    throw new DomainException('Restore dependency schema first: '.$id);
+                cms_module_prepare_one($db,$p,false);$prepared[]=$id;
+                $installed=cms_module_installed($db,$id);
+            }
+            cms_module_runtime_check($db,$p,$installed);
+            $meta=$manifest['modules'][$id]??null;
+            if ($meta&&$meta['version']!==null) {
+                $tables=array_keys(array_filter(cms_module_owned_objects($db,$id),static fn($r)=>$r['type']==='table'));
+                $source=$meta['tables']??null;
+                if (!is_array($source)||!array_is_list($source)) throw new DomainException('Invalid source module inventory: '.$id);
+                sort($tables,SORT_STRING);sort($source,SORT_STRING);
+                if ($source!==$tables) throw new DomainException('Module inventory mismatch: '.$id);
+            }
+        }
+        cms_db_integrity($db,true);
+    });
+    return $prepared;
 }

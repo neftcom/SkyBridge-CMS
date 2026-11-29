@@ -33,11 +33,25 @@ try {
     $cleanManifest=sps_backup_verify_archive(DR.'/data/backups/'.$clean.'.zip');
     ck($cleanManifest['tables']['core_content_entries']['count']===1,'ordinary content backup before delivery module initialization');
     ck(!isset($cleanManifest['tables'][cms_module_prefix('contact-inbox').'records'])&&cms_module_installed($db,'contact-inbox')===null,'backup does not initialize delivery storage');
+    try {cms_backup_scope_validate(['module/contact-inbox/all'],$catalog);throw new LogicException('Uninitialized module accepted');}
+    catch(DomainException $e) {ck(str_contains($e->getMessage(),'contact-inbox/all'),'resource-specific state diagnosis');}
+    $beforeContact=sps_backup_create(true);
     cms_module_prepare('contact-inbox');
     $contactPrefix=cms_module_prefix('contact-inbox');
+    $empty=sps_backup_create_selected(true,['module/contact-inbox/all']);
+    $emptyManifest=sps_backup_verify_archive(DR.'/data/backups/'.$empty.'.zip');
+    ck($emptyManifest['tables'][$contactPrefix.'records']['count']===0,'initialized empty module is valid');
     foreach([substr($a,2).'.dat',substr($b,2).'.dat','settings.dat'] as $key)
         cms_query($db,'INSERT INTO '.$contactPrefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',
             ['module:contact-inbox',$key,'json','{"fixture":true}']);
+    $newModule=sps_backup_create_selected(true,['module/contact-inbox/record/'.hash('sha256','settings.dat')]);
+    $modulePlan=cms_recovery_selection($beforeContact,$newModule);
+    ck($modulePlan['report']['ready_for_merge_review']&&in_array('contact-inbox',$modulePlan['report']['prepared_modules'],true),'rebuild missing schema from deployed package');
+    $moduleReceipt=cms_recovery_selection($beforeContact,$newModule,'module-restored',$modulePlan['id']);
+    $moduleDb=cms_db_connect(DR.'/data/temp/restore/module-restored/data/private/core/site.sqlite3');
+    ck(cms_query($moduleDb,'SELECT record_key FROM '.$contactPrefix.'records')->fetchColumn()==='settings.dat','restore only selected module record');
+    ck(cms_recovery_verify_stage('module-restored')['status']==='VERIFIED_STAGED_DATA','module recovery seal verified');
+    $moduleDb=null;
     $catalog=cms_backup_catalog($db);
     ck(isset($catalog['types'][$type]['sets'][$parent],$catalog['modules']['news-digest']['records'][hash('sha256','settings.dat')]),'dynamic owners and group hierarchy');
     $scope=['content/'.$type.'/'.$parent.'/all','content/'.$type.'/'.$child.'/records','module/news-digest/record/'.hash('sha256','settings.dat')];
@@ -84,5 +98,13 @@ try {
     try {sps_backup_create_selected(true,$scope);throw new LogicException('Incomplete replacement accepted');} catch(RuntimeException $e) {}
     ck(hash_file('sha256',$file)===$previous,'missing requested file preserves previous archive');
     ck(cms_query($db,'SELECT count(*) FROM core_content_entries WHERE entry_id IN (?,?,?)',[$a,$b,$c])->fetchColumn()===3,'source data unchanged');
+    // Damage an isolated snapshot, not the live fixture.
+    $damaged=cms_db_connect(DR.'/data/temp/restore/module-restored/data/private/core/site.sqlite3');
+    $damaged->exec('DROP TABLE '.$contactPrefix.'record_rows');
+    try {cms_backup_module_inventory($damaged);throw new LogicException('Damaged registered module accepted');}
+    catch(RuntimeException $e) {ck(str_contains($e->getMessage(),'contact-inbox'),'broken ownership diagnosed');}
+    $damaged=null;
+    try {cms_recovery_verify_stage('module-restored');throw new LogicException('Tampered stage accepted');}
+    catch(RuntimeException $e) {ck(true,'sealed stage rejects tampering');}
     echo "PASS: $n SQLite/ZIP selection and staged restoration checks.\n";
 } finally {sps_backup_remove_tree(DR);}

@@ -42,6 +42,7 @@ function cms_backup_module_inventory(PDO $db): array {
     $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
     $state=$raw===false?[]:json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($state)) throw new RuntimeException('Invalid module state.');
+    $claimed=[];
     foreach($db->query('SELECT * FROM core_module_schema ORDER BY module_id') as $row) {
         $id=$row['module_id'];$prefix=cms_module_prefix($id);
         if ($row['table_prefix']!==$prefix) throw new RuntimeException('Invalid module ownership.');
@@ -49,14 +50,13 @@ function cms_backup_module_inventory(PDO $db): array {
         foreach($owned as $name=>$spec) {
             if (($actual[$name]??null)!==$spec||!str_starts_with(strtolower($name),$prefix))
                 throw new RuntimeException('Module storage ownership mismatch: '.$id);
+            $claimed[$name]=true;
             if ($spec['type']==='table') {$tables[]=$name;cms_backup_sql_name($name);}
         }
-        foreach($actual as $name=>$spec) if (str_starts_with(strtolower($name),$prefix)&&!isset($owned[$name]))
-            throw new RuntimeException('Unregistered module object: '.$name);
         $p=$packages[$id]??null;$records=[];
         if ($row['storage']==='records') {
             if (!in_array($prefix.'records',$tables,true)||!in_array($prefix.'record_rows',$tables,true))
-                throw new RuntimeException('Incomplete record module storage.');
+                throw new RuntimeException('Incomplete record module storage: '.$id);
             foreach(cms_query($db,'SELECT record_key FROM '.cms_backup_sql_name($prefix.'records').' WHERE space=? ORDER BY record_key',['module:'.$id]) as $r)
                 $records[hash('sha256',$r['record_key'])]=$r['record_key'];
         }
@@ -65,6 +65,9 @@ function cms_backup_module_inventory(PDO $db): array {
             'shared'=>$p['capabilities']['backup']['shared']??[],
             'groups'=>cms_backup_module_groups($db,$id,$tables,$p['capabilities']['backup']['groups']??[])];
     }
+    foreach($actual as $name=>$spec)
+        if (str_starts_with(strtolower($name),'mod_')&&!isset($claimed[$name]))
+            throw new RuntimeException('Unregistered module object: '.$name);
     // Packages with no private storage may nevertheless contribute placements.
     foreach($packages as $id=>$p) if (!isset($out[$id]))
         $out[$id]=['storage'=>$p['storage'],'version'=>null,'tables'=>[],'records'=>[],
@@ -108,12 +111,8 @@ function cms_backup_scope_validate(array $scope,array $catalog): array {
         } elseif ($p[0]==='page') {
             if (!isset($catalog['pages'][$p[1]])) throw new DomainException('Selected page no longer exists.');
         } else {
-            $m=$catalog['modules'][$p[1]]??null;
-            if (!$m||($p[2]==='record'&&!isset($m['records'][$p[3]]))||
-                ($p[2]==='group'&&!isset($m['groups'][$p[3]]['items'][$p[4]]))||
-                ($p[2]==='table'&&!in_array($p[3],$m['tables'],true))||
-                (in_array($p[2],['imports','delivery'],true)&&!in_array($p[2],$m['shared'],true)))
-                throw new DomainException('Selected module group no longer exists.');
+            $error=cms_backup_module_scope_error($catalog['modules'][$p[1]]??null,$p);
+            if ($error!==null) throw new DomainException($error);
         }
     }
     return $scope;
@@ -213,7 +212,7 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
     $contact=$catalog['modules']['contact-inbox']??null;
     if ($contact&&$contact['version']!==null&&$contact['storage']==='records') {
         $table=cms_module_prefix('contact-inbox').'records';
-        if (!in_array($table,$contact['tables'],true)) throw new RuntimeException('Invalid delivery owner.');
+        if (!in_array($table,$contact['tables'],true)) throw new RuntimeException('contact-inbox: initialized delivery records storage is missing.');
         $linked=cms_query($db,'SELECT r.record_key FROM '.cms_backup_sql_name($table)." r
             JOIN backup_entries e ON r.record_key=substr(e.entry_id,3)||'.dat'
             WHERE r.space=?",['module:contact-inbox'])->fetchAll(PDO::FETCH_COLUMN);
@@ -378,7 +377,10 @@ function cms_backup_external_keys(PDO $db,$out,array $queries,array $tables): in
             foreach(cms_query($db,$sql,$params) as $key) {
                 foreach($key as &$value) if (is_string($value)&&!preg_match('//u',$value)) $value=['base64'=>base64_encode($value)];
                 unset($value);
-                cms_backup_stream_write($out,['kind'=>'external','source'=>$source,'target'=>$target,'key'=>$key]);++$count;
+                $external=['kind'=>'external','source'=>$source,'target'=>$target,'key'=>$key];
+                if (cms_backup_identity_table($target))
+                    $external['identity']=cms_backup_external_identity($db,$target,$key)??throw new RuntimeException('Missing external account or group identity.');
+                cms_backup_stream_write($out,$external);++$count;
             }
         }
     }

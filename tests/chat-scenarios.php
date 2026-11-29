@@ -85,6 +85,12 @@ ck(!isset($manifest['tables']['mod_ai_chat__blocks']));
 ck(cms_module_installed($db,'contact-inbox')===null&&!isset($manifest['tables'][cms_module_prefix('contact-inbox').'records']));
 $stage=DR.'/chat-stage';sps_backup_unpack($archive,$stage);
 $stream=file_get_contents($stage.'/selection/records.jsonl');
+$proofs=array_values(array_filter(array_map(static fn($line)=>json_decode($line,true,32,JSON_THROW_ON_ERROR),explode("\n",trim($stream))),
+    static fn($r)=>$r['kind']==='external'&&$r['target']==='core_accounts'));
+ck(count($proofs)>0&&!array_filter($proofs,static fn($r)=>!isset($r['identity'])));
+require_once dirname(__DIR__).'/system/core/backup-restore-plan.php';
+foreach($proofs as $proof) ck(cms_backup_restore_dependency($db,$proof,DR));
+$badProof=$proofs[0];$badProof['identity']=str_repeat('0',64);ck(!cms_backup_restore_dependency($db,$badProof,DR));
 ck(str_contains($stream,'SELECTED-MIXED')&&!str_contains($stream,'PRIVATE-DIRECT')&&!str_contains($stream,'AI-PRIVATE'));
 $write(fn()=>cms_chat_clear($db,$private,$alice));
 ck(cms_chat_member($db,$private,$alice)===null);

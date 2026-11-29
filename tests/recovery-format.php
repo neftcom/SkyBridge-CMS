@@ -22,5 +22,13 @@ try {
     cms_recovery_publish($stage,DR.'/published',['status'=>'STAGED']);
     ck(!is_dir($stage)&&is_file(DR.'/published/recovery.json')&&file_get_contents(DR.'/published/fixture')==='fixture bytes');
     ck(json_decode(file_get_contents(DR.'/published/recovery.json'),true)===['status'=>'STAGED']);
-    echo "PASS: $n recovery names, protected writes, hashes and non-overwriting publication checks.\n";
+    $tree=DR.'/published/data';mkdir($tree,0700);mkdir($tree.'/media',0700);
+    cms_recovery_write($tree.'/media/document.txt','data');
+    $seal=cms_recovery_inventory(DR.'/published');
+    ck($seal['files']===1&&$seal['directories']===1&&$seal['bytes']===4);
+    ck(cms_recovery_inventory(DR.'/published')===$seal);
+    file_put_contents($tree.'/media/document.txt','changed');ck(cms_recovery_inventory(DR.'/published')!==$seal);
+    symlink($tree.'/media/document.txt',$tree.'/alias');rejected(fn()=>cms_recovery_inventory(DR.'/published'));unlink($tree.'/alias');
+    cms_recovery_write($tree.'/site.sqlite3-wal','unsafe');rejected(fn()=>cms_recovery_inventory(DR.'/published'));
+    echo "PASS: $n recovery names, protected writes, hashes, sealed tree and non-overwriting publication checks.\n";
 } finally {sps_backup_remove_tree(DR);}

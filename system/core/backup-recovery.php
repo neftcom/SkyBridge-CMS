@@ -47,8 +47,11 @@ function cms_recovery_full(string $archive,string $stage): array {
     return ['schema'=>$manifest['schema']??$plan['from'],'update_required'=>$plan['changed'],'update_plan'=>$plan['id']];
 }
 function cms_recovery_publish(string $stage,string $dest,array $receipt): void {
-    cms_recovery_write($stage.'/recovery.json',json_encode($receipt,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n");
-    if (file_exists($dest)||is_link($dest)||!rename($stage,$dest)) throw new RuntimeException('Cannot publish staged recovery.');
+    $lock=sps_storage_lock(dirname($dest).'/.recovery.lock',true);
+    try {
+        cms_recovery_write($stage.'/recovery.json',json_encode($receipt,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n");
+        if (file_exists($dest)||is_link($dest)||!rename($stage,$dest)) throw new RuntimeException('Cannot publish staged recovery.');
+    } finally {fclose($lock);}
 }
 function cms_recovery_stage_full(string $id,string $name): array {
     $root=sps_private_mkdir(sps_data_path('temp/restore'));$dest=$root.'/'.cms_recovery_name($name);
@@ -59,7 +62,7 @@ function cms_recovery_stage_full(string $id,string $name): array {
         $hash=cms_recovery_digest($archive);
         $report=cms_recovery_full($archive,$stage);
         if (!hash_equals($hash,cms_recovery_digest($archive))) throw new DomainException('Archive changed during recovery.');
-        $receipt=['status'=>'STAGED_FULL','archive'=>$id,'sha256'=>$hash]+$report;
+        $receipt=['status'=>'STAGED_FULL','archive'=>$id,'sha256'=>$hash,'inventory'=>cms_recovery_inventory($stage)]+$report;
         cms_recovery_publish($stage,$dest,$receipt);
         return $receipt+['directory'=>$name];
     } finally {
@@ -86,7 +89,15 @@ function cms_recovery_selection(string $baseId,string $selectionId,?string $name
         $db=cms_db_connect($stage.'/data/private/core/site.sqlite3');
         $stream=fopen($selected.'/selection/records.jsonl','rb');
         if (!$stream) throw new RuntimeException('Verified selection stream missing.');
+        $prepared=[];$prepareError=null;
+        try {$prepared=cms_backup_restore_prepare_modules($db,$manifest);}
+        catch(Throwable $e) {$prepareError='prepare-compatible-module-schemas';error_log('CMS: staged module preparation failed: '.get_class($e));}
         $report=cms_backup_restore_preview($db,$stream,$manifest,$stage);
+        $report['prepared_modules']=$prepared;
+        if ($prepareError!==null) {
+            $report['ready_for_merge_review']=false;
+            $report['issues'][]=['kind'=>'module-preparation','action'=>$prepareError];
+        }
         if ($report['ready_for_merge_review']) {
             try {
                 // Add only files absent from the clone, using verified bytes.
@@ -116,7 +127,7 @@ function cms_recovery_selection(string $baseId,string $selectionId,?string $name
         $result['id']=hash('sha256',json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION));
         if ($dest===null) return $result;
         if (!$report['ready_for_merge_review']||!hash_equals($result['id'],$expected)) throw new DomainException('Resolve conflicts or inspect a new recovery plan.');
-        $receipt=['status'=>'STAGED_SELECTION']+$result;
+        $receipt=['status'=>'STAGED_SELECTION','inventory'=>cms_recovery_inventory($stage)]+$result;
         cms_recovery_publish($stage,$dest,$receipt);
         return $receipt+['directory'=>$name];
     } finally {
@@ -125,4 +136,36 @@ function cms_recovery_selection(string $baseId,string $selectionId,?string $name
         foreach([$selected,$stage] as $path) if (is_dir($path)&&!is_link($path)) sps_backup_remove_tree($path);
         fclose($lock);
     }
+}
+
+// A sealed data tree is checked again before an operator transfers it to
+// a separate site. No executable files are accepted from the archive.
+function cms_recovery_inventory(string $stage): array {
+    $root=$stage.'/data';
+    if (!is_dir($root)||realpath($root)!==$root) throw new RuntimeException('Recovery data directory unavailable.');
+    $members=[];$bytes=0;$files=0;
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);
+    foreach($it as $e) {
+        $path=$e->getPathname();$name=substr($path,strlen($root)+1);
+        if ($e->isLink()||realpath($path)!==$path||(!$e->isDir()&&!$e->isFile()))
+            throw new RuntimeException('Unexpected recovery tree member.');
+        if ($e->isDir()) {$members[$name]=['directory'];continue;}
+        if (preg_match('/\.sqlite3-(?:wal|shm|journal)$/D',$name))
+            throw new RuntimeException('Recovery database still has sidecar state.');
+        $size=$e->getSize();$members[$name]=[$size,cms_recovery_digest($path)];$bytes+=$size;++$files;
+    }
+    ksort($members,SORT_STRING);
+    return ['files'=>$files,'directories'=>count($members)-$files,'bytes'=>$bytes,
+        'sha256'=>hash('sha256',json_encode($members,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))];
+}
+function cms_recovery_verify_stage(string $name): array {
+    $stage=sps_data_path('temp/restore/'.cms_recovery_name($name));$file=$stage.'/recovery.json';
+    if (!is_file($file)||realpath($file)!==$file||(fileperms($file)&0077)!==0)
+        throw new RuntimeException('Recovery receipt unavailable.');
+    $receipt=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
+    if (!in_array($receipt['status']??null,['STAGED_FULL','STAGED_SELECTION'],true)||
+        ($receipt['inventory']??null)!==cms_recovery_inventory($stage)) throw new RuntimeException('Recovery tree differs from its receipt.');
+    $db=cms_db_connect($stage.'/data/private/core/site.sqlite3');$db->exec('PRAGMA query_only=ON');
+    $plan=cms_db_update_plan($db);$db=null;
+    return ['status'=>'VERIFIED_STAGED_DATA','directory'=>$name,'schema'=>$plan['from'],'update_required'=>$plan['changed'],'inventory'=>$receipt['inventory']];
 }

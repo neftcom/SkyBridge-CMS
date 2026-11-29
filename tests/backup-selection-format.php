@@ -58,6 +58,26 @@ $bad=$rows;$bad[5]['key']['path']='/files/a.pdf';
 rejected(fn()=>verify_fixture($manifest,$bad));
 $bad=$manifest;$bad['tables']['core_records']=$desc(['space','record_key'],1);
 rejected(fn()=>verify_fixture($bad,[...$rows,['kind'=>'row','table'=>'core_records','row'=>['space'=>'private','record_key'=>'ai/connection.json']]]));
+$blank=['storage'=>'records','version'=>null,'records'=>[],'groups'=>[],'tables'=>[],'shared'=>['delivery']];
+ck(cms_backup_module_scope_error(null,['module','contact-inbox','all'])!==null);
+foreach(['all','record','group','table'] as $part)
+    ck(str_contains(cms_backup_module_scope_error($blank,['module','contact-inbox',$part]),'not initialized'));
+foreach(['placements','media','delivery'] as $part)
+    ck(cms_backup_module_scope_error($blank,['module','contact-inbox',$part])===null);
+$empty=array_replace($blank,['version'=>1,'tables'=>['mod_contact_inbox__records']]);
+ck(cms_backup_module_scope_error($empty,['module','contact-inbox','all'])===null);
+ck(cms_backup_module_scope_error($empty,['module','contact-inbox','table','mod_contact_inbox__records'])===null);
+ck(cms_backup_module_scope_error($empty,['module','contact-inbox','record',$record])!==null);
+$identity=['id'=>1,'login'=>'one','email'=>'one@example.test','created_at'=>1];
+$digest=cms_backup_identity_digest('core_accounts',$identity);
+ck($digest===cms_backup_identity_digest('core_accounts',$identity+['password_hash'=>'not exported']));
+ck($digest!==cms_backup_identity_digest('core_accounts',array_replace($identity,['login'=>'other'])));
+ck($digest!==cms_backup_identity_digest('core_accounts',array_replace($identity,['created_at'=>2])));
+$identityRow=['kind'=>'external','source'=>'mod_ai_chat__turns','target'=>'core_accounts','key'=>['id'=>1],'identity'=>$digest];
+$extra=$manifest;$extra['external_count']++;
+verify_fixture($extra,[...$rows,$identityRow]);ck(true);
+$identityRow['identity']='invalid';
+rejected(fn()=>verify_fixture($extra,[...$rows,$identityRow]));
 $hash=cms_backup_scope_hash($scope);
 $ids=['2026-11-28-p'.$hash,'2026-11-27-p'.$hash,'2026-11-26-p'.$hash,'2026-11-26','2026-11-26-p'.str_repeat('c',64)];
 ck(sps_backup_retention_candidates($ids,$ids[0],2)===[$ids[2]]);

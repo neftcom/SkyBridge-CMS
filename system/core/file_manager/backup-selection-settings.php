@@ -44,7 +44,9 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 <?php foreach($catalog['modules'] as $id=>$m): ?>
 <details><summary><?=sps_panel_h($id.($m['deployed']?'':' (сохраненные данные)').' · '.$m['storage'].' · schema '.($m['version']??'—'))?></summary>
 <p>Сервисы: <?=sps_panel_h(implode(', ',$m['uses'])?:'—')?>. Зависимости: <?=sps_panel_h(implode(', ',$m['requires'])?:'—')?>.</p>
-<div><?php $pick('module/'.$id.'/all','Весь вклад модуля');$pick('module/'.$id.'/placements','Размещения');$pick('module/'.$id.'/media','Вложения');
+<div><?php if(cms_backup_module_scope_error($m,['module',$id,'all'])===null) $pick('module/'.$id.'/all','Весь вклад модуля');
+else echo '<p class="comment">Хранилище модуля не инициализировано; доступны общие размещения и связи.</p>';
+$pick('module/'.$id.'/placements','Размещения');$pick('module/'.$id.'/media','Вложения');
 foreach($m['shared'] as $shared) $pick('module/'.$id.'/'.$shared,$shared==='imports'?'Импортированные записи и квитанции':'Квитанции доставки'); ?></div>
 <?php foreach($m['groups']??[] as $group=>$definition): ?><details><summary><?=sps_panel_h($group)?> (<?=count($definition['items'])?>)</summary>
 <?php foreach($definition['items'] as $hash=>$item) $pick('module/'.$id.'/group/'.$group.'/'.$hash,($item['label']!==''?$item['label'].' · ':'').$item['id']); ?>

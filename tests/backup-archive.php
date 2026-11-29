@@ -40,6 +40,7 @@ try {
     $receipt=cms_recovery_stage_full($manualA,'full-fixture');
     $restored=DR.'/data/temp/restore/full-fixture/data';
     zip_check($receipt['status']==='STAGED_FULL'&&is_file($restored.'/layout.json')&&is_file($restored.'/.htaccess'),'complete isolated layout');
+    zip_check(cms_recovery_verify_stage('full-fixture')['inventory']===$receipt['inventory'],'sealed complete recovery tree');
     zip_check(file_get_contents($restored.'/media/test.pdf')==='original bytes'&&is_file($restored.'/private/core/site.sqlite3'),'data and files recovered');
     try {cms_recovery_stage_full($manualA,'full-fixture');throw new LogicException('Existing recovery directory replaced');}
     catch(DomainException $expected) {zip_check(true,'existing recovery directory protected');}
