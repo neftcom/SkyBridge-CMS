@@ -6,18 +6,18 @@ require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
-    'ai-chat'=>['title'=>'Чаты','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
-    'content-blocks'=>['title'=>'Текстовые блоки','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
-    'news-digest'=>['title'=>'Подбор новостей','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
-    'contact-inbox'=>['title'=>'Обращения','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'telegram'=>['title'=>'Telegram','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
-    'max'=>['title'=>'MAX','group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'indexnow'=>['title'=>'IndexNow','group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
-    'mod.sitemap'=>['title'=>'Карта сайта','group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
-    'base-minimal'=>['title'=>'Базовый минималистичный шаблон','group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'site-editor'=>['title'=>'Редактор WYSIWYG','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
-    'file_manager'=>['title'=>'Файловый менеджер','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
-    'diagnostics'=>['title'=>'Диагностика и безопасность','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'ai-chat'=>['group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
+    'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
+    'news-digest'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
+    'contact-inbox'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'telegram'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
+    'max'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'indexnow'=>['group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
+    'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
+    'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
+    'site-editor'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'diagnostics'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
 
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
@@ -34,18 +34,6 @@ $registry['base-minimal']['theme']=[
     ]
 ];
 $registry['base-minimal']['menus']=['left_menu'=>'0','right_menu'=>'0'];
-$descriptions=[
-    'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
-    'contact-inbox'=>'Обращения и каналы доставки.',
-    'telegram'=>'Подключение канала Telegram и публикация материалов.',
-    'max'=>'Подключение канала MAX и публикация материалов.',
-    'indexnow'=>'Уведомления поисковых систем об обновлениях сайта.',
-    'mod.sitemap'=>'Вывод публичной карты сайта, формируемой ядром, на выбранной странице.',
-    'base-minimal'=>'Нейтральное оформление без фирменных изображений, с текстовым названием и адаптивной навигацией.',
-    'site-editor'=>'Редактор страниц и статей, предпросмотр, черновики и ИИ.',
-    'file_manager'=>'Файлы сайта, загрузка, выбор изображений и управление хранилищем.'
-];
-foreach ($descriptions as $id=>$description) $registry[$id]['description']=$description;
 // Administrative ownership is independent of the module's physical directory.
 $workspaces=[
     'news-digest'=>['publications','imports','Импорт материалов'],
@@ -55,15 +43,12 @@ $workspaces=[
 ];
 foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
-    'news-digest'=>['cfg'=>'Настройки','sources'=>'Источники','filters'=>'Фильтры','prompts'=>'Промты ИИ','bot'=>'Telegram'],
-    'contact-inbox'=>['cfg'=>'Каналы доставки'],
-    'telegram'=>['cfg'=>'Подключение канала','assistant'=>'ИИ-помощник'],
-    'max'=>['cfg'=>'Подключение канала'],
-    'file_manager'=>['storage'=>'Хранилище','upload'=>'Загрузка','text-files'=>'Служебные файлы','backups'=>'Резервные копии'],
-    'site-editor'=>['ai'=>'Подключения ИИ','prompts'=>'Промты ИИ'],
-    'indexnow'=>['index'=>'Управление','history'=>'История'],
+    'news-digest'=>['cfg','sources','filters','prompts','bot'],
+    'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
+    'file_manager'=>['storage','upload','text-files','backups'],
+    'site-editor'=>['ai','prompts'],'indexnow'=>['index','history'],
 ];
-foreach ($technical as $id=>$views) $registry[$id]['technical']=$views;
+foreach ($technical as $id=>$views) $registry[$id]['technical']=array_combine($views,$views);
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
@@ -110,10 +95,12 @@ foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
     $definition['extensions']=$extensions[$id] ?? [];
+    $definition['title']=$id;$definition['description']='';
     if (empty($cmsRegistryRaw)) {
-        $definition['title']=cms_mt($id,'title',$definition['title']);
-        $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
-        foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
+        $locale=cms_locale();$dictionary=cms_module_dictionary($id);
+        $definition['title']=cms_dictionary_lookup($dictionary,'title',$locale,$id);
+        if (isset($dictionary['description'])) $definition['description']=cms_dictionary_lookup($dictionary,'description',$locale);
+        foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_dictionary_lookup($dictionary,'technical.'.$key,$locale,$key);
     }
     $package=$packages[$id]??null;
     $definition['schema_version']=$package['schema_version']??null;

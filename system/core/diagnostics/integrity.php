@@ -23,7 +23,7 @@ function cms_diag_source_records(array $manifest): array {
         elseif (!preg_match('~^(?:data|docs|tests)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
             throw new RuntimeException('Unknown source inventory path.');
     }
-    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php'] as $p)
+    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','system/core/dictionary.php','system/core/locales.json','vid/core.php'] as $p)
         if (!isset($records[$p])) throw new RuntimeException('Incomplete source inventory.');
     foreach($seen as $path=>$_) {
         for($parent=dirname($path);$parent!=='.';$parent=dirname($parent))

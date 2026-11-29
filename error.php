@@ -1,21 +1,23 @@
 <?php
 // The emergency renderer has no bootstrap, database, session or asset dependency.
-const CMS_ERROR_TEXT=[
-    'ru'=>['Некорректный запрос','Требуется вход','Доступ запрещен','Страница не найдена','Метод не поддерживается','Слишком много запросов','Ошибка сервера','Сервис временно недоступен','На главную страницу','Поиск по сайту','Найти','Адрес мог измениться или материал больше не опубликован.'],
-    'en'=>['Bad request','Authentication required','Access denied','Page not found','Method not allowed','Too many requests','Server error','Service temporarily unavailable','Home','Search the site','Search','The address may have changed or the material is no longer published.'],
-    'de'=>['Ungültige Anfrage','Anmeldung erforderlich','Zugriff verweigert','Seite nicht gefunden','Methode nicht erlaubt','Zu viele Anfragen','Serverfehler','Dienst vorübergehend nicht verfügbar','Startseite','Website durchsuchen','Suchen','Die Adresse hat sich möglicherweise geändert oder der Inhalt ist nicht mehr veröffentlicht.'],
-    'fr'=>['Requête incorrecte','Authentification requise','Accès refusé','Page introuvable','Méthode non autorisée','Trop de requêtes','Erreur du serveur','Service temporairement indisponible','Accueil','Rechercher sur le site','Rechercher','L’adresse a pu changer ou le contenu n’est plus publié.'],
-    'it'=>['Richiesta non valida','Autenticazione richiesta','Accesso negato','Pagina non trovata','Metodo non consentito','Troppe richieste','Errore del server','Servizio temporaneamente non disponibile','Pagina iniziale','Cerca nel sito','Cerca','L’indirizzo potrebbe essere cambiato o il contenuto non è più pubblicato.'],
-    'be'=>['Некарэктны запыт','Патрабуецца ўваход','Доступ забаронены','Старонка не знойдзена','Метад не падтрымліваецца','Занадта шмат запытаў','Памылка сервера','Сэрвіс часова недаступны','На галоўную старонку','Пошук па сайце','Знайсці','Адрас мог змяніцца або матэрыял больш не апублікаваны.']
-];
+require_once __DIR__.'/system/core/dictionary.php';
+const CMS_ERROR_KEYS=['error_400','error_401','error_403','error_404','error_405','error_429','error_500','error_503','error_home','error_search','error_find','error_404_notice'];
+function cms_error_text(string $lang): array {
+    $dictionary=cms_core_dictionary();$out=[];
+    foreach(CMS_ERROR_KEYS as $key) {
+        if (!isset($dictionary[$key][$lang])) throw new RuntimeException('Error translation unavailable.');
+        $out[]=$dictionary[$key][$lang];
+    }
+    return $out;
+}
 const CMS_ERROR_STATUS=[400=>0,401=>1,403=>2,404=>3,405=>4,429=>5,500=>6,503=>7];
 function cms_error_locale($explicit,$cookie,$preferred,$accept): string {
-    foreach([$explicit,$cookie,$preferred] as $lang) if (is_string($lang)&&isset(CMS_ERROR_TEXT[$lang])) return $lang;
+    foreach([$explicit,$cookie,$preferred] as $lang) if (is_string($lang)&&in_array($lang,CMS_LOCALE_IDS,true)) return $lang;
     $best='ru';$weight=0.0;
     if (is_string($accept)) foreach(explode(',',$accept) as $part) {
         if (!preg_match('/^\s*([a-z]{2})(?:-[a-z0-9]{2,8})*(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/iD',$part,$m)) continue;
         $lang=strtolower($m[1]);$q=isset($m[2])?(float)$m[2]:1.0;
-        if (isset(CMS_ERROR_TEXT[$lang])&&$q>$weight) {$best=$lang;$weight=$q;}
+        if (in_array($lang,CMS_LOCALE_IDS,true)&&$q>$weight) {$best=$lang;$weight=$q;}
     }
     return $best;
 }
@@ -26,8 +28,12 @@ function cms_error_status($value): int {
 function cms_error_html(int $code,string $lang): string {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     if (!isset(CMS_ERROR_STATUS[$code])) $code=404;
-    if (!isset(CMS_ERROR_TEXT[$lang])) $lang='ru';
-    $t=CMS_ERROR_TEXT[$lang];$title=$h($t[CMS_ERROR_STATUS[$code]]);
+    if (!in_array($lang,CMS_LOCALE_IDS,true)) $lang='ru';
+    try {$t=cms_error_text($lang);} catch(Throwable) {
+        // If even the dictionary is damaged, retain the original status without a misleading language fallback.
+        return '<!doctype html><meta charset="utf-8"><title>'.$code.'</title><h1>'.$code.'</h1>';
+    }
+    $title=$h($t[CMS_ERROR_STATUS[$code]]);
     $html='<!doctype html><html lang="'.$lang.'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>'.$code.' · '.$title.'</title><style>body{font:1rem/1.5 system-ui,sans-serif;margin:clamp(1rem,6vw,4rem);max-width:48rem;color:#222}input,button{font:inherit;max-width:100%;box-sizing:border-box}label{display:block;margin-bottom:.5rem}a{color:#24569a}</style></head><body><main><h1>'.$code.' · '.$title.'</h1>';
     if ($code===404) $html.='<p>'.$h($t[11]).'</p><form role="search" action="/search" method="get"><label>'.$h($t[9]).' <input name="q" type="search" maxlength="120" required></label><input type="hidden" name="lang" value="'.$lang.'"><button>'.$h($t[10]).'</button></form>';
     return $html.'<p><a href="/?lang='.$lang.'">'.$h($t[8]).'</a></p></main></body></html>';

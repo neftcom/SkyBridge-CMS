@@ -5,7 +5,6 @@ require_once __DIR__.'/site-profile.php';
 // Exact static aliases, separate from the CMS and its sessions.
 function sps_public_asset_aliases(): array {
     $aliases=[
-        '/pages/refer.html'=>'templates/refer.html'
     ];
     foreach (['arrow.svg','blok.svg','bpage.svg','delete.svg','dir.svg','done.svg','exit.svg','file.svg',
         'img.svg','indexmodule.svg','link.svg','module.svg','page.svg','panel.css',
@@ -19,6 +18,12 @@ function sps_public_legacy_route(string $root,string $path): bool {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     $allowed=in_array($method,['GET','HEAD'],true);
     $decoded=rawurldecode($path);
+    if ($path==='/pages/refer.html') {
+        if (!$allowed) {header('Allow: GET, HEAD');http_response_code(405);return true;}
+        header('Content-Type: text/html; charset=utf-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
+        if ($method==='GET') require $root.'/templates/refer.php';
+        return true;
+    }
     $aliases=sps_public_asset_aliases();
     $file=null;
     if (isset($aliases[$path])) $file=$root.'/'.$aliases[$path];

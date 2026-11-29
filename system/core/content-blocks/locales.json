@@ -1,18 +1,4 @@
 {
-  "title": {
-    "ru": "Текстовые блоки",
-    "en": "Text blocks",
-    "de": "Textblöcke",
-    "fr": "Blocs de texte",
-    "it": "Blocchi di testo",
-    "be": "Тэкставыя блокі"
-  },
-  "description": {
-    "ru": "Произвольные текстовые блоки на универсальной странице.",
-    "en": "Reusable text blocks on any page.",
-    "de": "Textblöcke auf beliebigen Seiten.",
-    "fr": "Blocs de texte sur toute page.",
-    "it": "Blocchi di testo su ogni pagina.",
-    "be": "Тэкставыя блокі на любой старонцы."
-  }
+  "title":["Текстовые блоки","Text blocks","Textblöcke","Blocs de texte","Blocchi di testo","Тэкставыя блокі"],
+  "description":["Произвольные текстовые блоки на универсальной странице.","Reusable text blocks on any page.","Textblöcke auf beliebigen Seiten.","Blocs de texte sur toute page.","Blocchi di testo su ogni pagina.","Тэкставыя блокі на любой старонцы."]
 }

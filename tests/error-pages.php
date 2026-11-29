@@ -2,7 +2,8 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/error.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
-foreach(CMS_ERROR_TEXT as $lang=>$text) {
+foreach(CMS_LOCALE_IDS as $lang) {
+    $text=cms_error_text($lang);
     ck(count($text)===12&&!in_array('', $text,true),'complete dictionary '.$lang);
     foreach(CMS_ERROR_STATUS as $code=>$key) {
         $html=cms_error_html($code,$lang);

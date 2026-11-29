@@ -40,26 +40,26 @@ function numDec($number,$forms): string {
     if ($n%100>=11&&$n%100<=14) return $forms[2];
     return $forms[match($n%10) {1=>0,2,3,4=>1,default=>2}];
 }
-function human_time($seconds): string {
-    $seconds=max(0,(float)$seconds);
-    $units=[
-        [31536000,['год','года','лет']],[2592000,['месяц','месяца','месяцев']],
-        [604800,['неделю','недели','недель']],[86400,['день','дня','дней']],
-        [3600,['час','часа','часов']],[60,['минуту','минуты','минут']],[1,['секунду','секунды','секунд']]
-    ];
-    foreach($units as [$duration,$forms]) if ($seconds>=$duration||$duration===1) {
+function human_time($seconds,string $locale='ru'): string {
+    require_once __DIR__.'/dictionary.php';
+    $seconds=max(0,(float)$seconds);$dictionary=cms_core_dictionary();
+    if (!in_array($locale,CMS_LOCALE_IDS,true)) $locale='ru';
+    foreach([31536000=>'year',2592000=>'month',604800=>'week',86400=>'day',3600=>'hour',60=>'minute',1=>'second'] as $duration=>$unit) if ($seconds>=$duration||$duration===1) {
         $count=(int)round($seconds/$duration);
-        return $count.' '.numDec($count,$forms);
+        $form=in_array($locale,['ru','be'],true)?numDec($count,[0,1,2]):(($count===1||($locale==='fr'&&$count===0))?0:2);
+        return $count.' '.cms_dictionary_lookup($dictionary,'duration_'.$unit.'_'.$form,$locale);
     }
     return '';
 }
 function dirname7($path,$levels=1): string {return dirname($path,$levels);}
-function Rdate($format,$time): string {
-    return strtr(date($format,$time),[
-        'January'=>'Января','February'=>'Февраля','March'=>'Марта','April'=>'Апреля',
-        'May'=>'Мая','June'=>'Июня','July'=>'Июля','August'=>'Августа','September'=>'Сентября',
-        'October'=>'Октября','November'=>'Ноября','December'=>'Декабря',
-        'Jan'=>'Янв','Feb'=>'Фев','Mar'=>'Мар','Apr'=>'Апр','Jun'=>'Июн','Jul'=>'Июл',
-        'Aug'=>'Авг','Sep'=>'Сен','Oct'=>'Окт','Nov'=>'Ноя','Dec'=>'Дек'
-    ]);
+function Rdate($format,$time,string $locale='ru'): string {
+    require_once __DIR__.'/dictionary.php';
+    $dictionary=cms_core_dictionary();$map=[];
+    if (!in_array($locale,CMS_LOCALE_IDS,true)) $locale='ru';
+    for($month=1;$month<=12;++$month) {
+        $date=new DateTimeImmutable(sprintf('2000-%02d-01',$month));
+        $map[$date->format('F')]=cms_dictionary_lookup($dictionary,'month_'.$month,$locale);
+        $map[$date->format('M')]??=cms_dictionary_lookup($dictionary,'month_short_'.$month,$locale);
+    }
+    return strtr(date($format,$time),$map);
 }

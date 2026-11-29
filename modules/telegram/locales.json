@@ -1,34 +1,6 @@
 {
-  "title": {
-    "ru": "Telegram",
-    "en": "Telegram",
-    "de": "Telegram",
-    "fr": "Telegram",
-    "it": "Telegram",
-    "be": "Telegram"
-  },
-  "description": {
-    "ru": "Подключение Telegram и публикации.",
-    "en": "Telegram integration and publishing.",
-    "de": "Telegram-Anbindung und Publikation.",
-    "fr": "Intégration Telegram et publication.",
-    "it": "Integrazione Telegram e pubblicazione.",
-    "be": "Падключэнне Telegram і публікацыі."
-  },
-  "technical.cfg": {
-    "ru": "Подключение канала",
-    "en": "Channel connection",
-    "de": "Kanalverbindung",
-    "fr": "Connexion du canal",
-    "it": "Connessione del canale",
-    "be": "Падключэнне канала"
-  },
-  "technical.assistant": {
-    "ru": "ИИ-помощник",
-    "en": "AI assistant",
-    "de": "KI-Assistent",
-    "fr": "Assistant IA",
-    "it": "Assistente IA",
-    "be": "Памочнік ШІ"
-  }
+  "title":"telegram",
+  "description":["Подключение Telegram и публикации.","Telegram integration and publishing.","Telegram-Anbindung und Publikation.","Intégration Telegram et publication.","Integrazione Telegram e pubblicazione.","Падключэнне Telegram і публікацыі."],
+  "technical.cfg":"channel",
+  "technical.assistant":"assistant"
 }

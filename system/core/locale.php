@@ -1,7 +1,9 @@
 <?php
 require_once dirname(__DIR__).'/storage/paths.php';
-const CMS_LANGUAGES=['ru'=>'Русский','en'=>'English','de'=>'Deutsch','fr'=>'Français','it'=>'Italiano','be'=>'Беларуская'];
-const CMS_AI_LANGUAGES=['ru'=>'Russian','en'=>'English','de'=>'German','fr'=>'French','it'=>'Italian','be'=>'Belarusian'];
+require_once __DIR__.'/dictionary.php';
+// Names are metadata from the same translation catalog, not inline strings.
+define('CMS_LANGUAGES',cms_core_dictionary()['language_native']);
+define('CMS_AI_LANGUAGES',cms_core_dictionary()['language_english']);
 
 function cms_languages(): array {return CMS_LANGUAGES;}
 function cms_language($value): string {
@@ -53,17 +55,8 @@ function cms_locale_http(): void {
     if (isset($_COOKIE['cms_lang']) || is_string($value)&&isset(CMS_LANGUAGES[$value])) header('Cache-Control: private, no-store');
 }
 function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function cms_dictionary_lookup(array $dictionary,string $key,string $locale,string $fallback=''): string {
-    $row=$dictionary[$key] ?? [];
-    if (!is_array($row)) return $fallback!==''?$fallback:$key;
-    foreach ([$locale,'ru','en'] as $lang)
-        if (is_string($row[$lang] ?? null) && $row[$lang]!=='') return $row[$lang];
-    return $fallback!==''?$fallback:$key;
-}
 function cms_t(string $key,?string $locale=null): string {
-    static $dictionary=null;
-    $dictionary ??=require __DIR__.'/locale-catalog.php';
-    return cms_dictionary_lookup($dictionary,$key,$locale===null?cms_locale():cms_language($locale));
+    return cms_dictionary_lookup(cms_core_dictionary(),$key,$locale===null?cms_locale():cms_language($locale));
 }
 function cms_module_dictionary(string $module): array {
     static $cache=[];
@@ -71,13 +64,15 @@ function cms_module_dictionary(string $module): array {
     if (isset($cache[$module])) return $cache[$module];
     require_once __DIR__.'/services.php';
     $root=dirname(__DIR__,2);$path=$root.(cms_core_package($module)?'/system/core/':'/modules/').$module.'/locales.json';
-    if (!is_file($path) || realpath($path)!==$path || filesize($path)>262144) return $cache[$module]=[];
-    $data=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
-    if (!is_array($data)) throw new RuntimeException('Invalid module dictionary: '.$module);
-    return $cache[$module]=$data;
+    if (!is_file($path)||realpath($path)!==$path) return $cache[$module]=[];
+    return $cache[$module]=cms_dictionary_expand(cms_dictionary_read($path),cms_core_dictionary());
 }
 function cms_mt(string $module,string $key,string $fallback='',?string $locale=null): string {
-    return cms_dictionary_lookup(cms_module_dictionary($module),$key,$locale===null?cms_locale():cms_language($locale),$fallback);
+    $lang=$locale===null?cms_locale():cms_language($locale);$local=cms_module_dictionary($module);
+    if (isset($local[$key])) return cms_dictionary_lookup($local,$key,$lang,$fallback);
+    // Manifest labels remain the specific module metadata when no dictionary entry exists.
+    if ($fallback!==''&&($key==='title'||$key==='description'||str_starts_with($key,'technical.'))) return $fallback;
+    return cms_dictionary_lookup(cms_core_dictionary(),$key,$lang,$fallback);
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 // Public browse parameters are scoped to a block and are never authority.

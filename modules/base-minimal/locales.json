@@ -1,18 +1,4 @@
 {
-  "title": {
-    "ru": "Базовый минималистичный шаблон",
-    "en": "Minimal theme",
-    "de": "Minimalistisches Theme",
-    "fr": "Thème minimaliste",
-    "it": "Tema minimalista",
-    "be": "Мінімалістычны шаблон"
-  },
-  "description": {
-    "ru": "Нейтральное адаптивное оформление.",
-    "en": "Neutral responsive theme.",
-    "de": "Neutrales responsives Design.",
-    "fr": "Thème neutre et adaptatif.",
-    "it": "Tema neutro e responsivo.",
-    "be": "Нейтральнае адаптыўнае афармленне."
-  }
+  "title":["Базовый минималистичный шаблон","Minimal theme","Minimalistisches Theme","Thème minimaliste","Tema minimalista","Мінімалістычны шаблон"],
+  "description":["Нейтральное адаптивное оформление.","Neutral responsive theme.","Neutrales responsives Design.","Thème neutre et adaptatif.","Tema neutro e responsivo.","Нейтральнае адаптыўнае афармленне."]
 }

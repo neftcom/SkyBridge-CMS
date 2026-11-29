@@ -1,6 +1,6 @@
 {
-  "title":{"ru":"Редактор текста","en":"Content editor","de":"Inhaltseditor","fr":"Éditeur de contenu","it":"Editor contenuti","be":"Рэдактар тэксту"},
-  "description":{"ru":"Редактирование, черновики и ИИ.","en":"Editing, drafts and AI.","de":"Bearbeitung, Entwürfe und KI.","fr":"Édition, brouillons et IA.","it":"Modifica, bozze e IA.","be":"Рэдагаванне, чарнавікі і ШІ."},
-  "technical.ai":{"ru":"Подключения ИИ","en":"AI connections","de":"KI-Verbindungen","fr":"Connexions IA","it":"Connessioni IA","be":"Падключэнні ШІ"},
-  "technical.prompts":{"ru":"Промты ИИ","en":"AI prompts","de":"KI-Prompts","fr":"Instructions IA","it":"Prompt IA","be":"Промпты ШІ"}
+  "title":["Редактор текста","Content editor","Inhaltseditor","Éditeur de contenu","Editor contenuti","Рэдактар тэксту"],
+  "description":["Редактирование, черновики и ИИ.","Editing, drafts and AI.","Bearbeitung, Entwürfe und KI.","Édition, brouillons et IA.","Modifica, bozze e IA.","Рэдагаванне, чарнавікі і ШІ."],
+  "technical.ai":"ai_connections",
+  "technical.prompts":"prompts"
 }

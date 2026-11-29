@@ -75,6 +75,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")]
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "unified-forms.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-form-controls.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "error-pages.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-dictionaries.php")])
+check([sys.executable, "-B", str(root / "tests" / "locale-dictionaries.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")])

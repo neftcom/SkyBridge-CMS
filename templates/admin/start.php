@@ -14,7 +14,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === 'GET'
     && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','access','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
-    && !sps_same_origin()) { http_response_code(403); exit('Запрос отклонен.'); }
+    && !sps_same_origin()) { http_response_code(403); exit(cms_t('request_rejected')); }
 ?>
 <!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,7 +43,7 @@ require DR.'/templates/admin/components/photo-dialog.php';
 <div class="panel-actions"><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>
-<div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
+<div class="panel-frame"><nav class="panel-nav" aria-label="<?=cms_h(cms_t('panel'))?>">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
 <a href="<?=cms_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><?=cms_h($title)?></a>
 <?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">

@@ -1,18 +1,4 @@
 {
-  "title": {
-    "ru": "Карта сайта",
-    "en": "Sitemap",
-    "de": "Sitemap",
-    "fr": "Plan du site",
-    "it": "Mappa del sito",
-    "be": "Карта сайта"
-  },
-  "description": {
-    "ru": "Карта опубликованных страниц.",
-    "en": "Map of published pages.",
-    "de": "Übersicht veröffentlichter Seiten.",
-    "fr": "Plan des pages publiées.",
-    "it": "Mappa delle pagine pubblicate.",
-    "be": "Карта апублікаваных старонак."
-  }
+  "title":"sitemap",
+  "description":["Карта опубликованных страниц.","Map of published pages.","Übersicht veröffentlichter Seiten.","Plan des pages publiées.","Mappa delle pagine pubblicate.","Карта апублікаваных старонак."]
 }

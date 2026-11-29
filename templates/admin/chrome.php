@@ -7,7 +7,7 @@ require_once DR.'/system/core/admin-views.php';
 require_once __DIR__.'/components/icons.php';
 function sps_panel_site_name(): string {
     global $Config;
-    return trim(html_entity_decode(strip_tags((string)($Config->header ?? '')),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?: 'Сайт';
+    return trim(html_entity_decode(strip_tags((string)($Config->header ?? '')),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?: cms_t('site');
 }
 function sps_panel_h($value) {return cms_h($value);}
 // Every entry is a canonical, existing controller. Disabled optional
@@ -80,8 +80,8 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         if (!is_string($view)||!in_array($view,cms_core_admin_views(),true)) return [];
         return sps_panel_group_context(cms_core_admin_area($view),$view);
     } elseif ($page==='index' || $page==='notifications') {
-        $title='Панель управления';
-        $tabs=['index'=>['Обзор','index.php'],'notifications'=>['Журнал событий','notifications.php']];
+        $title=cms_t('panel');
+        $tabs=['index'=>[cms_t('overview'),'index.php'],'notifications'=>[cms_t('event_log'),'notifications.php']];
         $active=$page==='notifications'?'notifications':'index';
     } elseif ($page==='modules') {
         $id=$act==='info' && is_string($_GET['module'] ?? null)?$_GET['module']:null;
@@ -92,7 +92,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
         return sps_admin_workspace_context($module,$act);
     }
     if (!$tabs) return [];
-    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Вкладки хранилища'];
+    return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('storage_tabs')];
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
@@ -104,13 +104,13 @@ function sps_panel_context_html(array $context): string {
     }
     $html.='</div>';
     if (!empty($context['tabs'])) {
-        $html.='<nav class="panel-tabs" aria-label="Вкладки раздела">';
+        $html.='<nav class="panel-tabs" aria-label="'.cms_h(cms_t('section_tabs')).'">';
         foreach ($context['tabs'] as $id=>[$label,$url])
             $html.='<a href="'.cms_h($url).'"'.($id===$context['active']?' aria-current="page"':'').'>'.cms_h($label).'</a>';
         $html.='</nav>';
     }
     if (!empty($context['subtabs'])) {
-        $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.cms_h($context['subLabel'] ?? 'Действия рабочего раздела').'">';
+        $html.='<nav class="panel-subtabs panel-context-subtabs" aria-label="'.cms_h($context['subLabel'] ?? cms_t('section_actions')).'">';
         foreach ($context['subtabs'] as $id=>[$label,$url])
             $html.='<a href="'.cms_h($url).'"'.($id===$context['subactive']?' aria-current="page"':'').'>'.cms_h($label).'</a>';
         $html.='</nav>';
@@ -119,10 +119,10 @@ function sps_panel_context_html(array $context): string {
 }
 function sps_panel_login($notice='',string $entry='/vid/in.php',string $recovery='/vid/newpassword.php') { $loginToken=sps_admin_login_token(); ?>
 <main class="login-screen"><form class="login-card" action="<?=cms_h($entry)?>" method="post">
-<p>SkyBridge CMS</p><p class="site-name"><?=cms_h(sps_panel_site_name())?></p><h1>Вход в панель</h1>
+<p>SkyBridge CMS</p><p class="site-name"><?=cms_h(sps_panel_site_name())?></p><h1> <?=cms_h(cms_t('panel_login'))?></h1>
 <?php if ($notice): ?><p role="alert"><?=cms_h($notice)?></p><?php endif;?>
 <?php if(cms_owner_row()===null): ?><p><a href="/vid/setup.php"><?=cms_h(cms_t('setup'))?></a></p><?php else: ?>
 <input type="hidden" name="login_csrf" value="<?=cms_h($loginToken)?>"><label><?=cms_h(cms_t('username'))?><input name="login" value="owner" autocomplete="username" required></label><label><?=cms_h(cms_t('password'))?><input type="password" name="password_form" autocomplete="current-password" autofocus required></label>
-<?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label>Код приложения или резервный код<input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>
-<button type="submit">Войти</button><a href="<?=cms_h($recovery)?>" rel="noreferrer"><?=cms_h(cms_t('login_recovery'))?></a><?php endif; ?><a href="/">На сайт</a></form></main>
+<?php if (str_starts_with(sps_factor_marker(),'on-')): ?><label> <?=cms_h(cms_t('factor_code'))?><input name="factor_code" autocomplete="one-time-code" required></label><?php endif;?>
+<button type="submit"> <?=cms_h(cms_t('login'))?></button><a href="<?=cms_h($recovery)?>" rel="noreferrer"><?=cms_h(cms_t('login_recovery'))?></a><?php endif; ?><a href="/"> <?=cms_h(cms_t('site_link'))?></a></form></main>
 <?php }
