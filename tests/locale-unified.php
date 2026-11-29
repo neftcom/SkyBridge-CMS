@@ -64,7 +64,8 @@ ck(cms_t('m0001','en')==='m0001','local position requires module');
 ck(cms_t('j0006','en')==='j0006','reserved empty row');
 ck(cms_locale_text($module,PHP_INT_MIN,'en','SAFE')==='SAFE','negative integer overflow avoided');
 ck(cms_core_text('j9223372036854775808','en','SAFE')==='SAFE','oversize identifier rejected');
-try {cms_t('j0003','xx');throw new LogicException('invalid language accepted');} catch(InvalidArgumentException $e){ck(true,'invalid explicit UI language rejected');}
+ck(cms_t('j0003','pt-br')==='Сохранить','removed catalog renders fallback');
+try {cms_ui_language('xx');throw new LogicException('invalid language accepted');} catch(InvalidArgumentException $e){ck(true,'uninstalled UI selection rejected');}
 $_GET=['lang'=>'es'];$_COOKIE=['cms_lang'=>'de'];$GLOBALS['cms_host']=['locale'=>'en'];
 for($i=0;$i<30;++$i) {
     ck(cms_t('j0003')==='Guardar'&&cms_mt('example','save')==='Guardar','explicit UI priority');

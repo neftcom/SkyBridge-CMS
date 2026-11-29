@@ -75,7 +75,7 @@ function cms_locale_http(): void {
 }
 function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function cms_t(int|string $id,?string $locale=null): string {
-    return cms_core_text($id,$locale===null?cms_ui_locale():cms_ui_language($locale));
+    return cms_core_text($id,$locale===null?cms_ui_locale():cms_language($locale));
 }
 function cms_module_locale_dir(string $module): ?string {
     if (!preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D',$module)) return null;
@@ -88,7 +88,7 @@ function cms_module_dictionary(string $module): array {
     return $dir===null?[]:cms_position_dictionary($dir);
 }
 function cms_mt(string $module,int|string $key,string $fallback='',?string $locale=null): string {
-    return cms_locale_text(cms_module_locale_dir($module),$key,$locale===null?cms_ui_locale():cms_ui_language($locale),$fallback);
+    return cms_locale_text(cms_module_locale_dir($module),$key,$locale===null?cms_ui_locale():cms_language($locale),$fallback);
 }
 // Serialize only the selected locale, using the same resolver as PHP views.
 function cms_client_locale(string $module,array $extra=[]): string {

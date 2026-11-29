@@ -3,7 +3,7 @@
 // A single trusted schema operation expands the previous six-code CHECK.
 // SQLite's documented create/copy/drop/rename procedure; never writable_schema.
 const CMS_LOCALE_OLD_CHECK="locale IN ('ru','en','de','fr','it','be')";
-const CMS_LOCALE_SQL_CHECK="locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'";
+const CMS_LOCALE_SQL_CHECK="instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'";
 function cms_schema_expand_locale(PDO $db,string $table): void {
     if (!$db->inTransaction()||!preg_match('/^[a-z][a-z0-9_]*$/D',$table)) throw new LogicException('Locale schema transaction required.');
     $temp='cms_locale_rebuild';$q='"'.$table.'"';$next='"'.$temp.'"';
