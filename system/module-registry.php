@@ -33,8 +33,7 @@ $registry['base-minimal']['theme']=[
         'system/site-origin.php'
     ]
 ];
-foreach (['base-minimal'] as $id)
-    $registry[$id]['menus']=['left_menu'=>'0','right_menu'=>'0'];
+$registry['base-minimal']['menus']=['left_menu'=>'0','right_menu'=>'0'];
 $descriptions=[
     'news-digest'=>'Источники, тематический отбор ИИ, черновики и согласование.',
     'contact-inbox'=>'Обращения и каналы доставки.',
@@ -106,6 +105,7 @@ $extensions=[
     'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
     'indexnow'=>[]
 ];
+$packages=cms_module_discovery()['packages'];
 foreach ($registry as $id=>&$definition) {
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
@@ -115,10 +115,6 @@ foreach ($registry as $id=>&$definition) {
         $definition['description']=cms_mt($id,'description',$definition['description'] ?? '');
         foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
     }
-}
-unset($definition);
-$packages=cms_module_discovery()['packages'];
-foreach($registry as $id=>&$definition) {
     $package=$packages[$id]??null;
     $definition['schema_version']=$package['schema_version']??null;
     $definition['storage']=$package['storage']??null;

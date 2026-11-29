@@ -53,7 +53,7 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
         }
         $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
         $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,'order'=>$mode==='gallery'?'position':'newest',
-            'show_fields'=>in_array($mode,['cards','table','feed','directory','documents','catalog','agenda'],true)?1:0,
+            'show_fields'=>in_array('fields',cms_theme_collection_contracts()[$mode][2],true)?1:0,
             'accept_entries'=>(int)$type['allow_create']];
         $input=['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'config'=>$config];
         if (isset($post['enabled'])) $input['enabled']=1;

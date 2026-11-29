@@ -1,2 +1,1 @@
-<div data-content-view="event-detail" class="cms-event-view">
-<?php foreach($m['items'] as $item): ?><article><h3 lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?=cms_h($item['title'])?></h3><p class="cms-event-date"><?=cms_h(cms_t('content_event_date'))?>: <?php if(!empty($item['event_date'])): ?><time datetime="<?=cms_h($item['event_date'])?>"><?=cms_h($item['event_date'])?></time><?php else: ?><span><?=cms_h(cms_t('content_undated'))?></span><?php endif; ?></p><?php require __DIR__.'/meta.php'; ?><?php require __DIR__.'/record-fields.php'; ?><?php require __DIR__.'/record-body.php'; ?></article><?php endforeach; ?></div>
+<?php $detailKind='event';require __DIR__.'/detail.php';

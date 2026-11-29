@@ -119,4 +119,14 @@ try {
     unlink($tmp.'/blocks/ext-fixture.php');file_put_contents($tmp.'/blocks/ext-fixture.php','<?php echo "extension";');
     theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical extension view');
 } finally {if (file_exists($tmp.'/blocks/ext-fixture.php')||is_link($tmp.'/blocks/ext-fixture.php')) unlink($tmp.'/blocks/ext-fixture.php');rmdir($tmp.'/blocks');rmdir($tmp);}
+$golden=[];
+foreach(['blog','directory','catalog','feed','list','cards','table','documents','agenda','forum','gallery'] as $mode)
+    foreach([false,true] as $detail) foreach([false,true] as $image) foreach([false,true] as $summary) {
+        $fixture=$item;
+        if (!$image) $fixture['image']=$fixture['image_original']='';
+        if (!$summary) $fixture['summary']='';
+        $flags=$model['flags'];$flags['summary']=$summary;
+        $golden[]=hash('sha256',theme_render(array_replace($model,['mode'=>$mode,'detail'=>$detail,'items'=>[$fixture,$fixture],'flags'=>$flags])));
+    }
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='2d30d5a1df9ce9320199e2a3933a96b732533250cf1a770b9929a6441f304baf','88 baseline HTML cases unchanged');
 echo "PASS: $n actual template contract and model-rendering checks.\n";

@@ -5,12 +5,12 @@
 // A type never chooses a PHP filename; a validated placement chooses a view.
 function cms_theme_collection_contracts(): array {
     return [
-        'list'=>['content_list','article-detail'],'cards'=>['content_cards','catalog-detail'],
-        'table'=>['content_table','record-detail'],'feed'=>['content_feed','article-detail'],
-        'forum'=>['forum','forum-topic'],'gallery'=>['gallery','gallery-photo'],
-        'blog'=>['content_blog','article-detail'],'directory'=>['content_directory','catalog-detail'],
-        'documents'=>['content_documents','record-detail'],'catalog'=>['content_catalog','catalog-detail'],
-        'agenda'=>['content_agenda','event-detail']
+        'list'=>['content_list','article-detail',['thumbnail']],'cards'=>['content_cards','catalog-detail',['visual','thumbnail','fields']],
+        'table'=>['content_table','record-detail',['fields']],'feed'=>['content_feed','article-detail',['visual','thumbnail','fields']],
+        'forum'=>['forum','forum-topic',[]],'gallery'=>['gallery','gallery-photo',['visual','thumbnail']],
+        'blog'=>['content_blog','article-detail',['visual','thumbnail']],'directory'=>['content_directory','catalog-detail',['visual','thumbnail','fields']],
+        'documents'=>['content_documents','record-detail',['fields']],'catalog'=>['content_catalog','catalog-detail',['visual','thumbnail','fields']],
+        'agenda'=>['content_agenda','event-detail',['fields']]
     ];
 }
 function cms_theme_content_views(): array {
@@ -54,7 +54,7 @@ function cms_theme_required_files(): array {
         'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
         'blocks/pagination.php','blocks/chat-search.php','blocks/chat-messages.php','blocks/chat-compose.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
         'blocks/content/collection.php','blocks/content/item.php','blocks/content/submission.php','blocks/content/discussion.php',
-        'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php'];
+        'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php','blocks/content/preview.php','blocks/content/detail.php'];
     foreach(cms_theme_content_views() as $view) if ($view!=='component') $files[]='blocks/content/'.$view.'.php';
     return [...array_map(static fn($file)=>$prefix.$file,$files),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','system/core/theme-contract.php'];
 }

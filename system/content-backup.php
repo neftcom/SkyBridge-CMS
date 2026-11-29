@@ -287,6 +287,19 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
         }
     }
 }
+// Caller holds backup.lock and has verified the completed archive. Retention
+// only follows successful publication; caller owns temporary-file cleanup.
+function sps_backup_publish_verified(string $tmp,string $dir,string $id,bool $retain): void {
+    $final=$dir.'/'.sps_backup_id($id).'.zip';
+    if (!chmod($tmp,0600)||file_exists($final)||is_link($final)||!rename($tmp,$final))
+        throw new RuntimeException('Не удалось сохранить проверенную копию.');
+    if (!$retain) return;
+    try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
+    foreach(sps_backup_retention_candidates(sps_backup_list($dir),$id,$keep) as $old) {
+        $file=$dir.'/'.$old.'.zip';
+        if (!is_link($file)&&is_file($file)&&!@unlink($file)) error_log('CMS: backup retention deferred');
+    }
+}
 function sps_backup_create($force=false,?array $include=null) {
     $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
     $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);
@@ -336,16 +349,7 @@ function sps_backup_create($force=false,?array $include=null) {
                 throw new RuntimeException('Не удалось завершить архив.');
         } finally {unset($snapshotDb,$zip);if ($snapshot!==null&&is_file($snapshot)) unlink($snapshot);fclose($gate);}
         sps_backup_verify_archive($tmp);
-        if (!chmod($tmp,0600) || file_exists($final) || is_link($final) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
-        // Only a newly verified archive can trigger retention. A partial backup
-        // never removes a full backup or another scope. Damaged policy => keep all.
-        $keep=0;
-        if (!$force) try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {}
-        foreach (sps_backup_retention_candidates(sps_backup_list($dir),$day,$keep) as $old) {
-            $candidate=$dir.'/'.$old.'.zip';
-            if (!is_link($candidate) && is_file($candidate) && !@unlink($candidate))
-                error_log('SPS: backup retention cleanup deferred');
-        }
+        sps_backup_publish_verified($tmp,$dir,$day,!$force);
         return $day;
     } finally {if (is_file($tmp)) unlink($tmp);fclose($mutex);}
 }
@@ -432,14 +436,7 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         // recovery point. Never replace or expire a previous copy in this case.
         if ($manifest['missing_media_count'])
             throw new RuntimeException('Requested attachments missing; no incomplete recovery point installed.');
-        if (!chmod($tmp,0600)||file_exists($final)||is_link($final)||!rename($tmp,$final)) throw new RuntimeException('Could not save verified selection archive.');
-        if ($manifest['missing_media_count']===0) {
-            try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
-            foreach(sps_backup_retention_candidates(sps_backup_list($dir),$id,$keep) as $old) {
-                $file=$dir.'/'.$old.'.zip';
-                if (!is_link($file)&&is_file($file)&&!@unlink($file)) error_log('CMS: selection retention deferred');
-            }
-        }
+        sps_backup_publish_verified($tmp,$dir,$id,true);
         return $id;
     } finally {
         unset($db,$zip);
