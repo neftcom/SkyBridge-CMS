@@ -42,11 +42,11 @@ if (cms_login_reserved_path($publicPath)) {
     }
     cms_error_page(404);return;
 }
+$aliasHome=null;
 if ($GLOBALS['cms_host']['home_uid']??null) {
     require_once DR.'/system/core/translations.php';
     $home=cms_page_by_uid($GLOBALS['cms_host']['home_uid'],true);
-    if ($home===null) {cms_error_page(404);return;}
-    $Config->indexPage=$home;
+    if ($home!==null) {$aliasHome=$home;$Config->indexPage=$home;}
 }
 if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
     if (ob_get_level()===$renderLevel) ob_end_clean();
@@ -77,10 +77,16 @@ try {
         require DR.'/templates/base-minimal/search.php';return;
     }
 
-    $route=sps_request_page_parts(REQUEST_URI,$Config->uriRule,(string)$Config->indexPage);
+    require_once DR.'/system/core/site-section-routes.php';
+    $db=cms_db_exists()?cms_db():null;
+    $canonicalPath=rtrim($publicPath,'/')?:'/';
+    $mapped=$db?cms_site_section_resolve($db,$canonicalPath):null;
+    if (!$mapped&&$publicPath==='/'&&!($GLOBALS['cms_host']['primary']??true)&&$aliasHome===null) {cms_error_page(404);return;}
+    $route=$mapped?['parts'=>['',$mapped['slug']],'module'=>'/','trailing'=>$publicPath!==$canonicalPath]:
+        sps_request_page_parts(REQUEST_URI,$Config->uriRule,(string)$Config->indexPage);
     if (!$route) {cms_error_page(503);return;}
     $URI=$route['parts'];$MODULE_URI=$route['module'];
-    switch(cms_request_page_status($route,$publicPath,(string)$Config->indexPage,$Config->slashRule)) {
+    switch($mapped?($route['trailing']?($Config->slashRule==1?301:($Config->slashRule==2?404:200)):200):cms_request_page_status($route,$publicPath,(string)$Config->indexPage,$Config->slashRule)) {
         case 301:
             $canonical=sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$target['query']:'');
             if ($canonical===null) {cms_error_page(400);return;}
@@ -90,12 +96,10 @@ try {
     }
     $page=Page::find($URI[1],$Config);
     if (!$page) {cms_error_page(404);return;}
-    require_once DR.'/system/core/site-section-routes.php';
-    $db=cms_db_exists()?cms_db():null;
     $section=$db?cms_site_section_route($db,$page->uid):null;
-    $allowed=$section===null||cms_site_section_page_allowed($db,$page->uid);
+    $allowed=$section===null||($mapped!==null&&$mapped['page_uid']===$page->uid&&cms_site_section_page_allowed($db,$page->uid));
     if (!cms_request_page_allowed($route,$publicPath,$page->module,
-        $status==='admin'||$page->visibleTo($User),$allowed,$section!==null&&$section['host_origin']!==null)) {
+        $status==='admin'||$page->visibleTo($User),$allowed,false)) {
         cms_error_page(404);return;
     }
 

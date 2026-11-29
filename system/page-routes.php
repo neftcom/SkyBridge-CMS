@@ -11,6 +11,10 @@ require_once __DIR__.'/site-profile.php';
 function sps_site_page_path($id,?string $index=null): string {
     global $Config;
     $index ??= $Config->indexPage ?? 'index';
+    if (defined('DR')&&function_exists('cms_db_exists')&&cms_db_exists()) {
+        $path=cms_query(cms_db(),'SELECT s.route_path FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE p.slug=?',[$id])->fetchColumn();
+        if (is_string($path)) return $path;
+    }
     return '/'.($id===$index?'':rawurlencode($id));
 }
 function sps_page_slash_target(string $path,string $index,string $query=''): ?string {

@@ -2,7 +2,7 @@
 require_once __DIR__.'/content-presets.php';
 require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-feed-format.php';
-require_once __DIR__.'/hosts.php';
+require_once __DIR__.'/structure-address.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/pages.php';
 
@@ -10,22 +10,6 @@ require_once __DIR__.'/pages.php';
 function cms_site_builder_bool($value): int {
     if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid section flag.');
     return (int)$value;
-}
-function cms_site_builder_address($mode,$slug,$host,string $primary): array {
-    $primary=cms_origin_normalize($primary);
-    if (!str_starts_with($primary,'https://')) throw new InvalidArgumentException('HTTPS required.');
-    if (!is_string($slug)||!sps_page_slug_valid($slug)||sps_page_reserved_address($slug)||strtolower($slug)!==$slug)
-        throw new InvalidArgumentException('Invalid or reserved section address.');
-    if (!in_array($mode,['path','subdomain','domain'],true)||!is_string($host)) throw new InvalidArgumentException('Invalid route mode.');
-    if ($mode==='path') {
-        if ($host!=='') throw new InvalidArgumentException('A path must use the primary origin.');
-        return [$slug,null];
-    }
-    $origin=cms_origin_normalize($host);
-    if (!str_starts_with($origin,'https://')||$origin===$primary||$mode==='subdomain'&&!cms_host_is_subdomain($origin,$primary)||
-        $mode==='domain'&&cms_host_is_subdomain($origin,$primary))
-        throw new InvalidArgumentException('Select a distinct HTTPS origin matching the route mode.');
-    return [$slug,$origin];
 }
 function cms_site_builder_rows(PDO $db): array {
     $rows=$db->query("SELECT s.*,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
@@ -49,8 +33,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
             $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r),
                 'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-                'slug'=>$r['slug'],'host'=>$r['host_origin']??'',
-                'mode'=>$r['host_origin']===null?'path':(cms_host_is_subdomain($r['host_origin'],$primary)?'subdomain':'domain'),
+                'address'=>($r['host_origin']??$primary).$r['route_path'],
                 'locale'=>$r['host_locale']??cms_language_settings()['default'],'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
@@ -72,7 +55,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
         if (sps_page_reserved_address($stem)) $stem='section-'.$stem;
         $slug=$stem;for($n=2;isset($used[strtolower($slug)]);$n++) $slug=$stem.'-'.$n;
         $rows['new-'.$preset]=['id'=>'new-'.$preset,'preset'=>$preset,'token'=>'','title'=>$choices[$preset],
-            'slug'=>$slug,'host'=>'','mode'=>'path','locale'=>cms_language_settings()['default'],'active'=>0,
+            'address'=>'/'.$slug,'locale'=>cms_language_settings()['default'],'active'=>0,
             'visibility'=>'public','default_role'=>'member','filter_text'=>'','view'=>$mode,'size'=>20,'comment_size'=>30,'show_fields'=>in_array($mode,['cards','table','feed','directory','documents','catalog','agenda'],true)?1:0,
             'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config(['order'=>$mode==='gallery'?'position':'newest']);
     }
@@ -111,8 +94,11 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $title=cms_plain_text($item['title']??null,4096);
         if (preg_match('/\R/u',$title)) throw new InvalidArgumentException('Section title must be a single line.');
         $locale=cms_language($item['locale']??null);
-        [$slug,$origin]=cms_site_builder_address($item['mode']??null,$item['slug']??null,$item['host']??null,$primary);
-        if ($origin!==null&&$active&&$old&&(int)$old['access']!==1) throw new DomainException('The homepage of an independent host must be public.');
+        $address=cms_structure_address_parse($item['address']??null,$primary);
+        $path=$address['path'];$origin=$address['origin']===cms_origin_normalize($primary)?null:$address['origin'];
+        if ($origin===null&&$path==='/') throw new DomainException('The primary homepage already owns the root address.');
+        $slug=$old['slug']??('section-'.bin2hex(random_bytes(16)));
+        if ($origin!==null&&$path==='/'&&$active&&$old&&(int)$old['access']!==1) throw new DomainException('The homepage of an independent host must be public.');
         $view=$item['view']??null;
         if (!is_string($view)||!isset(cms_content_view_labels()[$view])) throw new InvalidArgumentException('Unknown content view.');
         $size=cms_block_bounded_int($item['size']??null,1,200,20);$commentSize=cms_block_bounded_int($item['comment_size']??null,1,200,30);
@@ -121,10 +107,10 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $defaultRole=$item['default_role']??null;
         if (!in_array($defaultRole,['reader','member','blocked'],true)) throw new InvalidArgumentException('Invalid default role.');
         $flags=[];foreach(['comments','moderated','allow_create','submit_moderated'] as $f) $flags[$f]=cms_site_builder_bool($item[$f]??null);
-        if (cms_query($db,'SELECT 1 FROM core_pages WHERE slug=? COLLATE NOCASE AND uid<>?',[$slug,$old['page_uid']??''])->fetchColumn()!==false)
+        if (cms_query($db,"SELECT 1 FROM core_site_sections WHERE coalesce(host_origin,'')=? AND route_path=? AND page_uid<>?",[$origin??'',$path,$old['page_uid']??''])->fetchColumn()!==false)
             throw new DomainException('Section address already used.');
-        if ($origin!==null&&$origin!==($old['host_origin']??null)&&cms_query($db,'SELECT 1 FROM core_site_hosts WHERE origin=?',[$origin])->fetchColumn()!==false)
-            throw new DomainException('Host already registered.');
+        if ($origin===null&&cms_query($db,"SELECT 1 FROM core_pages p WHERE '/'||p.slug=? COLLATE NOCASE AND p.uid<>? AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)",[$path,$old['page_uid']??''])->fetchColumn()!==false)
+            throw new DomainException('Page address already used.');
         if (!$old) {
             $uid=cms_site_builder_create_page($db,$slug,$title,$active);
             $created=cms_content_preset_create($db,$uid,['preset'=>$preset,'title'=>$title,'view'=>$view,'independent_type'=>1,'independent_catalog'=>1,'complete'=>'1']);
@@ -151,21 +137,10 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);
-        if ($origin!==null) {
-            if ($origin===$previousOrigin) cms_query($db,'UPDATE core_site_hosts SET locale=?,revision=revision+1 WHERE origin=? AND home_uid=?',[$locale,$origin,$uid]);
-            else cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
-        }
-        if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=? WHERE page_uid=?',[$origin,$uid]);
-        else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin) VALUES(?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin]);
-        if ($previousOrigin!==null&&$previousOrigin!==$origin) {
-            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$previousOrigin]);
-            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$previousOrigin]);
-            cms_query($db,'DELETE FROM core_site_hosts WHERE origin=?',[$previousOrigin]);
-        }
-        if (!$active&&$origin!==null&&!$single) {
-            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$origin]);
-            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
-        }
+        if ($origin!==null) cms_site_section_register_origin($db,$origin,$path,$uid,$locale);
+        if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=?,route_path=? WHERE page_uid=?',[$origin,$path,$uid]);
+        else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin,$path]);
+        if ($previousOrigin!==null) cms_site_section_release_origin($db,$previousOrigin,$uid);
         $out[]=$uid;
     }
     return $out;

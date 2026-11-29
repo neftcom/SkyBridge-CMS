@@ -106,7 +106,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         $checkpoint=cms_db_checkpoint_create($db,$plan);
         // VACUUM INTO cannot run inside a write transaction. Refuse an
         // intervening commit; reserve the SQLite writer before rechecking.
-        $rebuild=isset($plan['core'][28])||isset($plan['modules']['ai-chat']['steps'][3]);
+        $rebuild=isset($plan['core'][28])||isset($plan['core'][29])||isset($plan['modules']['ai-chat']['steps'][3]);
         $transaction=$rebuild?'cms_schema_rebuild_transaction':'cms_transaction';
         $transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
             $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');

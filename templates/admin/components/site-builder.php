@@ -16,11 +16,8 @@
 <label><?=$h($tr('title'))?><input data-builder-title name="<?=$h($n.'[title]')?>" value="<?=$h($r['title'])?>" required></label>
 <?php if(isset($r['records_url'])): ?><div><a href="<?=$h($r['records_url'])?>"><?=$h($tr('content_records'))?></a> · <a href="<?=$h($r['type_url'])?>"><?=$h($tr('content_types'))?></a> · <a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a></div><?php endif; ?>
 <?php elseif($tab==='addresses'): ?>
-<label><?=$h($tr('site_builder_slug'))?><input data-builder-slug name="<?=$h($n.'[slug]')?>" value="<?=$h($r['slug'])?>" required></label>
-<label><?=$h($tr('site_builder_addresses'))?><select data-builder-mode name="<?=$h($n.'[mode]')?>"><?php foreach(['path','subdomain','domain'] as $mode): ?><option value="<?=$h($mode)?>" <?=$mode===$r['mode']?'selected':''?>><?=$h($tr('site_builder_'.$mode))?></option><?php endforeach; ?></select></label>
-<label><?=$h($tr('site_builder_host'))?><input data-builder-host name="<?=$h($n.'[host]')?>" placeholder="https://example.test" value="<?=$h($r['host'])?>"></label>
-<output data-builder-address></output>
-<label data-builder-host-language><?=$h($tr('site_builder_host_language'))?><?=cms_field_select($n.'[locale]',$builder['languages'],(string)$r['locale'])?></label>
+<label><?=$h($tr('structure_address'))?><input name="<?=$h($n.'[address]')?>" value="<?=$h($r['address'])?>" placeholder="/community/forum · https://forum.example.test" required></label>
+<label ><?=$h($tr('site_builder_host_language'))?><?=cms_field_select($n.'[locale]',$builder['languages'],(string)$r['locale'])?></label>
 <?php elseif($tab==='views'): ?>
 <label><?=$h($tr('content_view'))?><?=cms_field_select($n.'[view]',$builder['views'],(string)$r['view'])?></label>
 <label><?=$h($tr('content_query'))?><textarea name="<?=$h($n.'[filter_text]')?>" rows="2"><?=$h($r['filter_text']??'')?></textarea></label>

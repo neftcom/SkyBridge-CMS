@@ -18,9 +18,7 @@
 <label><?=$h($tr('structure_location'))?><select name="page_uid" required><?php foreach($s['pages'] as $uid=>$page): ?><option value="<?=$h($uid)?>"><?=$h($page['label'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('structure_block_kind'))?><select name="module_id"><?php foreach($s['blockTypes'] as $id=>$label): ?><option value="<?=$h($id)?>" <?=$id==='content-blocks'?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
 <?php else: ?><input type="hidden" name="preset" value="<?=$h($tab)?>">
-<label><?=$h($tr('structure_location'))?><select name="mode"><?php foreach(['path','subdomain','domain'] as $mode): ?><option value="<?=$h($mode)?>"><?=$h($tr('site_builder_'.$mode))?></option><?php endforeach; ?></select></label>
-<label><?=$h($tr('site_builder_slug'))?><input name="slug" required value="<?=$h($s['draft']['slug'])?>"></label>
-<label><?=$h($tr('site_builder_host'))?><input name="host" type="url" placeholder="https://example.test"></label>
+<label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
 <?php endif; ?><button type="submit"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button></form>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">

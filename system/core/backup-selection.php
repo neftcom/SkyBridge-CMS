@@ -277,8 +277,8 @@ function cms_backup_table_specs(): array {
         'core_records'=>"space='history' AND EXISTS(SELECT 1 FROM backup_page_history p WHERE substr(t.record_key,1,38)='page/'||p.uid||'/')",
         'core_record_rows'=>"space='history' AND EXISTS(SELECT 1 FROM backup_page_history p WHERE substr(t.record_key,1,38)='page/'||p.uid||'/')",
         'core_content_pages'=>$entries.' OR '.$pages,
+        'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages) OR (home_uid IS NULL AND origin IN (SELECT host_origin FROM core_site_sections WHERE block_id IN (SELECT id FROM backup_blocks)))',
         'core_site_sections'=>'block_id IN (SELECT id FROM backup_blocks)',
-        'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages)',
         'core_media_claims'=>'path IN (SELECT path FROM backup_media)',
         'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM backup_entries)) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
         'core_module_schema'=>$mod,'core_module_migrations'=>$mod,'core_module_objects'=>$mod

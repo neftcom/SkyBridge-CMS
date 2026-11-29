@@ -6,7 +6,7 @@ function cms_site_section_host_key(): string {
     return $host&&!($host['primary']??false)?(string)$host['origin']:'';
 }
 function cms_site_section_route(PDO $db,string $uid): ?array {
-    return cms_query($db,'SELECT s.host_origin,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled,s.type_key,a.visibility FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
+    return cms_query($db,'SELECT s.host_origin,s.route_path,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled,s.type_key,a.visibility FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
 }
 function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): bool {
     if (cms_query($db,"SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
@@ -17,7 +17,7 @@ function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): 
 }
 function cms_site_section_public_link(array $row,string $primary): ?string {
     if ((int)$row['access']!==1||!(int)$row['published']||!(int)$row['enabled']||!(int)$row['type_enabled']||$row['visibility']!=='public') return null;
-    return $row['host_origin']!==null?$row['host_origin'].'/':$primary.'/'.rawurlencode($row['slug']);
+    return ($row['host_origin']??$primary).$row['route_path'];
 }
 // Trusted page alias only. Bind host as a value before executing the query.
 function cms_content_page_active_sql(string $alias='p'): string {
@@ -50,4 +50,30 @@ function cms_site_section_active_sql(string $alias='p',bool $publicOnly=true): s
     return "NOT EXISTS(SELECT 1 FROM core_site_sections s
         JOIN core_page_blocks sb ON sb.id=s.block_id JOIN core_content_types st ON st.type_key=s.type_key
         WHERE s.page_uid=$alias.uid AND (sb.enabled=0 OR st.enabled=0)) AND ".cms_content_page_active_sql($alias).($publicOnly?' AND '.cms_content_page_scope_public_sql($alias):'');
+}
+
+// Exact public lookup; internal page keys must never become alternate public URLs.
+function cms_site_section_resolve(PDO $db,string $path,?string $host=null): ?array {
+    return cms_query($db,"SELECT p.slug,s.page_uid,s.route_path,s.host_origin FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
+        WHERE coalesce(s.host_origin,'')=? AND s.route_path=?",[$host??cms_site_section_host_key(),$path])->fetch()?:null;
+}
+function cms_site_section_register_origin(PDO $db,string $origin,string $path,string $uid,string $locale): void {
+    if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
+    $home=$path==='/'?$uid:null;
+    $row=cms_query($db,'SELECT home_uid FROM core_site_hosts WHERE origin=?',[$origin])->fetch();
+    if ($home!==null&&$row&&$row['home_uid']!==null&&$row['home_uid']!==$uid)
+        throw new DomainException('Host root already assigned.');
+    cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)
+        ON CONFLICT(origin) DO UPDATE SET locale=excluded.locale,home_uid=coalesce(excluded.home_uid,core_site_hosts.home_uid),revision=core_site_hosts.revision+1',
+        [$origin,$locale,$home]);
+}
+function cms_site_section_release_origin(PDO $db,string $origin,string $uid): void {
+    if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
+    cms_query($db,"UPDATE core_site_hosts SET home_uid=NULL,revision=revision+1 WHERE origin=? AND home_uid=?
+        AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin=? AND route_path='/' AND page_uid=?)",[$origin,$uid,$origin,$uid]);
+    $q=cms_query($db,'DELETE FROM core_site_hosts WHERE origin=? AND home_uid IS NULL AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin=?)',[$origin,$origin]);
+    if ($q->rowCount()) {
+        cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
+        cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$origin]);
+    }
 }

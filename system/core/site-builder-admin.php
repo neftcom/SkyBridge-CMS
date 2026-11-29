@@ -16,12 +16,12 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@blocks') {
         $types=cms_block_types();
-        foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin FROM core_page_blocks b
+        foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin,s.route_path FROM core_page_blocks b
             JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
             WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id) ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
-            $row['address']=($row['host_origin']!==null?$row['host_origin'].'/':$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
+            $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
             $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
             $row['available']=isset($types[$row['module_id']]);
             $rows[]=$row;
@@ -31,7 +31,6 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
         return compact('tabs','tab','rows','draft','selected','pages','blockTypes');
     }
     foreach($model['rows'] as $id=>$row) if ($row['token']!==''&&$row['preset']===$tab) {
-        $row['address']=$row['host']!==''?$row['host'].'/':$primary.sps_site_page_path($row['slug']);
         $rows[$id]=$row;
     }
     if (isset($model['presets'][$tab])) $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
@@ -52,12 +51,12 @@ function cms_structure_row(PDO $db,$uid,$token): array {
 }
 function cms_structure_create(PDO $db,array $post,string $primary): string {
     $preset=cms_content_key($post['preset']??null);
-    foreach(['title','slug','mode','host'] as $field)
+    foreach(['title','address'] as $field)
         if (!is_string($post[$field]??null)) throw new InvalidArgumentException('Incomplete structure form.');
     return cms_transaction($db,static function(PDO $db) use($preset,$post,$primary) {
         $draft=cms_site_builder_model($db,$primary,$preset)['rows']['new-'.$preset]??null;
         if (!$draft) throw new DomainException('Structure definition unavailable.');
-        $draft=array_replace($draft,array_intersect_key($post,array_fill_keys(['title','slug','mode','host'],true)));
+        $draft=array_replace($draft,array_intersect_key($post,array_fill_keys(['title','address'],true)));
         $draft['active']=0; // Create a configured draft, not an accidental publication.
         return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-'.$preset=>$draft]],$primary,true)[0];
     });
@@ -78,7 +77,7 @@ function cms_structure_toggle(PDO $db,array $post): string {
         $old=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $active=cms_site_builder_bool($post['active']??null);$uid=$old['page_uid'];
         if ($active&&!(int)$old['type_enabled']) throw new DomainException('Enable the content definition separately before publishing.');
-        if ($active&&$old['host_origin']!==null&&(int)$old['access']!==1)
+        if ($active&&$old['host_origin']!==null&&$old['route_path']==='/'&&(int)$old['access']!==1)
             throw new DomainException('The homepage of an independent host must be public.');
         if (!$active&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
             throw new DomainException('Select another main page first.');
@@ -86,10 +85,6 @@ function cms_structure_toggle(PDO $db,array $post): string {
             [$active,time(),$uid,(int)$old['page_revision']])->rowCount()!==1||
             cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
             [$active,(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1) throw new DomainException('Section changed.');
-        if (!$active&&$old['host_origin']!==null) {
-            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$old['host_origin']]);
-            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$old['host_origin']]);
-        }
         return $old['preset'];
     });
 }
@@ -118,11 +113,7 @@ function cms_structure_delete(PDO $db,array $post): string {
         // records remain recoverable in the data editor, not in this instance list.
         cms_structure_check_block_dependencies($db,(int)$old['block_id']);
         cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
-        if ($old['host_origin']!==null) {
-            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$old['host_origin']]);
-            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$old['host_origin']]);
-            cms_query($db,'DELETE FROM core_site_hosts WHERE origin=?',[$old['host_origin']]);
-        }
+        if ($old['host_origin']!==null) cms_site_section_release_origin($db,$old['host_origin'],$uid);
         cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
         require_once __DIR__.'/media-references.php';
         cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
