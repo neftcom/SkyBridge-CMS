@@ -1,0 +1,72 @@
+<?php
+// SPDX-License-Identifier: MIT
+// One deployed forward migration chain. No archive or HTTP input supplies SQL.
+const CMS_DB_BASE=26;
+function cms_core_read_sql(string $relative): string {
+    $path=__DIR__.'/'.$relative;
+    if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Missing core schema file.');
+    $sql=file_get_contents($path);
+    if (!is_string($sql)||trim($sql)==='') throw new RuntimeException('Empty core schema file.');
+    return $sql;
+}
+function cms_core_base_sql(): array {
+    $files=['schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql',
+        'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql'];
+    return array_map('cms_core_read_sql',$files);
+}
+function cms_core_migration_steps(int $from,int $to=CMS_DB_SCHEMA): array {
+    if ($from<CMS_DB_BASE||$to>CMS_DB_SCHEMA||$from>$to) throw new DomainException('Unsupported database schema or downgrade.');
+    $out=[];
+    for($v=$from+1;$v<=$to;++$v) {
+        $sql=cms_core_read_sql('migrations/'.sprintf('%06d',$v).'.sql');
+        $out[$v]=['sql'=>$sql,'sha256'=>hash('sha256',$sql)];
+    }
+    return $out;
+}
+function cms_core_check_receipts(PDO $db,int $version): void {
+    $steps=cms_core_migration_steps(CMS_DB_BASE,$version);
+    if (!$steps) return;
+    $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations ORDER BY version')->fetchAll();
+    if (count($rows)!==count($steps)) throw new RuntimeException('Incomplete core migration receipts.');
+    foreach($rows as $row) {
+        $step=$steps[(int)$row['version']]??null;
+        if ($step===null||!hash_equals($step['sha256'],$row['sha256'])) throw new RuntimeException('Core migration receipt mismatch.');
+    }
+}
+function cms_core_objects(PDO $db): array {
+    $out=[];
+    foreach($db->query("SELECT name,type,sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,5)='core_' ORDER BY name") as $row)
+        $out[$row['name']]=[$row['type'],hash('sha256',$row['sql'])];
+    return $out;
+}
+function cms_core_expected(int $version): array {
+    // Derive expected objects using the same SQLite runtime, not fragile
+    // whitespace normalization or a permissive version-only check.
+    $steps=cms_core_migration_steps(CMS_DB_BASE,$version);
+    $reference=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+    $reference->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF');
+    foreach(cms_core_base_sql() as $sql) $reference->exec($sql);
+    foreach($steps as $step) $reference->exec($step['sql']);
+    return cms_core_objects($reference);
+}
+function cms_core_verify_schema(PDO $db,int $version): void {
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==$version||
+        cms_core_objects($db)!==cms_core_expected($version)) throw new RuntimeException('Core schema does not match the deployed migration chain.');
+    cms_core_check_receipts($db,$version);
+}
+function cms_db_integrity(PDO $db,bool $full=false): void {
+    $result=$db->query($full?'PRAGMA integrity_check':'PRAGMA quick_check')->fetchAll(PDO::FETCH_COLUMN);
+    if ($result!==['ok']||$db->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('SQLite integrity or foreign key check failed.');
+}
+function cms_core_migrate_inside(PDO $db,int $from,?string $checkpoint): void {
+    if (!$db->inTransaction()) throw new LogicException('Core migration transaction required.');
+    cms_core_verify_schema($db,$from);
+    foreach(cms_core_migration_steps($from) as $version=>$step) {
+        $db->exec($step['sql']);
+        cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,?)',
+            [$version,$step['sha256'],time(),$checkpoint]);
+        $db->exec('PRAGMA user_version='.$version);
+    }
+    cms_core_verify_schema($db,CMS_DB_SCHEMA);
+    cms_db_integrity($db);
+}

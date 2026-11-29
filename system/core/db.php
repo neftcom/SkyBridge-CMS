@@ -4,7 +4,8 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=26;
+const CMS_DB_SCHEMA=27;
+require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {
     if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
@@ -38,75 +39,57 @@ function cms_db_initialize(PDO $db): void {
     $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
     if ($version===CMS_DB_SCHEMA) return;
     if ($version!==0 || (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)
-        throw new RuntimeException('Unknown database schema; use an empty store for this distribution.');
-    $schema=file_get_contents(__DIR__.'/schema.sql');
-    $records=file_get_contents(__DIR__.'/module-store.sql');
-    $access=file_get_contents(__DIR__.'/access-schema.sql');
-    $content=file_get_contents(__DIR__.'/content-schema.sql');
-    $languages=file_get_contents(__DIR__.'/content-language.sql');
-    $sections=file_get_contents(__DIR__.'/site-sections.sql');
-    $pages=file_get_contents(__DIR__.'/content-pages.sql');
-    $scoped=file_get_contents(__DIR__.'/content-access.sql');
-    $delivery=file_get_contents(__DIR__.'/content-delivery.sql');
-    $imports=file_get_contents(__DIR__.'/content-import.sql');
-    $branding=file_get_contents(__DIR__.'/branding.sql');
-    if ($branding===false) throw new RuntimeException('Missing site identity schema.');
-    if ($imports===false) throw new RuntimeException('Missing content import schema.');
-    if ($delivery===false) throw new RuntimeException('Missing content delivery schema.');
-    if ($scoped===false) throw new RuntimeException('Missing scoped access schema.');
-    if ($pages===false) throw new RuntimeException('Missing typed page schema.');
-    if ($sections===false) throw new RuntimeException('Missing site section schema.');
-    if ($languages===false) throw new RuntimeException('Missing content language schema.');
-    if ($content===false) throw new RuntimeException('Missing content schema.');
-    if ($access===false) throw new RuntimeException('Missing access schema.');
-    if ($records===false) throw new RuntimeException('Missing module store schema.');
-    if ($schema===false) throw new RuntimeException('Missing SQLite schema.');
-    cms_transaction($db,static function(PDO $db) use ($schema,$records,$access,$content,$languages,$sections,$pages,$scoped,$delivery,$imports,$branding) {
-        $db->exec($schema);
-        $db->exec($records);
-        $db->exec($access);
-        $db->exec($content);
-        $db->exec($languages);
-        $db->exec($sections);
-        $db->exec($pages);
-        $db->exec($scoped);
-        $db->exec($delivery);
-        $db->exec($imports);
-        $db->exec($branding);
+        throw new RuntimeException('Database schema requires explicit maintenance; run system/cli/database-update.php plan.');
+    $schema=cms_core_base_sql();
+    cms_transaction($db,static function(PDO $db) use ($schema) {
+        foreach($schema as $sql) $db->exec($sql);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';
         cms_page_initialize($db);
         require_once __DIR__.'/content.php';
         cms_content_initialize($db);
-        $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
+        $db->exec('PRAGMA user_version='.CMS_DB_BASE);
+        cms_core_migrate_inside($db,CMS_DB_BASE,null);
     });
+}
+// Maintenance must be able to inspect a known source schema without
+// initializing it, changing permissions, or invoking application code.
+function cms_db_open_existing(): PDO {
+    if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
+    $path=cms_db_path();
+    if ((fileperms($path)&0077)!==0) throw new RuntimeException('Invalid database permissions.');
+    $db=cms_db_connect($path);cms_db_require_version($db);
+    return $db;
 }
 function cms_db(): PDO {
     static $db=null;
     if ($db!==null) return $db;
-    if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true))
-        throw new RuntimeException('PDO_SQLITE is required.');
     $dir=sps_private_area('core');$path=cms_db_path();
     if (cms_db_exists()) {
-        $candidate=cms_db_connect($path);
-        cms_db_require_version($candidate);
-        if ((int)$candidate->query('PRAGMA user_version')->fetchColumn()===CMS_DB_SCHEMA) {
-            if ((fileperms($path)&0077)!==0) throw new RuntimeException('Invalid database permissions.');
+        $candidate=cms_db_open_existing();
+        $version=(int)$candidate->query('PRAGMA user_version')->fetchColumn();
+        if ($version===CMS_DB_SCHEMA) {
+            cms_core_check_receipts($candidate,$version);
             return $db=$candidate;
         }
+        if ($version!==0) throw new RuntimeException('Database schema update required; run system/cli/database-update.php plan.');
         $candidate=null;
     }
-    // Serialize only first-time creation, not ordinary reads. A nonempty
-    // old file account store is not silently discarded or imported.
     $lock=sps_storage_lock($dir.'/schema.lock',true);
     try {
-        if (is_file(sps_data_path('users/list.dat')) && sps_storage_json_read(sps_data_path('users/list.dat')) || glob(sps_data_path('users').'/user_*.dat')) throw new RuntimeException('This distribution requires a new, empty account store; existing data is not imported.');
-        if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('SQLite '.CMS_SQLITE_TARGET.' or newer is required.');
-        $mask=umask(0077);
-        try {$candidate=cms_db_connect($path);} finally {umask($mask);}
-        if (!chmod($path,0600)) throw new RuntimeException('Cannot protect SQLite database.');
+        if (cms_db_exists()) {
+            $candidate=cms_db_open_existing();
+        } else {
+            if ((is_file(sps_data_path('users/list.dat'))&&sps_storage_json_read(sps_data_path('users/list.dat')))||glob(sps_data_path('users').'/user_*.dat'))
+                throw new RuntimeException('Existing account data needs an explicit import.');
+            if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('SQLite '.CMS_SQLITE_TARGET.' or newer is required.');
+            $mask=umask(0077);
+            try {$candidate=cms_db_connect($path);} finally {umask($mask);}
+            if (!chmod($path,0600)) throw new RuntimeException('Cannot protect SQLite database.');
+        }
         cms_db_initialize($candidate);
+        cms_core_check_receipts($candidate,CMS_DB_SCHEMA);
         return $db=$candidate;
     } finally {fclose($lock);}
 }
@@ -146,23 +129,38 @@ function cms_rate_reserve_inside(PDO $db,string $scope,string $actor,int $limit,
 function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): bool {
     return cms_transaction(cms_db(),static fn(PDO $db)=>cms_rate_reserve_inside($db,$scope,$actor,$limit,$seconds,time()));
 }
-function cms_db_snapshot(): string {
-    $db=cms_db();$dir=sps_private_area('core-backups');
-    $path=$dir.'/core-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6)).'.sqlite3';
+// Shared by regular archives and independent pre-upgrade checkpoints.
+function cms_db_snapshot_file(PDO $db,string $path): array {
+    if ($db->inTransaction()||realpath(dirname($path))!==dirname($path)||file_exists($path)||is_link($path))
+        throw new RuntimeException('Invalid snapshot target.');
+    $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
+    cms_core_check_receipts($db,$version);
     $mask=umask(0077);
     try {
         $db->exec('VACUUM INTO '.$db->quote($path));
         if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
         $check=cms_db_connect($path);
         $check->exec('DELETE FROM core_account_challenges; DELETE FROM core_user_sessions');
-        // Expiring browser credentials are never restored from an archive.
         if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
             $check->exec('DELETE FROM mod_ai_chat__guest_threads WHERE expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions');
-        // Eliminate deleted credentials from free pages of the snapshot as well.
+        // Eliminate deleted credentials from free pages of the snapshot.
         $check->exec('VACUUM');
-        if ($check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false)
-            throw new RuntimeException('Backup verification failed.');
-        $check=null;return basename($path);
-    } catch (Throwable $e) {if (is_file($path)) unlink($path);throw $e;}
+        if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==$version) throw new RuntimeException('Snapshot schema changed.');
+        cms_core_verify_schema($check,$version);
+        cms_db_integrity($check);
+        $check=null;
+        $file=fopen($path,'r+b');
+        if (!$file) throw new RuntimeException('Cannot open snapshot.');
+        try {if (!fsync($file)) throw new RuntimeException('Cannot sync snapshot.');}
+        finally {fclose($file);}
+        clearstatcache(true,$path);
+        $size=filesize($path);$digest=hash_file('sha256',$path);
+        if (!is_int($size)||$size<=0||!is_string($digest)) throw new RuntimeException('Cannot verify snapshot bytes.');
+        return ['schema'=>$version,'bytes'=>$size,'sha256'=>$digest];
+    } catch (Throwable $e) {if (is_file($path)&&!is_link($path)) unlink($path);throw $e;}
     finally {umask($mask);}
+}
+function cms_db_snapshot(): string {
+    $path=sps_private_area('core-backups').'/core-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6)).'.sqlite3';
+    cms_db_snapshot_file(cms_db(),$path);return basename($path);
 }
