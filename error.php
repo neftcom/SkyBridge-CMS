@@ -25,7 +25,7 @@ function cms_error_html(int $code,string $lang,?string &$renderedLanguage=null):
     if (!isset(CMS_ERROR_STATUS[$code])) $code=404;
     if (!isset(cms_locale_names()[$lang])) $lang='ru';
     $t=null;
-    foreach(array_unique([$lang,'ru','en']) as $candidate) {
+    foreach(cms_locale_fallback_chain($lang) as $candidate) {
         try {$t=cms_error_text($candidate);$lang=$candidate;break;} catch(Throwable) {}
     }
     if ($t===null) return '<!doctype html><meta charset="utf-8"><title>'.$code.'</title><h1>'.$code.'</h1>';
