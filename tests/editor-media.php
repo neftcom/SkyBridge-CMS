@@ -8,9 +8,17 @@ try {
     foreach(['page'] as $scope)check_editor_media(sps_editor_media_scope($scope),'Allowed scope');
     foreach(['newstape','jobs','scientific','events','../news','editor','',[],null] as $scope)check_editor_media(!sps_editor_media_scope($scope),'Denied scope');
     $file=$dir.'/upload';
-    file_put_contents($file,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='));
+    file_put_contents($file,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg=='));
     check_editor_media(sps_editor_media_type($file,'image')===['mime'=>'image/png','ext'=>'png'],'Detected PNG');
     check_editor_media(sps_editor_media_type($file,'file')['ext']==='png','Image as attachment');
+    check_editor_media(sps_media_type_matches('png',$file)&&!sps_media_type_matches('jpg',$file),'Common upload inspection');
+    $valid=file_get_contents($file);
+    file_put_contents($file,substr($valid,0,8));
+    check_editor_media(!sps_media_type_matches('png',$file)&&sps_editor_media_type($file,'image')===null,'Signature alone is insufficient');
+    file_put_contents($file,substr($valid,0,33));
+    if (function_exists('imagecreatefrompng')&&sps_image_memory_budget()>16*1024*1024+8)
+        check_editor_media(!sps_media_type_matches('png',$file),'Bounded decoder rejects truncated image');
+    file_put_contents($file,$valid);
     $digest=hash_file('sha256',$file);$name=sps_editor_media_name($digest,'png');
     check_editor_media($name==='asset_'.$digest.'.png','Stable name');
     check_editor_media(sps_editor_media_existing($file,$digest),'Existing matching content');
@@ -22,6 +30,7 @@ try {
     file_put_contents($file,"plain text\n");
     check_editor_media(sps_editor_media_type($file,'file')===['mime'=>'text/plain','ext'=>'txt'],'Text file');
     check_editor_media(sps_editor_media_type($file,'image')===null,'Text not image');
+    check_editor_media(!sps_media_type_matches('png',$file)&&!sps_media_type_matches('php',$file),'No extension-only acceptance');
     try{sps_editor_media_name($digest,'php');throw new LogicException('PHP accepted');}catch(InvalidArgumentException $error){$count++;}
     echo "PASS: $count editor media checks.\n";
 } finally {foreach(glob($dir.'/*') as $p)unlink($p);rmdir($dir);}

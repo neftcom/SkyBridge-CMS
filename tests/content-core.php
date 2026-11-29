@@ -113,7 +113,7 @@ $publish=['type_key'=>'forum','type_revision'=>cms_content_type($db,'forum')['re
 cms_content_save($db,$publish);
 content_check(cms_content_public_entry($db,$cfg,$topic['entry_id'])!==null,'approved topic public');
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$cfg,$topic['entry_id'],$actor,null,'Closed')));
-$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
 file_put_contents(DR.'/data/media/gallery-fixture.png',$png);
 $photo=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
 content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>true],'gallery field visible');

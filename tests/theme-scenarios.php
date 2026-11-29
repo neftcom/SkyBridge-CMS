@@ -33,7 +33,7 @@ foreach([['picture','image',true],['number','number',true],['starts_on','date',t
 }
 $revision=cms_content_type($db,$type)['revision'];
 $set=cms_content_set_save($db,['set_key'=>'theme-catalog','title'=>'Fixture catalog','revision'=>0,'kind'=>'catalog']);
-$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
 file_put_contents(DR.'/data/media/fixture.png',$png);
 $post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'Visible & item','summary'=>'Public summary',
     'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>'/files/fixture.png','number'=>'42','starts_on'=>'2026-12-03','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];

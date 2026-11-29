@@ -16,7 +16,7 @@ try {
         check_variant(sps_image_variant_url($url,'card')===$url,'Unchanged original URL');
     $original=$root.'/data/media/news/a.png';
     // A valid one-pixel PNG plus a larger fixture when GD is present.
-    file_put_contents($original,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='));
+    file_put_contents($original,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg=='));
     $before=file_get_contents($original);
     check_variant(sps_image_is_static($original,'image/png'),'Static PNG');
     $source=sps_image_variant_identity($root,'news/a.png');

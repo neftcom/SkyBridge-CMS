@@ -28,7 +28,7 @@ sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest
 $account=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
 $album=cms_content_set_save($db,['set_key'=>'gallery-fixture','title'=>'Gallery','revision'=>0,'kind'=>'catalog']);
-$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
 file_put_contents(DR.'/data/media/fixture.png',$png);
 $photo=cms_content_save($db,['type_key'=>'gallery','type_revision'=>cms_content_type($db,'gallery')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'Gallery','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>'/files/fixture.png'],'sets'=>[$album]]);
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'unplaced album file private');

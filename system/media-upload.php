@@ -24,10 +24,33 @@ function sps_media_check_request_size() {
         http_response_code(413); exit('Размер запроса превышает предел сервера.');
     }
 }
+// Shared by ordinary, resumed, editor and personal uploads.
+function sps_media_inspect(string $path): ?array {
+    if (!is_file($path)||is_link($path)) return null;
+    $mime=(new finfo(FILEINFO_MIME_TYPE))->file($path);
+    $ext=match($mime) {
+        'image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif',
+        'application/pdf'=>'pdf','text/plain'=>'txt','application/zip'=>'zip',default=>null
+    };
+    if ($ext===null) return null;
+    if (str_starts_with($mime,'image/')) {
+        $info=@getimagesize($path);
+        if (!$info||$info['mime']!==$mime||min($info[0],$info[1])<1) return null;
+        // Check the decoder when safe. Do not reject large originals solely
+        // because the host cannot generate a reduced representation.
+        $decoder='imagecreatefrom'.($ext==='jpg'?'jpeg':$ext);
+        if (max($info[0],$info[1])<=8192&&$info[0]*$info[1]<=16000000&&
+            8*$info[0]*$info[1]+16*1024*1024<=sps_image_memory_budget()&&
+            function_exists($decoder)&&($ext!=='webp'||sps_image_is_static($path,$mime))) {
+            $image=@$decoder($path);
+            if (!$image||imagesx($image)!==$info[0]||imagesy($image)!==$info[1]) return null;
+        }
+    }
+    return ['mime'=>$mime,'ext'=>$ext];
+}
 function sps_media_type_matches($ext,$tmp) {
-    $types = ['pdf'=>'application/pdf','jpg'=>'image/jpeg','jpeg'=>'image/jpeg','gif'=>'image/gif',
-        'png'=>'image/png','webp'=>'image/webp','txt'=>'text/plain','zip'=>'application/zip'];
-    return isset($types[$ext]) && (new finfo(FILEINFO_MIME_TYPE))->file($tmp)===$types[$ext];
+    return is_string($tmp)&&($type=sps_media_inspect($tmp))!==null&&
+        $type['ext']===($ext==='jpeg'?'jpg':$ext);
 }
 function sps_media_upload_directory($dir) {
     $root=sps_media_root();

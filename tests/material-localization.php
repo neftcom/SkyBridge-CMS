@@ -54,7 +54,7 @@ $_GET['lang']='de';
 loc_material_check(cms_block_models($page)[0]['data']['items'][0]['title']==='Original','clear selected language only');
 cms_block_delete($uid,$block,1);
 $album=cms_content_set_save($db,['set_key'=>'album','title'=>'Gallery','kind'=>'catalog','revision'=>0,'translations'=>['de'=>'Galerie']]);
-$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII=',true);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
 file_put_contents(DR.'/data/media/fixture.png',$png);
 $photo=cms_content_save($db,['type_key'=>'gallery','type_revision'=>cms_content_type($db,'gallery')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Caption','summary'=>'Gallery','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>'/files/fixture.png'],'sets'=>[$album]]);
 cms_content_translation_save($db,['entry_id'=>$photo,'revision'=>1,'type_revision'=>cms_content_type($db,'gallery')['revision'],'translation_locale'=>'de','title'=>'Bildtext','summary'=>'Galerie','body'=>'','complete'=>'1']);

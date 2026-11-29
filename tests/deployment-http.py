@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Read-only deployment boundary checks on an initialized HTTPS test site."""
+import argparse
+import ssl
+import urllib.error
+import urllib.parse
+import urllib.request
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("origin", help="Canonical HTTPS origin of a test installation")
+args = parser.parse_args()
+parts = urllib.parse.urlsplit(args.origin)
+if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
+        or parts.path not in ("", "/") or parts.query or parts.fragment):
+    parser.error("Use a canonical HTTPS origin, without credentials or path.")
+origin = args.origin.rstrip("/")
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+failed = 0
+
+
+def probe(method, path, expected, *, data=None, headers=None):
+    global failed
+    request = urllib.request.Request(origin + path, data=data, method=method, headers=headers or {})
+    try:
+        with opener.open(request, timeout=15) as result:
+            status = result.status
+    except urllib.error.HTTPError as error:
+        status = error.code
+        error.close()
+    except (urllib.error.URLError, OSError):
+        status = "TRANSPORT_ERROR"
+    ok = status in expected
+    failed += not ok
+    # Never print a body, a cookie, a secret or a server filesystem path.
+    print(f"{'PASS' if ok else 'FAIL'} {method} {path}: {status}")
+
+
+probe("GET", "/", {200})
+for method in ("GET", "HEAD"):
+    for path in ("/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
+                 "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php"):
+        probe(method, path, {403, 404})
+# HEAD tests whether the actual database route is inaccessible without reading it.
+probe("HEAD", "/data/private/core/site.sqlite3", {403, 404})
+probe("GET", "/block-action.php", {405})
+# No cookie and no token: these requests must not reach a write operation.
+for source in (origin, "https://invalid.example"):
+    probe("POST", "/block-action.php", {403}, data=b"act=chat_send&block_id=0",
+          headers={"Origin": source, "Content-Type": "application/x-www-form-urlencoded"})
+raise SystemExit(1 if failed else 0)

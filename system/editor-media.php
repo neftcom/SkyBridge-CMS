@@ -10,18 +10,9 @@ function sps_editor_media_name(string $digest,string $ext): string {
 }
 // Derive the extension from inspected bytes. Never use a supplied name as a path.
 function sps_editor_media_type(string $path,string $kind): ?array {
-    if (!in_array($kind,['image','file'],true) || !is_file($path) || is_link($path)) return null;
-    $mime=(new finfo(FILEINFO_MIME_TYPE))->file($path);
-    $types=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif',
-        'application/pdf'=>'pdf','text/plain'=>'txt','application/zip'=>'zip'];
-    if (!isset($types[$mime])) return null;
-    $image=str_starts_with($mime,'image/');
-    if ($kind==='image' && !$image) return null;
-    if ($image) {
-        $info=@getimagesize($path);
-        if (!$info || $info['mime']!==$mime || min($info[0],$info[1])<1) return null;
-    }
-    return ['mime'=>$mime,'ext'=>$types[$mime]];
+    if (!in_array($kind,['image','file'],true)) return null;
+    $type=sps_media_inspect($path);
+    return $type!==null&&($kind==='file'||str_starts_with($type['mime'],'image/'))?$type:null;
 }
 function sps_editor_media_directory(string $scope): string {
     if (!sps_editor_media_scope($scope)) throw new InvalidArgumentException('Неизвестный раздел редактора.');

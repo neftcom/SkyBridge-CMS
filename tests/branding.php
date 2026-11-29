@@ -23,7 +23,7 @@ $uid=sps_page_read_metadata('index')['uid'];
 $block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>['type'=>'article','set'=>'','view'=>'cards','feed_format'=>'both','feed_size'=>10]]);
 $initial=cms_branding_model($db);
 brand_check($initial['logo_path']===''&&$initial['icon_path']===''&&$initial['rss_block_id']===null,'empty defaults');
-$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8sAAAAASUVORK5CYII=',true);
+$png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
 file_put_contents(DR.'/data/media/logo.png',$png);
 file_put_contents(DR.'/data/media/fake.png','not an image');
 $input=['complete'=>'1','logo_path'=>'/files/logo.png','icon_path'=>'/files/logo.png','rss_block_id'=>(string)$block,'json_block_id'=>(string)$block,'revision'=>'1','confirm_public'=>'1'];
