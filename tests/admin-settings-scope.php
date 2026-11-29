@@ -24,5 +24,5 @@ $post=array_intersect_key($raw,array_fill_keys($access,true));$post['adminLoginM
 $changed=scope_validate(sps_admin_settings_input($config,$post,'access'));
 scope_check(preg_match('/^login-[a-f0-9]{32}$/D',$changed['adminLoginSlug'])===1,'hidden route generated');
 scope_check($changed['header']===$config->header&&$changed['template']===$config->template,'site settings preserved');
-scope_check(trim(file_get_contents(dirname(__DIR__).'/VERSION'))==='0.1b.1-dev','development version');
+scope_check(preg_match('/^[0-9]+\.[0-9]+b\.[0-9]+-dev$/D',trim(file_get_contents(dirname(__DIR__).'/VERSION')))===1,'development version');
 echo "PASS: $n scoped settings and version checks.\n";

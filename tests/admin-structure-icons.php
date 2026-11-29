@@ -1,0 +1,33 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require dirname(__DIR__).'/templates/admin/components/icons.php';
+function cms_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function cms_t($v): string {return $v;}
+function sps_admin_csrf_input(): string {return '<input type="hidden" name="csrf" value="fixture">';}
+function cms_structure_url(string $tab,array $extra=[]): string {return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra);}
+$n=0;function icon_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+$names=['home','pages','public','users','files','ai','extension','web','setting','plus','check','eye','eye-off','trash','back','external','logout'];
+$rendered=array_map('cms_admin_icon',$names);
+icon_check(count(array_unique($rendered))===count($names),'unique symbols');
+foreach($rendered as $svg) icon_check(str_contains($svg,'viewBox="0 0 24 24"')&&str_contains($svg,'stroke="currentColor"')&&str_contains($svg,'stroke-width="1.8"')&&str_contains($svg,'aria-hidden="true"')&&!preg_match('/<script|onload=|href=/i',$svg),'fixed outline SVG');
+try {cms_admin_icon('../file');throw new LogicException('Arbitrary icon accepted');}
+catch(InvalidArgumentException $expected) {icon_check(true,'unknown icon rejected');}
+$attrs=cms_admin_icon_control('trash','<"test">');
+icon_check(str_contains($attrs,'aria-label="&lt;&quot;test&quot;&gt;"')&&str_contains($attrs,'title="&lt;&quot;test&quot;&gt;"'),'labels escaped');
+function icon_table(array $data): string {
+    $vm=['structures'=>$data];ob_start();
+    require dirname(__DIR__).'/templates/admin/components/structures.php';return ob_get_clean();
+}
+$one=['id'=>str_repeat('a',32),'title'=>'<Forum One>','address'=>'https://example.test/one','active'=>1,'type_enabled'=>1,'visibility'=>'public','token'=>'token-one'];
+$two=array_replace($one,['id'=>str_repeat('b',32),'title'=>'Forum Two','address'=>'https://example.test/two','active'=>0,'token'=>'token-two']);
+$html=icon_table(['tabs'=>['@blocks'=>'Blocks','forum'=>'Forums'],'tab'=>'forum','rows'=>[$one,$two],'draft'=>['slug'=>'forum-3'],'selected'=>null]);
+icon_check(str_contains($html,'&lt;Forum One&gt;')&&!str_contains($html,'<Forum One>'),'title escaped');
+icon_check(substr_count($html,'data-icon="setting"')===2&&substr_count($html,'data-icon="trash"')===2,'one settings and delete icon per row');
+icon_check(substr_count($html,'data-icon="eye-off"')===1&&substr_count($html,'data-icon="eye"')===1,'different display actions');
+icon_check(substr_count($html,'data-icon="plus"')===1&&substr_count($html,'data-icon="check"')===2,'create and confirmed deletion');
+icon_check(str_contains($html,'aria-label="settings — &lt;Forum One&gt;"')&&str_contains($html,'aria-label="settings — Forum Two"'),'unique accessible labels');
+icon_check(substr_count($html,'name="confirm" value="1" required')===2,'destructive action confirmation retained');
+icon_check(substr_count($html,'name="act" value="toggle_structure"')===2&&substr_count($html,'name="csrf"')===5,'native POST and CSRF');
+icon_check(str_contains($html,'section_uid='.$one['id'])&&str_contains($html,'section_uid='.$two['id']),'individual settings links');
+icon_check(!str_contains($html,'href="https://example.test/two"'),'unpublished address not linked');
+echo "PASS: $n administration icon and structure rendering checks.\n";

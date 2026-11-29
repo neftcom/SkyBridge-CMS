@@ -78,6 +78,8 @@ function cms_structure_toggle(PDO $db,array $post): string {
         $old=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $active=cms_site_builder_bool($post['active']??null);$uid=$old['page_uid'];
         if ($active&&!(int)$old['type_enabled']) throw new DomainException('Enable the content definition separately before publishing.');
+        if ($active&&$old['host_origin']!==null&&(int)$old['access']!==1)
+            throw new DomainException('The homepage of an independent host must be public.');
         if (!$active&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
             throw new DomainException('Select another main page first.');
         if (cms_query($db,'UPDATE core_pages SET published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?',

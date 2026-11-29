@@ -25,18 +25,18 @@
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
-<?php foreach($s['rows'] as $r): $active=(bool)($blocks?$r['enabled']:$r['active']);$available=$blocks?$r['available']:(bool)$r['type_enabled'];$public=$active&&$available&&(!$blocks||((bool)$r['published']&&(int)$r['access']===1));
+<?php foreach($s['rows'] as $r): $active=(bool)($blocks?$r['enabled']:$r['active']);$available=$blocks?$r['available']:(bool)$r['type_enabled'];$public=$active&&$available&&($blocks?((bool)$r['published']&&(int)$r['access']===1):$r['visibility']==='public');
 $identity=$blocks?['block_id'=>$r['id'],'revision'=>$r['revision']]:['section_uid'=>$r['id'],'token'=>$r['token']]; ?>
 <tr><td><?=$h($r['title'])?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
 <td><?=$h($tr($active?'enabled':'structure_off'))?><?php if(!$available): ?><small> · <?=$h($tr($blocks?'structure_not_available':'structure_type_disabled'))?></small><?php endif; ?></td>
 <td><div class="structure-actions">
-<a<?=cms_admin_icon_control('setting',$tr('settings'))?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a>
+<a<?=cms_admin_icon_control('setting',$tr('settings').' — '.$r['title'])?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a>
 <form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
-<input type="hidden" name="act" value="<?=$blocks?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button type="submit"<?=cms_admin_icon_control($active?'eye-off':'eye',$tr($active?'structure_disable':'structure_enable'))?> data-display="<?=$active?'on':'off'?>" <?=$active||$available?'':'disabled'?>><?=cms_admin_icon($active?'eye-off':'eye')?></button></form>
-<details class="cms-icon-delete"><summary<?=cms_admin_icon_control('trash',$tr('delete'))?>><?=cms_admin_icon('trash')?></summary><form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
+<input type="hidden" name="act" value="<?=$blocks?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button type="submit"<?=cms_admin_icon_control($active?'eye-off':'eye',$tr($active?'structure_disable':'structure_enable').' — '.$r['title'])?> data-display="<?=$active?'on':'off'?>" <?=$active||$available?'':'disabled'?>><?=cms_admin_icon($active?'eye-off':'eye')?></button></form>
+<details class="cms-icon-delete"><summary<?=cms_admin_icon_control('trash',$tr('delete').' — '.$r['title'])?>><?=cms_admin_icon('trash')?></summary><form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
 <input type="hidden" name="act" value="<?=$blocks?'delete_structure_block':'delete_structure'?>">
 <label><input type="checkbox" name="confirm" value="1" required> <?=$h($tr($blocks?'structure_delete_block_confirm':'structure_delete_confirm'))?></label>
-<button type="submit"<?=cms_admin_icon_control('check',$tr('delete'))?>><?=cms_admin_icon('check')?></button></form></details>
+<button type="submit"<?=cms_admin_icon_control('check',$tr('delete').' — '.$r['title'])?>><?=cms_admin_icon('check')?></button></form></details>
 </div></td></tr><?php endforeach; ?>
 <?php if(!$s['rows']): ?><tr><td colspan="4"><?=$h($tr('empty'))?></td></tr><?php endif; ?>
 </tbody></table></div>

@@ -3,6 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 require $source.'/system/install-site.php';
 require_once $source.'/system/admin-credentials.php';
+require_once $source.'/system/core/site-builder-admin.php';
 $n=0;function generic_check($ok,$msg): void {global $n;if (!$ok) throw new LogicException($msg);++$n;}
 $root=sys_get_temp_dir().'/cms-init-test-'.bin2hex(random_bytes(8));mkdir($root,0700);
 define('DR',$root);
@@ -98,6 +99,36 @@ generic_check($layoutRow['navigation']==='horizontal'&&$layoutRow['card_width']=
 $next=cms_site_builder_model($db,$primary,'forum')['rows'];$next['new-forum']=array_replace($next['new-forum'],['active'=>1,'title'=>'Second forum','moderated'=>0]);
 cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
 generic_check(count(cms_site_builder_rows($db))===4&&cms_content_type($db,$forum['type_key'])['moderated']===1,'new instance independent of existing forum');
+// Instance controls are separate from bulk installation and definition state.
+$beforeSections=cms_site_builder_rows($db);
+$uid=cms_structure_create($db,['preset'=>'forum','title'=>'Third forum','slug'=>'third-forum','mode'=>'path','host'=>''],$primary);
+$created=cms_site_builder_rows($db)[$uid];
+generic_check(!(int)$created['published']&&!(int)$created['enabled']&&(int)$created['type_enabled']===1,'new instance not published but definition enabled');
+generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'create preserves other sections');
+$catalog=cms_structure_catalog($db,$primary,'forum',$uid);
+generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
+$settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings]],$primary);
+$row=cms_site_builder_rows($db)[$uid];
+generic_check(!(int)$row['published']&&!(int)$row['enabled']&&json_decode($row['config_json'],true)['view']==='table','settings do not publish');
+generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'settings preserve other sections');
+try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings,$forum['page_uid']=>$settings]],$primary);throw new LogicException('Multi-instance settings accepted');}
+catch(InvalidArgumentException $expected) {generic_check(true,'other instance rejected');}
+$token=cms_site_builder_token($row);
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'1']);
+$visible=cms_site_builder_rows($db)[$uid];
+generic_check((int)$visible['published']===1&&(int)$visible['enabled']===1&&$visible['type_revision']===$row['type_revision'],'toggle only display');
+try {cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'0']);throw new LogicException('Stale toggle accepted');}
+catch(DomainException $expected) {generic_check(true,'stale toggle rejected');}
+$thirdEntry=cms_content_save($db,['type_key'=>$visible['type_key'],'type_revision'=>$visible['type_revision'],'entry_id'=>'','revision'=>0,'title'=>'Retained topic','body'=>'<p>Text</p>','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$visible['set_key']]]);
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($visible),'active'=>'0']);
+$hidden=cms_site_builder_rows($db)[$uid];
+generic_check(!cms_site_section_page_allowed($db,$uid,'')&&(int)$hidden['type_enabled']===1&&cms_content_entry($db,$thirdEntry)!==null,'hide preserves records and type');
+try {cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($hidden)]);throw new LogicException('Unconfirmed deletion accepted');}
+catch(DomainException $expected) {generic_check(true,'confirmation required');}
+cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($hidden),'confirm'=>'1']);
+generic_check(!isset(cms_site_builder_rows($db)[$uid])&&cms_content_entry($db,$thirdEntry)!==null&&cms_content_type($db,$hidden['type_key'])!==null,'delete instance, preserve records');
+generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'delete preserves other sections');
 generic_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'section foreign keys');
 $after=cms_site_config();
 generic_check(sps_admin_password_verify($password,$after['adminPassword']),'new password hash');

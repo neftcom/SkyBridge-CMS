@@ -27,5 +27,5 @@ function cms_admin_icon(string $name): string {
 }
 function cms_admin_icon_control(string $icon,string $label): string {
     $h=htmlspecialchars($label,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-    return ' class="cms-icon-action" title="'.$h.'" aria-label="'.$h.'"';
+    return ' class="cms-icon-action" data-icon="'.htmlspecialchars($icon,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'" title="'.$h.'" aria-label="'.$h.'"';
 }

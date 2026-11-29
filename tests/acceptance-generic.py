@@ -63,7 +63,7 @@ print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")]))
 print(check(["python3", str(root / "tests/retired-catalogs.py")]))
 print(check(["python3", str(root / "tests/license-provenance.py")]))
-for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-scope.php"):
+for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-scope.php", "admin-structure-icons.php"):
     print(check([php, "-d", "error_reporting=-1", str(root / "tests" / test)]))
 print(check(["python3", str(root / "tests/catalog-schema.py")]))
 print(check(["python3", str(root / "tests/catalog-metadata-schema.py")]))
