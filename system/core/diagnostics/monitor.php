@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/format.php';
 require_once __DIR__.'/advisories.php';
+require_once __DIR__.'/integrity.php';
 require_once dirname(__DIR__).'/db.php';
 require_once dirname(__DIR__,2).'/ai/client.php';
 
@@ -20,7 +21,7 @@ function cms_diag_save(array $post): void {
     $interval=filter_var($post['interval']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>intdiv(PHP_INT_MAX,60)]]);
     if ($interval===false||!is_string($post['revision']??null)
         ||!in_array($post['enabled']??'0',['0','1'],true)||!in_array($post['ai']??'0',['0','1'],true)
-        ||!in_array($post['nvd']??'0',['0','1'],true))
+        ||!in_array($post['nvd']??'0',['0','1'],true)||!in_array($post['source']??'0',['0','1'],true)||!in_array($post['backup']??'0',['0','1'],true))
         throw new InvalidArgumentException('Invalid diagnostic settings.');
     $lock=cms_diag_lock();
     try {
@@ -28,30 +29,38 @@ function cms_diag_save(array $post): void {
         if (!hash_equals($old['revision'],$post['revision'])) throw new DomainException('Diagnostic settings changed; refresh the page.');
         sps_storage_json_write(cms_diag_path('settings.json'),cms_diag_settings_format([
             'enabled'=>($post['enabled']??'0')==='1','ai'=>($post['ai']??'0')==='1',
-            'nvd'=>($post['nvd']??'0')==='1','interval'=>$interval,'revision'=>bin2hex(random_bytes(16))]));
+            'nvd'=>($post['nvd']??'0')==='1','source'=>($post['source']??'0')==='1','backup'=>($post['backup']??'0')==='1','interval'=>$interval,'revision'=>bin2hex(random_bytes(16))]));
     } finally {fclose($lock);}
 }
-function cms_diag_history_ids(): array {
+function cms_diag_history_iter(): iterable {
     $dir=sps_data_path('private/diagnostics');
-    if (!is_dir($dir)) return [];
-    $ids=[];
+    if (!is_dir($dir)) return;
     foreach(new DirectoryIterator($dir) as $f) {
         if (preg_match('/^snapshot-([0-9]{14}-[a-f0-9]{16})\.json$/D',$f->getFilename(),$m)) {
             if ($f->isLink()||!$f->isFile()) throw new RuntimeException('Invalid diagnostic history file.');
-            $ids[]=$m[1];
+            yield $m[1];
         }
     }
-    rsort($ids,SORT_STRING);return $ids;
+}
+function cms_diag_history_ids(): array {
+    $ids=iterator_to_array(cms_diag_history_iter(),false);rsort($ids,SORT_STRING);return $ids;
+}
+function cms_diag_latest_id(): ?string {
+    $latest=null;foreach(cms_diag_history_iter() as $id) if ($latest===null||strcmp($id,$latest)>0) $latest=$id;
+    return $latest;
 }
 function cms_diag_snapshot(string $id): array {
     if (!preg_match('/^[0-9]{14}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
     $r=sps_storage_json_read(cms_diag_path('snapshot-'.$id.'.json'));
     if (($r['schema']??null)!==1||!is_int($r['checked_at']??null)||!is_array($r['facts']??null)
-        ||!in_array($r['scope']??null,['cli','web'],true)||!is_string($r['ai_status']??null))
+        ||!in_array($r['scope']??null,['cli','web'],true)||!in_array($r['ai_status']??null,['disabled','unchanged','not-authorized','failed','ok'],true)
+        ||!array_key_exists('ai_summary',$r)||($r['ai_summary']!==null&&!is_string($r['ai_summary'])))
         throw new RuntimeException('Invalid diagnostic snapshot.');
+    foreach($r['facts'] as $id=>$row) if (!is_string($id)||!is_array($row)||!in_array($row['status']??null,['ok','warning','error','unavailable'],true)||!array_key_exists('value',$row))
+        throw new RuntimeException('Invalid diagnostic fact.');
     return $r;
 }
-function cms_diag_collect(): array {
+function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false): array {
     $facts=[];$unknown=cms_diag_fact('unavailable');
     $php=cms_diag_version(PHP_VERSION);
     $facts['php_version']=$php===null?$unknown:cms_diag_fact(version_compare($php,'8.4.0','>=')?'ok':'warning',$php);
@@ -124,53 +133,47 @@ function cms_diag_collect(): array {
             } finally {fclose($fp);}
         }
     } catch(Throwable $e) {}
-    $facts['backup_age_hours']=$unknown;
-    try {
-        $dir=sps_data_path('backups');$latest=null;
-        if (is_dir($dir)) foreach(new DirectoryIterator($dir) as $file)
-            if (!$file->isLink()&&$file->isFile()&&preg_match('/^\d{4}-\d{2}-\d{2}[a-z0-9-]*\.zip$/D',$file->getFilename()))
-                $latest=max($latest??0,$file->getMTime());
-        if ($latest!==null&&$latest<=time()) {
-            $age=round((time()-$latest)/3600,1);
-            $facts['backup_age_hours']=cms_diag_fact($age>48?'warning':'ok',$age);
-        } elseif ($latest===null) $facts['backup_age_hours']=cms_diag_fact('warning');
-    } catch(Throwable $e) {}
+    $facts+=cms_diag_backup_facts($verifyBackup);
     try {
         $count=count(cms_module_discovery()['errors']);
         $facts['module_manifest_errors']=cms_diag_fact($count?'error':'ok',$count);
     } catch(Throwable $e) {$facts['module_manifest_errors']=$unknown;}
     // No false "secure" state for checks not yet configured or implemented.
-    foreach(['advisory_feed','http_probe','backup_integrity','source_integrity'] as $id) $facts[$id]=$unknown;
+    $facts['advisory_feed']=$facts['http_probe']=$unknown;
+    $facts['source_integrity']=$verifySource?cms_diag_source_fact():$unknown;
     return $facts;
 }
 function cms_diag_run(bool $manual=false): ?array {
     if (!$manual&&!cms_diag_settings()['enabled']) return null;
     $lock=cms_diag_lock();
     try {
-        $cfg=cms_diag_settings();$ids=cms_diag_history_ids();$last=$ids?cms_diag_snapshot($ids[0]):null;
+        $cfg=cms_diag_settings();$latest=cms_diag_latest_id();$last=null;$previousBad=false;
+        if ($latest!==null) try {$last=cms_diag_snapshot($latest);}catch(Throwable $e) {$previousBad=true;}
         $now=time();
         if (!$manual&&!cms_diag_due($cfg,$last['checked_at']??null,$now)) return null;
-        $facts=cms_diag_collect();$scope=PHP_SAPI==='cli'?'cli':'web';
+        $facts=cms_diag_collect($cfg['source'],$cfg['backup']);
+        $facts['previous_snapshot']=cms_diag_fact($previousBad?'warning':($last?'ok':'unavailable'));
+        $scope=PHP_SAPI==='cli'?'cli':'web';
         if ($cfg['enabled']&&$cfg['nvd']) $facts['advisory_feed']=cms_diag_nvd_check($facts);
         $signature=cms_diag_issue_signature($facts);
         $r=['schema'=>1,'checked_at'=>$now,'scope'=>$scope,'facts'=>$facts,'ai_status'=>'disabled','ai_summary'=>null];
         if ($cfg['enabled']&&$cfg['ai']) {
-            $r['ai_status']='unchanged';
-            if ($manual||!$last||$scope!==$last['scope']||$signature!==cms_diag_issue_signature($last['facts'])
-                ||!in_array($last['ai_status'],['ok','unchanged'],true)) {
-                $r['ai_status']='not-authorized';
-                if (cms_ai_allowed('diagnostics','health-analysis')) {
+            $r['ai_status']='not-authorized';$stamp=null;
+            try {$stamp=cms_ai_permission_stamp('diagnostics','health-analysis');}catch(Throwable $e) {}
+            if ($stamp!==null) {
+                $language=cms_diag_language();$r['ai_stamp']=$stamp;$r['ai_language']=$language;
+                $r['ai_status']='unchanged';
+                if (cms_diag_should_analyze($manual,$last,$scope,$signature,$stamp,$language)) {
                     $r['ai_status']='failed';
                     try {
-                        $stamp=cms_ai_permission_stamp('diagnostics','health-analysis');
-                        $summary=cms_diag_ai_summary(cms_ai_model('diagnostics','health-analysis',cms_diag_ai_messages($facts,$scope,cms_diag_language())));
+                        $summary=cms_diag_ai_summary(cms_ai_model('diagnostics','health-analysis',cms_diag_ai_messages($facts,$scope,$language)));
                         cms_ai_assert_stamp('diagnostics','health-analysis',$stamp);
                         $r['ai_summary']=$summary;$r['ai_status']='ok';
                     } catch(Throwable $e) {}
                 }
             }
         }
-        $id=cms_diag_next_id($now,$ids[0]??null);
+        $id=cms_diag_next_id($now,$latest);
         sps_storage_json_write(cms_diag_path('snapshot-'.$id.'.json'),$r);
         return $r;
     } finally {fclose($lock);}

@@ -101,6 +101,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilitie
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-runtime.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-integrity.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "storage-root-boundary.php")])
 check(["python3", str(root / "tests" / "ai-policy-source.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-profiles.php")])

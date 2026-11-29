@@ -2,9 +2,9 @@
 // Operational diagnostics: a closed vocabulary of measured facts. No raw
 // request, log, exception, credential, hostname or filesystem path is sent.
 function cms_diag_settings_format(array $raw): array {
-    $v=$raw+['enabled'=>false,'ai'=>false,'nvd'=>false,'interval'=>60,'revision'=>''];
-    if (array_diff(array_keys($v),['enabled','ai','nvd','interval','revision'])
-        ||!is_bool($v['enabled'])||!is_bool($v['ai'])||!is_bool($v['nvd'])||!is_int($v['interval'])
+    $v=$raw+['enabled'=>false,'ai'=>false,'nvd'=>false,'source'=>false,'backup'=>false,'interval'=>60,'revision'=>''];
+    if (array_diff(array_keys($v),['enabled','ai','nvd','source','backup','interval','revision'])
+        ||!is_bool($v['enabled'])||!is_bool($v['ai'])||!is_bool($v['nvd'])||!is_bool($v['source'])||!is_bool($v['backup'])||!is_int($v['interval'])
         ||$v['interval']<1||$v['interval']>intdiv(PHP_INT_MAX,60)
         ||!is_string($v['revision'])||($v['revision']!==''&&!preg_match('/^[a-f0-9]{32}$/D',$v['revision'])))
         throw new RuntimeException('Invalid diagnostic settings.');
@@ -49,6 +49,8 @@ function cms_diag_issue_signature(array $facts): string {
     $issues=[];
     foreach($facts as $id=>$row) if ($row['status']!=='ok') $issues[$id]=$row['status'];
     if (isset($facts['advisory_feed']['value'])) $issues['advisory_matches']=cms_diag_nvd_public($facts['advisory_feed']['value']);
+    if (isset($facts['source_integrity']['value'])) $issues['source_counts']=cms_diag_source_counts($facts['source_integrity']['value']);
+    if (isset($facts['php_error_sample']['value'])) $issues['log_counts']=$facts['php_error_sample']['value'];
     ksort($issues,SORT_STRING);
     return hash('sha256',json_encode($issues,JSON_THROW_ON_ERROR));
 }
@@ -59,8 +61,8 @@ function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'):
     $out=[];
     $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors'];
     $versions=['php_version','sqlite_version'];
-    $boolean=['db_quick_check','db_private_mode','data_guard_present','php_display_errors'];
-    foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','backup_integrity','source_integrity'] as $id) {
+    $boolean=['db_quick_check','db_private_mode','data_guard_present','php_display_errors','backup_integrity'];
+    foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','source_integrity','previous_snapshot'] as $id) {
         $r=$facts[$id]??null;
         if (!is_array($r)||!in_array($r['status']??null,['ok','warning','error','unavailable'],true)) continue;
         $v=$r['value']??null;
@@ -72,6 +74,7 @@ function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'):
                 if (is_int($v[$k]??null)&&$v[$k]>=0) $counts[$k]=$v[$k];
             $v=$counts;
         } elseif ($id==='advisory_feed') $v=cms_diag_nvd_public($v);
+        elseif ($id==='source_integrity') $v=cms_diag_source_counts($v);
         else $v=null;
         $out[$id]=cms_diag_fact($r['status'],$v);
     }
@@ -126,4 +129,29 @@ function cms_diag_nvd_parse(array $v,string $version): array {
     }
     $ids=array_keys($ids);sort($ids,SORT_STRING);
     return ['state'=>$total>count($ids)?'partial':'complete','version'=>$version,'total'=>$total,'ids'=>$ids];
+}
+
+// Only counts leave the server; path lists stay local.
+function cms_diag_source_counts($value): ?array {
+    if (!is_array($value)||!is_int($value['checked']??null)||$value['checked']<0) return null;
+    $out=['checked'=>$value['checked']];
+    foreach(['changed','missing','unexpected','unreadable'] as $key) {
+        if (!is_array($value[$key]??null)) return null;
+        $out[$key]=count($value[$key]);
+    }
+    return $out;
+}
+function cms_diag_status_counts(array $facts): array {
+    $counts=['ok'=>0,'warning'=>0,'error'=>0,'unavailable'=>0];
+    foreach($facts as $row) {
+        $status=is_array($row)?($row['status']??null):null;
+        ++$counts[is_string($status)&&isset($counts[$status])?$status:'unavailable'];
+    }
+    return $counts;
+}
+
+function cms_diag_should_analyze(bool $manual,?array $last,string $scope,string $signature,string $stamp,string $language): bool {
+    return $manual||!$last||$scope!==$last['scope']||$signature!==cms_diag_issue_signature($last['facts'])
+        ||$stamp!==($last['ai_stamp']??null)||$language!==($last['ai_language']??null)
+        ||!in_array($last['ai_status'],['ok','unchanged'],true);
 }
