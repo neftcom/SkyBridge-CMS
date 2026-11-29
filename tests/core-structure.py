@@ -7,7 +7,7 @@ import re
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {x["path"] for x in manifest["files"]}
-core = {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}
+core = {"file_manager", "site-editor", "content-blocks", "mod.sitemap", "diagnostics"}
 for name in core:
     path = f"system/core/{name}/module.json"
     assert path in paths and not (root / "modules" / name).exists(), name
@@ -31,7 +31,7 @@ for path in ("vid/iframefiles.php", "vid/include/storage.php", "vid/include/text
              "vid/include/backups.php"):
     assert path not in paths, path
 # Source-level audit of old internal deployment paths, not Git history or docs.
-old = re.compile(r"(?<![A-Za-z])modules/(?:file_manager|site-editor|content-blocks|mod\.sitemap)/|vid/iframefiles\.php|vid/include/(?:storage|text-files|backups)\.php")
+old = re.compile(r"(?<![A-Za-z])modules/(?:file_manager|site-editor|content-blocks|mod\.sitemap|diagnostics)/|vid/iframefiles\.php|vid/include/(?:storage|text-files|backups)\.php")
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".css", ".json", ".html"):
         continue

@@ -1,0 +1,18 @@
+{
+  "title": {
+    "ru": "Диагностика и безопасность",
+    "en": "Diagnostics and security",
+    "de": "Diagnose und Sicherheit",
+    "fr": "Diagnostic et sécurité",
+    "it": "Diagnostica e sicurezza",
+    "be": "Дыягностыка і бяспека"
+  },
+  "description": {
+    "ru": "Мониторинг состояния, бюллетени уязвимостей и анализ ИИ.",
+    "en": "Health monitoring, security advisories and AI analysis.",
+    "de": "Zustandsüberwachung, Sicherheitsmeldungen und KI-Analyse.",
+    "fr": "Surveillance de l’état, avis de sécurité et analyse IA.",
+    "it": "Monitoraggio dello stato, avvisi di sicurezza e analisi IA.",
+    "be": "Маніторынг стану, паведамленні пра ўразлівасці і аналіз ШІ."
+  }
+}

@@ -13,6 +13,20 @@ function cms_diag_settings_format(array $raw): array {
 function cms_diag_due(array $settings,?int $last,int $now): bool {
     return $settings['enabled']&&($last===null||$now<$last||$now-$last>=$settings['interval']*60);
 }
+// IDs order observations by publication, including multiple checks in one
+// second and a backwards wall-clock adjustment. checked_at remains the actual time.
+function cms_diag_next_id(int $now,?string $latest): string {
+    $prefix=gmdate('YmdHis',$now);
+    if ($latest===null||strcmp($prefix,substr($latest,0,14))>0) return $prefix.'-'.str_repeat('0',16);
+    $digits=substr($latest,15);$hex='0123456789abcdef';
+    for ($i=15;$i>=0;--$i) {
+        $n=strpos($hex,$digits[$i]);
+        if ($n===false) throw new RuntimeException('Invalid diagnostic ID.');
+        if ($n<15) {$digits[$i]=$hex[$n+1];return substr($latest,0,15).$digits;}
+        $digits[$i]='0';
+    }
+    throw new RuntimeException('Diagnostic sequence exhausted; wait for the next timestamp.');
+}
 function cms_diag_log_counts(string $sample,bool $partial=false): array {
     if ($partial) {$line=strpos($sample,"\n");$sample=$line===false?'':substr($sample,$line+1);}
     $counts=['fatal'=>0,'warning'=>0,'notice'=>0,'deprecated'=>0];

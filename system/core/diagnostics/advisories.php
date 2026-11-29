@@ -19,7 +19,8 @@ function cms_diag_nvd_request(string $url): array {
     if (!is_array($v)) throw new RuntimeException('Invalid NVD response.');
     return $v;
 }
-function cms_diag_nvd_check(array $facts,callable $request='cms_diag_nvd_request'): array {
+function cms_diag_nvd_check(array $facts,?callable $request=null): array {
+    $request??='cms_diag_nvd_request';
     $results=[];$now=time();$complete=true;$matches=false;
     foreach(['php','sqlite'] as $component) {
         $version=cms_diag_version($facts[$component.'_version']['value']??null);

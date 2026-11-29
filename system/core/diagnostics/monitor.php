@@ -170,7 +170,7 @@ function cms_diag_run(bool $manual=false): ?array {
                 }
             }
         }
-        $id=gmdate('YmdHis',$now).'-'.bin2hex(random_bytes(8));
+        $id=cms_diag_next_id($now,$ids[0]??null);
         sps_storage_json_write(cms_diag_path('snapshot-'.$id.'.json'),$r);
         return $r;
     } finally {fclose($lock);}

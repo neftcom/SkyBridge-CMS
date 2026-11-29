@@ -6,8 +6,39 @@ require_once __DIR__.'/pages.php';
 // records by names, but these namespaces have only one durable backend: SQLite.
 // Actual files (uploads, code, lock files, caches) keep filesystem semantics.
 function cms_store_address(string $path): ?array {
-    if (!preg_match('~^(/[^\x00-\x1f]*?)/data/(.+)$~D',$path,$m)) return null;
-    $site=$m[1];$relative=$m[2];
+    if ($path===''||$path[0]!=='/'||preg_match('/[\x00-\x1f]/',$path)) return null;
+    // Resolve the actual site boundary, not the first or last directory
+    // named data. A record key or a media directory may also contain data.
+    $local=defined('DR')?DR:dirname(__DIR__,2);
+    $source=dirname(__DIR__,2);$candidates=[];$offset=0;
+    $layout=static function(string $root): bool {
+        $marker=$root.'/data/layout.json';
+        return is_file($marker)&&realpath($marker)===$marker;
+    };
+    while (($at=strpos($path,'/data/',$offset))!==false) {
+        $offset=$at+5;
+        if (!$at||$offset+1>=strlen($path)) continue;
+        $root=substr($path,0,$at);$rest=substr($path,$at+6);
+        $candidates[]=[$root,$rest];
+        if ($root!==$local&&$root!==$source&&!$layout($root)) continue;
+        // Recovery stages are independent, sealed site roots inside temp.
+        if (preg_match('~^temp/restore/([^/]+)/data/(.+)$~D',$rest,$stage)
+            &&!in_array($stage[1],['.','..'],true)) {
+            $nested=$root.'/data/temp/restore/'.$stage[1];
+            if ($layout($nested)) {$root=$nested;$rest=$stage[2];}
+        }
+        $site=$root;$relative=$rest;break;
+    }
+    if (!isset($site)) {
+        if (count($candidates)===1) [$site,$relative]=$candidates[0];
+        elseif (!$candidates) return null;
+        else {
+            foreach($candidates as [,$rest])
+                if (preg_match('~^(?:modules|pages|navigation|config|history|private)/~D',$rest))
+                    throw new InvalidArgumentException('Ambiguous site data root.');
+            return null;
+        }
+    }
     if (str_contains($relative,'\\')||preg_match('~(?:^|/)(?:\.{1,2}|)(?:/|$)~',$relative)) {
         if (str_starts_with($relative,'modules/')||str_starts_with($relative,'history/')||str_starts_with($relative,'private/')) throw new InvalidArgumentException('Invalid record address.');
         return null;

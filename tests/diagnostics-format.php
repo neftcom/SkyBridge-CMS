@@ -37,4 +37,11 @@ rejected(fn()=>cms_diag_nvd_parse(['startIndex'=>0,'totalResults'=>1,'vulnerabil
 rejected(fn()=>cms_diag_nvd_parse(['startIndex'=>0,'totalResults'=>1,'vulnerabilities'=>[['cve'=>['id'=>'secret']]]],'8.4.24'));
 $f['advisory_feed']=cms_diag_fact('warning',['php'=>$nvd+['raw'=>'secret']]);
 $msg=cms_diag_ai_messages($f,'cli');ck(str_contains($msg[1]['content'],'CVE-2025-1234')&&!str_contains($msg[1]['content'],'secret'));
+$id=cms_diag_next_id(100,null);
+ck($id==='19700101000140-0000000000000000');
+ck(cms_diag_next_id(100,$id)==='19700101000140-0000000000000001');
+ck(cms_diag_next_id(99,$id)==='19700101000140-0000000000000001');
+ck(cms_diag_next_id(101,$id)==='19700101000141-0000000000000000');
+ck(cms_diag_next_id(100,'19700101000140-00000000000000ff')==='19700101000140-0000000000000100');
+rejected(fn()=>cms_diag_next_id(100,'19700101000140-ffffffffffffffff'));
 echo "PASS: $n diagnostic policy and sanitized payload checks.\n";
