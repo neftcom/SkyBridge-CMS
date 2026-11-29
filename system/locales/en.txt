@@ -162,13 +162,13 @@ Administrator only
 Public
 Restricted access
 Standard pages
-Organizations
-Services
-Products
+
+
+
 Address
-Website
-Price
-SKU
+
+
+
 Site builder
 Site sections
 Section addresses
@@ -266,18 +266,18 @@ Create type
 Create record
 Create group
 Source title
-Articles
+
 News
 Blogs
 Forum topics
 Galleries
-Profiles
+
 Documents
-Events
-Projects
-Scientific publications
-Advantages
-Reviews
+
+
+
+
+
 Classification
 Attributes and categories
 Categories

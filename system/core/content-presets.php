@@ -3,14 +3,6 @@ require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/theme-contract.php';
 
-// One presentation catalog for the whole engine; no module installation.
-function cms_content_presets(): array {
-    return [
-        'article'=>'list','news'=>'feed','blog'=>'blog','forum'=>'forum',
-        'gallery'=>'gallery','profiles'=>'directory','documents'=>'documents','events'=>'agenda',
-        'projects'=>'catalog','scientific'=>'documents','advantages'=>'cards','reviews'=>'list'
-    ];
-}
 function cms_content_preset_model(PDO $db): array {
     $out=[];$types=cms_content_types($db,true);
     $presets=cms_content_presets();

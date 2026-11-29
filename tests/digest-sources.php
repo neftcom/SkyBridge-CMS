@@ -69,8 +69,8 @@ $scored=sps_digest_read();$entryId=hash('sha256',$entry['url']);
 $modified=$scored;$modified['topics']['engineering']['criteria']='Другие критерии';
 check(!sps_digest_draft_current($scored['items'][$entryId],$modified),'draft not current after changed criteria');
 check(sps_digest_draft_current($scored['items'][$entryId],$scored),'same criteria preserve draft');
-$type=cms_content_type(cms_db(),'article');
-$receipt=sps_digest_transfer_to_core($entryId,sps_digest_candidate_revision($scored['items'][$entryId]),'article',$type['revision']);
+$type=cms_content_type(cms_db(),'news');
+$receipt=sps_digest_transfer_to_core($entryId,sps_digest_candidate_revision($scored['items'][$entryId]),'news',$type['revision']);
 check(cms_content_entry(cms_db(),$receipt['entry_id'])['state']==='draft','transferred, not published');
 try {sps_digest_ready_candidate($entryId,$scored);throw new LogicException('Transferred candidate offered again');}
 catch (RuntimeException $expected) {check(true,'receipt closes candidate');}

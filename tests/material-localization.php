@@ -21,7 +21,8 @@ function loc_material_reject(callable $fn): void {
 }
 $db=cms_db();
 sps_storage_json_write(DR.'/data/config/languages.json',['default'=>'en','digest'=>'en']);
-$type='profiles';
+$type=cms_content_type_save($db,['type_key'=>'profiles','title'=>'Fixture profiles','revision'=>0,'enabled'=>1]);
+cms_content_field_save($db,['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>'image','title'=>'Image','field_type'=>'image','public'=>1]);
 foreach(['bio'=>'textarea','private_note'=>'text','number'=>'number'] as $key=>$kind) {
     $def=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$key,'title'=>$key,'field_type'=>$kind];
     if($key!=='private_note') $def+=['public'=>1,'searchable'=>1];

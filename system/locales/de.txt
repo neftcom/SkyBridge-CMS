@@ -162,13 +162,13 @@ Nur Administrator
 Öffentlich
 Beschränkter Zugriff
 Standardseiten
-Organisationen
-Dienstleistungen
-Produkte
+
+
+
 Adresse
-Website
-Preis
-Artikelnummer
+
+
+
 Website-Konfigurator
 Website-Bereiche
 Bereichsadressen
@@ -266,18 +266,18 @@ Typ erstellen
 Inhalt erstellen
 Gruppe erstellen
 Originaltitel
-Artikel
+
 Nachrichten
 Blogs
 Forenthemen
 Galerien
-Profile
+
 Dokumente
-Veranstaltungen
-Projekte
-Wissenschaftliche Publikationen
-Vorteile
-Bewertungen
+
+
+
+
+
 Klassifizierung
 Merkmale und Kategorien
 Kategorien

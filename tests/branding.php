@@ -20,7 +20,7 @@ function brand_check(bool $ok,string $label): void {if (!$ok) throw new LogicExc
 function brand_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid branding accepted');}
 $db=cms_db();
 $uid=sps_page_read_metadata('index')['uid'];
-$block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>['type'=>'article','set'=>'','view'=>'cards','feed_format'=>'both','feed_size'=>10]]);
+$block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>['type'=>'news','set'=>'','view'=>'cards','feed_format'=>'both','feed_size'=>10]]);
 $initial=cms_branding_model($db);
 brand_check($initial['logo_path']===''&&$initial['icon_path']===''&&$initial['rss_block_id']===null,'empty defaults');
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);

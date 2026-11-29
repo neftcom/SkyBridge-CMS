@@ -14,9 +14,9 @@ function cms_content_revision($value,int $min=0): int {
     if ($n===false) throw new InvalidArgumentException('Invalid revision.');
     return $n;
 }
-function cms_content_preset_keys(): array {
-    return ['article','news','blog','forum','gallery','profiles','documents','events','projects','scientific','advantages','reviews'];
-}
+// Four installation directions. Pages and custom structures remain generic.
+function cms_content_presets(): array {return ['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog'];}
+function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}
 function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference','references','choice','choices'];}
 function cms_content_media_type(string $type): bool {return in_array($type,['file','image'],true);}
 function cms_content_reference_type(string $type): bool {return in_array($type,['reference','references'],true);}
@@ -51,12 +51,10 @@ function cms_content_initialize(PDO $db): void {
     }
     // A gallery item is an ordinary content entry, an album an ordinary group.
     // These are schema definitions only, not demo records or bundled pictures.
-    foreach([['gallery','image','image',1],['profiles','image','image',0],['documents','attachment','file',0],['events','starts_on','date',0],['organization','address','text',0],['organization','website','url',0],['organization','email','email',0],['service','price','number',0],['product','sku','text',0],['product','price','number',0],['product','image','image',0]] as [$type,$key,$kind,$required]) {
-        $labels=[];
-        foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t($key==='starts_on'?'content_event_date':(in_array($key,['address','website','email','price','sku'],true)?'page_field_'.$key:'material_type_'.$kind),$locale);
-        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,title_i18n,field_type,required,public) VALUES(?,?,?,?,?,?,1)',
-            [$type,$key,$labels['en'],cms_text_versions_encode($labels,4096),$kind,$required]);
-    }
+    $labels=[];
+    foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('material_type_image',$locale);
+    cms_query($db,"INSERT INTO core_content_fields(type_key,field_key,title,title_i18n,field_type,required,public) VALUES('gallery','image',?,?,'image',1,1)",
+        [$labels['en'],cms_text_versions_encode($labels,4096)]);
 }
 function cms_content_type(PDO $db,string $key): ?array {
     return cms_query($db,'SELECT * FROM core_content_types WHERE type_key=?',[cms_content_key($key)])->fetch()?:null;

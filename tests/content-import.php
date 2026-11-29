@@ -34,7 +34,7 @@ $second=cms_content_import_draft($db,'fixture',$id,$evidence,$post);
 import_check(!$second['created']&&!$second['source_changed']&&$second['entry_id']===$r['entry_id'],'idempotent');
 $changed=cms_content_import_draft($db,'fixture',$id,hash('sha256','revision 2'),array_replace($post,['title'=>'New source title']));
 import_check($changed['source_changed']&&cms_content_entry($db,$r['entry_id'])['title']==='Source','no overwrite');
-import_reject(fn()=>cms_content_import_draft($db,'fixture',$id,$evidence,array_replace($post,['type_key'=>'article','type_revision'=>1])));
+import_reject(fn()=>cms_content_import_draft($db,'fixture',$id,$evidence,array_replace($post,['type_key'=>'page','type_revision'=>1])));
 import_check(cms_content_import_alias_map($db,'fixture')===[$alias=>$id],'stable alias index');
 $duplicate=hash('sha256','different source ID');
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$duplicate,$evidence,$post));

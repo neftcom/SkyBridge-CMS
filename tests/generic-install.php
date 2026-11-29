@@ -51,7 +51,7 @@ catch (InvalidArgumentException $expected) {generic_check(cms_site_config()===$b
 $password='fixture-'.bin2hex(random_bytes(12));
 $primary='https://example.test';
 $plan=cms_site_builder_model(null,$primary);
-generic_check(count($plan['rows'])===12,'installer offers all stock types');
+generic_check(array_keys($plan['rows'])===['new-news','new-forum','new-gallery','new-blog'],'installer offers exactly four directions');
 $rows=$plan['rows'];
 $rows['new-forum']['active']=1;
 $rows['new-forum']['visibility']='assigned';

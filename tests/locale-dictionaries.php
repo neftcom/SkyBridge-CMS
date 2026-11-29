@@ -9,7 +9,9 @@ function reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidA
 $core=cms_core_dictionary();
 foreach($core as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) {
     $id=cms_locale_slot(CMS_LOCALE_DIR,$key);
-    ck(cms_t($key,$lang)===$row[$lang]&&cms_t(sprintf('j%04d',$id),$lang)===$row[$lang],'core '.$key.'/'.$lang);
+    $code=sprintf('j%04d',$id);
+    if ($row[$lang]==='') {ck(cms_t($key,$lang)===$key&&cms_t($code,$lang)===$code,'reserved slot '.$key.'/'.$lang);continue;}
+    ck(cms_t($key,$lang)===$row[$lang]&&cms_t($code,$lang)===$row[$lang],'core '.$key.'/'.$lang);
 }
 $packages=array_merge(glob(DR.'/modules/*/locales'),glob(DR.'/system/core/*/locales'));
 foreach($packages as $path) {

@@ -162,13 +162,13 @@ Solo amministratore
 Pubblica
 Accesso limitato
 Pagine ordinarie
-Organizzazioni
-Servizi
-Prodotti
+
+
+
 Indirizzo
-Sito web
-Prezzo
-Codice articolo
+
+
+
 Configuratore del sito
 Sezioni del sito
 Indirizzi delle sezioni
@@ -266,18 +266,18 @@ Crea tipo
 Crea contenuto
 Crea gruppo
 Titolo originale
-Articoli
+
 Notizie
 Blog
 Discussioni del forum
 Gallerie
-Profili
+
 Documenti
-Eventi
-Progetti
-Pubblicazioni scientifiche
-Vantaggi
-Recensioni
+
+
+
+
+
 Classificazione
 Caratteristiche e categorie
 Categorie

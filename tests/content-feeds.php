@@ -19,11 +19,11 @@ $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=
 function feed_contract_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
 $db=cms_db();$uid=sps_page_read_metadata('index')['uid'];
 $set=cms_content_set_save($db,['set_key'=>'feed-fixture','title'=>'Feed','revision'=>0,'kind'=>'catalog']);
-$post=['type_key'=>'article','type_revision'=>cms_content_type($db,'article')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Visible','summary'=>'Public summary','body'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$set]];
+$post=['type_key'=>'news','type_revision'=>cms_content_type($db,'news')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Visible','summary'=>'Public summary','body'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$set]];
 $id=cms_content_save($db,$post);
 cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draft']));
 cms_content_save($db,array_replace($post,['title'=>'Outside','sets'=>[]]));
-$config=['type'=>'article','set'=>$set,'view'=>'cards','feed_format'=>'both','feed_size'=>10];
+$config=['type'=>'news','set'=>$set,'view'=>'cards','feed_format'=>'both','feed_size'=>10];
 $block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$config]);
 $m=cms_content_feed_model($db,$block,'rss','en');
 feed_contract_check($m!==null&&count($m['items'])===1&&$m['items'][0]['title']==='Visible','only published matching records');
@@ -35,9 +35,9 @@ cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$block]);
 cms_query($db,'UPDATE core_pages SET access=2 WHERE uid=?',[$uid]);
 feed_contract_check(cms_content_feed_model($db,$block,'json','en')===null,'private page denied');
 cms_query($db,'UPDATE core_pages SET access=1 WHERE uid=?',[$uid]);
-cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key='article'");
+cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key='news'");
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null,'private content type denied');
-cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key='article'");
+cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key='news'");
 cms_content_save($db,array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']));
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')['items']===[],'revoked publication disappears');
 // The same entry may be in two collections. A pin changes order, not membership.

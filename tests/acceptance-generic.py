@@ -143,6 +143,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-schema.php")])
 check(["python3", str(root / "tests" / "database-update-schema.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-presets-scope.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])

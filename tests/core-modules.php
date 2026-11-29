@@ -112,6 +112,8 @@ $pdf=mod_pdf_fixture();
 mod_check((new finfo(FILEINFO_MIME_TYPE))->buffer($pdf)==='application/pdf','valid PDF fixture MIME');
 file_put_contents(DR.'/data/media/doc-main.pdf',$pdf);
 file_put_contents(DR.'/data/media/doc-body.pdf',$pdf);
+$custom=cms_content_type_save($db,['type_key'=>'documents','title'=>'Fixture documents','revision'=>0,'enabled'=>1]);
+cms_content_field_save($db,['type_key'=>$custom,'type_revision'=>cms_content_type($db,$custom)['revision'],'field_key'=>'attachment','title'=>'Attachment','field_type'=>'file','public'=>1]);
 $docPost=['type_key'=>'documents','type_revision'=>cms_content_type($db,'documents')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture document',
     'body'=>'<p><a href="/files/doc-body.pdf">Body</a></p>','summary'=>'','locale'=>'en','state'=>'draft','values'=>['attachment'=>'/files/doc-main.pdf'],'sets'=>[]];
 $docId=cms_content_save($db,$docPost);

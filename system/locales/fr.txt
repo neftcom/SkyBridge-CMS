@@ -162,13 +162,13 @@ Administrateur seulement
 Publique
 Accès restreint
 Pages ordinaires
-Organisations
-Services
-Produits
+
+
+
 Adresse
-Site web
-Prix
-Référence
+
+
+
 Constructeur de site
 Sections du site
 Adresses des sections
@@ -266,18 +266,18 @@ Créer un type
 Créer un contenu
 Créer un groupe
 Titre d’origine
-Articles
+
 Actualités
 Blogs
 Sujets du forum
 Galeries
-Profils
+
 Documents
-Événements
-Projets
-Publications scientifiques
-Avantages
-Avis
+
+
+
+
+
 Classification
 Caractéristiques et catégories
 Catégories

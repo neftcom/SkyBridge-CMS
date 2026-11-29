@@ -19,7 +19,8 @@ function content_check(bool $ok,string $label): void {if (!$ok) throw new LogicE
 function content_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid content operation accepted.');}
 content_check(isset(cms_block_types()['@content'])&&!cms_db_exists(),'core block options do not create database');
 $db=cms_db();
-content_check(count(cms_content_types($db))===count(cms_content_preset_keys())+count(cms_content_page_type_keys()),'definitions seeded, not records');
+content_check(array_keys(cms_content_types($db))===['blog','forum','gallery','news','page'],'only four directions and generic pages are seeded');
+content_check(array_keys(cms_content_fields($db,'gallery'))===['image']&&!cms_content_fields($db,'page'),'gallery image and no subject-specific fields');
 content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0,'clean content');
 $key=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1,'moderated'=>1]);
 foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,$kind,$public]) {
@@ -83,7 +84,7 @@ content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHER
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 require_once $source.'/system/core/content-presets.php';
-content_check(count(cms_content_presets())===12&&count(cms_content_view_labels())===11,'preset coverage');
+content_check(cms_content_presets()===['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog']&&count(cms_content_view_labels())===11,'four directions preserve every general collection view');
 content_check(!array_diff(array_keys(cms_content_presets()),cms_content_preset_keys()),'every preset type seeded');
 $before=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
 $gallery=cms_content_preset_create($db,$uid,['preset'=>'gallery','title'=>'Photos','independent_type'=>1,'independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);

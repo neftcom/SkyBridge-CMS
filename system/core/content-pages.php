@@ -5,11 +5,8 @@ require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/content-layout.php';
 
-// All typed page presets are ordinary content definitions. Existing
-// profiles, projects and documents can use the same direct page service.
-function cms_content_page_type_keys(): array {
-    return ['page','organization','service','product'];
-}
+// Any ordinary content definition can use the same direct page service.
+function cms_content_page_type_keys(): array {return ['page'];}
 function cms_content_page_binding(PDO $db,string $entry): ?array {
     return cms_query($db,'SELECT p.uid,p.slug,p.access,p.published,p.sitemap,p.layout,p.revision,cp.presentation
         FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=?',[cms_content_id($entry)])->fetch()?:null;
@@ -111,7 +108,7 @@ function cms_content_page_remove(PDO $db,array $post): array {
 function cms_content_page_admin_model(PDO $db,?array $entry,string $key,bool $create=false): array {
     $binding=$entry?cms_content_page_binding($db,$entry['entry_id']):null;
     if (!$binding&&!$create) return ['enabled'=>false,'slug'=>'','presentation'=>'standard','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>0,'revision'=>0];
-    $model=$binding??['slug'=>'','presentation'=>in_array($key,['profiles','organization','service','product','projects','documents'],true)?'card':'standard',
+    $model=$binding??['slug'=>'','presentation'=>'standard',
         'access'=>1,'published'=>1,'sitemap'=>1,'revision'=>0];
     $model['enabled']=true;
     $model['menu']=$binding?(int)(cms_query($db,"SELECT 1 FROM core_navigation_links WHERE group_id='gorizont' AND page_uid=? AND label=''",[$binding['uid']])->fetchColumn()!==false):0;

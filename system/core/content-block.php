@@ -42,7 +42,7 @@ function cms_content_block_contract(): array {
                 [$fieldOptions,$formFieldOptions]=cms_content_field_options($db->query('SELECT f.type_key,f.field_key,f.field_type,f.public,f.title,f.title_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key) WHERE t.enabled=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key'),cms_locale());
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
                 foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
-            } else foreach(cms_content_preset_keys() as $key) $types[$key]=cms_t('ctype_'.$key);
+            } else foreach([...cms_content_preset_keys(),...cms_content_page_type_keys()] as $key) $types[$key]=cms_t('ctype_'.$key);
             return compact('types','sets','fieldOptions','formFieldOptions');
         },
         'fields'=>static fn(array $o)=>[
