@@ -65,3 +65,133 @@ Terminé.
 Vérifiés : 
 , disponibles 
 , avec erreurs 
+Réglages de sélection des actualités
+Sources → rubriques et mots-clés → évaluation IA → brouillon → validation éditoriale. Aucune publication automatique.
+Sélection thématique et tri
+Ordre des contenus dans la file éditoriale
+L’ordre ne concerne que l’affichage. Les thèmes et critères déterminent la sélection IA. Seules les correspondances directes pertinentes à partir de 85/100 avec preuve textuelle exacte sont admises automatiquement.
+Adresse du catalogue
+Thème
+Critères pour l’IA
+Supprimer le thème
+Sources d’actualités
+Une source désactivée conserve son adresse et ses réglages. Les nouvelles entrées ne sont pas chargées et les anciennes ne sont pas proposées à l’IA.
+Source
+Type de source
+Activé / désactivé
+Rubrique désactivée
+Activé — désactiver
+Désactivé — activer
+Ajouter une source
+Auto (RSS / JSON)
+Liste de documents (HTML)
+Événements
+Canal Telegram
+Groupe Telegram
+Éditeur Telegram
+Adresse HTTPS, @canal ou ID numérique
+Édition avancée de la liste des sources
+Une ligne : type et adresse. Utilisez les icônes ci-dessus pour désactiver temporairement. Supprimer une ligne retire la source de la configuration.
+Enregistrer la liste
+Diagnostic des sources enregistrées
+La vérification s’effectue sur le serveur du site, sans importer de contenu ni appeler l’IA. Les modifications non enregistrées de la liste sont ignorées.
+Vérifier toutes les sources
+Arrêter
+Non vérifiée
+Rubriques et mots-clés
+Rubriques de recherche automatique
+Si GOST ou SP est désactivé, les pages Rosstandart correspondantes ne sont pas demandées. Dans les flux mixtes, la rubrique est déterminée par l’URL, le titre et la description.
+Rechercher des mots et expressions
+Exclure des mots et expressions
+Une expression par ligne. Un * final correspond à un début de mot (par ex. géomécan*). La casse est ignorée. Les exclusions sont prioritaires. Une liste vide désactive la correspondance obligatoire ; l’IA poursuit la sélection thématique.
+Correspondance des mots-clés
+Au moins une expression
+Toutes les expressions
+Enregistrer les filtres
+Bot Telegram de collecte d’actualités
+Réception désactivée localement ; webhook distant non vérifié.
+Le bot utilise un autre webhook.
+Réception confirmée par Telegram.
+Réception désactivée.
+En attente :
+Utilisez un bot distinct du bot de publication. Le secret du webhook est généré automatiquement.
+Jeton configuré.
+Jeton non configuré.
+Jeton du bot
+Saisir uniquement pour remplacer
+Jeton BotFather
+Adresse HTTPS publique du site
+Connecter / enregistrer
+Supprimer le jeton
+Désactiver la réception localement
+Réglages du bot indisponibles.
+Autorisations de traitement Telegram
+Sans autorisation, seul le lien est conservé. Les conversations ordinaires ne sont pas importées. Les canaux, groupes et éditeurs figurent dans Sources.
+Sources Telegram autorisées pour l’analyse éditoriale IA
+ID du canal source │ ID du groupe ou channel │ AAAA-MM-JJ │ fondement
+Indiquez l’ID numérique du canal source et du chat collecteur (ou channel pour réception directe), la date d’expiration et le fondement. Supprimer une ligne révoque l’autorisation. Renvoyez le contenu après modification.
+Je confirme avoir obtenu les autorisations nécessaires pour ces sources et contextes, y compris la transmission du texte au modèle connecté.
+Enregistrer les autorisations
+Vérifiez le type et l’adresse de la source.
+Sélectionnez une structure actuelle.
+Sélectionnez un mode d’importation.
+Contenu non valide.
+Source enregistrée. Brouillon non préparé : %s
+Contenu en double
+Événement terminé, annulé ou reporté
+Consultation manuelle uniquement : aucune autorisation IA valide
+L’IA n’a pas confirmé la pertinence
+Contenus et métadonnées prêts à être importés dans le constructeur commun.
+Contenus avec reçu d’importation. Le constructeur gère la publication et les catalogues.
+Contenus mis de côté par l’éditeur avant publication.
+Exclus par les règles, l’IA ou la détection des doublons. Les entrées originales sont conservées.
+Contenus reçus sans brouillon d’actualité actuel.
+Contenus : %d · À traiter : %d · Exclus : %d
+Trouver et préparer des actualités
+Publications par source
+Tous les contenus reçus
+Charger sans IA
+Traiter les contenus en attente
+Réglages de sélection
+Éditeur de contenu commun
+La vérification couvre les sources et rubriques actives ; pour Telegram, uniquement les entrées déjà reçues. Sans dates, l’ordre de la source est utilisé. Tous les contenus reçus ne signifie pas l’intégralité des archives.
+Préparer une actualité à partir d’un lien ou texte
+Lien de page (facultatif)
+Texte source (12 000 caractères maximum)
+Collez le texte si le site ne s’ouvre pas ou si la source n’a pas de lien.
+Titre du contenu original (facultatif)
+Je confirme le droit de transmettre ce contenu au modèle connecté.
+Le texte fourni est utilisé ; sinon une page HTTPS publique est lue. L’IA prépare un brouillon que l’éditeur vérifie et publie séparément.
+Préparer un brouillon de contenu
+Date de la source :
+Contenu original
+Métadonnées Crossref.
+Résumé disponible ; texte intégral non récupéré.
+Résumé absent ; titre disponible.
+Source mise à jour %s. Une modification du contenu nécessite une nouvelle évaluation.
+L’évaluation précédente est obsolète. Relancer la sélection thématique.
+Évaluation IA.
+Preuve :
+Remettre à l’examen
+Reporter
+Ouvrir le contenu dans le constructeur
+Source modifiée après importation ; le contenu enregistré n’a pas été écrasé.
+Contenu supprimé ; le reçu empêche un nouvel import.
+Brouillon IA :
+Importer le brouillon préparé
+Importer les informations sources sans IA
+Structure cible
+Sélectionnez une structure
+Correspondance des champs (facultatif)
+Indiquez la clé du champ de la structure, puis = et une clé source : source_url, source_title, source_date, event_date, event_status, source_name, source_kind. Une correspondance par ligne. Le noyau vérifie les types.
+Correspondances
+Catalogues / groupes
+Langue des informations sources
+Je confirme le droit d’utiliser les informations sources.
+Créer un brouillon dans le constructeur
+Créez une structure active dans le constructeur.
+Non proposé à l’importation.
+Préparer un brouillon IA
+Lien pour consultation manuelle. Aucune autorisation valide de traitement du texte.
+En attente de préparation du brouillon.
+Cette liste ne contient encore aucun contenu.

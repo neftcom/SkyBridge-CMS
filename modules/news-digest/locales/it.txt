@@ -65,3 +65,133 @@ Completato.
 Verificati: 
 , disponibili 
 , con errori 
+Impostazioni selezione notizie
+Fonti → sezioni e parole chiave → valutazione IA → bozza → approvazione editoriale. Nessuna pubblicazione automatica.
+Selezione tematica e ordinamento
+Ordine dei contenuti nella coda editoriale
+L’ordine influisce solo sulla visualizzazione. Temi e criteri determinano la selezione IA. Sono ammessi automaticamente solo riscontri diretti pertinenti da 85/100 con prova testuale nella fonte.
+Indirizzo del catalogo
+Tema
+Criteri per l’IA
+Rimuovi tema
+Fonti di notizie
+Una fonte disattivata conserva indirizzo e impostazioni. Non vengono caricati nuovi elementi né proposti all’IA quelli precedenti.
+Fonte
+Tipo di fonte
+Attivo / disattivo
+Sezione disattivata
+Attivo — disattiva
+Disattivo — attiva
+Aggiungi fonte
+Auto (RSS / JSON)
+Elenco documenti (HTML)
+Eventi
+Canale Telegram
+Gruppo Telegram
+Editor Telegram
+Indirizzo HTTPS, @canale o ID numerico
+Modifica avanzata dell’elenco fonti
+Una riga: tipo e indirizzo. Usa le icone sopra per disattivare temporaneamente. Eliminando una riga si rimuove la fonte dalla configurazione.
+Salva elenco
+Diagnostica delle fonti salvate
+La verifica avviene sul server del sito senza importare contenuti né invocare l’IA. Le modifiche non salvate alle fonti non vengono considerate.
+Verifica tutte le fonti
+Interrompi
+Non verificata
+Sezioni e parole chiave
+Sezioni di ricerca automatica
+Se GOST o SP è disattivato, le relative pagine Rosstandart non vengono richieste. Nei feed misti la sezione è determinata da URL, titolo e descrizione.
+Cerca parole e frasi
+Escludi parole e frasi
+Una frase per riga. Un * finale indica un prefisso (ad es. geomeccan*). Maiuscole e minuscole sono ignorate. Le esclusioni hanno priorità. Un elenco vuoto disattiva la corrispondenza obbligatoria; l’IA continua la selezione tematica.
+Corrispondenza parole chiave
+Almeno una frase
+Tutte le frasi
+Salva filtri
+Bot Telegram per raccolta notizie
+Ricezione disattivata localmente; webhook remoto non verificato.
+Il bot ha un webhook diverso.
+Ricezione confermata da Telegram.
+Ricezione disattivata.
+In attesa:
+Usa un bot separato da quello di pubblicazione. Il segreto webhook viene generato automaticamente.
+Token configurato.
+Token non configurato.
+Token del bot
+Inserisci solo per sostituire
+Token BotFather
+Indirizzo HTTPS pubblico del sito
+Connetti / salva
+Rimuovi token
+Disattiva ricezione localmente
+Impostazioni del bot non disponibili.
+Permessi di elaborazione Telegram
+Senza autorizzazione viene salvato solo il link. Le conversazioni normali non vengono importate. Canali, gruppi ed editor sono elencati in Fonti.
+Fonti Telegram autorizzate per l’analisi editoriale IA
+ID canale di origine │ ID gruppo o channel │ AAAA-MM-GG │ base
+Indica l’ID numerico del canale sorgente e della chat di raccolta (o channel per ricezione diretta), scadenza e base del permesso. Eliminare una riga revoca il permesso. Inoltra nuovamente il materiale dopo una modifica.
+Confermo di aver ottenuto i permessi necessari per queste fonti e contesti, inclusa la trasmissione del testo al modello connesso.
+Salva permessi
+Controlla tipo e indirizzo della fonte.
+Seleziona una struttura attuale.
+Seleziona una modalità di importazione.
+Contenuto non valido.
+Fonte salvata. Bozza non ancora preparata: %s
+Contenuto duplicato
+Evento concluso, annullato o rinviato
+Solo consultazione manuale: nessun permesso IA valido
+L’IA non ha confermato la pertinenza
+Contenuti e metadati pronti per l’importazione nel costruttore comune.
+Contenuti con ricevuta di importazione. Il costruttore gestisce pubblicazione e cataloghi.
+Contenuti rinviati dall’editor prima della pubblicazione.
+Esclusi da regole, IA o verifica duplicati. I record originali sono conservati.
+Contenuti ricevuti senza bozza di notizia aggiornata.
+Contenuti: %d · In attesa: %d · Esclusi: %d
+Trova e prepara notizie
+Pubblicazioni per fonte
+Tutti i contenuti ricevuti
+Carica senza IA
+Elabora contenuti in coda
+Impostazioni selezione
+Editor dei contenuti comuni
+La verifica riguarda fonti e sezioni attive; per Telegram solo i record già ricevuti. Se mancano date, si usa l’ordine della fonte. Tutti i contenuti ricevuti non indica l’intero archivio storico.
+Prepara notizia da link o testo
+Link alla pagina (facoltativo)
+Testo fonte (fino a 12.000 caratteri)
+Incolla il testo se il sito non si apre o la fonte non ha un link.
+Titolo del contenuto originale (facoltativo)
+Confermo il diritto di trasferire questo contenuto al modello connesso.
+Si usa il testo fornito; altrimenti si legge una pagina HTTPS pubblica. L’IA prepara una bozza che l’editor verifica e pubblica separatamente.
+Prepara bozza del contenuto
+Data dalla fonte:
+Contenuto originale
+Metadati Crossref.
+Abstract disponibile; testo completo non recuperato.
+Abstract assente; titolo disponibile.
+Fonte aggiornata %s. Le modifiche al contenuto richiedono una nuova valutazione.
+La valutazione precedente è obsoleta. Ripetere la selezione tematica.
+Valutazione IA.
+Prova:
+Rimetti in revisione
+Rinvia
+Apri contenuto nel costruttore
+Fonte modificata dopo l’importazione; il contenuto salvato non è stato sovrascritto.
+Contenuto eliminato; la ricevuta impedisce una nuova importazione.
+Bozza IA:
+Importa bozza preparata
+Importa informazioni originali senza IA
+Struttura di destinazione
+Seleziona struttura
+Mappatura campi (facoltativa)
+Indica la chiave del campo, poi = e una chiave sorgente: source_url, source_title, source_date, event_date, event_status, source_name, source_kind. Una mappatura per riga. Il nucleo verifica i tipi.
+Mappature
+Cataloghi / gruppi
+Lingua delle informazioni originali
+Confermo il diritto di usare le informazioni originali.
+Crea bozza nel costruttore
+Crea una struttura attiva nel costruttore.
+Non proposto per l’importazione.
+Prepara bozza IA
+Link per consultazione manuale. Nessun permesso valido per elaborare il testo.
+In attesa di preparazione della bozza.
+L’elenco non contiene ancora contenuti.

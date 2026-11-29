@@ -65,3 +65,133 @@ Completed.
 Checked: 
 , available 
 , with errors 
+News selection settings
+Sources → sections and keywords → AI evaluation → draft → editorial approval. No automatic publication.
+Topic selection and sorting
+Content order in the editorial queue
+Order affects only the list display. The topics and criteria below determine AI selection. Only direct relevant matches rated at least 85/100 with verbatim source evidence are admitted automatically.
+Catalog address
+Topic
+AI criteria
+Remove topic
+News sources
+A disabled source retains its address and settings. New records are not fetched and previous records are not offered to AI.
+Source
+Source type
+On / off
+Section disabled
+Enabled — disable
+Disabled — enable
+Add source
+Auto (RSS / JSON)
+Document list (HTML)
+Events and meetings
+Telegram channel
+Telegram group
+Telegram editor
+HTTPS address, @channel or numeric ID
+Advanced source list editing
+One line: type and address. Use the icons above for temporary disabling. Removing a line removes the source from configuration.
+Save list
+Saved source diagnostics
+Checks run on the site server. They neither import content nor invoke AI. Unsaved source list changes are ignored.
+Check all sources
+Stop
+Not checked
+Sections and keywords
+Automatic search sections
+When GOST or SP is disabled, corresponding Rosstandart pages are not requested. In mixed feeds the section is determined from the URL, title and description.
+Include words and phrases
+Exclude words and phrases
+One phrase per line. A trailing * matches a word prefix (for example, geomechan*). Matching is case-insensitive. Exclusions take priority. An empty search list disables mandatory matching; AI continues topic selection.
+Keyword matching
+At least one phrase
+All phrases
+Save filters
+Telegram news collection bot
+Receiving is disabled locally; remote webhook was not checked.
+The bot has a different webhook.
+Receiving confirmed by Telegram.
+Receiving disabled.
+Pending:
+Use a separate bot, not the publishing bot. The webhook secret is generated automatically.
+Token configured.
+Token not configured.
+Bot token
+Enter only to replace
+BotFather token
+Public HTTPS site address
+Connect / save
+Remove token
+Disable receiving locally
+Bot settings unavailable.
+Telegram processing permissions
+Without permission, only the link is stored. Ordinary conversations are not imported. Channels, groups and editors are listed in Sources.
+Telegram sources authorized for editorial AI analysis
+Source channel ID │ Group ID or channel │ YYYY-MM-DD │ basis
+Enter the numeric source channel ID and specific collecting chat (or channel for direct receiving), permission expiry date and basis. Removing a line revokes permission. Forward the material again after a permission change.
+I confirm that required permissions have been obtained for these sources and contexts, including transferring text to the connected model.
+Save permissions
+Check the source type and address.
+Select a current structure.
+Select an import mode.
+Invalid content item.
+Source saved. Draft not yet prepared: %s
+Duplicate content
+Event ended, canceled or rescheduled
+Manual review only: no valid AI permission
+AI did not confirm relevance
+Content and metadata ready for import into the shared builder.
+Content with an import receipt. The builder manages publication and catalogs.
+Content deferred by the editor before publication.
+Excluded by rules, AI or duplicate checks. Original records are retained.
+Received content without a current news draft.
+Items: %d · Pending: %d · Excluded: %d
+Find and prepare news
+Publications per source
+All received items
+Fetch without AI
+Process queued items
+Selection settings
+Shared content editor
+The scan covers enabled sources and sections; Telegram includes only previously received records. If a source provides no dates, its original order is used. All received items does not mean the entire historical archive.
+Prepare news from a link or text
+Page link (optional)
+Source text (up to 12,000 characters)
+Paste text if the site cannot be opened or the source has no link.
+Original content title (optional)
+I confirm the right to transfer this content to the connected model.
+Provided text is used if available; otherwise a public HTTPS page is read. AI prepares a draft, which the editor reviews and publishes separately.
+Prepare content draft
+Source date:
+Original content
+Crossref metadata.
+Abstract available; full text not retrieved.
+No abstract; title available.
+Source updated %s. Content changes require a new evaluation.
+Previous evaluation is outdated. Repeat topic selection.
+AI evaluation.
+Evidence:
+Return for review
+Defer
+Open content in builder
+Source changed after import; saved content was not overwritten.
+Content deleted; the receipt prevents duplicate import.
+AI draft:
+Import prepared draft
+Import source information without AI
+Target structure
+Select structure
+Field mapping (optional)
+Enter the selected structure’s field key, then = and a source value key: source_url, source_title, source_date, event_date, event_status, source_name, source_kind. One mapping per line. Types are validated by the core.
+Mappings
+Catalogs / groups
+Source information language
+I confirm the right to use the source information.
+Create draft in builder
+Create an active structure in the builder.
+Not offered for import.
+Prepare AI draft
+Link for manual review. There is no valid permission to process text.
+Awaiting draft preparation.
+There are no items in this list yet.

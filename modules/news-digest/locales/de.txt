@@ -65,3 +65,133 @@ Abgeschlossen.
 Geprüft: 
 , verfügbar 
 , mit Fehlern 
+Einstellungen der Nachrichtenauswahl
+Quellen → Bereiche und Schlüsselwörter → KI-Bewertung → Entwurf → redaktionelle Freigabe. Keine automatische Veröffentlichung.
+Thematische Auswahl und Sortierung
+Reihenfolge der Inhalte in der Redaktionswarteschlange
+Die Reihenfolge betrifft nur die Listenanzeige. Themen und Kriterien bestimmen die KI-Auswahl. Automatisch zugelassen werden nur direkte relevante Treffer ab 85/100 mit wörtlichem Quellenbeleg.
+Katalogadresse
+Thema
+KI-Kriterien
+Thema entfernen
+Nachrichtenquellen
+Eine deaktivierte Quelle behält Adresse und Einstellungen. Neue Einträge werden nicht geladen und frühere der KI nicht angeboten.
+Quelle
+Quellentyp
+Ein / aus
+Bereich deaktiviert
+Aktiviert — deaktivieren
+Deaktiviert — aktivieren
+Quelle hinzufügen
+Auto (RSS / JSON)
+Dokumentenliste (HTML)
+Veranstaltungen
+Telegram-Kanal
+Telegram-Gruppe
+Telegram-Redakteur
+HTTPS-Adresse, @Kanal oder numerische ID
+Erweiterte Bearbeitung der Quellenliste
+Eine Zeile: Typ und Adresse. Zum vorübergehenden Deaktivieren die Symbole oben verwenden. Das Löschen einer Zeile entfernt die Quelle aus der Konfiguration.
+Liste speichern
+Diagnose gespeicherter Quellen
+Die Prüfung läuft auf dem Website-Server. Sie importiert keine Inhalte und ruft keine KI auf. Ungespeicherte Quellenlistenänderungen bleiben unberücksichtigt.
+Alle Quellen prüfen
+Stoppen
+Nicht geprüft
+Bereiche und Schlüsselwörter
+Bereiche der automatischen Suche
+Bei deaktiviertem GOST oder SP werden die entsprechenden Rosstandart-Seiten nicht abgerufen. Bei gemischten Feeds wird der Bereich anhand von URL, Titel und Beschreibung bestimmt.
+Wörter und Phrasen suchen
+Wörter und Phrasen ausschließen
+Eine Phrase pro Zeile. Ein abschließendes * steht für einen Wortanfang (z. B. geomechan*). Groß-/Kleinschreibung wird ignoriert. Ausschlüsse haben Vorrang. Eine leere Suchliste deaktiviert Pflichttreffer; die KI setzt die Themenauswahl fort.
+Schlüsselwortabgleich
+Mindestens eine Phrase
+Alle Phrasen
+Filter speichern
+Telegram-Bot zur Nachrichtensammlung
+Empfang lokal deaktiviert; entfernter Webhook nicht geprüft.
+Der Bot hat einen anderen Webhook.
+Empfang durch Telegram bestätigt.
+Empfang deaktiviert.
+Ausstehend:
+Verwenden Sie einen separaten Bot, nicht den Veröffentlichungsbot. Das Webhook-Geheimnis wird automatisch erzeugt.
+Token konfiguriert.
+Token nicht konfiguriert.
+Bot-Token
+Nur zum Ersetzen eingeben
+BotFather-Token
+Öffentliche HTTPS-Adresse der Website
+Verbinden / speichern
+Token entfernen
+Empfang lokal deaktivieren
+Bot-Einstellungen nicht verfügbar.
+Berechtigungen zur Telegram-Verarbeitung
+Ohne Berechtigung wird nur der Link gespeichert. Normale Unterhaltungen werden nicht importiert. Kanäle, Gruppen und Redakteure stehen unter Quellen.
+Für redaktionelle KI-Analyse freigegebene Telegram-Quellen
+Quellkanal-ID │ Gruppen-ID oder channel │ JJJJ-MM-TT │ Grundlage
+Geben Sie die numerische ID des Quellkanals und des konkreten Sammelchats (oder channel für direkten Empfang), Ablaufdatum und Grundlage an. Entfernen einer Zeile widerruft die Berechtigung. Leiten Sie das Material nach Änderungen erneut weiter.
+Ich bestätige, dass die erforderlichen Berechtigungen für diese Quellen und Kontexte vorliegen, einschließlich der Textübermittlung an das verbundene Modell.
+Berechtigungen speichern
+Quellentyp und Adresse prüfen.
+Wählen Sie eine aktuelle Struktur.
+Importmodus auswählen.
+Ungültiger Inhalt.
+Quelle gespeichert. Entwurf noch nicht vorbereitet: %s
+Doppelter Inhalt
+Veranstaltung beendet, abgesagt oder verschoben
+Nur manuelle Sichtung: keine gültige KI-Berechtigung
+KI hat Relevanz nicht bestätigt
+Inhalte und Metadaten, bereit für den Import in den gemeinsamen Builder.
+Inhalte mit Importbeleg. Veröffentlichung und Kataloge werden im Builder verwaltet.
+Vor der Veröffentlichung redaktionell zurückgestellte Inhalte.
+Durch Regeln, KI oder Dublettenprüfung ausgeschlossen. Originaleinträge bleiben erhalten.
+Empfangene Inhalte ohne aktuellen Nachrichtenentwurf.
+Inhalte: %d · Ausstehend: %d · Ausgeschlossen: %d
+Nachrichten finden und vorbereiten
+Veröffentlichungen pro Quelle
+Alle empfangenen Inhalte
+Ohne KI abrufen
+Gesammelte Inhalte verarbeiten
+Auswahleinstellungen
+Gemeinsamer Inhaltseditor
+Die Prüfung umfasst aktive Quellen und Bereiche; bei Telegram nur bereits empfangene Einträge. Fehlen Datumsangaben, gilt die Quellenreihenfolge. Alle empfangenen Inhalte bedeutet nicht das gesamte historische Archiv.
+Nachricht aus Link oder Text vorbereiten
+Seitenlink (optional)
+Quelltext (bis zu 12.000 Zeichen)
+Fügen Sie Text ein, wenn die Website nicht geöffnet werden kann oder die Quelle keinen Link hat.
+Titel des Originalinhalts (optional)
+Ich bestätige das Recht, diesen Inhalt an das verbundene Modell zu übermitteln.
+Vorhandener Text wird verwendet, andernfalls wird eine öffentliche HTTPS-Seite gelesen. Die KI erstellt einen Entwurf; der Redakteur prüft und veröffentlicht ihn separat.
+Inhaltsentwurf vorbereiten
+Datum aus der Quelle:
+Originalinhalt
+Crossref-Metadaten.
+Zusammenfassung verfügbar; Volltext nicht abgerufen.
+Keine Zusammenfassung; Titel verfügbar.
+Quelle aktualisiert %s. Inhaltsänderungen erfordern eine neue Bewertung.
+Vorherige Bewertung ist veraltet. Thematische Auswahl wiederholen.
+KI-Bewertung.
+Beleg:
+Zur Prüfung zurückstellen
+Zurückstellen
+Inhalt im Builder öffnen
+Quelle nach Import geändert; gespeicherter Inhalt wurde nicht überschrieben.
+Inhalt gelöscht; Beleg verhindert erneuten Import.
+KI-Entwurf:
+Vorbereiteten Entwurf importieren
+Quellinformationen ohne KI importieren
+Zielstruktur
+Struktur auswählen
+Feldzuordnung (optional)
+Geben Sie den Feldschlüssel der Struktur ein, dann = und einen Quellwertschlüssel: source_url, source_title, source_date, event_date, event_status, source_name, source_kind. Eine Zuordnung pro Zeile. Der Kern prüft die Typen.
+Zuordnungen
+Kataloge / Gruppen
+Sprache der Quellinformationen
+Ich bestätige das Recht, die Quellinformationen zu verwenden.
+Entwurf im Builder erstellen
+Erstellen Sie eine aktive Struktur im Builder.
+Nicht zum Import angeboten.
+KI-Entwurf vorbereiten
+Link zur manuellen Sichtung. Keine gültige Berechtigung zur Textverarbeitung.
+Wartet auf Entwurfserstellung.
+Diese Liste enthält noch keine Inhalte.
