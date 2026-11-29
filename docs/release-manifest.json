@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-29",
-  "base_code_commit": "be5965e188ceae34056b091937f4b01b021e387a",
+  "base_code_commit": "916fd9b0dd5edcfb321f8fe062ee12edde4303fb",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 60431,
-      "git_blob_sha1": "8b2918e64978242aeaa96936da30c442fdaabd23"
+      "bytes": 68042,
+      "git_blob_sha1": "4e3fa7870fa2a0ff070574dba69a633834993a36"
     },
     {
       "path": "docs/license-audit.json",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 44404,
-      "git_blob_sha1": "939e1faac1f69942533aae9596df0c646d9b842d"
+      "bytes": 45232,
+      "git_blob_sha1": "4ebebf105f1a77c8a983532b942ce8fe16f619e2"
     },
     {
       "path": "docs/theme-structure.md",
@@ -581,18 +581,18 @@
     },
     {
       "path": "system/ai/permissions-panel.php",
-      "bytes": 4002,
-      "git_blob_sha1": "3202e503a5e34ba3942fafa3ab8f5947af34d8cc"
+      "bytes": 6008,
+      "git_blob_sha1": "571561c210a886ce89a6115fd0e40c33c5d0a94c"
     },
     {
       "path": "system/ai/policy-format.php",
-      "bytes": 5699,
-      "git_blob_sha1": "d058c21cb2661ceb08e5f736dce7d5358c525151"
+      "bytes": 6970,
+      "git_blob_sha1": "74850e5d7ab553d98b35341fd409eac0d70aa243"
     },
     {
       "path": "system/ai/policy.php",
-      "bytes": 4881,
-      "git_blob_sha1": "7e7b99fde84bcb3aa8e6bb61bff94481cc5534e3"
+      "bytes": 5955,
+      "git_blob_sha1": "be02df0f7843bbe77046c33967c8c5f62a545e15"
     },
     {
       "path": "system/ai/profiles.php",
@@ -1361,8 +1361,8 @@
     },
     {
       "path": "system/core/site-editor/settings.php",
-      "bytes": 8844,
-      "git_blob_sha1": "e6a0c9f767754218c24230fc09f99ca76d92e565"
+      "bytes": 9094,
+      "git_blob_sha1": "2fb8f0dea66d208aa1fbd40c0a923a81b3a63b6f"
     },
     {
       "path": "system/core/site-section-routes.php",
@@ -2416,8 +2416,8 @@
     },
     {
       "path": "tests/ai-policy-format.php",
-      "bytes": 3818,
-      "git_blob_sha1": "9c13144fc0b35eee269a2903bb16ba0e9d13fe98"
+      "bytes": 5738,
+      "git_blob_sha1": "b5273e8397aa7cb33c03d24bd3e569dee4418cfb"
     },
     {
       "path": "tests/ai-policy-source.py",
