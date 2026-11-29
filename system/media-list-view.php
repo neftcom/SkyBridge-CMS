@@ -1,15 +1,16 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 // Pure view policy: no paths are opened or changed here.
-function sps_media_view_types(): array {
-    return ['all'=>'Все','images'=>'Изображения','documents'=>'Документы','archives'=>'Архивы','audio-video'=>'Аудио и видео','other'=>'Прочие файлы','folders'=>'Только папки'];
+function sps_media_view_types(?string $locale=null): array {
+    return ['all'=>cms_t('all',$locale),'images'=>cms_mt('file_manager','images','',$locale),'documents'=>cms_t('ctype_documents',$locale),'archives'=>cms_mt('file_manager','archives','',$locale),'audio-video'=>cms_mt('file_manager','av','',$locale),'other'=>cms_mt('file_manager','other_files','',$locale),'folders'=>cms_mt('file_manager','folders_only','',$locale)];
 }
-function sps_media_view_orders(): array {
-    return ['name'=>'По имени','name-desc'=>'По имени (обратно)','size'=>'По размеру','size-desc'=>'Сначала крупные','modified'=>'Сначала старые','modified-desc'=>'Сначала новые','extension'=>'По расширению'];
+function sps_media_view_orders(?string $locale=null): array {
+    return ['name'=>cms_mt('file_manager','sort_name','',$locale),'name-desc'=>cms_mt('file_manager','sort_name_desc','',$locale),'size'=>cms_mt('file_manager','sort_size','',$locale),'size-desc'=>cms_mt('file_manager','sort_size_desc','',$locale),'modified'=>cms_mt('file_manager','sort_oldest','',$locale),'modified-desc'=>cms_mt('file_manager','sort_newest','',$locale),'extension'=>cms_mt('file_manager','sort_ext','',$locale)];
 }
 function sps_media_view_options(array $query): array {
     $type=$query['type'] ?? 'all';$order=$query['order'] ?? 'name';$extension=$query['ext'] ?? '';
-    if (!is_string($type) || !isset(sps_media_view_types()[$type])) $type='all';
-    if (!is_string($order) || !isset(sps_media_view_orders()[$order])) $order='name';
+    if (!is_string($type) || !isset(sps_media_view_types('ru')[$type])) $type='all';
+    if (!is_string($order) || !isset(sps_media_view_orders('ru')[$order])) $order='name';
     if (!is_string($extension) || !preg_match('/^[a-zA-Z0-9]{0,32}$/D',$extension)) $extension='';
     $size=filter_var($query['size'] ?? 100,FILTER_VALIDATE_INT);
     if (!in_array($size,[25,50,100,200],true)) $size=100;

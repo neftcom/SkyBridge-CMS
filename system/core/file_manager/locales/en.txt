@@ -29,3 +29,55 @@ Copy link
 Insert
 No matching files or folders here.
 Link to copy
+Site file folders
+File is read-only.
+Back to folder
+UTF-8 text
+Your unsaved edits
+Copy the necessary changes into the current file version.
+Back to file list
+Create folder
+Create TXT file
+Rename folder
+Rename
+New name
+New file name
+Type
+Extension
+Per page
+Show
+Move to trash
+Restore read permissions
+Folders: %d · Files: %d · File size total: %s. Page %d of %d.
+Select all on this page
+Modified / permissions
+List pages
+Images
+Archives
+Audio and video
+Other files
+Folders only
+By name
+By name (descending)
+By size
+Largest first
+Oldest first
+Newest first
+By extension
+References and duplicates
+Files: %d · Total size: %s · Referenced: %d · No references found: %d · Duplicate groups: %d · Possibly missing files: %d
+Current content, hidden entries, settings, history and drafts are checked. External bookmarks and dynamic links may not be detected. Nothing is deleted automatically.
+Audit incomplete. The candidate list cannot be considered complete.
+Files with no references found
+References to missing files
+Check the source before making corrections: historical versions and drafts are included.
+SHA-256 duplicates
+Identical files: %d
+Referenced files and their sources
+Files are restored to their original paths without overwriting. There is no automatic deletion.
+Incomplete entries or unavailable sections: %d. Storage must be checked.
+Trash is empty.
+Content or path
+Section / type
+Removed
+Restore item

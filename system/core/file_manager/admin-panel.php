@@ -6,7 +6,7 @@ $folderFields=sps_admin_csrf_input().$hidden('dir',sps_admin_media_ref($dir));
 $folderUrl=sps_admin_media_href($dir);
 ?>
 <section class="content sps-media-panel">
-<nav class="media-breadcrumbs" aria-label="Папки файлов сайта"><a href="files.php">Файлы</a>
+<nav class="media-breadcrumbs" aria-label="<?=cms_h(cms_mt('file_manager','folders_site'))?>"><a href="files.php"><?=cms_h(cms_t('files'))?></a>
 <?php $parent=$root;foreach (array_filter(explode('/',$relative),'strlen') as $segment): $parent.='/'.$segment; ?>
 <span aria-hidden="true">/</span><a href="<?=$h(sps_admin_media_href($parent))?>"><?=$h($segment)?></a>
 <?php endforeach; ?></nav>
@@ -14,14 +14,14 @@ $folderUrl=sps_admin_media_href($dir);
     try {$text=sps_admin_media_text($file);} catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.$h($error->getMessage()).'</p>';$text=null;}
     if ($text!==null): ?>
 <h2><?=$h(basename($file))?></h2>
-<?php if (!$text['writable']): ?><p role="alert">Файл доступен только для чтения.</p><?php endif; ?>
+<?php if (!$text['writable']): ?><p role="alert"><?=cms_h(cms_mt('file_manager','read_only'))?></p><?php endif; ?>
 <form method="post" action="files.php" data-sps-catalog-editor>
 <?=$folderFields.$hidden('act','save_file').$hidden('file',sps_admin_media_ref($file)).$hidden('file_revision',$text['revision'])?>
-<div class="page-editor-toolbar"><button type="submit"<?=$text['writable']?'':' disabled'?>>Сохранить</button><a href="<?=$h($folderUrl)?>">К папке</a></div>
-<label>Текст UTF-8<textarea name="editor" rows="24" class="media-text-editor" spellcheck="false"<?=$text['writable']?'':' readonly'?>><?="\n".$h($text['body'])?></textarea></label>
+<div class="page-editor-toolbar"><button type="submit"<?=$text['writable']?'':' disabled'?>><?=cms_h(cms_t('save'))?></button><a href="<?=$h($folderUrl)?>"><?=cms_h(cms_mt('file_manager','back_folder'))?></a></div>
+<label><?=cms_h(cms_mt('file_manager','utf8_text'))?><textarea name="editor" rows="24" class="media-text-editor" spellcheck="false"<?=$text['writable']?'':' readonly'?>><?="\n".$h($text['body'])?></textarea></label>
 </form>
-<?php endif; if ($failed && $savedText!==null): ?><details open><summary>Ваши несохраненные правки</summary><p>Скопируйте нужные изменения в актуальную версию файла.</p><textarea class="media-text-editor" rows="10" readonly><?="\n".$h($savedText)?></textarea></details><?php endif; ?>
-<p><a href="<?=$h($folderUrl)?>">К списку файлов</a></p>
+<?php endif; if ($failed && $savedText!==null): ?><details open><summary><?=cms_h(cms_mt('file_manager','unsaved_edits'))?></summary><p><?=cms_h(cms_mt('file_manager','copy_edits'))?></p><textarea class="media-text-editor" rows="10" readonly><?="\n".$h($savedText)?></textarea></details><?php endif; ?>
+<p><a href="<?=$h($folderUrl)?>"><?=cms_h(cms_mt('file_manager','back_files'))?></a></p>
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=3" defer></script>
 <?php else:
     $q=$_GET['q'] ?? '';if (!is_string($q)||!preg_match('//u',$q)) $q='';
@@ -34,24 +34,24 @@ $folderUrl=sps_admin_media_href($dir);
     $list=array_slice($items,($page-1)*$pageSize,$pageSize);
     ?>
 <div class="media-tools">
-<?php if (cms_file_upload_enabled_for_request()): ?><details><summary>Загрузить файлы</summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">
-<?=$folderFields.$hidden('act','upload')?><input type="file" name="userfile[]" multiple required aria-label="Выбрать файлы"><button type="submit">Загрузить</button>
-<small>С дозагрузкой на файл: <?=$h(convert_size(sps_media_total_limit()))?></small></form></details><?php endif; ?>
-<details><summary>Создать папку</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_dir')?><label>Имя <input name="new_dir_name" required></label><button type="submit">Создать</button></form></details>
-<details><summary>Создать TXT</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_file')?><label>Имя <input name="new_file_name" placeholder="notes.txt" required></label><button type="submit">Создать</button></form></details>
-<?php if ($dir!==$root): ?><details><summary>Переименовать папку</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamedir')?><label>Новое имя <input name="new_name_dir" required value="<?=$h(basename($dir))?>"></label><button type="submit">Переименовать</button></form></details><?php endif; ?>
+<?php if (cms_file_upload_enabled_for_request()): ?><details><summary><?=cms_h(cms_t('file_upload'))?></summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">
+<?=$folderFields.$hidden('act','upload')?><input type="file" name="userfile[]" multiple required aria-label="<?=cms_h(cms_mt('file_manager','choose_files'))?>"><button type="submit"><?=cms_h(cms_t('upload'))?></button>
+<small><?=cms_h(cms_mt('file_manager','resume_limit'))?> <?=$h(convert_size(sps_media_total_limit()))?></small></form></details><?php endif; ?>
+<details><summary><?=cms_h(cms_mt('file_manager','create_folder'))?></summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_dir')?><label><?=cms_h(cms_t('name'))?> <input name="new_dir_name" required></label><button type="submit"><?=cms_h(cms_t('structure_create'))?></button></form></details>
+<details><summary><?=cms_h(cms_mt('file_manager','create_txt'))?></summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','new_file')?><label><?=cms_h(cms_t('name'))?> <input name="new_file_name" placeholder="notes.txt" required></label><button type="submit"><?=cms_h(cms_t('structure_create'))?></button></form></details>
+<?php if ($dir!==$root): ?><details><summary><?=cms_h(cms_mt('file_manager','rename_folder'))?></summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamedir')?><label><?=cms_h(cms_mt('file_manager','new_name'))?> <input name="new_name_dir" required value="<?=$h(basename($dir))?>"></label><button type="submit"><?=cms_h(cms_mt('file_manager','rename'))?></button></form></details><?php endif; ?>
 </div>
 <form method="get" action="files.php" class="module-list-filter"><?=$hidden('dir',sps_admin_media_ref($dir))?>
-<label>Поиск<input type="search" name="q" value="<?=$h($q)?>" placeholder="В текущей папке"></label>
-<label>Тип<select name="type"><?php foreach (sps_media_view_types() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['type']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<label>Расширение<select name="ext"><option value="">Все</option><?php $extensions=$available['extensions'];if ($options['ext']!=='') $extensions+=[$options['ext']=>0];foreach ($extensions as $ext=>$n): ?><option value="<?=$h($ext)?>" <?=$options['ext']===$ext?'selected':''?>><?=$h('.'.$ext)?> (<?=$n?>)</option><?php endforeach; ?></select></label>
-<label>Порядок<select name="order"><?php foreach (sps_media_view_orders() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['order']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<label>На странице<select name="size"><?php foreach ([25,50,100,200] as $n): ?><option value="<?=$n?>" <?=$options['size']===$n?'selected':''?>><?=$n?></option><?php endforeach; ?></select></label>
-<button>Показать</button><a href="<?=$h($folderUrl)?>">Сбросить</a></form>
+<label><?=cms_h(cms_t('search'))?><input type="search" name="q" value="<?=$h($q)?>" placeholder="<?=cms_h(cms_mt('file_manager','find_folder'))?>"></label>
+<label><?=cms_h(cms_mt('file_manager','type'))?><select name="type"><?php foreach (sps_media_view_types() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['type']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<label><?=cms_h(cms_mt('file_manager','extension'))?><select name="ext"><option value=""><?=cms_h(cms_t('all'))?></option><?php $extensions=$available['extensions'];if ($options['ext']!=='') $extensions+=[$options['ext']=>0];foreach ($extensions as $ext=>$n): ?><option value="<?=$h($ext)?>" <?=$options['ext']===$ext?'selected':''?>><?=$h('.'.$ext)?> (<?=$n?>)</option><?php endforeach; ?></select></label>
+<label><?=cms_h(cms_t('position'))?><select name="order"><?php foreach (sps_media_view_orders() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['order']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<label><?=cms_h(cms_mt('file_manager','per_page'))?><select name="size"><?php foreach ([25,50,100,200] as $n): ?><option value="<?=$n?>" <?=$options['size']===$n?'selected':''?>><?=$n?></option><?php endforeach; ?></select></label>
+<button><?=cms_h(cms_mt('file_manager','show'))?></button><a href="<?=$h($folderUrl)?>"><?=cms_h(cms_t('material_filter_reset'))?></a></form>
 <form id="media-batch" method="post" action="files.php"><?=$folderFields?>
-<div class="page-editor-toolbar"><button name="act" value="dell" type="submit" data-confirm-trash>В корзину</button><button name="act" value="chmod" type="submit">Восстановить права чтения</button></div></form>
-<p>Папок: <?=$summary['folders']?> · Файлов: <?=$summary['files']?> · Объем файлов: <?=$h(convert_size($summary['bytes']))?>. Страница <?=$page?> из <?=$pages?>.</p>
-<table class="tables media-table"><thead><tr><th><input type="checkbox" data-media-select-all aria-label="Выбрать все на странице"></th><th>Имя</th><th>Размер</th><th>Изменено / права</th><th>Действия</th></tr></thead><tbody>
+<div class="page-editor-toolbar"><button name="act" value="dell" type="submit" data-confirm-trash><?=cms_h(cms_mt('file_manager','move_trash'))?></button><button name="act" value="chmod" type="submit"><?=cms_h(cms_mt('file_manager','restore_permissions'))?></button></div></form>
+<p><?=cms_h(sprintf(cms_mt('file_manager','listing_summary'),$summary['folders'],$summary['files'],convert_size($summary['bytes']),$page,$pages))?></p>
+<table class="tables media-table"><thead><tr><th><input type="checkbox" data-media-select-all aria-label="<?=cms_h(cms_mt('file_manager','select_page'))?>"></th><th><?=cms_h(cms_t('name'))?></th><th><?=cms_h(cms_t('component_size'))?></th><th><?=cms_h(cms_mt('file_manager','modified_mode'))?></th><th><?=cms_h(cms_t('structure_actions'))?></th></tr></thead><tbody>
 <?php foreach ($list as $item):
     $path=$item['path'];$name=$item['name'];$isDir=$item['directory'];
     $ref=sps_admin_media_ref($path);$url=$isDir?'':sps_admin_media_public_url($path);
@@ -64,14 +64,14 @@ $folderUrl=sps_admin_media_href($dir);
 <div><a href="<?=$h($isDir?sps_admin_media_href($path):$preview)?>"<?=$isDir?'':' target="_blank" rel="noopener"'?>><?=$h($name)?></a></div></div></td>
 <td><?=$isDir?'—':$h(convert_size($item['size']))?></td>
 <td><?=$h(date('d.m.Y H:i',$item['modified']))?><br><small><?=sprintf('%04o',$item['mode'])?></small></td>
-<td><?php if (!$isDir): ?><div class="media-row-tools"><button type="button" data-copy-media="<?=$h($url)?>">Копировать ссылку</button>
-<?php if (strtolower(pathinfo($name,PATHINFO_EXTENSION))==='txt'): ?><a href="<?=$h(sps_admin_media_href($dir,['act'=>'editor','file'=>$ref]))?>">Редактировать</a><?php endif; ?></div>
-<details><summary>Переименовать</summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamefile').$hidden('file',$ref)?><input name="new_name_file" aria-label="Новое имя файла" required value="<?=$h($name)?>"><button>Применить</button></form></details>
-<?php else: ?><a href="<?=$h(sps_admin_media_href($path))?>">Открыть</a><?php endif; ?></td></tr>
-<?php endforeach; if (!$list): ?><tr><td colspan="5">Подходящих файлов и папок нет.</td></tr><?php endif; ?>
+<td><?php if (!$isDir): ?><div class="media-row-tools"><button type="button" data-copy-media="<?=$h($url)?>"><?=cms_h(cms_mt('file_manager','copy_link'))?></button>
+<?php if (strtolower(pathinfo($name,PATHINFO_EXTENSION))==='txt'): ?><a href="<?=$h(sps_admin_media_href($dir,['act'=>'editor','file'=>$ref]))?>"><?=cms_h(cms_t('edit'))?></a><?php endif; ?></div>
+<details><summary><?=cms_h(cms_mt('file_manager','rename'))?></summary><form method="post" action="files.php"><?=$folderFields.$hidden('act','renamefile').$hidden('file',$ref)?><input name="new_name_file" aria-label="<?=cms_h(cms_mt('file_manager','new_file_name'))?>" required value="<?=$h($name)?>"><button><?=cms_h(cms_t('material_filter_apply'))?></button></form></details>
+<?php else: ?><a href="<?=$h(sps_admin_media_href($path))?>"><?=cms_h(cms_t('component_value_open'))?></a><?php endif; ?></td></tr>
+<?php endforeach; if (!$list): ?><tr><td colspan="5"><?=cms_h(cms_mt('file_manager','empty_folder'))?></td></tr><?php endif; ?>
 </tbody></table>
-<nav class="page-editor-toolbar" aria-label="Страницы списка"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]+$options))?>">Назад</a><?php endif; ?>
-<?php if ($page<$pages): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page+1]+$options))?>">Дальше</a><?php endif; ?></nav>
-<p role="status" data-media-copy-status></p><input type="text" readonly hidden data-media-copy-fallback aria-label="Ссылка для копирования">
+<nav class="page-editor-toolbar" aria-label="<?=cms_h(cms_mt('file_manager','pagination'))?>"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]+$options))?>"><?=cms_h(cms_t('previous'))?></a><?php endif; ?>
+<?php if ($page<$pages): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page+1]+$options))?>"><?=cms_h(cms_t('next'))?></a><?php endif; ?></nav>
+<p role="status" data-media-copy-status></p><input type="text" readonly hidden data-media-copy-fallback aria-label="<?=cms_h(cms_mt('file_manager','link_copy'))?>">
 <script src="/templates/admin/assets/core/file_manager/resume.js?v=20261126-2" defer></script><script src="/templates/admin/assets/core/file_manager/admin-panel.js?v=1" defer></script>
 <?php endif; ?></section>

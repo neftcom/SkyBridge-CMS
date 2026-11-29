@@ -29,3 +29,55 @@ Copia link
 Inserisci
 Nessun file o cartella corrispondente.
 Link da copiare
+Cartelle dei file del sito
+Il file è di sola lettura.
+Torna alla cartella
+Testo UTF-8
+Le tue modifiche non salvate
+Copia le modifiche necessarie nella versione corrente del file.
+Torna all’elenco dei file
+Crea cartella
+Crea file TXT
+Rinomina cartella
+Rinomina
+Nuovo nome
+Nuovo nome del file
+Tipo
+Estensione
+Per pagina
+Mostra
+Sposta nel cestino
+Ripristina permessi di lettura
+Cartelle: %d · File: %d · Dimensione totale: %s. Pagina %d di %d.
+Seleziona tutto nella pagina
+Modificato / permessi
+Pagine dell’elenco
+Immagini
+Archivi
+Audio e video
+Altri file
+Solo cartelle
+Per nome
+Per nome (decrescente)
+Per dimensione
+Prima i più grandi
+Prima i meno recenti
+Prima i più recenti
+Per estensione
+Riferimenti e duplicati
+File: %d · Dimensione totale: %s · Con riferimenti: %d · Senza riferimenti trovati: %d · Gruppi duplicati: %d · File potenzialmente mancanti: %d
+Vengono verificati contenuti attuali, voci nascoste, impostazioni, cronologia e bozze. Segnalibri esterni e collegamenti dinamici potrebbero non essere rilevati. Nulla viene eliminato automaticamente.
+Verifica incompleta. L’elenco dei candidati non può essere considerato completo.
+File senza riferimenti trovati
+Riferimenti a file mancanti
+Verifica la fonte prima di correggere: sono incluse anche le versioni storiche e le bozze.
+Duplicati SHA-256
+File identici: %d
+File utilizzati e fonti dei riferimenti
+I file vengono ripristinati nel percorso originale senza sovrascrittura. Nessuna eliminazione automatica.
+Voci incomplete o sezioni non disponibili: %d. È necessaria una verifica dell’archivio.
+Il cestino è vuoto.
+Contenuto o percorso
+Sezione / tipo
+Rimosso
+Ripristina elemento

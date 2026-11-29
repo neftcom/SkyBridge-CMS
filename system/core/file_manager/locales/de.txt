@@ -29,3 +29,55 @@ Link kopieren
 Einfügen
 Keine passenden Dateien oder Ordner vorhanden.
 Link zum Kopieren
+Ordner der Website-Dateien
+Datei ist schreibgeschützt.
+Zurück zum Ordner
+UTF-8-Text
+Ihre ungespeicherten Änderungen
+Kopieren Sie die benötigten Änderungen in die aktuelle Dateiversion.
+Zurück zur Dateiliste
+Ordner erstellen
+TXT-Datei erstellen
+Ordner umbenennen
+Umbenennen
+Neuer Name
+Neuer Dateiname
+Typ
+Erweiterung
+Pro Seite
+Anzeigen
+In den Papierkorb
+Leserechte wiederherstellen
+Ordner: %d · Dateien: %d · Gesamtgröße: %s. Seite %d von %d.
+Alle auf dieser Seite auswählen
+Geändert / Rechte
+Listenseiten
+Bilder
+Archive
+Audio und Video
+Sonstige Dateien
+Nur Ordner
+Nach Name
+Nach Name (absteigend)
+Nach Größe
+Größte zuerst
+Älteste zuerst
+Neueste zuerst
+Nach Erweiterung
+Verweise und Duplikate
+Dateien: %d · Gesamtgröße: %s · Mit Verweisen: %d · Ohne gefundene Verweise: %d · Duplikatgruppen: %d · Möglicherweise fehlende Dateien: %d
+Aktuelle Inhalte, verborgene Einträge, Einstellungen, Verlauf und Entwürfe werden geprüft. Externe Lesezeichen und dynamische Links werden eventuell nicht erkannt. Nichts wird automatisch gelöscht.
+Prüfung unvollständig. Die Kandidatenliste ist nicht vollständig verifiziert.
+Dateien ohne gefundene Verweise
+Verweise auf fehlende Dateien
+Prüfen Sie vor der Korrektur die Quelle: Frühere Versionen und Entwürfe werden ebenfalls berücksichtigt.
+SHA-256-Duplikate
+Identische Dateien: %d
+Verwendete Dateien und Verweisquellen
+Dateien werden ohne Überschreiben am ursprünglichen Pfad wiederhergestellt. Es gibt keine automatische Löschung.
+Unvollständige Einträge oder nicht verfügbare Bereiche: %d. Speicherprüfung erforderlich.
+Papierkorb ist leer.
+Inhalt oder Pfad
+Bereich / Typ
+Entfernt
+Element wiederherstellen

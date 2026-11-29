@@ -29,3 +29,55 @@ Copier le lien
 Insérer
 Aucun fichier ou dossier correspondant.
 Lien à copier
+Dossiers des fichiers du site
+Le fichier est en lecture seule.
+Retour au dossier
+Texte UTF-8
+Vos modifications non enregistrées
+Copiez les modifications nécessaires dans la version actuelle du fichier.
+Retour à la liste des fichiers
+Créer un dossier
+Créer un fichier TXT
+Renommer le dossier
+Renommer
+Nouveau nom
+Nouveau nom du fichier
+Type
+Extension
+Par page
+Afficher
+Mettre à la corbeille
+Rétablir les droits de lecture
+Dossiers : %d · Fichiers : %d · Taille totale : %s. Page %d sur %d.
+Tout sélectionner sur cette page
+Modifié / droits
+Pages de la liste
+Images
+Archives
+Audio et vidéo
+Autres fichiers
+Dossiers uniquement
+Par nom
+Par nom (décroissant)
+Par taille
+Les plus volumineux d’abord
+Les plus anciens d’abord
+Les plus récents d’abord
+Par extension
+Références et doublons
+Fichiers : %d · Taille totale : %s · Référencés : %d · Sans référence trouvée : %d · Groupes de doublons : %d · Fichiers potentiellement manquants : %d
+Les contenus actuels, les entrées masquées, les réglages, l’historique et les brouillons sont vérifiés. Les favoris externes et les liens dynamiques peuvent ne pas être détectés. Rien n’est supprimé automatiquement.
+Vérification incomplète. La liste des candidats ne peut pas être considérée comme complète.
+Fichiers sans référence trouvée
+Références vers des fichiers manquants
+Vérifiez la source avant toute correction : les versions historiques et les brouillons sont également pris en compte.
+Doublons SHA-256
+Fichiers identiques : %d
+Fichiers utilisés et sources des références
+Les fichiers sont restaurés à leur emplacement d’origine sans écrasement. Aucune suppression automatique.
+Entrées incomplètes ou sections indisponibles : %d. Une vérification du stockage est requise.
+La corbeille est vide.
+Contenu ou chemin
+Rubrique / type
+Supprimé
+Restaurer l’élément
