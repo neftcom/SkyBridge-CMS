@@ -3,11 +3,11 @@
 <?php foreach($s['tabs'] as $key=>$label): ?><a href="<?=$h(cms_structure_url($key))?>" <?=$key===$tab?'aria-current="page"':''?>><?=$h($label)?></a><?php endforeach; ?>
 </nav>
 <?php if($s['selected']!==null): ?>
-<p><a href="<?=$h($url)?>">← <?=$h($tr('structure_back'))?></a></p>
+<p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p>
 <form method="post" action="<?=$h(cms_structure_url($tab,['section_uid'=>$s['selected']['id']]))?>" class="core-field-form">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_structure"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>">
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
-<button><?=$h($tr('save'))?></button></form>
+<button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button></form>
 <?php return; endif; ?>
 <?php if($blocks||$s['draft']!==null): ?>
 <p class="comment"><?=$h($tr('structure_create_off'))?></p>
@@ -21,7 +21,7 @@
 <label><?=$h($tr('structure_location'))?><select name="mode"><?php foreach(['path','subdomain','domain'] as $mode): ?><option value="<?=$h($mode)?>"><?=$h($tr('site_builder_'.$mode))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('site_builder_slug'))?><input name="slug" required value="<?=$h($s['draft']['slug'])?>"></label>
 <label><?=$h($tr('site_builder_host'))?><input name="host" type="url" placeholder="https://example.test"></label>
-<?php endif; ?><button><?=$h($tr('structure_create'))?></button></form>
+<?php endif; ?><button type="submit"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button></form>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
@@ -30,13 +30,13 @@ $identity=$blocks?['block_id'=>$r['id'],'revision'=>$r['revision']]:['section_ui
 <tr><td><?=$h($r['title'])?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
 <td><?=$h($tr($active?'enabled':'structure_off'))?><?php if(!$available): ?><small> · <?=$h($tr($blocks?'structure_not_available':'structure_type_disabled'))?></small><?php endif; ?></td>
 <td><div class="structure-actions">
-<a class="button" href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=$h($tr('settings'))?></a>
+<a<?=cms_admin_icon_control('setting',$tr('settings'))?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a>
 <form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
-<input type="hidden" name="act" value="<?=$blocks?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button <?=$active||$available?'':'disabled'?>><?=$h($tr($active?'structure_disable':'structure_enable'))?></button></form>
-<details><summary><?=$h($tr('delete'))?></summary><form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
+<input type="hidden" name="act" value="<?=$blocks?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button type="submit"<?=cms_admin_icon_control($active?'eye-off':'eye',$tr($active?'structure_disable':'structure_enable'))?> data-display="<?=$active?'on':'off'?>" <?=$active||$available?'':'disabled'?>><?=cms_admin_icon($active?'eye-off':'eye')?></button></form>
+<details class="cms-icon-delete"><summary<?=cms_admin_icon_control('trash',$tr('delete'))?>><?=cms_admin_icon('trash')?></summary><form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
 <input type="hidden" name="act" value="<?=$blocks?'delete_structure_block':'delete_structure'?>">
 <label><input type="checkbox" name="confirm" value="1" required> <?=$h($tr($blocks?'structure_delete_block_confirm':'structure_delete_confirm'))?></label>
-<button><?=$h($tr('delete'))?></button></form></details>
+<button type="submit"<?=cms_admin_icon_control('check',$tr('delete'))?>><?=cms_admin_icon('check')?></button></form></details>
 </div></td></tr><?php endforeach; ?>
 <?php if(!$s['rows']): ?><tr><td colspan="4"><?=$h($tr('empty'))?></td></tr><?php endif; ?>
 </tbody></table></div>

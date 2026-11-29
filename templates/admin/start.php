@@ -27,7 +27,7 @@ if ($status==='admin') {
     echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261128-1">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261129-2">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
@@ -39,12 +39,12 @@ require DR.'/templates/admin/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<div><a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> ↗</a> <small>SkyBridge CMS <?=cms_h(VERSION)?></small></div>
+<div><a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> <?=cms_admin_icon('external')?></a> <small>SkyBridge CMS <?=cms_h(VERSION)?></small></div>
 <div class="panel-actions"><?=cms_language_switch()?>
-<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"><?=cms_h(cms_t('logout'))?></button></form></div>
+<form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="Панель управления">
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
-<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><img src="/templates/admin/assets/menu/<?=sps_panel_h($icon)?>.svg" width="18" height="18" alt=""><?=sps_panel_h($title)?></a>
+<a href="<?=sps_panel_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><?=sps_panel_h($title)?></a>
 <?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">
 <?=sps_panel_context_html(sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null))?>

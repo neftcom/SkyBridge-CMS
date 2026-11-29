@@ -52,6 +52,7 @@ try {
             case 'site_builder:create_structure':
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
+                if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
                 $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
@@ -72,6 +73,11 @@ try {
                     $target=cms_block_int($_GET['block_id'],1);
                     if ($target!==cms_block_int($_POST['block_id']??null,1)||$uid!==($_POST['page_uid']??null))
                         throw new DomainException('Block identity changed.');
+                    $current=cms_query(cms_db(),'SELECT enabled FROM core_page_blocks WHERE id=? AND page_uid=? AND revision=?',
+                        [$target,$uid,cms_block_int($_POST['revision']??null,1)])->fetchColumn();
+                    if ($current===false) throw new DomainException('Block changed.');
+                    unset($_POST['enabled']);
+                    if ((int)$current===1) $_POST['enabled']='1';
                     $contentReturn=['block_id'=>$target];
                 }
                 cms_block_save($_POST);break;

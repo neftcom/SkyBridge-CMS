@@ -91,6 +91,14 @@ function cms_structure_toggle(PDO $db,array $post): string {
         return $old['preset'];
     });
 }
+// Do not leave an invalid source ID in a combined feed when deleting a placement.
+function cms_structure_check_block_dependencies(PDO $db,int $id): void {
+    foreach(cms_query($db,"SELECT config_json FROM core_page_blocks WHERE module_id='@content' AND id<>?",[$id]) as $r) {
+        $config=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if (in_array($id,cms_content_feed_source_ids($config['feed_sources']??''),true))
+            throw new DomainException('Remove this placement from combined feeds first.');
+    }
+}
 function cms_structure_delete(PDO $db,array $post): string {
     if (($post['confirm']??null)!=='1') throw new DomainException('Confirm section deletion.');
     return cms_transaction($db,static function(PDO $db) use($post) {
@@ -106,6 +114,7 @@ function cms_structure_delete(PDO $db,array $post): string {
             throw new DomainException('The landing page has independent content or dependencies. Resolve them first.');
         // Delete the instance and its own address. The common type, catalog and
         // records remain recoverable in the data editor, not in this instance list.
+        cms_structure_check_block_dependencies($db,(int)$old['block_id']);
         cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
         if ($old['host_origin']!==null) {
             cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$old['host_origin']]);
@@ -139,6 +148,7 @@ function cms_structure_block_action(PDO $db,string $action,array $post): void {
             if ($active&&!cms_block_available($row['module_id'])) throw new DomainException('Block provider unavailable.');
             $q=cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',[$active,$id,$rev]);
         } elseif ($action==='delete_structure_block'&&($post['confirm']??null)==='1') {
+            cms_structure_check_block_dependencies($db,$id);
             $q=cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[$id,$rev]);
         } else throw new InvalidArgumentException('Invalid block action or confirmation.');
         if ($q->rowCount()!==1) throw new DomainException('Block changed.');

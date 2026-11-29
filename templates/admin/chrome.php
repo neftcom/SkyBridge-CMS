@@ -4,6 +4,7 @@ require_once DR.'/system/admin-navigation.php';
 require_once DR.'/system/site-profile.php';
 require_once DR.'/system/core/locale.php';
 require_once DR.'/system/core/admin-views.php';
+require_once __DIR__.'/components/icons.php';
 function sps_panel_site_name(): string {
     global $Config;
     return trim(html_entity_decode(strip_tags((string)($Config->header ?? '')),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?: 'Сайт';
@@ -18,7 +19,7 @@ function sps_panel_links(): array {
         'materials'=>[cms_t('core_content_group'),'core.php?view=content_records','public'],
         'accounts'=>[cms_t('core_access_group'),'core.php?view=accounts','users'],
         'files'=>[cms_t('core_storage_group'),'files.php','files'],
-        'ai'=>[cms_t('core_ai_group'),'core.php?view=ai_connections','extension']
+        'ai'=>[cms_t('core_ai_group'),'core.php?view=ai_connections','ai']
     ];
     foreach(Module::registry() as $id=>$def) {
         $area=$def['workspace'][0]??null;

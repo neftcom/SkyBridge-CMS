@@ -205,3 +205,13 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .component-editor-group{border:1px dashed currentColor}.component-editor-element legend{padding-inline:.35rem;font-weight:600}
 
 .structure-create{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end;margin:1rem 0}.structure-create label{display:grid;gap:.3rem;flex:1 1 11rem;min-width:0}.structure-create button{align-self:end}.structure-table{overflow:auto}.structure-table table{width:100%;table-layout:auto}.structure-table td{vertical-align:top;overflow-wrap:anywhere}.structure-actions{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.structure-actions form{margin:0}.structure-actions details form{display:grid;gap:.4rem;min-width:12rem}.structure-tabs{margin-bottom:1rem}
+
+/* One icon grammar throughout administration; native button/link semantics. */
+.cms-icon{display:inline-block;flex:none;vertical-align:middle}
+.sps-panel .cms-icon-action{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px;min-height:40px;padding:.45rem;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer;line-height:1}
+.sps-panel .cms-icon-action:is(:hover,[aria-expanded=true]),.sps-panel .cms-icon-delete[open]>summary{background:#f0f1f2;color:var(--ink)}
+.sps-panel .cms-icon-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sps-panel .cms-icon-action:disabled{opacity:.4;cursor:not-allowed}
+.sps-panel .cms-icon-action[data-display=off]{color:var(--muted)}
+.cms-icon-delete{position:relative;margin:0}.cms-icon-delete>summary{list-style:none}.cms-icon-delete>summary::-webkit-details-marker{display:none}.cms-icon-delete[open]{flex-basis:100%}.cms-icon-delete form{padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.structure-actions{gap:.15rem}.structure-actions .cms-icon-action{flex:none}
