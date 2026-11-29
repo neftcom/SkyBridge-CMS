@@ -8,6 +8,10 @@ function cms_chat_reply($raw): string {
 }
 function cms_chat_action(array $block,object $user,string $action,array $post): array {
     $db=cms_chat_db();$id=(int)$block['id'];$actor=(int)$user->id;$c=$block['config'];$mode=$c['mode']??'all';
+    if (in_array($action,['support_send','support_read'],true)) {
+        require_once __DIR__.'/guest.php';
+        return cms_chat_duty_action($db,$block,$user,$action,$post);
+    }
     if (!in_array($action,['chat_open','chat_invite','chat_accept','chat_decline','chat_leave','chat_claim','chat_remove','chat_block','chat_unblock','chat_read','chat_send','chat_clear','chat_search'],true))
         throw new InvalidArgumentException('Unknown chat action.');
     if (!cms_block_actor_current($db,$block,$user)) return ['result'=>'unavailable'];

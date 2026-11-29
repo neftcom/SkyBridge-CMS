@@ -127,7 +127,8 @@ function cms_chat_inbox(PDO $db,int $actor,string $mode): array {
           WHERE p.chat_id=c.chat_id AND p.account_id<>m.account_id ORDER BY p.account_id LIMIT 1) AS peer,
         CASE WHEN m.state='active' THEN (SELECT count(*) FROM mod_ai_chat__messages x
           WHERE x.chat_id=c.chat_id AND x.id>m.read_through AND (x.sender_id IS NULL OR x.sender_id<>m.account_id)) ELSE 0 END AS unread,
-        CASE WHEN m.state='active' THEN (SELECT coalesce(max(id),0) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after) ELSE 0 END AS latest
+        CASE WHEN m.state='active' THEN (SELECT coalesce(max(id),0) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after) ELSE 0 END AS latest,
+        CASE WHEN m.state='active' THEN coalesce((SELECT max(created_at) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after),c.created_at) ELSE c.created_at END AS activity
         FROM mod_ai_chat__members m JOIN mod_ai_chat__conversations c USING(chat_id)
         WHERE m.account_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id) ORDER BY latest DESC,c.created_at DESC,c.chat_id",[$actor])->fetchAll();
     return array_values(array_filter($rows,static fn($r)=>cms_chat_mode_allowed($mode,$r['kind'])));

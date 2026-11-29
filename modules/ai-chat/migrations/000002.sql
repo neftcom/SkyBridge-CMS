@@ -36,3 +36,4 @@ CREATE TABLE mod_ai_chat__guest_messages (
  FOREIGN KEY(chat_id,reply_to) REFERENCES mod_ai_chat__guest_messages(chat_id,id)
 ) STRICT;
 CREATE INDEX mod_ai_chat__guest_history ON mod_ai_chat__guest_messages(chat_id,id DESC);
+CREATE UNIQUE INDEX mod_ai_chat__guest_pending ON mod_ai_chat__guest_messages(chat_id) WHERE status='pending';

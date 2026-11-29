@@ -7,6 +7,10 @@ if (($_POST['act']??null)==='form_submit') {
     require_once DR.'/system/core/content-form.php';
     cms_content_form_submit_http($_POST,$Config);
 }
+if (in_array($_POST['act']??null,['guest_chat_send','guest_chat_clear'],true)) {
+    require_once DR.'/modules/ai-chat/guest.php';
+    cms_chat_guest_http($_POST,$User,$Config);
+}
 try {$ctx=cms_block_action_context($_POST,$User,$Config);}
 catch(Throwable $e){http_response_code(403);exit(cms_t('unavailable'));}
 try {
