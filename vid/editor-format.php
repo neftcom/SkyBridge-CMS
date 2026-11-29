@@ -15,15 +15,15 @@ try {
         echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
     }
     $source=$_POST['source'] ?? null;
-    if (!is_string($source)) throw new RuntimeException('Отсутствует текст.');
+    if (!is_string($source)) throw new RuntimeException(cms_mt('site-editor','source_empty'));
     if ($action==='suggest') {
         $result=sps_article_suggest($source,$_POST['title'] ?? '',$_POST['kind'] ?? '','cms_article_ai',$_POST['ai_language'] ?? null);
     } elseif (($_POST['action'] ?? '')==='preview') {
         $record=sps_article_from_form($source,['article_layout'=>$_POST['layout'] ?? '']);
         $result=['html'=>sps_article_html($record)];
-    } else throw new RuntimeException('Неизвестное действие.');
+    } else throw new RuntimeException(cms_t('request_rejected'));
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     http_response_code($e instanceof SpsDraftConflictException?409:422);
-    echo json_encode(['error'=>$e instanceof RuntimeException?$e->getMessage():'Не удалось обработать материал.'],JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(['error'=>$e instanceof RuntimeException?$e->getMessage():cms_mt('site-editor','material_process_failed')],JSON_INVALID_UTF8_SUBSTITUTE);
 }

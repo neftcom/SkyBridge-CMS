@@ -5,11 +5,11 @@ require_once dirname(__DIR__,3).'/system/ai/prompts.php';
 
 function cms_article_ai(array $messages): string {return cms_ai_model('site-editor','article-format',$messages);}
 function sps_article_suggest($source,$title,$kind,$model='cms_article_ai',?string $language=null) {
-    if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException('Проверьте размер и кодировку материала.');
-    if ($kind!=='page') throw new RuntimeException('Неизвестный тип материала.');
-    if (preg_match('~<(?:script|style|iframe|html)\b|<\?~i',$source)) throw new RuntimeException('Для шаблонов с исполняемым кодом используйте ручное оформление.');
+    if (!is_string($source) || !is_string($title) || strlen($source)>1000000 || strlen($title)>8000 || !preg_match('//u',$source.$title)) throw new RuntimeException(cms_mt('site-editor','source_size_encoding'));
+    if ($kind!=='page') throw new RuntimeException(cms_mt('site-editor','unknown_material'));
+    if (preg_match('~<(?:script|style|iframe|html)\b|<\?~i',$source)) throw new RuntimeException(cms_mt('site-editor','manual_layout'));
     $text=sps_article_plain($source);
-    if ($text==='') throw new RuntimeException('Сначала добавьте текст статьи.');
+    if ($text==='') throw new RuntimeException(cms_mt('site-editor','article_add_text'));
     $blocks=sps_article_positions($source);$outline=[];
     foreach ($blocks as $i=>$b) {
         $cuts=[];
@@ -29,27 +29,27 @@ function sps_article_suggest($source,$title,$kind,$model='cms_article_ai',?strin
     foreach ($limits as $field=>$limit) {
         $suggestions[$field]=sps_ai_result_text($out[$field],$limit);
         if (str_contains($suggestions[$field],'^') || str_contains($suggestions[$field],'<||>'))
-            throw new RuntimeException('ИИ вернул разделитель записи.');
+            throw new RuntimeException(cms_mt('site-editor','proposal_separator'));
     }
     $ops=$out['ops'];
     if (!is_array($ops) || !array_is_list($ops) || count($ops)>min(200,max(0,count($blocks)*4)))
-        throw new RuntimeException('Недопустимое число операций оформления.');
+        throw new RuntimeException(cms_mt('site-editor','proposal_count'));
     $seen=[];$ranges=[];$last=-1;
     foreach ($ops as $op) {
         if (!is_array($op) || !is_int($op['block'] ?? null) || $op['block']<$last)
-            throw new RuntimeException('Неверный порядок операций.');
+            throw new RuntimeException(cms_mt('site-editor','proposal_order'));
         $last=$op['block'];$type=$op['type'] ?? '';
         $keys=match($type) {
             'heading'=>['type','block','label'],'paragraph'=>['type','block','cut'],
             'list'=>['type','block','end'],default=>[]
         };
         if (!$keys || count($op)!==count($keys) || array_diff($keys,array_keys($op)))
-            throw new RuntimeException('Неизвестные поля операции.');
+            throw new RuntimeException(cms_mt('site-editor','proposal_fields'));
         if ($type==='heading') sps_ai_result_text($op['label'],160,false);
-        if ($type==='paragraph' && !is_int($op['cut'])) throw new RuntimeException('Недопустимая граница абзаца.');
-        if ($type==='list' && !is_int($op['end'])) throw new RuntimeException('Недопустимая граница списка.');
+        if ($type==='paragraph' && !is_int($op['cut'])) throw new RuntimeException(cms_mt('site-editor','proposal_paragraph'));
+        if ($type==='list' && !is_int($op['end'])) throw new RuntimeException(cms_mt('site-editor','proposal_list'));
         $key=$type.':'.$last.':'.($op['cut'] ?? '');
-        if (isset($seen[$key])) throw new RuntimeException('Повтор операции.');
+        if (isset($seen[$key])) throw new RuntimeException(cms_mt('site-editor','proposal_duplicate'));
         $seen[$key]=true;
         if ($type==='list') $ranges[]=[$last,$op['end']];
     }
@@ -57,7 +57,7 @@ function sps_article_suggest($source,$title,$kind,$model='cms_article_ai',?strin
     foreach ($checked as $op) foreach ($ranges as [$start,$end]) {
         if (($op['type']==='heading' && $op['block']>$start && $op['block']<=$end)
             || ($op['type']==='paragraph' && $op['block']>=$start && $op['block']<=$end))
-            throw new RuntimeException('Операция нарушает границы списка.');
+            throw new RuntimeException(cms_mt('site-editor','proposal_overlap'));
     }
     return ['fields'=>$suggestions,'hash'=>sps_article_hash($source),'ops'=>$checked,
         'prompt'=>['id'=>$kind,'revision'=>$prompt['revision'],'language'=>$prompt['language']]];

@@ -119,3 +119,56 @@ Corsivo
 Collegamento
 Foto
 Carica file
+Editor sconosciuto.
+Tipo di bozza sconosciuto.
+Nuova bozza non valida.
+Revisione del contenuto originale non valida.
+Impossibile leggere la bozza.
+Campo della bozza non valido.
+Testo della bozza non valido.
+Identificativo della scheda non valido.
+Struttura della bozza non valida.
+Blocco della pagina non valido.
+La struttura delle schede della bozza non corrisponde.
+Identificativo della scheda duplicato.
+La bozza è troppo grande per il salvataggio automatico.
+File della bozza non valido.
+La bozza è danneggiata.
+La bozza appartiene a un altro contenuto.
+La bozza è cambiata in un’altra finestra. Le tue modifiche non sono state sovrascritte.
+Il contenuto originale è cambiato. Salva una copia della vecchia bozza prima di modificare di nuovo.
+Archivio delle bozze non disponibile.
+L’archivio delle bozze è pieno. Elimina le bozze inutili o esporta una copia.
+Impossibile eliminare una bozza di un’altra revisione.
+Impossibile eliminare la bozza.
+Impossibile elaborare la bozza.
+Manca il testo.
+Impossibile elaborare il contenuto.
+Parametri del file non validi.
+Sezione dell’editor sconosciuta.
+Archivio file non disponibile.
+Impossibile creare la directory.
+Directory dell’editor non disponibile.
+Collegamento non valido nell’archivio.
+Conflitto nel contenuto del file.
+Controlla dimensione e codifica del contenuto.
+Tipo di contenuto sconosciuto.
+Usa la formattazione manuale per i modelli contenenti codice eseguibile.
+Aggiungi prima il testo dell’articolo.
+L’IA ha restituito un separatore di record.
+Numero di operazioni di formattazione non valido.
+Ordine delle operazioni non valido.
+Campi dell’operazione sconosciuti.
+Limite del paragrafo non valido.
+Limite dell’elenco non valido.
+Operazione duplicata.
+L’operazione oltrepassa i limiti dell’elenco.
+La scheda non è più disponibile.
+Il titolo è troppo lungo.
+L’anteprima non salva né pubblica il contenuto.
+Il modulo collegato non viene eseguito nell’anteprima; i blocchi dinamici mostrano i dati attualmente pubblicati.
+I blocchi dinamici mostrano i dati attualmente pubblicati.
+Indirizzo della pagina non valido.
+L’anteprima è troppo grande.
+Impossibile leggere il modulo di anteprima.
+Seleziona una scheda.

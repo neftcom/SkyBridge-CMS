@@ -10,19 +10,19 @@ sps_admin_post();
 session_write_close();
 try {
     $raw=$_POST['context'] ?? null;
-    if (!is_string($raw) || strlen($raw)>2048) throw new InvalidArgumentException('Неизвестный редактор.');
+    if (!is_string($raw) || strlen($raw)>2048) throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'));
     $context=sps_editor_draft_context(json_decode($raw,true,8,JSON_THROW_ON_ERROR));
     $action=$_POST['action'] ?? '';
     if ($action==='read') $result=sps_editor_draft_read($context);
     elseif ($action==='save') {
         $raw=$_POST['data'] ?? null;
-        if (!is_string($raw) || strlen($raw)>12500000) throw new InvalidArgumentException('Не удалось принять черновик.');
+        if (!is_string($raw) || strlen($raw)>12500000) throw new InvalidArgumentException(cms_mt('site-editor','draft_rejected'));
         $result=sps_editor_draft_put($context,json_decode($raw,true,32,JSON_THROW_ON_ERROR),$_POST['revision'] ?? null);
     } elseif ($action==='discard') {
         sps_editor_draft_drop($context,$_POST['revision'] ?? null);$result=['revision'=>''];
-    } else throw new InvalidArgumentException('Неизвестное действие.');
+    } else throw new InvalidArgumentException(cms_t('request_rejected'));
     echo json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     http_response_code($error instanceof SpsDraftConflictException?409:422);
-    echo json_encode(['error'=>$error instanceof RuntimeException || $error instanceof InvalidArgumentException?$error->getMessage():'Не удалось обработать черновик.'],JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(['error'=>$error instanceof RuntimeException || $error instanceof InvalidArgumentException?$error->getMessage():cms_mt('site-editor','draft_process_failed')],JSON_INVALID_UTF8_SUBSTITUTE);
 }

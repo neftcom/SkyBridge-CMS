@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
@@ -9,22 +10,22 @@ class SpsDraftConflictException extends RuntimeException {}
 function sps_editor_draft_context($value): array {
     if (!is_array($value) || !is_string($value['kind'] ?? null) || !is_string($value['mode'] ?? null)
         || !is_string($value['id'] ?? null) || !is_string($value['base'] ?? null))
-        throw new InvalidArgumentException('Неизвестный редактор.');
+        throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'));
     $kind=$value['kind'];$mode=$value['mode'];$id=$value['id'];$base=$value['base'];
     if ($kind!=='page'||!in_array($mode,['new','edit','copy'],true))
-        throw new InvalidArgumentException('Неизвестный вид черновика.');
+        throw new InvalidArgumentException(cms_mt('site-editor','draft_kind'));
     if ($mode==='new') {
-        if ($id!=='' || $base!=='') throw new InvalidArgumentException('Некорректный новый черновик.');
+        if ($id!=='' || $base!=='') throw new InvalidArgumentException(cms_mt('site-editor','draft_new_invalid'));
     } elseif (!preg_match('/^[a-f0-9]{64}$/D',$base)
         || (strlen($id)>200 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$id)))
-        throw new InvalidArgumentException('Некорректная версия исходного материала.');
+        throw new InvalidArgumentException(cms_mt('site-editor','source_version_invalid'));
     return compact('kind','mode','id','base');
 }
 function sps_editor_draft_from_post(string $kind,array $post): array {
     if ($kind==='page') {
         $mode=($post['new_page'] ?? '')==='on'?'new':((string)($post['dub'] ?? '')==='1'?'copy':'edit');
         $id=$mode==='new'?'':($post['page'] ?? null);$base=$mode==='new'?'':($post['page_revision'] ?? null);
-    } else throw new InvalidArgumentException('Неизвестный редактор.');
+    } else throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'));
     return sps_editor_draft_context(compact('kind','mode','id','base'));
 }
 function sps_editor_draft_fields(string $kind): array {
@@ -32,26 +33,26 @@ function sps_editor_draft_fields(string $kind): array {
         'page'=>['editor','article_layout','new_cfg_name','new_cfg_title','new_cfg_keywords','new_cfg_description',
             'new_cfg_module','new_cfg_show','in_sitemap','new_cfg_template','new_cfg_id_page','page_view',
             'page_blocks','tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'],
-        default=>throw new InvalidArgumentException('Неизвестный редактор.')
+        default=>throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'))
     };
 }
 function sps_editor_draft_data(array $context,$value): array {
-    if (!is_array($value)) throw new InvalidArgumentException('Не удалось прочитать черновик.');
+    if (!is_array($value)) throw new InvalidArgumentException(cms_mt('site-editor','draft_read_failed'));
     $allowed=sps_editor_draft_fields($context['kind']);$data=[];
     foreach ($value as $key=>$values) {
         if (!is_string($key) || !in_array($key,$allowed,true)
             || !is_array($values) || !array_is_list($values) || count($values)>(str_ends_with($key,'[]')?100:1))
-            throw new InvalidArgumentException('Недопустимое поле черновика.');
+            throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
         foreach ($values as $v) {
             if (!is_string($v) || strlen($v)>4000000 || str_contains($v,"\0") || !preg_match('//u',$v))
-                throw new InvalidArgumentException('Некорректный текст черновика.');
+                throw new InvalidArgumentException(cms_mt('site-editor','draft_text_invalid'));
             if ($key==='tab_uid[]' && $v!=='' && !preg_match('/^[a-f0-9]{32}$/D',$v))
-                throw new InvalidArgumentException('Некорректный идентификатор вкладки.');
+                throw new InvalidArgumentException(cms_mt('site-editor','tab_id_invalid'));
             if (in_array($key,['page_blocks','tab_blocks[]'],true)) {
                 $items=json_decode($v,true,32,JSON_THROW_ON_ERROR);
-                if (!is_array($items) || !array_is_list($items)) throw new InvalidArgumentException('Некорректный состав черновика.');
+                if (!is_array($items) || !array_is_list($items)) throw new InvalidArgumentException(cms_mt('site-editor','draft_structure_invalid'));
                 foreach ($items as $item) {
-                    if (!is_string($item)) throw new InvalidArgumentException('Некорректный блок страницы.');
+                    if (!is_string($item)) throw new InvalidArgumentException(cms_mt('site-editor','page_block_invalid'));
                 }
             }
         }
@@ -61,15 +62,15 @@ function sps_editor_draft_data(array $context,$value): array {
         $counts=[];
         foreach (['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]'] as $key) $counts[]=count($data[$key] ?? []);
         if (isset($data['tab_uid[]'])) $counts[]=count($data['tab_uid[]']);
-        if (count(array_unique($counts))!==1) throw new InvalidArgumentException('Не совпадает состав вкладок черновика.');
+        if (count(array_unique($counts))!==1) throw new InvalidArgumentException(cms_mt('site-editor','draft_tabs_mismatch'));
         if (isset($data['tab_uid[]'])) {
             $ids=array_filter($data['tab_uid[]'],static fn($id)=>$id!=='');
-            if (count($ids)!==count(array_unique($ids))) throw new InvalidArgumentException('Повтор идентификатора вкладки.');
+            if (count($ids)!==count(array_unique($ids))) throw new InvalidArgumentException(cms_mt('site-editor','tab_id_duplicate'));
         }
     }
     // Never silently truncate a draft. The browser can export it on quota failure.
     if (strlen(json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))>12000000)
-        throw new InvalidArgumentException('Черновик слишком велик для автоматического сохранения.');
+        throw new InvalidArgumentException(cms_mt('site-editor','draft_too_large'));
     return $data;
 }
 function sps_editor_draft_key(array $context): string {
@@ -82,16 +83,16 @@ function sps_editor_draft_lock(bool $exclusive,callable $run) {
     finally {fclose($lock);}
 }
 function sps_editor_draft_read_at(string $path,array $context): array {
-    if (is_link($path) || (cms_record_exists($path) && !cms_record_is_file($path))) throw new RuntimeException('Недопустимый файл черновика.');
+    if (is_link($path) || (cms_record_exists($path) && !cms_record_is_file($path))) throw new RuntimeException(cms_mt('site-editor','draft_file_invalid'));
     if (!cms_record_is_file($path)) return ['revision'=>'','draft'=>null];
     $size=cms_record_size($path);
     if ($size===false || $size>12500000 || ($raw=cms_record_contents($path))===false)
-        throw new RuntimeException('Не удалось прочитать черновик.');
+        throw new RuntimeException(cms_mt('site-editor','draft_read_failed'));
     $draft=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($draft) || ($draft['schema'] ?? '')!=='sps.editor.draft' || ($draft['version'] ?? 0)!==1
-        || !is_int($draft['updated'] ?? null)) throw new RuntimeException('Поврежден черновик.');
+        || !is_int($draft['updated'] ?? null)) throw new RuntimeException(cms_mt('site-editor','draft_damaged'));
     $stored=sps_editor_draft_context($draft['context'] ?? null);
-    if (sps_editor_draft_key($stored)!==sps_editor_draft_key($context)) throw new RuntimeException('Черновик относится к другому материалу.');
+    if (sps_editor_draft_key($stored)!==sps_editor_draft_key($context)) throw new RuntimeException(cms_mt('site-editor','draft_wrong_material'));
     $draft['data']=sps_editor_draft_data($stored,$draft['data'] ?? null);
     return ['revision'=>hash('sha256',$raw),'draft'=>$draft];
 }
@@ -100,7 +101,7 @@ function sps_editor_draft_read(array $context): array {
 }
 function sps_editor_draft_require_revision(array $current,$expected): void {
     if (!is_string($expected) || !hash_equals($current['revision'],$expected))
-        throw new SpsDraftConflictException('Черновик изменен в другом окне. Ваши правки не перезаписаны.');
+        throw new SpsDraftConflictException(cms_mt('site-editor','draft_other_window'));
 }
 function sps_editor_draft_put(array $context,$data,$expected): array {
     $data=sps_editor_draft_data($context,$data);
@@ -108,16 +109,16 @@ function sps_editor_draft_put(array $context,$data,$expected): array {
         $path=$dir.'/'.sps_editor_draft_key($context).'.json';$current=sps_editor_draft_read_at($path,$context);
         sps_editor_draft_require_revision($current,$expected);
         if ($current['draft']!==null && $current['draft']['context']['base']!==$context['base'])
-            throw new SpsDraftConflictException('Исходный материал изменился. Сохраните копию старого черновика перед новым редактированием.');
+            throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $draft=['schema'=>'sps.editor.draft','version'=>1,'context'=>$context,'updated'=>time(),
             'nonce'=>bin2hex(random_bytes(12)),'data'=>$data];
         $raw=json_encode($draft,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
         $total=strlen($raw);
         foreach (cms_store_glob($dir.'/*.json') ?: [] as $other) {
             if ($other===$path) continue;
-            if (is_link($other) || !cms_record_is_file($other) || ($size=cms_record_size($other))===false) throw new RuntimeException('Недоступно хранилище черновиков.');
+            if (is_link($other) || !cms_record_is_file($other) || ($size=cms_record_size($other))===false) throw new RuntimeException(cms_mt('site-editor','draft_storage_unavailable'));
             $total+=$size;
-            if ($total>128*1024*1024) throw new RuntimeException('Хранилище черновиков заполнено. Удалите ненужные черновики или выгрузите копию.');
+            if ($total>128*1024*1024) throw new RuntimeException(cms_mt('site-editor','draft_storage_full'));
         }
         sps_storage_atomic($path,$raw);
         return ['revision'=>hash('sha256',$raw),'updated'=>$draft['updated']];
@@ -129,8 +130,8 @@ function sps_editor_draft_drop(array $context,$expected,bool $requireBase=false)
         sps_editor_draft_require_revision($current,$expected);
         if ($current['draft']===null) return;
         if ($requireBase && $current['draft']['context']['base']!==$context['base'])
-            throw new SpsDraftConflictException('Нельзя удалить черновик другой версии.');
-        if (!cms_record_unlink($path)) throw new RuntimeException('Не удалось удалить черновик.');
+            throw new SpsDraftConflictException(cms_mt('site-editor','draft_delete_conflict'));
+        if (!cms_record_unlink($path)) throw new RuntimeException(cms_mt('site-editor','draft_delete_failed'));
     });
 }
 // Called only after the normal, validated publication has succeeded. A failure

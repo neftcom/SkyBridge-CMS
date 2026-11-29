@@ -119,3 +119,56 @@ Italique
 Hyperlien
 Photo
 Téléverser des fichiers
+Éditeur inconnu.
+Type de brouillon inconnu.
+Nouveau brouillon incorrect.
+Version du contenu source incorrecte.
+Impossible de lire le brouillon.
+Champ du brouillon non valide.
+Texte du brouillon incorrect.
+Identifiant d’onglet incorrect.
+Structure du brouillon incorrecte.
+Bloc de page incorrect.
+La structure des onglets du brouillon ne correspond pas.
+Identifiant d’onglet en double.
+Le brouillon est trop volumineux pour l’enregistrement automatique.
+Fichier de brouillon non valide.
+Le brouillon est endommagé.
+Le brouillon appartient à un autre contenu.
+Le brouillon a changé dans une autre fenêtre. Vos modifications n’ont pas été écrasées.
+Le contenu source a changé. Enregistrez une copie de l’ancien brouillon avant de le modifier de nouveau.
+Stockage des brouillons indisponible.
+Le stockage des brouillons est plein. Supprimez les brouillons inutiles ou exportez une copie.
+Impossible de supprimer un brouillon d’une autre version.
+Impossible de supprimer le brouillon.
+Impossible de traiter le brouillon.
+Le texte est absent.
+Impossible de traiter le contenu.
+Paramètres du fichier incorrects.
+Section de l’éditeur inconnue.
+Stockage des fichiers indisponible.
+Impossible de créer le répertoire.
+Répertoire de l’éditeur indisponible.
+Lien non valide dans le stockage.
+Conflit de contenu du fichier.
+Vérifiez la taille et l’encodage du contenu.
+Type de contenu inconnu.
+Utilisez la mise en forme manuelle pour les modèles contenant du code exécutable.
+Ajoutez d’abord le texte de l’article.
+L’IA a renvoyé un séparateur d’enregistrement.
+Nombre d’opérations de mise en forme incorrect.
+Ordre des opérations incorrect.
+Champs d’opération inconnus.
+Limite de paragraphe incorrecte.
+Limite de liste incorrecte.
+Opération en double.
+L’opération chevauche les limites de la liste.
+L’onglet n’est plus disponible.
+Le titre est trop long.
+L’aperçu n’enregistre ni ne publie le contenu.
+Le module connecté n’est pas exécuté dans l’aperçu ; les blocs dynamiques affichent les données actuellement publiées.
+Les blocs dynamiques affichent les données actuellement publiées.
+Adresse de page incorrecte.
+L’aperçu est trop volumineux.
+Impossible de lire le formulaire d’aperçu.
+Sélectionnez un onglet.

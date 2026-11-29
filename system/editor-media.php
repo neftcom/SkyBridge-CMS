@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/media-upload.php';
 function sps_editor_media_scope($scope): bool {
     return is_string($scope) && $scope==='page';
 }
 function sps_editor_media_name(string $digest,string $ext): string {
     if (!preg_match('/^[a-f0-9]{64}$/D',$digest) || !in_array($ext,['jpg','png','webp','gif','pdf','txt','zip'],true))
-        throw new InvalidArgumentException('Некорректные параметры файла.');
+        throw new InvalidArgumentException(cms_mt('site-editor','media_params_invalid'));
     return 'asset_'.$digest.'.'.$ext;
 }
 // Derive the extension from inspected bytes. Never use a supplied name as a path.
@@ -15,21 +16,21 @@ function sps_editor_media_type(string $path,string $kind): ?array {
     return $type!==null&&($kind==='file'||str_starts_with($type['mime'],'image/'))?$type:null;
 }
 function sps_editor_media_directory(string $scope): string {
-    if (!sps_editor_media_scope($scope)) throw new InvalidArgumentException('Неизвестный раздел редактора.');
+    if (!sps_editor_media_scope($scope)) throw new InvalidArgumentException(cms_mt('site-editor','media_scope_unknown'));
     $root=sps_media_root();
-    if (!is_dir($root) || realpath($root)!==$root) throw new RuntimeException('Недоступно хранилище файлов.');
+    if (!is_dir($root) || realpath($root)!==$root) throw new RuntimeException(cms_mt('site-editor','media_storage_unavailable'));
     foreach (['editor','editor/'.$scope] as $part) {
         $path=sps_data_path('media/'.$part);
-        if (!is_dir($path) && !@mkdir($path,0755) && !is_dir($path)) throw new RuntimeException('Не удалось создать каталог.');
-        if (realpath($path)!==$path || !sps_media_upload_directory($path)) throw new RuntimeException('Недоступен каталог редактора.');
+        if (!is_dir($path) && !@mkdir($path,0755) && !is_dir($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_failed'));
+        if (realpath($path)!==$path || !sps_media_upload_directory($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_unavailable'));
     }
     return $path;
 }
 // Deduplication only inside an editor scope. The original is never overwritten.
 function sps_editor_media_existing(string $path,string $digest): bool {
-    if (is_link($path)) throw new RuntimeException('Недопустимая ссылка в хранилище.');
+    if (is_link($path)) throw new RuntimeException(cms_mt('site-editor','media_link_invalid'));
     if (!file_exists($path)) return false;
     if (!is_file($path) || !hash_equals($digest,(string)hash_file('sha256',$path)))
-        throw new RuntimeException('Конфликт содержимого файла.');
+        throw new RuntimeException(cms_mt('site-editor','media_content_conflict'));
     return true;
 }

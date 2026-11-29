@@ -119,3 +119,56 @@ Kursiv
 Hyperlink
 Foto
 Dateien hochladen
+Unbekannter Editor.
+Unbekannter Entwurfstyp.
+Ungültiger neuer Entwurf.
+Ungültige Version des Ausgangsmaterials.
+Entwurf konnte nicht gelesen werden.
+Ungültiges Entwurfsfeld.
+Ungültiger Entwurfstext.
+Ungültige Tab-Kennung.
+Ungültige Entwurfsstruktur.
+Ungültiger Seitenblock.
+Tabstruktur des Entwurfs stimmt nicht überein.
+Doppelte Tab-Kennung.
+Entwurf ist zu groß für die automatische Speicherung.
+Ungültige Entwurfsdatei.
+Entwurf ist beschädigt.
+Entwurf gehört zu einem anderen Inhalt.
+Entwurf in einem anderen Fenster geändert. Ihre Änderungen wurden nicht überschrieben.
+Ausgangsinhalt geändert. Speichern Sie vor der erneuten Bearbeitung eine Kopie des alten Entwurfs.
+Entwurfsspeicher nicht verfügbar.
+Entwurfsspeicher ist voll. Löschen Sie unnötige Entwürfe oder exportieren Sie eine Kopie.
+Entwurf einer anderen Version kann nicht gelöscht werden.
+Entwurf konnte nicht gelöscht werden.
+Entwurf konnte nicht verarbeitet werden.
+Text fehlt.
+Inhalt konnte nicht verarbeitet werden.
+Ungültige Dateiparameter.
+Unbekannter Editorbereich.
+Dateispeicher nicht verfügbar.
+Verzeichnis konnte nicht erstellt werden.
+Editorverzeichnis nicht verfügbar.
+Ungültiger Link im Speicher.
+Dateiinhaltskonflikt.
+Größe und Kodierung des Inhalts prüfen.
+Unbekannter Inhaltstyp.
+Verwenden Sie für Vorlagen mit ausführbarem Code die manuelle Formatierung.
+Fügen Sie zuerst den Artikeltext hinzu.
+Die KI hat ein Datensatztrennzeichen geliefert.
+Ungültige Anzahl von Formatierungsoperationen.
+Ungültige Reihenfolge der Operationen.
+Unbekannte Operationsfelder.
+Ungültige Absatzgrenze.
+Ungültige Listengrenze.
+Doppelte Operation.
+Operation verletzt Listengrenzen.
+Tab ist nicht mehr verfügbar.
+Titel ist zu lang.
+Die Vorschau speichert oder veröffentlicht keine Inhalte.
+Das eingebundene Modul wird in der Vorschau nicht ausgeführt; dynamische Blöcke zeigen aktuell veröffentlichte Daten.
+Dynamische Blöcke zeigen aktuell veröffentlichte Daten.
+Ungültige Seitenadresse.
+Vorschau ist zu groß.
+Vorschauformular konnte nicht gelesen werden.
+Wählen Sie einen Tab.

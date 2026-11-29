@@ -119,3 +119,56 @@ Italic
 Hyperlink
 Photo
 Upload files
+Unknown editor.
+Unknown draft type.
+Invalid new draft.
+Invalid source material revision.
+Could not read draft.
+Invalid draft field.
+Invalid draft text.
+Invalid tab identifier.
+Invalid draft structure.
+Invalid page block.
+Draft tab structure does not match.
+Duplicate tab identifier.
+Draft is too large for automatic saving.
+Invalid draft file.
+Draft is damaged.
+Draft belongs to different content.
+Draft changed in another window. Your edits were not overwritten.
+Source content changed. Save a copy of the old draft before editing again.
+Draft storage is unavailable.
+Draft storage is full. Delete unnecessary drafts or export a copy.
+Cannot delete a draft of another revision.
+Could not delete draft.
+Could not process draft.
+Text is missing.
+Could not process content.
+Invalid file parameters.
+Unknown editor section.
+File storage unavailable.
+Could not create directory.
+Editor directory unavailable.
+Invalid link in storage.
+File content conflict.
+Check content size and encoding.
+Unknown content type.
+Use manual formatting for templates containing executable code.
+Add article text first.
+AI returned a record separator.
+Invalid number of formatting operations.
+Invalid operation order.
+Unknown operation fields.
+Invalid paragraph boundary.
+Invalid list boundary.
+Duplicate operation.
+Operation overlaps list boundaries.
+Tab is no longer available.
+Title is too long.
+Preview does not save or publish content.
+The attached module is not run in preview; dynamic blocks show currently published data.
+Dynamic blocks show currently published data.
+Invalid page address.
+Preview is too large.
+Could not read preview form.
+Select a tab.
