@@ -303,7 +303,8 @@ function sps_backup_create($force=false,?array $include=null) {
             require_once __DIR__.'/core/db.php';
             if (in_array('articles',$include,true)&&cms_db_exists()) {
                 // Capture the database before enumerating its private files.
-                $snapshot=sps_data_path('private/core-backups/'.cms_db_snapshot());
+                $snapshot=sps_private_area('core-backups').'/archive-'.bin2hex(random_bytes(16)).'.sqlite3';
+                cms_db_snapshot_file(cms_db_open_existing(),$snapshot);
                 $snapshotDb=cms_db_connect($snapshot);
                 $manifest['schema']=(int)$snapshotDb->query('PRAGMA user_version')->fetchColumn();
             }
@@ -330,7 +331,8 @@ function sps_backup_create($force=false,?array $include=null) {
         if (!chmod($tmp,0600) || file_exists($final) || is_link($final) || !rename($tmp,$final)) throw new RuntimeException('Не удалось сохранить проверенную копию.');
         // Only a newly verified archive can trigger retention. A partial backup
         // never removes a full backup or another scope. Damaged policy => keep all.
-        try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {$keep=0;}
+        $keep=0;
+        if (!$force) try {$keep=sps_backup_policy()['keep_dates'];} catch(Throwable $e) {}
         foreach (sps_backup_retention_candidates(sps_backup_list($dir),$day,$keep) as $old) {
             $candidate=$dir.'/'.$old.'.zip';
             if (!is_link($candidate) && is_file($candidate) && !@unlink($candidate))

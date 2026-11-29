@@ -39,7 +39,7 @@ life_fixture('fixture-failed-upgrade','sql',2,[],
     "UPDATE mod_fixture_failed_upgrade__items SET label='duplicate'; CREATE UNIQUE INDEX mod_fixture_failed_upgrade__labels ON mod_fixture_failed_upgrade__items(label);");
 life_fixture('fixture-cycle-a','records',1,['fixture-cycle-b']);
 life_fixture('fixture-cycle-b','records',1,['fixture-cycle-a']);
-require DR.'/system/core/db.php';
+require DR.'/system/core/db-update.php';
 require DR.'/system/classes/System.dat';
 require DR.'/system/classes/Module.dat';
 function life_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
@@ -58,6 +58,10 @@ life_check(Module::enabled('fixture-base')&&life_table($db,'mod_fixture_base__re
 $p=cms_module_package('fixture-notes');$v1=$p;$v1['schema_version']=1;
 cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
 cms_query($db,'INSERT INTO mod_fixture_notes__notes(body) VALUES(?)',['preserved']);
+life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
+life_check(cms_module_schema_status('fixture-notes')['installed']===1,'activation does not bypass maintenance');
+$upgrade=cms_db_apply_update($db,cms_db_update_plan($db)['id']);
+life_check($upgrade['status']==='UPDATED'&&cms_db_checkpoint_verify($upgrade['checkpoint'])['database']['schema']===CMS_DB_SCHEMA,'module-only update has independent checkpoint');
 Module::setEnabled('fixture-notes',true,false);
 life_check(Module::enabled('fixture-notes')&&cms_module_schema_status('fixture-notes')['installed']===2,'ordered schema upgrade');
 life_check($db->query('SELECT caption FROM mod_fixture_notes__notes')->fetchColumn()==='preserved','data backfill and column rename preserve data');
@@ -75,6 +79,10 @@ $v1=cms_module_package('fixture-failed-upgrade');$v1['schema_version']=1;
 cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
 $db->exec("INSERT INTO mod_fixture_failed_upgrade__items(label) VALUES('first'),('second')");
 life_reject(fn()=>Module::setEnabled('fixture-failed-upgrade',true,false));
+$before=glob(sps_private_area('db-updates').'/*/checkpoint.json')?:[];
+life_reject(fn()=>cms_db_apply_update($db,cms_db_update_plan($db)['id']));
+$after=glob(sps_private_area('db-updates').'/*/checkpoint.json')?:[];
+life_check(count($after)===count($before)+1,'failed migration retains checkpoint');
 life_check($db->query('SELECT label FROM mod_fixture_failed_upgrade__items ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)===['first','second'],'failed upgrade rolls back data transformation');
 life_check(cms_module_schema_status('fixture-failed-upgrade')['installed']===1&&!Module::requested('fixture-failed-upgrade'),'failed upgrade preserves version and activation');
 $db->exec('CREATE TABLE external_fixture (ref INTEGER REFERENCES mod_fixture_notes__notes(id))');

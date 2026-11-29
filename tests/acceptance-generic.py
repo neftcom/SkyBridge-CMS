@@ -102,6 +102,8 @@ for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publi
 print(check([php, str(root / "tests" / "page-composition.php")]))
 print(check(["python3", str(root / "tests/branding-schema.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]))
+print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")]))
+print(check(["python3", str(root / "tests" / "database-update-schema.py")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")]))
 print(check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")]))

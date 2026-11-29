@@ -1,0 +1,54 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+define('DR',sys_get_temp_dir().'/cms-update-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data',0700,true);
+require dirname(__DIR__).'/system/core/db-update.php';
+require dirname(__DIR__).'/system/content-backup.php';
+$n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
+function reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidArgumentException|DomainException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
+try {
+    sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
+    cms_transaction($db,static function(PDO $db) {
+        foreach(cms_core_base_sql() as $sql) $db->exec($sql);
+        $db->exec('PRAGMA user_version=26');
+        cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',['fixture','fixture@example.test','fixture-hash',1,1]);
+        cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),1,'https://example.test',2000000000]);
+    });
+    $plan=cms_db_update_plan($db);
+    ck($plan['from']===26&&$plan['target']===27&&$plan['changed']);
+    ck((int)$db->query('PRAGMA user_version')->fetchColumn()===26);
+    reject(fn()=>cms_db_apply_update($db,str_repeat('0',64)));
+    ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
+    $guard=sps_storage_lock(sps_private_area('core').'/schema.lock',true);
+    try {reject(fn()=>cms_db_apply_update($db,$plan['id']));} finally {fclose($guard);}
+    $db->exec('PRAGMA user_version=25');
+    reject(fn()=>cms_db_update_plan($db));
+    $db->exec('PRAGMA user_version=26');
+    $db->exec('CREATE INDEX core_unexpected ON core_accounts(created_at)');
+    reject(fn()=>cms_db_update_plan($db));
+    $db->exec('DROP INDEX core_unexpected');
+    $a=cms_db_checkpoint_create($db,$plan);$b=cms_db_checkpoint_create($db,$plan);
+    ck($a['id']!==$b['id']&&cms_db_checkpoint_verify($a['id'])===$a);
+    $result=cms_db_apply_update($db,$plan['id']);
+    ck($result['status']==='UPDATED'&&$result['schema']===27);
+    ck($db->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
+    ck((int)$db->query('SELECT count(*) FROM core_user_sessions')->fetchColumn()===1);
+    ck($db->query('SELECT checkpoint_id FROM core_schema_migrations')->fetchColumn()===$result['checkpoint']);
+    ck($db->query('SELECT checkpoint_id FROM core_database_updates')->fetchColumn()===$result['checkpoint']);
+    $staged=cms_db_checkpoint_stage($result['checkpoint'],'stage-one');
+    $copy=cms_db_connect($staged);
+    ck((int)$copy->query('PRAGMA user_version')->fetchColumn()===26);
+    ck($copy->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
+    ck((int)$copy->query('SELECT count(*) FROM core_user_sessions')->fetchColumn()===0);
+    $copy=null;reject(fn()=>cms_db_checkpoint_stage($result['checkpoint'],'stage-one'));
+    $now=cms_db_update_plan($db);
+    ck(!$now['changed']&&cms_db_apply_update($db,$now['id'])['status']==='CURRENT');
+    $db->exec("UPDATE core_schema_migrations SET sha256='".str_repeat('0',64)."'");
+    reject(fn()=>cms_db_update_plan($db));
+    $digest=cms_core_migration_steps(26)[27]['sha256'];
+    cms_query($db,'UPDATE core_schema_migrations SET sha256=?',[$digest]);cms_db_integrity($db,true);
+    file_put_contents(cms_db_checkpoint_directory($b['id']).'/site.sqlite3','tampered',FILE_APPEND);
+    reject(fn()=>cms_db_checkpoint_verify($b['id']));
+    ck(cms_db_checkpoint_verify($a['id'])===$a);
+    echo "PASS: $n core upgrade, receipts, checkpoint, lock and recovery scenarios.\n";
+} finally {unset($db,$copy);sps_backup_remove_tree(DR);}
