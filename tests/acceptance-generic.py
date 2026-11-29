@@ -33,7 +33,7 @@ def check(command):
         group = "functional"
     gate.run(group, name, command)
 
-php_files = [root / "index.php", root / "account.php", root / "block-action.php"]
+php_files = [root / "index.php", root / "account.php", root / "block-action.php", root / "error.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
@@ -73,6 +73,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "unified-forms.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "error-pages.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")])

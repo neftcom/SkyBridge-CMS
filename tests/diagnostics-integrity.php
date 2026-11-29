@@ -14,12 +14,12 @@ function fixture(string $path,string $body): array {
     $file=DR.'/'.$path;if (!is_dir(dirname($file))) mkdir(dirname($file),0700,true);file_put_contents($file,$body);
     return ['path'=>$path,'bytes'=>strlen($body),'git_blob_sha1'=>sha1('blob '.strlen($body)."\0".$body)];
 }
-$files=[];foreach(['.htaccess','index.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php','modules/example/test.php','templates/example/style.css'] as $path)
+$files=[];foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php','modules/example/test.php','templates/example/style.css'] as $path)
     $files[]=fixture($path,'fixture '.$path);
 $files[]=fixture('data/layout.json','{"schema":"sps.storage","version":2}');
 $manifest=['schema'=>'sps.release.manifest','version'=>1,'files'=>$files];
 ck(cms_diag_source_fact()['status']==='unavailable','no implicit baseline');
-$r=cms_diag_source_check(DR,$manifest);ck($r['status']==='ok'&&$r['value']['checked']===11,'clean inventory');
+$r=cms_diag_source_check(DR,$manifest);ck($r['status']==='ok'&&$r['value']['checked']===12,'clean inventory');
 cms_diag_source_import($manifest);$baseline=cms_diag_path('source-baseline.json');$bytes=file_get_contents($baseline);
 ck((fileperms($baseline)&0077)===0&&cms_diag_source_fact()===$r,'private baseline retained');
 fixture('data/media/upload.txt','ordinary user data');fixture('docs/note.md','developer data');

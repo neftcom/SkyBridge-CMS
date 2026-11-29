@@ -12,6 +12,7 @@ if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store
 $versionFile=dirname(__DIR__).'/VERSION';
 $version=is_file($versionFile)&&is_readable($versionFile)?trim((string)file_get_contents($versionFile)):'';
 if (!preg_match('/^[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/D',$version)) {
+    if (($cmsHtmlErrors??false)===true) {cms_error_page(503);exit;}
     http_response_code(503);header('Cache-Control: no-store');exit('Invalid application version.');
 }
 $cmsEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -45,6 +46,7 @@ try {
     $Config=System::getConfig();
 } catch(Throwable $failure) {
     error_log('CMS: bootstrap failed: '.get_class($failure));
+    if (($cmsHtmlErrors??false)===true) {cms_error_page(503);exit;}
     header('Cache-Control: no-store');http_response_code(503);exit('Site configuration unavailable.');
 }
 if (!$Config->errorReporting) error_reporting(E_ALL & ~E_NOTICE);
@@ -66,6 +68,7 @@ if ($Config->timeZone!=='default') date_default_timezone_set($Config->timeZone);
 ob_start($Config->gzip?'ob_gzhandler':null);
 $act=$_POST['act']??$_GET['act']??'index';
 if (!is_string($act)||preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$act)!==1) {
+    if (($cmsHtmlErrors??false)===true) {cms_error_page(400);exit;}
     http_response_code(400);exit('Invalid action.');
 }
 $ADMIN_HEAD_HTML='';

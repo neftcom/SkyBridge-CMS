@@ -7,7 +7,7 @@ function cms_diag_inventory_path(string $path): bool {
 function cms_diag_source_path(string $path): bool {
     return preg_match('~^(?:system|modules|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)===1
         &&!preg_match('~(?:^|/)\.{1,2}(?:/|$)|//|/$~D',$path)
-        ||in_array($path,['.htaccess','index.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
+        ||in_array($path,['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
 }
 function cms_diag_source_records(array $manifest): array {
     if (($manifest['schema']??null)!=='sps.release.manifest'||($manifest['version']??null)!==1
@@ -23,7 +23,7 @@ function cms_diag_source_records(array $manifest): array {
         elseif (!preg_match('~^(?:data|docs|tests)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
             throw new RuntimeException('Unknown source inventory path.');
     }
-    foreach(['.htaccess','index.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php'] as $p)
+    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','vid/core.php'] as $p)
         if (!isset($records[$p])) throw new RuntimeException('Incomplete source inventory.');
     foreach($seen as $path=>$_) {
         for($parent=dirname($path);$parent!=='.';$parent=dirname($parent))

@@ -1,19 +1,23 @@
 <?php
 // Public router. Static resources, structured feeds and page rendering have
 // separate entrypoints and a single canonical host policy.
+require_once __DIR__.'/error.php';
 require_once __DIR__.'/system/request-core.php';
 $target=sps_request_target($_SERVER['REQUEST_URI']??'/');
-if ($target===null) {header('Cache-Control: no-store');http_response_code(400);return;}
+if ($target===null) {cms_error_page(400);return;}
 $publicPath=$target['path'];
 require_once __DIR__.'/system/core/hosts.php';
 try {cms_request_host();}
-catch(Throwable) {header('Cache-Control: no-store');http_response_code(503);return;}
+catch(Throwable) {cms_error_page(503);return;}
 require_once __DIR__.'/system/public-routes.php';
 require_once __DIR__.'/system/site-text.php';
 
-if (sps_public_legacy_route(__DIR__,$publicPath)) return;
+if (sps_public_legacy_route(__DIR__,$publicPath)) {
+    if (in_array(http_response_code(),[404,405],true)) cms_error_page(http_response_code());
+    return;
+}
 if (preg_match('~^/data(?:/|$)~i',rawurldecode($publicPath))) {
-    header('Cache-Control: no-store');http_response_code(403);return;
+    cms_error_page(403);return;
 }
 if ($publicPath==='/files'||str_starts_with($publicPath,'/files/')) {
     require_once __DIR__.'/system/storage/media-http.php';
@@ -22,6 +26,7 @@ if ($publicPath==='/files'||str_starts_with($publicPath,'/files/')) {
 if (array_key_exists($publicPath,sps_site_text_files())) {
     sps_site_text_serve(__DIR__,$publicPath);return;
 }
+$cmsHtmlErrors=$publicPath!=='/sitemap.xml'&&$publicPath!=='/feeds'&&!str_starts_with($publicPath,'/feeds/');
 require __DIR__.'/system/global.dat';
 $renderLevel=ob_get_level();
 require_once DR.'/system/core/login-policy.php';
@@ -35,12 +40,12 @@ if (cms_login_reserved_path($publicPath)) {
         $cmsPrivateRecovery=true;
         require DR.'/vid/newpassword.php';return;
     }
-    header('Cache-Control: no-store');http_response_code(404);return;
+    cms_error_page(404);return;
 }
 if ($GLOBALS['cms_host']['home_uid']??null) {
     require_once DR.'/system/core/translations.php';
     $home=cms_page_by_uid($GLOBALS['cms_host']['home_uid'],true);
-    if ($home===null) {http_response_code(404);require DR.'/templates/404.html';return;}
+    if ($home===null) {cms_error_page(404);return;}
     $Config->indexPage=$home;
 }
 if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
@@ -63,7 +68,7 @@ try {
         header('Cache-Control: private, no-store');
         header('Content-Type: text/html; charset=utf-8');
         if (!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) {
-            header('Allow: GET, HEAD');http_response_code(405);return;
+            header('Allow: GET, HEAD');cms_error_page(405);return;
         }
         require_once DR.'/system/core/search.php';
         $search=cms_search_view($_GET);
@@ -73,25 +78,25 @@ try {
     }
 
     $route=sps_request_page_parts(REQUEST_URI,$Config->uriRule,(string)$Config->indexPage);
-    if (!$route) {header('Cache-Control: no-store');http_response_code(503);return;}
+    if (!$route) {cms_error_page(503);return;}
     $URI=$route['parts'];$MODULE_URI=$route['module'];
     switch(cms_request_page_status($route,$publicPath,(string)$Config->indexPage,$Config->slashRule)) {
         case 301:
             $canonical=sps_page_slash_target($publicPath,$Config->indexPage,$Config->uriRule==1?$target['query']:'');
-            if ($canonical===null) {http_response_code(400);return;}
+            if ($canonical===null) {cms_error_page(400);return;}
             header('Location: '.$canonical,true,301);return;
         case 404:
-            http_response_code(404);require DR.'/templates/404.html';return;
+            cms_error_page(404);return;
     }
     $page=Page::find($URI[1],$Config);
-    if (!$page) {http_response_code(404);require DR.'/templates/404.html';return;}
+    if (!$page) {cms_error_page(404);return;}
     require_once DR.'/system/core/site-section-routes.php';
     $db=cms_db_exists()?cms_db():null;
     $section=$db?cms_site_section_route($db,$page->uid):null;
     $allowed=$section===null||cms_site_section_page_allowed($db,$page->uid);
     if (!cms_request_page_allowed($route,$publicPath,$page->module,
         $status==='admin'||$page->visibleTo($User),$allowed,$section!==null&&$section['host_origin']!==null)) {
-        http_response_code(404);require DR.'/templates/404.html';return;
+        cms_error_page(404);return;
     }
 
     $Page=$page;
@@ -119,8 +124,7 @@ try {
     error_log('CMS public request: '.get_class($failure));
     while(ob_get_level()>$renderLevel) if (!ob_end_clean()) break;
     if (ob_get_level()===$renderLevel) ob_clean();
-    http_response_code(503);header('Cache-Control: no-store');
-    require DR.'/templates/500.html';
+    cms_error_page(503);
 } finally {
     foreach(array_reverse($readGuards) as $guard) if (is_resource($guard)) fclose($guard);
     if (ob_get_level()===$renderLevel) ob_end_flush();

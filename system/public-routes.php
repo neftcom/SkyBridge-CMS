@@ -5,8 +5,6 @@ require_once __DIR__.'/site-profile.php';
 // Exact static aliases, separate from the CMS and its sessions.
 function sps_public_asset_aliases(): array {
     $aliases=[
-        '/pages/401.html'=>'templates/401.html','/pages/403.html'=>'templates/403.html',
-        '/pages/404.html'=>'templates/404.html','/pages/500.html'=>'templates/500.html',
         '/pages/refer.html'=>'templates/refer.html'
     ];
     foreach (['arrow.svg','blok.svg','bpage.svg','delete.svg','dir.svg','done.svg','exit.svg','file.svg',
