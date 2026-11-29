@@ -765,3 +765,11 @@ Dateitext fehlt.
 Auf Website öffnen
 Daten konnten nicht gespeichert werden. Prüfen Sie die Eindeutigkeit der Werte und SQLite-Verfügbarkeit.
 PDO_SQLITE %s oder neuer ist erforderlich.
+Allgemein
+Individuelle Berechtigungen
+Individuelle Berechtigungen anwenden
+Individuelle Auswahlfelder ersetzen Gruppen- und Rollenrechte. Beim Deaktivieren gelten wieder die zugewiesenen Rollen. Die Ansichtsberechtigung ist für weitere Aktionen erforderlich.
+Allgemeine Berechtigungen
+Strukturberechtigungen
+Verfügbare Strukturen
+Keine zugänglichen Strukturen.

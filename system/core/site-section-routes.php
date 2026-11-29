@@ -78,3 +78,21 @@ function cms_site_section_release_origin(PDO $db,string $origin,string $uid): vo
         cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$origin]);
     }
 }
+
+// The account dashboard lists only enabled, published placements to which
+// this authenticated account has the scoped view grant. Anonymous public
+// reading is deliberately a separate policy.
+function cms_account_structure_catalog(PDO $db,int $actor,string $primary): array {
+    $out=[];
+    if (!cms_access_current($db,$actor)||cms_access_owner($db,$actor)) return $out;
+    foreach($db->query("SELECT s.page_uid,s.type_key,s.host_origin,s.route_path,p.title,p.access
+        FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
+        JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key
+        WHERE p.published=1 AND p.access IN (1,2) AND b.enabled=1 AND t.enabled=1 ORDER BY p.position,p.uid") as $r) {
+        if ((int)$r['access']===2&&!cms_access_allowed($db,$actor,'page.restricted')) continue;
+        $mask=cms_content_access_effective($db,$actor,$r['type_key']);if (!($mask&32)) continue;
+        $out[]=['title'=>html_entity_decode(strip_tags($r['title']),ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'url'=>($r['host_origin']??$primary).$r['route_path'],'mask'=>$mask];
+    }
+    return $out;
+}

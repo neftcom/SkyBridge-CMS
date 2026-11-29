@@ -8,6 +8,10 @@ base_minimal_header($Config,$page);
 <?php if($vm['authorized']): ?>
 <p><?=cms_h($vm['login'])?></p><form method="post" action="/account.php">
 <input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>"><button><?=cms_h(cms_t('j0384'))?></button></form>
+<section aria-labelledby="account-structures"><h2 id="account-structures"><?=cms_h(cms_t('account_structures'))?></h2>
+<?php if(!$vm['structures']): ?><p><?=cms_h(cms_t('account_no_structures'))?></p><?php else: ?>
+<ul><?php foreach($vm['structures'] as $structure): ?><li><a href="<?=cms_h($structure['url'])?>"><?=cms_h($structure['title'])?></a></li><?php endforeach; ?></ul>
+<?php endif; ?></section>
 <?php if($vm['management']!==null) require __DIR__.'/content-management.php'; ?>
 <?php if($vm['personal']!==null) require __DIR__.'/personal-files.php'; ?>
 <?php else: ?>

@@ -87,6 +87,13 @@ try {
             case 'accounts:save_account': cms_admin_account_save($_POST);break;
             case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
             case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'accounts:individual_mode':
+            case 'accounts:individual_global':
+            case 'accounts:individual_scope':
+                $accountId=cms_access_individual_admin($_POST);
+                $contentReturn=['p'=>max(1,(int)($_POST['account_page']??1)),'account_open'=>$accountId];
+                if ($act!=='individual_mode'||isset($_POST['enabled'])) $contentReturn['individual_account']=$accountId;
+                break;
             case 'section_access:save_default':
             case 'section_access:save_scope_role':
             case 'section_access:assign_account':
@@ -172,7 +179,14 @@ try {
             }
             break;
         case 'accounts':
-            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);$vm['access']=cms_access_model();break;
+            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+            $vm['access']=cms_access_model();$vm['individual_account']=0;$vm['individual_model']=null;
+            $vm['account_open']=filter_var($_GET['account_open']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+            $individualId=filter_var($_GET['individual_account']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+            foreach($vm['accounts']['items'] as $a) if ((int)$a['id']===$individualId&&$a['individual']) {
+                $vm['individual_account']=$individualId;$vm['individual_model']=cms_access_individual_model(cms_db(),$individualId);break;
+            }
+            break;
         case 'access': $vm['access']=cms_access_model();break;
         case 'section_access': $vm['scoped_access']=cms_content_access_admin_model(cms_db(),$_GET+$_POST);break;
         case 'hosts':

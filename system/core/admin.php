@@ -25,6 +25,7 @@ function cms_admin_account_page(int $number,int $size=50): array {
     $rows=cms_query($db,'SELECT id,login,email,email_checked,banned_until,revision FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner) ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
     foreach($rows as &$row) {
         $row['blocked']=(int)$row['banned_until']>time();
+        $row['individual']=cms_access_individual_enabled($db,(int)$row['id']);
         $row['roles']=cms_query($db,'SELECT role_id FROM core_account_roles WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
         $row['groups']=cms_query($db,'SELECT group_id FROM core_account_groups WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
     }

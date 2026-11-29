@@ -765,3 +765,11 @@ File text is missing.
 Open on site
 Could not save data. Check uniqueness of values and SQLite availability.
 PDO_SQLITE %s or newer is required.
+General
+Individual permissions
+Apply individual permissions
+Individual checkboxes replace group and role permissions. Turning them off restores the assigned roles. Viewing is required for other structure actions.
+General permissions
+Structure permissions
+Available structures
+No accessible structures.

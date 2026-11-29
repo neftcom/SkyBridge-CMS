@@ -765,3 +765,11 @@ Le texte du fichier est absent.
 Ouvrir sur le site
 Impossible d’enregistrer les données. Vérifiez l’unicité des valeurs et la disponibilité de SQLite.
 PDO_SQLITE %s ou version ultérieure est requis.
+Général
+Autorisations individuelles
+Appliquer les autorisations individuelles
+Les cases individuelles remplacent les droits des groupes et des rôles. La désactivation rétablit les rôles attribués. La consultation est requise pour les autres actions.
+Autorisations générales
+Autorisations des structures
+Structures accessibles
+Aucune structure accessible.

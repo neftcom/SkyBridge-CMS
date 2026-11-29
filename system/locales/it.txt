@@ -765,3 +765,11 @@ Manca il testo del file.
 Apri sul sito
 Impossibile salvare i dati. Controlla l’unicità dei valori e la disponibilità di SQLite.
 È richiesto PDO_SQLITE %s o successivo.
+Generale
+Permessi individuali
+Applica permessi individuali
+Le caselle individuali sostituiscono i permessi di gruppi e ruoli. Disattivandole si ripristinano i ruoli assegnati. La visualizzazione è necessaria per le altre azioni.
+Permessi generali
+Permessi delle strutture
+Strutture accessibili
+Nessuna struttura accessibile.

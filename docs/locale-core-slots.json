@@ -766,7 +766,15 @@
     "storage_no_text",
     "storage_open_site",
     "db_save_failed",
-    "db_version_required"
+    "db_version_required",
+    "account_permissions_main",
+    "account_individual_rights",
+    "account_individual_apply",
+    "account_individual_help",
+    "account_global_permissions",
+    "account_scope_permissions",
+    "account_structures",
+    "account_no_structures"
   ],
   "aliases": {
     "content_files": "files",

@@ -44,7 +44,17 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
 <?php elseif($v==='accounts'): ?>
 <?php $forms=$vm['accounts']['items'];$forms[]=['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0]; ?>
-<?php foreach($forms as $a): ?><details <?=$a['login']===''?'open':''?>><summary><?=$h($a['login']?:$tr('add_account'))?></summary>
+<?php foreach($forms as $a): $accountId=(int)($a['id']??0);$individual=!empty($a['individual']);$showIndividual=$individual&&$accountId===($vm['individual_account']??0);$accountUrl=$base.'&p='.$vm['accounts']['number'].'&account_open='.$accountId; ?>
+<details <?=$a['login']===''||($accountId>0&&($accountId===($vm['account_open']??0)||$showIndividual))?'open':''?>><summary><?=$h($a['login']?:$tr('add_account'))?></summary>
+<?php if($individual): ?><nav class="panel-subtabs"><a href="<?=$h($accountUrl)?>" <?=$showIndividual?'':'aria-current="page"'?>><?=$h($tr('account_permissions_main'))?></a><a href="<?=$h($accountUrl.'&individual_account='.$accountId)?>" <?=$showIndividual?'aria-current="page"':''?>><?=$h($tr('account_individual_rights'))?></a></nav><?php endif; ?>
+<?php if($accountId>0): ?>
+<form method="post" class="core-field-form" action="<?=$h($base)?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'individual_mode','account_id'=>$accountId,'revision'=>$a['revision'],'account_page'=>$vm['accounts']['number']])?>
+<label class="core-inline"><input type="checkbox" name="enabled" value="1" <?=$individual?'checked':''?>><?=$h($tr('account_individual_apply'))?></label>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('save_access'))?></button>
+</form>
+<?php endif; ?>
+<?php if($showIndividual): require __DIR__.'/components/individual-rights.php'; else: ?>
 <form method="post" class="core-field-form" action="<?=$h($base)?>">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_account','old_login'=>$a['login'],'revision'=>$a['revision']])?>
 <label><?=$h($tr('username'))?><input name="login" required value="<?=$h($a['login'])?>"></label>
@@ -58,7 +68,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'assign_access','account_id'=>$a['id'],'revision'=>$a['revision']])?>
 <?php foreach(['roles'=>'role_options','groups'=>'group_options'] as $key=>$options): ?><fieldset><legend><?=$h($tr($key))?></legend><?php foreach($vm['access'][$options] as $id=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($key)?>[]" value="<?=$h($id)?>" <?=in_array($id,$a[$key],true)?'checked':''?>><?=$h($label)?></label><?php endforeach; ?></fieldset><?php endforeach; ?>
 <button><?=$h($tr('save_access'))?></button></form>
-<form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_account','old_login'=>$a['login'],'revision'=>$a['revision']])?><label class="core-inline"><input type="checkbox" name="confirm_files" value="1"><?=$h($tr('confirm_files'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?></details><?php endforeach; ?>
+<form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_account','old_login'=>$a['login'],'revision'=>$a['revision']])?><label class="core-inline"><input type="checkbox" name="confirm_files" value="1"><?=$h($tr('confirm_files'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; endif; ?></details><?php endforeach; ?>
 <nav class="core-inline"><?php if($vm['accounts']['number']>1): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']-1))?>">← <?=$h($tr('previous'))?></a><?php endif; ?><?=$h($vm['accounts']['number'])?> / <?=$h($vm['accounts']['pages'])?><?php if($vm['accounts']['number']<$vm['accounts']['pages']): ?><a href="<?=$h($base.'&p='.($vm['accounts']['number']+1))?>"><?=$h($tr('next'))?> →</a><?php endif; ?></nav>
 <?php elseif($v==='access'): require __DIR__.'/access.php'; ?>
 <?php elseif($v==='section_access'): require __DIR__.'/components/content-access.php'; ?>

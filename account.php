@@ -79,8 +79,11 @@ $vm=['title'=>cms_t('j0385'),'login'=>$User->authorized?(string)$User->login:'',
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
     'challenge_action'=>$act];
-$vm['management']=null;
+$vm['management']=null;$vm['structures']=[];
 if ($User->authorized) {
+    require_once DR.'/system/core/site-section-routes.php';
+    try {$vm['structures']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_structure_catalog($db,$User->id,cms_primary_origin()));}
+    catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
     try {$vm['management']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_manage_model($db,$User->id,$_GET));}
     catch(Throwable $e) {http_response_code(403);$vm['notice']=cms_t('j0530');$vm['error']=true;}
 }
