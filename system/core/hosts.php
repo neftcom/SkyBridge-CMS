@@ -51,7 +51,7 @@ function cms_request_host(): void {
         $record=cms_query(cms_db(),'SELECT h.origin,h.locale,h.home_uid FROM core_site_hosts h WHERE h.origin=? AND (
             EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.home_uid AND p.access=1 AND p.published=1 AND '.cms_site_section_active_sql('p',false).')
             OR EXISTS(SELECT 1 FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id
-              JOIN core_content_types t ON t.type_key=s.type_key WHERE s.host_origin=h.origin AND p.access=1 AND p.published=1 AND b.enabled=1 AND t.enabled=1 AND '.cms_content_page_active_sql().'))',[$candidate])->fetch();
+              JOIN core_content_types t ON t.type_key=s.type_key WHERE s.host_origin=h.origin AND p.access IN (1,2) AND p.published=1 AND b.enabled=1 AND t.enabled=1 AND '.cms_content_page_active_sql().'))',[$candidate])->fetch();
         if ($record) $aliases[$candidate]=$record;
     }
     $row=cms_host_resolve($candidate,$primary,$aliases);

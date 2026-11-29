@@ -20,7 +20,7 @@ function icon_table(array $data): string {
 }
 $one=['id'=>str_repeat('a',32),'title'=>'<Forum One>','address'=>'https://example.test/one','active'=>1,'type_enabled'=>1,'visibility'=>'public','token'=>'token-one'];
 $two=array_replace($one,['id'=>str_repeat('b',32),'title'=>'Forum Two','address'=>'https://example.test/two','active'=>0,'token'=>'token-two']);
-$html=icon_table(['tabs'=>['@blocks'=>'Blocks','forum'=>'Forums'],'tab'=>'forum','rows'=>[$one,$two],'draft'=>['slug'=>'forum-3'],'selected'=>null]);
+$html=icon_table(['tabs'=>['@blocks'=>'Blocks','forum'=>'Forums'],'tab'=>'forum','rows'=>[$one,$two],'draft'=>['address'=>'/community/forum-3'],'selected'=>null]);
 icon_check(str_contains($html,'&lt;Forum One&gt;')&&!str_contains($html,'<Forum One>'),'title escaped');
 icon_check(substr_count($html,'data-icon="setting"')===2&&substr_count($html,'data-icon="trash"')===2,'one settings and delete icon per row');
 icon_check(substr_count($html,'data-icon="eye-off"')===1&&substr_count($html,'data-icon="eye"')===1,'different display actions');
@@ -30,4 +30,6 @@ icon_check(substr_count($html,'name="confirm" value="1" required')===2,'destruct
 icon_check(substr_count($html,'name="act" value="toggle_structure"')===2&&substr_count($html,'name="csrf"')===5,'native POST and CSRF');
 icon_check(str_contains($html,'section_uid='.$one['id'])&&str_contains($html,'section_uid='.$two['id']),'individual settings links');
 icon_check(!str_contains($html,'href="https://example.test/two"'),'unpublished address not linked');
+icon_check(substr_count($html,'name="address"')===1&&str_contains($html,'value="/community/forum-3"'),'single address input');
+foreach(['name="mode"','name="slug"','name="host"'] as $retired) icon_check(!str_contains($html,$retired),'retired address input absent');
 echo "PASS: $n administration icon and structure rendering checks.\n";

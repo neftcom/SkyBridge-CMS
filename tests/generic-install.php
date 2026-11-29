@@ -136,6 +136,7 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 $shared=cms_structure_create($db,['preset'=>'forum','title'=>'Shared domain forum','address'=>'https://gallery.example.test/community/forum'],$primary);
 $sr=cms_site_builder_rows($db)[$shared];
 generic_check($sr['host_origin']===$gallery['host_origin']&&$sr['route_path']==='/community/forum','multiple routes on one domain');
+generic_check(cms_site_builder_rows($db)[$gallery['page_uid']]['host_locale']===$gallery['host_locale'],'new nested route does not change domain language');
 generic_check(cms_site_section_resolve($db,'/',$gallery['host_origin'])['page_uid']===$gallery['page_uid']&&cms_site_section_resolve($db,'/community/forum',$gallery['host_origin'])['page_uid']===$shared,'root and nested route resolve independently');
 try {cms_structure_create($db,['preset'=>'forum','title'=>'Collision','address'=>'https://gallery.example.test/community/forum'],$primary);throw new LogicException('Duplicate address accepted');}
 catch(DomainException $expected) {generic_check(true,'duplicate address rejected');}
@@ -154,4 +155,18 @@ catch (DomainException $expected) {generic_check(cms_site_config()===$after,'rep
 generic_check(!file_exists($root.'/data/config/config.dat'),'no separate physical credential file');
 generic_check(cms_owner_row()['email']==='admin@example.test','owner in unified accounts');
 generic_check(cms_account_authenticate('owner',$password)===null,'owner cannot bypass factor via visitor login');
+// Public account catalog uses the same scoped grants across origins.
+$actor=cms_account_create('fixture-user','user@example.test','fixture-password-user',true);
+$urls=static fn()=>array_column(cms_account_structure_catalog($db,$actor,$primary),'url');
+generic_check(in_array('https://gallery.example.test/',$urls(),true)&&!in_array($primary.'/forum',$urls(),true),'account catalog hides assigned-only structure');
+cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$actor,true));
+cms_query($db,'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,32)',[$actor,$forum['type_key']]);
+cms_query($db,'DELETE FROM core_account_individual_scopes WHERE account_id=? AND type_key=?',[$actor,$gallery['type_key']]);
+generic_check(in_array($primary.'/forum',$urls(),true)&&!in_array('https://gallery.example.test/',$urls(),true),'individual catalog grant and deny across hosts');
+generic_check(cms_content_access_can_read($db,$gallery['type_key'],null),'public visitor policy unchanged');
+cms_query($db,'UPDATE core_accounts SET banned_until=? WHERE id=?',[time()+1000,$actor]);
+generic_check($urls()===[],'banned account receives no structures');
+cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=?',[$actor]);
+cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$actor,false));
+generic_check(in_array('https://gallery.example.test/',$urls(),true)&&!in_array($primary.'/forum',$urls(),true),'catalog returns to role policy');
 echo "PASS: $n clean seed and installation checks.\n";

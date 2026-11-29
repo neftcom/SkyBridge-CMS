@@ -179,6 +179,8 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
             }
             if (!$target->visibleTo($user)) continue;
             $href=cms_local_path(sps_site_page_path($target->id,$config->indexPage??'index'));
+            if ($route===null&&$target->id===($config->indexPage??'index')&&cms_site_section_host_key()!==''&&empty($GLOBALS['cms_host']['home_uid']))
+                $href=cms_primary_origin().$href;
             $current=($page->id??null)===$target->id;
             if ($label===''&&cms_db_exists()) {
                 require_once __DIR__.'/content-pages.php';

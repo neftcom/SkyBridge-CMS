@@ -15,7 +15,7 @@ foreach($valid as $input=>$expected) {
     if ([$r['origin'],$r['path'],$r['kind']]!==$expected||$r['url']!==$expected[0].$expected[1])
         throw new RuntimeException('Unexpected address: '.$input);
 }
-foreach(['','//other.test','/a/../b','/a//b','/a/%2e%2e/b','/vid/admin','/system/test','/a.php','/a.html/b','/a?x=1','https://user@other.test','http://other.test','/a\\b','/a#b'] as $input) {
+foreach(['','forum','https://forum',"/forum\n",'//other.test','/a/../b','/a//b','/a/%2e%2e/b','/vid/admin','/system/test','/a.php','/a.html/b','/a?x=1','https://user@other.test','http://other.test','/a\\b','/a#b'] as $input) {
     try {cms_structure_address_parse($input,$primary);}
     catch(InvalidArgumentException $e) {continue;}
     throw new RuntimeException('Accepted invalid address: '.$input);

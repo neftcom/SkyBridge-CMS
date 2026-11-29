@@ -57,10 +57,11 @@ function cms_site_section_resolve(PDO $db,string $path,?string $host=null): ?arr
     return cms_query($db,"SELECT p.slug,s.page_uid,s.route_path,s.host_origin FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
         WHERE coalesce(s.host_origin,'')=? AND s.route_path=?",[$host??cms_site_section_host_key(),$path])->fetch()?:null;
 }
-function cms_site_section_register_origin(PDO $db,string $origin,string $path,string $uid,string $locale): void {
+function cms_site_section_register_origin(PDO $db,string $origin,string $path,string $uid,string $locale,bool $updateLocale=false): void {
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
     $home=$path==='/'?$uid:null;
-    $row=cms_query($db,'SELECT home_uid FROM core_site_hosts WHERE origin=?',[$origin])->fetch();
+    $row=cms_query($db,'SELECT home_uid,locale FROM core_site_hosts WHERE origin=?',[$origin])->fetch();
+    if ($row&&!$updateLocale) $locale=$row['locale'];
     if ($home!==null&&$row&&$row['home_uid']!==null&&$row['home_uid']!==$uid)
         throw new DomainException('Host root already assigned.');
     cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)
