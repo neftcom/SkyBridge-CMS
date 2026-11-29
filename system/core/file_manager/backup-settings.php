@@ -142,7 +142,7 @@ try {
 <p><?=cms_h(sprintf(cms_mt('file_manager','backup_external_counts'),$summary['external'],$summary['missing']))?></p>
 <p><?=cms_h(cms_mt('file_manager','backup_inventory_help'))?></p></details>
 <?php endif; ?></td>
-<td><?=$bytes===false?cms_mt('file_manager','backup_archive_unavailable'):cms_h(convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>"><?=cms_h(cms_mt('file_manager','backup_zip_download'))?></a>
+<td><?=cms_h($bytes===false?cms_mt('file_manager','backup_archive_unavailable'):convert_size($bytes))?></td><td><a href="backup-download.php?day=<?=rawurlencode($day)?>"><?=cms_h(cms_mt('file_manager','backup_zip_download'))?></a>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'verify','day'=>$day],cms_mt('file_manager','backup_verify_archive'))?>
 <?=sps_admin_button('core.php?view=backup_files',['action'=>'check','day'=>$day],cms_mt('file_manager','backup_trial_restore'))?>
 <?php if(substr($day,10,2)==='-p') echo sps_admin_button('core.php?view=backup_files',['action'=>'preview','day'=>$day],cms_mt('file_manager','backup_compare_db')); ?></td></tr><?php endforeach; ?></tbody></table><?php endif; ?></div>

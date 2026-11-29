@@ -16,7 +16,7 @@ $recoveryOptions=static function(array $ids,?string $selected=null): void {
 <h3><?=cms_h(cms_mt('file_manager','backup_checkpoints'))?></h3>
 <?php if(!$points): ?><p><?=cms_h(cms_mt('file_manager','backup_no_checkpoints'))?></p><?php else: ?>
 <div class="structure-table"><table class="tables"><thead><tr><th><?=cms_h(cms_mt('file_manager','backup_checkpoint'))?></th><th><?=cms_h(cms_t('component_size'))?></th><th><?=cms_h(cms_mt('file_manager','backup_contents'))?></th><th><?=cms_h(cms_t('structure_actions'))?></th></tr></thead><tbody>
-<?php foreach($points as $point): ?><tr><td><?=cms_h($point['id'])?></td><td><?=cms_h($point['bytes'])?> B</td><td><?=$point['complete']?cms_mt('file_manager','backup_files_present'):cms_mt('file_manager','backup_incomplete_checkpoint')?></td><td>
+<?php foreach($points as $point): ?><tr><td><?=cms_h($point['id'])?></td><td><?=cms_h($point['bytes'])?> B</td><td><?=cms_h($point['complete']?cms_mt('file_manager','backup_files_present'):cms_mt('file_manager','backup_incomplete_checkpoint'))?></td><td>
 <form method="post" action="<?=$url?>" class="structure-actions"><?=sps_admin_csrf_input()?><input type="hidden" name="checkpoint" value="<?=cms_h($point['id'])?>">
 <button name="action" value="checkpoint-verify"<?=cms_admin_icon_control('check',cms_mt('file_manager','backup_verify_checkpoint'))?>><?=cms_admin_icon('check')?></button>
 <button name="action" value="checkpoint-download"<?=cms_admin_icon_control('files',cms_mt('file_manager','backup_download_db'))?>><?=cms_admin_icon('files')?></button></form>

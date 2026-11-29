@@ -14,9 +14,11 @@ $next=cms_text_version_edit($next,'de','  ',4096);
 i18n_check(cms_text_version('Original',$next,'de',4096)==='Original');
 i18n_check(cms_text_version('Original',$next,'fr',4096)==='Français');
 i18n_check(cms_text_versions_encode([],10)==='{}');
-i18n_check(cms_text_locale_path('be')==='$.be');
+i18n_check(cms_text_locale_path('be')==='$."be"');
 i18n_check(cms_text_version('Original','{}','en',10)==='Original');
-foreach([null,'bad',['en'=>[]],['xx'=>'text'],['en'=>"bad\0text"],['en'=>str_repeat('x',11)],['en'=>"\xff"],['en'=>123],['en'=>true],[0=>'text']] as $bad) {
+i18n_check(cms_text_locale_path('pt-br')==='$."pt-br"');
+i18n_check(cms_text_version('Original',cms_text_versions_encode(['pt-br'=>'Texto','fil'=>'Text'],32),'pt-br',32)==='Texto');
+foreach([null,'bad',['en'=>[]],['en-a'=>'text'],['en'=>"bad\0text"],['en'=>str_repeat('x',11)],['en'=>"\xff"],['en'=>123],['en'=>true],[0=>'text']] as $bad) {
     try {cms_text_versions($bad,10);throw new LogicException('Invalid translation accepted.');}
     catch(InvalidArgumentException $e) {i18n_check(true);}
 }

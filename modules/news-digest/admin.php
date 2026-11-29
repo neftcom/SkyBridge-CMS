@@ -118,7 +118,7 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <?php if(($i['event_date']??'')!==''): ?><p><?=cms_h(cms_mt('news-digest','source_date'))?> <?=$h($i['event_date'])?> · <?=$h($i['event_status']??'')?></p><?php endif; ?>
 <details><summary><?=cms_h(cms_mt('news-digest','original_item'))?></summary><?php if($i['url']!==''): ?><p><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a></p><?php endif; ?><p><?=$h($i['excerpt'])?></p></details>
 <?php if($filter==='excluded'): ?><p class="comment"><?=$h($i['exclusion_reason'])?></p><?php endif; ?>
-<?php if (($i['retrieval'] ?? '')==='crossref'): ?><p class="comment"><?=cms_h(cms_mt('news-digest','crossref_meta'))?> <?=($i['source_text'] ?? '')!==''?cms_mt('news-digest','abstract_available'):cms_mt('news-digest','abstract_missing')?></p><?php endif; ?>
+<?php if (($i['retrieval'] ?? '')==='crossref'): ?><p class="comment"><?=cms_h(cms_mt('news-digest','crossref_meta'))?> <?=cms_h(($i['source_text'] ?? '')!==''?cms_mt('news-digest','abstract_available'):cms_mt('news-digest','abstract_missing'))?></p><?php endif; ?>
 <?php if (!empty($i['source_changed_at'])): ?><p class="comment"><?=cms_h(sprintf(cms_mt('news-digest','source_changed_at'),date('d.m.Y H:i',(int)$i['source_changed_at'])))?></p><?php endif; ?>
 <?php if($i['review']): ?>
 <?php if (($i['review']['profile'] ?? '')!==$scoreProfile): ?><p class="comment"><?=cms_h(cms_mt('news-digest','stale_review'))?></p>
@@ -139,7 +139,7 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <?php if($aiReady): ?><details><summary><?=cms_h(cms_mt('news-digest','ai_draft'))?> <?=$h($i['draft']['title'])?></summary><p><?=$h($i['draft']['summary'])?></p><?php foreach($i['draft']['paragraphs'] as $paragraph): ?><p><?=$h($paragraph)?></p><?php endforeach; ?></details><?php endif; ?>
 <?php if($importTypes): foreach(['ai'=>$aiReady&&$filter==='ready','source'=>$rawReady] as $mode=>$allowed): if(!$allowed)continue; ?>
 <details>
-<summary><?=$mode==='ai'?cms_mt('news-digest','import_ai'):cms_mt('news-digest','import_source')?></summary>
+<summary><?=cms_h($mode==='ai'?cms_mt('news-digest','import_ai'):cms_mt('news-digest','import_source'))?></summary>
 <form method="post"><?=$csrf?><input type="hidden" name="id" value="<?=$h($id)?>">
 <input type="hidden" name="transfer_mode" value="<?=$h($mode)?>"><input type="hidden" name="candidate_revision" value="<?=$h(sps_digest_candidate_revision($i,$mode))?>">
 <label><?=cms_h(cms_mt('news-digest','structure'))?> <select name="target" required><option value=""><?=cms_h(cms_mt('news-digest','select_structure'))?></option>
@@ -163,5 +163,5 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <?php else: ?><p><?=cms_h(cms_mt('news-digest','draft_pending'))?></p><?php endif; ?>
 </article><?php endforeach; ?>
 <?php if(!$items): ?><p><?=cms_h(cms_mt('news-digest','empty_queue'))?></p><?php endif; ?>
-<?php foreach ([-1=>cms_t('previous'),1=>cms_t('next')] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$label?></a> <?php endif;endforeach; ?>
+<?php foreach ([-1=>cms_t('previous'),1=>cms_t('next')] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
 </div></div><script src="/modules/news-digest/admin.js?v=10" type="module"></script>

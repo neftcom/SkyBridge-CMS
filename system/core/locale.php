@@ -23,7 +23,10 @@ function cms_request_locale(array $languages,bool $preference=true): string {
     $host=$GLOBALS['cms_host']['locale']??null;
     return cms_locale_code($host)?$host:cms_language_settings()['default'];
 }
-function cms_ui_locale(): string {return cms_request_locale(CMS_UI_LANGUAGES+CMS_LANGUAGES);}
+function cms_ui_locale(): string {
+    try {return cms_request_locale(CMS_UI_LANGUAGES+CMS_LANGUAGES);}
+    catch(RuntimeException|JsonException|InvalidArgumentException $e) {return 'ru';}
+}
 
 function cms_languages(): array {return CMS_LANGUAGES;}
 function cms_language($value): string {
@@ -93,8 +96,10 @@ function cms_mt(string $module,int|string $key,string $fallback='',?string $loca
 // Serialize only the selected locale, using the same resolver as PHP views.
 function cms_client_locale(string $module,array $extra=[]): string {
     $dir=cms_module_locale_dir($module);$out=[];$lang=cms_ui_locale();
-    if ($dir!==null) foreach(cms_locale_index($dir)['ids'] as $key=>$id) $out[$key]=cms_locale_text($dir,$key,$lang);
-    return cms_h(json_encode($out+$extra,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    if ($dir!==null) try {
+        foreach(cms_locale_index($dir)['ids'] as $key=>$id) $out[$key]=cms_locale_text($dir,$key,$lang);
+    } catch(RuntimeException|JsonException|InvalidArgumentException $e) {}
+    return cms_h(json_encode((object)($out+$extra),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 // Public browse parameters are scoped to a block and are never authority.

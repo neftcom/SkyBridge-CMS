@@ -10,7 +10,7 @@ form.hasAttribute=name=>name==='data-uploading'&&uploading;
 form.requestSubmit=()=>requests++;
 document.readyState='complete';
 document.querySelector=selector=>selector==='form[data-sps-editor]'?form:selector==='dialog[open]'&&modal?{}:null;
-vm.runInNewContext(fs.readFileSync(new URL('../modules/site-editor/editor-guard.js',import.meta.url),'utf8'),{window,document});
+vm.runInNewContext(fs.readFileSync(new URL('../templates/admin/assets/core/site-editor/editor-guard.js',import.meta.url),'utf8'),{window,document});
 const event=(extra={})=>({target:form,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...extra});
 const leave=()=>{const e=event();window.emit('beforeunload',e);return e.defaultPrevented;};
 assert.equal(leave(),false);
@@ -39,7 +39,7 @@ const plain={querySelector:()=>source};
 const doc={
   getElementById:id=>({'page-view':mode,'page-tabs-editor':tabs,'plain-page-body':plain}[id]||null)
 };
-vm.runInNewContext(fs.readFileSync(new URL('../modules/site-editor/page-tabs.js',import.meta.url),'utf8'),{document:doc});
+vm.runInNewContext(fs.readFileSync(new URL('../templates/admin/assets/core/site-editor/page-tabs.js',import.meta.url),'utf8'),{document:doc});
 const names=['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'];
 function payload(){
   const data=new Map(names.map(name=>[name,'retained']));

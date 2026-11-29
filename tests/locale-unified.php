@@ -55,6 +55,9 @@ $_GET=['lang'=>'es'];$_COOKIE=[];
 $client=cms_client_locale('example',['extra'=>'<img src=x>']);
 $payload=json_decode(html_entity_decode($client,ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
 ck($payload['save']==='Guardar'&&$payload['extra']==='<img src=x>'&&!str_contains($client,'<img'),'safe selected-language client payload');
+ck(cms_client_locale('broken')==='{}','broken module client payload is safe empty object');
+ck(cms_client_locale('missing')==='{}','missing module client payload is safe empty object');
+ck(cms_client_locale('broken',['close'=>'Close'])==='{&quot;close&quot;:&quot;Close&quot;}','explicit fallback retained');
 ck(cms_mt('broken','common','SAFE','en')==='SAFE','broken local index cannot select unrelated core row');
 ck(cms_mt('missing','title','Manifest name','en')==='Manifest name','manifest metadata fallback');
 ck(cms_mt('empty','title','Specific','en')==='Specific','empty local slot does not fall through to core title');
@@ -87,4 +90,7 @@ ck($GLOBALS['settings_reads']===4,'settings read only when needed');
 ck(cms_language_resolve('fr','en','de','ru')==='fr','direct resolver respects stored code');
 ck(cms_language_query(['token'=>'secret','q'=>'test'],'es')==='?q=test&lang=es','new interface language and secret exclusion');
 ck(str_contains(cms_language_switch(),'hreflang="es"'),'new language selectable');
+$GLOBALS['settings_value']=['default'=>'../bad','digest'=>'ru'];
+ck(cms_ui_locale()==='ru'&&cms_t('save')==='Сохранить','UI remains available when language settings are invalid');
+try {cms_language_settings();throw new LogicException('invalid saved language accepted');} catch(InvalidArgumentException $e){ck(true,'settings validation remains strict');}
 echo "PASS: $n shared loader, namespace, fallback, missing-language and request-selection checks.\n";

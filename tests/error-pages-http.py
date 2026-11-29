@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         catalog=site/'system/locales/de.txt';saved=catalog.read_bytes()
         try:
             catalog.write_bytes(b'Deutsch\nGerman\n')
-            status,h,body=request('/fixture-503','de');ck(status==503 and '<title>503</title>' in body,'truncated selected language preserves status')
+            status,h,body=request('/fixture-503','de');ck(status==503 and h.get('Content-Language')=='ru' and '<html lang="ru">' in body and '<title>503 · ' in body,'truncated selected language uses Russian fallback while preserving status')
         finally:catalog.write_bytes(saved)
         # If the handler itself fails, Apache should terminate internal redirect
         # processing and not publish a custom static file.

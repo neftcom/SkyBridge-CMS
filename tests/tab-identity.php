@@ -5,15 +5,15 @@ require dirname(__DIR__).'/system/page-routes.php';
 $count=0;
 function tab_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function tab_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){tab_check(true,'Rejected invalid change');return;}throw new LogicException('Invalid tab accepted');}
-$base=[['id'=>'first','title'=>'First','html'=>'<p>A</p>','blocks'=>['people'],'appearance'=>'people-first'],
-       ['id'=>'second','title'=>'Second','html'=>'<p>B</p>','blocks'=>['reviews'],'appearance'=>'standard']];
+$base=[['id'=>'first','title'=>'First','html'=>'<p>A</p>','blocks'=>[],'appearance'=>'standard'],
+       ['id'=>'second','title'=>'Second','html'=>'<p>B</p>','blocks'=>[],'appearance'=>'standard']];
 $old=sps_page_tabs_identify('sample',$base);
 tab_check($old===sps_page_tabs_identify('sample',$base),'Deterministic old identifiers');
 tab_check($old[0]['uid']!==$old[1]['uid'],'Distinct identifiers');
 $new=sps_page_tabs_assign('sample',[['id'=>'new-second'],['id'=>'first']],$old,[$old[1]['uid'],$old[0]['uid']]);
 tab_check($new[0]['uid']===$old[1]['uid'],'Reorder and rename');
 $blocks=sps_page_blocks_from_form([],$new,$old);
-tab_check($blocks[0]['blocks']===['reviews'] && $blocks[1]['appearance']==='people-first','Blocks and appearance follow identity');
+tab_check($blocks[0]['blocks']===[] && $blocks[1]['appearance']==='standard','Current generic composition follows identity');
 tab_check(sps_page_tab_renames($old,$new)===['second'=>'new-second'],'Exact rename map');
 $legacy=sps_page_tabs_assign('sample',[['id'=>'first']],$old);
 tab_check($legacy[0]['uid']===$old[0]['uid'],'Old client unchanged slug');
@@ -23,7 +23,9 @@ tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a'],['id'=>'b']],$old,[$
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[str_repeat('f',32)]));
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[]));
 $core=sps_page_tabs_identify('company',[['id'=>'services']]);
-tab_reject(fn()=>sps_page_tabs_assign('company',[['id'=>'changed']],$core,[$core[0]['uid']]));
+tab_check(sps_page_tabs_assign('company',[['id'=>'changed']],$core,[$core[0]['uid']])[0]['uid']===$core[0]['uid'],'Ordinary tab rename preserves identity');
+tab_reject(fn()=>sps_page_blocks_validate(['people']));
+tab_reject(fn()=>sps_page_tab_appearance('people-first'));
 $origin='https://example.test';$map=['first'=>'second','second'=>'first'];
 foreach (['/sample?tab=first'=>'/sample?tab=second','/sample?x=1&amp;tab=second#anchor'=>'/sample?x=1&amp;tab=first#anchor',
           'https://example.test/sample?tab=first&x=2'=>'https://example.test/sample?tab=second&x=2',

@@ -24,7 +24,7 @@ group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'off
 group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'problem'))===['telegram'],'diagnostic filter');
 group_check(array_keys(sps_admin_module_list_rows($rows,$groups['services'],'all','news-digest'))===['news-digest'],'query scoped');
 $registered=array_keys($registry);sort($registered,SORT_STRING);
-group_check($registered===['ai-chat','base-minimal','contact-inbox','content-blocks','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
+group_check($registered===['ai-chat','base-minimal','contact-inbox','content-blocks','diagnostics','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
 group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
 $report['modules']['fixture']['requested']=false;

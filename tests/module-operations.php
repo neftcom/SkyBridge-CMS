@@ -10,7 +10,7 @@ $bad=$registry;$bad['file_manager']['relations']['missing']='bad';
 check_ops(count(sps_module_registry_errors($bad))===1,'unknown relationship rejected');
 $bad=$registry;$bad['site-editor']['technical_routes']['ai']=$registry['file_manager']['technical_routes']['storage'];
 check_ops(count(sps_module_registry_errors($bad))===1,'duplicate settings route');
-$bad=$registry;$bad['publication']['health_files'][]='system/../private';
+$bad=$registry;$bad['news-digest']['health_files'][]='system/../private';
 check_ops(count(sps_module_registry_errors($bad))===1,'invalid health file path');
 $def=['title'=>'Fixture','group'=>'Test','optional'=>true,'relations'=>[],'health_files'=>['system/a.php'],'extensions'=>['curl']];
 $yes=static fn()=>true;$no=static fn()=>false;$empty=static fn()=>[];

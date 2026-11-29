@@ -93,10 +93,10 @@ if ($settingsView) {
 echo '<h2>'.tg_h(sprintf(cms_mt('telegram','connection_heading'),$label)).'</h2>';
 $configured=false;
 try {$configured=sps_bot_token($service)!=='';} catch (Throwable $e) {echo '<p role="alert">'.tg_h(cms_mt('telegram','token_read_failed')).'</p>';}
-echo '<p role="status">'.($configured?cms_mt('telegram','bot_token_set'):cms_mt('telegram','bot_token_unset')).'</p>';
+echo '<p role="status">'.tg_h($configured?cms_mt('telegram','bot_token_set'):cms_mt('telegram','bot_token_unset')).'</p>';
 echo '<form class="settings-fields" method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.
     '<input type="hidden" name="act" value="addcfg"><div class="settings-grid"><label>'.tg_h(cms_mt('telegram','publish_token')).''.
-    '<input type="password" name="bot_token" autocomplete="new-password" maxlength="512" placeholder="'.($configured?cms_mt('telegram','replacement_only'):cms_mt('telegram','paste_token')).'"></label></div>'.
+    '<input type="password" name="bot_token" autocomplete="new-password" maxlength="512" placeholder="'.tg_h($configured?cms_mt('telegram','replacement_only'):cms_mt('telegram','paste_token')).'"></label></div>'.
     '<div class="page-editor-toolbar"><button name="save_token" value="1">'.tg_h(cms_mt('telegram','verify_token')).'</button></div></form>';
 if ($configured) echo '<form method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'" onsubmit="return confirm('.tg_h(json_encode(cms_mt('telegram','remove_token_confirm'),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)).')">'.$csrf.
     '<input type="hidden" name="act" value="addcfg"><button name="remove_token" value="1">'.tg_h(cms_mt('telegram','remove_publish_token')).'</button></form>';
@@ -110,7 +110,7 @@ if ($networkReport!==null) {
 }
 echo '<h3>'.tg_h(cms_mt('telegram','publish_channel')).'</h3><p>'.tg_h(cms_mt('telegram','publish_help')).'</p>';
 echo '<form class="settings-fields" method="post" action="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.$csrf.
-    '<input type="hidden" name="act" value="addcfg"><div class="settings-grid"><label>'.tg_h(cms_mt('telegram','channel_label')).' <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.($max?cms_mt('telegram','channel_id'):'@channel').'"></label>
+    '<input type="hidden" name="act" value="addcfg"><div class="settings-grid"><label>'.tg_h(cms_mt('telegram','channel_label')).' <input name="channel" value="'.tg_h($cfg['channel']).'" placeholder="'.tg_h($max?cms_mt('telegram','channel_id'):'@channel').'"></label>
     <label>'.tg_h(cms_mt('telegram','footer_url')).' <input type="url" name="public_url" value="'.tg_h($cfg['public_url'] ?? '').'" placeholder="https://'.($max?'max.ru':'t.me').'/…"></label></div>
     <label>'.tg_h(cms_mt('telegram','auto_source')).' <select name="source">'; 
 foreach($sources as $key=>$name) echo '<option value="'.tg_h($key).'" '.($key===$cfg['source']?'selected':'').'>'.tg_h($name).'</option>';

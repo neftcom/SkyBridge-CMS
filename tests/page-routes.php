@@ -18,10 +18,10 @@ route_check(!in_array('alpha',$list,true)&&!in_array('beta',$list,true),'No old 
 $route=sps_page_list_plan($list,null,'alpha');
 route_check(in_array('alpha',$route,true),'Old name can be used again');
 route_reject(fn()=>sps_page_list_plan($list,'other','gamma'));
-route_reject(fn()=>sps_page_list_plan($list,'company','new-company'));
+route_check(sps_page_list_plan($list,'company','new-company')===['index','new-company','gamma','other'],'Ordinary page rename');
 foreach(['files','data','system','vid','news-rss.xml','foo.php','../bad','company'] as $bad)route_reject(fn()=>sps_page_list_plan($list,null,$bad));
 route_check(sps_page_list_plan($list,'gamma',null)===['index','company','other'],'Deletion');
-route_reject(fn()=>sps_page_list_plan($list,'company',null));
+route_check(sps_page_list_plan($list,'company',null)===['index','gamma','other'],'Ordinary page deletion');
 route_reject(fn()=>sps_page_list_plan($list,'index',null));
 route_reject(fn()=>sps_page_list_plan($list,'other',null,'other'));
 $origin='https://example.test';

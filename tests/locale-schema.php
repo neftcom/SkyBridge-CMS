@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/db.php';
-require dirname(__DIR__).'/system/core/locale.php';
+require_once dirname(__DIR__).'/system/core/locale.php';
 $db=cms_db_connect(':memory:');
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Locale schema scenario '.($n+1));++$n;}
 function denied(PDO $db,string $sql,array $args): void {

@@ -108,6 +108,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.p
 check(["python3", str(root / "tests/access-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
+for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-web.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-format.php")])
@@ -130,6 +132,7 @@ for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "c
 check([node, str(root / "tests" / "branding.mjs")])
 check([node, str(root / "tests" / "editor-preview.mjs")])
 check([node, str(root / "tests" / "editor-media-client.mjs")])
+check([node, str(root / "tests" / "editor-guard.mjs")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-revision.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-media.php")])
 for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publication-links.php", "article-format.php"):
