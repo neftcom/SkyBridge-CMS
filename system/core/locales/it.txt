@@ -682,3 +682,86 @@ Ricerca o lettura non disponibile per questa connessione.
 Fonte selezionata o autorizzazione modificata. Ripeti la ricerca.
 La fonte non contiene testo.
 Fonte pubblica sconosciuta.
+Impostazioni del server
+Titolo del sito
+Slogan del sito
+Fuso orario
+Ora corrente del sito:
+Pagina iniziale
+Email dell’amministratore
+Account utente
+Consentito
+Disattivato
+Registrazione autonoma con verifica email
+Recupero password utente via email
+Verifica l’invio email PHP prima di attivare. Il proprietario usa un recupero separato.
+Accesso amministratore
+Condiviso quando gli account utente sono attivi
+Sempre privato
+Indirizzo di accesso privato
+In modalità nascosta, un indirizzo vuoto viene generato casualmente al salvataggio. Annota l’indirizzo salvato o generalo prima. Non sostituisce password o secondo fattore. Se viene perso, il proprietario del server può eseguire
+Genera indirizzo privato
+Indirizzo di accesso attuale:
+Durata della sessione amministratore
+30 minuti (consigliato)
+3 ore
+24 ore
+Dopo 24 ore è necessario accedere di nuovo indipendentemente dall’attività.
+Token di servizio
+Salt dei token di servizio
+Modifica solo se necessario; i token esistenti potrebbero diventare non validi.
+Indirizzi delle pagine e prestazioni
+Separatore degli identificativi
+Trattino (-)
+Trattino basso (_)
+Punto (.)
+Maiuscole e minuscole degli identificativi
+Mantieni maiuscole e minuscole
+Minuscole
+Barra finale
+Reindirizza senza barra finale
+Errore 404
+Parametri GET
+Consenti
+Vieta
+Compressione GZIP
+Protocollo dei link
+Reindirizzamento HTTP → HTTPS
+Reindirizzamento www
+Gestito dal server
+Verso l’indirizzo senza www
+Registro PHP
+Registro standard
+Registro dettagliato (non visibile ai visitatori)
+Ambiente PHP
+I requisiti di base sono soddisfatti.
+È necessario configurare l’ambiente.
+Verifica compatibilità PHP 8.4
+Viene verificato l’ambiente che serve questa pagina, non la versione PHP da riga di comando. Le impostazioni del server non vengono modificate.
+Verifica
+Spiegazione
+Verifica
+Configurazione richiesta
+Per CLI e collaudo completo:
+TLS, API in uscita, invio email e permessi dell’archivio vengono verificati separatamente.
+Impostazioni salvate.
+Impossibile salvare le impostazioni.
+Impostazioni modificate. Controlla i nuovi valori.
+Stato dell’archivio
+Directory dati comune: data/. Link pubblici degli allegati: /files/…
+Spazio libero nella partizione: %s di %s. È l’intera partizione, non la quota dell’hosting.
+Area
+Scrivibile
+Sola lettura
+Creato su richiesta
+Le impostazioni di caricamento, file di servizio e backup sono nelle schede adiacenti.
+Indica un limite tra 1 e 4096 MiB.
+Consenti il caricamento di file
+Questa impostazione vale per tutti i moduli, inclusi editor, gallerie e caricamenti riprendibili. Per i file personali servono anche permessi del nucleo e quota del gruppo.
+Dimensione massima del file riprendibile, MiB
+Caricamento standard: %s. Dimensione richiesta: %s. Frammento riprendibile: %s.
+File di servizio
+Manca il testo del file.
+Apri sul sito
+Impossibile salvare i dati. Controlla l’unicità dei valori e la disponibilità di SQLite.
+È richiesto PDO_SQLITE %s o successivo.

@@ -5,14 +5,14 @@ if ($storageView==='overview') {
     $free=@disk_free_space(sps_data_root());$total=@disk_total_space(sps_data_root());
     ?>
     <div class="content">
-    <h2>Состояние хранилища</h2><p>Единый каталог данных: <strong>data/</strong>. Публичные ссылки на вложения: /files/…</p>
-    <?php if ($free!==false && $total!==false): ?><p>Свободное место на разделе: <strong><?=cms_h(convert_size($free))?></strong> из <?=cms_h(convert_size($total))?>. Это объем всего дискового раздела, не квота аккаунта хостинга.</p><?php endif; ?>
-    <table class="tables"><thead><tr><th>Область</th><th>Состояние</th></tr></thead><tbody>
+    <h2><?=cms_h(cms_t('storage_status'))?></h2><p><?=cms_h(cms_t('storage_root_help'))?></p>
+    <?php if ($free!==false && $total!==false): ?><p><?=cms_h(sprintf(cms_t('storage_disk_space'),convert_size($free),convert_size($total)))?></p><?php endif; ?>
+    <table class="tables"><thead><tr><th><?=cms_h(cms_t('storage_area'))?></th><th><?=cms_h(cms_t('status'))?></th></tr></thead><tbody>
     <?php foreach ($folders as $folder): $path=sps_data_path($folder); ?>
-    <tr><td>data/<?=cms_h($folder)?>/</td><td><?=is_dir($path)?(is_writable($path)?'Доступна для записи':'Только чтение'):'Создается по необходимости'?></td></tr>
+    <tr><td>data/<?=cms_h($folder)?>/</td><td><?=cms_h(is_dir($path)?(is_writable($path)?cms_t('storage_writable'):cms_t('storage_readonly')):cms_t('storage_on_demand'))?></td></tr>
     <?php endforeach; ?></tbody></table>
-    <div class="page-editor-toolbar"><a href="files.php">Файлы сайта</a><a href="files.php?act=audit">Связи и дубли</a><a href="files.php?act=trash">Корзина</a></div>
-    <p>Настройки загрузки, служебных файлов и резервного копирования находятся в соседних вкладках.</p>
+    <div class="page-editor-toolbar"><a href="files.php"><?=cms_h(cms_t('site_files'))?></a><a href="files.php?act=audit"><?=cms_h(cms_t('media_audit'))?></a><a href="files.php?act=trash"><?=cms_h(cms_t('trash'))?></a></div>
+    <p><?=cms_h(cms_t('storage_other_tabs'))?></p>
     </div>
     <?php return;
 }
@@ -22,7 +22,7 @@ try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         sps_admin_post();
         $mb=filter_var($_POST['max_file_mib'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4096]]);
-        if ($mb===false) throw new InvalidArgumentException('Укажите предел от 1 до 4096 МиБ.');
+        if ($mb===false) throw new InvalidArgumentException(cms_t('storage_limit_range'));
         require_once DR.'/system/content-backup.php';
         $gate=sps_backup_lock(false);$lock=null;
         try {
@@ -30,7 +30,7 @@ try {
             $state=sps_storage_json_read($policyPath);
             $revision=hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
             if (!is_string($_POST['revision'] ?? null) || !hash_equals($revision,$_POST['revision'])) {
-                http_response_code(409);throw new DomainException('Настройки изменились. Проверьте новые значения.');
+                http_response_code(409);throw new DomainException(cms_t('settings_conflict'));
             }
             $state['max_file_bytes']=$mb*1048576;
             $state['uploads_enabled']=isset($_POST['uploads_enabled']);
@@ -38,8 +38,8 @@ try {
         } finally {if (is_resource($lock)) fclose($lock);fclose($gate);}
         header('Location: core.php?view=file_upload&saved=1',true,303);exit;
     }
-} catch(Throwable $e) {$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():'Не удалось сохранить настройки.';}
-if (isset($_GET['saved'])) $notice='Настройки сохранены.';
+} catch(Throwable $e) {$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():cms_t('settings_save_failed');}
+if (isset($_GET['saved'])) $notice=cms_t('settings_saved_notice');
 $state=sps_storage_json_read($policyPath);
 $policy=cms_file_policy();$limit=sps_media_total_limit();[$single,$batch]=sps_media_limits();
 ?>
@@ -48,9 +48,9 @@ $policy=cms_file_policy();$limit=sps_media_total_limit();[$single,$batch]=sps_me
 <form method="post" action="core.php?view=file_upload">
 <?=sps_admin_csrf_input()?>
 <input type="hidden" name="revision" value="<?=cms_h(hash('sha256',json_encode($state,JSON_THROW_ON_ERROR)))?>">
-<label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> Разрешить загрузку файлов</label>
-<p>Настройка действует на все модули, включая редакторы, галереи и дозагрузку. Для личных файлов дополнительно необходимы права ядра и квота группы.</p>
-<label>Максимальный размер файла с дозагрузкой, МиБ <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
-<p>Обычная загрузка: <?=cms_h(convert_size($single))?>. Размер запроса: <?=cms_h(convert_size($batch))?>. Фрагмент дозагрузки: <?=cms_h(convert_size(sps_resume_block_size()))?>.</p>
-<button type="submit">Сохранить</button>
+<label><input type="checkbox" name="uploads_enabled" value="1" <?=$policy['uploads_enabled']?'checked':''?>> <?=cms_h(cms_t('storage_allow_upload'))?></label>
+<p><?=cms_h(cms_t('storage_upload_help'))?></p>
+<label><?=cms_h(cms_t('storage_max_file'))?> <input type="number" name="max_file_mib" min="1" max="4096" required value="<?=ceil($limit/1048576)?>"></label>
+<p><?=cms_h(sprintf(cms_t('storage_upload_limits'),convert_size($single),convert_size($batch),convert_size(sps_resume_block_size())))?></p>
+<button type="submit"><?=cms_h(cms_t('save'))?></button>
 </form></div>

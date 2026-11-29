@@ -14,7 +14,7 @@ $select=static function(string $name,array $options,$value) use ($h): string {
 };
 $input=static fn($name,$value,$type='text')=>'<input type="'.$h($type).'" name="'.$h($name).'" value="'.$h($value).'" required>';
 $revision=sps_admin_settings_revision($Config);
-$zones=['default'=>'Настройки сервера'];
+$zones=['default'=>cms_t('settings_server')];
 foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 ?>
 <section class="content" aria-labelledby="settings-main-heading">
@@ -23,54 +23,54 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="<?=$accessView?'addaccess':'addsetting'?>"><input type="hidden" name="settings_revision" value="<?=$h($revision)?>">
 <?php if(!$accessView): ?><div class="settings-grid">
-<label>Заголовок сайта <?=$input('header',$decode($Config->header))?></label>
-<label>Слоган сайта <?=$input('slogan',$decode($Config->slogan))?></label>
-<label>Часовой пояс <?=$select('timeZone',$zones,$Config->timeZone)?><small>Текущее время сайта: <?=$h(date('d.m.Y H:i'))?></small></label>
-<label>Главная страница <?=$input('indexPage',$Config->indexPage)?></label>
+<label><?=cms_h(cms_t('settings_site_title'))?> <?=$input('header',$decode($Config->header))?></label>
+<label><?=cms_h(cms_t('settings_slogan'))?> <?=$input('slogan',$decode($Config->slogan))?></label>
+<label><?=cms_h(cms_t('settings_timezone'))?> <?=$select('timeZone',$zones,$Config->timeZone)?><small><?=cms_h(cms_t('settings_site_time'))?> <?=$h(date('d.m.Y H:i'))?></small></label>
+<label><?=cms_h(cms_t('settings_homepage'))?> <?=$input('indexPage',$Config->indexPage)?></label>
 </div><?php else: ?><fieldset class="settings-grid"><legend><?=cms_h(cms_t('accounts'))?></legend>
-<label>Email администратора <?=$input('adminEmail',$Config->adminEmail,'email')?></label>
-<label>Пользовательские аккаунты <?=$select('publicAccounts',['1'=>'Разрешены','0'=>'Выключены'],$Config->publicAccounts)?></label>
-<label>Самостоятельная регистрация с подтверждением email <?=$select('registration',['0'=>'Выключена','1'=>'Разрешена'],$Config->registration)?></label>
-<label>Восстановление пароля пользователей через email <?=$select('userNewPassword',['0'=>'Выключено','1'=>'Разрешено'],$Config->userNewPassword)?><small>Проверьте почтовую доставку PHP до включения. Владелец использует отдельное восстановление.</small></label>
+<label><?=cms_h(cms_t('settings_admin_email'))?> <?=$input('adminEmail',$Config->adminEmail,'email')?></label>
+<label><?=cms_h(cms_t('settings_public_accounts'))?> <?=$select('publicAccounts',['1'=>cms_t('settings_allowed'),'0'=>cms_t('settings_disabled')],$Config->publicAccounts)?></label>
+<label><?=cms_h(cms_t('settings_registration'))?> <?=$select('registration',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->registration)?></label>
+<label><?=cms_h(cms_t('settings_password_reset'))?> <?=$select('userNewPassword',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->userNewPassword)?><small><?=cms_h(cms_t('settings_mail_help'))?></small></label>
 </fieldset><fieldset class="settings-grid"><legend><?=cms_h(cms_t('admin_login_settings'))?></legend>
-<label>Вход администратора <?=$select('adminLoginMode',['auto'=>'Общий при включённых аккаунтах','hidden'=>'Всегда закрытый'],$Config->adminLoginMode)?></label>
-<label>Закрытый адрес входа <input name="adminLoginSlug" id="admin-login-slug" value="<?=$h($Config->adminLoginSlug)?>" placeholder="login-…">
-<small>При скрытом режиме пустой адрес заменяется случайным при сохранении. Запишите адрес после сохранения или сгенерируйте его заранее. Адрес не заменяет пароль и второй фактор. При утрате адреса владелец сервера может выполнить <code>php system/cli/admin-login-path.php</code>.</small></label>
-<button type="button" onclick="document.getElementById('admin-login-slug').value='login-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')">Сгенерировать закрытый адрес</button>
-<p>Действующий вход: <code><?=$h(cms_login_owner_return($Config))?></code></p>
-<label>Время сеанса администратора <?=$select('timeAuth',['1800'=>'30 минут (рекомендуется)','10800'=>'3 часа','86400'=>'24 часа'],$Config->timeAuth)?><small>Повторный вход обязателен через 24 часа независимо от активности.</small></label>
-</fieldset><details class="settings-advanced"><summary>Служебные токены</summary><div class="settings-grid">
-<label>Соль служебных токенов <input type="password" name="ticketSalt" value="<?=$h($decode($Config->ticketSalt))?>" autocomplete="off"><small>Меняйте только при необходимости; действующие токены могут стать недействительными.</small></label>
+<label><?=cms_h(cms_t('settings_admin_login'))?> <?=$select('adminLoginMode',['auto'=>cms_t('settings_login_shared'),'hidden'=>cms_t('settings_login_hidden')],$Config->adminLoginMode)?></label>
+<label><?=cms_h(cms_t('settings_private_address'))?> <input name="adminLoginSlug" id="admin-login-slug" value="<?=$h($Config->adminLoginSlug)?>" placeholder="login-…">
+<small><?=cms_h(cms_t('settings_private_help'))?> <code>php system/cli/admin-login-path.php</code>.</small></label>
+<button type="button" onclick="document.getElementById('admin-login-slug').value='login-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')"><?=cms_h(cms_t('settings_generate_address'))?></button>
+<p><?=cms_h(cms_t('settings_current_login'))?> <code><?=$h(cms_login_owner_return($Config))?></code></p>
+<label><?=cms_h(cms_t('settings_session'))?> <?=$select('timeAuth',['1800'=>cms_t('settings_session_30'),'10800'=>cms_t('settings_session_3h'),'86400'=>cms_t('settings_session_24h')],$Config->timeAuth)?><small><?=cms_h(cms_t('settings_session_help'))?></small></label>
+</fieldset><details class="settings-advanced"><summary><?=cms_h(cms_t('settings_tokens'))?></summary><div class="settings-grid">
+<label><?=cms_h(cms_t('settings_salt'))?> <input type="password" name="ticketSalt" value="<?=$h($decode($Config->ticketSalt))?>" autocomplete="off"><small><?=cms_h(cms_t('settings_salt_help'))?></small></label>
 </div></details><?php endif; ?>
-<?php if(!$accessView): ?><details class="settings-advanced"><summary>Адреса страниц и производительность</summary><div class="settings-grid">
-<label>Разделитель в идентификаторах <?=$select('spaceCharacter',['-'=>'Дефис (-)','_'=>'Подчеркивание (_)','.'=>'Точка (.)'],$Config->spaceCharacter)?></label>
-<label>Регистр идентификаторов <?=$select('idToLowerCase',['0'=>'Сохранять','1'=>'Нижний регистр'],$Config->idToLowerCase)?></label>
-<label>Слеш в конце адреса <?=$select('slashRule',['1'=>'Перенаправлять без слеша','2'=>'Ошибка 404'],$Config->slashRule)?></label>
-<label>GET-параметры <?=$select('uriRule',['1'=>'Разрешать','2'=>'Запрещать'],$Config->uriRule)?></label>
-<label>Сжатие GZIP <?=$select('gzip',['0'=>'Выключено','1'=>'Включено'],$Config->gzip)?></label>
-<label>Протокол ссылок <?=$select('protocol',['https'=>'HTTPS','http'=>'HTTP'],$Config->protocol)?></label>
-<label>Перенаправление HTTP → HTTPS <?=$select('httpsRule',['0'=>'Управляет сервер','1'=>'Включено'],$Config->httpsRule)?></label>
-<label>Перенаправление www <?=$select('wwwRule',['0'=>'Управляет сервер','1'=>'На адрес без www'],$Config->wwwRule)?></label>
+<?php if(!$accessView): ?><details class="settings-advanced"><summary><?=cms_h(cms_t('settings_urls'))?></summary><div class="settings-grid">
+<label><?=cms_h(cms_t('settings_id_separator'))?> <?=$select('spaceCharacter',['-'=>cms_t('settings_hyphen'),'_'=>cms_t('settings_underscore'),'.'=>cms_t('settings_dot')],$Config->spaceCharacter)?></label>
+<label><?=cms_h(cms_t('settings_id_case'))?> <?=$select('idToLowerCase',['0'=>cms_t('settings_preserve_case'),'1'=>cms_t('settings_lower_case')],$Config->idToLowerCase)?></label>
+<label><?=cms_h(cms_t('settings_slash'))?> <?=$select('slashRule',['1'=>cms_t('settings_no_slash'),'2'=>cms_t('settings_error404')],$Config->slashRule)?></label>
+<label><?=cms_h(cms_t('settings_get'))?> <?=$select('uriRule',['1'=>cms_t('settings_allow'),'2'=>cms_t('settings_deny')],$Config->uriRule)?></label>
+<label><?=cms_h(cms_t('settings_gzip'))?> <?=$select('gzip',['0'=>cms_t('settings_disabled'),'1'=>cms_t('enabled')],$Config->gzip)?></label>
+<label><?=cms_h(cms_t('settings_protocol'))?> <?=$select('protocol',['https'=>'HTTPS','http'=>'HTTP'],$Config->protocol)?></label>
+<label><?=cms_h(cms_t('settings_https_redirect'))?> <?=$select('httpsRule',['0'=>cms_t('settings_server_managed'),'1'=>cms_t('enabled')],$Config->httpsRule)?></label>
+<label><?=cms_h(cms_t('settings_www_redirect'))?> <?=$select('wwwRule',['0'=>cms_t('settings_server_managed'),'1'=>cms_t('settings_www_remove')],$Config->wwwRule)?></label>
 </div></details>
-<details class="settings-advanced"><summary>Диагностика</summary><div class="settings-grid">
-<label>Журнал PHP <?=$select('errorReporting',['0'=>'Обычный журнал','1'=>'Подробный журнал (без вывода посетителю)'],$Config->errorReporting)?></label>
+<details class="settings-advanced"><summary><?=cms_h(cms_t('diagnostics'))?></summary><div class="settings-grid">
+<label><?=cms_h(cms_t('settings_php_log'))?> <?=$select('errorReporting',['0'=>cms_t('settings_log_normal'),'1'=>cms_t('settings_log_verbose')],$Config->errorReporting)?></label>
 </div></details><?php endif; ?>
-<div class="page-editor-toolbar"><button type="submit">Сохранить параметры</button></div>
+<div class="page-editor-toolbar"><button type="submit"><?=cms_h(cms_t('save'))?></button></div>
 </form></section>
 
 <?php if(!$accessView): ?>
 <section class="content" aria-labelledby="runtime-heading">
-<h2 id="runtime-heading">Среда PHP</h2>
+<h2 id="runtime-heading"><?=cms_h(cms_t('settings_runtime'))?></h2>
 <p><strong>PHP <?=$h($runtime['version'])?></strong> · <?=$h($runtime['sapi'])?>.
-<?=$runtime['ready']?'Основные требования выполнены.':'Требуется настройка среды.'?></p>
-<details class="settings-advanced"><summary>Проверка готовности к PHP 8.4</summary>
-<p class="comment">Проверяется среда, обслуживающая эту страницу, а не версия PHP в командной строке. Настройки сервера не меняются.</p>
-<table><thead><tr><th>Проверка</th><th>Состояние</th><th>Пояснение</th></tr></thead><tbody>
+<?=cms_h($runtime['ready']?cms_t('settings_runtime_ready'):cms_t('settings_runtime_setup'))?></p>
+<details class="settings-advanced"><summary><?=cms_h(cms_t('settings_runtime_check'))?></summary>
+<p class="comment"><?=cms_h(cms_t('settings_runtime_help'))?></p>
+<table><thead><tr><th><?=cms_h(cms_t('settings_check'))?></th><th><?=cms_h(cms_t('status'))?></th><th><?=cms_h(cms_t('settings_explanation'))?></th></tr></thead><tbody>
 <?php foreach ($runtime['checks'] as $check): ?>
-<tr><td><?=$h($check['label'])?></td><td><?=$h(['ok'=>'Готово','warn'=>'Проверить','error'=>'Требуется настройка'][$check['status']])?></td><td><?=$h($check['detail'])?></td></tr>
+<tr><td><?=$h($check['label'])?></td><td><?=$h(['ok'=>cms_t('schema_ready'),'warn'=>cms_t('settings_check_needed'),'error'=>cms_t('settings_setup_needed')][$check['status']])?></td><td><?=$h($check['detail'])?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
-<p class="comment">Для CLI и полной приемки: <code>php system/cli/runtime-check.php --release</code>. TLS, исходящие API, почтовая доставка и права хранилища проверяются отдельно.</p>
+<p class="comment"><?=cms_h(cms_t('settings_cli_help'))?> <code>php system/cli/runtime-check.php --release</code>. <?=cms_h(cms_t('settings_separate_checks'))?></p>
 </details>
 </section>
 <?php endif; ?>

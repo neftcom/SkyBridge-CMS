@@ -682,3 +682,86 @@ La recherche ou la lecture est indisponible pour cette connexion.
 La source sélectionnée ou l’autorisation a changé. Relancez la recherche.
 La source ne contient aucun texte.
 Source publique inconnue.
+Réglages du serveur
+Titre du site
+Slogan du site
+Fuseau horaire
+Heure actuelle du site :
+Page d’accueil
+E-mail de l’administrateur
+Comptes utilisateurs
+Autorisé
+Désactivé
+Inscription autonome avec vérification par e-mail
+Récupération du mot de passe utilisateur par e-mail
+Vérifiez l’envoi de courriels PHP avant activation. Le propriétaire utilise une procédure de récupération distincte.
+Connexion administrateur
+Commun lorsque les comptes utilisateurs sont activés
+Toujours privé
+Adresse de connexion privée
+En mode masqué, une adresse vide est remplacée par une adresse aléatoire lors de l’enregistrement. Notez-la ou générez-la au préalable. Elle ne remplace ni le mot de passe ni le second facteur. En cas de perte, le propriétaire du serveur peut exécuter
+Générer une adresse privée
+Adresse de connexion actuelle :
+Durée de session administrateur
+30 minutes (recommandé)
+3 heures
+24 heures
+Une nouvelle connexion est obligatoire après 24 heures, quelle que soit l’activité.
+Jetons de service
+Sel des jetons de service
+Ne modifiez qu’en cas de nécessité ; les jetons existants peuvent devenir invalides.
+Adresses des pages et performances
+Séparateur des identifiants
+Trait d’union (-)
+Tiret bas (_)
+Point (.)
+Casse des identifiants
+Conserver la casse
+Minuscules
+Barre oblique finale
+Rediriger sans barre finale
+Erreur 404
+Paramètres GET
+Autoriser
+Interdire
+Compression GZIP
+Protocole des liens
+Redirection HTTP → HTTPS
+Redirection www
+Géré par le serveur
+Vers l’adresse sans www
+Journal PHP
+Journal standard
+Journal détaillé (non affiché aux visiteurs)
+Environnement PHP
+Les exigences de base sont satisfaites.
+La configuration de l’environnement est nécessaire.
+Vérification de la compatibilité PHP 8.4
+L’environnement qui sert cette page est vérifié, et non la version PHP en ligne de commande. Les réglages du serveur ne changent pas.
+Vérification
+Explication
+Vérifier
+Configuration requise
+Pour la CLI et la recette complète :
+TLS, API sortantes, envoi d’e-mails et droits du stockage sont vérifiés séparément.
+Réglages enregistrés.
+Impossible d’enregistrer les réglages.
+Les réglages ont changé. Vérifiez les nouvelles valeurs.
+État du stockage
+Dossier de données commun : data/. Liens publics des pièces jointes : /files/…
+Espace libre sur la partition : %s sur %s. Il s’agit de la partition entière, pas du quota d’hébergement.
+Zone
+Accessible en écriture
+Lecture seule
+Créé à la demande
+Les réglages de téléversement, des fichiers de service et des sauvegardes se trouvent dans les onglets voisins.
+Indiquez une limite de 1 à 4096 Mio.
+Autoriser le téléversement de fichiers
+Ce réglage s’applique à tous les modules, y compris les éditeurs, galeries et téléversements reprenables. Les fichiers personnels nécessitent aussi des droits du noyau et un quota de groupe.
+Taille maximale du fichier reprenable, Mio
+Téléversement standard : %s. Taille de requête : %s. Fragment reprenable : %s.
+Fichier de service
+Le texte du fichier est absent.
+Ouvrir sur le site
+Impossible d’enregistrer les données. Vérifiez l’unicité des valeurs et la disponibilité de SQLite.
+PDO_SQLITE %s ou version ultérieure est requis.

@@ -114,14 +114,14 @@ try {
         header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;
     }
 } catch(Throwable $e) {
-    $error=true;$notice=$e instanceof PDOException?'Не удалось сохранить данные. Проверьте уникальность значений и доступность SQLite.':$e->getMessage();
+    $error=true;$notice=$e instanceof PDOException?cms_t('db_save_failed'):$e->getMessage();
     http_response_code($e instanceof InvalidArgumentException?422:409);
 }
 if(isset($_GET['saved'])&&$notice==='')$notice=cms_t('saved');
 $vm=['view'=>$view,'views'=>$views,'notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'ready'=>false,'languages'=>cms_languages()];
 try {
     $version=cms_sqlite_version();$vm['sqlite']=$version??'—';$vm['target']=CMS_SQLITE_TARGET;
-    if(!cms_sqlite_supported($version))throw new RuntimeException('Требуется PDO_SQLITE '.CMS_SQLITE_TARGET.' или новее.');
+    if(!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
     $vm['ready']=true;
     if(in_array($view,['blocks','hosts','translations'],true)) {
         $vm['pages']=cms_admin_pages();

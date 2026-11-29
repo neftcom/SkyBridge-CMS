@@ -682,3 +682,86 @@ Suche oder Lesen ist für diese Verbindung nicht verfügbar.
 Ausgewählte Quelle oder Berechtigung geändert. Wiederholen Sie die Suche.
 Die Quelle enthält keinen Text.
 Unbekannte öffentliche Quelle.
+Servereinstellungen
+Website-Titel
+Website-Slogan
+Zeitzone
+Aktuelle Website-Zeit:
+Startseite
+Administrator-E-Mail
+Benutzerkonten
+Erlaubt
+Deaktiviert
+Selbstregistrierung mit E-Mail-Bestätigung
+Benutzerpasswort per E-Mail wiederherstellen
+Prüfen Sie vor der Aktivierung den PHP-Mailversand. Für den Eigentümer gilt eine separate Wiederherstellung.
+Administratoranmeldung
+Gemeinsam bei aktivierten Benutzerkonten
+Immer privat
+Private Anmeldeadresse
+Im versteckten Modus wird eine leere Adresse beim Speichern zufällig erzeugt. Notieren Sie die gespeicherte Adresse oder erzeugen Sie sie vorher. Die Adresse ersetzt weder Passwort noch zweiten Faktor. Bei Verlust kann der Servereigentümer folgenden Befehl ausführen
+Private Adresse erzeugen
+Aktuelle Anmeldeadresse:
+Dauer der Administratorsitzung
+30 Minuten (empfohlen)
+3 Stunden
+24 Stunden
+Nach 24 Stunden ist unabhängig von der Aktivität eine erneute Anmeldung erforderlich.
+Diensttoken
+Salt für Diensttoken
+Nur bei Bedarf ändern; vorhandene Token können ungültig werden.
+Seitenadressen und Leistung
+Trennzeichen in Kennungen
+Bindestrich (-)
+Unterstrich (_)
+Punkt (.)
+Groß-/Kleinschreibung der Kennungen
+Schreibweise beibehalten
+Kleinbuchstaben
+Abschließender Schrägstrich
+Ohne abschließenden Schrägstrich umleiten
+Fehler 404
+GET-Parameter
+Erlauben
+Verbieten
+GZIP-Komprimierung
+Linkprotokoll
+HTTP-zu-HTTPS-Weiterleitung
+www-Weiterleitung
+Vom Server verwaltet
+Zur Adresse ohne www
+PHP-Protokoll
+Standardprotokoll
+Ausführliches Protokoll (für Besucher nicht sichtbar)
+PHP-Umgebung
+Grundanforderungen erfüllt.
+Umgebung muss konfiguriert werden.
+PHP-8.4-Bereitschaftsprüfung
+Geprüft wird die Umgebung dieser Seite, nicht die PHP-Version der Kommandozeile. Servereinstellungen bleiben unverändert.
+Prüfung
+Erläuterung
+Prüfen
+Konfiguration erforderlich
+Für CLI und vollständige Abnahme:
+TLS, ausgehende APIs, Mailversand und Speicherrechte werden separat geprüft.
+Einstellungen gespeichert.
+Einstellungen konnten nicht gespeichert werden.
+Einstellungen geändert. Prüfen Sie die neuen Werte.
+Speicherstatus
+Gemeinsames Datenverzeichnis: data/. Öffentliche Anhanglinks: /files/…
+Freier Partitionsspeicher: %s von %s. Dies betrifft die gesamte Partition, nicht das Hosting-Kontingent.
+Bereich
+Beschreibbar
+Schreibgeschützt
+Wird bei Bedarf erstellt
+Upload-, Dienstdatei- und Sicherungseinstellungen befinden sich in den benachbarten Tabs.
+Geben Sie ein Limit zwischen 1 und 4096 MiB an.
+Dateiuploads erlauben
+Diese Einstellung gilt für alle Module einschließlich Editoren, Galerien und fortsetzbare Uploads. Persönliche Dateien benötigen zusätzlich Kernberechtigungen und ein Gruppenkontingent.
+Maximale fortsetzbare Dateigröße, MiB
+Standardupload: %s. Anfragegröße: %s. Fortsetzbarer Abschnitt: %s.
+Dienstdatei
+Dateitext fehlt.
+Auf Website öffnen
+Daten konnten nicht gespeichert werden. Prüfen Sie die Eindeutigkeit der Werte und SQLite-Verfügbarkeit.
+PDO_SQLITE %s oder neuer ist erforderlich.

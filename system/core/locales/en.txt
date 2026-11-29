@@ -682,3 +682,86 @@ Search or reading is unavailable on this connection.
 The selected source or permission changed. Repeat the search.
 The source contains no text.
 Unknown public source.
+Server settings
+Site title
+Site tagline
+Time zone
+Current site time:
+Home page
+Administrator email
+User accounts
+Allowed
+Disabled
+Self-registration with email verification
+User password recovery by email
+Verify PHP email delivery before enabling. The owner uses a separate recovery process.
+Administrator login
+Shared when user accounts are enabled
+Always private
+Private login address
+In hidden mode, an empty address is replaced by a random one on saving. Record the saved address or generate it beforehand. The address does not replace the password or second factor. If lost, the server owner can run
+Generate private address
+Current login address:
+Administrator session duration
+30 minutes (recommended)
+3 hours
+24 hours
+Reauthentication is required after 24 hours regardless of activity.
+Service tokens
+Service token salt
+Change only when necessary; existing tokens may become invalid.
+Page URLs and performance
+Identifier separator
+Hyphen (-)
+Underscore (_)
+Dot (.)
+Identifier case
+Preserve case
+Lowercase
+Trailing slash
+Redirect without trailing slash
+404 error
+GET parameters
+Allow
+Disallow
+GZIP compression
+Link protocol
+HTTP → HTTPS redirection
+www redirection
+Managed by server
+To address without www
+PHP log
+Standard log
+Detailed log (not shown to visitors)
+PHP environment
+Basic requirements are met.
+Environment configuration is required.
+PHP 8.4 readiness check
+Checks the environment serving this page, not the command-line PHP version. Server settings are not changed.
+Check
+Explanation
+Review
+Configuration required
+For CLI and full acceptance testing:
+TLS, outbound APIs, email delivery and storage permissions are tested separately.
+Settings saved.
+Could not save settings.
+Settings changed. Review the new values.
+Storage status
+Shared data directory: data/. Public attachment links: /files/…
+Free partition space: %s of %s. This is the entire partition, not the hosting account quota.
+Area
+Writable
+Read only
+Created on demand
+Upload, service file and backup settings are in adjacent tabs.
+Specify a limit between 1 and 4096 MiB.
+Allow file uploads
+This setting applies to all modules, including editors, galleries and resumable uploads. Personal files also require core permissions and a group quota.
+Maximum resumable file size, MiB
+Standard upload: %s. Request size: %s. Resumable chunk: %s.
+Service file
+File text is missing.
+Open on site
+Could not save data. Check uniqueness of values and SQLite availability.
+PDO_SQLITE %s or newer is required.
