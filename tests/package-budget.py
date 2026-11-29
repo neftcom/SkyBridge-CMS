@@ -10,6 +10,15 @@ package = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(package)
 fake = "0" * 40
 assert package.INSTALL_LIMIT == 2_097_152
+assert {f"system/locales/{name}" for name in ("ids.json","ru.txt","en.txt","de.txt","fr.txt","it.txt","be.txt")} <= package.REQUIRED
+assert not any(p.startswith("system/core/locales/") for p in package.REQUIRED)
+try:
+    package.install_records({"system/core/locales/ru.txt": (1, fake)}, enforce_budget=False)
+except ValueError as exc:
+    assert "Obsolete shared locale directory" in str(exc)
+else:
+    raise AssertionError("Retired shared catalog layout accepted")
+assert package.install_records({"system/core/diagnostics/locales/ru.txt": (1, fake)}) == {"system/core/diagnostics/locales/ru.txt": (1, fake)}
 assert package.install_records({"index.php": (2_097_152, fake), "tests/test.php": (99, fake), "docs/readme.md": (1, fake)}) == {"index.php": (2_097_152, fake)}
 try:
     package.install_records({"index.php": (2_097_152, fake), "modules/example/module.json": (1, fake)})

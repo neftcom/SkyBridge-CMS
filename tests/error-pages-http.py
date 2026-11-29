@@ -44,6 +44,9 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         for path,lang,status in [('/error.php?code=500&lang=de','en',404),('/missing?lang=fr','en',404),('/fixture-404?lang=it','en',404),('/data/layout.json','be',403),('/templates/404.html','en',404)]:
             st,h,body=request(path,lang);expected='de' if 'lang=de' in path else 'fr' if 'lang=fr' in path else 'it' if 'lang=it' in path else lang
             ck(st==status and h.get('Content-Language')==expected and 'PRIVATE-FIXTURE' not in body,(path,st,h,body[:200]))
+        for path in ['/system/locales/ids.json','/system/locales/ru.txt']:
+            status,h,body=request(path,'en')
+            ck(status==403 and h.get('Content-Language')=='en' and 'language_native' not in body,'shared locale files cannot be downloaded directly')
         status,h,body=request('/error.php','fr',headers={'Redirect-Status':'500','Cookie':'cms_lang=be'});ck(status==404 and h.get('Content-Language')=='be','no status spoof; cookie preference')
         status,h,body=request('/fixture-500','de',headers={'Cookie':'cms_lang=%3Cscript%3E'});ck(status==500 and h.get('Content-Language')=='de' and '<script>' not in body,'invalid cookie ignored')
         catalog=site/'system/locales/ids.json';saved=catalog.read_bytes()
