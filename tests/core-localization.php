@@ -43,8 +43,10 @@ loc_check(cms_ai_language('chat')==='de','chat follows user');
 unset($_GET['lang']);
 loc_check(cms_locale()==='fr'&&cms_content_locale()===cms_language_settings()['default'],'preference not indexed content');
 loc_check(!str_contains(cms_language_query(['token'=>'secret','q'=>'test'],'en'),'secret'),'no secret copied');
-foreach (['../en','EN','xx',[],null] as $value) {
+foreach (['../en','EN','en-a','en--us',[],null] as $value) {
     try {cms_language($value);throw new LogicException('invalid locale accepted');}
     catch (InvalidArgumentException $expected) {}
 }
+loc_check(cms_language('pt-br')==='pt-br','valid stored code independent of installed catalog');
+try {cms_ui_language('xx');throw new LogicException('uninstalled UI accepted');} catch(InvalidArgumentException $expected) {}
 echo "PASS: core, module dictionaries, language selection and AI policy.\n";
