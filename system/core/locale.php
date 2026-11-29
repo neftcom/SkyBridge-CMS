@@ -87,6 +87,12 @@ function cms_module_dictionary(string $module): array {
 function cms_mt(string $module,int|string $key,string $fallback='',?string $locale=null): string {
     return cms_locale_text(cms_module_locale_dir($module),$key,$locale===null?cms_ui_locale():cms_ui_language($locale),$fallback);
 }
+// Serialize only the selected locale, using the same resolver as PHP views.
+function cms_client_locale(string $module,array $extra=[]): string {
+    $dir=cms_module_locale_dir($module);$out=[];$lang=cms_ui_locale();
+    if ($dir!==null) foreach(cms_locale_index($dir)['ids'] as $key=>$id) $out[$key]=cms_locale_text($dir,$key,$lang);
+    return cms_h(json_encode($out+$extra,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 // Public browse parameters are scoped to a block and are never authority.
 function cms_material_browse_query(array $query): array {

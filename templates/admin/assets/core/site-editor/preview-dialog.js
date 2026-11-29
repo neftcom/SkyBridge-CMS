@@ -1,3 +1,4 @@
+const editorTextpreview_dialog=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
 // Both the AI suggestion and the record preview use the same inert document
 // builder. Never inject editable HTML into the administrative DOM.
 export function previewImagePath(value,origin) {
@@ -49,7 +50,7 @@ function sanitizeBody(doc,html,container,origin) {
       }
       if(node.localName==='img'){
         const path=previewImagePath(node.getAttribute('src'),origin);
-        target.alt=node.getAttribute('alt')||'Изображение';
+        target.alt=node.getAttribute('alt')||editorTextpreview_dialog("image");
         if(path)target.setAttribute('src',path);
       }
     }
@@ -62,17 +63,17 @@ export function previewDocument(model,origin=location.origin) {
   // the sanitized markup. The only resource loads happen inside the frame.
   const doc=document.implementation.createHTMLDocument('');
   const clean=doc.createElement('main');clean.className='sps-inner sps-prose';
-  const h=doc.createElement('h1');h.className='sps-heading';h.textContent=model.title||'Без названия';clean.append(h);
+  const h=doc.createElement('h1');h.className='sps-heading';h.textContent=model.title||editorTextpreview_dialog("untitled");clean.append(h);
   if(model.subtitle){const date=doc.createElement('p');date.className='sps-date';date.textContent=model.subtitle;clean.append(date);}
   if(model.tabs?.length){const nav=doc.createElement('nav');nav.className='sps-tabs';
     model.tabs.forEach((title,index)=>{const item=doc.createElement('span');item.textContent=title;if(index===model.selected)item.setAttribute('aria-current','page');nav.append(item);});
     clean.append(nav);
   }
   const cover=previewImagePath(model.cover,origin);
-  if(cover){const figure=doc.createElement('figure');figure.className='sps-story-photo';const img=doc.createElement('img');img.src=cover;img.alt='Обложка';figure.append(img);clean.append(figure);}
+  if(cover){const figure=doc.createElement('figure');figure.className='sps-story-photo';const img=doc.createElement('img');img.src=cover;img.alt=editorTextpreview_dialog("cover");figure.append(img);clean.append(figure);}
   const body=doc.createElement('div');body.className=model.kind==='page'?'sps-panel':'sps-story-text';sanitizeBody(doc,model.html||'',body,origin);clean.append(body);
   if(model.files?.length){const list=doc.createElement('ul');list.className='sps-preview-files';for(const path of model.files){const li=doc.createElement('li');li.textContent=path;list.append(li);}clean.append(list);}
-  if(model.summary){const summary=doc.createElement('p');summary.className='sps-copy-feedback';summary.textContent='Анонс: '+model.summary;clean.append(summary);}
+  if(model.summary){const summary=doc.createElement('p');summary.className='sps-copy-feedback';summary.textContent=editorTextpreview_dialog("summary_prefix")+model.summary;clean.append(summary);}
   // No scripts, remote images, forms, or executable links. Same-origin is
   // necessary for the authenticated media preview, never allow-scripts.
   return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -80,34 +81,34 @@ export function previewDocument(model,origin=location.origin) {
     +'<link rel="stylesheet" href="/templates/base-minimal/style.css"><style>body{margin:0;font:16px/1.5 sans-serif;background:white}main.sps-inner{padding:1rem;overflow-wrap:anywhere}img{max-width:100%}td,th{padding:.25em;border:1px solid #ccc}.sps-preview-link{color:#182263;text-decoration:underline}.sps-tabs span{padding:.45rem .7rem}.sps-tabs [aria-current=page]{font-weight:bold;border-bottom:2px solid currentColor}.sps-preview-files{clear:both}</style></head><body class="sps-layout">'+clean.outerHTML+'</body></html>';
 }
 export function previewFrame() {
-  const frame=document.createElement('iframe');frame.title='Предпросмотр материала';frame.setAttribute('sandbox','allow-same-origin');frame.className='sps-preview-frame';
+  const frame=document.createElement('iframe');frame.title=editorTextpreview_dialog("material_preview");frame.setAttribute('sandbox','allow-same-origin');frame.className='sps-preview-frame';
   return frame;
 }
 function el(tag,label) {const node=document.createElement(tag);if(label!==undefined)node.textContent=label;return node;}
 export function openRecordPreview({context,data,csrf,trigger}) {
   if(document.querySelector('dialog[open]'))return;
-  const dialog=el('dialog');dialog.className='sps-record-preview';dialog.setAttribute('aria-label','Предпросмотр материала');
-  const heading=el('h2','Предпросмотр материала');
+  const dialog=el('dialog');dialog.className='sps-record-preview';dialog.setAttribute('aria-label',editorTextpreview_dialog("material_preview"));
+  const heading=el('h2',editorTextpreview_dialog("material_preview"));
   const toolbar=el('div');toolbar.className='sps-preview-controls';
-  const device=el('select');device.setAttribute('aria-label','Ширина области просмотра');
-  for(const [value,label] of [['desktop','Компьютер'],['tablet','Планшет'],['phone','Смартфон']]){const option=el('option',label);option.value=value;device.append(option);}
-  const tabs=el('select');tabs.setAttribute('aria-label','Вкладка страницы');tabs.hidden=true;
-  const close=el('button','Закрыть');close.type='button';close.onclick=()=>dialog.close();
+  const device=el('select');device.setAttribute('aria-label',editorTextpreview_dialog("preview_width"));
+  for(const [value,label] of [['desktop',editorTextpreview_dialog("desktop")],['tablet',editorTextpreview_dialog("tablet")],['phone',editorTextpreview_dialog("smartphone")]]){const option=el('option',label);option.value=value;device.append(option);}
+  const tabs=el('select');tabs.setAttribute('aria-label',editorTextpreview_dialog("page_tab"));tabs.hidden=true;
+  const close=el('button',editorTextpreview_dialog("close"));close.type='button';close.onclick=()=>dialog.close();
   toolbar.append(device,tabs,close);
-  const status=el('p','Подготавливается предпросмотр…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const status=el('p',editorTextpreview_dialog("preview_preparing"));status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const frame=previewFrame(),stage=el('div');stage.className='sps-preview-stage';stage.append(frame);
   dialog.append(heading,toolbar,status,stage);let controller=null;
   function size(){frame.style.width=previewWidth(device.value);}
   device.onchange=size;size();
   async function refresh(selected=0) {
     controller?.abort();const request=new AbortController();controller=request;
-    status.textContent='Подготавливается предпросмотр…';frame.removeAttribute('srcdoc');tabs.disabled=true;
+    status.textContent=editorTextpreview_dialog("preview_preparing");frame.removeAttribute('srcdoc');tabs.disabled=true;
     try {
       const payload=new FormData();payload.set('csrf',csrf);payload.set('action','preview-record');
       payload.set('context',JSON.stringify(context));payload.set('data',JSON.stringify(data));payload.set('selected',String(selected));
       const response=await fetch('/vid/editor-format.php',{method:'POST',body:payload,credentials:'same-origin',cache:'no-store',signal:request.signal});
       const result=await response.json().catch(()=>null);
-      if(!response.ok||!result)throw Error(result?.error||(response.status===403?'Сеанс истек.':'Предпросмотр недоступен.'));
+      if(!response.ok||!result)throw Error(result?.error||(response.status===403?editorTextpreview_dialog("session_expired"):editorTextpreview_dialog("preview_unavailable")));
       if(controller!==request||!dialog.open)return;
       tabs.replaceChildren();
       result.tabs.forEach((title,index)=>{const option=el('option',title);option.value=String(index);tabs.append(option);});

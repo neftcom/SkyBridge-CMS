@@ -1,12 +1,13 @@
+const editorTextmedia_dialog=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
 import {geometry,paint,encode} from './photo.js';
 import {libraryPath,pickFile} from '../file_manager/choose.js?v=20261126-3';
 const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
-const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+' МБ':Math.ceil(n/1024)+' КБ';
+const bytes=n=>n>=1048576?(n/1048576).toFixed(1)+editorTextmedia_dialog("unit_mb"):Math.ceil(n/1024)+editorTextmedia_dialog("unit_kb");
 export function editPhoto({current='',cover=false,send}) {
   return new Promise(resolve => {
     const opener=document.activeElement;
     const dialog=document.createElement('dialog');
-    dialog.setAttribute('aria-label','Подготовка фотографии');
+    dialog.setAttribute('aria-label',editorTextmedia_dialog("photo_prepare"));
     dialog.style.cssText='max-width:min(800px,92vw);max-height:90vh;overflow:auto;box-sizing:border-box';
     const view=document.getElementById('cms-photo-dialog');
     if(!view){resolve(null);return;}
@@ -29,24 +30,24 @@ export function editPhoto({current='',cover=false,send}) {
         field('x-label').hidden=mode.value!=='crop' || g.sw>=image.naturalWidth;
         field('y-label').hidden=mode.value!=='crop' || g.sh>=image.naturalHeight;
         paint(q('canvas'),image,g,mode.value==='original'?'original':format.value,true);
-        field('info').textContent='Исходник '+image.naturalWidth+' × '+image.naturalHeight+' · '+bytes(input.blob.size)+' → '+g.w+' × '+g.h+' пикс.';
-        if(input.blob.type==='image/gif' && mode.value!=='original') status.textContent='При обработке GIF сохранится один кадр.';
+        field('info').textContent=editorTextmedia_dialog("photo_source")+image.naturalWidth+' × '+image.naturalHeight+' · '+bytes(input.blob.size)+' → '+g.w+' × '+g.h+editorTextmedia_dialog("unit_px");
+        if(input.blob.type==='image/gif' && mode.value!=='original') status.textContent=editorTextmedia_dialog("gif_single");
         apply.disabled=false;
       } catch(error) { field('info').textContent=''; status.textContent=error.message; }
     }
     async function load(source) {
       const seq=++request;
-      apply.disabled=true; image=null; input=null; q('fieldset').hidden=true; status.textContent='Открывается фото…';
+      apply.disabled=true; image=null; input=null; q('fieldset').hidden=true; status.textContent=editorTextmedia_dialog("photo_opening");
       let url='';
       try {
         let blob=source.file;
         if(!blob) {
-          if(!libraryPath(source.path)) throw Error('Выберите фото из папки файлов сайта.');
+          if(!libraryPath(source.path)) throw Error(editorTextmedia_dialog("photo_pick"));
           const res=await fetch('/vid/media-preview.php?path='+encodeURIComponent(source.path),{redirect:'error'});
-          if(!res.ok) throw Error('Не удалось открыть файл.');
+          if(!res.ok) throw Error(editorTextmedia_dialog("media_open_failed"));
           blob=await res.blob();
         }
-        if(!['image/jpeg','image/png','image/webp','image/gif'].includes(blob.type)) throw Error('Поддерживаются JPEG, PNG, WebP и GIF.');
+        if(!['image/jpeg','image/png','image/webp','image/gif'].includes(blob.type)) throw Error(editorTextmedia_dialog("photo_formats"));
         url=URL.createObjectURL(blob);
         const img=new Image(); img.src=url; await img.decode();
         if(seq!==request || !dialog.open) return;
@@ -57,7 +58,7 @@ export function editPhoto({current='',cover=false,send}) {
         width.value=cover?Math.min(1440,img.naturalWidth):img.naturalWidth; height.value=cover?Math.min(810,img.naturalHeight):img.naturalHeight;
         format.value=formats[blob.type]?blob.type:'image/png'; x.value=y.value=50;
         q('fieldset').hidden=false; refresh();
-      } catch(error) { if(seq===request) status.textContent=error.message || 'Фото не удалось открыть.'; }
+      } catch(error) { if(seq===request) status.textContent=error.message || editorTextmedia_dialog("photo_open_failed"); }
       finally { if(url) URL.revokeObjectURL(url); }
     }
     field('local').onchange=e=>{const file=e.target.files[0]; if(file) load({file,name:file.name}); e.target.value='';};
@@ -66,7 +67,7 @@ export function editPhoto({current='',cover=false,send}) {
     apply.onclick=async()=>{
       if(busy || !image || !g || (!canUpload && (mode.value!=='original'||!input.path))) return;
       busy=true; apply.disabled=true; q('fieldset').disabled=true; field('library').disabled=field('local').disabled=field('cancel').disabled=true;
-      status.textContent='Подготовка фотографии…';
+      status.textContent=editorTextmedia_dialog("photo_preparing");
       let canvas=null;
       try {
         if(mode.value==='original' && input.path) selection={path:input.path,name:input.name,bytes:input.blob.size};
@@ -82,16 +83,16 @@ export function editPhoto({current='',cover=false,send}) {
           // Existing library originals are never changed or downloaded/re-uploaded.
           let originalPath=input.path;
           if(mode.value!=='original' && input.file && !originalPath) {
-            status.textContent='Сохранение исходной фотографии…';
+            status.textContent=editorTextmedia_dialog("photo_saving_original");
             const original=await send(input.file,'image');
             originalPath=original.path;
           }
-          status.textContent='Сохранение выбранного изображения…';
+          status.textContent=editorTextmedia_dialog("photo_saving_selected");
           selection=await send(file,'image');
           selection.originalPath=originalPath||selection.path;
           selection.bytes=file.size;
         }
-        selection.summary=g.w+' × '+g.h+' пикс. · '+bytes(selection.bytes)+(selection.originalPath&&selection.originalPath!==selection.path?' · исходник сохранен':'');
+        selection.summary=g.w+' × '+g.h+editorTextmedia_dialog("unit_px_separator")+bytes(selection.bytes)+(selection.originalPath&&selection.originalPath!==selection.path?editorTextmedia_dialog("photo_original_saved"):'');
         dialog.close();
       } catch(error) { status.textContent=error.message; }
       finally {

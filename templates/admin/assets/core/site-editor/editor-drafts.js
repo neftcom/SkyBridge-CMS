@@ -1,3 +1,4 @@
+const editorTexteditor_drafts=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
 // Editorial drafts are private server records, not publication requests.
 (() => {
   const script=document.currentScript;
@@ -26,23 +27,23 @@
     }
     const fingerprint=()=>JSON.stringify(capture());
     const create=(tag,label)=>{const el=document.createElement(tag);if(label!==undefined)el.textContent=label;return el;};
-    const bar=create('div');bar.className='sps-editor-drafts';bar.setAttribute('aria-label','Черновик редактора');
-    const status=create('span','Проверяется наличие черновика…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const bar=create('div');bar.className='sps-editor-drafts';bar.setAttribute('aria-label',editorTexteditor_drafts("draft_label"));
+    const status=create('span',editorTexteditor_drafts("draft_check"));status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const button=(label,action)=>{const b=create('button',label);b.type='button';b.addEventListener('click',action);bar.append(b);return b;};
     bar.append(status);
-    const restore=button('Восстановить черновик',restoreExisting);
-    const discard=button('Удалить черновик',discardExisting);
-    const download=button('Скачать сохраненный черновик',()=>{if(pending)exportDraft(pending);});
-    button('Скачать текущие правки',()=>exportDraft({context,data:capture()}));
-    const retry=button('Повторить',load);
-    const manual=button('Сохранить черновик',()=>persist(true));
-    const preview=button('Предпросмотр',async()=>{
-      if(submitting||form.hasAttribute('data-uploading')){render('Дождитесь завершения загрузки.');return;}
+    const restore=button(editorTexteditor_drafts("draft_restore"),restoreExisting);
+    const discard=button(editorTexteditor_drafts("draft_delete"),discardExisting);
+    const download=button(editorTexteditor_drafts("draft_download"),()=>{if(pending)exportDraft(pending);});
+    button(editorTexteditor_drafts("changes_download"),()=>exportDraft({context,data:capture()}));
+    const retry=button(editorTexteditor_drafts("retry"),load);
+    const manual=button(editorTexteditor_drafts("draft_save"),()=>persist(true));
+    const preview=button(editorTexteditor_drafts("preview"),async()=>{
+      if(submitting||form.hasAttribute('data-uploading')){render(editorTexteditor_drafts("upload_wait"));return;}
       try {
         form.dispatchEvent(new Event('sps-preview-sync'));
         const snapshot=capture(), client=await import('/templates/admin/assets/core/site-editor/preview-dialog.js?v=1');
         client.openRecordPreview({context,data:snapshot,csrf:get('csrf'),trigger:preview});
-      }catch(error){render(error.message||'Предпросмотр недоступен.');}
+      }catch(error){render(error.message||editorTexteditor_drafts("preview_unavailable"));}
     });
     const token=create('input');token.type='hidden';token.name='draft_revision';form.append(token);form.prepend(bar);
     let revision='',pending=null,ready=false,busy=false,blocked=false,submitting=false;
@@ -66,19 +67,19 @@
       const body=new FormData();body.set('csrf',get('csrf'));body.set('context',JSON.stringify(context));body.set('action',action);
       for(const [key,value] of Object.entries(extra))body.set(key,value);
       const response=await fetch('/vid/editor-draft.php',{method:'POST',body,credentials:'same-origin',cache:'no-store'});
-      let result;try{result=await response.json();}catch{throw Error(response.status===403?'Сеанс истек или доступ закрыт.':'Черновик не принят сервером.');}
-      if(!response.ok)throw Error(result.error||'Не удалось сохранить черновик.');
+      let result;try{result=await response.json();}catch{throw Error(response.status===403?editorTexteditor_drafts("session_denied"):editorTexteditor_drafts("draft_rejected"));}
+      if(!response.ok)throw Error(result.error||editorTexteditor_drafts("draft_failed"));
       return result;
     }
     async function load() {
       if(busy||submitting)return;
-      busy=true;ready=false;render('Проверяется наличие черновика…');
+      busy=true;ready=false;render(editorTexteditor_drafts("draft_check"));
       try{
         const result=await request('read');
         revision=result.revision;pending=result.draft;ready=true;blocked=false;token.value='';
-        if(pending)render(pending.context.base===context.base?'Найден сохраненный черновик. Восстановите или удалите его.':'Исходная версия изменилась. Скачайте старый черновик; автоматическое восстановление отключено.');
-        else render('Черновик сохраняется автоматически при изменениях.');
-      }catch(error){blocked=true;render(error.message+' Текущая форма не изменена.');}
+        if(pending)render(pending.context.base===context.base?editorTexteditor_drafts("draft_found"):editorTexteditor_drafts("draft_conflict"));
+        else render(editorTexteditor_drafts("draft_auto"));
+      }catch(error){blocked=true;render(error.message+editorTexteditor_drafts("form_unchanged"));}
       finally{busy=false;render();}
     }
     function checkField(name,values) {
@@ -98,23 +99,23 @@
     }
     function restoreExisting() {
       if(busy||form.hasAttribute('data-uploading')||!pending||pending.context.base!==context.base)return;
-      if(fingerprint()!==persisted&&!confirm('Заменить текущие несохраненные правки сохраненным черновиком?'))return;
+      if(fingerprint()!==persisted&&!confirm(editorTexteditor_drafts("draft_replace_confirm")))return;
       const data=pending.data;
       const special=name=>name.startsWith('tab_');
       try{
         // Verify the shape and available fields before changing the form.
         for(const name of ['page_blocks','tab_blocks[]'])for(const raw of data[name]||[]){
-          if(!Array.isArray(JSON.parse(raw)))throw Error('Состав черновика поврежден. Скачайте его для ручного восстановления.');
+          if(!Array.isArray(JSON.parse(raw)))throw Error(editorTexteditor_drafts("draft_corrupt"));
         }
         for(const [name,values] of Object.entries(data)){
           if(!fields.includes(name)||!Array.isArray(values)||(!special(name)&&!checkField(name,values)))
-            throw Error('Часть настроек отсутствует в этой версии редактора. Скачайте черновик для восстановления.');
+            throw Error(editorTexteditor_drafts("draft_fields_missing"));
         }
         if(kind==='page'&&data['tab_title[]']){
           const template=document.querySelector('#page-tabs-editor template');
           const options=template?.content.querySelector('[name="tab_appearance[]"]')?.options;
           if(!options||data['tab_appearance[]'].some(value=>!Array.from(options).some(o=>o.value===value)))
-            throw Error('Оформление вкладок изменилось. Скачайте черновик.');
+            throw Error(editorTexteditor_drafts("draft_tabs_changed"));
         }
         for(const [name,values] of Object.entries(data))if(!special(name))setField(name,values);
         if(kind==='page'){
@@ -134,19 +135,19 @@
           const structured=['page_blocks','tab_blocks[]'].includes(name);
           const same=structured?actual.length===values.length&&actual.every((value,i)=>JSON.stringify(JSON.parse(value))===JSON.stringify(JSON.parse(values[i]))):
             JSON.stringify(actual)===JSON.stringify(values);
-          if(!same)throw Error('Не удалось восстановить все поля. Сохраненный черновик оставлен без изменений; его можно скачать.');
+          if(!same)throw Error(editorTexteditor_drafts("draft_partial"));
         }
         token.value=revision;pending=null;persisted=lastObserved=fingerprint();changedAt=Date.now();
-        render('Черновик восстановлен. На сайте ничего не опубликовано.');
-      }catch(error){render(error.message||'Не удалось восстановить черновик.');}
+        render(editorTexteditor_drafts("draft_restored"));
+      }catch(error){render(error.message||editorTexteditor_drafts("draft_restore_failed"));}
     }
     async function discardExisting() {
-      if(busy||form.hasAttribute('data-uploading')||!revision||!confirm('Удалить сохраненный черновик? Текущая форма останется открытой.'))return;
+      if(busy||form.hasAttribute('data-uploading')||!revision||!confirm(editorTexteditor_drafts("draft_delete_confirm")))return;
       busy=true;render();
       try{
         await request('discard',{revision});
         revision=token.value='';pending=null;blocked=false;ready=true;persisted=lastObserved=fingerprint();
-        render('Черновик удален. Изменения формы не опубликованы.');
+        render(editorTexteditor_drafts("draft_deleted"));
       }catch(error){blocked=true;render(error.message);}
       finally{busy=false;render();}
     }
@@ -154,14 +155,14 @@
       if(!ready||busy||blocked||pending||submitting||form.hasAttribute('data-uploading'))return false;
       const data=capture(),signature=JSON.stringify(data);
       if(!force&&signature===persisted)return true;
-      busy=true;render('Сохраняется черновик…');
+      busy=true;render(editorTexteditor_drafts("draft_saving"));
       try{
         const result=await request('save',{revision,data:signature});
         revision=result.revision;token.value=revision;persisted=signature;
-        render('Черновик сохранен. На сайте ничего не изменено.');
+        render(editorTexteditor_drafts("draft_saved"));
         return true;
       }catch(error){
-        blocked=true;render(error.message+' Можно скачать текущие правки.');return false;
+        blocked=true;render(error.message+editorTexteditor_drafts("changes_can_download"));return false;
       }finally{busy=false;render();}
     }
     // Poll the editable values too: some existing controls change them in code.
@@ -174,9 +175,9 @@
     form.addEventListener('submit',event=>{
       if(event.defaultPrevented||form.hasAttribute('data-uploading'))return;
       if(submitting){event.preventDefault();return;}
-      if(busy){event.preventDefault();render('Дождитесь завершения сохранения черновика и повторите действие.');return;}
+      if(busy){event.preventDefault();render(editorTexteditor_drafts("draft_wait"));return;}
       if(!ready||blocked||pending){
-        if(!confirm('Черновик не сохранен или требует восстановления. Выполнить обычное сохранение материала?')){event.preventDefault();return;}
+        if(!confirm(editorTexteditor_drafts("draft_submit_confirm"))){event.preventDefault();return;}
         if(pending)token.value='';submitting=true;return;
       }
       if(fingerprint()!==persisted){
@@ -186,7 +187,7 @@
           if(ok&&fingerprint()===signature&&!form.hasAttribute('data-uploading')
             &&(!submitter||(submitter.isConnected&&submitter.form===form&&!submitter.disabled)))
             submitter?form.requestSubmit(submitter):form.requestSubmit();
-          else if(ok)render('Форма изменена во время сохранения. Проверьте ее и повторите отправку.');
+          else if(ok)render(editorTexteditor_drafts("form_changed"));
         });
         return;
       }

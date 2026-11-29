@@ -1,2 +1,96 @@
 Editor contenuti
 Modifica, bozze e IA.
+Titolo dell’articolo
+Sommario
+Frase di ricerca
+Titolo per la ricerca
+Descrizione per la ricerca
+Rimuovi formattazione
+Formattazione rimossa. Testo originale conservato.
+Testo modificato. Puoi preparare la formattazione per la nuova versione.
+Sessione scaduta. Apri il pannello in una nuova scheda e accedi di nuovo.
+Impossibile preparare la proposta.
+Preparazione della proposta IA…
+Apertura anteprima…
+Articolo modificato. Aggiorna la proposta.
+Sottotitolo «
+» prima del paragrafo 
+Elenco dai paragrafi 
+Nuovo paragrafo nel blocco 
+Applica le modifiche selezionate
+Articolo modificato. Riapri la proposta.
+Proposte applicate al modulo. Salva l’articolo per pubblicarlo.
+Proposte IA
+Anteprima articolo
+Seleziona le modifiche. La formattazione si applica al testo originale.
+Bozza dell’editor
+Ricerca della bozza…
+Ripristina bozza
+Elimina bozza
+Scarica bozza salvata
+Scarica modifiche correnti
+Riprova
+Salva bozza
+Anteprima
+Attendi la fine del caricamento.
+Anteprima non disponibile.
+Sessione scaduta o accesso negato.
+Il server non ha accettato la bozza.
+Impossibile salvare la bozza.
+Bozza salvata trovata. Ripristinala o eliminala.
+Versione originale modificata. Scarica la vecchia bozza; il ripristino automatico è disattivato.
+La bozza viene salvata automaticamente alle modifiche.
+ Modulo corrente invariato.
+Sostituire le modifiche non salvate con la bozza salvata?
+Dati della bozza danneggiati. Scaricala per il recupero manuale.
+Alcune impostazioni mancano in questa versione dell’editor. Scarica la bozza per recuperarla.
+La struttura delle schede è cambiata. Scarica la bozza.
+Impossibile ripristinare tutti i campi. La bozza salvata rimane invariata e scaricabile.
+Bozza ripristinata. Nulla è stato pubblicato.
+Impossibile ripristinare la bozza.
+Eliminare la bozza salvata? Il modulo corrente resterà aperto.
+Bozza eliminata. Le modifiche del modulo non sono state pubblicate.
+Salvataggio bozza…
+Bozza salvata. Nulla è cambiato sul sito.
+ Puoi scaricare le modifiche correnti.
+Attendi il salvataggio della bozza e riprova.
+Bozza non salvata o da ripristinare. Salvare normalmente l’articolo?
+Modulo modificato durante il salvataggio. Controlla e invia di nuovo.
+Apri il modulo corrente dell’editor.
+Il file supera il limite del server. Usa il gestore file per i file grandi.
+Impossibile caricare il file.
+Attendi il completamento del caricamento corrente.
+ MB
+ KB
+Prepara foto
+Originale 
+ px
+L’elaborazione GIF conserva un solo fotogramma.
+Apertura foto…
+Seleziona una foto dai file del sito.
+Impossibile aprire il file.
+Sono supportati JPEG, PNG, WebP e GIF.
+Impossibile aprire la foto.
+Preparazione foto…
+Salvataggio foto originale…
+Salvataggio immagine selezionata…
+ px · 
+ · originale salvato
+Testo semplice modificato. Sostituire le schede precedenti con questo testo?
+Unire i testi delle schede? I blocchi dinamici restano salvati per tornare alla modalità schede. Seleziona separatamente i blocchi necessari per una pagina semplice.
+Rimuovere questa scheda dalla pagina?
+Senza titolo
+Copertina
+Sommario: 
+Anteprima contenuto
+Larghezza area di visualizzazione
+Computer
+Tablet
+Smartphone
+Scheda pagina
+Preparazione anteprima…
+Sessione scaduta.
+Inserisci larghezza e altezza intere positive.
+Per l’elaborazione scegli fino a 8192 pixel per lato e 16 megapixel.
+Impossibile preparare l’immagine.
+Il browser non ha potuto salvare il formato scelto. Scegli PNG o JPEG.

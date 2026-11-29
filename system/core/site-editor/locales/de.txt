@@ -1,2 +1,96 @@
 Inhaltseditor
 Bearbeitung, Entwürfe und KI.
+Artikeltitel
+Kurzbeschreibung
+Suchphrase
+Suchtitel
+Suchbeschreibung
+Formatierung entfernen
+Formatierung entfernt. Originaltext bleibt erhalten.
+Text geändert. Für die neue Version kann eine Formatierung erstellt werden.
+Sitzung abgelaufen. Öffnen Sie das Adminpanel in einem neuen Tab und melden Sie sich erneut an.
+Vorschlag konnte nicht erstellt werden.
+KI-Vorschlag wird erstellt…
+Vorschau wird geöffnet…
+Artikel geändert. Aktualisieren Sie den Vorschlag.
+Zwischenüberschrift „
+“ vor Absatz 
+Liste aus Absätzen 
+Neuer Absatz in Block 
+Ausgewählte Änderungen anwenden
+Artikel geändert. Öffnen Sie den Vorschlag erneut.
+Vorschläge im Formular übernommen. Speichern Sie den Artikel zur Veröffentlichung.
+KI-Vorschläge
+Artikelvorschau
+Änderungen auswählen. Die Formatierung wird auf den Originaltext angewendet.
+Editorentwurf
+Entwurf wird gesucht…
+Entwurf wiederherstellen
+Entwurf löschen
+Gespeicherten Entwurf herunterladen
+Aktuelle Änderungen herunterladen
+Erneut versuchen
+Entwurf speichern
+Vorschau
+Warten Sie, bis der Upload abgeschlossen ist.
+Vorschau nicht verfügbar.
+Sitzung abgelaufen oder Zugriff verweigert.
+Server hat den Entwurf nicht angenommen.
+Entwurf konnte nicht gespeichert werden.
+Gespeicherter Entwurf gefunden. Wiederherstellen oder löschen.
+Ausgangsversion geändert. Alten Entwurf herunterladen; automatische Wiederherstellung ist deaktiviert.
+Entwurf wird bei Änderungen automatisch gespeichert.
+ Aktuelles Formular unverändert.
+Aktuelle ungespeicherte Änderungen durch den gespeicherten Entwurf ersetzen?
+Entwurfsdaten beschädigt. Zur manuellen Wiederherstellung herunterladen.
+Einige Einstellungen fehlen in dieser Editorversion. Laden Sie den Entwurf zur Wiederherstellung herunter.
+Tablayout geändert. Laden Sie den Entwurf herunter.
+Nicht alle Felder konnten wiederhergestellt werden. Der gespeicherte Entwurf bleibt unverändert und kann heruntergeladen werden.
+Entwurf wiederhergestellt. Nichts wurde veröffentlicht.
+Entwurf konnte nicht wiederhergestellt werden.
+Gespeicherten Entwurf löschen? Das aktuelle Formular bleibt geöffnet.
+Entwurf gelöscht. Formularänderungen wurden nicht veröffentlicht.
+Entwurf wird gespeichert…
+Entwurf gespeichert. Auf der Website wurde nichts geändert.
+ Aktuelle Änderungen können heruntergeladen werden.
+Warten Sie, bis der Entwurf gespeichert ist, und versuchen Sie es erneut.
+Entwurf nicht gespeichert oder muss wiederhergestellt werden. Artikel normal speichern?
+Formular während des Speicherns geändert. Prüfen und erneut absenden.
+Aktuelles Editorformular öffnen.
+Datei überschreitet das Serverlimit. Verwenden Sie für große Dateien die Dateiverwaltung.
+Datei konnte nicht hochgeladen werden.
+Warten Sie auf den Abschluss des aktuellen Uploads.
+ MB
+ KB
+Foto vorbereiten
+Original 
+ px
+Bei der GIF-Verarbeitung bleibt ein Einzelbild erhalten.
+Foto wird geöffnet…
+Wählen Sie ein Foto aus den Website-Dateien.
+Datei konnte nicht geöffnet werden.
+JPEG, PNG, WebP und GIF werden unterstützt.
+Foto konnte nicht geöffnet werden.
+Foto wird vorbereitet…
+Originalfoto wird gespeichert…
+Ausgewähltes Bild wird gespeichert…
+ px · 
+ · Original gespeichert
+Normaler Text geändert. Frühere Tabs durch diesen Text ersetzen?
+Tabtexte zusammenführen? Dynamische Tabblöcke bleiben für die Rückkehr zum Tabmodus erhalten. Wählen Sie für eine normale Seite die benötigten Blöcke separat.
+Diesen Tab von der Seite entfernen?
+Ohne Titel
+Titelbild
+Kurzbeschreibung: 
+Inhaltsvorschau
+Ansichtsbreite
+Computer
+Tablet
+Smartphone
+Seitentab
+Vorschau wird vorbereitet…
+Sitzung abgelaufen.
+Geben Sie positive ganzzahlige Breite und Höhe ein.
+Für die Verarbeitung maximal 8192 Pixel pro Seite und 16 Megapixel wählen.
+Bild konnte nicht vorbereitet werden.
+Browser konnte das gewählte Format nicht speichern. Wählen Sie PNG oder JPEG.

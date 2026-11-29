@@ -1,2 +1,96 @@
 Content editor
 Editing, drafts and AI.
+Article title
+Summary
+Search phrase
+Search title
+Search description
+Remove formatting
+Formatting removed. Source text preserved.
+Text changed. Formatting can be prepared for the new version.
+Session expired. Open the admin panel in a new tab and sign in again.
+Could not prepare suggestion.
+Preparing AI suggestion…
+Opening preview…
+Article changed. Refresh the suggestion.
+Subheading “
+” before paragraph 
+List from paragraphs 
+New paragraph inside block 
+Apply selected changes
+Article changed. Open the suggestion again.
+Suggestions applied to the form. Save the article to publish.
+AI suggestions
+Article preview
+Select changes. Formatting is applied over the source text.
+Editor draft
+Checking for a draft…
+Restore draft
+Delete draft
+Download saved draft
+Download current changes
+Retry
+Save draft
+Preview
+Wait for the upload to finish.
+Preview unavailable.
+Session expired or access denied.
+Server did not accept the draft.
+Could not save draft.
+Saved draft found. Restore or delete it.
+Source version changed. Download the old draft; automatic restoration is disabled.
+Draft is saved automatically on changes.
+ Current form unchanged.
+Replace current unsaved changes with the saved draft?
+Draft data is damaged. Download it for manual recovery.
+Some settings are missing in this editor version. Download the draft for recovery.
+Tab layout changed. Download the draft.
+Could not restore every field. The saved draft remains unchanged and can be downloaded.
+Draft restored. Nothing was published.
+Could not restore draft.
+Delete saved draft? The current form will stay open.
+Draft deleted. Form changes were not published.
+Saving draft…
+Draft saved. Nothing changed on the site.
+ You can download current changes.
+Wait until the draft is saved and try again.
+Draft is unsaved or needs recovery. Save the article normally?
+Form changed during saving. Review and submit again.
+Open the current editor form.
+File exceeds the server limit. Use the file manager for large files.
+Could not upload file.
+Wait for the current upload to finish.
+ MB
+ KB
+Prepare photo
+Original 
+ px
+Processing GIF keeps one frame.
+Opening photo…
+Select a photo from the site files.
+Could not open file.
+JPEG, PNG, WebP and GIF are supported.
+Could not open photo.
+Preparing photo…
+Saving original photo…
+Saving selected image…
+ px · 
+ · original saved
+Plain text changed. Replace previous tabs with this text?
+Merge tab texts? Dynamic tab blocks are kept for return to tab mode. Select the required blocks separately for a plain page.
+Remove this tab from the page?
+Untitled
+Cover
+Summary: 
+Content preview
+Viewport width
+Desktop
+Tablet
+Smartphone
+Page tab
+Preparing preview…
+Session expired.
+Enter positive integer width and height.
+For processing, choose up to 8192 pixels per side and up to 16 megapixels.
+Could not prepare image.
+Browser could not save the selected format. Choose PNG or JPEG.

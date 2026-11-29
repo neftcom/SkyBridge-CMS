@@ -1,3 +1,4 @@
+const editorTextpage_tabs=(()=>{const values=JSON.parse(document.documentElement.dataset.editorLocale||'{}');return key=>values[key]??key;})();
 (() => {
   const mode = document.getElementById('page-view');
   const tabs = document.getElementById('page-tabs-editor');
@@ -17,12 +18,12 @@
   function switchView(userChange,restoring=false) {
     const useTabs = mode.value === 'tabs';
     if (useTabs && userChange && body.value !== merged && rows.children.length) {
-      if (!confirm('Обычный текст изменен. Заменить прежние вкладки этим текстом?')) {mode.value='simple';return;}
+      if (!confirm(editorTextpage_tabs("tabs_replace_confirm"))) {mode.value='simple';return;}
       rows.replaceChildren();
     }
-    if (useTabs && !rows.children.length && !restoring) add('Обзор', body.value);
+    if (useTabs && !rows.children.length && !restoring) add(editorTextpage_tabs("overview"), body.value);
     if (!useTabs && userChange && rows.children.length) {
-      if (!confirm('Объединить тексты вкладок? Динамические блоки вкладок останутся сохраненными для возврата в режим вкладок. Для обычной страницы выберите нужные блоки отдельно.')) {mode.value='tabs';return;}
+      if (!confirm(editorTextpage_tabs("tabs_merge_confirm"))) {mode.value='tabs';return;}
       const box = document.createElement('div');
       for (const row of rows.children) {
         const name = row.querySelector('[name="tab_title[]"]').value;
@@ -48,7 +49,7 @@
     const button = event.target.closest('button');
     if (!button) return;
     const row = button.closest('[data-tab-row]');
-    if (button.hasAttribute('data-remove') && row && confirm('Удалить эту вкладку со страницы?')) row.remove();
+    if (button.hasAttribute('data-remove') && row && confirm(editorTextpage_tabs("tab_delete_confirm"))) row.remove();
     if (!button.dataset.move || !row) return;
     const prev = row.previousElementSibling, next = row.nextElementSibling;
     if (button.dataset.move === '-1' && prev) rows.insertBefore(row,prev);

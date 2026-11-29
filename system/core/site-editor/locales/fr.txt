@@ -1,2 +1,96 @@
 Éditeur de contenu
 Édition, brouillons et IA.
+Titre de l’article
+Résumé
+Expression de recherche
+Titre pour la recherche
+Description pour la recherche
+Supprimer la mise en forme
+Mise en forme supprimée. Texte original conservé.
+Le texte a changé. Une mise en forme peut être préparée pour la nouvelle version.
+Session expirée. Ouvrez l’administration dans un nouvel onglet et reconnectez-vous.
+Impossible de préparer la suggestion.
+Préparation de la suggestion IA…
+Ouverture de l’aperçu…
+L’article a changé. Actualisez la suggestion.
+Sous-titre «
+» avant le paragraphe 
+Liste à partir des paragraphes 
+Nouveau paragraphe dans le bloc 
+Appliquer les modifications sélectionnées
+L’article a changé. Rouvrez la suggestion.
+Suggestions appliquées au formulaire. Enregistrez l’article pour le publier.
+Suggestions IA
+Aperçu de l’article
+Sélectionnez les modifications. La mise en forme s’applique au texte source.
+Brouillon de l’éditeur
+Recherche d’un brouillon…
+Restaurer le brouillon
+Supprimer le brouillon
+Télécharger le brouillon enregistré
+Télécharger les modifications actuelles
+Réessayer
+Enregistrer le brouillon
+Aperçu
+Attendez la fin du téléversement.
+Aperçu indisponible.
+Session expirée ou accès refusé.
+Le serveur n’a pas accepté le brouillon.
+Impossible d’enregistrer le brouillon.
+Brouillon enregistré trouvé. Restaurez-le ou supprimez-le.
+La version source a changé. Téléchargez l’ancien brouillon ; la restauration automatique est désactivée.
+Le brouillon est enregistré automatiquement à chaque modification.
+ Formulaire actuel inchangé.
+Remplacer les modifications non enregistrées par le brouillon enregistré ?
+Données du brouillon endommagées. Téléchargez-le pour une restauration manuelle.
+Certains réglages manquent dans cette version de l’éditeur. Téléchargez le brouillon pour le restaurer.
+La disposition des onglets a changé. Téléchargez le brouillon.
+Impossible de restaurer tous les champs. Le brouillon enregistré reste inchangé et téléchargeable.
+Brouillon restauré. Rien n’a été publié.
+Impossible de restaurer le brouillon.
+Supprimer le brouillon enregistré ? Le formulaire actuel restera ouvert.
+Brouillon supprimé. Les modifications du formulaire n’ont pas été publiées.
+Enregistrement du brouillon…
+Brouillon enregistré. Rien n’a changé sur le site.
+ Vous pouvez télécharger les modifications actuelles.
+Attendez la fin de l’enregistrement du brouillon et réessayez.
+Brouillon non enregistré ou à restaurer. Enregistrer l’article normalement ?
+Le formulaire a changé pendant l’enregistrement. Vérifiez-le et renvoyez-le.
+Ouvrez le formulaire actuel de l’éditeur.
+Le fichier dépasse la limite du serveur. Utilisez le gestionnaire pour les gros fichiers.
+Impossible de téléverser le fichier.
+Attendez la fin du téléversement en cours.
+ Mo
+ Ko
+Préparer la photo
+Original 
+ px
+Le traitement GIF conserve une seule image.
+Ouverture de la photo…
+Sélectionnez une photo dans les fichiers du site.
+Impossible d’ouvrir le fichier.
+JPEG, PNG, WebP et GIF sont pris en charge.
+Impossible d’ouvrir la photo.
+Préparation de la photo…
+Enregistrement de la photo originale…
+Enregistrement de l’image sélectionnée…
+ px · 
+ · original enregistré
+Le texte simple a changé. Remplacer les anciens onglets par ce texte ?
+Fusionner les textes des onglets ? Les blocs dynamiques seront conservés pour le retour au mode onglets. Sélectionnez séparément les blocs nécessaires pour une page simple.
+Supprimer cet onglet de la page ?
+Sans titre
+Couverture
+Résumé : 
+Aperçu du contenu
+Largeur de la zone d’affichage
+Ordinateur
+Tablette
+Smartphone
+Onglet de page
+Préparation de l’aperçu…
+Session expirée.
+Saisissez une largeur et une hauteur entières positives.
+Pour le traitement, choisissez jusqu’à 8192 pixels par côté et 16 mégapixels.
+Impossible de préparer l’image.
+Le navigateur n’a pas pu enregistrer le format choisi. Choisissez PNG ou JPEG.
