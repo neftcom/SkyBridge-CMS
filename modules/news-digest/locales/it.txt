@@ -1,2 +1,67 @@
 Selezione notizie
 Fonti, selezione IA e revisione.
+Richiesta non riuscita
+Valutazione delle pubblicazioni selezionate · 
+Preparazione delle bozze selezionate · 
+Errore del contenuto 
+Lettura: 
+: fonte o sezione disattivata.
+: trovati 
+, verificati 
+, nuovi 
+, già in coda 
+, modificati 
+, già trasferiti 
+, filtrati 
+, duplicati 
+, trascorsi / annullati / rinviati 
+ (ordine della fonte; alcune date sconosciute)
+Fonte alternativa: 
+. Ricevuti i metadati, non il testo integrale degli articoli.
+. Ricevute le voci del feed ufficiale, non i documenti integrali.
+Avviso: 
+Valutazione dei contenuti · 
+Preparazione delle bozze · 
+Telegram: post ricevuti dai canali
+Verifica interrotta. 
+Verifica completata. 
+Nuovi: 
+, aggiornati 
+, valutati 
+, bozze create 
+, selezionati pronti 
+, fuori tema 
+, esclusi dalle regole 
+, annunci da verificare 
+, errori 
+Rapporto sulle fonti
+ · errori 
+Aggiornamento elenco…
+Elenco aggiornato: 
+Le schede contengono modifiche non salvate. Elenco non sostituito. 
+Impossibile aggiornare l’elenco: 
+Apri elenco separatamente
+Mostra risultati
+Aprire l’elenco aggiornato e scartare le modifiche non salvate?
+Vai ai contenuti pronti
+Coda sconosciuta.
+Risposta della coda non valida.
+Elenco dei contenuti non disponibile.
+Impossibile ottenere la coda attuale. Potrebbe essere necessario accedere di nuovo.
+Coda non disponibile.
+Verifica della fonte…
+Verifica della fonte non riuscita
+Risultato della verifica non valido
+Fonte disattivata
+Parzialmente disponibile
+Disponibile tramite 
+Fonte disponibile
+ · ricevuti 
+Impossibile ottenere i contenuti
+Verifica 
+ di 
+Interrotto. 
+Completato. 
+Verificati: 
+, disponibili 
+, con errori 

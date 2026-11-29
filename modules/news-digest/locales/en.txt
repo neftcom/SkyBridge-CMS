@@ -1,2 +1,67 @@
 News digest
 Sources, AI selection and draft review.
+Request failed
+Evaluating selected publications · 
+Preparing selected drafts · 
+Content error 
+Reading 
+: source or section disabled.
+: found 
+, checked 
+, new 
+, already queued 
+, changed 
+, previously transferred 
+, filtered out 
+, duplicates 
+, past / cancelled / rescheduled 
+ (source order; some dates unknown)
+Fallback source: 
+. Metadata received, not full article text.
+. Official feed entries received, not full documents.
+Warning: 
+Evaluating content · 
+Preparing drafts · 
+Telegram: received channel posts
+Scan stopped. 
+Scan complete. 
+New: 
+, updated 
+, evaluated 
+, drafts created 
+, selected ready 
+, off topic 
+, rejected by rules 
+, announcements to review 
+, errors 
+Source report
+ · errors 
+Refreshing list…
+Current list: 
+Cards have unsaved changes. List not replaced. 
+Could not refresh list: 
+Open list separately
+Show results
+Open the current list and discard unsaved changes?
+Go to ready items
+Unknown queue.
+Invalid queue response.
+Content list unavailable.
+Could not retrieve current queue. You may need to sign in again.
+Queue unavailable.
+Checking source…
+Source check failed
+Invalid check result
+Source disabled
+Partially available
+Available via 
+Source available
+ · received 
+Could not retrieve content
+Checking 
+ of 
+Stopped. 
+Completed. 
+Checked: 
+, available 
+, with errors 

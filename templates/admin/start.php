@@ -16,7 +16,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
     && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','access','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
     && !sps_same_origin()) { http_response_code(403); exit(cms_t('request_rejected')); }
 ?>
-<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>" data-fm-locale="<?=cms_client_locale('file_manager')?>" data-editor-locale="<?=cms_client_locale('site-editor',['close'=>cms_mt('file_manager','close_dialog')])?>"><head><meta charset="utf-8">
+<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>" data-fm-locale="<?=cms_client_locale('file_manager')?>" data-digest-locale="<?=cms_client_locale('news-digest')?>" data-editor-locale="<?=cms_client_locale('site-editor',['close'=>cms_mt('file_manager','close_dialog')])?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=cms_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
 <link rel="icon" type="image/svg+xml" href="/templates/components/icons/site.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">

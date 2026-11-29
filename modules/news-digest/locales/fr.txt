@@ -1,2 +1,67 @@
 Sélection d’actualités
 Sources, sélection IA et validation.
+Échec de la requête
+Évaluation des publications sélectionnées · 
+Préparation des brouillons sélectionnés · 
+Erreur du contenu 
+Lecture : 
+ : source ou rubrique désactivée.
+ : trouvés 
+, vérifiés 
+, nouveaux 
+, déjà en attente 
+, modifiés 
+, déjà transférés 
+, écartés 
+, doublons 
+, passés / annulés / reportés 
+ (ordre de la source ; dates parfois inconnues)
+Source de secours : 
+. Métadonnées reçues, pas le texte intégral des articles.
+. Entrées du flux officiel reçues, pas les documents intégraux.
+Avertissement : 
+Évaluation des contenus · 
+Préparation des brouillons · 
+Telegram : publications reçues par canal
+Vérification arrêtée. 
+Vérification terminée. 
+Nouveaux : 
+, mis à jour 
+, évalués 
+, brouillons créés 
+, sélectionnés prêts 
+, hors sujet 
+, écartés par les règles 
+, annonces à vérifier 
+, erreurs 
+Rapport des sources
+ · erreurs 
+Actualisation de la liste…
+Liste actuelle : 
+Les fiches ont des modifications non enregistrées. Liste non remplacée. 
+Impossible d’actualiser la liste : 
+Ouvrir la liste séparément
+Afficher les résultats
+Ouvrir la liste actuelle et abandonner les modifications non enregistrées ?
+Accéder aux contenus prêts
+File d’attente inconnue.
+Réponse de la file d’attente incorrecte.
+Liste des contenus indisponible.
+Impossible de récupérer la file actuelle. Une reconnexion peut être nécessaire.
+File d’attente indisponible.
+Vérification de la source…
+Échec de la vérification
+Résultat de vérification incorrect
+Source désactivée
+Partiellement disponible
+Disponible via 
+Source disponible
+ · reçus 
+Impossible de récupérer les contenus
+Vérification 
+ sur 
+Arrêté. 
+Terminé. 
+Vérifiés : 
+, disponibles 
+, avec erreurs 

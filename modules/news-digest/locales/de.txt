@@ -1,2 +1,67 @@
 Nachrichtenauswahl
 Quellen, KI-Auswahl und Entwurfsprüfung.
+Anfrage fehlgeschlagen
+Ausgewählte Publikationen werden bewertet · 
+Ausgewählte Entwürfe werden vorbereitet · 
+Materialfehler 
+Lesen: 
+: Quelle oder Bereich deaktiviert.
+: gefunden 
+, geprüft 
+, neu 
+, bereits in Warteschlange 
+, geändert 
+, zuvor übertragen 
+, ausgefiltert 
+, Duplikate 
+, vergangen / abgesagt / verschoben 
+ (Quellreihenfolge; nicht alle Daten bekannt)
+Ersatzquelle: 
+. Metadaten erhalten, keine vollständigen Artikeltexte.
+. Einträge des offiziellen Feeds erhalten, keine vollständigen Dokumente.
+Warnung: 
+Inhalte werden bewertet · 
+Entwürfe werden vorbereitet · 
+Telegram: empfangene Kanalbeiträge
+Prüfung angehalten. 
+Prüfung abgeschlossen. 
+Neu: 
+, aktualisiert 
+, bewertet 
+, Entwürfe erstellt 
+, ausgewählte bereit 
+, themenfremd 
+, durch Regeln ausgefiltert 
+, Ankündigungen zur Prüfung 
+, Fehler 
+Quellenbericht
+ · Fehler 
+Liste wird aktualisiert…
+Aktuelle Liste: 
+Karten enthalten ungespeicherte Änderungen. Liste nicht ersetzt. 
+Liste konnte nicht aktualisiert werden: 
+Liste separat öffnen
+Ergebnisse anzeigen
+Aktuelle Liste öffnen und ungespeicherte Änderungen verwerfen?
+Zu fertigen Inhalten
+Unbekannte Warteschlange.
+Ungültige Antwort der Warteschlange.
+Inhaltsliste nicht verfügbar.
+Aktuelle Warteschlange konnte nicht geladen werden. Möglicherweise erneut anmelden.
+Warteschlange nicht verfügbar.
+Quelle wird geprüft…
+Quellenprüfung fehlgeschlagen
+Ungültiges Prüfergebnis
+Quelle deaktiviert
+Teilweise verfügbar
+Verfügbar über 
+Quelle verfügbar
+ · erhalten 
+Inhalte konnten nicht abgerufen werden
+Prüfung 
+ von 
+Angehalten. 
+Abgeschlossen. 
+Geprüft: 
+, verfügbar 
+, mit Fehlern 
