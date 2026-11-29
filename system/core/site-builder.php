@@ -51,7 +51,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
                 'slug'=>$r['slug'],'host'=>$r['host_origin']??'',
                 'mode'=>$r['host_origin']===null?'path':(cms_host_is_subdomain($r['host_origin'],$primary)?'subdomain':'domain'),
-                'locale'=>$r['host_locale']??cms_language_settings()['default'],'active'=>(int)((int)$r['published']&&(int)$r['enabled']&&(int)$r['type_enabled']),
+                'locale'=>$r['host_locale']??cms_language_settings()['default'],'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
@@ -92,12 +92,12 @@ function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $en
     }
     return $uid;
 }
-function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): array {
+function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool $single=false): array {
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
     $rows=$input['sections']??[];
     if (($input['sections_complete']??null)!=='1'||!is_array($rows)) throw new InvalidArgumentException('Incomplete site builder form.');
     $existing=cms_site_builder_rows($db);$presets=array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));$out=[];
-    if (array_diff_key($existing,$rows)) throw new DomainException('Section list changed. Reload the builder.');
+    if ($single?count($rows)!==1:(bool)array_diff_key($existing,$rows)) throw new DomainException('Section list changed. Reload the builder.');
     foreach($rows as $id=>$item) {
         if (!is_array($item)||!is_string($id)) throw new InvalidArgumentException('Invalid section.');
         $old=$existing[$id]??null;
@@ -105,7 +105,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): ar
         if (!$old&&(!str_starts_with($id,'new-')||!isset($presets[$preset]))) throw new InvalidArgumentException('Unknown section.');
         if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_site_builder_token($old),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
         $active=cms_site_builder_bool($item['active']??null);
-        if (!$old&&!$active) continue;
+        if (!$old&&!$active&&!$single) continue;
         $title=cms_plain_text($item['title']??null,4096);
         if (preg_match('/\R/u',$title)) throw new InvalidArgumentException('Section title must be a single line.');
         $locale=cms_language($item['locale']??null);
@@ -125,7 +125,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): ar
             throw new DomainException('Host already registered.');
         if (!$old) {
             $uid=cms_site_builder_create_page($db,$slug,$title,$active);
-            $created=cms_content_preset_create($db,$uid,['preset'=>$preset,'title'=>$title,'independent_type'=>1,'independent_catalog'=>1,'complete'=>'1']);
+            $created=cms_content_preset_create($db,$uid,['preset'=>$preset,'title'=>$title,'view'=>$view,'independent_type'=>1,'independent_catalog'=>1,'complete'=>'1']);
             $key=$created['type'];$set=$created['set'];$block=$created['block_id'];$config=[];
             $blockRevision=1;$position=0;$previousOrigin=null;
         } else {
@@ -139,7 +139,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): ar
         }
         // Type policies are shared by all placements of this section's type.
         cms_query($db,'UPDATE core_content_access SET visibility=?,default_role=?,revision=revision+1 WHERE type_key=?',[$visibility,$defaultRole,$key]);
-        cms_query($db,'UPDATE core_content_types SET enabled=1,comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=?',
+        cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=?',
             [...array_values($flags),$key]);
         $config=array_replace($config,['type'=>$key,'set'=>$set,'view'=>$view,'title'=>$title,
             'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$flags['allow_create'],
@@ -148,7 +148,6 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): ar
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($active) $post['enabled']=1;
         cms_block_save_inside($db,$post);
-        if (!$active) cms_query($db,'UPDATE core_content_types SET enabled=0 WHERE type_key=?',[$key]);
         if ($origin!==null) {
             if ($origin===$previousOrigin) cms_query($db,'UPDATE core_site_hosts SET locale=?,revision=revision+1 WHERE origin=? AND home_uid=?',[$locale,$origin,$uid]);
             else cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
@@ -156,10 +155,14 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary): ar
         if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=? WHERE page_uid=?',[$origin,$uid]);
         else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin) VALUES(?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin]);
         if ($previousOrigin!==null&&$previousOrigin!==$origin) {
+            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$previousOrigin]);
             cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$previousOrigin]);
             cms_query($db,'DELETE FROM core_site_hosts WHERE origin=?',[$previousOrigin]);
         }
-        if (!$active&&$origin!==null) cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
+        if (!$active&&$origin!==null) {
+            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$origin]);
+            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
+        }
         $out[]=$uid;
     }
     return $out;

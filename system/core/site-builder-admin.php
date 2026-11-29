@@ -1,0 +1,141 @@
+<?php
+// The install wizard uses the complete plan; administration edits one instance.
+require_once __DIR__.'/site-builder.php';
+require_once __DIR__.'/admin.php';
+
+function cms_structure_url(string $tab,array $extra=[]): string {
+    return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
+}
+function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
+    $model=cms_site_builder_model($db,$primary);
+    $tabs=$model['presets'];
+    foreach($model['rows'] as $r) if ($r['token']!=='')
+        $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
+    $tabs=['@blocks'=>cms_t('blocks')]+$tabs;
+    if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
+    $rows=[];$draft=null;$selected=null;
+    if ($tab==='@blocks') {
+        $types=cms_block_types();
+        foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access FROM core_page_blocks b
+            JOIN core_pages p ON p.uid=b.page_uid
+            WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id) ORDER BY p.position,b.position,b.id") as $row) {
+            $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+            $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
+            $row['address']=$primary.sps_site_page_path($row['slug']).'#block-'.$row['id'];
+            $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
+            $row['available']=isset($types[$row['module_id']]);
+            $rows[]=$row;
+        }
+        $pages=cms_admin_pages();
+        $blockTypes=array_map(static fn(array $t)=>$t['label'],$types);
+        return compact('tabs','tab','rows','draft','selected','pages','blockTypes');
+    }
+    foreach($model['rows'] as $id=>$row) if ($row['token']!==''&&$row['preset']===$tab) {
+        $row['address']=$row['host']!==''?$row['host'].'/':$primary.sps_site_page_path($row['slug']);
+        $rows[$id]=$row;
+    }
+    if (isset($model['presets'][$tab])) $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
+    if ($edit!==null) {
+        if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
+        $selected=$rows[$edit];
+    }
+    return compact('tabs','tab','rows','draft','selected');
+}
+function cms_structure_row(PDO $db,$uid,$token): array {
+    if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
+    $row=cms_site_builder_rows($db)[$uid]??null;
+    if (!$row||!hash_equals(cms_site_builder_token($row),$token)) throw new DomainException('Section changed. Reload.');
+    return $row;
+}
+function cms_structure_create(PDO $db,array $post,string $primary): string {
+    $preset=cms_content_key($post['preset']??null);
+    return cms_transaction($db,static function(PDO $db) use($preset,$post,$primary) {
+        $draft=cms_site_builder_model($db,$primary,$preset)['rows']['new-'.$preset]??null;
+        if (!$draft) throw new DomainException('Structure definition unavailable.');
+        $draft=array_replace($draft,array_intersect_key($post,array_fill_keys(['title','slug','mode','host'],true)));
+        $draft['active']=0; // Create a configured draft, not an accidental publication.
+        return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-'.$preset=>$draft]],$primary,true)[0];
+    });
+}
+function cms_structure_save(PDO $db,array $post,string $primary): string {
+    $uid=$post['section_uid']??null;$items=$post['sections']??null;
+    if (!is_string($uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
+        throw new InvalidArgumentException('Select exactly one existing section.');
+    return cms_transaction($db,static function(PDO $db) use($uid,$items,$primary) {
+        $item=$items[$uid];$old=cms_structure_row($db,$uid,$item['token']??null);
+        // Publishing is a separate action. Keep the current placement state.
+        $item['active']=(int)((int)$old['published']&&(int)$old['enabled']);
+        return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>[$uid=>$item]],$primary,true)[0];
+    });
+}
+function cms_structure_toggle(PDO $db,array $post): string {
+    return cms_transaction($db,static function(PDO $db) use($post) {
+        $old=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
+        $active=cms_site_builder_bool($post['active']??null);$uid=$old['page_uid'];
+        if ($active&&!(int)$old['type_enabled']) throw new DomainException('Enable the content definition separately before publishing.');
+        if (!$active&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
+            throw new DomainException('Select another main page first.');
+        if (cms_query($db,'UPDATE core_pages SET published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?',
+            [$active,time(),$uid,(int)$old['page_revision']])->rowCount()!==1||
+            cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
+            [$active,(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1) throw new DomainException('Section changed.');
+        if (!$active&&$old['host_origin']!==null) {
+            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$old['host_origin']]);
+            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$old['host_origin']]);
+        }
+        return $old['preset'];
+    });
+}
+function cms_structure_delete(PDO $db,array $post): string {
+    if (($post['confirm']??null)!=='1') throw new DomainException('Confirm section deletion.');
+    return cms_transaction($db,static function(PDO $db) use($post) {
+        $old=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);$uid=$old['page_uid'];
+        if (sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index')) throw new DomainException('Select another main page first.');
+        $page=cms_query($db,'SELECT body_json,description,keywords FROM core_pages WHERE uid=?',[$uid])->fetch();
+        $seed=json_decode(cms_page_seed()['body_json'],true,32,JSON_THROW_ON_ERROR);$seed['source_html']='';
+        // Never silently delete independently authored pages, translations or other blocks.
+        if (json_decode($page['body_json'],true,32,JSON_THROW_ON_ERROR)!=$seed||$page['description']!==''||$page['keywords']!==''||
+            cms_query($db,'SELECT 1 FROM core_page_blocks WHERE page_uid=? AND id<>?',[$uid,(int)$old['block_id']])->fetchColumn()!==false||
+            cms_query($db,'SELECT 1 FROM core_page_translations WHERE page_uid=?',[$uid])->fetchColumn()!==false||
+            cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=? AND origin<>?',[$uid,$old['host_origin']??''])->fetchColumn()!==false)
+            throw new DomainException('The landing page has independent content or dependencies. Resolve them first.');
+        // Delete the instance and its own address. The common type, catalog and
+        // records remain recoverable in the data editor, not in this instance list.
+        cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
+        if ($old['host_origin']!==null) {
+            cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$old['host_origin']]);
+            cms_query($db,'DELETE FROM core_account_challenges WHERE origin=?',[$old['host_origin']]);
+            cms_query($db,'DELETE FROM core_site_hosts WHERE origin=?',[$old['host_origin']]);
+        }
+        cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
+        require_once __DIR__.'/media-references.php';
+        cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
+        if (cms_query($db,'DELETE FROM core_pages WHERE uid=? AND revision=?',[$uid,(int)$old['page_revision']])->rowCount()!==1)
+            throw new DomainException('Section changed.');
+        return $old['preset'];
+    });
+}
+function cms_structure_block_action(PDO $db,string $action,array $post): void {
+    cms_transaction($db,static function(PDO $db) use($action,$post) {
+        if ($action==='create_structure_block') {
+            $uid=$post['page_uid']??null;$module=$post['module_id']??null;$types=cms_block_types();
+            if (!is_string($uid)||!is_string($module)||!isset($types[$module])) throw new InvalidArgumentException('Select a page and a block type.');
+            $config=['title'=>cms_plain_text($post['title']??null,4096)];
+            foreach($types[$module]['fields'] as $field) if (array_key_exists('default',$field)) $config[$field['key']]=$field['default'];
+            $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
+            cms_block_save_inside($db,['page_uid'=>$uid,'module_id'=>$module,'position'=>$position,'config'=>$config]);
+            return;
+        }
+        $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['revision']??null,1);
+        $row=cms_query($db,'SELECT b.* FROM core_page_blocks b WHERE b.id=? AND b.revision=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id)',[$id,$rev])->fetch();
+        if (!$row) throw new DomainException('Block changed or is a managed section.');
+        if ($action==='toggle_structure_block') {
+            $active=cms_site_builder_bool($post['active']??null);
+            if ($active&&!cms_block_available($row['module_id'])) throw new DomainException('Block provider unavailable.');
+            $q=cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',[$active,$id,$rev]);
+        } elseif ($action==='delete_structure_block'&&($post['confirm']??null)==='1') {
+            $q=cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[$id,$rev]);
+        } else throw new InvalidArgumentException('Invalid block action or confirmation.');
+        if ($q->rowCount()!==1) throw new DomainException('Block changed.');
+    });
+}

@@ -7,10 +7,10 @@ return [
         yield ['kind'=>'page','title'=>$c['title']!==''?$c['title']:html_entity_decode(strip_tags($block['name']),ENT_QUOTES|ENT_HTML5,'UTF-8'),'text'=>$c['body']];
     },
     'options'=>static fn()=>[],
-    'fields'=>static fn(array $o)=>[['key'=>'body','label'=>cms_t('body'),'type'=>'textarea','required'=>true]],
+    'fields'=>static fn(array $o)=>[['key'=>'body','label'=>cms_t('body'),'type'=>'textarea','required'=>false]],
     'validate'=>static function($config): array {
         if (!is_array($config)) throw new InvalidArgumentException('Invalid block configuration.');
-        return ['title'=>cms_plain_text($config['title']??'',4096,true),'body'=>cms_plain_text($config['body']??'',2000000)];
+        return ['title'=>cms_plain_text($config['title']??'',4096,true),'body'=>cms_plain_text($config['body']??'',2000000,true)];
     },
     'model'=>static fn(array $block,object $page)=>$block['config']
 ];
