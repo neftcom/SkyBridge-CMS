@@ -154,7 +154,12 @@ function cms_db_snapshot(): string {
         $db->exec('VACUUM INTO '.$db->quote($path));
         if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
         $check=cms_db_connect($path);
-        $check->exec('DELETE FROM core_account_challenges'); // Do not resurrect mail credentials from backups.
+        $check->exec('DELETE FROM core_account_challenges; DELETE FROM core_user_sessions');
+        // Expiring browser credentials are never restored from an archive.
+        if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
+            $check->exec('DELETE FROM mod_ai_chat__guest_sessions');
+        // Eliminate deleted credentials from free pages of the snapshot as well.
+        $check->exec('VACUUM');
         if ($check->query('PRAGMA quick_check')->fetchColumn()!=='ok' || $check->query('PRAGMA foreign_key_check')->fetch()!==false)
             throw new RuntimeException('Backup verification failed.');
         $check=null;return basename($path);

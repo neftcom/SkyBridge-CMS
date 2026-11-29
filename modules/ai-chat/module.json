@@ -1,11 +1,12 @@
 {
   "id": "ai-chat",
   "api": 1,
-  "schema_version": 1,
+  "schema_version": 2,
   "storage": "sql",
   "requires": [],
   "permissions": [
-    "interact"
+    "interact",
+    "support"
   ],
   "uses": [
     "ai",
@@ -23,6 +24,10 @@
         "mixed-chat": {
           "data": "explicit-message",
           "description": "Answer only the message explicitly sent to AI by its author; no shared history"
+        },
+        "guest-chat": {
+          "data": "private-own",
+          "description": "Answer a visitor in their own browser-bound guest conversation after explicit consent"
         }
       }
     },
@@ -39,6 +44,15 @@
             "members",
             "messages",
             "jobs"
+          ]
+        },
+        "guest-conversation": {
+          "root": "guest_threads",
+          "key": "chat_id",
+          "label": "title",
+          "tables": [
+            "guest_threads",
+            "guest_messages"
           ]
         }
       }
