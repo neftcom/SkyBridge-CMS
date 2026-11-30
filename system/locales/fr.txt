@@ -363,9 +363,9 @@ Services du noyau
 Requête ou filtre invalide.
 WYSIWYG intégré (toujours disponible)
 Éditeurs alternatifs
-Déployez les fichiers vérifiés et la licence dans le répertoire indiqué.
+Décompressez la distribution prête à l’emploi dans le dossier vendor indiqué, sans modifier les fichiers ni la licence. Sélectionnez ensuite l’éditeur et enregistrez.
 Non installé
-Fichiers vérifiés
+Connecté
 Appliquer les modifications
 Annuler
 L’éditeur alternatif modifie une copie du HTML. Ajoutez les fichiers via l’éditeur intégré. Vérifiez avant d’appliquer.
@@ -798,3 +798,13 @@ Remplacer les traductions existantes
 Traductions renseignées. Vérifiez et enregistrez.
 Les fichiers de langue du modèle sont cohérents.
 Télécharger le dictionnaire des paramètres
+Vérifiez le paquet et enregistrez les paramètres pour le connecter.
+Paramètres généraux
+Structure sélectionnée
+Forums
+Formulaire de saisie
+Copier la sélection
+Actualiser la liste
+Déplacer plus haut
+Déplacer plus bas
+Ouvrir l’aperçu

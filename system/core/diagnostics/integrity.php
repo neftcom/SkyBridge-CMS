@@ -7,7 +7,7 @@ function cms_diag_inventory_path(string $path): bool {
 function cms_diag_source_path(string $path): bool {
     return preg_match('~^(?:system|modules|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)===1
         &&!preg_match('~(?:^|/)\.{1,2}(?:/|$)|//|/$~D',$path)
-        ||in_array($path,['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
+        ||in_array($path,['vendor/.htaccess','.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
 }
 function cms_diag_source_records(array $manifest): array {
     require_once dirname(__DIR__).'/dictionary.php';
@@ -31,7 +31,7 @@ function cms_diag_source_records(array $manifest): array {
         if (isset($logical[$key])) throw new RuntimeException('Ambiguous locale inventory.');
         $logical[$key]=true;
     }
-    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','system/core/dictionary.php','system/locales/ids.json','vid/core.php',...array_map(static fn($lang)=>'system/locales/'.$lang.'.txt',CMS_LOCALE_IDS)] as $p)
+    foreach(['vendor/.htaccess','.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','system/core/dictionary.php','system/locales/ids.json','vid/core.php',...array_map(static fn($lang)=>'system/locales/'.$lang.'.txt',CMS_LOCALE_IDS)] as $p)
         if (!isset($logical[$p])) throw new RuntimeException('Incomplete source inventory.');
     foreach($seen as $path=>$_) {
         for($parent=dirname($path);$parent!=='.';$parent=dirname($parent))
@@ -48,6 +48,8 @@ function cms_diag_source_members(string $root): array {
         $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path,FilesystemIterator::SKIP_DOTS));
         foreach($it as $entry) $actual[substr($entry->getPathname(),strlen($root)+1)]=true;
     }
+    // Optional vendor distributions have their own approval fingerprint; the shipped access policy is core code.
+    if (is_file($root.'/vendor/.htaccess')||is_link($root.'/vendor')||is_link($root.'/vendor/.htaccess')) $actual['vendor/.htaccess']=true;
     // Include unexpected executable/config files at the public root, but
     // do not inspect arbitrary runtime data, docs, tests or Git metadata.
     foreach(new DirectoryIterator($root) as $entry) {

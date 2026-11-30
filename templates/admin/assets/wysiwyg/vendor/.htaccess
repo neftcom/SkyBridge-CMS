@@ -1,4 +1,0 @@
-Options -Indexes -ExecCGI
-<FilesMatch "^(?!editor\.(?:js|css)$|LICENSE\.txt$|package\.json$).+">
-    Require all denied
-</FilesMatch>

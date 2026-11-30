@@ -26,7 +26,7 @@ async function fixture(engine,missing=false){
   await send({type:'cms-editor-read'});
   ck(scripts.length===0&&messages.length===1,'reject spoofed origins/senders and premature read');
   await send({type:'cms-editor-init',html:'<p>Original</p>'});
-  ck(scripts.length===1&&scripts[0]==='vendor/'+engine+'/editor.js','local declared vendor path');
+  ck(scripts.length===1&&scripts[0]===(engine==='jodit'?'/vendor/jodit/es2021/jodit.min.js':'/vendor/suneditor/dist/suneditor.min.js'),'local declared vendor path');
   if(missing){ck(messages.at(-1)[0].type==='cms-editor-error','unavailable engine reports error');return;}
   ck(messages.at(-1)[0].type==='cms-editor-ready'&&node.value==='<p>Original</p>','initialized copy');
   await send({type:'cms-editor-init',html:'Second'});ck(scripts.length===1&&node.value==='<p>Original</p>','second initialization ignored');

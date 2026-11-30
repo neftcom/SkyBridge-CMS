@@ -363,9 +363,9 @@ Visueller Editor
 Ungültige Suchanfrage oder Filter.
 Integrierter WYSIWYG (immer verfügbar)
 Alternative Editoren
-Geprüfte Dateien und Lizenz im angegebenen Verzeichnis ablegen.
+Entpacken Sie das fertige Editor-Paket in den angegebenen vendor-Ordner. Originaldateien und Lizenz bleiben erhalten. Wählen Sie den Editor aus und speichern Sie.
 Nicht installiert
-Dateien geprüft
+Verbunden
 Änderungen übernehmen
 Abbrechen
 Der alternative Editor bearbeitet eine HTML-Kopie. Dateien im integrierten Editor hinzufügen. Vor dem Übernehmen prüfen.
@@ -798,3 +798,13 @@ Vorhandene Übersetzungen ersetzen
 Übersetzungen eingefügt. Prüfen und speichern.
 Sprachdateien der Vorlage sind konsistent.
 Parameterwörterbuch herunterladen
+Paket prüfen und Einstellungen zum Verbinden speichern.
+Allgemeine Einstellungen
+Ausgewählte Struktur
+Foren
+Eingabeformular
+Auswahl kopieren
+Liste aktualisieren
+Weiter nach oben verschieben
+Weiter nach unten verschieben
+Vorschau öffnen

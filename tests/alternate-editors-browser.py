@@ -49,13 +49,15 @@ with sync_playwright() as p:
             route.fulfill(status=200, content_type='text/html', body=fixture)
         elif path in [base + x for x in ('alternate.js', 'alternate.html', 'alternate-frame.js')]:
             route.fulfill(status=200, content_type='text/html' if path.endswith('.html') else 'application/javascript', body=(assets / Path(path).name).read_text())
-        elif path.startswith(base + 'vendor/'):
-            engine, name = path[len(base+'vendor/'):].split('/')
+        elif path in ('/vendor/jodit/es2021/jodit.min.js','/vendor/jodit/es2021/jodit.min.css',
+                      '/vendor/suneditor/dist/suneditor.min.js','/vendor/suneditor/dist/suneditor.min.css'):
+            engine = path.split('/')[2]
+            name = Path(path).suffix
             if engine not in engines or engine in failed:
                 route.fulfill(status=404, body='')
-            elif name == 'editor.js':
+            elif name == '.js':
                 route.fulfill(status=200, content_type='application/javascript', body=engines[engine])
-            elif name == 'editor.css':
+            elif name == '.css':
                 route.fulfill(status=200, content_type='text/css', body='textarea{display:block;width:90%;height:100px}')
             else:
                 route.fulfill(status=404, body='')

@@ -34,6 +34,10 @@ RewriteEngine On
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule (^|/)\. - [F,END,NC]
 RewriteRule ^(?:data|system|docs|tests|bin)(?:/|$) - [F,END,NC]
+# Optional vendor distributions: only the declared browser bundles are public.
+RewriteRule ^vendor/(?:jodit/es2021/jodit\.min|suneditor/dist/suneditor\.min)\.(?:js|css)$ - [END]
+RewriteRule ^vendor(?:/|$) - [F,END,NC]
+RewriteRule ^templates/admin/assets/wysiwyg/vendor(?:/|$) - [F,END,NC]
 RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|fcgi|sh|py)(?:/|$) - [F,END,NC]
 
 # These aliases must reach the authorization-aware public router, even if a

@@ -363,9 +363,9 @@ Editor visuale
 Ricerca o filtro non valido.
 WYSIWYG integrato (sempre disponibile)
 Editor alternativi
-Distribuire file verificati e licenza nella cartella indicata.
+Estrai la distribuzione pronta nella cartella vendor indicata mantenendo file e licenza originali. Seleziona l’editor e salva le impostazioni.
 Non installato
-File verificati
+Collegato
 Applica modifiche
 Annulla
 L’editor alternativo modifica una copia HTML. Aggiungere i file nell’editor integrato. Verificare prima di applicare.
@@ -798,3 +798,13 @@ Sostituisci traduzioni esistenti
 Traduzioni inserite. Controlla e salva.
 I file di lingua del modello sono coerenti.
 Scarica dizionario dei parametri
+Verifica il pacchetto e salva le impostazioni per collegarlo.
+Impostazioni generali
+Struttura selezionata
+Forum
+Modulo di inserimento
+Copia la selezione
+Aggiorna elenco
+Sposta più in alto
+Sposta più in basso
+Apri anteprima

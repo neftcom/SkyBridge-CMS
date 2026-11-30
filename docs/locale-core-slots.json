@@ -799,7 +799,17 @@
     "translate_overwrite",
     "translate_review",
     "theme_locale_checked",
-    "locale_export"
+    "locale_export",
+    "editor_review",
+    "admin_general_group",
+    "admin_current_structure",
+    "admin_forums",
+    "admin_form_settings",
+    "admin_icon_copy",
+    "admin_icon_refresh",
+    "admin_icon_move_up",
+    "admin_icon_move_down",
+    "admin_icon_preview"
   ],
   "aliases": {
     "content_files": "files",

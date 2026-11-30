@@ -51,7 +51,8 @@ for method in ("GET", "HEAD"):
                  "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt",
                  "/system/core/presentation-functions.json", "/system/core/site-editor/theme-draft-tools.php",
                  "/templates/base-minimal/components/field-control.php", "/vid/include/settings-main.php",
-                 "/docs/tools/production-size.php"):
+                 "/docs/tools/production-size.php", "/vendor/jodit/package.json", "/vendor/suneditor/LICENSE",
+                 "/vendor/jodit/es2021/test.php", "/vendor/jodit/es2021/other.js", "/templates/admin/assets/wysiwyg/vendor/jodit/editor.js"):
         probe(method, path, {403, 404})
 # HEAD tests whether the actual database route is inaccessible without reading it.
 probe("HEAD", "/data/private/core/site.sqlite3", {403, 404})

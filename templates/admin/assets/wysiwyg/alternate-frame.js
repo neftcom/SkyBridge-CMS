@@ -14,9 +14,9 @@
   async function init(html){
     if(started||!['jodit','suneditor'].includes(id)||typeof html!=='string')return;started=true;
     try{
-      const path='vendor/'+id+'/';
-      const css=document.createElement('link');css.rel='stylesheet';css.href=path+'editor.css';document.head.append(css);
-      await script(path+'editor.js');node.value=html;
+      const path=id==='jodit'?'/vendor/jodit/es2021/jodit.min.':'/vendor/suneditor/dist/suneditor.min.';
+      const css=document.createElement('link');css.rel='stylesheet';css.href=path+'css';document.head.append(css);
+      await script(path+'js');node.value=html;
       if(id==='jodit'){
         const editor=window.Jodit.make(node,{height:350,buttons:['bold','italic','underline','strikethrough','ul','ol','paragraph','table','link','undo','redo','source'],disablePlugins:['file','filebrowser','image','image-processor','video','media','paste-storage','speech-recognize','ai-assistant'],uploader:{insertImageAsBase64URI:false}});
         reader=()=>editor.value;

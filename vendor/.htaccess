@@ -1,0 +1,5 @@
+Options -Indexes -ExecCGI -MultiViews
+Require all denied
+<FilesMatch "^(?:jodit|suneditor)\.min\.(?:js|css)$">
+    Require all granted
+</FilesMatch>

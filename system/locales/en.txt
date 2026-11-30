@@ -363,9 +363,9 @@ Visual editor
 Invalid search query or filter.
 Built-in WYSIWYG (always available)
 Alternative editors
-Deploy reviewed assets and license in the indicated directory.
+Extract the built editor distribution into the indicated vendor folder, keeping its original files and license. Then select the editor and save the settings.
 Not installed
-Assets verified
+Connected
 Apply changes
 Cancel
 The alternative editor edits a copy of the HTML. Add files through the built-in editor. Review before applying.
@@ -798,3 +798,13 @@ Replace existing translations
 Translations filled in. Review and save.
 Template language files are consistent.
 Download parameter dictionary
+Review the package and save the settings to connect it.
+General settings
+Selected structure
+Forums
+Input form
+Copy selection
+Refresh list
+Move higher
+Move lower
+Open preview
