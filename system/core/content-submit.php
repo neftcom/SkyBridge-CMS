@@ -15,7 +15,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     $fixed=[];$form=[];$pending=(bool)$type['submit_moderated'];
     $conditions=[];
     foreach($s['conditions'] as $condition) {
-        try {$condition=cms_content_condition_normalize($condition,$fields);}
+        try {$condition=cms_content_condition_normalize(cms_content_condition_local($condition,$fields),$fields);}
         catch(InvalidArgumentException $e) {return null;}
         $conditions[]=$condition;$key=$condition['field'];
         if ($condition['op']==='=') {

@@ -106,7 +106,7 @@ function cms_content_block_contract(): array {
             }
             $conditions=[];
             if ($s['conditions']) {
-                $fields=cms_content_fields($db,$s['type']);
+                $fields=cms_content_filter_fields($db,$s['type'],$s['conditions']);
                 foreach($s['conditions'] as $condition)
                     $conditions[]=cms_content_condition_normalize($condition,$fields);
             }

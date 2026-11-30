@@ -19,7 +19,7 @@ function cms_content_conditions(string $raw): array {
     $raw=cms_plain_text($raw,262144,true);$out=[];
     foreach(preg_split('/\R/u',$raw,-1,PREG_SPLIT_NO_EMPTY) as $line) {
         if (trim($line)==='') continue;
-        if (!preg_match('/^\s*([a-z][a-z0-9_-]{0,62})\s*(>=|<=|=|>|<|~)\s*(.*?)\s*$/uD',$line,$m))
+        if (!preg_match('/^\s*(@p-[a-f0-9]{32}|[a-z][a-z0-9_-]{0,62})\s*(>=|<=|=|>|<|~)\s*(.*?)\s*$/uD',$line,$m))
             throw new InvalidArgumentException('Invalid field condition.');
         $value=cms_plain_text($m[3],16384);
         $condition=['field'=>$m[1],'op'=>$m[2],'value'=>$value];
@@ -30,6 +30,15 @@ function cms_content_conditions(string $raw): array {
 }
 function cms_content_condition_text(array $conditions): string {
     return implode("\n",array_map(static fn($c)=>$c['field'].$c['op'].$c['value'],$conditions));
+}
+// Creation forms always bind a concrete type. A shared selector can be
+// resolved to its local field without copying values or permissions.
+function cms_content_condition_local(array $c,array $fields): array {
+    if (!str_starts_with($c['field'],'@')) return $c;
+    foreach($fields as $key=>$f) if ('@'.($f['parameter_key']??'')===$c['field']) {
+        $c['field']=$key;return $c;
+    }
+    throw new InvalidArgumentException('Parameter not assigned to this type.');
 }
 function cms_content_condition_normalize(array $c,array $fields,bool $public=true): array {
     $f=$fields[$c['field']]??null;

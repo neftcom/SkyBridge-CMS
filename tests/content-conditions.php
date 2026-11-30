@@ -18,7 +18,10 @@ foreach($conditions as $c) {
     $c=cms_content_condition_normalize($c,$fields);
     ck(cms_content_condition_match($c,$fields[$c['field']]['field_type'],$c['field']==='price'?'5':'Это тест'));
 }
-foreach(["price!=1","price<=","price= ", "x[]=1"] as $s) {
+$shared='@p-'.str_repeat('a',32);
+ck(cms_content_conditions($shared.'>=12.5')[0]['field']===$shared);
+ck(cms_content_condition_local(['field'=>$shared,'op'=>'=','value'=>'1'],['price'=>['parameter_key'=>substr($shared,1)]])['field']==='price');
+foreach(["@missing=1","price!=1","price<=","price= ", "x[]=1"] as $s) {
     try {cms_content_conditions($s);throw new LogicException('Malformed condition accepted');}
     catch(InvalidArgumentException $e){ck(true);}
 }

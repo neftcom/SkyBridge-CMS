@@ -35,7 +35,7 @@ function cms_form_definition(array $config,array $all): array {
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid validation conditions.');
     $conditions=[];
     foreach(cms_content_conditions($raw) as $condition)
-        $conditions[]=cms_content_condition_normalize($condition,$selected,false);
+        $conditions[]=cms_content_condition_normalize(cms_content_condition_local($condition,$selected),$selected,false);
     $normalized=['form_fields'=>$order,'form_phone_fields'=>$phones,'form_audience'=>$audience,
         'form_action'=>$action,'form_channel'=>$channel,'form_reply_field'=>$reply,
         'filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions)))];

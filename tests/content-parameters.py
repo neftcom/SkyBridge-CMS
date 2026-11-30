@@ -11,6 +11,8 @@ for key in ('news','blog','forum','gallery'):
     db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
 for key,kind,title in [('news','text','Location'),('blog','text','Location'),('forum','number','Location')]:
     db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',(key,'location',title,kind))
+db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'news','Title','Text','en','published',0,1,1)",('c-'+'a'*32,))
+db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('news',?,'location','Amsterdam')",('c-'+'a'*32,))
 db.executescript((root/'migrations/000031.sql').read_text())
 n=0
 def check(ok,label):
@@ -27,6 +29,7 @@ def reject(sql,args=()):
 def parameter(key,field='location'):
     return db.execute('SELECT parameter_key FROM core_content_fields WHERE type_key=? AND field_key=?',(key,field)).fetchone()[0]
 p=parameter('news')
+check(db.execute('SELECT value FROM core_content_values').fetchone()==('Amsterdam',),'migration preserves values')
 check(p==parameter('blog'),'identical existing definitions consolidated')
 check(p!=parameter('forum'),'different kinds not silently merged')
 check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(2,),'migration has one identity per matching definition')

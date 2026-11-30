@@ -190,14 +190,14 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
         $args[]=cms_language($locale);$value='coalesce(tr.value,v.value)';
         $join=' LEFT JOIN core_content_value_translations tr ON tr.type_key=v.type_key AND tr.entry_id=v.entry_id AND tr.field_key=v.field_key AND tr.locale=?';
     }
-    $sql='SELECT v.field_key,'.$value.' AS value,f.title,f.title_i18n,f.field_type,f.position FROM core_content_values v JOIN core_content_fields f
+    $sql='SELECT v.field_key,'.$value.' AS value,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key FROM core_content_values v JOIN core_content_fields f
           ON f.type_key=v.type_key AND f.field_key=v.field_key'.$join.' WHERE v.type_key=? AND v.entry_id=?';
     if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
     if ($search) $sql.=' AND f.searchable=1';
     $rows=cms_query($db,$sql.' ORDER BY f.position,f.field_key',[...$args,$key,$id])->fetchAll();
     if (!$search) {
         $links=[];
-        $sql='SELECT l.field_key,l.target_id,f.title,f.title_i18n,f.field_type,f.position FROM core_content_links l
+        $sql='SELECT l.field_key,l.target_id,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key FROM core_content_links l
             JOIN core_content_fields f USING(type_key,field_key) WHERE l.type_key=? AND l.entry_id=?';
         if ($public) $sql.=' AND f.public=1 AND f.archived=0';
         foreach(cms_query($db,$sql.' ORDER BY f.position,l.field_key,l.position',[$key,$id]) as $link) {
@@ -208,7 +208,7 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
         $rows=array_merge($rows,array_values($links));
     }
     $choices=[];
-    $sql='SELECT v.field_key,v.option_key,o.title AS option_title,o.title_i18n AS option_i18n,f.title,f.title_i18n,f.field_type,f.position
+    $sql='SELECT v.field_key,v.option_key,o.title AS option_title,o.title_i18n AS option_i18n,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key
         FROM core_content_choice_values v JOIN core_content_choice_options o USING(type_key,field_key,option_key)
         JOIN core_content_fields f USING(type_key,field_key) WHERE v.type_key=? AND v.entry_id=?';
     if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';

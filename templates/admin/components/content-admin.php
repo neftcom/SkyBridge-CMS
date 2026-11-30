@@ -35,7 +35,7 @@ foreach($typeForms as $t): ?>
 <details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
-<?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code><?=$h($p['parameter_key'])?></code></p><?php endif; ?>
+<?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code>@<?=$h($p['parameter_key'])?></code></p><?php endif; ?>
 <label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" placeholder="location" <?=$f['field_key']!==''?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
 <details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($f['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>

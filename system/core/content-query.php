@@ -13,7 +13,8 @@ function cms_content_selection(array $input): array {
     $raw=$input['filter_text']??'';
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
     $conditions=cms_content_conditions($raw);
-    if ($conditions&&$type==='') throw new InvalidArgumentException('Field conditions require a type.');
+    if ($type==='') foreach($conditions as $condition) if (!str_starts_with($condition['field'],'@'))
+        throw new InvalidArgumentException('Use a shared parameter for a cross-type condition.');
     $entry=$input['entry']??'';
     if ($entry!=='') $entry=cms_content_id($entry);
     if (($input['view']??'')==='component'&&$entry==='') throw new InvalidArgumentException('Component requires an object.');
@@ -43,14 +44,17 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
     if ($s['conditions']) {
-        $fields=cms_content_fields($db,$s['type']);
+        $fields=cms_content_filter_fields($db,$s['type'],$s['conditions'],$public);
         foreach($s['conditions'] as $c) {
             try {$c=cms_content_condition_normalize($c,$fields,$public);}
             catch(InvalidArgumentException $e) {return ['0',[]];}
             $key=$c['field'];$op=$c['op'];$value=$c['value'];
+            $shared=str_starts_with($key,'@');$binding=$shared?substr($key,1):$key;
+            $match=($shared?'f.parameter_key=?':'f.field_key=?').' AND f.archived=0'.($public?' AND f.public=1 AND f.searchable=1':'');
             if (cms_content_choice_type($fields[$key]['field_type'])) {
-                $where[]='EXISTS (SELECT 1 FROM core_content_choice_values cv WHERE cv.entry_id=e.entry_id AND cv.type_key=e.type_key AND cv.field_key=? AND cv.option_key=?)';
-                $args[]=$key;$args[]=$value;continue;
+                $where[]='EXISTS (SELECT 1 FROM core_content_choice_values cv JOIN core_content_fields f USING(type_key,field_key)
+                    WHERE cv.entry_id=e.entry_id AND cv.type_key=e.type_key AND '.$match.' AND cv.option_key=?)';
+                $args[]=$binding;$args[]=$value;continue;
             }
             $condition=match($op) {
                 '='=>'v.value=?',
@@ -58,8 +62,9 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
                 '>=','<=','>','<'=>'v.order_key IS NOT NULL AND v.order_key '.$op.' ?',
                 default=>throw new LogicException('Invalid normalized operator.')
             };
-            $where[]='EXISTS (SELECT 1 FROM core_content_values v WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND v.field_key=? AND '.$condition.')';
-            $args[]=$key;$args[]=in_array($op,['=','~'],true)?$value:cms_content_order_key($fields[$key]['field_type'],$value);
+            $where[]='EXISTS (SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
+                WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND '.$match.' AND '.$condition.')';
+            $args[]=$binding;$args[]=in_array($op,['=','~'],true)?$value:cms_content_order_key($fields[$key]['field_type'],$value);
         }
     }
     return [$where?implode(' AND ',$where):'1',$args];

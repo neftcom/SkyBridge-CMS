@@ -31,7 +31,7 @@ foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,
 $cost=cms_content_fields($db,$key)['cost']['parameter_key'];
 $shared=cms_content_type_save($db,['type_key'=>'shared-fixture','title'=>'Shared','revision'=>0,'enabled'=>1]);
 cms_content_parameter_attach($db,['type_key'=>$shared,'type_revision'=>cms_content_type($db,$shared)['revision'],
-    'parameter_key'=>$cost,'field_key'=>'estimate','public'=>1,'author_input'=>1]);
+    'parameter_key'=>$cost,'field_key'=>'estimate','public'=>1,'searchable'=>1,'author_input'=>1]);
 content_check(cms_content_fields($db,$shared)['estimate']['parameter_key']===$cost,'one shared parameter, distinct local field');
 content_check(cms_content_fields($db,$shared)['estimate']['field_type']==='number'&&
     !(int)cms_content_fields($db,$key)['cost']['author_input'],'shared kind does not share permissions');
@@ -39,6 +39,7 @@ content_reject(fn()=>cms_content_parameter_attach($db,['type_key'=>$shared,'type
 $sharedEntry=cms_content_save($db,['type_key'=>$shared,'type_revision'=>cms_content_type($db,$shared)['revision'],'entry_id'=>'','revision'=>0,
     'title'=>'Shared example','body'=>'<p>Text</p>','locale'=>'en','state'=>'draft','values'=>['estimate'=>'12.50'],'sets'=>[]]);
 content_check(cms_content_values($db,$shared,$sharedEntry)['estimate']['value']==='12.5','common save validator uses the shared kind');
+content_check(cms_content_values($db,$shared,$sharedEntry)['estimate']['parameter_key']===$cost,'value projection retains shared identity');
 foreach([['root','','catalog'],['child','root','catalog'],['other','','category']] as [$group,$parent,$kind])
     cms_content_set_save($db,['set_key'=>$group,'parent_key'=>$parent,'kind'=>$kind,'title'=>$group,'revision'=>0]);
 content_reject(fn()=>cms_content_set_save($db,['set_key'=>'root','parent_key'=>'child','kind'=>'catalog','title'=>'Cycle','revision'=>1]));
@@ -48,6 +49,11 @@ $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],
 file_put_contents(DR.'/data/media/fixture.txt','fixture');
 $id=cms_content_save($db,$post);
 $draft=cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draft']));
+$parameterFilter=['filter_text'=>'@'.$cost.'>=12.5'];
+content_check(cms_content_page($db,$parameterFilter,1,20,false)['total']===3,'shared filter spans local aliases and types');
+content_check(cms_content_page($db,$parameterFilter,1,20,true)['total']===1,'shared filter preserves publication policy');
+cms_query($db,'UPDATE core_content_fields SET public=0,searchable=0,author_input=0 WHERE type_key=? AND field_key=?',[$shared,'estimate']);
+content_check(cms_content_page($db,['filter_text'=>'@'.$cost.'=12.5'],1,20,true)['total']===0,'private binding cannot leak through shared parameter');
 $scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
 $content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
 content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');

@@ -29,3 +29,28 @@ function cms_content_parameter_attach(PDO $db,array $post): string {
     foreach(['required','public','searchable','author_input'] as $flag) if (isset($post[$flag])) $input[$flag]=1;
     return cms_content_field_save($db,$input);
 }
+
+// Resolve shared filters to the union of eligible type-local assignments.
+// Public eligibility is checked again inside each correlated SQL predicate.
+function cms_content_filter_fields(PDO $db,string $type,array $conditions,bool $public=true): array {
+    $fields=$type===''?[]:cms_content_fields($db,$type);
+    foreach($conditions as $c) {
+        $key=$c['field'];
+        if (!str_starts_with($key,'@')||isset($fields[$key])) continue;
+        $id=cms_content_parameter_key(substr($key,1));
+        $sql='SELECT f.* FROM core_content_fields f WHERE f.parameter_key=? AND f.archived=0';
+        $args=[$id];
+        if ($type!=='') {$sql.=' AND f.type_key=?';$args[]=$type;}
+        if ($public) $sql.=' AND f.public=1 AND f.searchable=1';
+        $rows=cms_query($db,$sql.' ORDER BY f.type_key,f.field_key',$args)->fetchAll();
+        if (!$rows) continue;
+        $field=$rows[0];
+        if (cms_content_choice_type($field['field_type'])) {
+            $field['options']=[];
+            foreach($rows as $r) foreach(cms_query($db,'SELECT option_key FROM core_content_choice_options WHERE type_key=? AND field_key=?',[$r['type_key'],$r['field_key']])->fetchAll(PDO::FETCH_COLUMN) as $option)
+                $field['options'][$option]=true;
+        }
+        $fields[$key]=$field;
+    }
+    return $fields;
+}
