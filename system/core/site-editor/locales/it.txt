@@ -172,3 +172,7 @@ Indirizzo della pagina non valido.
 L’anteprima è troppo grande.
 Impossibile leggere il modulo di anteprima.
 Seleziona una scheda.
+Cronologia della bozza
+Ripristina come bozza
+Crea una nuova revisione della bozza senza modificare il modello attivo. Salva o annulla prima le modifiche non salvate.
+Sorgente attivo per il confronto

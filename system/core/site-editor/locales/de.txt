@@ -172,3 +172,7 @@ Ungültige Seitenadresse.
 Vorschau ist zu groß.
 Vorschauformular konnte nicht gelesen werden.
 Wählen Sie einen Tab.
+Entwurfsverlauf
+Als Entwurf wiederherstellen
+Erstellt eine neue Entwurfsrevision ohne Änderung der aktiven Vorlage. Speichern oder verwerfen Sie zuerst ungespeicherte Änderungen.
+Aktiver Quelltext zum Vergleich

@@ -172,3 +172,7 @@ Invalid page address.
 Preview is too large.
 Could not read preview form.
 Select a tab.
+Draft history
+Restore as draft
+Creates a new draft revision without changing the live template. Save or discard unsaved edits first.
+Live source for comparison

@@ -147,6 +147,12 @@ function cms_language_query(array $query,string $locale): string {
     $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
+    if (($query['view']??null)==='theme_editor') {
+        require_once __DIR__.'/theme-contract.php';
+        $file=$query['file']??null;
+        if (cms_theme_editor_id($file)!==null) $out['file']=$file;
+        if (is_string($query['placement']??null)&&preg_match('/^[1-9]\d*:[a-z][a-z-]*$/D',$query['placement'])) $out['placement']=$query['placement'];
+    }
     $out+=cms_block_query($query);
     $out['lang']=cms_ui_language($locale);
     return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);

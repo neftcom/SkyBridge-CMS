@@ -53,7 +53,7 @@ function cms_store_address(string $path): ?array {
         $space='navigation';$key=$a[1];
     } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
-    } elseif (preg_match('~^history/(page/[a-f0-9]{32}/[0-9a-f-]+\.dat)$~D',$relative,$a)) {
+    } elseif (preg_match('~^history/((?:page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];

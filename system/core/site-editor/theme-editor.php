@@ -14,7 +14,8 @@ $secure=sps_admin_transport_allowed(HTTPS,$_SERVER);$notice='';$error=false;$con
 // One source draft per file, independent of the selected structure preview.
 try {$loaded=sps_editor_draft_read($context);}
 catch(Throwable $e) {$loaded=['draft'=>null,'revision'=>''];$secure=false;$error=true;$notice='Хранилище черновиков недоступно. Просмотр исходника разрешен, сохранение отключено.';}
-$draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;
+$draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;$history=[];$inspected=null;
+try {if ($secure) $history=sps_editor_template_history($context);} catch(Throwable $e) {$secure=false;$error=true;$notice=cms_mt('site-editor','draft_storage_unavailable');}
 $stale=$draft!==null&&!hash_equals($draft['context']['base'],$base);
 $placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeKeys=[];
 if (isset(cms_theme_contract()[$file])&&str_ends_with($file,'.php')) {
@@ -56,7 +57,19 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         if (!is_string($_POST['base']??null)||!hash_equals($base,$_POST['base'])) throw new SpsDraftConflictException('Исходный файл изменился. Откройте редактор заново.');
         $action=$_POST['action']??null;
         if ($action==='discard') sps_editor_draft_drop($context,$_POST['revision']??null);
-        elseif ($action==='save'||$action==='check') {
+        elseif (in_array($action,['inspect','restore'],true)) {
+            $revision=$_POST['history_revision']??null;
+            if (!is_string($revision)) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
+            $version=sps_editor_template_history_read($context,$revision);
+            $data=sps_editor_draft_data($context,['source'=>[$_POST['source']??null]]);
+            if ($action==='inspect') {$inspected=$version;$source=$data['source'][0];}
+            else {
+                if (!hash_equals($base,$version['context']['base'])) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
+                $normalize=static fn($v)=>str_replace(["\r\n","\r"],"\n",$v);
+                if ($normalize($source)!==$normalize($data['source'][0])) throw new SpsDraftConflictException(cms_mt('site-editor','form_changed'));
+                sps_editor_draft_put($context,$version['data'],$_POST['revision']??null);
+            }
+        } elseif ($action==='save'||$action==='check') {
             $value=$_POST['source']??null;
             if (is_string($value)&&in_array($file,cms_theme_locale_files(true),true)) $value=str_replace("\r\n","\n",$value);
             $data=sps_editor_draft_data($context,['source'=>[$value]]);$source=$data['source'][0];
@@ -82,7 +95,7 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
                 sps_editor_draft_put($context,$data,$_POST['revision']??null);
             }
         } else throw new InvalidArgumentException('Неизвестное действие редактора.');
-        if ($action!=='check') {header('Location: '.$url.'&saved=1',true,303);exit;}
+        if (!in_array($action,['check','inspect'],true)) {header('Location: '.$url.'&saved=1',true,303);exit;}
     } catch(Throwable $e) {
         $error=true;http_response_code($e instanceof SpsDraftConflictException?409:422);
         $notice=$e instanceof ParseError?'Ошибка синтаксиса PHP: '.$e->getMessage():$e->getMessage();
@@ -109,16 +122,25 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if($contextNotices): ?><p>В выбранном контексте недоступны следующие буквальные вставки (проверьте условия вывода):</p><ul><?php foreach($contextNotices as $warning): ?><li><code><?=$h($warning)?></code></li><?php endforeach; ?></ul><?php endif; ?>
 <?php if($stale): ?><p role="alert">Исходный файл изменился после сохранения черновика. Скопируйте изменения для сравнения и удалите устаревший черновик перед повторным сохранением.</p><?php endif; ?>
 <p class="comment">Правки хранятся в закрытом черновике. PHP, CSS и JS не исполняются и не публикуются из редактора. Для применения передайте проверенный исходник разработчику.</p>
-<form method="post" action="<?=$h($url)?>" data-sps-editor data-theme-editor><?=sps_admin_csrf_input()?>
+<form method="post" action="<?=$h($url)?>" data-sps-editor data-theme-editor data-theme-dirty="<?=$source===($draft['data']['source'][0]??$active)?'0':'1'?>"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="base" value="<?=$h($base)?>"><input type="hidden" name="revision" value="<?=$h($loaded['revision'])?>">
-<label>Исходный код<textarea name="source" rows="24" spellcheck="false" class="cms-theme-source"<?=$secure?'':' readonly'?>><?=$h($source)?></textarea></label>
+<div class="core-inline"><label><?=cms_h(cms_t('search'))?><input type="search" data-theme-code-query></label><button type="button" data-theme-code-next><?=cms_h(cms_t('next'))?></button><output data-theme-code-position aria-live="polite"></output></div>
+<label>Исходный код<textarea name="source" rows="24" spellcheck="false" class="cms-theme-source"<?=$secure?'':' readonly'?>><?= "\n".$h($source)?></textarea></label>
 <div class="sps-row-actions"><button name="action" value="save" data-editor-save<?=$secure&&!$stale?'':' disabled'?>>Сохранить черновик</button>
 <button name="action" value="check"<?=$secure?'':' disabled'?>>Проверить синтаксис</button><button type="button" data-theme-copy>Копировать исходник</button>
 <button type="button" data-theme-download>Скачать исходник</button>
-<?php if($draft): ?><button name="action" value="discard"<?=$secure?'':' disabled'?>>Удалить черновик</button><?php endif; ?></div></form>
-<details><summary>Действующий файл (для сравнения)</summary><pre class="cms-theme-source"><?=$h($active)?></pre></details>
+<?php if($draft): ?><button name="action" value="discard"<?=$secure?'':' disabled'?>>Удалить черновик</button><?php endif; ?></div>
+<?php if($history): ?><details><summary><?=cms_h(cms_mt('site-editor','theme_history'))?></summary>
+<label><?=cms_h(cms_mt('site-editor','theme_history'))?><select name="history_revision"><option value="">—</option><?php foreach($history as $revision=>$version): ?><option value="<?=$h($revision)?>" data-matching-base="<?=hash_equals($base,$version['base'])?'1':'0'?>"><?=$h(gmdate('Y-m-d H:i:s',$version['saved']).' UTC · '.substr($revision,0,12))?><?=hash_equals($base,$version['base'])?'':' · '.cms_h(cms_mt('site-editor','draft_source_changed'))?></option><?php endforeach; ?></select></label>
+<button name="action" value="inspect" data-theme-inspect disabled><?=cms_h(cms_t('preview'))?></button>
+<button name="action" value="restore" data-theme-restore data-allowed="<?=$secure&&!$stale?'1':'0'?>" disabled><?=cms_h(cms_mt('site-editor','theme_restore'))?></button><small><?=cms_h(cms_mt('site-editor','theme_restore_help'))?></small></details><?php endif; ?>
+</form>
+<details data-theme-comparison><summary><?=cms_h(cms_mt('site-editor','theme_compare'))?></summary><output data-theme-diff aria-live="polite"></output><pre data-theme-active class="cms-theme-source"><?= "\n".$h($active)?></pre></details>
+<?php if($inspected!==null): ?><details open><summary><?=cms_h(cms_mt('site-editor','theme_history'))?> · <?=$h(gmdate('Y-m-d H:i:s',$inspected['updated']).' UTC')?></summary><pre class="cms-theme-source"><?= "\n".$h($inspected['data']['source'][0])?></pre></details><?php endif; ?>
 </section>
 <aside><h3>Допустимые функции</h3>
+<label><?=cms_h(cms_t('search'))?><input type="search" data-theme-find-snippet></label>
+<output data-theme-snippet-count aria-live="polite"></output>
 <?php if($placementError): ?><p role="alert">Не удалось получить настройки размещения. Справка по его полям недоступна.</p><?php endif; ?>
 <?php if($choices): ?><form method="get" action="core.php"><input type="hidden" name="view" value="theme_editor"><input type="hidden" name="file" value="<?=$h($file)?>"><label>Контекст размещения<select name="placement"><?php foreach($choices as $key=>$label): ?><option value="<?=$h($key)?>"<?=$selected&&$key===$selected['row']['id'].':'.$selected['view']?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('component_value_open'))?></button></form><?php endif; ?>
 <?php if($selected): ?><p><a href="core.php?view=blocks&amp;page_uid=<?=$h($selected['row']['page_uid'])?>&amp;block_id=<?=$h($selected['row']['id'])?>">Настройки отображаемых параметров</a></p><?php endif; ?>
@@ -132,5 +154,5 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if(!$slots&&!$features&&!$general): ?><p class="comment">В этом контексте нет разрешенных вставок параметров материала. Общие файлы могут содержать собственные функции оформления.</p><?php endif; ?>
 <p class="comment">Вставляйте внутри цикла материалов, где доступны $m, $view и $item. Значения выводятся только из разрешенной проекции; отсутствие значения дает пустой вывод. Функции размещения вставляются вне цикла материалов. Справка не ограничивает выполнение произвольного PHP.</p>
 </aside></div>
-<script src="/templates/admin/assets/core/site-editor/theme-editor.js" defer></script>
-<script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=1" defer></script>
+<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=2" defer></script>
+<script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=2" defer></script>

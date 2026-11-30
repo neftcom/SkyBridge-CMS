@@ -172,3 +172,7 @@ Adresse de page incorrecte.
 L’aperçu est trop volumineux.
 Impossible de lire le formulaire d’aperçu.
 Sélectionnez un onglet.
+Historique du brouillon
+Restaurer comme brouillon
+Crée une nouvelle révision du brouillon sans modifier le modèle actif. Enregistrez ou annulez les modifications non enregistrées.
+Source active pour comparaison

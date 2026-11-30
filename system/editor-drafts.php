@@ -107,6 +107,42 @@ function sps_editor_draft_require_revision(array $current,$expected): void {
     if (!is_string($expected) || !hash_equals($current['revision'],$expected))
         throw new SpsDraftConflictException(cms_mt('site-editor','draft_other_window'));
 }
+// Template versions are immutable snapshots in the same logical record store.
+function sps_editor_template_history_path(array $context,$revision): string {
+    if ($context['kind']!=='template'||!is_string($revision)||!preg_match('/^[a-f0-9]{64}$/D',$revision))
+        throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
+    return sps_data_path('history/template/'.sps_editor_draft_key($context).'/'.$revision.'.dat');
+}
+function sps_editor_template_history_snapshot(string $path,array $context,array $current): ?array {
+    if ($context['kind']!=='template'||$current['draft']===null) return null;
+    $raw=sps_record_read_bytes($path);
+    if (!hash_equals($current['revision'],hash('sha256',$raw))) throw new SpsDraftConflictException(cms_mt('site-editor','draft_other_window'));
+    $archive=sps_editor_template_history_path($context,$current['revision']);
+    $before=sps_record_read_bytes($archive,true);
+    if ($before!==null&&$before!==$raw) throw new RuntimeException(cms_mt('site-editor','draft_damaged'));
+    return [$archive,$raw,$before];
+}
+function sps_editor_template_history_read(array $context,string $revision): array {
+    $path=sps_editor_template_history_path($context,$revision);
+    return sps_editor_draft_lock(false,static function() use($path,$context,$revision) {
+        $stored=sps_editor_draft_read_at($path,$context);
+        if ($stored['draft']===null||!hash_equals($revision,$stored['revision'])) throw new RuntimeException(cms_mt('site-editor','draft_damaged'));
+        return $stored['draft'];
+    });
+}
+function sps_editor_template_history(array $context): array {
+    $prefix='template/'.sps_editor_draft_key($context).'/';
+    if (!cms_db_exists()) return [];
+    return sps_editor_draft_lock(false,static function() use($prefix) {
+        $out=[];
+        foreach(cms_query(cms_db(),"SELECT record_key, json_extract(payload,'$.updated') AS saved, json_extract(payload,'$.context.base') AS base FROM core_records WHERE space='history' AND substr(record_key,1,?)=? ORDER BY saved DESC,record_key DESC",[strlen($prefix),$prefix]) as $row) {
+            $revision=substr($row['record_key'],strlen($prefix),-4);
+            if (!preg_match('/^[a-f0-9]{64}$/D',$revision)||!is_int($row['saved'])||!is_string($row['base'])||!preg_match('/^[a-f0-9]{64}$/D',$row['base'])) throw new RuntimeException(cms_mt('site-editor','draft_damaged'));
+            $out[$revision]=['saved'=>$row['saved'],'base'=>$row['base']];
+        }
+        return $out;
+    });
+}
 function sps_editor_draft_put(array $context,$data,$expected): array {
     $data=sps_editor_draft_data($context,$data);
     return sps_editor_draft_lock(true,static function($dir) use($context,$data,$expected) {
@@ -124,7 +160,10 @@ function sps_editor_draft_put(array $context,$data,$expected): array {
             $total+=$size;
             if ($total>128*1024*1024) throw new RuntimeException(cms_mt('site-editor','draft_storage_full'));
         }
-        sps_storage_atomic($path,$raw);
+        if ($snapshot=sps_editor_template_history_snapshot($path,$context,$current)) {
+            [$archive,$previous,$before]=$snapshot;
+            sps_storage_write_batch([$path=>$raw,$archive=>$previous],[$path=>$previous,$archive=>$before]);
+        } else sps_storage_atomic($path,$raw);
         return ['revision'=>hash('sha256',$raw),'updated'=>$draft['updated']];
     });
 }
@@ -135,7 +174,14 @@ function sps_editor_draft_drop(array $context,$expected,bool $requireBase=false)
         if ($current['draft']===null) return;
         if ($requireBase && $current['draft']['context']['base']!==$context['base'])
             throw new SpsDraftConflictException(cms_mt('site-editor','draft_delete_conflict'));
-        if (!cms_record_unlink($path)) throw new RuntimeException(cms_mt('site-editor','draft_delete_failed'));
+        $delete=static function() use($path) {if (!cms_record_unlink($path)) throw new RuntimeException(cms_mt('site-editor','draft_delete_failed'));};
+        if ($snapshot=sps_editor_template_history_snapshot($path,$context,$current)) {
+            [$archive,$previous,$before]=$snapshot;
+            cms_transaction(cms_db(),static function(PDO $db) use($archive,$previous,$before,$delete) {
+                if ($before===null) cms_store_write_inside($db,cms_store_address($archive),$previous);
+                $delete();
+            });
+        } else $delete();
     });
 }
 // Called only after the normal, validated publication has succeeded. A failure

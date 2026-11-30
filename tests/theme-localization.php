@@ -9,6 +9,18 @@ require DR.'/templates/components/field-control.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|RuntimeException|JsonException $e){ck(true,'rejected');return;}throw new LogicException('Expected rejection');}
 $dir=cms_theme_locale_dir('base-minimal');$index=cms_locale_index($dir);$sources=[];
+parse_str(substr(cms_language_query(['view'=>'theme_editor','file'=>'blocks/common/detail.php','placement'=>'17:article-detail','token'=>'secret'],'de'),1),$route);
+ck($route===['view'=>'theme_editor','file'=>'blocks/common/detail.php','placement'=>'17:article-detail','lang'=>'de'],'language preserves reviewed editor context only');
+parse_str(substr(cms_language_query(['view'=>'theme_editor','file'=>'../secret','placement'=>'17:../x'],'de'),1),$route);
+ck($route===['view'=>'theme_editor','lang'=>'de'],'unsafe editor context excluded');
+$ctx=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/page.php','base'=>str_repeat('a',64)]);
+$rev=str_repeat('b',64);$path=sps_editor_template_history_path($ctx,$rev);$addr=cms_store_address($path);
+ck($addr['space']==='history'&&$addr['key']==='template/'.sps_editor_draft_key($ctx).'/'.$rev.'.dat','version uses current shared record storage');
+ck(cms_store_relative($addr['space'],$addr['key'])===$addr['relative'],'backup path roundtrip');
+reject(fn()=>sps_editor_template_history_path($ctx,'../secret'));
+$other=$ctx;$other['id']='base-minimal/site/search.php';
+ck(sps_editor_template_history_path($other,$rev)!==$path,'version scoped to exact source file');
+
 foreach(cms_theme_locale_files(true) as $path) {
     ck(cms_theme_editor_id($path)==='base-minimal/'.$path,'locale draft identity');
     ck(cms_theme_editor_source(DR.'/templates',$path)===DR.'/templates/base-minimal/'.$path,'declared source');

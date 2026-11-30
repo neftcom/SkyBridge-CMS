@@ -25,7 +25,7 @@
     });
     window.addEventListener('pageshow',()=>{submitting=false;});
     window.addEventListener('beforeunload',event=>{
-      if (form.hasAttribute('data-uploading') || (!submitting && snapshot(form)!==initial)) {event.preventDefault();event.returnValue='';}
+      if (form.hasAttribute('data-uploading') || (!submitting && (form.getAttribute?.('data-theme-dirty')==='1'||snapshot(form)!==initial))) {event.preventDefault();event.returnValue='';}
     });
     form.addEventListener('sps-editor-save',save);
     document.addEventListener('keydown',event=>{

@@ -101,7 +101,7 @@ function cms_theme_general_snippets(string $file): array {
     return match($file) {
         'site/page.php'=>[
             'title'=>'<?= cms_h($vm[\'heading\']) ?>',
-            'body'=>'<?= $vm[\'bodyHtml\'] ?>',
+            'body'=>'<?php if ($vm[\'translatedBody\'] !== null) echo cms_h($vm[\'translatedBody\']); else echo $vm[\'bodyHtml\']; ?>',
             'content_view'=>'<?php foreach ($vm[\'blocks\'] as $block) cms_theme_render_block(dirname(__DIR__), $block); ?>'
         ],
         'common/chrome.php'=>[
@@ -109,7 +109,7 @@ function cms_theme_general_snippets(string $file): array {
             'language'=>'<?= cms_language_switch() ?>'
         ],
         'site/search.php'=>['found'=>'<?= cms_h($search[\'total\']) ?>'],
-        'blocks/common/form.php'=>['content_form'=>'<?php if ($input !== null) { $fields=$input[\'fields\']; require dirname(__DIR__,3).\'/components/typed-form-fields.php\'; } ?>'],
+        'blocks/common/form.php'=>['content_form'=>'<?php if ($input = $m[\'form_input\'] ?? null) { $fields=$input[\'fields\']; require dirname(__DIR__,3).\'/components/typed-form-fields.php\'; } ?>'],
         'account/personal-files.php'=>['file_upload'=>'<?php $upload=$personal[\'upload\']; $upload[\'name\']=\'file\'; require dirname(__DIR__,2).\'/components/file-upload.php\'; ?>'],
         default=>[]
     };

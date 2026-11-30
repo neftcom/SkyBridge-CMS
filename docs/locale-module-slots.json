@@ -973,7 +973,11 @@
       "page_address_invalid",
       "preview_too_large",
       "preview_form_invalid",
-      "select_tab"
+      "select_tab",
+      "theme_history",
+      "theme_restore",
+      "theme_restore_help",
+      "theme_compare"
     ],
     "shared": {
       "technical.ai": -417,

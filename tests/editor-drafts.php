@@ -18,11 +18,24 @@ try {
         draft_reject(fn()=>sps_editor_draft_put($context,['csrf'=>['secret']],$saved['revision']));
         $newer=sps_editor_draft_put($context,[$field=>['Changed']],$saved['revision']);
         draft_reject(fn()=>sps_editor_draft_drop($context,$saved['revision']));
+        if ($kind==='template') {
+            $history=sps_editor_template_history($context);
+            draft_check(isset($history[$saved['revision']])&&$history[$saved['revision']]['base']===$context['base'],'Previous revision retained');
+            draft_check(sps_editor_template_history_read($context,$saved['revision'])['data']===$data,'Archived source roundtrip');
+            draft_reject(fn()=>sps_editor_template_history_read($context,str_repeat('0',64)));
+        }
         $stale=$context;$stale['base']=str_repeat('b',64);
         draft_reject(fn()=>sps_editor_draft_put($stale,$data,$newer['revision']));
         draft_reject(fn()=>sps_editor_draft_drop($stale,$newer['revision'],true));
         draft_check(sps_editor_draft_read($stale)['draft']['context']['base']===$context['base'],'Stale draft readable');
         sps_editor_draft_drop($context,$newer['revision']);draft_check(sps_editor_draft_read($context)['draft']===null,'Explicit delete');
+        if ($kind==='template') {
+            draft_check(sps_editor_template_history_read($context,$newer['revision'])['data']===[$field=>['Changed']],'Deletion archives saved source');
+            $restored=sps_editor_draft_put($context,sps_editor_template_history_read($context,$saved['revision'])['data'],'');
+            draft_check(sps_editor_draft_read($context)['draft']['data']===$data,'Restore creates a new draft');
+            sps_editor_draft_drop($context,$restored['revision']);
+            draft_check(count(sps_editor_template_history($context))===3,'All saved versions retained');
+        }
     }
     foreach(['../secret.php','base-minimal/../site/page.php','base-minimal/blocks/content/detail.php','base-minimal/template.json'] as $bad) draft_reject(fn()=>sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>$bad,'base'=>str_repeat('a',64)]));
     $context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/page.php','base'=>str_repeat('a',64)]);
