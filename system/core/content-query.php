@@ -145,33 +145,50 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 }
 // The current configuration and visibility decide whether a file can be
 // delivered. No cached placement or stored public flag is sufficient.
-function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false): ?array {
-    $id=cms_content_id($id);
-    if (!$discussion&&($page=cms_content_page_location($db,$id,$locale,$actor))) return $page;
+// Resolve multiple targets using the same authorized selection as rendering.
+// Local preference changes ordering, not visibility. No result or permission
+// cache survives this call; a subsequent read evaluates current state again.
+function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false,bool $preferLocal=false): array {
+    $remaining=array_fill_keys(array_map('cms_content_id',$ids),true);if (!$remaining) return [];
+    $out=$discussion?[]:cms_content_page_locations($db,array_keys($remaining),$locale,$actor);
+    $remaining=array_diff_key($remaining,$out);if (!$remaining) return $out;
     require_once __DIR__.'/site-section-routes.php';
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
-    foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql(false):cms_site_section_active_sql('p',false))." ORDER BY p.position,b.position,b.id",$localOnly?[cms_site_section_host_key()]:[]) as $b) {
+    $args=$localOnly?[cms_site_section_host_key()]:[];
+    $order='p.position,b.position,b.id';
+    if (!$localOnly&&$preferLocal) {
+        $order="CASE WHEN s.page_uid IS NULL OR coalesce(s.host_origin,'')=? THEN 0 ELSE 1 END,".$order;
+        $args[]=cms_site_section_host_key();
+    }
+    $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";$scope=[];
+    $rows=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null))." ORDER BY ".$order,$args);
+    foreach($rows as $b) {
         try {
-            if (!cms_content_page_scope_allowed($db,$b['uid'],$actor)) continue;
+            if ($actor!==null&&!($scope[$b['uid']]??=cms_content_page_scope_allowed($db,$b['uid'],$actor))) continue;
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
-            if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
-            if ($entry=cms_content_public_entry($db,$c,$id,$actor)) {
-                if ($discussion) {
-                    require_once __DIR__.'/content-layout.php';
-                    require_once __DIR__.'/theme-contract.php';
-                    if (empty($entry['comments'])||!isset(cms_theme_collection_contracts()[$c['view']??''])||!cms_content_output_enabled(cms_content_layout_config($c),$c['view'],'discussion')) continue;
-                }
-                if (($c['view']??'')==='component'&&$entry['component_json']==='{}') continue;
-                $title=$entry['title'];
-                if ($locale!==null) {
-                    $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();
-                    if (is_string($translated)&&$translated!=='') $title=$translated;
-                }
-                return ['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$title,'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid']];
+            if (!is_array($c)||cms_content_selection_scope($c)!==$b['scope_key']) continue;
+            $extra='';
+            if ($discussion) {
+                require_once __DIR__.'/theme-fields.php';
+                if (!isset(cms_theme_collection_contracts()[$c['view']??''])||!cms_content_output_enabled(cms_content_layout_config($c),$c['view'],'discussion')) continue;
+                $extra=' AND t.comments<>0';
             }
+            if (($c['view']??'')==='component') $extra.=" AND e.component_json<>'{}'";
+            [$from,$bind]=cms_content_from($db,$c,true,null,$locale,$actor);
+            foreach(array_chunk(array_keys($remaining),400) as $batch) {
+                $sql='SELECT e.entry_id,'.$title.' AS title'.$from.$extra.' AND e.entry_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';
+                foreach(cms_query($db,$sql,[...$bind,...$batch]) as $entry) {
+                    $id=$entry['entry_id'];$out[$id]=['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$entry['title'],'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid']];
+                    unset($remaining[$id]);
+                }
+            }
+            if (!$remaining) break;
         } catch(InvalidArgumentException|JsonException $e) {continue;}
     }
-    return null;
+    return $out;
+}
+function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false): ?array {
+    return cms_content_public_locations($db,[$id],$locale,$localOnly,$actor,$discussion)[$id]??null;
 }
 function cms_content_has_public_placement(PDO $db,string $id): bool {return cms_content_public_location($db,$id)!==null;}

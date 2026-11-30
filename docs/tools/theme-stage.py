@@ -18,7 +18,11 @@ MANIFEST = PACKAGE['MANIFEST']
 
 def stage(review, destination=None, confirm=None):
     PACKAGE['verify_tree'](ROOT)
-    raw = Path(review).read_bytes()
+    # Multiple independently exported reviews form one atomic candidate. A
+    # complete locale bundle stays a single review; overlapping files reject.
+    raw_reviews = [Path(path).read_bytes() for path in review]
+    if not raw_reviews:
+        raise ValueError('Empty review list')
     def unique(pairs):
         out = {}
         for k,v in pairs:
@@ -26,21 +30,29 @@ def stage(review, destination=None, confirm=None):
                 raise ValueError('Duplicate review key')
             out[k] = v
         return out
-    json.loads(raw,object_pairs_hook=unique)
-    stamp = hashlib.sha256(raw).hexdigest()
     manifest_bytes = (ROOT / MANIFEST).read_bytes()
     manifest = json.loads(manifest_bytes)
     expected = PACKAGE['manifest_records'](manifest_bytes)
-    # Only the trusted validator from this verified tree runs; drafts are parsed.
-    checked = subprocess.run(['php', str(ROOT/'docs/tools/theme-review.php')], input=raw, capture_output=True, check=True)
-    changes = json.loads(checked.stdout)
-    if not isinstance(changes, dict) or not changes:
-        raise ValueError('Empty review')
-    changes = {path: value.encode('utf-8') for path, value in changes.items()}
+    changes = {};stamps = []
+    for raw in raw_reviews:
+        json.loads(raw,object_pairs_hook=unique)
+        stamps.append(hashlib.sha256(raw).hexdigest())
+        # Only the trusted validator from this verified tree runs; drafts are parsed.
+        checked = subprocess.run(['php', str(ROOT/'docs/tools/theme-review.php')], input=raw, capture_output=True, check=True)
+        current = json.loads(checked.stdout)
+        if not isinstance(current,dict) or not current or changes.keys() & current.keys():
+            raise ValueError('Empty or overlapping review')
+        changes.update({path:value.encode('utf-8') for path,value in current.items()})
     if any(not PACKAGE['safe'](p) or not p.startswith('templates/') or p not in expected for p in changes):
         raise ValueError('Candidate path not in trusted source inventory')
-    confirmation = hashlib.sha256(raw+b'\0'+manifest_bytes).hexdigest()
-    receipt = {'confirmation_sha256': confirmation, 'review_sha256': stamp, 'source_manifest_sha256': hashlib.sha256(manifest_bytes).hexdigest(),
+    # Bind exact file bytes and order, with domain separation and length prefixes.
+    combined = hashlib.sha256(b'sps.theme.review-set\0')
+    for raw in raw_reviews:
+        combined.update(len(raw).to_bytes(8,'big'));combined.update(raw)
+    stamp = combined.hexdigest()
+    confirmation = hashlib.sha256(bytes.fromhex(stamp)+manifest_bytes).hexdigest()
+    receipt = {'confirmation_sha256': confirmation, 'review_sha256': stamp, 'review_files_sha256': stamps,
+               'source_manifest_sha256': hashlib.sha256(manifest_bytes).hexdigest(),
                'source': str(ROOT), 'base_code_commit': manifest.get('base_code_commit'),
                'files': {p: hashlib.sha256(v).hexdigest() for p,v in changes.items()}}
     if destination is None:
@@ -86,7 +98,7 @@ def stage(review, destination=None, confirm=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('review')
+    parser.add_argument('review',nargs='+',help='One or more non-overlapping reviewed files or complete locale bundles')
     parser.add_argument('--stage', metavar='NEW_DIRECTORY')
     parser.add_argument('--confirm', metavar='CONFIRMATION_SHA256')
     args = parser.parse_args()

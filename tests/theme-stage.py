@@ -22,6 +22,21 @@ with tempfile.TemporaryDirectory() as d:
     assert json.loads((candidate/'docs/release-manifest.json').read_text())['release']=='theme-candidate'
     subprocess.run([sys.executable,'-B',str(root/'system/cli/package-site.py'),'--tree',str(candidate)],check=True,capture_output=True);n+=1
     run('--stage',dest,'--confirm',confirm,ok=False)
+    # A PHP file and a complete locale review can advance as one revision.
+    locale_dir=root/'templates/base-minimal/locales'
+    locale_files=['ids.json',*[lang+'.txt' for lang in ('ru','en','de','fr','it','be')]]
+    bundle={'schema':'sps.theme.review','files':{}}
+    for name in locale_files:
+        active=(locale_dir/name).read_bytes();after=active if name!='en.txt' else b'Skip to main content\n'
+        bundle['files']['locales/'+name]={'base':hashlib.sha256(active).hexdigest(),'next':hashlib.sha256(after).hexdigest(),'source':after.decode()}
+    loc=temp/'locale.json';loc.write_text(json.dumps(bundle));combined=run(loc);combined_confirm=combined['confirmation_sha256']
+    assert len(combined['files'])==1+len(locale_files) and len(combined['review_files_sha256'])==2
+    run(patch,ok=False)  # two reviews must not overlap
+    run(loc,'--stage',temp/'incorrect','--confirm',confirm,ok=False)
+    combined_dest=temp/'combined';run(loc,'--stage',combined_dest,'--confirm',combined_confirm)
+    assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']
+    assert (combined_dest/'candidate/templates/base-minimal/locales/en.txt').read_bytes()==b'Skip to main content\n'
+    assert (locale_dir/'en.txt').read_bytes()!=b'Skip to main content\n'
     old=patch.read_text();patch.write_text(old+' ');run('--stage',temp/'new','--confirm',confirm,ok=False)
     patch.write_text('{"schema":"sps.theme.review","schema":"sps.theme.review","files":{}}');run(ok=False)
     review['files'][file]['source']+='tampered';patch.write_text(json.dumps(review));run(ok=False)

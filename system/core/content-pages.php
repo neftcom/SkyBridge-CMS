@@ -126,19 +126,29 @@ function cms_content_page_public_gate(PDO $db,?int $actor=null): string {
     return "NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_pages pg ON pg.uid=cp.page_uid
         WHERE cp.entry_id=e.entry_id AND (pg.access NOT IN ($allowed) OR pg.published=0))";
 }
-function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int $actor=null): ?array {
+// A direct address has precedence over collection placements. One query per
+// bounded batch includes the translated title; all visibility gates remain live.
+function cms_content_page_locations(PDO $db,array $ids,?string $locale=null,?int $actor=null): array {
+    $ids=array_values(array_unique(array_map('cms_content_id',$ids)));if (!$ids) return [];
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
-    $row=cms_query($db,"SELECT p.slug,e.title,cp.page_uid FROM core_content_pages cp
-        JOIN core_pages p ON p.uid=cp.page_uid JOIN core_content_entries e ON e.entry_id=cp.entry_id
-        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.entry_id=? AND p.access IN ($allowed) AND p.published=1
-        AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read,[$id,time(),...$args])->fetch();
-    if (!$row) return null;
-    if ($locale!==null) {
-        $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();
-        if (is_string($translated)&&$translated!=='') $row['title']=$translated;
+    $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";
+    $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
+    $bind=$locale===null?[]:[cms_language($locale)];$out=[];
+    foreach(array_chunk($ids,400) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        foreach(cms_query($db,"SELECT cp.entry_id,p.slug,$title AS title,cp.page_uid FROM core_content_pages cp
+            JOIN core_pages p ON p.uid=cp.page_uid JOIN core_content_entries e ON e.entry_id=cp.entry_id
+            JOIN core_content_types t ON t.type_key=e.type_key$join WHERE cp.entry_id IN ($in) AND p.access IN ($allowed) AND p.published=1
+            AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read,[...$bind,...$batch,time(),...$args]) as $row) {
+            $id=$row['entry_id'];unset($row['entry_id']);
+            $out[$id]=$row+['block'=>null,'host_origin'=>null,'section_uid'=>null];
+        }
     }
-    return $row+['block'=>null,'host_origin'=>null,'section_uid'=>null];
+    return $out;
+}
+function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int $actor=null): ?array {
+    return cms_content_page_locations($db,[$id],$locale,$actor)[$id]??null;
 }
 function cms_content_location_href(array $location,string $id,string $locale): string {
     $foreign=($location['section_uid']??null)!==null&&($location['host_origin']??'')!==cms_site_section_host_key();
@@ -176,15 +186,15 @@ function cms_content_project_fields(array $fields,string $order,callable $resolv
 // Authorization and host/locale routing are evaluated against the current DB.
 // This cache is local to one projection, never reused after a write or across requests.
 function cms_content_display_fields_many(PDO $db,array $entries,string $locale,?int $actor=null,string $order='*'): array {
-    $values=cms_content_values_many($db,$entries,true,false,$locale);$links=[];
-    $resolve=static function(string $id) use($db,$locale,$actor,&$links): ?array {
-        if (!array_key_exists($id,$links)) {
-            $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
-            $links[$id]=$location?['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']]:null;
-        }
-        return $links[$id];
-    };
-    foreach($values as &$records) foreach($records as &$fields) $fields=cms_content_project_fields($fields,$order,$resolve);
+    $values=cms_content_values_many($db,$entries,true,false,$locale);$ids=[];
+    // Resolve only selected public fields, not every stored relationship.
+    foreach($values as $records) foreach($records as $fields)
+        foreach(cms_content_layout_select($fields,$order) as $field)
+            if (cms_content_reference_type($field['field_type']))
+                foreach(cms_content_reference_ids($field['field_type'],$field['value']) as $id) $ids[$id]=true;
+    $links=[];foreach(cms_content_public_locations($db,array_keys($ids),$locale,false,$actor,false,true) as $id=>$location)
+        $links[$id]=['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']];
+    foreach($values as &$records) foreach($records as &$fields) $fields=cms_content_project_fields($fields,$order,static fn($id)=>$links[$id]??null);
     unset($fields,$records);return $values;
 }
 function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null,string $order='*'): array {
