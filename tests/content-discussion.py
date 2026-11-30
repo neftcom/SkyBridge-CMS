@@ -18,6 +18,12 @@ def check(ok, label):
     assert ok, label
     n += 1
 
+# Current readers must never depend on the migration-only SQL projection.
+for folder in ('system','modules','templates'):
+    for path in (root/folder).rglob('*.php'):
+        assert 'core_content_replies' not in path.read_text(), path
+check(True,'no runtime dependency on retired projection')
+
 for kind in ('forum','article'):
     db.execute('INSERT INTO core_content_types(type_key,title,comments) VALUES(?,?,1)',(kind,kind))
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('board','Board','catalog')")
@@ -45,13 +51,13 @@ db.execute("DELETE FROM core_content_comments WHERE id=90")
 old=db.execute("SELECT id,entry_id,parent_id,author_id,body,locale,state,created_at,revision FROM core_content_comments ORDER BY id").fetchall()
 markers=db.execute("SELECT * FROM core_content_publications ORDER BY seq").fetchall()
 db.executescript("BEGIN;\n"+(root/'system/core/migrations/000033.sql').read_text()+"\nCOMMIT;")
-check(db.execute("SELECT id,entry_id,parent_id,author_id,body,locale,state,created_at,revision FROM core_content_replies ORDER BY id").fetchall()==old,'all original replies preserved')
+check(db.execute("SELECT reply_no,thread_id,parent_reply,author_id,body,locale,CASE state WHEN 'archived' THEN 'hidden' ELSE state END,created_at,revision FROM core_content_entries WHERE thread_id IS NOT NULL ORDER BY reply_no").fetchall()==old,'all original replies preserved')
 check(db.execute("SELECT * FROM core_content_publications ORDER BY seq").fetchall()==markers,'migration does not generate publication events')
 check(db.execute("SELECT last_no FROM core_content_reply_counter").fetchone()==(90,),'deleted reply number not reused')
 check(db.execute("SELECT 1 FROM sqlite_schema WHERE name='core_content_comments'").fetchone() is None,'separate comments table removed')
 check(db.execute("SELECT count(*) FROM core_content_entries WHERE thread_id IS NULL").fetchone()==(6,),'root count unchanged')
 check(db.execute("SELECT count(*) FROM core_content_history").fetchone()==(len(old),),'baseline history of existing replies')
-reply=db.execute("SELECT object_id FROM core_content_replies WHERE id=?",(a,)).fetchone()[0]
+reply=db.execute("SELECT entry_id FROM core_content_entries WHERE reply_no=?",(a,)).fetchone()[0]
 def reject(sql,args=()):
     try:
         db.execute(sql,args)
@@ -90,6 +96,23 @@ db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,
 db.execute("INSERT INTO core_content_choice_options(type_key,field_key,option_key,title,position) VALUES('forum','rating','good','Good',0)")
 db.execute("INSERT INTO core_content_choice_values VALUES('forum',?,'rating','good',0)",(reply,))
 check(db.execute("SELECT option_key FROM core_content_choice_values WHERE entry_id=?",(reply,)).fetchone()==('good',),'reply shares choice storage')
+# Retire the view before executing the current runtime queries. Nothing is copied or removed.
+objects_before=db.execute('SELECT * FROM core_content_entries ORDER BY entry_id').fetchall()
+history_before=db.execute('SELECT * FROM core_content_history ORDER BY entry_id,revision').fetchall()
+db.execute('BEGIN')
+db.execute((root/'system/core/migrations/000036.sql').read_text().splitlines()[-1])
+check(db.execute("SELECT 1 FROM sqlite_schema WHERE name='core_content_replies'").fetchone() is None,'retired projection removed')
+db.execute('ROLLBACK')
+check(db.execute("SELECT 1 FROM sqlite_schema WHERE name='core_content_replies'").fetchone()==(1,),'projection retirement rolls back')
+db.executescript((root/'system/core/migrations/000036.sql').read_text())
+check(db.execute('SELECT * FROM core_content_entries ORDER BY entry_id').fetchall()==objects_before,'canonical objects unchanged')
+check(db.execute('SELECT * FROM core_content_history ORDER BY entry_id,revision').fetchall()==history_before,'history unchanged')
+check(db.execute(q['parent'],(b,ids['a'],ids['a'])).fetchone()==(1,),'visible parent accepted')
+for number,thread in [(hidden,ids['a']),(hidden+1,ids['a']),(pending+1,ids['a']),(a,ids['b']),(999,ids['a'])]:
+    check(db.execute(q['parent'],(number,thread,thread)).fetchone()[0]==0,'hidden, pending, foreign or missing parent rejected')
+admin=db.execute(q['admin'],(ids['a'],30,0)).fetchall()
+check(len(admin)==6 and {x[0]:x[3] for x in admin}[hidden]=='hidden','admin sees all moderation states')
+check(db.execute(q['stats'],(ids['a'],ids['b'])).fetchall()==[(ids['a'],2,None,2),(ids['b'],2,None,1)],'batched counts stay thread-scoped')
 rows = db.execute(q['search'],('de',50,'forum','board')).fetchall()
 check([(r[1],r[4],r[5]) for r in rows]==[(a,'Titel',1),(b,'Titel',2)],'search sees only live public board threads and localizes titles')
 check(db.execute(q['visible'],(ids['a'],)).fetchall()==[(a,),(b,)],'visible subtree')
@@ -121,9 +144,9 @@ try:
 except sqlite3.IntegrityError:
     check(True,'language constraint')
 db.execute("DELETE FROM core_content_entries WHERE entry_id=?",(reply,))
-check(db.execute("SELECT id FROM core_content_replies WHERE entry_id=? ORDER BY id",(ids['a'],)).fetchall()==[(hidden,),(hidden+1,),(pending,),(pending+1,)],'delete reply cascades through descendants')
+check(db.execute("SELECT reply_no FROM core_content_entries WHERE thread_id=? ORDER BY reply_no",(ids['a'],)).fetchall()==[(hidden,),(hidden+1,),(pending,),(pending+1,)],'delete reply cascades through descendants')
 db.execute("DELETE FROM core_content_entries WHERE entry_id=?",(ids['a'],))
-check(db.execute("SELECT count(*) FROM core_content_replies WHERE entry_id=?",(ids['a'],)).fetchone()==(0,),'delete root cascades through discussion')
+check(db.execute("SELECT count(*) FROM core_content_entries WHERE thread_id=?",(ids['a'],)).fetchone()==(0,),'delete root cascades through discussion')
 check(db.execute("SELECT last_no FROM core_content_reply_counter").fetchone()==(90,),'deleting replies preserves high water')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} discussion SQL and query-contract checks; SQLite {sqlite3.sqlite_version}')

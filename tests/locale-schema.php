@@ -51,7 +51,7 @@ $snapshot=static function(PDO $db) use($tables): array {
     foreach($tables as $t) {
         $sql='SELECT * FROM '.$t;
         if ($unified&&$t==='core_content_entries') $sql='SELECT entry_id,type_key,title,body,summary,component_json,locale,author_id,state,publish_at,position,discussion_closed,created_at,updated_at,revision FROM core_content_entries WHERE thread_id IS NULL';
-        if ($unified&&$t==='core_content_comments') $sql='SELECT id,entry_id,parent_id,author_id,body,locale,state,created_at,revision FROM core_content_replies';
+        if ($unified&&$t==='core_content_comments') $sql="SELECT reply_no AS id,thread_id AS entry_id,parent_reply AS parent_id,author_id,body,locale,CASE state WHEN 'archived' THEN 'hidden' ELSE state END AS state,created_at,revision FROM core_content_entries WHERE thread_id IS NOT NULL";
         $out[$t]=$db->query($sql.' ORDER BY 1,2')->fetchAll();
     }
     return $out;

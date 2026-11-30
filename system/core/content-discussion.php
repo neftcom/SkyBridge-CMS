@@ -3,20 +3,20 @@ require_once __DIR__.'/material-value.php';
 // The seed is trusted SQL from core callers, never a request parameter.
 function cms_content_comment_tree(string $seed): string {
     return "visible(entry_id,id) AS ($seed
-        UNION ALL SELECT c.entry_id,c.id FROM core_content_replies c
-        JOIN visible v ON c.entry_id=v.entry_id AND c.parent_id=v.id WHERE c.state='published')";
+        UNION ALL SELECT c.thread_id,c.reply_no FROM core_content_entries c
+        JOIN visible v ON c.thread_id=v.entry_id AND c.parent_reply=v.id WHERE c.state='published')";
 }
 function cms_content_comment_root(string $where): string {
-    return "SELECT entry_id,id FROM core_content_replies WHERE parent_id IS NULL AND state='published' AND ".$where;
+    return "SELECT thread_id,reply_no FROM core_content_entries WHERE thread_id IS NOT NULL AND parent_reply IS NULL AND state='published' AND ".$where;
 }
 function cms_content_comment_search_sql(string $from): string {
     $selected="selected AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,e.type_key".$from." AND t.comments=1)";
-    $root=cms_content_comment_root('entry_id IN (SELECT entry_id FROM selected)');
+    $root=cms_content_comment_root('thread_id IN (SELECT entry_id FROM selected)');
     return 'WITH RECURSIVE '.$selected.','.cms_content_comment_tree($root).'
-        SELECT c.entry_id,c.id,c.body,c.created_at,s.title,
-            row_number() OVER(PARTITION BY c.entry_id ORDER BY c.id) AS position,c.object_id,s.type_key
-        FROM visible v JOIN core_content_replies c ON c.id=v.id
-        JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.entry_id,c.id';
+        SELECT c.thread_id AS entry_id,c.reply_no AS id,c.body,c.created_at,s.title,
+            row_number() OVER(PARTITION BY c.thread_id ORDER BY c.reply_no) AS position,c.entry_id AS object_id,s.type_key
+        FROM visible v JOIN core_content_entries c ON c.reply_no=v.id
+        JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.thread_id,c.reply_no';
 }
 function cms_content_comment_search_rows(PDO $db,array $selection,string $locale,?int $actor=null): iterable {
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
@@ -25,25 +25,54 @@ function cms_content_comment_search_rows(PDO $db,array $selection,string $locale
 // Quotes are projected from the currently visible same-thread parent, not
 // copied into the child's storage. Hidden ancestors revoke all descendants.
 function cms_content_comment_list_sql(): string {
-    return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).
-        ' SELECT c.id,c.parent_id,c.body,c.locale,c.created_at,a.login AS author,
-            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.object_id
-        FROM visible v JOIN core_content_replies c ON c.id=v.id AND c.entry_id=v.entry_id
+    return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
+        ' SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
+            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id
+        FROM visible v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
-        LEFT JOIN visible pv ON pv.id=c.parent_id AND pv.entry_id=c.entry_id
-        LEFT JOIN core_content_replies p ON p.id=pv.id AND p.entry_id=pv.entry_id
+        LEFT JOIN visible pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
+        LEFT JOIN core_content_entries p ON p.reply_no=pv.id AND p.thread_id=pv.entry_id
         LEFT JOIN core_accounts pa ON pa.id=p.author_id
-        ORDER BY c.id LIMIT ? OFFSET ?';
+        ORDER BY c.reply_no LIMIT ? OFFSET ?';
 }
 function cms_content_comment_number(int $position,int $size): int {
     if ($position<1||$size<1) throw new InvalidArgumentException('Invalid discussion position.');
     return intdiv($position-1,$size)+1;
 }
 function cms_content_comment_page(PDO $db,string $entry,int $comment,int $size): int {
-    $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).
+    $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
         ' SELECT count(*) FROM visible WHERE id<=?';
     $position=(int)cms_query($db,$sql,[cms_content_id($entry),$comment])->fetchColumn();
     return cms_content_comment_number(max(1,$position),$size);
+}
+// Only the view models expose public reply numbers and the moderation label.
+function cms_content_reply_stats_sql(string $bind): string {
+    return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root("thread_id IN ($bind)")).
+        ', ranked AS (SELECT v.entry_id,c.created_at,a.login AS author,
+        count(*) OVER(PARTITION BY v.entry_id) AS total,
+        row_number() OVER(PARTITION BY v.entry_id ORDER BY c.created_at DESC,c.reply_no DESC) AS rank
+        FROM visible v JOIN core_content_entries c ON c.thread_id=v.entry_id AND c.reply_no=v.id
+        LEFT JOIN core_accounts a ON a.id=c.author_id)
+        SELECT entry_id,created_at,author,total FROM ranked WHERE rank=1';
+}
+function cms_content_parent_visible_sql(): string {
+    return "WITH RECURSIVE ancestors(reply_no,parent_reply,state) AS (
+        SELECT reply_no,parent_reply,state FROM core_content_entries WHERE reply_no=? AND thread_id=?
+        UNION ALL SELECT c.reply_no,c.parent_reply,c.state FROM core_content_entries c JOIN ancestors a ON a.parent_reply=c.reply_no WHERE c.thread_id=?
+        ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors";
+}
+function cms_content_admin_replies_sql(): string {
+    return "SELECT c.reply_no AS id,c.body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author
+        FROM core_content_entries c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.thread_id=? ORDER BY c.reply_no DESC LIMIT ? OFFSET ?";
+}
+function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bool $public): array {
+    if ($size<1) throw new InvalidArgumentException('Invalid page size.');
+    $args=[cms_content_id($id)];
+    $count=$public?'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).' SELECT count(*) FROM visible':'SELECT count(*) FROM core_content_entries WHERE thread_id=?';
+    $total=(int)cms_query($db,$count,$args)->fetchColumn();
+    $pages=max(1,cms_content_comment_number(max(1,$total),$size));$number=max(1,min($number,$pages));
+    $items=cms_query($db,$public?cms_content_comment_list_sql():cms_content_admin_replies_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
+    return compact('items','total','pages','number');
 }
 function cms_content_moderation_state($state): string {
     if (!is_string($state)||!in_array($state,['pending','published','hidden'],true))

@@ -328,26 +328,13 @@ function cms_content_reply_stats(PDO $db,array $ids): array {
     if (!$ids) return [];
     $ids=array_map('cms_content_id',array_values(array_unique($ids)));
     $bind=implode(',',array_fill(0,count($ids),'?'));
-    $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root("entry_id IN ($bind)")).
-        ', ranked AS (SELECT v.entry_id,c.created_at,a.login AS author,
-        count(*) OVER(PARTITION BY v.entry_id) AS total,
-        row_number() OVER(PARTITION BY v.entry_id ORDER BY c.created_at DESC,c.id DESC) AS rank
-        FROM visible v JOIN core_content_replies c ON c.entry_id=v.entry_id AND c.id=v.id
-        LEFT JOIN core_accounts a ON a.id=c.author_id)
-        SELECT entry_id,created_at,author,total FROM ranked WHERE rank=1';
-    return array_column(cms_query($db,$sql,$ids)->fetchAll(),null,'entry_id');
+    return array_column(cms_query($db,cms_content_reply_stats_sql($bind),$ids)->fetchAll(),null,'entry_id');
 }
 function cms_content_reply_counts(PDO $db,array $ids): array {
     return array_map(static fn(array $r)=>(int)$r['total'],cms_content_reply_stats($db,$ids));
 }
 function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size=30): array {
-    if ($size<1) throw new InvalidArgumentException('Invalid page size.');
-    $id=cms_content_id($id);
-    $cte='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' ';
-    $args=[$id];$total=(int)cms_query($db,$cte.'SELECT count(*) FROM visible',$args)->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,cms_content_comment_list_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
-    return compact('items','total','pages','number');
+    return cms_content_discussion_page($db,$id,$number,$size,true);
 }
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null,array $input=[],?int $schema=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
@@ -359,10 +346,7 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     if ($schema!==null&&(int)cms_content_type($db,$key)['revision']!==$schema) throw new DomainException('Reply form changed.');
     $fields=cms_content_reply_fields($db,$key);
     $values=cms_content_validate_values($db,$fields,$input,true);
-    if ($parent!==null&&cms_query($db,"WITH RECURSIVE ancestors(id,parent_id,state) AS (
-        SELECT id,parent_id,state FROM core_content_replies WHERE id=? AND entry_id=?
-        UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_replies c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?
-        ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors",[$parent,$id,$id])->fetchColumn()!=1)
+    if ($parent!==null&&cms_query($db,cms_content_parent_visible_sql(),[$parent,$id,$id])->fetchColumn()!=1)
         throw new DomainException('Parent comment unavailable.');
     $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1 WHERE singleton=1 RETURNING last_no')->fetchColumn();
     $object=cms_content_insert_object($db,$entry['type_key'],$actor,[

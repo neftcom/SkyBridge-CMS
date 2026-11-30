@@ -303,7 +303,7 @@ function cms_content_block_contract(): array {
                 $values=$post['values']??[];
                 if (($post['complete']??null)!=='1'||!is_array($values)) throw new InvalidArgumentException('Incomplete reply form.');
                 $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()),$values,cms_content_revision($post['type_revision']??null,1));
-                $state=cms_query($db,'SELECT state FROM core_content_replies WHERE id=?',[$comment])->fetchColumn();
+                $state=cms_query($db,'SELECT state FROM core_content_entries WHERE thread_id=? AND reply_no=?',[$id,$comment])->fetchColumn();
                 $params=['pi_'.$block['id']=>$id];
                 if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,30));
                 return ['result'=>$state==='pending'?'pending':'saved','params'=>$params];

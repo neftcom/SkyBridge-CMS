@@ -152,10 +152,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_fields($db,$entry);
-        $count=(int)cms_query($db,'SELECT count(*) FROM core_content_replies WHERE entry_id=?',[$id])->fetchColumn();
-        $pages=max(1,(int)ceil($count/30));$number=min($pages,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
-        $items=cms_query($db,'SELECT c.*,a.login AS author FROM core_content_replies c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.entry_id=? ORDER BY c.id DESC LIMIT 30 OFFSET ?',[$id,($number-1)*30])->fetchAll();
-        $out['comments']=compact('items','pages','number');
+        $out['comments']=cms_content_discussion_page($db,$id,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1,30,false);
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;

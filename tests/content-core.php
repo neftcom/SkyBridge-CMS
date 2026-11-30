@@ -124,7 +124,7 @@ cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$reply,'revisi
 content_check(cms_content_visible_comments($db,$id)['total']===2,'nested reply');
 cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
 content_check(cms_content_visible_comments($db,$id)['total']===0,'hidden ancestor hides subtree');
-$replyObject=cms_query($db,'SELECT object_id FROM core_content_replies WHERE id=?',[$parent])->fetchColumn();
+$replyObject=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE reply_no=?',[$parent])->fetchColumn();
 content_check(cms_content_values($db,$key,$replyObject)['phase']['value']==='Reply value','reply values use canonical typed storage');
 content_check(cms_content_entry($db,$replyObject)===null&&cms_content_object($db,$replyObject)['thread_id']===$id,'reply is an object but not a root entry');
 content_check(cms_content_page($db,['type'=>$key,'entry'=>$replyObject],1,20,false)['total']===0,'direct selection cannot turn reply into root');
