@@ -32,7 +32,7 @@ function cms_content_translatable_fields(PDO $db,array $entry): array {
 }
 function cms_content_history_append(PDO $db,string $id): void {
     if (!$db->inTransaction()) throw new LogicException('Content history requires a transaction.');
-    $entry=cms_content_entry($db,$id);
+    $entry=cms_content_object($db,$id);
     if (!$entry) throw new DomainException('Content unavailable.');
     $translations=[];
     foreach(cms_query($db,'SELECT locale,title,summary,body FROM core_content_translations WHERE entry_id=? ORDER BY locale',[$id]) as $r) {

@@ -137,7 +137,7 @@ function cms_content_field_save(PDO $db,array $post): string {
         $binding=$old['parameter_key']??$parameter;
         $labels=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):($old['title_i18n']??'{}');
         if ($old&&$old['field_type']!==$type) throw new DomainException('Create a new field for a different data type.');
-        if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.state='published'
+        if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.thread_id IS NULL AND e.state='published'
             AND NOT EXISTS(SELECT 1 FROM core_content_values v WHERE v.type_key=e.type_key AND v.entry_id=e.entry_id AND v.field_key=?)
             AND NOT EXISTS(SELECT 1 FROM core_content_links l WHERE l.type_key=e.type_key AND l.entry_id=e.entry_id AND l.field_key=?)
             AND NOT EXISTS(SELECT 1 FROM core_content_choice_values cv WHERE cv.type_key=e.type_key AND cv.entry_id=e.entry_id AND cv.field_key=?) LIMIT 1",[$key,$field,$field,$field])->fetchColumn()!==false)
@@ -187,9 +187,11 @@ function cms_content_set_save(PDO $db,array $post): string {
         return $key;
     });
 }
-function cms_content_entry(PDO $db,string $id): ?array {
-    return cms_query($db,'SELECT * FROM core_content_entries WHERE entry_id=?',[cms_content_id($id)])->fetch()?:null;
+// Root editors never obtain a reply merely by guessing its object ID.
+function cms_content_object(PDO $db,string $id,bool $rootOnly=false): ?array {
+    return cms_query($db,'SELECT * FROM core_content_entries WHERE entry_id=?'.($rootOnly?' AND thread_id IS NULL':''),[cms_content_id($id)])->fetch()?:null;
 }
+function cms_content_entry(PDO $db,string $id): ?array {return cms_content_object($db,$id,true);}
 function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bool $search=false,?string $locale=null): array {
     $args=[];$value='v.value';$join='';
     if ($locale!==null) {
@@ -260,6 +262,15 @@ function cms_content_validate_values(PDO $db,array $fields,array $values,bool $p
     }
     return $normalized;
 }
+// The same physical insertion path sets identity, author, state and times
+// for root materials and replies. Only trusted, validated core callers use it.
+function cms_content_insert_object(PDO $db,string $key,?int $author,array $row): string {
+    if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
+    $id='c-'.bin2hex(random_bytes(16));$now=time();
+    cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,author_id,state,publish_at,created_at,updated_at,discussion_closed,position,thread_id,reply_no,parent_reply)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$key,$row['title']??'',$row['body']??'',$row['summary']??'',$row['locale'],$author,$row['state'],$row['publish_at']??0,$now,$now,$row['discussion_closed']??0,$row['position']??0,$row['thread_id']??null,$row['reply_no']??null,$row['parent_reply']??null]);
+    return $id;
+}
 // Trusted creation callers supply only their validated values; the selected
 // type owns identity and schema revision. Editing remains a complete form.
 function cms_content_create(PDO $db,array $type,array $input,?int $author=null): string {
@@ -292,10 +303,8 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
             throw new DomainException('Clear the translation before changing the source language.');
         $now=time();
         if ($revision===0) {
-            $id='c-'.bin2hex(random_bytes(16));
-            cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,author_id,state,publish_at,created_at,updated_at,discussion_closed,position) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                [$id,$key,$title,$body,$summary,$locale,$author,$state,$date,$now,$now,$closed,$position]);
-        } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,position=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=?',
+            $id=cms_content_insert_object($db,$key,$author,compact('title','body','summary','locale','state','position')+['publish_at'=>$date,'discussion_closed'=>$closed]);
+        } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,position=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=? AND thread_id IS NULL',
             [$title,$body,$summary,$locale,$state,$date,$now,$closed,$position,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
         foreach($active as $field=>$f) {
             if (cms_content_reference_type($f['field_type'])) {
@@ -337,7 +346,7 @@ function cms_content_reply_stats(PDO $db,array $ids): array {
         ', ranked AS (SELECT v.entry_id,c.created_at,a.login AS author,
         count(*) OVER(PARTITION BY v.entry_id) AS total,
         row_number() OVER(PARTITION BY v.entry_id ORDER BY c.created_at DESC,c.id DESC) AS rank
-        FROM visible v JOIN core_content_comments c ON c.entry_id=v.entry_id AND c.id=v.id
+        FROM visible v JOIN core_content_replies c ON c.entry_id=v.entry_id AND c.id=v.id
         LEFT JOIN core_accounts a ON a.id=c.author_id)
         SELECT entry_id,created_at,author,total FROM ranked WHERE rank=1';
     return array_column(cms_query($db,$sql,$ids)->fetchAll(),null,'entry_id');
@@ -362,11 +371,14 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
     cms_content_access_require($db,$actor,$entry['type_key'],'comment');
     if ($parent!==null&&cms_query($db,"WITH RECURSIVE ancestors(id,parent_id,state) AS (
-        SELECT id,parent_id,state FROM core_content_comments WHERE id=? AND entry_id=?
-        UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_comments c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?
+        SELECT id,parent_id,state FROM core_content_replies WHERE id=? AND entry_id=?
+        UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_replies c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?
         ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors",[$parent,$id,$id])->fetchColumn()!=1)
         throw new DomainException('Parent comment unavailable.');
-    cms_query($db,'INSERT INTO core_content_comments(entry_id,parent_id,author_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',
-        [$id,$parent,$actor,$body,cms_language($locale??$entry['locale']),(int)$entry['moderated']?'pending':'published',time()]);
-    return (int)$db->lastInsertId();
+    $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1 WHERE singleton=1 RETURNING last_no')->fetchColumn();
+    $object=cms_content_insert_object($db,$entry['type_key'],$actor,[
+        'body'=>$body,'locale'=>cms_language($locale??$entry['locale']),'state'=>(int)$entry['moderated']?'pending':'published',
+        'thread_id'=>$id,'reply_no'=>$number,'parent_reply'=>$parent]);
+    cms_content_history_append($db,$object);
+    return $number;
 }

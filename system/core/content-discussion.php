@@ -3,11 +3,11 @@ require_once __DIR__.'/material-value.php';
 // The seed is trusted SQL from core callers, never a request parameter.
 function cms_content_comment_tree(string $seed): string {
     return "visible(entry_id,id) AS ($seed
-        UNION ALL SELECT c.entry_id,c.id FROM core_content_comments c
+        UNION ALL SELECT c.entry_id,c.id FROM core_content_replies c
         JOIN visible v ON c.entry_id=v.entry_id AND c.parent_id=v.id WHERE c.state='published')";
 }
 function cms_content_comment_root(string $where): string {
-    return "SELECT entry_id,id FROM core_content_comments WHERE parent_id IS NULL AND state='published' AND ".$where;
+    return "SELECT entry_id,id FROM core_content_replies WHERE parent_id IS NULL AND state='published' AND ".$where;
 }
 function cms_content_comment_search_sql(string $from): string {
     $selected="selected AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title".$from." AND t.comments=1)";
@@ -15,7 +15,7 @@ function cms_content_comment_search_sql(string $from): string {
     return 'WITH RECURSIVE '.$selected.','.cms_content_comment_tree($root).'
         SELECT c.entry_id,c.id,c.body,c.created_at,s.title,
             row_number() OVER(PARTITION BY c.entry_id ORDER BY c.id) AS position
-        FROM visible v JOIN core_content_comments c ON c.id=v.id
+        FROM visible v JOIN core_content_replies c ON c.id=v.id
         JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.entry_id,c.id';
 }
 function cms_content_comment_search_rows(PDO $db,array $selection,string $locale,?int $actor=null): iterable {
@@ -28,10 +28,10 @@ function cms_content_comment_list_sql(): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).
         ' SELECT c.id,c.parent_id,c.body,c.locale,c.created_at,a.login AS author,
             p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author
-        FROM visible v JOIN core_content_comments c ON c.id=v.id AND c.entry_id=v.entry_id
+        FROM visible v JOIN core_content_replies c ON c.id=v.id AND c.entry_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN visible pv ON pv.id=c.parent_id AND pv.entry_id=c.entry_id
-        LEFT JOIN core_content_comments p ON p.id=pv.id AND p.entry_id=pv.entry_id
+        LEFT JOIN core_content_replies p ON p.id=pv.id AND p.entry_id=pv.entry_id
         LEFT JOIN core_accounts pa ON pa.id=p.author_id
         ORDER BY c.id LIMIT ? OFFSET ?';
 }
@@ -52,16 +52,17 @@ function cms_content_moderation_state($state): string {
 }
 function cms_content_moderation_query(string $state,string $type=''): array {
     $state=cms_content_moderation_state($state);
-    $entryState=$state==='hidden'?'archived':$state;
     $filter=$type===''?'':' AND e.type_key=?';
     if ($type!=='') cms_material_field_key($type);
-    $sql="SELECT 'entry' AS kind,e.entry_id,0 AS comment_id,e.type_key,e.title,e.body,e.locale,e.state,
-        e.discussion_closed,e.revision,e.created_at AS created_at,a.login AS author FROM core_content_entries e
-        LEFT JOIN core_accounts a ON a.id=e.author_id WHERE e.state=?".$filter."
-        UNION ALL SELECT 'comment',e.entry_id,c.id,e.type_key,e.title,c.body,c.locale,c.state,
-        0,c.revision,c.created_at,a.login FROM core_content_comments c JOIN core_content_entries e ON e.entry_id=c.entry_id
-        LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.state=?".$filter;
-    return [$sql,$type===''?[$entryState,$state]:[$entryState,$type,$state,$type]];
+    $sql="SELECT CASE WHEN e.thread_id IS NULL THEN 'entry' ELSE 'comment' END AS kind,
+        coalesce(e.thread_id,e.entry_id) AS entry_id,coalesce(e.reply_no,0) AS comment_id,e.type_key,
+        coalesce(root.title,e.title) AS title,e.body,e.locale,
+        CASE WHEN e.thread_id IS NOT NULL AND e.state='archived' THEN 'hidden' ELSE e.state END AS state,
+        e.discussion_closed,e.revision,e.created_at,a.login AS author
+        FROM core_content_entries e LEFT JOIN core_content_entries root ON root.entry_id=e.thread_id
+        LEFT JOIN core_accounts a ON a.id=e.author_id WHERE e.state=?".$filter;
+    $stored=$state==='hidden'?'archived':$state;
+    return [$sql,$type===''?[$stored]:[$stored,$type]];
 }
 function cms_content_moderation_page(PDO $db,string $state,string $type,int $number,int $size=40): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
@@ -86,15 +87,11 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
     $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
     $state=cms_content_moderation_state($post['state']??null);
     $write=static function(PDO $db) use($kind,$id,$rev,$state,$post) {
-        if ($kind==='comment') {
-            $comment=cms_content_revision($post['comment_id']??null,1);
-            if (cms_query($db,'UPDATE core_content_comments SET state=?,revision=revision+1 WHERE id=? AND entry_id=? AND revision=?',
-                [$state,$comment,$id,$rev])->rowCount()!==1) throw new DomainException('Comment changed.');
-            return;
-        }
-        $entry=cms_content_entry($db,$id);
+        $entry=$kind==='comment'?cms_query($db,'SELECT * FROM core_content_entries WHERE thread_id=? AND reply_no=?',[$id,cms_content_revision($post['comment_id']??null,1)])->fetch():cms_content_entry($db,$id);
         if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
-        if ($state==='published') {
+        $object=$entry['entry_id'];
+        if ($state==='published'&&$kind==='comment') cms_content_plain_input(cms_content_input_fields(4),['body'=>$entry['body']]);
+        elseif ($state==='published') {
             $key=$entry['type_key'];$type=cms_content_type($db,$key);
             if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
             $fields=cms_content_active_fields($db,$key);
@@ -103,11 +100,11 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
             require_once dirname(__DIR__).'/editor-html.php';
             sps_editor_html_validate($entry['body']);
         }
-        $next=$state==='hidden'?'archived':$state;$closed=isset($post['discussion_closed'])?1:0;
+        $next=$state==='hidden'?'archived':$state;$closed=$kind==='entry'&&isset($post['discussion_closed'])?1:0;
         if (cms_query($db,'UPDATE core_content_entries SET state=?,discussion_closed=?,updated_at=?,revision=revision+1
-            WHERE entry_id=? AND revision=?',[$next,$closed,time(),$id,$rev])->rowCount()!==1)
+            WHERE entry_id=? AND revision=?',[$next,$closed,time(),$object,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
-        cms_content_history_append($db,$id);
+        cms_content_history_append($db,$object);
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }

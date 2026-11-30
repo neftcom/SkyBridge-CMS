@@ -266,7 +266,7 @@ function cms_content_block_contract(): array {
                 if (!cms_block_actor_current($db,$block,$user,'comment',$id)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                     throw new DomainException('Placement changed.');
                 $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()));
-                $state=cms_query($db,'SELECT state FROM core_content_comments WHERE id=?',[$comment])->fetchColumn();
+                $state=cms_query($db,'SELECT state FROM core_content_replies WHERE id=?',[$comment])->fetchColumn();
                 $params=['pi_'.$block['id']=>$id];
                 if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,30));
                 return ['result'=>$state==='pending'?'pending':'saved','params'=>$params];

@@ -77,7 +77,7 @@ function cms_content_reference_choices(PDO $db,array $query): array {
         if (!$entry||$entry['type_key']!==$type) throw new InvalidArgumentException('Invalid source object.');
     }
     $q=cms_plain_text($query['q']??'',16384,true);$number=cms_content_revision($query['p']??1,1);
-    $size=30;$where=['e.entry_id<>?'];$args=[$self];
+    $size=30;$where=['e.thread_id IS NULL','e.entry_id<>?'];$args=[$self];
     if ($field['target_type']!==null) {$where[]='e.type_key=?';$args[]=$field['target_type'];}
     if ($q!=='') {
         $where[]='(instr(lower(e.title),lower(?))>0 OR instr(e.entry_id,?)>0 OR EXISTS(SELECT 1 FROM core_content_translations tr WHERE tr.entry_id=e.entry_id AND instr(lower(tr.title),lower(?))>0))';
@@ -148,9 +148,9 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_fields($db,$entry);
-        $count=(int)cms_query($db,'SELECT count(*) FROM core_content_comments WHERE entry_id=?',[$id])->fetchColumn();
+        $count=(int)cms_query($db,'SELECT count(*) FROM core_content_replies WHERE entry_id=?',[$id])->fetchColumn();
         $pages=max(1,(int)ceil($count/30));$number=min($pages,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
-        $items=cms_query($db,'SELECT c.*,a.login AS author FROM core_content_comments c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.entry_id=? ORDER BY c.id DESC LIMIT 30 OFFSET ?',[$id,($number-1)*30])->fetchAll();
+        $items=cms_query($db,'SELECT c.*,a.login AS author FROM core_content_replies c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.entry_id=? ORDER BY c.id DESC LIMIT 30 OFFSET ?',[$id,($number-1)*30])->fetchAll();
         $out['comments']=compact('items','pages','number');
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);

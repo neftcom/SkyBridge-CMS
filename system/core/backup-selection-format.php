@@ -124,7 +124,7 @@ function cms_backup_core_tables(): array {
     return ['core_content_types','core_content_parameters','core_content_fields','core_content_choice_options','core_content_access',
         'core_content_roles','core_content_account_roles','core_content_group_roles','core_content_entries',
         'core_content_values','core_content_choice_values','core_content_links','core_content_translations',
-        'core_content_value_translations','core_content_sets','core_content_members','core_content_comments',
+        'core_content_value_translations','core_content_sets','core_content_members',
         'core_content_history','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages',
         'core_page_translations','core_page_blocks','core_site_hosts','core_site_sections',

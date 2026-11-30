@@ -26,7 +26,7 @@ function cms_content_selection_scope(array $input): string {
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null): array {
     if ($public&&($selection['view']??'')==='form') return ['0',[]];
-    $s=cms_content_selection($selection);$args=[];$where=[];
+    $s=cms_content_selection($selection);$args=[];$where=['e.thread_id IS NULL'];
     if ($public) {
         $where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();
         $where[]=cms_content_page_public_gate($db,$actor);

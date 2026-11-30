@@ -174,7 +174,7 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         }
         if ($mask&1) {
             $filter=$set==='*'?'':' AND EXISTS(SELECT 1 FROM core_content_members m JOIN backup_group_sets g USING(set_key) WHERE m.entry_id=e.entry_id)';
-            cms_query($db,'INSERT INTO backup_entries SELECT e.entry_id,? FROM core_content_entries e WHERE (?=\'*\' OR e.type_key=?)'.$filter.
+            cms_query($db,'INSERT INTO backup_entries SELECT e.entry_id,? FROM core_content_entries e WHERE e.thread_id IS NULL AND (?=\'*\' OR e.type_key=?)'.$filter.
                 ' ON CONFLICT(entry_id) DO UPDATE SET mask=mask|excluded.mask',[$mask,$type,$type]);
         }
         if ($mask&16) {
@@ -264,10 +264,10 @@ function cms_backup_table_specs(): array {
         'core_content_access'=>$types,'core_content_roles'=>$types,
         'core_content_account_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_group_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
-        'core_content_sets'=>$sets,'core_content_entries'=>$entries,'core_content_values'=>$entries,
+        'core_content_sets'=>$sets,'core_content_entries'=>$entries.' OR thread_id IN (SELECT entry_id FROM backup_entries WHERE mask&2)','core_content_values'=>$entries,
         'core_content_choice_values'=>$entries,'core_content_links'=>$entries,'core_content_translations'=>$entries,
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
-        'core_content_comments'=>$mask(2),'core_content_history'=>$mask(4),'core_content_publications'=>$entries,
+        'core_content_history'=>$mask(4).' OR entry_id IN (SELECT e.entry_id FROM core_content_entries e JOIN backup_entries b ON b.entry_id=e.thread_id WHERE (b.mask&6)=6)','core_content_publications'=>$entries,
         'core_content_delivery_receipts'=>$mask(64).' OR service IN (SELECT module_id FROM backup_delivery_modules)',
         'core_content_import_receipts'=>$mask(64).' OR source_key IN (SELECT module_id FROM backup_import_modules)',
         'core_content_import_aliases'=>'EXISTS(SELECT 1 FROM core_content_import_receipts r
@@ -297,7 +297,8 @@ function cms_backup_emit_table(PDO $db,$out,string $table,string $where,array $a
     if (!$cols) throw new RuntimeException('No exportable table columns.');
     $values=implode(',',array_map(static fn($v)=>'t.'.$v,$quoted));
     $types=implode(',',array_map(static fn($v)=>'typeof(t.'.$v.')',$quoted));
-    $q=cms_query($db,'SELECT '.$values.','.$types.' FROM '.$name.' t WHERE '.$where,$args);$count=0;$width=count($cols);
+    $order=$table==='core_content_entries'?' ORDER BY t.thread_id IS NOT NULL,t.reply_no,t.entry_id':'';
+    $q=cms_query($db,'SELECT '.$values.','.$types.' FROM '.$name.' t WHERE '.$where.$order,$args);$count=0;$width=count($cols);
     while (($r=$q->fetch(PDO::FETCH_NUM))!==false) {
         $row=[];
         foreach($cols as $i=>$col) $row[$col]=match($r[$width+$i]) {

@@ -180,7 +180,7 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
         $q=$db->prepare('INSERT INTO '.cms_backup_sql_name($table).'('.implode(',',$cols).') VALUES('.implode(',',array_fill(0,count($cols),'?')).')');
         foreach(array_values($row) as $i=>$value) cms_backup_restore_bind($q,$i+1,$value);
         $q->execute();
-        if ($table==='core_content_entries'&&$row['state']==='published') {
+        if ($table==='core_content_entries'&&($row['thread_id']??null)===null&&$row['state']==='published') {
             // The insert trigger created a transient marker. The archive owns
             // the actual seq and opened_at, not the restoration clock.
             if (cms_query($db,'DELETE FROM core_content_publications WHERE entry_id=?',[$row['entry_id']])->rowCount()!==1)
