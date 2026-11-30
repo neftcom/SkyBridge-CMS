@@ -8,7 +8,7 @@ $url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($
 <?php endif; ?>
 <?php if($v==='content_types'):
 $typeForms=$type?[$type]:[];
-$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_fields'=>7];
+$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_fields'=>7,'catalog_required'=>0];
 foreach($typeForms as $t): ?>
 <details <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
@@ -17,6 +17,7 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
 <?=cms_field_translations($vm['languages'],cms_text_versions_read($t['title_i18n'],4096))?>
 <?=cms_field_flags(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'],$t)?>
+<label><?=$h($tr('content_catalog_required'))?><?=cms_field_select('catalog_required',[0=>$tr('no'),1=>$tr('yes')],(string)($t['catalog_required']??0))?></label>
 <fieldset><legend><?=$h($tr('content_author_input'))?></legend>
 <?php foreach(cms_content_input_fields() as $name=>$field): ?><label class="core-inline"><input type="checkbox" name="author_fields[]" value="<?=$h($name)?>" <?=((int)$t['author_fields']&$field['bit'])?'checked':''?>><?=$h($tr($field['label']))?></label><?php endforeach; ?>
 <input type="hidden" name="author_fields_present" value="1"></fieldset>
@@ -54,7 +55,7 @@ foreach($typeForms as $t): ?>
 <?php elseif($v==='content_groups'): ?>
 <ul><?php foreach($c['sets'] as $k=>$s): ?><li><a href="<?=$h($url(['cset'=>$k]))?>"><?=$h($s['title'])?></a> · <?=$h($tr($s['kind']==='catalog'?'catalog':'material_category'))?> · <?=$h($s['parent_key']??'—')?></li><?php endforeach; ?></ul>
 <p><a href="<?=$h($base)?>"><?=$h($tr('content_new_group'))?></a></p>
-<?php $s=$c['set']??['set_key'=>'','title'=>'','kind'=>'catalog','parent_key'=>null,'revision'=>0,'title_i18n'=>'{}']; ?>
+<?php $s=$c['set']??['set_key'=>'','title'=>'','kind'=>'catalog','parent_key'=>null,'revision'=>0,'title_i18n'=>'{}','public'=>1]; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['act'=>'save_set','revision'=>$s['revision']])?>
 <label><?=$h($tr('content_group_key'))?><input name="set_key" value="<?=$h($s['set_key'])?>" <?=$s['revision']?'readonly':'required'?>></label>
@@ -62,7 +63,10 @@ foreach($typeForms as $t): ?>
 <details><summary><?=$h($tr('translations'))?></summary><?=cms_field_translations($vm['languages'],cms_text_versions_read($s['title_i18n'],4096))?></details>
 <label><?=$h($tr('material_classification'))?><select name="kind"><?php foreach(['catalog'=>'catalog','category'=>'material_category'] as $kind=>$label): ?><option value="<?=$h($kind)?>" <?=$s['kind']===$kind?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('material_parent'))?><select name="parent_key"><option value="">—</option><?php foreach($c['sets'] as $k=>$parent): if($k===$s['set_key'])continue; ?><option value="<?=$h($k)?>" <?=$k===$s['parent_key']?'selected':''?>><?=$h($parent['title'])?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('material_public'))?><?=cms_field_select('public',[0=>$tr('no'),1=>$tr('yes')],(string)($s['public']??1))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
+<?php if($s['revision']): ?><form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_set','set_key'=>$s['set_key'],'revision'=>$s['revision'],'complete'=>'1'])?>
+<label class="core-inline"><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('delete'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 <?php elseif($v==='content_records'&&$type): ?>
 <p><a href="<?=$h($url(['ctype'=>$key]))?>">+ <?=$h($tr('content_new_entry'))?></a> · <a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"><?=$h($tr('material_fields'))?></a></p>
 <ul><?php foreach($c['entries']['items'] as $row): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$row['entry_id']]))?>"><?=$h($row['title'])?></a> · <?=$h($tr('content_'.$row['state']))?> <code><?=$h($row['entry_id'])?></code></li><?php endforeach; ?></ul>

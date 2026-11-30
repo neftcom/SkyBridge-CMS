@@ -9,6 +9,7 @@ require_once __DIR__.'/content-order.php';
 require_once __DIR__.'/content-parameters.php';
 require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/content-values.php';
+require_once __DIR__.'/content-groups.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -74,6 +75,10 @@ function cms_content_types(PDO $db,bool $enabled=false): array {
         $out[$row['type_key']]=$row;
     return $out;
 }
+function cms_content_policy_flag($value): int {
+    if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid content flag.');
+    return (int)$value;
+}
 function cms_content_type_save(PDO $db,array $post): string {
     $key=cms_content_key($post['type_key']??null);
     $title=cms_plain_text($post['title']??null,4096);
@@ -84,16 +89,17 @@ function cms_content_type_save(PDO $db,array $post): string {
     $mask=array_key_exists('author_fields',$post)||isset($post['author_fields_present'])?cms_content_input_mask($post['author_fields']??[]):null;
     return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$mask) {
         $old=cms_content_type($db,$key);$mask??=(int)($old['author_fields']??7);
+        $catalog=cms_content_policy_flag($post['catalog_required']??($old['catalog_required']??0));
         if ($revision===0) {
             if ($old) throw new DomainException('Content type already exists.');
             $translations=cms_text_versions_encode($post['translations']??[],4096);
-            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_fields) VALUES(?,?,?,?,?,?,?,?,?)',
-                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask]);
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_fields,catalog_required) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$catalog]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
-            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_fields=?,revision=revision+1 WHERE type_key=? AND revision=?',
-                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_fields=?,catalog_required=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
         }
         return $key;
     });
@@ -175,18 +181,33 @@ function cms_content_set_save(PDO $db,array $post): string {
     if (!in_array($kind,['catalog','category'],true)) throw new InvalidArgumentException('Invalid grouping.');
     return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$parent,$kind,$post) {
         $sets=cms_content_sets($db);$old=$sets[$key]??null;
+        $public=cms_content_policy_flag($post['public']??($old['public']??1));
         $labels=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):($old['title_i18n']??'{}');
         cms_material_parent_valid(array_column($sets,'parent_key','set_key'),$key,$parent);
         if ($parent!==null&&$sets[$parent]['kind']!==$kind) throw new DomainException('Grouping kinds cannot be mixed.');
         if ($revision===0) {
             if ($old) throw new DomainException('Grouping already exists.');
-            cms_query($db,'INSERT INTO core_content_sets(set_key,title,kind,parent_key,title_i18n) VALUES(?,?,?,?,?)',[$key,$title,$kind,$parent,$labels]);
+            cms_query($db,'INSERT INTO core_content_sets(set_key,title,kind,parent_key,title_i18n,public) VALUES(?,?,?,?,?,?)',[$key,$title,$kind,$parent,$labels,$public]);
         } else {
             if (!$old||$old['kind']!==$kind) throw new DomainException('Grouping kind cannot be changed.');
-            if (cms_query($db,'UPDATE core_content_sets SET title=?,parent_key=?,title_i18n=?,revision=revision+1 WHERE set_key=? AND revision=?',
-                [$title,$parent,$labels,$key,$revision])->rowCount()!==1) throw new DomainException('Grouping changed.');
+            if (cms_query($db,'UPDATE core_content_sets SET title=?,parent_key=?,title_i18n=?,public=?,revision=revision+1 WHERE set_key=? AND revision=?',
+                [$title,$parent,$labels,$public,$key,$revision])->rowCount()!==1) throw new DomainException('Grouping changed.');
         }
         return $key;
+    });
+}
+// Remove only an unused definition. Content and historical revisions are never cascaded.
+function cms_content_set_delete(PDO $db,array $post): void {
+    $key=cms_content_key($post['set_key']??null);$rev=cms_content_revision($post['revision']??null,1);
+    if (($post['confirm_remove']??null)!=='1') throw new InvalidArgumentException('Confirm grouping removal.');
+    cms_transaction($db,static function(PDO $db) use($key,$rev) {
+        if (cms_query($db,"SELECT 1 FROM core_content_members WHERE set_key=? UNION ALL
+            SELECT 1 FROM core_content_sets WHERE parent_key=? UNION ALL
+            SELECT 1 FROM core_site_sections WHERE set_key=? UNION ALL
+            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND json_extract(config_json,'$.set')=? LIMIT 1",[$key,$key,$key,$key])->fetchColumn()!==false)
+            throw new DomainException('Grouping is still in use.');
+        if (cms_query($db,'DELETE FROM core_content_sets WHERE set_key=? AND revision=?',[$key,$rev])->rowCount()!==1)
+            throw new DomainException('Grouping changed.');
     });
 }
 // Root editors never obtain a reply merely by guessing its object ID.

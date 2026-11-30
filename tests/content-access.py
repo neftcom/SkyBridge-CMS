@@ -10,7 +10,7 @@ q=json.loads(subprocess.check_output(['php',str(root/'tests/content-access-query
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 for name in ('schema.sql','access-schema.sql','content-schema.sql','content-language.sql',
-             'site-sections.sql','content-pages.sql','content-access.sql','migrations/000030.sql'):
+             'site-sections.sql','content-pages.sql','content-access.sql','migrations/000030.sql','migrations/000035.sql'):
     db.executescript((root/'system/core'/name).read_text())
 n=0
 

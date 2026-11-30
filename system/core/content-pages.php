@@ -23,10 +23,7 @@ function cms_content_page_empty_body(): string {
     $body['source_html']='';
     return json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }
-function cms_content_page_bool($value): int {
-    if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid page flag.');
-    return (int)$value;
-}
+function cms_content_page_bool($value): int {return cms_content_policy_flag($value);}
 function cms_content_page_settings(array $input,?string $existingSlug=null): array {
     $slug=$input['slug']??null;$presentation=$input['presentation']??null;
     if (!is_string($slug)||!sps_page_slug_valid($slug)||($slug!==$existingSlug&&sps_page_reserved_address($slug,$GLOBALS['Config']->indexPage??'index'))||strtolower($slug)!==$slug)
@@ -120,7 +117,7 @@ function cms_content_page_entry(PDO $db,string $uid,string $locale,?int $actor=n
     $row=cms_query($db,'SELECT e.*,cp.presentation'.cms_content_translation_columns(true).' FROM core_content_pages cp
         JOIN core_content_entries e ON e.entry_id=cp.entry_id JOIN core_content_types t ON t.type_key=e.type_key
         LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
-        WHERE cp.page_uid=? AND t.enabled=1 AND e.state=\'published\' AND e.publish_at<=? AND '.$read, [cms_language($locale),$uid,time(),...$args])->fetch();
+        WHERE cp.page_uid=? AND t.enabled=1 AND e.state=\'published\' AND e.publish_at<=? AND '.cms_content_group_gate_sql().' AND '.$read, [cms_language($locale),$uid,time(),...$args])->fetch();
     return $row?cms_content_localize_row($row):null;
 }
 // Public list membership cannot bypass the access/state of a canonical page.
@@ -135,7 +132,7 @@ function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int 
     $row=cms_query($db,"SELECT p.slug,e.title,cp.page_uid FROM core_content_pages cp
         JOIN core_pages p ON p.uid=cp.page_uid JOIN core_content_entries e ON e.entry_id=cp.entry_id
         JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.entry_id=? AND p.access IN ($allowed) AND p.published=1
-        AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".$read,[$id,time(),...$args])->fetch();
+        AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read,[$id,time(),...$args])->fetch();
     if (!$row) return null;
     if ($locale!==null) {
         $translated=cms_query($db,'SELECT title FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,cms_language($locale)])->fetchColumn();

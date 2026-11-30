@@ -24,6 +24,8 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             cms_content_field_save($db,$post);return ['ctype'=>cms_content_key($post['type_key']??null)];
         case 'content_groups:save_set':
             return ['cset'=>cms_content_set_save($db,$post)];
+        case 'content_groups:delete_set':
+            cms_content_set_delete($db,$post);return [];
         case 'content_records:save_entry':
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
             $page=$post['page']??null;

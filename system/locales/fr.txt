@@ -776,3 +776,4 @@ Aucune structure accessible.
 Catalogue commun de paramètres
 Associer un paramètre
 Laisser vide pour utiliser la clé d’origine du paramètre.
+Publier uniquement dans les catalogues ouverts

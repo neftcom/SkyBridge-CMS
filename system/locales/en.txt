@@ -776,3 +776,4 @@ No accessible structures.
 Shared parameter catalog
 Attach parameter
 Leave blank to use the original parameter key.
+Publish only in open catalogs

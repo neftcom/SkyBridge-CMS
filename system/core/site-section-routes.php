@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/content-access.php';
+require_once __DIR__.'/content-groups.php';
 function cms_site_section_host_key(): string {
     $host=$GLOBALS['cms_host']??null;
     return $host&&!($host['primary']??false)?(string)$host['origin']:'';
@@ -10,7 +11,7 @@ function cms_site_section_route(PDO $db,string $uid): ?array {
 }
 function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): bool {
     if (cms_query($db,"SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
-        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=? AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>?)",[$uid,time()])->fetchColumn()!==false)
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=? AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>? OR NOT ".cms_content_group_gate_sql().")",[$uid,time()])->fetchColumn()!==false)
         return false;
     $row=cms_site_section_route($db,$uid);
     return !$row||((int)$row['enabled']===1&&(int)$row['type_enabled']===1&&($row['host_origin']??'')===($host??cms_site_section_host_key()));
@@ -23,7 +24,7 @@ function cms_site_section_public_link(array $row,string $primary): ?string {
 function cms_content_page_active_sql(string $alias='p'): string {
     if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
     return "NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
-        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>unixepoch()))";
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>unixepoch() OR NOT ".cms_content_group_gate_sql()."))";
 }
 // This checks both a managed section landing page and a typed page.
 function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null): bool {

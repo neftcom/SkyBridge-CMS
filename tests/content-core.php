@@ -43,6 +43,12 @@ content_check(cms_content_values($db,$shared,$sharedEntry)['estimate']['paramete
 foreach([['root','','catalog'],['child','root','catalog'],['other','','category']] as [$group,$parent,$kind])
     cms_content_set_save($db,['set_key'=>$group,'parent_key'=>$parent,'kind'=>$kind,'title'=>$group,'revision'=>0]);
 content_reject(fn()=>cms_content_set_save($db,['set_key'=>'root','parent_key'=>'child','kind'=>'catalog','title'=>'Cycle','revision'=>1]));
+$temporary=cms_content_set_save($db,['set_key'=>'temporary-group','kind'=>'catalog','title'=>'Temporary','revision'=>0,'public'=>0]);
+content_check(!cms_content_group_available($db,$temporary),'closed grouping is unavailable to visitors');
+content_reject(fn()=>cms_content_set_delete($db,['set_key'=>'root','revision'=>1,'confirm_remove'=>'1']));
+content_reject(fn()=>cms_content_set_delete($db,['set_key'=>$temporary,'revision'=>1]));
+cms_content_set_delete($db,['set_key'=>$temporary,'revision'=>1,'confirm_remove'=>'1']);
+content_check(!isset(cms_content_sets($db)[$temporary]),'empty unused grouping removed safely');
 $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'entry_id'=>'','revision'=>0,
     'title'=>'First','summary'=>'Summary','body'=>'<p>Text <a href="/files/fixture.txt">Attachment</a></p>','locale'=>'en','state'=>'published','publish_at'=>0,
     'values'=>['cost'=>'9007199254740993.00','phase'=>'one','secret'=>'private data'],'sets'=>['child','other']];

@@ -10,7 +10,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     if ($s['type']==='') return null;
     $type=cms_content_type($db,$s['type']);
     if (!$type||!(int)$type['enabled']||!(int)$type['allow_create']) return null;
-    if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) return null;
+    if (!cms_content_group_available($db,$s['set'],(bool)$type['catalog_required'])) return null;
     $fields=cms_content_active_fields($db,$s['type']);
     $fixed=[];$pending=(bool)$type['submit_moderated'];
     $conditions=[];

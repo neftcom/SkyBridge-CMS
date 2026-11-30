@@ -29,16 +29,13 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     $s=cms_content_selection($selection);$args=[];$where=['e.thread_id IS NULL'];
     if ($public) {
         $where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();
-        $where[]=cms_content_page_public_gate($db,$actor);
+        $where[]=cms_content_page_public_gate($db,$actor);$where[]=cms_content_group_gate_sql();
         [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
         $where[]=$read;$args=[...$args,...$readArgs];
     }
     if ($s['type']!=='') {$where[]='e.type_key=?';$args[]=$s['type'];}
     if ($s['set']!=='') {
-        $where[]='EXISTS (WITH RECURSIVE tree(key) AS (
-            SELECT set_key FROM core_content_sets WHERE set_key=?
-            UNION SELECT c.set_key FROM core_content_sets c JOIN tree t ON c.parent_key=t.key
-        ) SELECT 1 FROM core_content_members m JOIN tree t ON t.key=m.set_key WHERE m.entry_id=e.entry_id)';
+        $where[]=cms_content_group_predicate($public);
         $args[]=$s['set'];
     }
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}

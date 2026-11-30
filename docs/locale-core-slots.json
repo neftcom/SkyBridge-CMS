@@ -777,7 +777,8 @@
     "account_no_structures",
     "parameter_catalog",
     "parameter_attach",
-    "parameter_key_help"
+    "parameter_key_help",
+    "content_catalog_required"
   ],
   "aliases": {
     "content_files": "files",
