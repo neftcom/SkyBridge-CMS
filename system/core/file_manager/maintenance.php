@@ -15,7 +15,7 @@ function sps_file_audit_view(): void {
     }
     echo '<details open><summary>'.cms_h(cms_mt('file_manager','unreferenced')).' ('.count($report['candidates']).')</summary><ul>';
     foreach($report['candidates'] as $relative) {
-        $folder=dirname($relative);$url='files.php?dir='.rawurlencode('../data/media'.($folder==='.'?'':'/'.$folder));
+        $folder=dirname($relative);$url='files.php?folder='.rawurlencode($folder==='.'?'':$folder);
         echo '<li><a href="'.cms_h($url).'">'.cms_h($relative).'</a></li>';
     }
     echo '</ul></details><details><summary>'.cms_h(cms_mt('file_manager','missing_refs')).'</summary>';

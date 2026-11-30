@@ -28,20 +28,20 @@ try {
         System::notification(sprintf(cms_mt('file_manager','event_restore'),$restored));
         $back('files.php?act=trash',cms_mt('file_manager','restored'));
     }
-    $dir=sps_admin_media_resolve($args['dir']??$dir,'dir');
+    $dir=sps_media_folder($args,$writing);
     if (in_array($act,['editor','save_file','renamefile'],true)) {
-        $file=sps_admin_media_resolve($args['file']??null,'file',false);
+        $file=sps_media_resolve_ref($args['file']??null,'file',false);
         if (dirname($file)!==$dir) throw new InvalidArgumentException(cms_mt('file_manager','file_in_folder'));
     }
     switch($act) {
         case 'save_file':
             $savedText=is_string($args['editor']??null)?$args['editor']:null;
             $changed=sps_admin_media_save_text($file,$args['file_revision']??null,$args['editor']??null,sps_media_total_limit());
-            if ($changed) System::notification(sprintf(cms_mt('file_manager','event_save'),sps_admin_media_public_url($file)));
-            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($file)]),$changed?cms_mt('file_manager','file_saved'):cms_mt('file_manager','no_changes'));
+            if ($changed) System::notification(sprintf(cms_mt('file_manager','event_save'),sps_media_public_url($file)));
+            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_media_relative($file)]),$changed?cms_mt('file_manager','file_saved'):cms_mt('file_manager','no_changes'));
         case 'new_file':
             $created=sps_admin_media_create_text($dir,$args['new_file_name']??null);
-            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_admin_media_ref($created)]),cms_mt('file_manager','file_created'));
+            $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_media_relative($created)]),cms_mt('file_manager','file_created'));
         case 'new_dir':
             $created=$dir.'/'.sps_admin_media_name($args['new_dir_name']??null,true);
             if (!@mkdir($created,0755)) throw new DomainException(cms_mt('file_manager','name_or_folder'));
@@ -67,7 +67,7 @@ try {
             $selected=$args['obj']??null;
             if (!is_array($selected)||!$selected) throw new InvalidArgumentException(cms_mt('file_manager','select_items'));
             $paths=[];
-            foreach($selected as $reference) $paths[sps_admin_media_resolve($reference,'any',false)]=true;
+            foreach($selected as $reference) $paths[sps_media_resolve_ref($reference,'any',false)]=true;
             $paths=array_keys($paths);
             if ($act==='chmod') {
                 $errors=0;

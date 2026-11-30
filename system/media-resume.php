@@ -40,9 +40,10 @@ function sps_resume_receive($form,$upload) {
     if (!in_array($action,['status','append'],true) || !$size || !$block || ($limit && $size>$limit)
         || !is_string($signature) || !preg_match('/^[a-f0-9]{64}$/D',$signature) || !is_string($folder)
         || !sps_media_upload_name($name)) throw new InvalidArgumentException(cms_mt('file_manager','check_upload'));
-    $destination=sps_media_root().($folder===''?'':'/'.$folder);
-    if (!sps_media_upload_directory($destination) || str_contains($folder,'\\') || !sps_media_listable('/'.$folder))
+    try {$destination=sps_media_folder($form);}
+    catch (InvalidArgumentException|RuntimeException $error) {
         throw new InvalidArgumentException(cms_mt('file_manager','folder_unavailable'));
+    }
     $dir=sps_private_area('partial-uploads');
     $id=hash('sha256',json_encode([$folder,$name,$size,$block,$signature],JSON_THROW_ON_ERROR));
     $part=$dir.'/'.$id.'.part';$target=$destination.'/'.$name;

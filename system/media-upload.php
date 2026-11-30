@@ -54,9 +54,8 @@ function sps_media_type_matches($ext,$tmp) {
         $type['ext']===($ext==='jpeg'?'jpg':$ext);
 }
 function sps_media_upload_directory($dir) {
-    $root=sps_media_root();
-    return is_string($dir) && realpath($dir)===$dir && is_dir($dir) && sps_media_listable(substr($dir,strlen($root))) &&
-        ($dir===$root || str_starts_with($dir,$root.'/'));
+    try {sps_media_resolve_path($dir,'dir');return true;}
+    catch (InvalidArgumentException|RuntimeException $error) {return false;}
 }
 function sps_media_upload_name($name) {
     return is_string($name) && strlen($name)<=255
@@ -77,7 +76,7 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload) {
 }
 function sps_store_upload($directory,$name,$tmp) {
     if (!cms_file_policy()['uploads_enabled']) return false;
-    $dest=realpath($directory);
+    $dest=$directory;
     [$limit]=sps_media_limits();
     if (!sps_media_upload_directory($dest) || !sps_media_upload_name($name) || !is_string($tmp) || !is_uploaded_file($tmp)
         || ($limit && filesize($tmp)>$limit) || !sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$tmp)) return false;

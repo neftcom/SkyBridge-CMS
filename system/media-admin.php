@@ -4,34 +4,8 @@ require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/media-list-view.php';
 
-// Administrative paths are resolved once, never interpolated into executable JS.
-function sps_admin_media_resolve($value,string $type='any',bool $allowRoot=true): string {
-    $root=sps_media_root();
-    if (!is_string($value) || !preg_match('//u',$value)) throw new InvalidArgumentException(cms_mt('file_manager','bad_path'));
-    if (preg_match('~^\.\./(?:files|data/media)(?:/(.*))?$~D',$value,$m))
-        $value=$root.(isset($m[1]) && $m[1]!==''?'/'.$m[1]:'');
-    if ($value!==$root && !str_starts_with($value,$root.'/')) throw new InvalidArgumentException(cms_mt('file_manager','outside_root'));
-    $relative=substr($value,strlen($root));
-    if ((!$allowRoot && $relative==='') || !sps_media_listable($relative) || str_contains($relative,'//')
-        || str_ends_with($relative,'/') || preg_match('~(?:^|/)[^/]+\.lock(?:/|$)~i',$relative))
-        throw new InvalidArgumentException(cms_mt('file_manager','bad_path'));
-    if ($relative!=='') $value=sps_data_path('media'.$relative);
-    if (realpath($value)!==$value || is_link($value)
-        || ($type==='dir'?!is_dir($value):($type==='file'?!is_file($value):!is_file($value)&&!is_dir($value))))
-        throw new RuntimeException(cms_mt('file_manager','item_unavailable'));
-    return $value;
-}
-function sps_admin_media_ref(string $path): string {
-    $root=sps_media_root();
-    if ($path!==$root && !str_starts_with($path,$root.'/')) throw new InvalidArgumentException(cms_mt('file_manager','outside_root'));
-    return '../data/media'.substr($path,strlen($root));
-}
-function sps_admin_media_public_url(string $path): string {
-    $ref=sps_admin_media_ref($path);
-    return implode('/',array_map('rawurlencode',explode('/','/files'.substr($ref,strlen('../data/media')))));
-}
 function sps_admin_media_href(string $dir,array $extra=[]): string {
-    return 'files.php?'.http_build_query(['dir'=>sps_admin_media_ref($dir)]+$extra,'','&',PHP_QUERY_RFC3986);
+    return 'files.php?'.http_build_query(['folder'=>sps_media_relative($dir)]+$extra,'','&',PHP_QUERY_RFC3986);
 }
 function sps_admin_media_name($value,bool $directory): string {
     $pattern=$directory?'/^[\pL\pN _()-]+$/uD':'/^[\pL\pN _().-]+\.[a-zA-Z0-9]+$/uD';
@@ -41,7 +15,7 @@ function sps_admin_media_name($value,bool $directory): string {
     return $value;
 }
 function sps_admin_media_children(string $directory,string $query=''): array {
-    $directory=sps_admin_media_resolve($directory,'dir');
+    $directory=sps_media_resolve_path($directory,'dir');
     if (!preg_match('//u',$query)) throw new InvalidArgumentException(cms_mt('file_manager','check_search'));
     $query=trim($query);$items=[];
     foreach (new FilesystemIterator($directory,FilesystemIterator::SKIP_DOTS) as $entry) {
@@ -58,7 +32,7 @@ function sps_admin_media_children(string $directory,string $query=''): array {
     return $items;
 }
 function sps_admin_media_text(string $path): array {
-    $path=sps_admin_media_resolve($path,'file',false);
+    $path=sps_media_resolve_path($path,'file',false);
     if (strtolower(pathinfo($path,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_only'));
     $body=@file_get_contents($path);
     if ($body===false || !preg_match('//u',$body) || str_contains($body,"\0"))
@@ -66,7 +40,7 @@ function sps_admin_media_text(string $path): array {
     return ['body'=>$body,'revision'=>hash('sha256',$path."\0".$body),'writable'=>is_writable($path)];
 }
 function sps_admin_media_save_text(string $path,$revision,$body,int $limit): bool {
-    $path=sps_admin_media_resolve($path,'file',false);
+    $path=sps_media_resolve_path($path,'file',false);
     $old=sps_admin_media_text($path);
     if (!is_string($revision) || !hash_equals($old['revision'],$revision))
         throw new RuntimeException(cms_mt('file_manager','file_changed'));
@@ -84,7 +58,7 @@ function sps_admin_media_save_text(string $path,$revision,$body,int $limit): boo
     return true;
 }
 function sps_admin_media_create_text(string $directory,$name): string {
-    $directory=sps_admin_media_resolve($directory,'dir');
+    $directory=sps_media_resolve_path($directory,'dir');
     $name=sps_admin_media_name($name,false);
     if (strtolower(pathinfo($name,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_extension'));
     $path=$directory.'/'.$name;
@@ -96,7 +70,7 @@ function sps_admin_media_create_text(string $directory,$name): string {
     return $path;
 }
 function sps_admin_media_rename(string $path,$name,bool $directory): string {
-    $path=sps_admin_media_resolve($path,$directory?'dir':'file',false);
+    $path=sps_media_resolve_path($path,$directory?'dir':'file',false);
     $name=sps_admin_media_name($name,$directory);
     if (!$directory && strtolower(pathinfo($path,PATHINFO_EXTENSION))!==strtolower(pathinfo($name,PATHINFO_EXTENSION)))
         throw new InvalidArgumentException(cms_mt('file_manager','keep_extension'));

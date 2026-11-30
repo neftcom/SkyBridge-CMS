@@ -138,6 +138,8 @@ check([node, str(root / "tests" / "editor-media-client.mjs")])
 check([node, str(root / "tests" / "editor-guard.mjs")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-revision.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-media.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-admin.php")])
+check([node, str(root / "tests" / "file-picker-path.mjs")])
 for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publication-links.php", "article-format.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, str(root / "tests" / "page-composition.php")])

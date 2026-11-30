@@ -29,12 +29,12 @@ function cms_file_store_context(string $actor,array $post,array $file): array {
     $lock=sps_storage_lock($lockDir.'/'.$scope.'.lock',true);
     try {
         $dir=sps_editor_media_directory($scope);$name=sps_editor_media_name($v['digest'],$v['ext']);
-        $exists=sps_editor_media_existing($dir.'/'.$name,$v['digest']);$relative='editor/'.$scope.'/'.$name;
+        $exists=sps_editor_media_existing($dir.'/'.$name,$v['digest']);
         // Recheck policy after acquiring the lock: disabling uploads affects
         // new writes, including requests queued before the setting changed.
         cms_file_require_upload($actor);
         if (!$exists && !sps_store_upload($dir,$name,$v['tmp'])) throw new RuntimeException(cms_mt('file_manager','save_failed'));
-        $data=['path'=>'/files/'.implode('/',array_map('rawurlencode',explode('/',$relative))),
+        $data=['path'=>sps_media_public_url($dir.'/'.$name),
             'name'=>$v['name'],'mime'=>$v['mime'],'bytes'=>$v['bytes']];
         return ['status'=>$exists?200:201,'data'=>$data];
     } finally {fclose($lock);}

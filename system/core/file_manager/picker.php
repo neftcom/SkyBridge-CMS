@@ -7,18 +7,9 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: text/html; charset=utf-8');
-$root=sps_media_root();
-$input=$_GET['folder'] ?? $_POST['folder'] ?? '';
-if (isset($_GET['dir']) || isset($_POST['dir'])) {
-    $legacy=$_GET['dir'] ?? $_POST['dir'];
-    if (!is_string($legacy) || !preg_match('~^(?:\.\./){1,2}(?:files|data/media)(?:/(.*))?$~D',$legacy,$parts)) sps_media_denied();
-    $input=$parts[1] ?? '';
-}
-try {
-    if (!is_string($input)) throw new InvalidArgumentException(cms_mt('file_manager','bad_path'));
-    $dir=sps_admin_media_resolve($root.($input!==''?'/'.$input:''),'dir');
-} catch (Throwable $error) {sps_media_denied();}
-$folder = ltrim(substr($dir,strlen($root)),'/');
+try {$dir=sps_media_folder($_GET+$_POST,$_SERVER['REQUEST_METHOD']==='POST');}
+catch (Throwable $error) {sps_media_denied();}
+$folder=sps_media_relative($dir);
 $route = '/vid/file-picker.php';
 $params = $target==='browse' ? [] : ($target==='field' ? ['id'=>$field] : ['pick'=>$target]);
 function picker_url($folder) {
@@ -53,7 +44,7 @@ foreach (sps_admin_media_children($dir) as $item) {
 <?php $parts=[]; foreach (array_filter(explode('/',$folder),'strlen') as $segment): $parts[]=$segment; ?>
  / <a href="<?=cms_h(picker_url(implode('/',$parts)))?>"><?=cms_h($segment)?></a>
 <?php endforeach; ?>
-<?php if ($target==='browse'): ?> · <a href="/vid/files.php?dir=<?=rawurlencode('../data/media'.($folder===''?'':'/'.$folder))?>" target="_blank" rel="noopener"><?=cms_h(cms_mt('file_manager','manage_folder'))?></a><?php endif; ?></nav>
+<?php if ($target==='browse'): ?> · <a href="<?=cms_h('/vid/'.sps_admin_media_href($dir))?>" target="_blank" rel="noopener"><?=cms_h(cms_mt('file_manager','manage_folder'))?></a><?php endif; ?></nav>
 <?php if (cms_file_upload_enabled_for_request()): ?><form data-resume-folder="<?=cms_h($folder)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>" action="<?=cms_h(picker_url($folder))?>" method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="<?=cms_h($_SESSION['csrf'])?>">
 <input type="file" name="userfile[]" aria-label="<?=cms_h(cms_mt('file_manager','choose_files'))?>" required multiple>
@@ -63,7 +54,7 @@ foreach (sps_admin_media_children($dir) as $item) {
 <ul id="entries">
 <?php foreach ($dirs as $name): ?><li data-name="<?=cms_h($name)?>"><img src="/templates/admin/assets/dir.svg" alt="<?=cms_h(cms_mt('file_manager','folder'))?>"><a href="<?=cms_h(picker_url(ltrim($folder.'/'.$name,'/')))?>"><?=cms_h($name)?></a></li><?php endforeach; ?>
 <?php foreach ($files as [$name,$image]):
-    $raw='/files/'.ltrim($folder.'/'.$name,'/'); $url=implode('/',array_map('rawurlencode',explode('/',$raw))); $preview='/vid/media-preview.php?path='.rawurlencode($url); ?>
+    $url=sps_media_public_url($dir.'/'.$name); $preview='/vid/media-preview.php?path='.rawurlencode($url); ?>
 <li data-name="<?=cms_h($name)?>"><img loading="lazy" src="<?=cms_h($image?$preview:'/templates/admin/assets/file.svg')?>" alt="">
 <span><a target="_blank" rel="noopener" href="<?=cms_h($preview)?>"><?=cms_h($name)?></a><br><small><?=cms_h(convert_size(filesize($dir.'/'.$name)))?></small></span>
 <button type="button" data-file="<?=cms_h($url)?>" data-name="<?=cms_h($name)?>"><?=cms_h(cms_mt('file_manager',$target==='browse'?'copy_link':'insert_file'))?></button></li>
