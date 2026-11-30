@@ -818,3 +818,15 @@ Désactivez d’abord le module.
 Un composant actif utilise ce module :
 Le code est protégé en écriture. Supprimez le dossier dans le gestionnaire de fichiers de l’hébergement ; les données seront conservées :
 Retirer le paquet du dossier des modules en conservant toutes les données.
+Le module est utilisé par des services communs
+Supprimer le paquet du module
+La suppression du paquet conserve les données et les paramètres.
+La suppression nécessite de vérifier les liens avec les autres composants.
+Module activé
+Module désactivé
+Paquet absent
+Impossible de lire l’état du module
+Schéma du module à vérifier
+Erreurs du registre des modules
+Décompressez un module vérifié dans le dossier modules, puis activez-le une fois détecté.
+Le paquet du module a été déplacé vers l’archive privée.

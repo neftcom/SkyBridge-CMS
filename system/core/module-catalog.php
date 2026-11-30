@@ -12,6 +12,23 @@ function cms_module_id_valid($id): bool {
 function cms_module_requested_state(array $definition,array $state,string $id): bool {
     return empty($definition['optional'])||($state[$id]??($definition['default_enabled']??false))===true;
 }
+// Check the same package-removal policy for the owner view and the locked operation.
+// Keep declared dependents and shared code references intact; never remove data.
+function cms_module_removal_state(string $id,array $registry,array $row,?string $root=null,array $state=[]): string {
+    $def=$registry[$id]??[];
+    if(!cms_module_id_valid($id)||empty($def['optional'])||!empty($def['core'])||!empty($def['internal'])||empty($row['installed']))return 'module_remove_unavailable';
+    if(($row['requested']??null)!==false)return 'module_remove_off';
+    $root??=cms_module_code_root();$path=$root.'/'.$id;
+    if(realpath($root)!==$root||realpath($path)!==$path||!is_dir($path))return 'module_remove_unavailable';
+    foreach($registry as $other=>$entry) {
+        if($other===$id)continue;
+        if(cms_module_requested_state($entry,$state,$other)&&in_array($id,$entry['requires']??[],true))return 'module_remove_blocked';
+        if(empty($entry['core'])&&!is_dir($root.'/'.$other))continue;
+        foreach([...($entry['health_files']??[]),...array_values($entry['hook_files']??[])] as $file)
+            if(str_starts_with($file,'modules/'.$id.'/'))return 'module_remove_blocked';
+    }
+    return is_writable($root)?'ready':'module_remove_host';
+}
 function cms_module_prefix(string $id): string {
     if (!cms_module_id_valid($id)) throw new InvalidArgumentException('Invalid module ID.');
     return 'mod_'.str_replace(['.','-'],'_',$id).'__';

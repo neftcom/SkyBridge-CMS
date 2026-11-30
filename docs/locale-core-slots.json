@@ -819,7 +819,19 @@
     "module_remove_off",
     "module_remove_dependency",
     "module_remove_host",
-    "module_remove_confirm"
+    "module_remove_confirm",
+    "module_required",
+    "module_remove_package",
+    "module_remove_preserve",
+    "module_remove_blocked",
+    "module_ready",
+    "module_off",
+    "module_missing",
+    "module_state_error",
+    "module_schema_error",
+    "module_registry_errors",
+    "module_package_hint",
+    "module_removed"
   ],
   "aliases": {
     "content_files": "files",
@@ -833,6 +845,8 @@
     "ai_prompts": "prompts",
     "search_documents": "ctype_documents",
     "groups_structure": "core_site_group",
-    "error_find": "find"
+    "error_find": "find",
+    "module_remove_disabled": "module_remove_off",
+    "module_degraded": "module_environment"
   }
 }

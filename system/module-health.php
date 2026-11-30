@@ -69,8 +69,8 @@ function sps_module_health_report(): array {
     return ['modules'=>$rows,'registry_errors'=>sps_module_registry_errors($registry)];
 }
 function sps_module_health_labels(): array {
-    return array_map('cms_t',['ready'=>'enabled','off'=>'settings_disabled','missing'=>'editor_missing',
-        'incomplete'=>'module_incomplete','degraded'=>'module_environment','state-error'=>'admin_data_error','schema-error'=>'schema_error']);
+    return array_map('cms_t',['ready'=>'module_ready','off'=>'module_off','missing'=>'module_missing',
+        'incomplete'=>'module_incomplete','degraded'=>'module_degraded','state-error'=>'module_state_error','schema-error'=>'module_schema_error']);
 }
 function sps_module_health_problem(array $row): bool {return !in_array($row['state'],['ready','off'],true);}
 function sps_module_health_summary(array $rows): array {

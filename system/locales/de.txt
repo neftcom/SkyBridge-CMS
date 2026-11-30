@@ -818,3 +818,15 @@ Deaktivieren Sie zuerst das Modul.
 Eine aktive Komponente verwendet dieses Modul:
 Der Code ist schreibgeschützt. Entfernen Sie den Ordner im Dateimanager des Hostings; die Daten bleiben erhalten:
 Paket aus dem Modulordner entfernen und alle Daten behalten.
+Modul wird von gemeinsamen Diensten verwendet
+Modulpaket entfernen
+Beim Entfernen des Pakets bleiben Daten und Einstellungen erhalten.
+Vor dem Entfernen müssen Verbindungen zu anderen Komponenten geprüft werden.
+Modul aktiv
+Modul deaktiviert
+Paket fehlt
+Modulstatus konnte nicht gelesen werden
+Modulschema muss geprüft werden
+Fehler im Modulregister
+Entpacken Sie ein geprüftes Modul in den Ordner modules und aktivieren Sie es nach der Erkennung.
+Modulpaket wurde ins private Archiv verschoben.

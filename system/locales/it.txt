@@ -818,3 +818,15 @@ Disattiva prima il modulo.
 Un componente attivo usa questo modulo:
 Il codice è protetto da scrittura. Rimuovi la cartella dal gestore file dell’hosting; i dati saranno conservati:
 Rimuovi il pacchetto dalla cartella dei moduli conservando tutti i dati.
+Il modulo è usato da servizi comuni
+Rimuovi pacchetto del modulo
+La rimozione del pacchetto conserva dati e impostazioni.
+La rimozione richiede la verifica dei collegamenti con altri componenti.
+Modulo attivo
+Modulo disattivato
+Pacchetto mancante
+Impossibile leggere lo stato del modulo
+Schema del modulo da verificare
+Errori del registro moduli
+Estrai un modulo verificato nella cartella modules e attivalo quando viene rilevato.
+Pacchetto del modulo spostato nell’archivio privato.

@@ -17,7 +17,7 @@ function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
     $view=sps_admin_view_for_action($act);
-    if (isset($definition['technical'][$view])) return 'modules';
+    if(isset($definition['technical'][$view]))return 'modules';
     $area=$definition['workspace'][0]??'modules';
     return in_array($area,['publications','contacts'],true)&&Module::isAdminPage($id)?$area:'modules';
 }

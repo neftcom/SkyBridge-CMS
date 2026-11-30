@@ -36,10 +36,11 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
                 'address'=>($r['host_origin']??$primary).$r['route_path'],
                 'locale'=>$r['host_locale']??cms_language_settings()['default'],'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
+                'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
+                'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
-                'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),'type_key'=>$r['type_key'],
                 'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
                 'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
         }

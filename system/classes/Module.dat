@@ -60,6 +60,7 @@ class Module {
     private static function noDependents(string $id,array $state): void {
         foreach(self::registry() as $name=>$def) {
             if ($name===$id||!cms_module_requested_state($def,$state,$name)||!self::exists($name)) continue;
+            if(in_array($id,$def['requires']??[],true)) throw new DomainException('Active dependency: '.$name);
             try {$order=cms_module_dependency_order($name);} catch(DomainException) {continue;}
             if (in_array($id,$order,true)) throw new DomainException('Active dependency: '.$name);
         }
@@ -90,29 +91,22 @@ class Module {
         self::change($id,$enable,$expected);
     }
     public static function removePackage(string $id): bool {
-        $def=self::definition($id);
-        if (!$def||!self::exists($id)||empty($def['optional'])||!empty($def['core'])||!empty($def['internal']))
-            throw new DomainException(cms_t('module_remove_unavailable'));
-        require_once dirname(__DIR__).'/core/db.php';
-        $lock=sps_storage_lock(self::statePath('module-state.lock'),true);
+        require_once dirname(__DIR__).'/private-storage.php';
+        $guard=sps_storage_lock(self::statePath('module-state.lock'),true);
         try {
-            $state=self::state();
-            if (cms_module_requested_state($def,$state,$id)) throw new DomainException(cms_t('module_remove_off'));
-            self::noDependents($id,$state);
-            foreach(self::registry() as $peer=>$entry) {
-                if ($peer===$id||!self::exists($peer)||!cms_module_requested_state($entry,$state,$peer)) continue;
-                foreach([...($entry['health_files']??[]),...array_values($entry['hook_files']??[])] as $file)
-                    if (str_starts_with($file,'modules/'.$id.'/')) throw new DomainException(cms_t('module_remove_dependency').' '.$peer);
-            }
+            $row=['installed'=>self::exists($id),'requested'=>self::requested($id)];
+            $check=cms_module_removal_state($id,self::registry(),$row,null,self::state());
+            if($check==='module_remove_host')return false;
+            if($check!=='ready')throw new DomainException(cms_t($check));
+            self::noDependents($id,self::state());
             $source=self::canonical('modules/'.$id,true);
-            if ($source===false||!is_writable(dirname($source))) return false;
-            $quarantine=sps_private_area('module-packages');
-            $from=stat(dirname($source));$to=stat($quarantine);
-            if ($from===false||$to===false||$from['dev']!==$to['dev']) return false;
-            $target=$quarantine.'/'.$id.'-'.bin2hex(random_bytes(12));
-            if (file_exists($target)||is_link($target)) return false;
-            return @rename($source,$target);
-        } finally {fclose($lock);}
+            if($source===false)throw new DomainException(cms_t('module_remove_unavailable'));
+            $archive=sps_private_area('module-packages');
+            $from=stat($source);$to=stat($archive);
+            if(!$from||!$to||$from['dev']!==$to['dev'])return false;
+            $target=$archive.'/'.$id.'-'.bin2hex(random_bytes(16));
+            return !file_exists($target)&&!is_link($target)&&@rename($source,$target);
+        } finally {fclose($guard);}
     }
     public static function prepareSchema(string $id): void {
         if (!self::exists($id)) throw new InvalidArgumentException('Unknown module.');

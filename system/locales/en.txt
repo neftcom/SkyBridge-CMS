@@ -818,3 +818,15 @@ Disable the module first.
 An enabled component uses this module:
 Code is write-protected. Remove the folder using the hosting file manager; data will be retained:
 Remove the package from the modules folder and retain all data.
+Module is used by shared services
+Remove module package
+Removing the package keeps data and settings.
+Removal requires checking links with other components.
+Enabled module
+Disabled module
+Package missing
+Could not read module state
+Module schema needs checking
+Module registry errors
+Extract a reviewed module into the modules folder, then enable it once detected.
+Module package moved to the private archive.
