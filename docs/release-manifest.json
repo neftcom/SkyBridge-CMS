@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-30",
-  "base_code_commit": "39a11fe77b90717786cd1197f3680303b8e2e4be",
+  "base_code_commit": "bd0f1160b960edbdc739b17fc4ecc264ad467811",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 204977,
-      "git_blob_sha1": "454d72be13a5a9255e50bcf5eb1640b08e315ac6"
+      "bytes": 205823,
+      "git_blob_sha1": "f3025fe5e46524932a461cc3271c5b95e21b9f3f"
     },
     {
       "path": "docs/license-audit.json",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/locale-module-slots.json",
-      "bytes": 22888,
-      "git_blob_sha1": "05d927f4bcf1569f326404f0750540a26ac0ca3e"
+      "bytes": 25667,
+      "git_blob_sha1": "b25e8d06f614806c3cf32a1cf3fce2d99121e679"
     },
     {
       "path": "docs/module-structure.md",
@@ -1766,23 +1766,23 @@
     },
     {
       "path": "system/core/site-editor/locales/be.txt",
-      "bytes": 16447,
-      "git_blob_sha1": "4c678a2fdce180fe748f4f6b56312bfd5eb9ec92"
+      "bytes": 16471,
+      "git_blob_sha1": "fd0aa54d1d39b178de3854997700844dd077b1ec"
     },
     {
       "path": "system/core/site-editor/locales/de.txt",
-      "bytes": 10100,
-      "git_blob_sha1": "492a38ec4ed792420a37aae66b1faa8eeb4062e6"
+      "bytes": 10112,
+      "git_blob_sha1": "d400e3ba3e722c6b37ff29a7bc37403da120bb64"
     },
     {
       "path": "system/core/site-editor/locales/en.txt",
-      "bytes": 8074,
-      "git_blob_sha1": "328c2961e07781df6c2ee0021dc1952d01865fde"
+      "bytes": 8089,
+      "git_blob_sha1": "9a4b1668d74c81405f84c9efd03adda1a97bd31b"
     },
     {
       "path": "system/core/site-editor/locales/fr.txt",
-      "bytes": 10641,
-      "git_blob_sha1": "7ce0e900e7f08984b197e3b95a3c30ffa1fded13"
+      "bytes": 10662,
+      "git_blob_sha1": "69e74b09f3f6d9c404cefa6467a7f818003141fb"
     },
     {
       "path": "system/core/site-editor/locales/ids.json",
@@ -1791,13 +1791,13 @@
     },
     {
       "path": "system/core/site-editor/locales/it.txt",
-      "bytes": 9719,
-      "git_blob_sha1": "c68c1248a00bb8d577228c0da4742ebc2f0939dc"
+      "bytes": 9736,
+      "git_blob_sha1": "2955b6e457b052555a41b21321509326f7b47492"
     },
     {
       "path": "system/core/site-editor/locales/ru.txt",
-      "bytes": 17468,
-      "git_blob_sha1": "acea90f56a46e5c254bc15d963c2639ba12b2e56"
+      "bytes": 17490,
+      "git_blob_sha1": "bec6609e87b00f29ec15251d55db65c2bde703b1"
     },
     {
       "path": "system/core/site-editor/module.json",
