@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-30",
-  "base_code_commit": "a4a3bbce403b36fefbd04d9087aa98dbee9a03e6",
+  "base_code_commit": "bfcbd6556d5ddaa6382e43a860596c2c48c73b72",
   "files": [
     {
       "path": ".gitignore",
@@ -141,8 +141,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 91128,
-      "git_blob_sha1": "baf00877520dfecca649c66da1b995207b89a1f6"
+      "bytes": 94214,
+      "git_blob_sha1": "4d1f13cc224f4e21b0a44fded4f8bc29e070fa72"
     },
     {
       "path": "docs/license-audit.json",
@@ -2426,13 +2426,13 @@
     },
     {
       "path": "templates/admin/assets/panel.css",
-      "bytes": 30578,
-      "git_blob_sha1": "64ffb2812b8d0fdebbfcfe67aab332a8be7e21d2"
+      "bytes": 30886,
+      "git_blob_sha1": "809b6259a350b4714b1f315fb5b4dfa2040f5b7e"
     },
     {
       "path": "templates/admin/assets/site-builder.js",
-      "bytes": 1652,
-      "git_blob_sha1": "abb4695853326eb71fc4f77b57d4d62109f573f3"
+      "bytes": 2458,
+      "git_blob_sha1": "b13822dc3cd42f9a69cdb685a34bd119b72ef215"
     },
     {
       "path": "templates/admin/assets/slug.js",
@@ -2541,8 +2541,8 @@
     },
     {
       "path": "templates/admin/components/icons.php",
-      "bytes": 2708,
-      "git_blob_sha1": "8d9f72420aed21259fb4d6824e0f1dec8aa39de5"
+      "bytes": 2786,
+      "git_blob_sha1": "5a3da3755a92ca852b76568edcdace45ff97df67"
     },
     {
       "path": "templates/admin/components/individual-rights.php",
@@ -2576,8 +2576,8 @@
     },
     {
       "path": "templates/admin/components/structures.php",
-      "bytes": 5245,
-      "git_blob_sha1": "f1622ef388c9ff7afcd9f967b304d32b7862e61f"
+      "bytes": 6098,
+      "git_blob_sha1": "8910d1244017c555c97257f4db062aa9061a5dba"
     },
     {
       "path": "templates/admin/core.php",
@@ -2976,8 +2976,8 @@
     },
     {
       "path": "tests/admin-structure-icons.php",
-      "bytes": 3689,
-      "git_blob_sha1": "138fabd0b8b7c5b41e30848741760c283299b12c"
+      "bytes": 4020,
+      "git_blob_sha1": "012bd5aea2ddb9335dc1d22a72ac0230e992abf6"
     },
     {
       "path": "tests/ai-adapters.php",
