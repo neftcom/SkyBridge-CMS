@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-30",
-  "base_code_commit": "57af2a5dbdb9d610e5791ffb1563f3943cbd49b1",
+  "base_code_commit": "c5c28e33d043567a2d5c9a93add34e3acf87b3c1",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 159843,
-      "git_blob_sha1": "d8f5854b8c16d95ea6312aabef4a3b6aa8b1014a"
+      "bytes": 161559,
+      "git_blob_sha1": "b3902ac70493a67b31f387ba772bcd02c227404b"
     },
     {
       "path": "docs/license-audit.json",
@@ -1061,8 +1061,8 @@
     },
     {
       "path": "system/core/catalog-metadata.php",
-      "bytes": 12330,
-      "git_blob_sha1": "c91a73070f95d31eed50a2e45d710fb676d50d06"
+      "bytes": 11920,
+      "git_blob_sha1": "94a60c658d6ccde9168430e2c13eda34dde609fd"
     },
     {
       "path": "system/core/catalog-metadata.sql",
@@ -1076,8 +1076,8 @@
     },
     {
       "path": "system/core/catalogs.php",
-      "bytes": 13095,
-      "git_blob_sha1": "00b9746b4cb9d0f50c7b8c2b9379ae0dbdb3ca2b"
+      "bytes": 12914,
+      "git_blob_sha1": "90a9cfab1ee20818754992287c4d76d8c172ac9c"
     },
     {
       "path": "system/core/component-format.php",
@@ -1221,8 +1221,8 @@
     },
     {
       "path": "system/core/content-language.php",
-      "bytes": 6233,
-      "git_blob_sha1": "193715945aaed573f2fbeb597abe962580a3893a"
+      "bytes": 5960,
+      "git_blob_sha1": "40086a1d1c471e553859e93474622995143314eb"
     },
     {
       "path": "system/core/content-language.sql",
@@ -1236,8 +1236,8 @@
     },
     {
       "path": "system/core/content-management.php",
-      "bytes": 7911,
-      "git_blob_sha1": "ee4dd20e96644e1d22c1812c37635201310236a3"
+      "bytes": 7671,
+      "git_blob_sha1": "43598c879a20713efd137753b8f0fd869b1aa91f"
     },
     {
       "path": "system/core/content-media.php",
@@ -1291,8 +1291,8 @@
     },
     {
       "path": "system/core/content.php",
-      "bytes": 26145,
-      "git_blob_sha1": "71903e6b04c7178a3d66fb1f7aa7bf1fc817c0b6"
+      "bytes": 25935,
+      "git_blob_sha1": "4db5ae0efd9922d3c5679a0be89b668bfc236aa8"
     },
     {
       "path": "system/core/db-migrations.php",
@@ -1506,13 +1506,13 @@
     },
     {
       "path": "system/core/material-browse.php",
-      "bytes": 5408,
-      "git_blob_sha1": "3752fc52088c3b4f18e33ed43ba1a0e586d079f7"
+      "bytes": 5321,
+      "git_blob_sha1": "4538ee05b1ce6391cd29755e3e40a83ba82a130f"
     },
     {
       "path": "system/core/material-value.php",
-      "bytes": 3609,
-      "git_blob_sha1": "90c1615184414782b8f0c30d53de6fc8f26a3fb3"
+      "bytes": 4594,
+      "git_blob_sha1": "c0409ff21b74f3230f45c0f768344266798d61e7"
     },
     {
       "path": "system/core/media-catalog.php",
@@ -2806,8 +2806,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 12682,
-      "git_blob_sha1": "8c6b0d840b31549406e1e53456a2ad053765a386"
+      "bytes": 12747,
+      "git_blob_sha1": "25650cbc6d9b857cb13cbba2e67fb1238065adce"
     },
     {
       "path": "tests/access-contract.py",
@@ -2841,8 +2841,8 @@
     },
     {
       "path": "tests/admin-form-controls.php",
-      "bytes": 8070,
-      "git_blob_sha1": "393f706f51d322bef4e75e3285fd960fe7ec8b91"
+      "bytes": 8239,
+      "git_blob_sha1": "9d2e7f877e004dce8ef4ec2588d101bc6b265318"
     },
     {
       "path": "tests/admin-module-tabs.php",
@@ -2996,8 +2996,8 @@
     },
     {
       "path": "tests/catalog-schema.py",
-      "bytes": 5325,
-      "git_blob_sha1": "671ed4bac1d79352ba04276433ae759ca693ba2c"
+      "bytes": 5901,
+      "git_blob_sha1": "34171cd6117ebef444cd376b710bb5b24b5e86aa"
     },
     {
       "path": "tests/chat-format.php",
@@ -3183,6 +3183,11 @@
       "path": "tests/content-schema.py",
       "bytes": 15246,
       "git_blob_sha1": "fdb4e8915c48f8351db0959a0bf46729a1373575"
+    },
+    {
+      "path": "tests/content-unified-chain.py",
+      "bytes": 9242,
+      "git_blob_sha1": "f05541c51bf2d3fe587718d903974059cdb772f8"
     },
     {
       "path": "tests/content-values.py",
@@ -3481,8 +3486,8 @@
     },
     {
       "path": "tests/material-value.php",
-      "bytes": 2446,
-      "git_blob_sha1": "7ca3d81062b544da2f6b0fedf62a66ee04a90c53"
+      "bytes": 3380,
+      "git_blob_sha1": "2b9777ab38801b5e23c7f0901c2d316bfebd6531"
     },
     {
       "path": "tests/media-admin.php",
