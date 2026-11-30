@@ -23,7 +23,7 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
 $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));
-$tabs=!$page->clear && $MODULE_URI==='/'?sps_site_public_tabs($id,$record):[];
+$tabs=!$page->clear && $MODULE_URI==='/'?cms_page_authored_tabs($record):[];
 $active=sps_site_selected_tab($tabs);
 if (isset($_GET['tab']) && !$page->clear && $MODULE_URI==='/' && !$active) {
     return null;

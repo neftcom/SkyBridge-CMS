@@ -3,6 +3,7 @@ require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-store.php';
 require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/storage-atomic.php';
+require_once __DIR__.'/page-composition.php';
 
 // One private draft per editorial context. The site currently has a single
 // administrative role; different authenticated tabs still use compare-and-swap.
@@ -48,21 +49,15 @@ function sps_editor_draft_data(array $context,$value): array {
                 throw new InvalidArgumentException(cms_mt('site-editor','draft_text_invalid'));
             if ($key==='tab_uid[]' && $v!=='' && !preg_match('/^[a-f0-9]{32}$/D',$v))
                 throw new InvalidArgumentException(cms_mt('site-editor','tab_id_invalid'));
-            if (in_array($key,['page_blocks','tab_blocks[]'],true)) {
-                $items=json_decode($v,true,32,JSON_THROW_ON_ERROR);
-                if (!is_array($items) || !array_is_list($items)) throw new InvalidArgumentException(cms_mt('site-editor','draft_structure_invalid'));
-                foreach ($items as $item) {
-                    if (!is_string($item)) throw new InvalidArgumentException(cms_mt('site-editor','page_block_invalid'));
-                }
-            }
+            if (in_array($key,['page_blocks','tab_blocks[]'],true)) sps_page_blocks_validate($v);
+            if ($key==='tab_appearance[]') sps_page_tab_appearance($v);
         }
         $data[$key]=$values;
     }
     if ($context['kind']==='page') {
-        $counts=[];
-        foreach (['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]'] as $key) $counts[]=count($data[$key] ?? []);
-        if (isset($data['tab_uid[]'])) $counts[]=count($data['tab_uid[]']);
-        if (count(array_unique($counts))!==1) throw new InvalidArgumentException(cms_mt('site-editor','draft_tabs_mismatch'));
+        $vectors=[];
+        foreach($data as $name=>$values) if (str_starts_with($name,'tab_')) $vectors[substr($name,0,-2)]=$values;
+        sps_page_tab_vectors($vectors);
         if (isset($data['tab_uid[]'])) {
             $ids=array_filter($data['tab_uid[]'],static fn($id)=>$id!=='');
             if (count($ids)!==count(array_unique($ids))) throw new InvalidArgumentException(cms_mt('site-editor','tab_id_duplicate'));
@@ -143,6 +138,6 @@ function sps_editor_draft_after_publish(string $kind,array $post): void {
     catch (Throwable $error) {error_log('SPS: published record retained an unremoved editor draft');}
 }
 function sps_editor_draft_script(string $kind): string {
-    return '<script src="/templates/admin/assets/core/site-editor/editor-drafts.js?v=3" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
+    return '<script src="/templates/admin/assets/core/site-editor/editor-drafts.js?v=4" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
         htmlspecialchars(json_encode(sps_editor_draft_fields($kind),JSON_THROW_ON_ERROR),ENT_QUOTES,'UTF-8').'"></script>';
 }

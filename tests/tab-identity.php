@@ -12,11 +12,11 @@ tab_check($old===sps_page_tabs_identify('sample',$base),'Deterministic old ident
 tab_check($old[0]['uid']!==$old[1]['uid'],'Distinct identifiers');
 $new=sps_page_tabs_assign('sample',[['id'=>'new-second'],['id'=>'first']],$old,[$old[1]['uid'],$old[0]['uid']]);
 tab_check($new[0]['uid']===$old[1]['uid'],'Reorder and rename');
-$blocks=sps_page_blocks_from_form([],$new,$old);
+$blocks=sps_page_blocks_from_form(['tab_blocks'=>['[]','[]'],'tab_appearance'=>['standard','standard']],$new);
 tab_check($blocks[0]['blocks']===[] && $blocks[1]['appearance']==='standard','Current generic composition follows identity');
 tab_check(sps_page_tab_renames($old,$new)===['second'=>'new-second'],'Exact rename map');
-$legacy=sps_page_tabs_assign('sample',[['id'=>'first']],$old);
-tab_check($legacy[0]['uid']===$old[0]['uid'],'Old client unchanged slug');
+tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'first']],$old,null));
+tab_reject(fn()=>sps_page_blocks_from_form([],$new));
 $fresh=sps_page_tabs_assign('sample',[['id'=>'third']],$old,['']);
 tab_check(sps_page_tab_uid_valid($fresh[0]['uid'])&&!in_array($fresh[0]['uid'],array_column($old,'uid'),true),'New tab identity');
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a'],['id'=>'b']],$old,[$old[0]['uid'],$old[0]['uid']]));

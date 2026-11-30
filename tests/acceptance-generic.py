@@ -144,6 +144,8 @@ check([node, str(root / "tests" / "file-picker-path.mjs")])
 for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publication-links.php", "article-format.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, str(root / "tests" / "page-composition.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-drafts.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-preview.php")])
 check(["python3", str(root / "tests/branding-schema.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")])

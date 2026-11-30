@@ -99,13 +99,3 @@ function sps_admin_workspace_context(string $id,string $act): array {
     if ($settings=sps_admin_module_settings_url($id)) $quick[]=['Настройки раздела',$settings];
     return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Действия рабочего раздела','quick'=>$quick];
 }
-// Accept pre-upgrade forms without relocating a work action into the settings view.
-function sps_admin_legacy_module_action($id,string $act,array $post): string {
-    if ($act!=='index') return $act;
-    if ($id==='news-digest' && ($post['action'] ?? '')==='settings') return 'addcfg';
-    if (in_array($id,['telegram','max'],true) && (isset($post['connect']) || isset($post['disconnect']))) return 'addcfg';
-    if ($id==='contact-inbox') {
-        if (isset($post['settings'])) return 'addcfg';
-    }
-    return $act;
-}

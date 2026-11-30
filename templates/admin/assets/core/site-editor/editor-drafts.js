@@ -104,23 +104,23 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
       const special=name=>name.startsWith('tab_');
       try{
         // Verify the shape and available fields before changing the form.
+        const tabNames=['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'];
+        const count=data['tab_title[]']?.length||0;
+        if(tabNames.some(name=>(data[name]?.length||0)!==count))throw Error(editorTexteditor_drafts("draft_tabs_changed"));
         for(const name of ['page_blocks','tab_blocks[]'])for(const raw of data[name]||[]){
-          if(!Array.isArray(JSON.parse(raw)))throw Error(editorTexteditor_drafts("draft_corrupt"));
+          const parsed=JSON.parse(raw);
+          if(!Array.isArray(parsed)||parsed.length)throw Error(editorTexteditor_drafts("draft_corrupt"));
         }
+        if((data['tab_appearance[]']||[]).some(value=>value!=='standard'))throw Error(editorTexteditor_drafts("draft_tabs_changed"));
+        const uids=(data['tab_uid[]']||[]).filter(Boolean);
+        if(uids.some(uid=>!/^[a-f0-9]{32}$/.test(uid))||new Set(uids).size!==uids.length)throw Error(editorTexteditor_drafts("draft_tabs_changed"));
         for(const [name,values] of Object.entries(data)){
           if(!fields.includes(name)||!Array.isArray(values)||(!special(name)&&!checkField(name,values)))
             throw Error(editorTexteditor_drafts("draft_fields_missing"));
         }
-        if(kind==='page'&&data['tab_title[]']){
-          const template=document.querySelector('#page-tabs-editor template');
-          const options=template?.content.querySelector('[name="tab_appearance[]"]')?.options;
-          if(!options||data['tab_appearance[]'].some(value=>!Array.from(options).some(o=>o.value===value)))
-            throw Error(editorTexteditor_drafts("draft_tabs_changed"));
-        }
         for(const [name,values] of Object.entries(data))if(!special(name))setField(name,values);
         if(kind==='page'){
           if(Object.hasOwn(data,'tab_title[]'))form.dispatchEvent(new CustomEvent('sps-restore-tabs',{detail:data}));
-          for(const input of controls('page_blocks'))input.dispatchEvent(new Event('sps-restore-blocks'));
         }
         form.dispatchEvent(new Event('sps-restore-article'));
         for(const el of form.elements){

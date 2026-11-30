@@ -26,7 +26,7 @@ try {
     }
     $page=sps_editor_draft_from_post('page',['page'=>'sample','page_revision'=>str_repeat('c',64)]);
     draft_check($page['mode']==='edit' && $page['id']==='sample','Page context');
-    $tabs=['tab_title[]'=>['A'],'tab_id[]'=>['a'],'tab_html[]'=>['<p>Text</p>'],'tab_blocks[]'=>['[]'],'tab_appearance[]'=>['standard']];
+    $tabs=['tab_title[]'=>['A'],'tab_id[]'=>['a'],'tab_html[]'=>['<p>Text</p>'],'tab_blocks[]'=>['[]'],'tab_appearance[]'=>['standard'],'tab_uid[]'=>['']];
     $saved=sps_editor_draft_put($page,$tabs,'');
     draft_reject(fn()=>sps_editor_draft_put($page,array_replace($tabs,['tab_html[]'=>[]]),$saved['revision']));
     sps_editor_draft_after_publish('page',['page'=>'sample','page_revision'=>str_repeat('c',64),'draft_revision'=>$saved['revision']]);

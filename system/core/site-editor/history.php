@@ -87,8 +87,6 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
             unset($tab);
         } else {
             $tabChanges=sps_page_tab_renames($previousRecord['page_tabs'] ?? [],$record['page_tabs']);
-            foreach ($tabChanges as $old=>$new)
-                if (sps_page_tab_address_fixed($previous,$old)) throw new RuntimeException('Адрес штатной вкладки закреплен.');
         }
         $bytes=sps_article_bytes($record);
     }

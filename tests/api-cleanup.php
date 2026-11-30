@@ -22,7 +22,7 @@ foreach(['<script>alert(1)</script>',"'\"<&>","broken \xff UTF-8",'Русски�
     ck(cms_h($v)===$expected,'canonical escaping');
     foreach(['sps_panel_h','base_minimal_h','sps_site_h'] as $alias) ck($alias($v)===$expected,'alias preserves escaping '.$alias);
 }
-$removed=['cms_admin_media_url','sps_site_theme_minimal','sps_media_path','sps_media_name','sps_article_teaser','sps_article_public_view','sps_contact_public_links','sps_digest_fetch','sps_digest_import','cms_content_access_policy_token','picker_h','cms_material_browse_query','cms_content_input_mask','author_fields_present','author_fields','legacyBlocks','sps_page_legacy_blocks'];
+$removed=['cms_admin_media_url','sps_site_theme_minimal','sps_media_path','sps_media_name','sps_article_teaser','sps_article_public_view','sps_contact_public_links','sps_digest_fetch','sps_digest_import','cms_content_access_policy_token','picker_h','cms_material_browse_query','cms_content_input_mask','author_fields_present','author_fields','legacyBlocks','sps_page_legacy_blocks','sps_page_block_catalog','sps_page_tab_appearances','sps_page_tab_address_fixed','sps_page_block_fields','sps_site_public_tabs','sps_site_tabs','sps_admin_legacy_module_action'];
 $pattern='~\b(?:'.implode('|',$removed).')\b|(?:^|/)admin-media-url\.php~m';
 foreach(['system','modules','templates','vid'] as $folder) {
     $files=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR.'/'.$folder,FilesystemIterator::SKIP_DOTS));
@@ -33,6 +33,7 @@ foreach(['system','modules','templates','vid'] as $folder) {
     }
 }
 ck(!file_exists(DR.'/system/core/admin-media-url.php'),'orphan removed');
+ck(!file_exists(DR.'/templates/admin/assets/core/site-editor/page-blocks.js'),'empty placement picker removed');
 ck(sps_content_index_bytes(['abc^Title','def^Second'])==="abc^Title\ndef^Second\n",'external record serializer still works');
 ck(sps_fields_decode('$title="<text>";', ['title'])===['title'=>'<text>'],'literal history parser preserved');
 echo "PASS: $n retained API, canonical escaping and retired internal source checks.\n";

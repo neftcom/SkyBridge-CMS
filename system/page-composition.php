@@ -1,6 +1,5 @@
 <?php
 // Module placements are owned by core_page_blocks, not article metadata.
-function sps_page_block_catalog(): array {return [];}
 // Generic page composition is determined by the stored document, not by
 // its slug, the active theme or any particular publication module.
 function cms_page_authored_tabs(array $record): array {
@@ -24,21 +23,13 @@ function cms_page_authored_tabs(array $record): array {
 function sps_page_blocks_validate($value): array {
     if (is_string($value)) {
         if (strlen($value)>4096) throw new InvalidArgumentException('Список блоков слишком велик.');
-        $value=json_decode($value,true,16,JSON_THROW_ON_ERROR);
+        $value=json_decode($value,false,16,JSON_THROW_ON_ERROR);
     }
-    if (!is_array($value) || !array_is_list($value))
-        throw new InvalidArgumentException('Некорректный список блоков.');
-    $allowed=sps_page_block_catalog();$used=[];
-    foreach ($value as $id) {
-        if (!is_string($id) || !isset($allowed[$id]) || isset($used[$id]))
-            throw new InvalidArgumentException('Выберите разрешенные блоки без повторов.');
-        $used[$id]=true;
-    }
+    if ($value!==[]) throw new InvalidArgumentException('Размещения блоков настраиваются в структуре сайта.');
     return $value;
 }
-function sps_page_tab_appearances(): array {return ['standard'=>'Обычное'];}
 function sps_page_tab_appearance($value): string {
-    if (!is_string($value) || !isset(sps_page_tab_appearances()[$value])) throw new InvalidArgumentException('Неизвестное оформление вкладки.');
+    if ($value!=='standard') throw new InvalidArgumentException('Неизвестное оформление вкладки.');
     return $value;
 }
 function sps_page_tab_composition(string $id,array $tabs): array {
@@ -63,23 +54,16 @@ function sps_page_tabs_identify(string $page,array $tabs): array {
     }
     unset($tab);return $tabs;
 }
-function sps_page_tab_address_fixed(string $page,string $tab): bool {return false;}
-function sps_page_tabs_assign(string $page,array $tabs,array $prior,$submitted=null): array {
+function sps_page_tabs_assign(string $page,array $tabs,array $prior,$submitted): array {
     $prior=sps_page_tabs_identify($page,$prior);
-    $byId=array_column($prior,null,'id');$byUid=array_column($prior,null,'uid');
-    if ($submitted!==null && (!is_array($submitted) || !array_is_list($submitted) || count($submitted)!==count($tabs)))
+    $byUid=array_column($prior,null,'uid');
+    if (!is_array($submitted) || !array_is_list($submitted) || count($submitted)!==count($tabs))
         throw new InvalidArgumentException('Состав вкладок изменился. Откройте редактор заново.');
     $used=[];
     foreach ($tabs as $i=>&$tab) {
-        // Older clients preserve identity by unchanged slug. Current forms send
-        // the UID even when the tab is moved, renamed, or restored from a draft.
-        $uid=$submitted===null?($byId[$tab['id']]['uid'] ?? ''):$submitted[$i];
+        $uid=$submitted[$i];
         if (!is_string($uid) || ($uid!=='' && (!sps_page_tab_uid_valid($uid) || !isset($byUid[$uid]))))
             throw new InvalidArgumentException('Неизвестная вкладка. Откройте редактор заново.');
-        if ($uid!=='' && sps_page_tab_address_fixed($page,$byUid[$uid]['id']) && $tab['id']!==$byUid[$uid]['id'])
-            throw new InvalidArgumentException('Адрес штатной вкладки закреплен за разделом.');
-        if ($uid==='' && isset($byId[$tab['id']]) && sps_page_tab_address_fixed($page,$tab['id']))
-            throw new InvalidArgumentException('Для штатной вкладки требуется исходный идентификатор.');
         $tab['uid']=$uid!==''?$uid:bin2hex(random_bytes(16));
         if (isset($used[$tab['uid']])) throw new InvalidArgumentException('Повтор идентификатора вкладки.');
         $used[$tab['uid']]=true;
@@ -92,21 +76,29 @@ function sps_page_tab_renames(array $previous,array $next): array {
         $changes[$before[$tab['uid']]]=$tab['id'];
     return $changes;
 }
-function sps_page_blocks_from_form(array $post,array $tabs,array $previousTabs): array {
-    $submitted=$post['tab_blocks'] ?? null;
-    if ($submitted!==null && (!is_array($submitted) || !array_is_list($submitted) || count($submitted)!==count($tabs)))
-        throw new InvalidArgumentException('Состав вкладок изменился. Откройте редактор заново.');
-    $appearances=$post['tab_appearance'] ?? null;
-    if ($appearances!==null && (!is_array($appearances) || !array_is_list($appearances) || count($appearances)!==count($tabs)))
-        throw new InvalidArgumentException('Не удалось прочитать оформление вкладок.');
-    $previous=array_column($previousTabs,null,'id');$previousUid=array_column($previousTabs,null,'uid');
-    foreach ($tabs as $i=>&$tab) {
-        $old=isset($tab['uid'])?($previousUid[$tab['uid']] ?? []):($previous[$tab['id']] ?? []);
-        $tab['blocks']=sps_page_blocks_validate($submitted!==null?$submitted[$i]:($old['blocks'] ?? []));
-        $tab['appearance']=sps_page_tab_appearance($appearances!==null?$appearances[$i]:($old['appearance'] ?? 'standard'));
+// Save, draft and preview use the same tab vectors.
+// Until the page-record migration, the two fixed metadata fields remain
+// explicit invariants, not a second placement API.
+function sps_page_tab_vectors(array $post): array {
+    $out=[];$count=null;
+    foreach(['tab_title','tab_id','tab_html','tab_uid','tab_blocks','tab_appearance'] as $name) {
+        $values=array_key_exists($name,$post)?$post[$name]:[];
+        if (!is_array($values)||!array_is_list($values)||($count!==null&&count($values)!==$count))
+            throw new InvalidArgumentException('Состав вкладок изменился. Откройте редактор заново.');
+        $count=count($values);$out[$name]=$values;
     }
-    unset($tab);
-    return $tabs;
+    return $out;
+}
+function sps_page_blocks_from_form(array $post,array $tabs): array {
+    $blocks=$post['tab_blocks']??[];$appearances=$post['tab_appearance']??[];
+    if (!is_array($blocks)||!array_is_list($blocks)||count($blocks)!==count($tabs)||
+        !is_array($appearances)||!array_is_list($appearances)||count($appearances)!==count($tabs))
+        throw new InvalidArgumentException('Состав вкладок изменился. Откройте редактор заново.');
+    foreach($tabs as $i=>&$tab) {
+        $tab['blocks']=sps_page_blocks_validate($blocks[$i]);
+        $tab['appearance']=sps_page_tab_appearance($appearances[$i]);
+    }
+    unset($tab);return $tabs;
 }
 
 // A current record has explicit composition; reads never infer its content from the URL.

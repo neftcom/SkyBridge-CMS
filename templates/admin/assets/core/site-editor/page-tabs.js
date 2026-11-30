@@ -41,10 +41,8 @@ const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.doc
     }
     tabs.hidden = !useTabs;
     plain.hidden = useTabs;
-    const blocks=document.getElementById('plain-page-blocks');
-    if(blocks)blocks.hidden=useTabs;
   }
-  tabs.querySelector('[data-add]').onclick = () => add().querySelector('input').focus();
+  tabs.querySelector('[data-add]').onclick = () => add().querySelector('[name="tab_title[]"]').focus();
   rows.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -59,13 +57,11 @@ const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.doc
   });
   mode.form.addEventListener('sps-restore-tabs',event=>{
     const data=event.detail,titles=data['tab_title[]']||[];
-    // A draft created before tab UIDs were introduced can match unchanged slugs.
-    const oldUids=new Map(Array.from(rows.children,row=>[row.querySelector('[name="tab_id[]"]').value,row.querySelector('[name="tab_uid[]"]').value]));
     rows.replaceChildren();
     for(let i=0;i<titles.length;i++){
       const row=tabs.querySelector('template').content.firstElementChild.cloneNode(true);
       for(const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]']){
-        row.querySelector('[name="'+name+'"]').value=name==='tab_uid[]'&&!data[name]?(oldUids.get(data['tab_id[]'][i])||''):(data[name]?.[i] ?? '');
+        row.querySelector('[name="'+name+'"]').value=data[name][i];
       }
       rows.append(row);
       document.dispatchEvent(new CustomEvent('sps-init-editors',{detail:row}));

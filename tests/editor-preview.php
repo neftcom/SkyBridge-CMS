@@ -16,7 +16,7 @@ try {
     // checkout needed for their dependencies; tab validation needs real DOM.
     if (class_exists('DOMDocument')) {
         $page=preview_context('page');
-        $data=['new_cfg_name'=>['Preview page'],'new_cfg_id_page'=>['preview-only'],'page_view'=>['tabs'],'editor'=>[''],
+        $data=['new_cfg_name'=>['Preview page'],'new_cfg_id_page'=>['preview-only'],'page_view'=>['tabs'],'editor'=>[''],'page_blocks'=>['[]'],
             'tab_title[]'=>['One','Two'],'tab_id[]'=>['one','two'],'tab_html[]'=>['<p>First</p>','<p>Second</p>'],
             'tab_blocks[]'=>['[]','[]'],'tab_appearance[]'=>['standard','standard'],'tab_uid[]'=>['','']];
         $result=sps_preview_from_request(json_encode($page),json_encode($data),1);

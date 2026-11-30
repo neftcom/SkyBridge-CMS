@@ -14,7 +14,7 @@ function sps_preview_post(array $context,$value): array {
 }
 function sps_preview_page(array $record,string $page,int $selected): array {
     require_once dirname(__DIR__).'/page-tabs.php';
-    $tabs=sps_site_tabs($page,$record);
+    $tabs=cms_page_authored_tabs($record);
     if ($tabs) {
         if (!isset($tabs[$selected])) throw new InvalidArgumentException(cms_mt('site-editor','tab_unavailable'));
         $active=$tabs[$selected];
