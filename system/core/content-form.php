@@ -85,8 +85,6 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     }
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     $values=cms_form_checked_values($d,$post['values']??null);
-    $all=array_fill_keys(array_keys(array_filter($d['all'],static fn($f)=>!(int)$f['archived'])),'');
-    $all=array_replace($all,$values);
     $delivery=cms_content_form_delivery($d);$record=null;
     if ($delivery) {
         $channel=$post['delivery_channel']??null;
@@ -104,9 +102,8 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
             [$channel=>$delivery['settings'][$channel]],'');
     }
     // Always retain a private/moderated original, even if delivery succeeds.
-    $entry=cms_content_save($db,['type_key'=>$d['type']['type_key'],'type_revision'=>$schema,
-        'entry_id'=>'','revision'=>0,'title'=>$d['title'],'body'=>'','summary'=>'','locale'=>$locale,
-        'state'=>'pending','publish_at'=>time(),'discussion_closed'=>1,'values'=>$all,
+    $entry=cms_content_create($db,$d['type'],['title'=>$d['title'],'locale'=>$locale,
+        'state'=>'pending','publish_at'=>time(),'discussion_closed'=>1,'values'=>$values,
         'sets'=>$d['set']===''?[]:[$d['set']]],$actor);
     $queue=null;
     if ($record!==null) {

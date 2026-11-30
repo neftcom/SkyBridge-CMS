@@ -51,18 +51,16 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): arr
     $input=$post['values']??[];
     if (($post['complete']??null)!=='1'||!is_array($input)||array_diff_key($input,$m['fields'])||array_diff_key($m['fields'],$input))
         throw new InvalidArgumentException('Incomplete submission.');
-    $values=array_fill_keys(array_keys($m['all_fields']),'');
-    foreach($m['fixed'] as $key=>$v) $values[$key]=$v;
+    $values=$m['fixed'];
     foreach($m['fields'] as $key=>$f) $values[$key]=cms_content_field_value($f['field_type'],$input[$key]);
     foreach($m['conditions'] as $c) if (!cms_content_condition_match($c,$m['all_fields'][$c['field']]['field_type'],$values[$c['field']]))
         throw new InvalidArgumentException('Submitted values do not match this collection.');
     $text=cms_plain_text($post['body']??null,65536);
     $body='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>';
     $state=$m['pending']?'pending':'published';
-    $id=cms_content_save($db,[
-        'type_key'=>$m['type']['type_key'],'type_revision'=>(int)$m['type']['revision'],'entry_id'=>'','revision'=>0,
-        'title'=>$post['title']??null,'body'=>$body,'summary'=>cms_plain_text($post['summary']??'',16384,true),
-        'locale'=>cms_language($post['ui_language']??null),'state'=>$state,'publish_at'=>time(),'values'=>$values,
+    $id=cms_content_create($db,$m['type'],[
+        'title'=>$post['title']??null,'body'=>$body,'summary'=>$post['summary']??'',
+        'locale'=>$post['ui_language']??null,'state'=>$state,'publish_at'=>time(),'values'=>$values,
         'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set']]
     ],$actor);
     return ['id'=>$id,'state'=>$state];

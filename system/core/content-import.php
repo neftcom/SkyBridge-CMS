@@ -70,13 +70,7 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
         $type=cms_content_type($db,$key);
         if (!$type||!(int)$type['enabled']||(int)$type['revision']!==$schema)
             throw new DomainException('Content type unavailable or changed. Reopen import.');
-        $fields=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
-        if (array_diff_key($values,$fields)) throw new InvalidArgumentException('Unknown or archived import field.');
-        $id=cms_content_save($db,[
-            'type_key'=>$key,'type_revision'=>$schema,'entry_id'=>'','revision'=>0,
-            'title'=>$title,'summary'=>$summary,'body'=>$body,'locale'=>$locale,'state'=>'draft',
-            'publish_at'=>0,'values'=>$values+array_fill_keys(array_keys($fields),''),'sets'=>$sets
-        ],$author);
+        $id=cms_content_create($db,$type,compact('title','summary','body','locale','values','sets'),$author);
         if (cms_query($db,'UPDATE core_content_import_receipts SET entry_id=? WHERE source_key=? AND source_identity=? AND entry_id IS NULL',
             [$id,$source,$identity])->rowCount()!==1) throw new LogicException('Import receipt not finalized.');
         return ['entry_id'=>$id,'type_key'=>$key,'created'=>true,'source_changed'=>false];

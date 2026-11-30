@@ -233,4 +233,24 @@ content_check($choiceSearch['skills']['value']==="Beta-DE\nAlpha-DE"&&!isset($ch
 content_reject(fn()=>cms_content_save($db,array_replace($choicePost,['values'=>['status'=>'unknown','skills'=>[],'private'=>[]]])));
 content_reject(fn()=>cms_content_field_save($db,['type_key'=>$choiceType,'type_revision'=>cms_content_type($db,$choiceType)['revision'],'field_key'=>'status','title'=>'Status','field_type'=>'choice','options_text'=>'beta | Beta']));
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'choice integrity');
+// Core-controlled sparse creation is not a permission or edit bypass.
+$createType=cms_content_type_save($db,['type_key'=>'create-fixture','title'=>'Creation fixture','revision'=>0,'enabled'=>1]);
+foreach(['mandatory'=>1,'optional'=>0] as $field=>$required) {
+    $def=['type_key'=>$createType,'type_revision'=>cms_content_type($db,$createType)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>'text'];
+    if ($required) $def['required']=1;
+    cms_content_field_save($db,$def);
+}
+$definition=cms_content_type($db,$createType);
+$input=['title'=>'Created once','locale'=>'en','state'=>'published','values'=>['mandatory'=>'Value']];
+$created=cms_content_create($db,$definition,$input);
+content_check(array_keys(cms_content_values($db,$createType,$created))===['mandatory'],'sparse creation persists only supplied values');
+content_check(cms_content_entry($db,$created)['type_key']===$createType,'type identity set by trusted creation context');
+content_reject(fn()=>cms_content_create($db,$definition,array_replace($input,['values'=>[]])));
+content_reject(fn()=>cms_content_create($db,$definition,array_replace($input,['values'=>['mandatory'=>'Value','unknown'=>'Wrong']])));
+$draft=cms_content_create($db,$definition,['title'=>'Draft','locale'=>'en']);
+content_check(cms_content_entry($db,$draft)['state']==='draft'&&cms_content_values($db,$createType,$draft)===[],'draft may omit required values until publication');
+$edit=['type_key'=>$createType,'type_revision'=>$definition['revision'],'entry_id'=>$created,'revision'=>1]+$input;
+content_reject(fn()=>cms_content_save($db,$edit));
+content_reject(fn()=>cms_content_save($db,$edit,null,true));
+content_check(cms_content_entry($db,$created)['revision']===1,'partial edit cannot erase fields');
 echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";

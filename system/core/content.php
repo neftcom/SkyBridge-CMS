@@ -236,11 +236,19 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
 function cms_content_members(PDO $db,string $id): array {
     return cms_query($db,'SELECT set_key FROM core_content_members WHERE entry_id=? ORDER BY set_key',[cms_content_id($id)])->fetchAll(PDO::FETCH_COLUMN);
 }
-function cms_content_save(PDO $db,array $post,?int $author=null): string {
+// Trusted creation callers supply only their validated values; the selected
+// type owns identity and schema revision. Editing remains a complete form.
+function cms_content_create(PDO $db,array $type,array $input,?int $author=null): string {
+    return cms_content_save($db,['type_key'=>$type['type_key'],'type_revision'=>$type['revision'],'entry_id'=>'','revision'=>0]+$input+['state'=>'draft'],$author,true);
+}
+function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=false): string {
     $key=cms_content_key($post['type_key']??null);$id=$post['entry_id']??'';
     $revision=cms_content_revision($post['revision']??null);$schema=cms_content_revision($post['type_revision']??null,1);
     if ($revision===0&&$id!=='') throw new InvalidArgumentException('Invalid new entry identity.');
-    if ($revision!==0) cms_content_id($id);
+    if ($revision!==0) {
+        if ($sparse) throw new InvalidArgumentException('Sparse values are creation only.');
+        cms_content_id($id);
+    }
     $title=cms_plain_text($post['title']??null,4096);$body=$post['body']??'';
     require_once dirname(__DIR__).'/editor-html.php';
     sps_editor_html_validate($body);
@@ -250,12 +258,14 @@ function cms_content_save(PDO $db,array $post,?int $author=null): string {
     if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','pending','published','archived'],true))
         throw new InvalidArgumentException('Invalid content data.');
     $sets=array_values(array_unique(array_map('cms_content_key',$sets)));
-    $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed,$position) {
+    $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed,$position,$sparse) {
         $type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed. Reopen editor.');
         if (array_diff($sets,array_keys(cms_content_sets($db)))) throw new DomainException('Grouping no longer exists.');
         $active=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
-        if (array_diff_key($values,$active)||array_diff_key($active,$values)) throw new InvalidArgumentException('Incomplete content form.');
+        $missing=array_diff_key($active,$values);
+        if (array_diff_key($values,$active)||(!$sparse&&$missing)) throw new InvalidArgumentException('Incomplete content form.');
+        $values+=array_fill_keys(array_keys($missing),'');
         $normalized=[];
         foreach($active as $field=>$f) {
             $value=cms_content_field_value($f['field_type'],$values[$field]);
