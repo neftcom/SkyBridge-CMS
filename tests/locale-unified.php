@@ -89,6 +89,18 @@ ck(cms_t('j0003')==='Сохранить','default missing file safe fallback');
 ck($GLOBALS['settings_reads']===4,'settings read only when needed');
 ck(cms_language_resolve('fr','en','de','ru')==='fr','direct resolver respects stored code');
 ck(cms_language_query(['token'=>'secret','q'=>'test'],'es')==='?q=test&lang=es','new interface language and secret exclusion');
+$pid='c-'.str_repeat('a',32);$parameter='@p-'.str_repeat('b',32);
+$query=['mc_7'=>'parent','mf_7'=>$parameter,'mv_7'=>'42','pi_7'=>$pid,'bp_7'=>'2','mc_8'=>'other','pi_8'=>'old.slug','mc_9'=>'../x','mv_9'=>[],'token'=>'secret'];
+$valid=array_slice($query,0,6,true);
+ck(cms_block_query($query)===$valid,'only current block identifiers and selectors');
+parse_str(substr(cms_language_query($query,'es'),1),$translated);
+ck($translated===$valid+['lang'=>'es'],'language retains canonical filters and detail');
+ck(cms_content_browse_request($query,7)===['category'=>'parent','field'=>$parameter,'value'=>'42'],'exact scoped request');
+ck(cms_content_browse_request($query,8)===['category'=>'other','field'=>'','value'=>''],'independent block request');
+ck(cms_content_browse_request([],7)===['category'=>'','field'=>'','value'=>''],'empty browse');
+foreach([['mc_7'=>[]],['mf_7'=>'name'],['mv_7'=>'42'],['mc_7'=>'../a'],['mf_7'=>'name','mv_7'=>"a\nb"],['mc_7'=>null]] as $bad) {
+    try {cms_content_browse_request($bad,7);throw new LogicException('invalid browse accepted');} catch(InvalidArgumentException $e){ck(true,'reject instead of widening');}
+}
 ck(str_contains(cms_language_switch(),'hreflang="es"'),'new language selectable');
 $GLOBALS['settings_value']=['default'=>'../bad','digest'=>'ru'];
 ck(cms_ui_locale()==='ru'&&cms_t('save')==='Сохранить','UI remains available when language settings are invalid');

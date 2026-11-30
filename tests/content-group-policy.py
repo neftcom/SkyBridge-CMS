@@ -7,11 +7,11 @@ core=root/'system/core'
 php=r'''require $argv[1].'/site-section-routes.php';
 $gate=cms_content_group_gate_sql();
 $from=" FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE t.enabled=1 AND e.state='published' AND ".$gate;
-echo json_encode(['gate'=>$gate,'public'=>cms_content_group_predicate(true),'admin'=>cms_content_group_predicate(false),'pages'=>cms_content_page_active_sql(),'browse'=>cms_content_browse_groups_sql($from.' AND '.cms_content_group_predicate(true))],JSON_THROW_ON_ERROR);'''
+echo json_encode(['gate'=>$gate,'public'=>cms_content_group_predicate(true),'admin'=>cms_content_group_predicate(false),'pages'=>cms_content_page_active_sql(),'browse'=>cms_content_browse_groups_sql($from.' AND '.cms_content_group_predicate(true)),'fields'=>cms_content_browse_fields_sql($from.' AND '.cms_content_group_predicate(true),false),'shared'=>cms_content_browse_fields_sql($from,true)],JSON_THROW_ON_ERROR);'''
 q=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',php,str(core)],text=True))
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
-for file in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','migrations/000035.sql'):
+for file in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','migrations/000031.sql','migrations/000035.sql'):
     db.executescript((core/file).read_text())
 n=0
 def ck(ok,label):
@@ -41,6 +41,13 @@ ck(selected(q['admin'],('closed',))=='bcf','administrator retains closed records
 ck(selected(q['gate']+' AND '+q['public'],('class',))=='a','classification cannot grant publication')
 ck(selected(q['public'],('missing',))=='','missing scope fails closed')
 ck({r[0] for r in db.execute(q['browse'],('open',))}=={'open','child','class','class-child'},'browse only visible used classifications and ancestors')
+# The PHP query is exercised against the real schema, not a copied SQL expression.
+for typ,key,kind,public,searchable,archived in [('catalog-fixture','number','number',1,1,0),('catalog-fixture','secret','text',0,0,0),('catalog-fixture','retired','text',1,1,1),('catalog-fixture','display','text',1,0,0),('catalog-fixture','image','image',1,0,0),('normal','other','text',1,1,0)]:
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable,archived) VALUES(?,?,?,?,?,?,?)',(typ,key,key,kind,public,searchable,archived))
+ck([r[0] for r in db.execute(q['fields'],('open',))]==['number'],'only eligible local searchable field')
+expected={'@'+r[0] for r in db.execute("SELECT parameter_key FROM core_content_fields WHERE field_key IN ('number','other')")}
+ck({r[0] for r in db.execute(q['shared'])}==expected,'mixed collection uses shared parameter identity')
+ck(db.execute(q['fields'],('closed',)).fetchall()==[],'closed catalog exposes no filter fields')
 uid='1'*32
 db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'entry','','',1,1,1,0,1,'{\"source_html\":\"\",\"page_view\":\"simple\",\"layout\":[],\"page_blocks\":[],\"summary\":\"\"}')",(uid,))
 db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,ids['a']))
@@ -49,6 +56,7 @@ db.execute("UPDATE core_content_sets SET public=0 WHERE set_key='open'")
 ck(selected(q['gate'])=='f','closure immediately revokes publication')
 ck(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']).fetchall()==[],'direct page also hidden')
 ck(db.execute(q['browse'],('open',)).fetchall()==[],'closed tree reveals no classification')
+ck(db.execute(q['fields'],('open',)).fetchall()==[],'closed tree reveals no filter fields')
 ck(selected(q['admin'],('open',))=='ac','all data still available to administrator')
 db.execute("UPDATE core_content_sets SET public=1 WHERE set_key='open'")
 ck(selected(q['gate'])=='acf','reopening restores live content')

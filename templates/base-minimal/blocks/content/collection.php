@@ -24,14 +24,8 @@ foreach($m['items'] as $item) {
     echo '<h3 lang="'.cms_h($item['title_locale']??$item['locale']).'"><a href="'.$href.'">'.$title.'</a></h3>';
     if ($plain) {
         echo "\n";
-        if ($flags['type']) echo '<p><small>'.cms_h($item['type_label']).'</small></p>';
-        if ($flags['date']||$flags['author']) {
-            echo '<p><small>';
-            if ($flags['date']) echo '<time datetime="'.cms_h($item['date']).'">'.cms_h($item['date']).'</time> ';
-            if ($flags['author']) echo cms_h(cms_t('content_author')).': '.cms_h($item['author']??'—').' ';
-            echo '</small></p>';
-        }
-    } elseif ($view!=='feed') require __DIR__.'/meta.php';
+    }
+    if ($view!=='feed') require __DIR__.'/meta.php';
     if ($view==='catalog') require __DIR__.'/record-fields.php';
     if ($flags['summary']&&$item['summary']!=='') echo '<p'.($plain?'':' class="cms-record-summary"').' lang="'.cms_h($item['summary_locale']??$item['locale']).'">'.cms_h($item['summary']).'</p>';
     if ($view!=='catalog') require __DIR__.'/record-fields.php';

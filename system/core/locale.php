@@ -103,27 +103,39 @@ function cms_client_locale(string $module,array $extra=[]): string {
 }
 // Only known route parameters are retained. Never copy a token or arbitrary URL.
 // Public browse parameters are scoped to a block and are never authority.
-function cms_material_browse_query(array $query): array {
+function cms_block_query_value(string $kind,$value): bool {
+    if (!is_string($value)||$value==='') return false;
+    return (bool)match($kind) {
+        'bp','ft'=>preg_match('/^[1-9]\d*$/D',$value),
+        'pi'=>preg_match('/^c-[a-f0-9]{32}$/D',$value),
+        'ch'=>preg_match('/^[a-f0-9]{32}$/D',$value),
+        'mc'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$value),
+        'mf'=>preg_match('/^(?:[a-z][a-z0-9_-]{0,62}|@p-[a-f0-9]{32})$/D',$value),
+        'mv'=>strlen($value)<=16384&&preg_match('//u',$value)&&!preg_match('/[\x00-\x1f\x7f]/',$value),
+        default=>false
+    };
+}
+function cms_block_query(array $query): array {
     $out=[];
-    foreach($query as $key=>$v) {
-        if (!is_string($key)||!is_string($v)||$v===''||!preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key,$m)) continue;
-        $valid=match($m[1]) {
-            'mc'=>preg_match('/^k-[a-f0-9]{32}$/D',$v),
-            'mf'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$v),
-            default=>strlen($v)<=1024&&preg_match('//u',$v)&&!preg_match('/[\x00-\x1f\x7f]/',$v)
-        };
-        if ($valid) $out[$key]=$v;
+    foreach($query as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)&&cms_block_query_value($m[1],$v)) $out[$key]=$v;
+    return $out;
+}
+// Visitor input is validated, not silently discarded and widened.
+function cms_content_browse_request(array $query,int $id): array {
+    $out=[];
+    foreach(['mc'=>'category','mf'=>'field','mv'=>'value'] as $prefix=>$name) {
+        $key=$prefix.'_'.$id;$value=array_key_exists($key,$query)?$query[$key]:'';
+        if ($value!==''&&!cms_block_query_value($prefix,$value)) throw new InvalidArgumentException('Invalid browse input.');
+        $out[$name]=$value;
     }
+    if (($out['field']==='')!==($out['value']==='')) throw new InvalidArgumentException('Incomplete browse filter.');
     return $out;
 }
 function cms_language_query(array $query,string $locale): string {
     $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
-    foreach ($query as $key=>$value) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($value)&&preg_match('/^[1-9]\d*$/D',$value)) $out[$key]=$value;
-    foreach($query as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&is_string($value)&&strlen($value)<=180&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value)) $out[$key]=$value;
-    foreach($query as $key=>$value) if (is_string($key)&&preg_match('/^ch_[1-9]\\d*$/D',$key)&&is_string($value)&&preg_match('/^[a-f0-9]{32}$/D',$value)) $out[$key]=$value;
-    $out+=cms_material_browse_query($query);
+    $out+=cms_block_query($query);
     $out['lang']=cms_ui_language($locale);
     return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
 }

@@ -22,7 +22,7 @@ foreach(['<script>alert(1)</script>',"'\"<&>","broken \xff UTF-8",'Русски�
     ck(cms_h($v)===$expected,'canonical escaping');
     foreach(['sps_panel_h','base_minimal_h','sps_site_h'] as $alias) ck($alias($v)===$expected,'alias preserves escaping '.$alias);
 }
-$removed=['cms_admin_media_url','sps_site_theme_minimal','sps_media_path','sps_media_name','sps_article_teaser','sps_article_public_view','sps_contact_public_links','sps_digest_fetch','sps_digest_import','cms_content_access_policy_token','picker_h'];
+$removed=['cms_admin_media_url','sps_site_theme_minimal','sps_media_path','sps_media_name','sps_article_teaser','sps_article_public_view','sps_contact_public_links','sps_digest_fetch','sps_digest_import','cms_content_access_policy_token','picker_h','cms_material_browse_query'];
 $pattern='~\b(?:'.implode('|',$removed).')\b|(?:^|/)admin-media-url\.php~m';
 foreach(['system','modules','templates','vid'] as $folder) {
     $files=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR.'/'.$folder,FilesystemIterator::SKIP_DOTS));

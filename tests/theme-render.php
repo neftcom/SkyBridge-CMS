@@ -56,6 +56,14 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     theme_check(!str_contains($d,'bp_7=2#block-7'),'detail does not show collection pagination '.$mode);
     if ($mode==='gallery') theme_check(str_contains($d,'href="/files/original.png"')&&str_contains($d,'pi_7=prev')&&str_contains($d,'pi_7=next'),'original and authorized gallery links');
 }
+$browse=['categories'=>['parent'=>'<Category>'],'fields'=>['number'=>'Number'],'input'=>['category'=>'parent','field'=>'number','value'=>'42"&'],
+    'invalid'=>false,'reset'=>'/fixture?bp_8=2','keep'=>['bp_8'=>'2'],'path'=>'/fixture'];
+$html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$browse]));
+theme_check(str_contains($html,'name="mc_7"')&&str_contains($html,'name="mf_7"')&&str_contains($html,'name="mv_7"'),'one public filter form');
+theme_check(str_contains($html,'&lt;Category&gt;')&&str_contains($html,'42&quot;&amp;')&&str_contains($html,'value="parent" selected'),'escaped selection');
+theme_check(str_contains($html,'name="bp_8" value="2"')&&str_contains($html,'/fixture?bp_8=2#block-7'),'other block retained on submit and reset');
+$html=theme_render(array_replace($model,['mode'=>'list','browse'=>array_replace($browse,['invalid'=>true]),'items'=>[]]));
+theme_check(str_contains($html,'role="alert"')&&str_contains($html,'material_filter_invalid'),'invalid filter is visible');
 $withoutDate=$item;unset($withoutDate['event_date']);
 $undated=theme_render(array_replace($model,['mode'=>'agenda','items'=>[$withoutDate],'flags'=>['type'=>false,'date'=>false,'author'=>false,'summary'=>true]]));
 theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'2026-11-28'),'publication date is not event date');

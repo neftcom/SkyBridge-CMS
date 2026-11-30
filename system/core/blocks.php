@@ -126,25 +126,12 @@ function cms_block_delete(string $uid,int $id,int $revision): void {
         throw new DomainException('Block changed.');
 }
 function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): string {
-    $params=[];
-    foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)&&is_string($v)&&preg_match('/^[1-9]\d*$/D',$v)) $params[$key]=$v;
-    foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)&&sps_page_slug_valid($v)) $params[$key]=$v;
-    foreach($_GET as $key=>$v) if (is_string($key)&&preg_match('/^ch_[1-9]\\d*$/D',$key)&&is_string($v)&&preg_match('/^[a-f0-9]{32}$/D',$v)) $params[$key]=$v;
-    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^ch_[1-9]\\d*$/D',$key)) {
-        if (is_string($v)&&preg_match('/^[a-f0-9]{32}$/D',$v)) $params[$key]=$v;else unset($params[$key]);
-    }
-    $params+=cms_material_browse_query($_GET);
-    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(mc|mf|mv)_[1-9]\d*$/D',$key)) {
-        $filter=cms_material_browse_query([$key=>$v]);
-        if (isset($filter[$key])) $params[$key]=$filter[$key];else unset($params[$key]);
-    }
+    $params=cms_block_query($_GET);
     $key='bp_'.$id;
     if ($number>1) $params[$key]=$number;else unset($params[$key]);
-    foreach ($extra as $key=>$v) if (is_string($key)&&preg_match('/^(?:bp|ft)_[1-9]\d*$/D',$key)) {
-        if (is_int($v)&&$v>0) $params[$key]=$v; else unset($params[$key]);
-    }
-    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)) {
-        if (sps_page_slug_valid($v)) $params[$key]=$v; else unset($params[$key]);
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)) {
+        if (in_array($m[1],['bp','ft'],true)&&is_int($v)) $v=(string)$v;
+        if (cms_block_query_value($m[1],$v)) $params[$key]=$v;else unset($params[$key]);
     }
     if (isset($_GET['tab'])&&is_string($_GET['tab'])&&preg_match('/^[a-z0-9-]+$/D',$_GET['tab'])) $params['tab']=$_GET['tab'];
     if (isset($_GET['lang'])&&is_string($_GET['lang'])&&isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];

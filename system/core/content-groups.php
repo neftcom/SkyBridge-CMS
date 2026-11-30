@@ -1,5 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
+require_once __DIR__.'/locale.php';
 // The recursive tree is shared by collections, direct pages, feeds and search.
 // A closed ancestor closes its entire subtree; a cycle without a root is never visible.
 function cms_content_public_sets_sql(): string {
@@ -40,6 +41,18 @@ function cms_content_browse_groups(PDO $db,array $selection,string $locale,?int 
     }
     return $rows;
 }
+// Filter metadata is derived from the same authorized base selection, not the entire schema.
+function cms_content_browse_fields_sql(string $from,bool $shared): string {
+    $cols=$shared?"'@'||p.parameter_key AS selector,p.title,p.title_i18n":'f.field_key AS selector,f.title,f.title_i18n';
+    return 'SELECT DISTINCT '.$cols.' FROM core_content_fields f JOIN core_content_parameters p USING(parameter_key)
+        WHERE f.archived=0 AND f.public=1 AND f.searchable=1 AND f.field_type NOT IN (\'file\',\'image\',\'reference\',\'references\')
+        AND f.type_key IN (SELECT e.type_key'.$from.') ORDER BY selector';
+}
+function cms_content_browse_fields(PDO $db,array $selection,string $locale,?int $actor=null): array {
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$selection,true,null,null,$actor);
+    $out=[];foreach(cms_query($db,cms_content_browse_fields_sql($from,$s['type']===''),$args) as $row) $out[$row['selector']]=cms_text_version($row['title'],$row['title_i18n'],$locale,4096);
+    return $out;
+}
 // Trusted callers pass the placement configuration separately from visitor input.
 // A visitor can only narrow an already authorized selection; never replace it.
 function cms_content_browse_selection(PDO $db,array $base,array $input,string $locale,?int $actor=null): array {
@@ -53,11 +66,22 @@ function cms_content_browse_selection(PDO $db,array $base,array $input,string $l
         $base['browse_category']=$category;
     }
     if ($field!=='') {
-        if (!preg_match('/^(?:[a-z][a-z0-9_-]{0,62}|@p-[a-f0-9]{32})$/D',$field)||($s['type']===''&&!str_starts_with($field,'@')))
+        if (!cms_block_query_value('mf',$field)||($s['type']===''&&!str_starts_with($field,'@')))
             throw new InvalidArgumentException('Filter field unavailable.');
+        if ($s['type']!=='') {
+            if (!cms_content_access_can_read($db,$s['type'],$actor)) throw new InvalidArgumentException('Filter field unavailable.');
+        } elseif (!isset(cms_content_browse_fields($db,$base,$locale,$actor)[$field])) throw new InvalidArgumentException('Filter field unavailable.');
         $condition=['field'=>$field,'op'=>'=','value'=>cms_plain_text($value,16384)];
         $fields=cms_content_filter_fields($db,$s['type'],[$condition]);
         if (in_array($fields[$field]['field_type']??null,['text','textarea'],true)) $condition['op']='~';
+        // A shared option is valid only on an assignment in the authorized base selection.
+        if ($s['type']===''&&cms_content_choice_type($fields[$field]['field_type']??'')) {
+            [$from,$args]=cms_content_from($db,$base,true,null,null,$actor);
+            $keys=cms_query($db,'SELECT DISTINCT o.option_key FROM core_content_choice_options o JOIN core_content_fields f USING(type_key,field_key)
+                WHERE f.parameter_key=? AND f.archived=0 AND f.public=1 AND f.searchable=1 AND f.type_key IN (SELECT e.type_key'.$from.')',
+                [substr($field,1),...$args])->fetchAll(PDO::FETCH_COLUMN);
+            $fields[$field]['options']=array_fill_keys($keys,true);
+        }
         $condition=cms_content_condition_normalize($condition,$fields);
         $base['filter_text']=cms_content_condition_text([...$s['conditions'],$condition]);
     }
