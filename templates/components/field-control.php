@@ -66,3 +66,16 @@ function cms_content_input_controls(array $fields,array $values=[]): string {
     foreach($fields as $key=>$field) $out.='<label>'.cms_h(cms_t($field['label']).($field['suffix']??'')).cms_field_control($key,$field,$values[$key]??'').'</label>';
     return $out;
 }
+
+// The same author form projection is used for opening and replying.
+function cms_content_author_controls(array $fields,string $locale,bool $required): string {
+    $out='';foreach($fields as $key=>$f) {
+        $must=$required&&!empty($f['required']);
+        $out.='<label>'.cms_h($f['title']).($must?' *':'').cms_material_control($f,$key,'',$locale,['required'=>$must]).'</label>';
+    }
+    return $out;
+}
+function cms_content_reply_input_control(int $mode=0): string {
+    return '<label>'.cms_h(cms_t('content_replies').' · '.cms_t('content_author_input')).
+        cms_field_select('reply_input',['0'=>cms_t('no'),'1'=>cms_t('yes'),'2'=>cms_t('content_required')],(string)$mode).'</label>';
+}

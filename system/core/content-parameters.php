@@ -25,7 +25,7 @@ function cms_content_parameter_attach(PDO $db,array $post): string {
     $input=['type_key'=>$post['type_key']??null,'type_revision'=>$post['type_revision']??null,
         'field_key'=>$field,'parameter_key'=>$id,'title'=>$p['title'],'field_type'=>$p['field_type'],
         'translations'=>cms_text_versions_read($p['title_i18n'],4096),'position'=>$post['position']??0,
-        'options_text'=>$post['options_text']??'','target_type'=>$post['target_type']??''];
+        'options_text'=>$post['options_text']??'','target_type'=>$post['target_type']??'','reply_input'=>$post['reply_input']??0];
     foreach(['required','public','searchable','author_input'] as $flag) if (isset($post[$flag])) $input[$flag]=1;
     return cms_content_field_save($db,$input);
 }

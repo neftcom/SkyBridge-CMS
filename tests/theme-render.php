@@ -61,7 +61,9 @@ $undated=theme_render(array_replace($model,['mode'=>'agenda','items'=>[$withoutD
 theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'2026-11-28'),'publication date is not event date');
 $html=theme_render(array_replace($model,['mode'=>'feed','feeds'=>['rss'=>'/feeds/block-7/rss.xml','json'=>'/feeds/block-7/feed.json']]));
 theme_check(str_contains($html,'application/rss+xml')&&str_contains($html,'application/feed+json'),'feed links');
-$detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,'comments'=>[['id'=>1,'locale'=>'en','author'=>'Member','date'=>'2026-11-28','parent_id'=>null,'body'=>'<script>bad</script>']],
+require_once DR.'/system/core/content-input.php';
+$reply=['system'=>cms_content_input_fields(4),'fields'=>['note'=>['title'=>'Note','field_type'=>'text','required'=>true]],'revision'=>9,'pending'=>true];
+$detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,'reply'=>$reply,'comments'=>[['attributes'=>['note'=>['title'=>'Note','field_type'=>'text','value'=>'<Reply value>']],'id'=>1,'locale'=>'en','author'=>'Member','date'=>'2026-11-28','parent_id'=>null,'body'=>'<script>bad</script>']],
     'comment_links'=>['next'=>'/fixture?ft_7=2#block-7-comments']]);
 $html=theme_render($detail);
 theme_check(str_contains($html,'data-content-view="forum-topic"')&&str_contains($html,'cms-thread-post')&&str_contains($html,'<p>Authorized body</p>'),'detail HTML');
@@ -71,6 +73,7 @@ $quoted['comments'][0]=array_replace($quoted['comments'][0],['parent_id'=>7,'quo
 $qh=theme_render($quoted);
 theme_check(str_contains($qh,'&lt;script&gt;quoted&lt;/script&gt;')&&!str_contains($qh,'<script>quoted</script>')&&str_contains($qh,'&lt;b&gt;Parent&lt;/b&gt;'),'forum quote escaped');
 theme_check(str_contains($html,'name="act" value="content_comment"')&&str_contains($html,'name="csrf" value="fixture-token"'),'reply form');
+theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="type_revision" value="9"')&&str_contains($html,'&lt;Reply value&gt;'),'reply uses common input and output controls');
 theme_check(!str_contains($html,'bp_7=2#block-7'),'no collection pagination in detail');
 $html=theme_render(array_replace($detail,['closed'=>true]));
 theme_check(str_contains($html,'content_closed')&&!str_contains($html,'value="content_comment"'),'closed discussion');

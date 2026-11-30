@@ -255,6 +255,8 @@ function cms_backup_table_specs(): array {
     $types='type_key IN (SELECT type_key FROM backup_types)';
     $entries='entry_id IN (SELECT entry_id FROM backup_entries)';
     $mask=static fn(int $mask)=>'entry_id IN (SELECT entry_id FROM backup_entries WHERE mask&'.$mask.')';
+    $replies='entry_id IN (SELECT e.entry_id FROM core_content_entries e JOIN backup_entries b ON b.entry_id=e.thread_id WHERE b.mask&2)';
+    $objects=$entries.' OR '.$replies;
     $sets='set_key IN (SELECT set_key FROM backup_sets)';
     $pages='page_uid IN (SELECT uid FROM backup_pages)';
     $blocks='id IN (SELECT id FROM backup_blocks)';
@@ -264,8 +266,8 @@ function cms_backup_table_specs(): array {
         'core_content_access'=>$types,'core_content_roles'=>$types,
         'core_content_account_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_group_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
-        'core_content_sets'=>$sets,'core_content_entries'=>$entries.' OR thread_id IN (SELECT entry_id FROM backup_entries WHERE mask&2)','core_content_values'=>$entries,
-        'core_content_choice_values'=>$entries,'core_content_links'=>$entries,'core_content_translations'=>$entries,
+        'core_content_sets'=>$sets,'core_content_entries'=>$objects,'core_content_values'=>$objects,
+        'core_content_choice_values'=>$objects,'core_content_links'=>$entries,'core_content_translations'=>$entries,
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
         'core_content_history'=>$mask(4).' OR entry_id IN (SELECT e.entry_id FROM core_content_entries e JOIN backup_entries b ON b.entry_id=e.thread_id WHERE (b.mask&6)=6)','core_content_publications'=>$entries,
         'core_content_delivery_receipts'=>$mask(64).' OR service IN (SELECT module_id FROM backup_delivery_modules)',

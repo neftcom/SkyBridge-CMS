@@ -195,8 +195,21 @@ function cms_content_block_contract(): array {
                     unset($f);
                     $submission=['fields'=>$fields,'system'=>$submission['system'],'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
                 }
-                $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];
-                foreach($comments['items'] as &$comment) $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';
+                $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];$reply=null;
+                if ($discussion) {
+                    $type=cms_content_type($db,$slice['items'][0]['type_key']);$replyFields=cms_content_reply_fields($db,$type['type_key']);
+                    foreach($replyFields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
+                    unset($f);
+                    if (!$closed&&$form['allowed']) {
+                        $reply=['fields'=>$replyFields,'system'=>cms_content_input_fields(4),'revision'=>(int)$type['revision'],'pending'=>(bool)$type['moderated']];
+                        $reply['system']['body']['rows']=4;
+                    }
+                    foreach($comments['items'] as &$comment) {
+                        $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';
+                        $comment['attributes']=cms_content_display_fields($db,['type_key'=>$type['type_key'],'entry_id'=>$comment['object_id']],$locale,$actor);
+                        unset($comment['object_id']);
+                    }
+                }
                 unset($comment);
                 $title=$c['title']??'';
                 if ($title==='') {
@@ -223,7 +236,7 @@ function cms_content_block_contract(): array {
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'feeds'=>!$detail?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,
-                    'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
+                    'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'reply'=>$reply,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
             });
         },
@@ -242,9 +255,11 @@ function cms_content_block_contract(): array {
             }
             if (!$component&&$kind!=='core-content') {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
-                foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment)
+                foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment) {
+                    $values=cms_content_values($db,$comment['type_key'],$comment['object_id'],true,true,$locale);
                     yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
-                        'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>$comment['body'],'modified'=>(int)$comment['created_at']];
+                        'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>implode("\n",[$comment['body'],...array_column($values,'value')]),'modified'=>(int)$comment['created_at']];
+                }
             }
         },
         'action'=>static function(array $block,object $user,string $action,array $post): array {
@@ -265,7 +280,9 @@ function cms_content_block_contract(): array {
             return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$id,$parent,$post) {
                 if (!cms_block_actor_current($db,$block,$user,'comment',$id)||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                     throw new DomainException('Placement changed.');
-                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()));
+                $values=$post['values']??[];
+                if (($post['complete']??null)!=='1'||!is_array($values)) throw new InvalidArgumentException('Incomplete reply form.');
+                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()),$values,cms_content_revision($post['type_revision']??null,1));
                 $state=cms_query($db,'SELECT state FROM core_content_replies WHERE id=?',[$comment])->fetchColumn();
                 $params=['pi_'.$block['id']=>$id];
                 if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,30));

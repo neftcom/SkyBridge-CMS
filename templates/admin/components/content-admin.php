@@ -32,9 +32,10 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('material_field_key'))?><input name="field_key" placeholder="location"><small><?=$h($tr('parameter_key_help'))?></small></label>
 <label><?=$h($tr('content_choice_options'))?><textarea name="options_text" rows="3"></textarea><small><?=$h($tr('content_choice_options_help'))?></small></label>
 <?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>"><?=$h($tr($label))?></label><?php endforeach; ?>
+<?=cms_content_reply_input_control()?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('parameter_attach'))?></button></form>
 <?php else: ?><p><?=$h($tr('empty'))?></p><?php endif; ?></details>
-<?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
+<?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'reply_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
 <details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
@@ -47,6 +48,7 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('content_target_type'))?><select name="target_type"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['types'] as $tk=>$t): ?><option value="<?=$h($tk)?>" <?=$tk===$f['target_type']?'selected':''?>><?=$h(cms_content_type_title($t))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($f['position'])?>"></label>
 <?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$f[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<?=cms_content_reply_input_control((int)$f['reply_input'])?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; endif; ?>
 <?php elseif($v==='content_groups'): ?>

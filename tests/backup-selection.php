@@ -10,17 +10,20 @@ $n=0;function ck($ok,$label): void {global $n;if (!$ok) throw new LogicException
 try {
     $db=cms_db();
     $type=cms_content_type_save($db,['type_key'=>'backup-fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1]);
+    cms_content_field_save($db,['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>'place','title'=>'Place','field_type'=>'text','public'=>1,'reply_input'=>1]);
     $other=cms_content_type_save($db,['type_key'=>'backup-other','title'=>'Other','revision'=>0,'enabled'=>1]);
     $parent=cms_content_set_save($db,['set_key'=>'backup-parent','title'=>'Parent','kind'=>'catalog','revision'=>0]);
     $child=cms_content_set_save($db,['set_key'=>'backup-child','title'=>'Child','kind'=>'catalog','revision'=>0,'parent_key'=>$parent]);
     $outside=cms_content_set_save($db,['set_key'=>'backup-outside','title'=>'Outside','kind'=>'catalog','revision'=>0]);
-    $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,'title'=>'Selected','body'=>'','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$child]];
+    $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,'title'=>'Selected','body'=>'','summary'=>'','locale'=>'en','state'=>'published','values'=>['place'=>''],'sets'=>[$child]];
     $a=cms_content_save($db,$post);
     $b=cms_content_save($db,array_replace($post,['title'=>'Not selected','sets'=>[$outside]]));
-    $c=cms_content_save($db,array_replace($post,['type_key'=>$other,'type_revision'=>cms_content_type($db,$other)['revision'],'title'=>'Other type','sets'=>[$child]]));
+    $c=cms_content_save($db,array_replace($post,['type_key'=>$other,'type_revision'=>cms_content_type($db,$other)['revision'],'title'=>'Other type','values'=>[],'sets'=>[$child]]));
     $reply=static function(string $root,int $number,?int $parent=null) use($db,$type): string {
         return cms_transaction($db,static function(PDO $db) use($root,$number,$parent,$type) {
             $id=cms_content_insert_object($db,$type,null,['body'=>'Discussion','locale'=>'en','state'=>'published','thread_id'=>$root,'reply_no'=>$number,'parent_reply'=>$parent]);
+            $fields=cms_content_reply_fields($db,$type);
+            cms_content_write_values($db,$type,$id,$fields,['place'=>'Place '.$number]);
             cms_content_history_append($db,$id);return $id;
         });
     };
@@ -73,6 +76,7 @@ try {
     $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
     $m=sps_backup_verify_archive($file);
     ck($m['tables']['core_content_entries']['count']===5,'group and type intersection, overlapping scopes deduplicated');
+    ck($m['tables']['core_content_values']['count']===3,'selected reply values');
     ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_content_history']['count']===5,'selected discussions and history share object storage');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
@@ -95,6 +99,7 @@ try {
     $mixed=sps_backup_create_selected(true,['content/*/'.$parent.'/records']);
     $m2=sps_backup_verify_archive(DR.'/data/backups/'.$mixed.'.zip');
     ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===3&&!isset($m2['tables']['core_content_comments']),'mixed group with records only');
+    ck($m2['tables']['core_content_values']['count']===0,'root-only export omits reply values');
     ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
     ck(is_file($file),'another selection preserves prior copy');
     $basePath=DR.'/data/backups/'.$baseId.'.zip';$baseHash=hash_file('sha256',$basePath);
@@ -105,6 +110,7 @@ try {
     ck(cms_content_entry($restored,$d)['title']==='New recovery entry'&&cms_content_entry($restored,$b)['title']==='Not selected','staged insert preserves unrelated data');
     ck(cms_content_object($restored,$replyRoot)['thread_id']===$d&&cms_content_object($restored,$replyChild)['parent_reply']===2,'restore root and nested reply in dependency order');
     ck(cms_query($restored,'SELECT count(*) FROM core_content_publications WHERE entry_id IN (?,?)',[$replyRoot,$replyChild])->fetchColumn()==0,'restored replies never create publication markers');
+    ck(cms_content_values($restored,$type,$replyChild)['place']['value']==='Place 3','nested reply parameter restored');
     ck((int)$restored->query('SELECT last_no FROM core_content_reply_counter')->fetchColumn()===3,'restore preserves reply counter');
     ck($receipt['status']==='STAGED_SELECTION'&&hash_file('sha256',$basePath)===$baseHash,'immutable source archive');
     ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$d])->fetch()===$sourceMarker,'archive publication sequence and historical time preserved');
