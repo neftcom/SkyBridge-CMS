@@ -183,7 +183,7 @@ Contrat de déploiement, lecture seule
 Principaux emplacements d’utilisation
 Site et administration
 Formulaire public
-Espace personnel
+Dans l’espace personnel
 Administration uniquement
 Vues
 Insertions littérales indisponibles dans ce contexte. Vérifiez les conditions d’affichage.
@@ -196,7 +196,7 @@ Insertions disponibles
 Contexte de placement
 Impossible de charger le contexte de placement.
 Paramètres des champs affichés
-Insérer
+Insérer le fragment
 Aucune insertion disponible dans le contexte sélectionné.
 Insérez les champs dans la boucle avec $m, $view et $item, les fonctions de placement en dehors. Les exemples généraux exigent les variables du fichier courant. Le catalogue n’est pas un bac à sable PHP.
 La syntaxe PHP est valide. Aucun code n’a été exécuté.

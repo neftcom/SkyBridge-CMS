@@ -183,7 +183,7 @@ Bereitstellungsvertrag, nur lesbar
 Hauptverwendungsorte
 Website und Verwaltung
 Öffentliches Formular
-Persönliches Konto
+Im persönlichen Konto
 Nur Verwaltung
 Ansichten
 Wörtliche Einfügungen in diesem Kontext nicht verfügbar. Anzeige-Bedingungen prüfen.
@@ -196,7 +196,7 @@ Verfügbare Einfügungen
 Platzierungskontext
 Platzierungskontext konnte nicht geladen werden.
 Einstellungen angezeigter Parameter
-Einfügen
+Fragment einfügen
 Keine Einfügungen im gewählten Kontext verfügbar.
 Materialfelder innerhalb der Schleife mit $m, $view und $item einfügen, Platzierungsfunktionen außerhalb. Allgemeine Beispiele benötigen die Variablen der aktuellen Datei. Der Katalog ist keine PHP-Sandbox.
 PHP-Syntax ist gültig. Kein Code wurde ausgeführt.

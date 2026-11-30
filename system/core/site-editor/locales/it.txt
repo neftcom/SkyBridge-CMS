@@ -183,7 +183,7 @@ Contratto di distribuzione, sola lettura
 Principali punti di utilizzo
 Sito e amministrazione
 Modulo pubblico
-Area personale
+Nell’area personale
 Solo amministrazione
 Viste
 Inserimenti letterali non disponibili in questo contesto. Verificare le condizioni di visualizzazione.
@@ -196,7 +196,7 @@ Inserimenti disponibili
 Contesto di posizionamento
 Impossibile caricare il contesto di posizionamento.
 Impostazioni dei parametri visualizzati
-Inserisci
+Inserisci frammento
 Nessun inserimento disponibile nel contesto selezionato.
 Inserire i campi nel ciclo con $m, $view e $item e le funzioni di posizionamento all’esterno. Gli esempi generali richiedono le variabili del file corrente. Il catalogo non è una sandbox PHP.
 Sintassi PHP valida. Nessun codice eseguito.

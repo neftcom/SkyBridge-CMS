@@ -183,7 +183,7 @@ Deployment contract, read only
 Main usage locations
 Site and administration
 Public form
-Personal account
+In the personal account
 Administration only
 Views
 Literal insertions unavailable in this context. Check the display conditions.
@@ -196,7 +196,7 @@ Available insertions
 Placement context
 Could not load the placement context.
 Displayed parameter settings
-Insert
+Insert snippet
 No insertions are available in the selected context.
 Insert material fields inside the loop with $m, $view and $item; placement functions outside it. General examples require the current file variables. The catalog is not a PHP sandbox.
 PHP syntax is valid. No code was executed.
