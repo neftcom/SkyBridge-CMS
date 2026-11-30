@@ -60,12 +60,7 @@ function cms_content_translation_save(PDO $db,array $post): string {
         $key=$entry['type_key'];$type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed.');
         $fields=cms_content_translatable_fields($db,$entry);
-        if (array_diff_key($input,$fields)||array_diff_key($fields,$input)) throw new InvalidArgumentException('Incomplete translated fields.');
-        $values=[];
-        foreach($fields as $field=>$f) {
-            $v=cms_material_value($f['field_type'],$input[$field]);
-            if ($v!=='') $values[$field]=$v;
-        }
+        $values=cms_material_value_map($fields,$input);
         if ($clear) {
             cms_query($db,'DELETE FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,$locale]);
         } else {

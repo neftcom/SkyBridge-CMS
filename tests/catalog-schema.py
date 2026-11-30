@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import sqlite3
+import subprocess
 
 core = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
@@ -37,12 +38,15 @@ for module in ('fixturea', 'fixtureb'):
     db.execute(f"INSERT INTO mod_{module}__catalog_members SELECT 'catalog',space,record_key,item_id FROM mod_{module}__record_rows WHERE record_key='list.dat'")
 
 p = 'mod_fixturea__'
+public_from = subprocess.check_output(['php','-r',"require $argv[1]; echo cms_catalog_public_from($argv[2]);",str(core/'catalogs.php'),p],text=True)
 space = 'module:fixturea'
 a, b = 'c-'+'a'*32, 'c-'+'b'*32
 for scope, public in ((a,1),(b,0)):
     db.execute(f'INSERT INTO {p}catalogs(scope_key,public) VALUES(?,?)',(scope,public))
     db.execute(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(scope,space))
 check(db.execute(f'SELECT count(*) FROM {p}catalog_members').fetchone()[0]==3,'many-to-many')
+check(db.execute('SELECT m.item_id'+public_from+' WHERE m.scope_key=?',(a,)).fetchall()==[('same',)],'actual shared public query')
+check(db.execute('SELECT m.item_id'+public_from+' WHERE m.scope_key=?',(b,)).fetchall()==[],'actual shared query excludes private catalog')
 check(db.execute('SELECT count(*) FROM mod_fixtureb__catalog_members').fetchone()[0]==1,'module isolation')
 rejected(f"INSERT INTO {p}catalog_members VALUES(?,?,'list.dat','same')",(a,space))
 rejected(f"INSERT INTO {p}catalog_members VALUES('missing',?,'list.dat','same')",(space,))
@@ -63,6 +67,7 @@ check(visible(),'public membership')
 db.execute(f"DELETE FROM {p}catalog_members WHERE scope_key='catalog'")
 db.execute(f'UPDATE {p}catalogs SET public=0 WHERE scope_key=?',(a,))
 check(not visible(),'private catalog cannot leak through unrelated public placement')
+check(db.execute('SELECT m.item_id'+public_from+' WHERE m.scope_key=?',(a,)).fetchall()==[],'common join revokes visibility immediately')
 db.execute(f'UPDATE {p}catalogs SET public=1 WHERE scope_key=?',(a,))
 db.execute('UPDATE core_page_blocks SET enabled=0 WHERE scope_key=?',(a,))
 check(not visible(),'disabled placement')

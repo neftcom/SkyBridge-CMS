@@ -43,10 +43,24 @@ function cms_material_value(string $type,$input): string {
     }
     throw new LogicException('Unreachable field type.');
 }
-function cms_material_category_keys($input): array {
-    if (!is_array($input)||!array_is_list($input)) throw new InvalidArgumentException('Invalid category selection.');
-    $keys=[];foreach($input as $key) $keys[cms_material_category_key($key)]=true;
-    $keys=array_keys($keys);sort($keys,SORT_STRING);return $keys;
+// One canonical selection and sparse value-map validator for material types,
+// including independently owned records. The caller supplies its authorized fields.
+function cms_material_keys($input,callable $validate,bool $ordered=true): array {
+    if (!is_array($input)||!array_is_list($input)) throw new InvalidArgumentException('Invalid material selection.');
+    $keys=[];foreach($input as $key) $keys[$validate($key)]=true;
+    $keys=array_keys($keys);if ($ordered) sort($keys,SORT_STRING);return $keys;
+}
+function cms_material_category_keys($input): array {return cms_material_keys($input,'cms_material_category_key');}
+function cms_material_value_map(array $fields,$input,bool $required=false,bool $complete=true,?callable $normalize=null): array {
+    if (!is_array($input)||array_diff_key($input,$fields)||($complete&&array_diff_key($fields,$input)))
+        throw new InvalidArgumentException('Incomplete material fields.');
+    $normalize??='cms_material_value';$values=[];
+    foreach($fields as $key=>$f) {
+        $value=$normalize($f['field_type'],array_key_exists($key,$input)?$input[$key]:'');
+        if ($value!=='') $values[$key]=$value;
+        elseif ($required&&!empty($f['required'])) throw new InvalidArgumentException('Missing required field: '.$key);
+    }
+    return $values;
 }
 function cms_material_metadata_normalize($input): array {
     if (!is_array($input)||array_diff(array_keys($input),['categories','values'])||

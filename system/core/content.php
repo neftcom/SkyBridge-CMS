@@ -202,27 +202,26 @@ function cms_content_active_fields(PDO $db,string $key): array {
     return array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
 }
 function cms_content_validate_values(PDO $db,array $fields,$values,bool $published,string $id='',bool $complete=true): array {
-    if (!is_array($values)||array_diff_key($values,$fields)||($complete&&array_diff_key($fields,$values)))
-        throw new InvalidArgumentException('Incomplete content form.');
-    $normalized=[];
-    foreach($fields as $key=>$f) {
-        $kind=$f['field_type'];$value=cms_content_field_value($kind,array_key_exists($key,$values)?$values[$key]:'');
-        if ($value===''&&(int)$f['required']&&$published) throw new InvalidArgumentException('Missing required field: '.$key);
+    $normalized=cms_material_value_map($fields,$values,$published,$complete,'cms_content_field_value');
+    foreach($normalized as $key=>$value) {
+        $f=$fields[$key];$kind=$f['field_type'];
         if (cms_content_choice_type($kind)) cms_content_choice_validate($f,$value);
         if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $related) {
             $target=cms_content_entry($db,$related);
             if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
                 throw new DomainException('Invalid related object.');
         }
-        if ($value!=='') $normalized[$key]=$value;
     }
     return $normalized;
 }
+function cms_content_scoped_fields(array $fields): array {
+    return array_filter($fields,static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
+}
 function cms_content_author_fields(array $fields,bool $reply=false): array {
     $out=[];
-    foreach($fields as $key=>$f) {
+    foreach(cms_content_scoped_fields($fields) as $key=>$f) {
         $mode=(int)$f[$reply?'reply_input':'author_input'];
-        if (!$mode||!(int)$f['public']||(int)$f['archived']||cms_content_media_type($f['field_type'])||cms_content_reference_type($f['field_type'])) continue;
+        if (!$mode) continue;
         if ($reply) $f['required']=$mode===2?1:0;
         $out[$key]=$f;
     }
@@ -261,7 +260,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
     $values=$post['values']??[];$sets=$post['sets']??[];
     if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','pending','published','archived'],true))
         throw new InvalidArgumentException('Invalid content data.');
-    $sets=array_values(array_unique(array_map('cms_content_key',$sets)));
+    $sets=cms_material_keys($sets,'cms_content_key',false);
     $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed,$position,$sparse) {
         $type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed. Reopen editor.');

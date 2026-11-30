@@ -53,15 +53,11 @@ function cms_meta_apply_inside(PDO $db,string $module,string $id,array $snapshot
     if (!cms_meta_record_exists($db,$module,$id)) throw new DomainException('Material not found.');
     $p=cms_catalog_prefix($module);$space='module:'.$module;
     $next=cms_material_metadata_normalize($snapshot);$old=cms_meta_snapshot($db,$module,$id);
-    $fields=array_column($db->query('SELECT field_key,field_type FROM '.$p.'material_fields')->fetchAll(),'field_type','field_key');
+    $fields=array_column($db->query('SELECT field_key,field_type FROM '.$p.'material_fields')->fetchAll(),null,'field_key');
     $categories=array_fill_keys($db->query('SELECT category_key FROM '.$p.'material_categories')->fetchAll(PDO::FETCH_COLUMN),true);
     foreach($next['categories'] as $key) if (!isset($categories[$key])) throw new DomainException('Category no longer exists.');
-    foreach($next['values'] as $key=>&$value) {
-        if (!isset($fields[$key])) throw new DomainException('Field no longer exists.');
-        $value=cms_material_value($fields[$key],$value);
-        if ($value==='') throw new InvalidArgumentException('Empty metadata value.');
-    }
-    unset($value);
+    if (array_diff_key($next['values'],$fields)) throw new DomainException('Field no longer exists.');
+    $next['values']=cms_material_value_map($fields,$next['values'],false,false);
     foreach(array_diff($old['categories'],$next['categories']) as $key)
         cms_query($db,'DELETE FROM '.$p.'material_category_links WHERE item_id=? AND category_key=?',[$id,$key]);
     foreach(array_diff($next['categories'],$old['categories']) as $key)
@@ -95,12 +91,7 @@ function cms_meta_save_record(string $module,array $post): string {
         $model=cms_meta_editor($db,$module,$id);
         if (!hash_equals($model['revision'],$revision)) throw new DomainException('Material classification changed. Reopen the form.');
         $active=array_filter($model['fields'],static fn($f)=>!(int)$f['archived']);
-        if (array_diff_key($active,$input)||array_diff_key($input,$active)) throw new InvalidArgumentException('Incomplete field values.');
-        $values=$model['state']['values'];
-        foreach($active as $key=>$field) {
-            $value=cms_material_value($field['field_type'],$input[$key]);
-            if ($value==='') unset($values[$key]);else $values[$key]=$value;
-        }
+        $values=cms_material_value_map($active,$input)+array_diff_key($model['state']['values'],$active);
         cms_meta_apply_inside($db,$module,$id,compact('categories','values'));
     });
     return $id;

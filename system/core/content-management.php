@@ -6,9 +6,6 @@ require_once __DIR__.'/content-media.php';
 // Management is separate from the owner panel. Only scoped actions are
 // accepted here; arbitrary owner operations, account grants, and page
 // routes cannot be posted through this service.
-function cms_content_scoped_fields(array $fields): array {
-    return array_filter($fields,static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
-}
 function cms_content_manage_types(PDO $db,int $actor): array {
     $out=[];
     foreach(cms_content_types($db) as $key=>$type) {

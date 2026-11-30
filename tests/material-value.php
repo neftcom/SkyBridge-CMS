@@ -31,4 +31,13 @@ mat_reject(fn()=>cms_material_parent_valid([$a=>$b,$b=>$a],$c,$a));
 $parents=[];$last=null;
 for($i=0;$i<5000;$i++) {$key='k-'.str_pad(dechex($i),32,'0',STR_PAD_LEFT);$parents[$key]=$last;$last=$key;}
 cms_material_parent_valid($parents,$c,$last);mat_check(true);
+$fields=['cost'=>['field_type'=>'number','required'=>1],'where'=>['field_type'=>'text'],'flag'=>['field_type'=>'boolean']];
+mat_check(cms_material_value_map($fields,['cost'=>'9007199254740993.00','where'=>' ','flag'=>'0'],true)===['cost'=>'9007199254740993','flag'=>'0']);
+mat_check(cms_material_value_map($fields,['where'=>' Place '],false,false)===['where'=>'Place']);
+foreach([['cost'=>'','where'=>'','flag'=>'0'],['cost'=>'1','where'=>''],['cost'=>'1','where'=>'','flag'=>'0','private'=>'x'],['cost'=>[],'where'=>'','flag'=>'0']] as $bad)
+    mat_reject(fn()=>cms_material_value_map($fields,$bad,true));
+mat_reject(fn()=>cms_material_value_map($fields,['unknown'=>'x'],false,false));
+mat_reject(fn()=>cms_material_keys(['bad'=>'x'],'cms_material_field_key'));
+mat_check(cms_material_keys(['z','a','z'],'cms_material_field_key',false)===['z','a']);
+mat_check(cms_material_keys(['z','a','z'],'cms_material_field_key')===['a','z']);
 echo "PASS: $n material type, identity and hierarchy checks.\n";

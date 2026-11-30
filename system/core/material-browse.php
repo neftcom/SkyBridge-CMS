@@ -29,13 +29,12 @@ function cms_meta_browse_categories(PDO $db,string $module,string $scope): array
     $p=cms_catalog_prefix($module);
     $categories=cms_meta_categories($db,$module,cms_content_locale());
     if (!$categories) return [];
-    $where='c.scope_key=? AND c.public=1';
     // Independent extension records are public only through explicit membership in a public catalog.
     $sql='WITH RECURSIVE visible(key) AS (
-        SELECT l.category_key FROM '.$p.'catalogs c JOIN '.$p.'catalog_members m ON m.scope_key=c.scope_key
+        SELECT l.category_key'.cms_catalog_public_from($p).'
         JOIN '.$p.'record_rows r ON r.space=m.space AND r.record_key=m.record_key AND r.item_id=m.item_id
         JOIN '.$p.'material_category_links l ON l.space=r.space AND l.record_key=r.record_key AND l.item_id=r.item_id
-        WHERE '.$where.'
+        WHERE m.scope_key=?
         UNION SELECT c.parent_key FROM '.$p.'material_categories c JOIN visible v ON v.key=c.category_key WHERE c.parent_key IS NOT NULL
     ) SELECT key FROM visible';
     $used=array_fill_keys(cms_query($db,$sql,[cms_catalog_scope($scope)])->fetchAll(PDO::FETCH_COLUMN),true);

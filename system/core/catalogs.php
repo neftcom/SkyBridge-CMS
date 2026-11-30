@@ -70,12 +70,7 @@ function cms_catalog_add_default_inside(PDO $db,string $module,string $id): void
     cms_query($db,'INSERT INTO '.cms_catalog_prefix($module).'catalog_members(scope_key,space,record_key,item_id) VALUES(?,?,?,?)',
         ['catalog','module:'.$module,'list.dat',$id]);
 }
-function cms_catalog_scope_list($value): array {
-    if (!is_array($value)||!array_is_list($value)) throw new InvalidArgumentException('Invalid catalog selection.');
-    $out=[];
-    foreach($value as $scope) $out[cms_catalog_scope($scope)]=true;
-    $out=array_keys($out);sort($out,SORT_STRING);return $out;
-}
+function cms_catalog_scope_list($value): array {return cms_material_keys($value,'cms_catalog_scope');}
 function cms_catalog_revision(string $module,?string $id,array $scopes): string {
     return hash('sha256',json_encode([$module,$id,cms_catalog_scope_list($scopes)],JSON_THROW_ON_ERROR));
 }
@@ -151,34 +146,37 @@ function cms_catalog_delete(string $module,array $post): void {
             throw new DomainException('Catalog changed.');
     });
 }
+// The same public membership join is used by lists, checks, search, media and classification.
+function cms_catalog_public_from(string $p): string {
+    if (!preg_match('/^mod_[a-z0-9_]+__$/D',$p)) throw new LogicException('Invalid catalog prefix.');
+    return ' FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key AND c.public=1';
+}
 function cms_catalog_public_placement(PDO $db,string $module,string $id): bool {
     require_once __DIR__.'/site-section-routes.php';
     $p=cms_catalog_prefix($module);
     if (!cms_catalog_ready($db,$module)) return false;
-    $sql='SELECT 1 FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key
+    $sql='SELECT 1'.cms_catalog_public_from($p).'
           JOIN core_page_blocks b ON b.module_id=? AND b.scope_key=m.scope_key AND b.enabled=1 AND json_extract(b.config_json,\'$.catalog\')=b.scope_key
           JOIN core_pages p ON p.uid=b.page_uid AND p.access=1 AND p.published=1 AND p.module=\'no/module\'
-          WHERE m.item_id=? AND c.public=1 AND '.cms_site_section_active_sql().' LIMIT 1';
+          WHERE m.item_id=? AND '.cms_site_section_active_sql().' LIMIT 1';
     return cms_query($db,$sql,[$module,$id])->fetchColumn()!==false;
 }
 // All public selection paths use this indexed membership predicate.
 function cms_catalog_row_predicate(string $module,string $scope,string $alias='r'): array {
     $p=cms_catalog_prefix($module);$scope=cms_catalog_scope($scope);
     if ($alias!=='r') throw new LogicException('Invalid query alias.');
-    return ['EXISTS (SELECT 1 FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key
-        WHERE m.item_id=r.item_id AND m.scope_key=? AND c.public=1)',[$scope]];
+    return ['EXISTS (SELECT 1'.cms_catalog_public_from($p).' WHERE m.item_id=r.item_id AND m.scope_key=?)',[$scope]];
 }
 function cms_catalog_public_ids(PDO $db,string $module,string $scope): array {
     if (!cms_catalog_ready($db,$module)) return [];
     $p=cms_catalog_prefix($module);
-    return array_fill_keys(cms_query($db,'SELECT m.item_id FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key WHERE m.scope_key=? AND c.public=1',[cms_catalog_scope($scope)])->fetchAll(PDO::FETCH_COLUMN),true);
+    return array_fill_keys(cms_query($db,'SELECT m.item_id'.cms_catalog_public_from($p).' WHERE m.scope_key=?',[cms_catalog_scope($scope)])->fetchAll(PDO::FETCH_COLUMN),true);
 }
 
 function cms_catalog_public_rows(PDO $db,string $module,string $scope): array {
     if (!cms_catalog_ready($db,$module)) return [];
     $p=cms_catalog_prefix($module);
-    $rows=cms_query($db,'SELECT r.item_id,r.fields_json FROM '.$p.'catalog_members m
-        JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key AND c.public=1
+    $rows=cms_query($db,'SELECT r.item_id,r.fields_json'.cms_catalog_public_from($p).'
         JOIN '.$p.'record_rows r ON r.space=m.space AND r.record_key=m.record_key AND r.item_id=m.item_id
         WHERE m.scope_key=? ORDER BY r.position,r.item_id',[cms_catalog_scope($scope)]);
     $out=[];
@@ -193,6 +191,5 @@ function cms_catalog_public_rows(PDO $db,string $module,string $scope): array {
 function cms_catalog_record_public(PDO $db,string $module,string $scope,string $id): bool {
     if (!cms_catalog_ready($db,$module)||!sps_content_id_valid($id)) return false;
     $p=cms_catalog_prefix($module);
-    return cms_query($db,'SELECT 1 FROM '.$p.'catalog_members m JOIN '.$p.'catalogs c ON c.scope_key=m.scope_key
-        WHERE m.scope_key=? AND m.item_id=? AND c.public=1',[cms_catalog_scope($scope),$id])->fetchColumn()!==false;
+    return cms_query($db,'SELECT 1'.cms_catalog_public_from($p).' WHERE m.scope_key=? AND m.item_id=?',[cms_catalog_scope($scope),$id])->fetchColumn()!==false;
 }
