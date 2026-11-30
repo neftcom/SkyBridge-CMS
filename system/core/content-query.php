@@ -80,6 +80,30 @@ function cms_content_union_from(PDO $db,array $selections,bool $public=true,?str
     if ($locale!==null) array_unshift($args,cms_language($locale));
     return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
 }
+// A public collection source is shared by feeds and distribution. Scope and
+// visibility are evaluated against the current placement, not a stored URL.
+function cms_content_public_placement_sql(bool $localOnly): string {
+    return "SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
+        FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        WHERE b.id=? AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
+        AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql('p'));
+}
+function cms_content_public_placement(PDO $db,int $id,bool $localOnly): ?array {
+    $row=cms_query($db,cms_content_public_placement_sql($localOnly),$localOnly?[$id,cms_site_section_host_key()]:[$id])->fetch();
+    if (!$row) return null;
+    try {
+        $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($config)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) return null;
+        if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
+        if (!cms_content_group_available($db,$config['set'])) return null;
+        return $row+['config'=>$config];
+    } catch (InvalidArgumentException|JsonException $e) {return null;}
+}
+function cms_content_placement_path(array $row,?string $home=null): string {
+    $home??=$GLOBALS['Config']->indexPage??'index';
+    return $row['route_path']??('/'.($row['slug']===$home?'':rawurlencode($row['slug'])));
+}
 function cms_content_public_entry(PDO $db,array $selection,string $id,?int $actor=null): ?array {
     [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
     return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;

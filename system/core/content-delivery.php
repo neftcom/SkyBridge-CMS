@@ -15,29 +15,19 @@ function cms_delivery_origin(): string {
 function cms_delivery_source(PDO $db,string $source): ?array {
     cms_delivery_source_id($source);
     if ($source==='pages') return ['source'=>$source,'config'=>[],'scope'=>hash('sha256','canonical-pages'),'block'=>null,'slug'=>null,'host_origin'=>null,'uid'=>null,'summary'=>true];
-    $row=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin
-        FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-        LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.id=? AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
-        AND p.module='no/module' AND ".cms_site_section_active_sql('p'),[(int)substr($source,6)])->fetch();
+    $row=cms_content_public_placement($db,(int)substr($source,6),false);
     if (!$row) return null;
-    try {
-        $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($config)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) return null;
-        if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
-        if ($row['host_origin']!==null&&
-            cms_query($db,'SELECT 1 FROM core_site_hosts WHERE origin=? AND home_uid=?',[$row['host_origin'],$row['uid']])->fetchColumn()===false) return null;
-        return ['source'=>$source,'config'=>$config,'block'=>(int)$row['id'],'slug'=>$row['slug'],'uid'=>$row['uid'],
-            'host_origin'=>$row['host_origin'],'scope'=>hash('sha256',json_encode([$row['scope_key'],$row['uid'],$row['host_origin']],JSON_THROW_ON_ERROR)),
-            'summary'=>cms_content_layout_flag(cms_content_layout_config($config),'show_summary',true)];
-    } catch (InvalidArgumentException|JsonException $e) {return null;}
+    return ['source'=>$source,'config'=>$row['config'],'block'=>(int)$row['id'],'slug'=>$row['slug'],'uid'=>$row['uid'],
+        'host_origin'=>$row['host_origin'],'route_path'=>$row['route_path'],
+        'scope'=>hash('sha256',json_encode([$row['scope_key'],$row['uid'],$row['host_origin'],$row['route_path']],JSON_THROW_ON_ERROR)),
+        'summary'=>cms_content_layout_flag(cms_content_layout_config($row['config']),'show_summary',true)];
 }
 function cms_delivery_sources(PDO $db): array {
     $out=['pages'=>cms_t('j0404')];
     foreach($db->query("SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 ORDER BY p.position,b.position,b.id") as $row) {
         $id='block-'.$row['id'];
-        if ($s=cms_delivery_source($db,$id)) $out[$id]=($s['host_origin']??'/'.$row['slug']).' · #'.$row['id'].' '.($s['config']['title']??'');
+        if ($s=cms_delivery_source($db,$id)) $out[$id]=($s['host_origin']??'').cms_content_placement_path($s).' · #'.$row['id'].' '.($s['config']['title']??'');
     }
     return $out;
 }
@@ -61,7 +51,7 @@ function cms_delivery_url(PDO $db,array $source,array $row,string $locale): stri
         }
     }
     $home=sps_storage_json_read(sps_data_path('config/config.dat'))['indexPage']??'index';
-    $path=$source['host_origin']!==null||$slug===$home?'/':'/'.rawurlencode($slug);
+    $path=cms_content_placement_path(['slug'=>$slug,'route_path'=>$source['route_path']??null],$home);
     $params=['lang'=>cms_language($locale)];
     if ($block!==null) $params['pi_'.$block]=$row['entry_id'];
     return $origin.$path.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986).($block===null?'':'#block-'.$block);

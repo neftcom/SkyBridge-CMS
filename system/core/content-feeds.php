@@ -6,20 +6,8 @@ require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/site-section-routes.php';
 
-// Anonymous-only source contract. A feed may combine ordinary placements,
-// never component-only views, unavailable pages, or another host's sections.
 function cms_content_feed_placement(PDO $db,int $id): ?array {
-    $row=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug FROM core_page_blocks b
-        JOIN core_pages p ON p.uid=b.page_uid
-        WHERE b.id=? AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
-        AND p.module='no/module' AND ".cms_site_section_visible_sql(),[$id,cms_site_section_host_key()])->fetch();
-    if (!$row||!cms_content_page_scope_allowed($db,$row['uid'],null)) return null;
-    try {
-        $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($config)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) return null;
-        if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
-        return $row+['config'=>$config];
-    } catch(InvalidArgumentException|JsonException $e) {return null;}
+    return cms_content_public_placement($db,$id,true);
 }
 function cms_content_feed_block(PDO $db,int $id): ?array {
     $row=cms_content_feed_placement($db,$id);
@@ -88,7 +76,7 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
             if (cms_query($db,'SELECT 1'.$from,$args)->fetchColumn()!==false) {$chosen=$source;break;}
         }
         if (!$chosen) continue;
-        $c=$chosen['config'];$id=(int)$chosen['id'];$path=sps_site_page_path($chosen['slug']);
+        $c=$chosen['config'];$id=(int)$chosen['id'];$path=cms_content_placement_path($chosen);
         $url=$origin.$path.'?'.http_build_query(['pi_'.$id=>$key,'lang'=>$locale],'','&',PHP_QUERY_RFC3986).'#block-'.$id;
         $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true)?$item['summary']:'';
         $r=['id'=>'urn:cms:'.hash('sha256',cms_primary_origin()."\0".$key),'url'=>$url,'title'=>$item['title'],
@@ -117,7 +105,7 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
         $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):
             ($type?cms_content_type_title($type,$locale):cms_t('j0215',$locale));
     }
-    $origin=cms_current_origin();$path=sps_site_page_path($row['slug']);$sources=cms_content_feed_sources($db,$row,$policy);
+    $origin=cms_current_origin();$path=cms_content_placement_path($row);$sources=cms_content_feed_sources($db,$row,$policy);
     if ($policy['feed_order']!=='placement') $c['order']=$policy['feed_order'];
     $page=cms_content_page($db,$c,1,$policy['feed_size'],true,null,$locale,null,array_column($sources,'config'));
     $items=cms_content_feed_items($db,$page,$sources,$policy,$locale,$origin);

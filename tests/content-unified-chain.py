@@ -6,6 +6,7 @@ this isolated test does not replace the target PDO migration acceptance.
 import hashlib
 import re
 import sqlite3
+import json, subprocess
 from pathlib import Path
 
 core = Path(__file__).resolve().parents[1] / 'system/core'
@@ -129,4 +130,18 @@ rejected(db,'INSERT INTO core_content_publications(entry_id,opened_at) VALUES(?,
 rejected(db,'UPDATE core_content_entries SET thread_id=NULL WHERE entry_id=?',(reply,))
 check(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'upgraded database integrity')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'upgraded database foreign keys')
+# The actual shared feed/distribution placement query must accept a nested
+# section on a registered host without requiring a second home page.
+php=r'''require $argv[1].'/content-query.php';
+echo json_encode([cms_content_public_placement_sql(false),cms_content_public_placement_sql(true),
+    cms_content_placement_path(['slug'=>'internal','route_path'=>'/community/forum']),
+    cms_content_placement_path(['slug'=>'index','route_path'=>null]),
+    cms_content_placement_path(['slug'=>'ordinary','route_path'=>null])],JSON_THROW_ON_ERROR);'''
+all_sql,local_sql,nested,home,ordinary=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',php,str(core)],text=True))
+check(nested=='/community/forum' and home=='/' and ordinary=='/ordinary','canonical path, home and ordinary fallback')
+check(db.execute(all_sql,(1,)).fetchone()[-2:]==('https://forum.example.test','/community/forum'),'cross-host distribution uses registered nested placement')
+check(db.execute(local_sql,(1,'https://forum.example.test')).fetchone()[-1]=='/community/forum','feed accepts current host placement')
+check(db.execute(local_sql,(1,'')).fetchone() is None,'feed rejects other host')
+db.execute("UPDATE core_content_access SET visibility='registered' WHERE type_key='forum'")
+check(db.execute(all_sql,(1,)).fetchone() is None and db.execute(local_sql,(1,'https://forum.example.test')).fetchone() is None,'common source revokes private scope')
 print(f'PASS: {n} full migration chain, rollback and populated schema 30 to {target} checks; SQLite {sqlite3.sqlite_version}.')
