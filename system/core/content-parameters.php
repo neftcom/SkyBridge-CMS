@@ -54,3 +54,30 @@ function cms_content_filter_fields(PDO $db,string $type,array $conditions,bool $
     }
     return $fields;
 }
+
+// Shared selectors use the catalog's label and kind, but their presence
+// and visibility come from the individual type assignments.
+function cms_content_layout_parameters(PDO $db,string $type,bool $public=false): array {
+    $where=[];$args=[];
+    if ($type!=='') {$where[]='f.type_key=?';$args[]=$type;}
+    if ($public) $where[]='f.public=1 AND f.archived=0 AND t.enabled=1';
+    $sql="SELECT DISTINCT '@'||p.parameter_key AS selector,p.* FROM core_content_parameters p
+        JOIN core_content_fields f USING(parameter_key) JOIN core_content_types t USING(type_key)";
+    return array_column(cms_query($db,$sql.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY p.parameter_key',$args)->fetchAll(),null,'selector');
+}
+function cms_content_layout_columns(PDO $db,string $type,string $order,string $locale): array {
+    $parameters=cms_content_layout_parameters($db,$type,true);
+    if ($type==='') {
+        // Mixed collections can align fields only by the common identity,
+        // never by a coincidentally identical local spelling.
+        if (in_array($order,['*','-'],true)) return [];
+        foreach(explode("\n",$order) as $key) if (!str_starts_with($key,'@')) return [];
+        $fields=$parameters;
+    } else $fields=array_filter(cms_content_fields($db,$type),static fn($f)=>(int)$f['public']&&!(int)$f['archived']);
+    $out=[];
+    foreach(cms_content_layout_select($fields,$order) as $key=>$f) {
+        if (isset($parameters[$key])) $f=$parameters[$key];
+        $out[$key]=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
+    }
+    return $out;
+}

@@ -24,19 +24,32 @@ function cms_content_layout_order($value,?array $known=null): string {
     if ($value==='') return '-';
     $keys=[];
     foreach(preg_split('/[\s,]+/u',$value,-1,PREG_SPLIT_NO_EMPTY) as $key) {
-        if (!preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$key)||isset($keys[$key])||($known!==null&&!isset($known[$key])))
+        if (!preg_match('/^(?:[a-z][a-z0-9_-]{0,62}|@p-[a-f0-9]{32})$/D',$key)||isset($keys[$key])||($known!==null&&!isset($known[$key])))
             throw new InvalidArgumentException('Unknown or duplicate display field: '.$key);
         $keys[$key]=true;
     }
     return $keys?implode("\n",array_keys($keys)):'-';
+}
+// An explicit shared selector resolves only within the already authorized map.
+function cms_content_layout_index(array $fields): array {
+    $out=array_combine(array_keys($fields),array_keys($fields));
+    foreach($fields as $id=>$field) {
+        if (isset($field['parameter_key'])) $out['@'.$field['parameter_key']]??=$id;
+        if (isset($field['field_key'])) $out[$field['field_key']]??=$id;
+    }
+    return $out;
 }
 // Filter only the already authorized field map; never manufacture a field.
 function cms_content_layout_select(array $fields,string $order): array {
     $order=cms_content_layout_order($order);
     if ($order==='*') return $fields;
     if ($order==='-') return [];
-    $out=[];
-    foreach(explode("\n",$order) as $key) if (isset($fields[$key])) $out[$key]=$fields[$key];
+    $out=[];$index=cms_content_layout_index($fields);$used=[];
+    foreach(explode("\n",$order) as $key) if (isset($index[$key])) {
+        $id=$index[$key];$identity=$fields[$id]['parameter_key']??$id;
+        if (isset($used[$identity])) continue;
+        $used[$identity]=true;$out[$key]=$fields[$id];
+    }
     return $out;
 }
 function cms_content_layout_groups($value,?array $known=null): array {
@@ -62,10 +75,12 @@ function cms_content_layout_group_text(array $groups): string {
     return implode("\n",array_map(static fn($g)=>$g['title'].' | '.implode(' ',$g['keys']),$groups));
 }
 function cms_content_layout_sections(array $fields,string $groups): array {
-    $out=[];
+    $out=[];$index=cms_content_layout_index($fields);
     foreach(cms_content_layout_groups($groups) as $g) {
         $selected=[];
-        foreach($g['keys'] as $key) if (isset($fields[$key])) {$selected[$key]=$fields[$key];unset($fields[$key]);}
+        foreach($g['keys'] as $key) if (isset($index[$key],$fields[$index[$key]])) {
+            $id=$index[$key];$selected[$id]=$fields[$id];unset($fields[$id]);
+        }
         if ($selected) $out[]=['title'=>$g['title'],'fields'=>$selected];
     }
     if ($fields) array_unshift($out,['title'=>'','fields'=>$fields]);
@@ -73,7 +88,8 @@ function cms_content_layout_sections(array $fields,string $groups): array {
 }
 // A thumbnail is selected only from the authorized and projected map.
 function cms_content_layout_thumbnail(array &$fields,string $key): string {
-    foreach($fields as $id=>$field) if (($key==='*'||$id===$key)&&($field['field_type']??null)==='image'&&is_string($field['href']??null)&&$field['href']!=='') {
+    $selected=cms_content_layout_index($fields)[$key]??null;
+    foreach($fields as $id=>$field) if (($key==='*'||$id===$selected)&&($field['field_type']??null)==='image'&&is_string($field['href']??null)&&$field['href']!=='') {
         unset($fields[$id]);return $field['href'];
     }
     return '';
@@ -105,8 +121,9 @@ function cms_content_layout_config(array $config,?array $known=null): array {
 // An agenda date can only come from the already authorized display projection.
 // No fallback to a publication timestamp; an absent/hidden field is undated.
 function cms_content_layout_date(array $fields,string $key): string {
+    $selected=cms_content_layout_index($fields)[$key]??null;
     foreach($fields as $id=>$field) {
-        if (($key!=='*'&&$key!==$id)||($field['field_type']??null)!=='date') continue;
+        if (($key!=='*'&&$selected!==$id)||($field['field_type']??null)!=='date') continue;
         $value=$field['value']??null;
         if (is_string($value)&&preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$m)&&checkdate((int)$m[2],(int)$m[3],(int)$m[1])) return $value;
     }

@@ -20,7 +20,14 @@ function cms_content_field_options(iterable $rows,string $locale): array {
         $public=(int)$f['public']===1;$form=cms_form_input_kind($f['field_type']);
         if (!$public&&!$form) continue;
         $type=$f['type_key'];$key=$f['field_key'];$label=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
-        if ($public) {$fieldOptions[$type][$key]=$label;$fieldOptions[''][$key]??=$label;}
+        if ($public) {
+            $fieldOptions[$type][$key]=$label;$fieldOptions[''][$key]??=$label;
+            if (isset($f['parameter_key'])) {
+                $selector='@'.$f['parameter_key'];
+                $shared=cms_text_version($f['parameter_title'],$f['parameter_i18n'],$locale,4096);
+                $fieldOptions[$type][$selector]=$fieldOptions[''][$selector]=$shared;
+            }
+        }
         if ($form) $formFieldOptions[$type][$key]=$label;
     }
     return [$fieldOptions,$formFieldOptions];
@@ -28,8 +35,9 @@ function cms_content_field_options(iterable $rows,string $locale): array {
 function cms_content_layout_known(PDO $db,string $type): array {
     // Previously chosen fields remain valid configuration if an editor later
     // hides/archives them; the read-side authorized map will exclude them.
-    if ($type!=='') return cms_content_fields($db,$type);
-    return array_fill_keys($db->query('SELECT DISTINCT field_key FROM core_content_fields')->fetchAll(PDO::FETCH_COLUMN),true);
+    $fields=$type!==''?cms_content_fields($db,$type):
+        array_fill_keys($db->query('SELECT DISTINCT field_key FROM core_content_fields')->fetchAll(PDO::FETCH_COLUMN),true);
+    return $fields+cms_content_layout_parameters($db,$type);
 }
 function cms_content_block_views(): array {return cms_content_view_labels()+['component'=>'content_component','form'=>'content_form'];}
 function cms_content_block_contract(): array {
@@ -39,7 +47,7 @@ function cms_content_block_contract(): array {
             $types=[];$sets=[];$fieldOptions=[''=>[]];$formFieldOptions=[''=>[]];
             if (cms_db_exists()) {
                 $db=cms_db();
-                [$fieldOptions,$formFieldOptions]=cms_content_field_options($db->query('SELECT f.type_key,f.field_key,f.field_type,f.public,f.title,f.title_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key) WHERE t.enabled=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key'),cms_locale());
+                [$fieldOptions,$formFieldOptions]=cms_content_field_options($db->query('SELECT f.type_key,f.field_key,f.field_type,f.public,f.title,f.title_i18n,f.parameter_key,p.title AS parameter_title,p.title_i18n AS parameter_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key) JOIN core_content_parameters p USING(parameter_key) WHERE t.enabled=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key'),cms_locale());
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
                 foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
             } else foreach([...cms_content_preset_keys(),...cms_content_page_type_keys()] as $key) $types[$key]=cms_t('ctype_'.$key);
@@ -227,12 +235,8 @@ function cms_content_block_contract(): array {
                     foreach(cms_content_neighbors($db,$c,$selected,$locale,$actor) as $key=>$target)
                         if ($target!==null) $neighbors[$key==='previous_id'?'previous':'next']=cms_block_url($path,$id,1,['pi_'.$id=>$target,'ft_'.$id=>null]).'#block-'.$id;
                 }
-                $columns=[];
-                if (!$detail&&$c['view']==='table'&&($c['show_fields']??0)&&$c['type']!=='') {
-                    $fields=array_filter(cms_content_fields($db,$c['type']),static fn($f)=>(int)$f['public']&&!(int)$f['archived']);
-                    foreach(cms_content_layout_select($fields,$layout['preview_fields']) as $key=>$f)
-                        $columns[$key]=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
-                }
+                $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
+                    cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'feeds'=>!$detail?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null]).'#block-'.$id,

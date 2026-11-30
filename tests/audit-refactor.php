@@ -13,6 +13,10 @@ try {
     [$display,$form]=cms_content_field_options($rows,'en');
     ck($display===[''=>['title'=>'Localized','file'=>'File','select'=>'Choice'],'a'=>['title'=>'Localized','file'=>'File'],'b'=>['title'=>'Second','select'=>'Choice']],'public display, union and ordering');
     ck($form===[''=>[],'a'=>['title'=>'Localized','private'=>'Private'],'b'=>['title'=>'Second','select'=>'Choice']],'private form fields retained, unsupported fields excluded');
+    $parameter='p-'.str_repeat('a',32);
+    $rows=[$rows[0]+['parameter_key'=>$parameter,'parameter_title'=>'Shared title','parameter_i18n'=>'{}'],$rows[4]+['parameter_key'=>$parameter,'parameter_title'=>'Shared title','parameter_i18n'=>'{}']];
+    [$display,$form]=cms_content_field_options($rows,'en');
+    ck($display['']['@'.$parameter]==='Shared title'&&$display['a']['@'.$parameter]==='Shared title'&&!isset($form['a']['@'.$parameter]),'shared display selector; input retains local keys');
     ck(cms_content_field_options([],'en')===[[''=>[]],[''=>[]]],'empty catalogs');
     ck(cms_content_field_options($rows,'de')[0]['a']['title']==='Original','fallback title');
     // Compare the projection of all 11 views against the old independent lists.

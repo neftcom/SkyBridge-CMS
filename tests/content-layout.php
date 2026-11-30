@@ -42,4 +42,20 @@ foreach(['-','missing','text_date','invalid'] as $key) layout_check(cms_content_
 layout_check(cms_content_layout_date([], '*')==='','hidden date excluded');
 layout_check(cms_content_layout_config(['date_field'=>'when'],$dateFields)['date_field']==='when','validated date field');
 foreach(['text_date','when invalid','../when'] as $key) layout_reject(fn()=>cms_content_layout_config(['date_field'=>$key],$dateFields));
+$place='p-'.str_repeat('a',32);$photo='p-'.str_repeat('b',32);$date='p-'.str_repeat('c',32);
+$map=['location'=>['field_key'=>'location','parameter_key'=>$place,'field_type'=>'text','value'=>'Amsterdam'],
+    'picture'=>['field_key'=>'picture','parameter_key'=>$photo,'field_type'=>'image','href'=>'/files/photo.png'],
+    'starts'=>['field_key'=>'starts','parameter_key'=>$date,'field_type'=>'date','value'=>'2026-12-03']];
+$shared='@'.$place;
+layout_check(cms_content_layout_order($shared)===$shared,'shared selector grammar');
+layout_reject(fn()=>cms_content_layout_order('@missing'));
+layout_check(cms_content_layout_select($map,$shared)===[$shared=>$map['location']],'common identity selects local value');
+layout_check(array_keys(cms_content_layout_select($map,"location\n".$shared))===['location'],'same value displayed once');
+layout_check(cms_content_layout_select($map,'@p-'.str_repeat('d',32))===[],'unknown common selector does not expose a field');
+layout_check(cms_content_layout_sections(cms_content_layout_select($map,$shared),'Place | location')[0]['title']==='Place','grouping resolves selected alias');
+layout_check(count(cms_content_layout_sections($map,"First | ".$shared."\nSecond | location"))===2,'same parameter cannot populate two groups');
+$fields=$map;
+layout_check(cms_content_layout_thumbnail($fields,'@'.$photo)==='/files/photo.png'&&!isset($fields['picture']),'shared image consumed once');
+layout_check(cms_content_layout_date($map,'@'.$date)==='2026-12-03','shared event date');
+layout_check(cms_content_layout_date(array_diff_key($map,['starts'=>true]),'@'.$date)==='','missing authorized date is not invented');
 echo "PASS: $n content layout checks.\n";

@@ -56,8 +56,14 @@ cms_query($db,"UPDATE core_content_entries SET state='published' WHERE entry_id=
 content_check(cms_content_page($db,$parameterFilter,1,20,true)['total']===2,'published shared fields are selected across types');
 $parameterOrder=['order'=>'field_asc','sort_field'=>'@'.$cost]+$parameterFilter;
 content_check(cms_content_page($db,$parameterOrder,1,20,true)['items'][0]['entry_id']===$sharedEntry,'shared numeric order uses local aliases');
+$selector='@'.$cost;
+content_check(cms_content_display_fields($db,cms_content_entry($db,$sharedEntry),'en',null,$selector)[$selector]['value']==='12.5'&&
+    cms_content_display_fields($db,cms_content_entry($db,$id),'en',null,$selector)[$selector]['value']==='9007199254740993','shared display resolves both aliases');
+content_check(cms_content_layout_columns($db,'',$selector,'en')===[$selector=>'cost'],'mixed table uses common parameter caption');
+content_check(cms_content_layout_config(['preview_fields'=>$selector],cms_content_layout_known($db,''))['preview_fields']===$selector,'common selector accepted in placement');
 cms_query($db,'UPDATE core_content_fields SET public=0,searchable=0,author_input=0 WHERE type_key=? AND field_key=?',[$shared,'estimate']);
 content_check(cms_content_page($db,['filter_text'=>'@'.$cost.'=12.5'],1,20,true)['total']===0,'private binding cannot leak through shared parameter');
+content_check(cms_content_display_fields($db,cms_content_entry($db,$sharedEntry),'en',null,$selector)===[],'shared display does not revive private local assignment');
 cms_query($db,"UPDATE core_content_entries SET state='draft' WHERE entry_id=?",[$sharedEntry]);
 $scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
 $content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
