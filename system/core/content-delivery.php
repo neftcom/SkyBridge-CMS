@@ -17,10 +17,12 @@ function cms_delivery_source(PDO $db,string $source): ?array {
     if ($source==='pages') return ['source'=>$source,'config'=>[],'scope'=>hash('sha256','canonical-pages'),'block'=>null,'slug'=>null,'host_origin'=>null,'uid'=>null,'summary'=>true];
     $row=cms_content_public_placement($db,(int)substr($source,6),false);
     if (!$row) return null;
-    return ['source'=>$source,'config'=>$row['config'],'block'=>(int)$row['id'],'slug'=>$row['slug'],'uid'=>$row['uid'],
-        'host_origin'=>$row['host_origin'],'route_path'=>$row['route_path'],
-        'scope'=>hash('sha256',json_encode([$row['scope_key'],$row['uid'],$row['host_origin'],$row['route_path']],JSON_THROW_ON_ERROR)),
-        'summary'=>cms_content_layout_flag(cms_content_layout_config($row['config']),'show_summary',true)];
+    try {
+        return ['source'=>$source,'config'=>$row['config'],'block'=>(int)$row['id'],'slug'=>$row['slug'],'uid'=>$row['uid'],
+            'host_origin'=>$row['host_origin'],'route_path'=>$row['route_path'],
+            'scope'=>hash('sha256',json_encode([$row['scope_key'],$row['uid'],$row['host_origin'],$row['route_path']],JSON_THROW_ON_ERROR)),
+            'summary'=>cms_content_layout_flag(cms_content_layout_config($row['config']),'show_summary',true)];
+    } catch (InvalidArgumentException $e) {return null;}
 }
 function cms_delivery_sources(PDO $db): array {
     $out=['pages'=>cms_t('j0404')];
