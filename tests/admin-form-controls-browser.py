@@ -25,6 +25,8 @@ with sync_playwright() as pw:
         out[name]=a;forms+=len(a['data']);controls+=sum(len(f['controls']) for f in a['data'])
     browser.close()
 raw=json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode();digest=hashlib.sha256(raw).hexdigest()
-assert (len(out),forms,controls)==(11,40,502)
-assert digest=='ed79f2c1077effba9849e55c269fd414a34853bba81794dfb144c7144ed31cc8',digest
-print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; unchanged browser payload, selection and bindings.')
+# The single-section editor now includes the restore selector and button.
+assert 'data-typical-settings' in fixtures['builder-1'] and 'data-typical-settings' not in fixtures['builder-0']
+assert (len(out),forms,controls)==(11,41,504)
+assert digest=='3ac0c56bcf56b6814ff00ba1bbaeb959390e80747cd7f87f0da8218914d6ce0e',digest
+print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')

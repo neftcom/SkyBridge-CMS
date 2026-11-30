@@ -11,6 +11,10 @@ function cms_content_locale(): string {return 'en';}
 function cms_content_choice_type(string $type): bool {return in_array($type,['choice','choices'],true);}
 function cms_content_choice_ids(string $type,$value): array {return [];}
 function cms_text_version($title,$translations,$locale,$max): string {return $title;}
+class Module {
+    public static function registry(): array {return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']]];}
+    public static function enabled($id): bool {return $id==='fixture';}
+}
 $root=DR.'/templates/base-minimal';$n=0;
 function theme_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function theme_render(array $model,string $view='core-content'): string {
@@ -147,7 +151,11 @@ try {
     symlink($root.'/blocks/text.php',$tmp.'/blocks/ext-fixture.php');
     theme_check(cms_theme_block_file($tmp,'ext-fixture')===null,'symlink rejected');
     unlink($tmp.'/blocks/ext-fixture.php');file_put_contents($tmp.'/blocks/ext-fixture.php','<?php echo "extension";');
-    theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical extension view');
+    theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical registered extension view');
+    foreach(['unregistered','disabled'] as $name) {
+        $path=$tmp.'/blocks/ext-'.$name.'.php';file_put_contents($path,'<?php echo 1;');
+        try {theme_check(cms_theme_block_file($tmp,'ext-'.$name)===null,'unregistered or disabled extension is not executable');} finally {unlink($path);}
+    }
 } finally {if (file_exists($tmp.'/blocks/ext-fixture.php')||is_link($tmp.'/blocks/ext-fixture.php')) unlink($tmp.'/blocks/ext-fixture.php');rmdir($tmp.'/blocks');rmdir($tmp);}
 $detailFixture=$detail;
 $golden=[];

@@ -6,14 +6,14 @@ require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
-    'ai-chat'=>['group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true,'block'=>['provider'=>'modules/ai-chat/block.php','view'=>'chat']],
-    'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/content-blocks/block.php','view'=>'text']],
+    'ai-chat'=>['group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
+    'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'news-digest'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'telegram'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['group'=>'Каналы и сервисы','hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'indexnow'=>['group'=>'Каналы и сервисы','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
-    'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true,'block'=>['provider'=>'system/core/mod.sitemap/block.php','view'=>'sitemap']],
+    'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -21,6 +21,12 @@ $registry=[
 ];
 
 $registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
+
+// The presentation catalog owns built-in block identities; a package owns its provider.
+foreach(cms_presentation_catalog()['module_blocks'] as $id=>[$view]) {
+    if (!isset($registry[$id])) throw new RuntimeException('Unknown presentation module.');
+    $registry[$id]['block']=['provider'=>cms_package_relative($id).'/block.php','view'=>$view];
+}
 
 // Only the neutral theme is distributed by this branch.
 $registry['base-minimal']['theme']=[

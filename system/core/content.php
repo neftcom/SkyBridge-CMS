@@ -19,9 +19,6 @@ function cms_content_revision($value,int $min=0): int {
     if ($n===false) throw new InvalidArgumentException('Invalid revision.');
     return $n;
 }
-// Four installation directions. Pages and custom structures remain generic.
-function cms_content_presets(): array {return ['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog'];}
-function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}
 function cms_content_field_types(): array {return array_keys(cms_presentation_material_types());}
 function cms_content_media_type(string $type): bool {return cms_presentation_material_kind($type)==='media';}
 function cms_content_reference_type(string $type): bool {return cms_presentation_material_kind($type)==='reference';}

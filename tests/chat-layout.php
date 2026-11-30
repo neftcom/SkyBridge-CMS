@@ -5,8 +5,8 @@ function cms_t($k): string {return $k;}
 function cms_mt($module,$key): string {return $key;}
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Chat layout '.($n+1));++$n;}
 function render_chat(array $m): string {
-    $block=['id'=>7,'data'=>$m];ob_start();
-    require dirname(__DIR__).'/templates/base-minimal/blocks/chat.php';return ob_get_clean();
+    require_once dirname(__DIR__).'/system/core/theme-contract.php';ob_start();
+    try {cms_theme_render_block(dirname(__DIR__).'/templates/base-minimal',['id'=>7,'view'=>'chat','data'=>$m]);return ob_get_contents();} finally {ob_end_clean();}
 }
 $id=str_repeat('a',32);
 $message=['id'=>1,'kind'=>'user','sender_id'=>9,'author'=>'A','body'=>'<unsafe>','locale'=>'en','created_at'=>1,'quote_body'=>null,'job_status'=>null];

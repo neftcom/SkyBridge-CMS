@@ -95,7 +95,7 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
                     $original=cms_locale_index($root.'/base-minimal/locales');
                     cms_theme_locale_validate_bundle($sources,$original);
                     $notice=cms_t('theme_locale_checked');
-                } elseif (str_ends_with($file,'.php')) {token_get_all($source,TOKEN_PARSE);if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features);$notice=cms_mt('site-editor','theme_php_checked');}
+                } elseif (str_ends_with($file,'.php')) {token_get_all($source,TOKEN_PARSE);if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features,cms_theme_module_slots($file));$notice=cms_mt('site-editor','theme_php_checked');}
                 else $notice=cms_mt('site-editor','theme_text_checked');
             } else {
                 sps_editor_draft_put($context,$data,$_POST['revision']??null);

@@ -100,26 +100,42 @@ function cms_theme_feature_slots(string $file,string $view,array $config,?array 
     return $out;
 }
 // Diagnose literal calls emitted by the editor. This is context advice, not a PHP sandbox.
-function cms_theme_context_notices(string $source,array $slots,array $features): array {
+function cms_theme_context_notices(string $source,array $slots,array $features,array $moduleSlots=[]): array {
     $tokens=array_values(array_filter(token_get_all($source,TOKEN_PARSE),static fn($t)=>!is_array($t)||!in_array($t[0],[T_WHITESPACE,T_COMMENT,T_DOC_COMMENT],true)));
     $notices=[];
-    for($i=0;$i+9<count($tokens);++$i) {
-        $t=$tokens[$i];if (!is_array($t)||$t[0]!==T_STRING||!in_array($t[1],['cms_theme_field','cms_theme_feature'],true)) continue;
-        $field=$t[1]==='cms_theme_field';$expected=['(','$m',',','$view',',',$field?'$item':'$block',','];
-        $actual=array_map(static fn($v)=>is_array($v)?$v[1]:$v,array_slice($tokens,$i+1,7));
+    for($i=0;$i<count($tokens);++$i) {
+        $t=$tokens[$i];if (!is_array($t)||$t[0]!==T_STRING) continue;
+        $call=match($t[1]) {
+            'cms_theme_field'=>[['(','$m',',','$view',',','$item',','],$slots],
+            'cms_theme_feature'=>[['(','$m',',','$view',',','$block',','],$features],
+            'cms_theme_module_feature'=>[['(','$block',','],$moduleSlots],default=>null
+        };
+        if ($call===null) continue;
+        [$expected,$available]=$call;$length=count($expected);
+        $actual=array_map(static fn($v)=>is_array($v)?$v[1]:$v,array_slice($tokens,$i+1,$length));
         if ($actual!==$expected) continue;
-        $literal=$tokens[$i+8];
-        if (!is_array($literal)||$literal[0]!==T_CONSTANT_ENCAPSED_STRING||$tokens[$i+9]!==')') continue;
+        $literal=$tokens[$i+$length+1]??null;
+        if (!is_array($literal)||$literal[0]!==T_CONSTANT_ENCAPSED_STRING||($tokens[$i+$length+2]??null)!==')') continue;
         $value=substr($literal[1],1,-1);
-        if (!isset(($field?$slots:$features)[$value])) $notices[$t[1].': '.$value]=true;
+        if (!isset($available[$value])) $notices[$t[1].': '.$value]=true;
     }
     return array_keys($notices);
 }
+function cms_theme_module_slots(string $file,?callable $enabled=null): array {
+    $module=cms_presentation_module_files()[$file]??null;
+    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id);
+    return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
+        cms_presentation_catalog()['module_blocks'][$module][2]:[];
+}
 // Non-material examples use only the variables and helpers provided by their own file.
 function cms_theme_general_snippets(string $file,?callable $enabled=null): array {
-    $catalog=cms_presentation_catalog();$module=$catalog['module_views'][$file]??null;
+    $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id);
-    return $module!==null&&!$enabled($module)?[]:($catalog['examples'][$file]??[]);
+    if ($module!==null&&!$enabled($module)) return [];
+    $out=cms_presentation_catalog()['examples'][$file]??[];
+    foreach(cms_theme_module_slots($file,static fn()=>true) as $key=>[$label])
+        $out[$label]='<?= cms_theme_module_feature($block, '.var_export($key,true).') ?>';
+    return $out;
 }
 // These fragments share the same validated view model as the stock template.
 // A template cannot turn an unavailable operation into a permitted one.
@@ -130,5 +146,27 @@ function cms_theme_feature(array $m,string $view,array $block,string $key): stri
     if (!cms_content_output_context($key,!empty($m['detail']))) return '';
     $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal',$spec[3]);if ($file===null) return '';
     $form=$m['form']??['allowed'=>false];
+    ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
+}
+// All values come from the already authorized block model, not storage or a request.
+function cms_theme_module_feature(array $block,string $key): string {
+    $view=$block['view']??'';if (!is_string($view)) return '';
+    $module=cms_presentation_module_files()['blocks/'.$view.'.php']??null;
+    if ($module===null||cms_presentation_module_view($module)!==$view) return '';
+    $spec=cms_presentation_catalog()['module_blocks'][$module][2][$key]??null;
+    if ($spec===null) return '';
+    [$label,$kind,$target]=$spec;$m=$block['data']??[];
+    if ($kind==='text') return is_string($m[$target]??null)?cms_h($m[$target]):'';
+    if ($kind==='links') {
+        $html='';foreach($m[$target]??[] as $entry) $html.='<li><a href="'.cms_h($entry['url']).'">'.cms_h($entry['title']).'</a></li>';
+        return $html;
+    }
+    if ($kind!=='partial') {
+        $form=$m['form']??[];$chat=$m['selected']??null;
+        if (empty($form['allowed'])||!is_array($chat)||($chat['state']??null)!=='active') return '';
+        $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
+    }
+    $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal','blocks/'.$target.'.php');
+    if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }

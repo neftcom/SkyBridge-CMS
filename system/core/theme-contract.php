@@ -51,6 +51,10 @@ function cms_theme_manifest(): array {
     }
     foreach(cms_presentation_catalog()['output'] as $spec) if (!isset($manifest['files'][$spec[3]])) throw new RuntimeException('Undeclared presentation fragment.');
     foreach(cms_presentation_catalog()['examples'] as $file=>$examples) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared presentation example.');
+    foreach(cms_presentation_module_files() as $file=>$id) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared module template.');
+    foreach(cms_presentation_catalog()['module_blocks'] as [$view,$parts,$functions]) foreach($functions as [$label,$kind,$target])
+        if (in_array($kind,['partial','chat'],true)&&(!in_array($target,[...$parts,'pagination'],true)||!isset($manifest['files']['blocks/'.$target.'.php'])))
+            throw new RuntimeException('Undeclared module output fragment.');
     return $files=$manifest;
 }
 function cms_theme_contract(): array {return cms_theme_manifest()['files'];}
@@ -106,8 +110,13 @@ function cms_theme_content_file(string $root,string $view): ?string {
     return $path===null?null:cms_theme_file($root,$path);
 }
 function cms_theme_block_file(string $root,$view): ?string {
-    if (!is_string($view)||(!in_array($view,['core-content','text','chat','sitemap','unavailable'],true)
-        &&!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view))) return null;
+    if (!is_string($view)) return null;
+    if (!in_array($view,['core-content','unavailable',...array_column(cms_presentation_catalog()['module_blocks'],0)],true)) {
+        if (!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view)||!class_exists('Module')) return null;
+        foreach(Module::registry() as $id=>$def) if (($def['block']['view']??null)===$view&&Module::enabled($id))
+            return cms_theme_file($root,'blocks/'.$view.'.php');
+        return null;
+    }
     return cms_theme_file($root,'blocks/'.$view.'.php');
 }
 function cms_theme_render_block(string $root,array $block): void {
@@ -117,7 +126,7 @@ function cms_theme_render_block(string $root,array $block): void {
         $block['data']=['title'=>is_string($title)?$title:''];
         $file=cms_theme_block_file($root,'unavailable');
     }
-    if ($file!==null) require $file;
+    if ($file!==null) {require_once __DIR__.'/theme-fields.php';require $file;}
 }
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {

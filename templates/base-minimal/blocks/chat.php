@@ -1,8 +1,8 @@
 <?php $m=$block['data'];$form=$m['form'];$tr=static fn($k)=>cms_mt('ai-chat',$k);
 $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$support=!$guest&&($chat['kind']??'')==='support'; ?>
 <section class="cms-block cms-chat" id="block-<?=cms_h($block['id'])?>">
-<h2><?=cms_h($m['title'])?></h2>
-<?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
+<h2><?=cms_theme_module_feature($block,'title')?></h2>
+<?php if($m['notice']!==''): ?><p role="status"><?=cms_theme_module_feature($block,'notice')?></p><?php endif; ?>
 <?php if(!$form['allowed']): ?><?php if(!empty($m['login'])): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('signin_required'))?></a></p><?php else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php else: ?>
 <div class="cms-chat-layout <?=$guest?'cms-chat-two':'cms-chat-three'?>" data-chat-audience="<?=$guest?'guest':'registered'?>" data-chat-latest="<?=($m['number']??1)===1?'1':'0'?>">
@@ -62,11 +62,11 @@ $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$supp
 <?php require __DIR__.'/action-fields.php'; ?><label class="cms-check"><input type="checkbox" name="confirm" value="1" required><?=cms_h($tr('confirm_clear'))?></label>
 <button name="act" value="guest_chat_clear"><?=cms_h(cms_t('delete'))?></button></form></details>
 <?php endif; ?>
-<?php require __DIR__.'/chat-messages.php'; ?>
-<?php require __DIR__.'/pagination.php'; ?>
+<?=cms_theme_module_feature($block,'history')?>
+<?=cms_theme_module_feature($block,'pagination')?>
 <?php endif;endif; ?></div>
 <div class="cms-chat-composer" role="region" aria-label="<?=cms_h($tr('compose'))?>">
-<?php if($chat&&$chat['state']==='active'): require __DIR__.'/chat-compose.php'; else: ?><small><?=cms_h($tr('choose'))?></small><?php endif; ?>
+<?php if($chat&&$chat['state']==='active'): ?><?=cms_theme_module_feature($block,'compose')?><?php else: ?><small><?=cms_h($tr('choose'))?></small><?php endif; ?>
 </div></div>
 <?php endif; ?></section>
 <?php if($form['allowed']): ?><script type="module" src="/templates/base-minimal/chat.js?v=1"></script><?php endif; ?>

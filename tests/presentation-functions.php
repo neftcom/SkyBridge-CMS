@@ -7,6 +7,7 @@ $catalog=cms_presentation_catalog();$keys=array_keys($catalog['material_types'])
 ck($keys===cms_content_field_types(),'constructor field types');
 ck(array_keys($catalog['collections'])===array_keys(cms_content_view_labels()),'collection registry');
 ck(cms_content_system_fields()===$catalog['system_input'],'system fields');
+ck(cms_content_presets()===$catalog['presets'],'one source for typical profiles');
 foreach($catalog['material_types'] as $key=>$spec) {
     ck(cms_material_field_types()===array_keys(cms_presentation_material_types('scalar')),'scalar registry');
     ck(cms_form_input_kind($key)===in_array($spec[0],['scalar','choice'],true),'intake '.$key);
@@ -39,9 +40,31 @@ foreach(cms_theme_components() as $file=>$spec) {
     foreach(CMS_LOCALE_IDS as $lang) ck(cms_mt('site-editor',$spec[0],'',$lang)!==$spec[0],'component description '.$file.'/'.$lang);
 }
 $registry=require DR.'/system/module-registry.php';
-foreach($catalog['module_views'] as $file=>$module) {
+foreach(cms_presentation_module_files() as $file=>$module) {
     ck(isset($registry[$module]['block'])&&isset(cms_theme_contract()[$file]),'module block declaration '.$module);
     $root='blocks/'.$registry[$module]['block']['view'].'.php';
-    ck(($catalog['module_views'][$root]??null)===$module,'same root as constructor '.$module);
+    ck((cms_presentation_module_files()[$root]??null)===$module,'same root as constructor '.$module);
 }
+foreach($catalog['module_blocks'] as $module=>[$view,$parts,$functions]) {
+    $file='blocks/'.$view.'.php';$snippets=cms_theme_general_snippets($file,static fn()=>true);
+    ck(!cms_theme_general_snippets($file,static fn()=>false),'disabled module has no insertions');
+    foreach($functions as $key=>[$label,$kind,$target]) {
+        ck(isset($snippets[$label])&&str_contains($snippets[$label],"'".$key."'"),'module insertion '.$module.'/'.$key);
+        token_get_all($snippets[$label],TOKEN_PARSE);
+        ck(str_contains(file_get_contents(DR.'/templates/base-minimal/'.$file),'cms_theme_module_feature($block,'.var_export($key,true).')'),'runtime and editor share module call '.$key);
+        foreach(CMS_LOCALE_IDS as $lang) ck(cms_t($label,$lang)!==$label,'localized module feature '.$key.'/'.$lang);
+    }
+}
+ck(cms_theme_module_feature(['view'=>'text','data'=>['body'=>'<script>x</script>','secret'=>'secret']],'body')==='&lt;script&gt;x&lt;/script&gt;','module scalar escaped');
+ck(cms_theme_module_feature(['view'=>'text','data'=>['secret'=>'secret']],'secret')==='','undeclared field not exposed');
+ck(cms_theme_module_feature(['view'=>'chat','data'=>['form'=>['allowed'=>false],'selected'=>['state'=>'active']]],'compose')==='','denied chat form');
+ck(cms_theme_module_feature(['view'=>'chat','data'=>['form'=>['allowed'=>true],'selected'=>['state'=>'invited']]],'history')==='','invited chat does not reveal history');
+$code= <<<'PHP'
+<?= cms_theme_module_feature($block, 'title') ?>
+<?= cms_theme_module_feature($block, 'history') ?>
+<?php // cms_theme_module_feature($block, 'comment'); ?>
+PHP;
+ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/text.php',static fn()=>true))===['cms_theme_module_feature: history'],'module diagnostic context');
+ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>true))===[],'allowed module calls');
+ck(count(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>false)))===2,'disabled module diagnostic');
 echo "PASS: $n shared presentation registry, localization, constructor and context checks.\n";

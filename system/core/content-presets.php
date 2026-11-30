@@ -4,31 +4,6 @@ require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/theme-contract.php';
 require_once __DIR__.'/content-layout.php';
 
-// Creation and restoration share the same deployment-owned defaults.
-// A presentation preset must never modify identity, selection, ACL or feed delivery.
-function cms_content_typical_output(string $mode): array {
-    $views=cms_theme_collection_contracts();
-    if (!isset($views[$mode])) throw new InvalidArgumentException('Invalid content view.');
-    return ['view'=>$mode,'size'=>20,'order'=>$mode==='gallery'?'position':'newest','sort_field'=>'',
-        'comment_size'=>30,'show_fields'=>in_array('fields',$views[$mode][2],true)?1:0]+cms_content_layout_config([]);
-}
-function cms_content_typical_forms(bool $output,string $prefix='config',array $fields=[]): array {
-    if (!$output) {
-        $values=[];
-        foreach(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE) as $key=>$mode) $values['author_profile['.$key.']']=$mode;
-        foreach(cms_content_input_editable_fields($fields) as $key=>$field)
-            foreach(cms_content_input_default_field_modes() as $name=>$mode)
-                $values['input_fields['.$key.']['.$name.']']=$mode;
-        return ['system'=>['label'=>cms_t('content_author_input'),'values'=>$values]];
-    }
-    $out=[];
-    foreach(cms_content_presets() as $key=>$mode) {
-        $values=[];foreach(cms_content_typical_output($mode) as $name=>$value) $values[$prefix.'['.$name.']']=$value;
-        $out[$mode]=['label'=>cms_t('ctype_'.$key),'values'=>$values];
-    }
-    return $out;
-}
-
 function cms_content_preset_model(PDO $db): array {
     $out=[];$types=cms_content_types($db,true);
     $presets=cms_content_presets();

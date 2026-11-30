@@ -7,11 +7,8 @@ if (!$accessView) {
 }
 $h='cms_h';
 $decode=static fn($value)=>html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8');
-$select=static function(string $name,array $options,$value) use ($h): string {
-    $out='<select name="'.$h($name).'">';
-    foreach ($options as $key=>$label) $out.='<option value="'.$h($key).'"'.((string)$key===(string)$value?' selected':'').'>'.$h($label).'</option>';
-    return $out.'</select>';
-};
+require_once DR.'/templates/components/field-control.php';
+$select=static fn($name,$options,$value)=>cms_field_select($name,$options,(string)$value);
 $input=static fn($name,$value,$type='text')=>'<input type="'.$h($type).'" name="'.$h($name).'" value="'.$h($value).'" required>';
 $revision=sps_admin_settings_revision($Config);
 $zones=['default'=>cms_t('settings_server')];

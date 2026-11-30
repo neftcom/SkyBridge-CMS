@@ -3,11 +3,8 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $h='cms_h';
 $theme=sps_site_template_current($Config->template);$themes=sps_site_template_catalog();
 $revision=sps_admin_settings_revision($Config);
-$select=static function(string $name,array $options,$value) use ($h): string {
-    $out='<select name="'.$h($name).'">';
-    foreach ($options as $key=>$label) $out.='<option value="'.$h($key).'"'.((string)$key===(string)$value?' selected':'').'>'.$h($label).'</option>';
-    return $out.'</select>';
-};
+require_once DR.'/templates/components/field-control.php';
+$select=static fn($name,$options,$value)=>cms_field_select($name,$options,(string)$value);
 ?>
 <section class="content" aria-labelledby="settings-theme-heading">
 <h2 id="settings-theme-heading">Оформление сайта</h2>

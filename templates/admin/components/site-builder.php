@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/components/field-control.php';require_once DR.'/system/core/content-layout.php'; ?>
 <?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections','addresses'=>'site_builder_addresses','views'=>'content_view','feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
 <h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3>
@@ -30,7 +30,7 @@
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>
 <?php foreach(['preview_groups'=>'content_preview_groups','detail_groups'=>'content_detail_groups'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="3"><?=$h($r[$setting])?></textarea></label><?php endforeach; ?>
 <?php foreach(['preview_fields'=>'content_preview_fields','detail_fields'=>'content_detail_fields'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="2"><?=$h($r[$setting])?></textarea><small><?=$h($tr('content_order_help'))?></small></label><?php endforeach; ?>
-<?php foreach(['show_summary'=>'description','show_type'=>'content_types','show_date'=>'material_date','show_author'=>'content_author'] as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',$autoYesNo,(string)$r[$setting])?></label><?php endforeach; ?>
+<?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',$autoYesNo,(string)$r[$setting])?></label><?php endforeach; ?>
 <label class="core-inline"><?=$h($tr('material_show_fields'))?><?=cms_field_select($n.'[show_fields]',$yesNo,$r['show_fields']?'1':'0')?></label>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
