@@ -85,21 +85,20 @@ function cms_content_type_save(PDO $db,array $post): string {
     $revision=cms_content_revision($post['revision']??null);
     $enabled=isset($post['enabled'])?1:0;$comments=isset($post['comments'])?1:0;$moderated=isset($post['moderated'])?1:0;
     $allowCreate=isset($post['allow_create'])?1:0;$submitModerated=isset($post['submit_moderated'])?1:0;
-    if (isset($post['author_fields_present'])&&$post['author_fields_present']!=='1') throw new InvalidArgumentException('Invalid system parameter form.');
-    $mask=array_key_exists('author_fields',$post)||isset($post['author_fields_present'])?cms_content_input_mask($post['author_fields']??[]):null;
-    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$mask) {
-        $old=cms_content_type($db,$key);$mask??=(int)($old['author_fields']??7);
+    $profile=array_key_exists('author_profile',$post)?cms_content_input_profile($post['author_profile']):null;
+    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$profile) {
+        $old=cms_content_type($db,$key);$profile??=(int)($old['author_profile']??CMS_CONTENT_AUTHOR_PROFILE);
         $catalog=cms_content_policy_flag($post['catalog_required']??($old['catalog_required']??0));
         if ($revision===0) {
             if ($old) throw new DomainException('Content type already exists.');
             $translations=cms_text_versions_encode($post['translations']??[],4096);
-            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_fields,catalog_required) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$catalog]);
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_profile,catalog_required) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
-            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_fields=?,catalog_required=?,revision=revision+1 WHERE type_key=? AND revision=?',
-                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,catalog_required=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
         }
         return $key;
     });
@@ -273,10 +272,8 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         if ($sparse) throw new InvalidArgumentException('Sparse values are creation only.');
         cms_content_id($id);
     }
-    $title=cms_plain_text($post['title']??null,4096);$body=$post['body']??'';
-    require_once dirname(__DIR__).'/editor-html.php';
-    sps_editor_html_validate($body);
-    $summary=cms_plain_text($post['summary']??'',16384,true);$locale=cms_language($post['locale']??null);
+    ['title'=>$title,'summary'=>$summary,'body'=>$body]=cms_content_editor_record($post);
+    $locale=cms_language($post['locale']??null);
     $state=$post['state']??null;$date=cms_content_revision($post['publish_at']??0);$position=cms_content_revision($post['position']??0);$closed=isset($post['discussion_closed'])?1:0;
     $values=$post['values']??[];$sets=$post['sets']??[];
     if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','pending','published','archived'],true))
@@ -339,7 +336,7 @@ function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null,array $input=[],?int $schema=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
-    $body=cms_content_plain_input(cms_content_input_fields(4),['body'=>$body])['body'];
+    $body=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$body])['body'];
     $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
     $key=$entry['type_key'];cms_content_access_require($db,$actor,$key,'comment');

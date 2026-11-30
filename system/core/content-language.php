@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/content-input.php';
 // Pure projection helper: absent translations fall back field by field.
 function cms_content_localize_row(array $row): array {
     $lang=$row['translation_locale']??null;
@@ -48,10 +49,7 @@ function cms_content_history_append(PDO $db,string $id): void {
 function cms_content_translation_save(PDO $db,array $post): string {
     $id=cms_content_id($post['entry_id']??null);$locale=cms_language($post['translation_locale']??null);
     $revision=cms_content_revision($post['revision']??null,1);$schema=cms_content_revision($post['type_revision']??null,1);
-    $title=cms_plain_text($post['title']??'',4096,true);$summary=cms_plain_text($post['summary']??'',16384,true);
-    $body=$post['body']??'';
-    require_once dirname(__DIR__).'/editor-html.php';
-    sps_editor_html_validate($body);
+    ['title'=>$title,'summary'=>$summary,'body'=>$body]=cms_content_editor_record($post,true);
     $input=$post['values']??[];$clear=($post['delete_language']??null)==='1';
     if (($post['complete']??null)!=='1'||!is_array($input)) throw new InvalidArgumentException('Incomplete translation form.');
     return cms_transaction($db,static function(PDO $db) use($id,$locale,$revision,$schema,$title,$summary,$body,$input,$clear) {

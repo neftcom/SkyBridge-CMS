@@ -8,7 +8,7 @@ $url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($
 <?php endif; ?>
 <?php if($v==='content_types'):
 $typeForms=$type?[$type]:[];
-$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_fields'=>7,'catalog_required'=>0];
+$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_profile'=>CMS_CONTENT_AUTHOR_PROFILE,'catalog_required'=>0];
 foreach($typeForms as $t): ?>
 <details <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
@@ -19,8 +19,7 @@ foreach($typeForms as $t): ?>
 <?=cms_field_flags(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'],$t)?>
 <label><?=$h($tr('content_catalog_required'))?><?=cms_field_select('catalog_required',[0=>$tr('no'),1=>$tr('yes')],(string)($t['catalog_required']??0))?></label>
 <fieldset><legend><?=$h($tr('content_author_input'))?></legend>
-<?php foreach(cms_content_input_fields() as $name=>$field): ?><label class="core-inline"><input type="checkbox" name="author_fields[]" value="<?=$h($name)?>" <?=((int)$t['author_fields']&$field['bit'])?'checked':''?>><?=$h($tr($field['label']))?></label><?php endforeach; ?>
-<input type="hidden" name="author_fields_present" value="1"></fieldset>
+<?=cms_content_system_profile_controls((int)$t['author_profile'])?></fieldset>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>

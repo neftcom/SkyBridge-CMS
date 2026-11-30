@@ -15,7 +15,7 @@ base_minimal_header($Config,$page);
 <?=$vm['tabNav']?>
 <section aria-label="<?=cms_h($vm['activeTitle'])?>"><?=$vm['tabBody']?><?=$vm['tabContent']?></section>
 <?php elseif (!$vm['clear']): ?>
-<div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['legacyBlocks']?><?=$vm['moduleContent']?>
+<div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['moduleContent']?>
 <?php else: ?><?=$vm['moduleContent']?><?php endif; ?>
 <?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(__DIR__,$block); ?>
 </main>

@@ -17,6 +17,7 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     switch($view.':'.$act) {
         case 'content_types:save_type':
+            if (!array_key_exists('author_profile',$post)) throw new InvalidArgumentException('Incomplete system parameters.');
             return ['ctype'=>cms_content_type_save($db,$post)];
         case 'content_types:attach_parameter':
             cms_content_parameter_attach($db,$post);return ['ctype'=>cms_content_key($post['type_key']??null)];

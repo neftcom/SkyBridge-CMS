@@ -225,7 +225,7 @@ function cms_content_block_contract(): array {
                     foreach($replyFields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
                     unset($f);
                     if (!$closed&&$form['allowed']) {
-                        $reply=['fields'=>$replyFields,'system'=>cms_content_input_fields(4),'revision'=>(int)$type['revision'],'pending'=>(bool)$type['moderated']];
+                        $reply=['fields'=>$replyFields,'system'=>cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),'revision'=>(int)$type['revision'],'pending'=>(bool)$type['moderated']];
                         $reply['system']['body']['rows']=4;
                     }
                     foreach($comments['items'] as &$comment) {

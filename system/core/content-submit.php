@@ -37,7 +37,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
             if (!cms_content_condition_match($c,$fields[$key]['field_type'],$fixed[$key])) return null;
         } elseif (!isset($form[$key])) return null;
     }
-    $system=cms_content_input_fields((int)$type['author_fields']);
+    $system=cms_content_input_fields((int)$type['author_profile']);
     return ['type'=>$type,'selection'=>$s,'fields'=>$form,'system'=>$system,'all_fields'=>$fields,'fixed'=>$fixed,'pending'=>$pending,'conditions'=>$conditions];
 }
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): array {
@@ -50,11 +50,10 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): arr
     $values=$m['fixed']+cms_content_validate_values($db,$m['fields'],$post['values']??[],!$m['pending']);
     foreach($m['conditions'] as $c) if (!cms_content_condition_match($c,$m['all_fields'][$c['field']]['field_type'],$values[$c['field']]??''))
         throw new InvalidArgumentException('Submitted values do not match this collection.');
-    $system=cms_content_plain_input($m['system'],$post);$locale=cms_language($post['ui_language']??null);
-    $body=isset($system['body'])?'<p>'.nl2br(htmlspecialchars($system['body'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>':'';
+    $locale=cms_language($post['ui_language']??null);
+    $system=cms_content_author_record($m['system'],$post,cms_content_type_title($m['type'],$locale));
     $state=$m['pending']?'pending':'published';
-    $id=cms_content_create($db,$m['type'],[
-        'title'=>$system['title']??cms_content_type_title($m['type'],$locale),'body'=>$body,'summary'=>$system['summary']??'',
+    $id=cms_content_create($db,$m['type'],$system+[
         'locale'=>$locale,'state'=>$state,'publish_at'=>time(),'values'=>$values,
         'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set']]
     ],$actor);

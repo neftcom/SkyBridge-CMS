@@ -2,42 +2,72 @@
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/plain-text.php';
 
-// Stable system parameter identifiers. Author input is a projection, not
-// permission to set the author, dates, status, type or object identity.
-function cms_content_input_fields(int $mask=7): array {
-    $out=[];
-    foreach([
-        'title'=>['bit'=>1,'label'=>'title','type'=>'text','max_bytes'=>4096,'required'=>true],
-        'summary'=>['bit'=>2,'label'=>'description','type'=>'textarea','rows'=>2,'max_bytes'=>16384,'required'=>false],
-        'body'=>['bit'=>4,'label'=>'message','type'=>'textarea','rows'=>5,'max_bytes'=>65536,'required'=>true]
-    ] as $key=>$field) if ($mask&$field['bit']) $out[$key]=$field;
-    return $out;
+// Three base-3 digits: 0 hidden, 1 optional, 2 required. One canonical
+// author profile; privileged editors retain access to all existing content.
+const CMS_CONTENT_AUTHOR_PROFILE=23;
+const CMS_CONTENT_REPLY_PROFILE=18;
+function cms_content_system_fields(): array {
+    return [
+        'title'=>['weight'=>1,'label'=>'title','type'=>'text','max_bytes'=>4096],
+        'summary'=>['weight'=>3,'label'=>'description','type'=>'textarea','rows'=>2,'max_bytes'=>16384],
+        'body'=>['weight'=>9,'label'=>'message','type'=>'textarea','rows'=>5,'max_bytes'=>65536]
+    ];
 }
-function cms_content_input_mask($input): int {
-    if (!is_array($input)||!array_is_list($input)) throw new InvalidArgumentException('Invalid system parameters.');
-    $fields=cms_content_input_fields();$mask=0;
-    foreach($input as $key) {
-        if (!is_string($key)||!isset($fields[$key])) throw new InvalidArgumentException('Unknown system parameter.');
-        $mask|=$fields[$key]['bit'];
+function cms_content_input_modes(int $profile): array {
+    if ($profile<0||$profile>26) throw new InvalidArgumentException('Invalid system parameters.');
+    return array_map(static fn($field)=>intdiv($profile,$field['weight'])%3,cms_content_system_fields());
+}
+function cms_content_input_profile($input): int {
+    $fields=cms_content_system_fields();
+    if (!is_array($input)||array_diff_key($input,$fields)||array_diff_key($fields,$input))
+        throw new InvalidArgumentException('Incomplete system parameters.');
+    $profile=0;
+    foreach($fields as $key=>$field) {
+        if (!in_array($input[$key],[0,1,2,'0','1','2'],true)) throw new InvalidArgumentException('Invalid system parameter mode.');
+        $profile+=(int)$input[$key]*$field['weight'];
     }
-    return $mask;
+    return $profile;
+}
+function cms_content_input_fields(int $profile=CMS_CONTENT_AUTHOR_PROFILE): array {
+    $out=[];$modes=cms_content_input_modes($profile);
+    foreach(cms_content_system_fields() as $key=>$field) if ($modes[$key]) {
+        unset($field['weight']);$out[$key]=$field+['required'=>$modes[$key]===2];
+    }
+    return $out;
 }
 function cms_content_plain_input(array $fields,array $input): array {
     $out=[];
-    foreach(cms_content_input_fields() as $key=>$field) {
+    foreach(cms_content_system_fields() as $key=>$field) {
         if (!isset($fields[$key])) {
             if (array_key_exists($key,$input)) throw new InvalidArgumentException('System parameter unavailable: '.$key);
             continue;
         }
-        $out[$key]=cms_plain_text($input[$key]??($field['required']?null:''),$field['max_bytes'],!$field['required']);
+        $required=$fields[$key]['required'];
+        $out[$key]=cms_plain_text(array_key_exists($key,$input)?$input[$key]:($required?null:''),$field['max_bytes'],!$required);
     }
     return $out;
 }
+function cms_content_author_record(array $fields,array $input,string $fallback): array {
+    $system=cms_content_plain_input($fields,$input);
+    $title=$system['title']??'';$body=$system['body']??'';
+    return ['title'=>$title===''?$fallback:$title,'summary'=>$system['summary']??'',
+        'body'=>$body===''?'':'<p>'.nl2br(htmlspecialchars($body,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>'];
+}
 // Editors can still access existing data that is no longer author-editable.
-function cms_content_editor_fields(bool $owner): array {
+function cms_content_editor_record(array $input,bool $translation=false): array {
+    $fields=cms_content_system_fields();
+    $title=cms_plain_text($input['title']??($translation?'':null),$fields['title']['max_bytes'],$translation);
+    $summary=cms_plain_text($input['summary']??'',$fields['summary']['max_bytes'],true);
+    $body=$input['body']??'';
+    require_once dirname(__DIR__).'/editor-html.php';
+    sps_editor_html_validate($body);
+    return compact('title','summary','body');
+}
+function cms_content_editor_fields(bool $owner,bool $translation=false): array {
     $fields=cms_content_input_fields();
     if ($owner) $fields['summary']['rows']=3;else unset($fields['summary']['rows']);
-    $fields['body']=array_replace($fields['body'],['label'=>'body','required'=>false,'rows'=>$owner?12:10]);
+    $fields['body']=array_replace($fields['body'],['label'=>'body','required'=>false,'rows'=>$owner&&!$translation?12:10]);
+    if ($translation) $fields['title']['required']=false;
     if ($owner) $fields['body']['class']='editor';else $fields['body']['suffix']=' (HTML)';
     return $fields;
 }

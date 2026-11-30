@@ -36,7 +36,6 @@ function sps_page_blocks_validate($value): array {
     }
     return $value;
 }
-function sps_page_legacy_blocks(string $id,string $tab): array {return [];}
 function sps_page_tab_appearances(): array {return ['standard'=>'Обычное'];}
 function sps_page_tab_appearance($value): string {
     if (!is_string($value) || !isset(sps_page_tab_appearances()[$value])) throw new InvalidArgumentException('Неизвестное оформление вкладки.');
@@ -44,7 +43,7 @@ function sps_page_tab_appearance($value): string {
 }
 function sps_page_tab_composition(string $id,array $tabs): array {
     foreach ($tabs as &$tab) {
-        $tab['blocks']=array_key_exists('blocks',$tab)?sps_page_blocks_validate($tab['blocks']):sps_page_legacy_blocks($id,$tab['id']);
+        $tab['blocks']=array_key_exists('blocks',$tab)?sps_page_blocks_validate($tab['blocks']):[];
         $tab['appearance']=sps_page_tab_appearance($tab['appearance'] ?? 'standard');
     }
     unset($tab);

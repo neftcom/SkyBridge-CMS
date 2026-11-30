@@ -70,7 +70,7 @@ theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'20
 $html=theme_render(array_replace($model,['mode'=>'feed','feeds'=>['rss'=>'/feeds/block-7/rss.xml','json'=>'/feeds/block-7/feed.json']]));
 theme_check(str_contains($html,'application/rss+xml')&&str_contains($html,'application/feed+json'),'feed links');
 require_once DR.'/system/core/content-input.php';
-$reply=['system'=>cms_content_input_fields(4),'fields'=>['note'=>['title'=>'Note','field_type'=>'text','required'=>true]],'revision'=>9,'pending'=>true];
+$reply=['system'=>cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),'fields'=>['note'=>['title'=>'Note','field_type'=>'text','required'=>true]],'revision'=>9,'pending'=>true];
 $detail=array_replace($model,['mode'=>'forum','detail'=>true,'discussion'=>true,'reply'=>$reply,'comments'=>[['attributes'=>['note'=>['title'=>'Note','field_type'=>'text','value'=>'<Reply value>']],'id'=>1,'locale'=>'en','author'=>'Member','date'=>'2026-11-28','parent_id'=>null,'body'=>'<script>bad</script>']],
     'comment_links'=>['next'=>'/fixture?ft_7=2#block-7-comments']]);
 $html=theme_render($detail);
@@ -97,9 +97,13 @@ $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(str_contains($html,'value="content_submit"')&&str_contains($html,'name="type_revision" value="9"'),'submission revision');
 theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="values[flag]"')&&str_contains($html,'name="values[date]"')&&str_contains($html,'name="values[choice][]"'),'typed input partials');
 theme_check(str_contains($html,'content_pending'),'moderation notice');
-$sub['system']=cms_content_input_fields(4);
+$sub['system']=cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE);
 $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(str_contains($html,'name="body"')&&!str_contains($html,'name="title"')&&!str_contains($html,'name="summary"'),'configured author system parameters only');
+$sub['system']=cms_content_input_fields(cms_content_input_profile(['title'=>1,'summary'=>2,'body'=>0]));
+$html=theme_render(array_replace($model,['submission'=>$sub]));
+theme_check(preg_match('/<input name="title"[^>]*>/', $html,$titleControl)===1&&!str_contains($titleControl[0],' required'),'optional title has no required attribute');
+theme_check(preg_match('/<textarea name="summary"[^>]* required[^>]*>/', $html)===1&&!str_contains($html,'name="body"'),'required summary and hidden body');
 $html=theme_render(array_replace($model,['items'=>[],'login_submit'=>true,'login'=>'/account.php','form'=>['allowed'=>false]]));
 theme_check(str_contains($html,'empty')&&str_contains($html,'/account.php')&&!str_contains($html,'content_submit'),'empty guest collection');
 $component=['title'=>'Component','component'=>['direction'=>'row','align'=>'start','gap'=>'normal','nodes'=>[

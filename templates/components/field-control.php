@@ -20,9 +20,10 @@ function cms_field_control(string $name,array $field,string $value=''): string {
     // Browsers count UTF-16 units, while the declared policy counts Unicode code points.
     // Do not reject valid supplementary characters; the server enforces the exact limit.
     $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?' maxlength="'.($max*2).'"':'';
-    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.'>'.$h($value).'</textarea>';
+    $placeholder=isset($field['placeholder'])?' placeholder="'.$h($field['placeholder']).'"':'';
+    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.$placeholder.'>'.$h($value).'</textarea>';
     $type=match($kind) {'text','number'=>'text','integer'=>'number','phone'=>'tel','date','url','email'=>$kind,default=>throw new LogicException('Unknown field control.')};
-    $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit;
+    $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit.$placeholder;
     if ($kind==='number') $out.=' inputmode="decimal"';
     if (isset($field['autocomplete'])) $out.=' autocomplete="'.$h($field['autocomplete']).'"';
     if ($kind==='integer') foreach(['min','max'] as $bound) if (isset($field[$bound])) $out.=' '.$bound.'="'.$h($field[$bound]).'"';
@@ -62,9 +63,12 @@ function cms_content_moderation_controls(array $row,bool $label=true): string {
 }
 
 // Render a trusted projection of the common system fields, not another form schema.
-function cms_content_input_controls(array $fields,array $values=[]): string {
+function cms_content_input_controls(array $fields,array $values=[],array $placeholders=[]): string {
     $out='';
-    foreach($fields as $key=>$field) $out.='<label>'.cms_h(cms_t($field['label']).($field['suffix']??'')).cms_field_control($key,$field,$values[$key]??'').'</label>';
+    foreach($fields as $key=>$field) {
+        if (isset($placeholders[$key])) $field['placeholder']=$placeholders[$key];
+        $out.='<label>'.cms_h(cms_t($field['label']).($field['suffix']??'')).cms_field_control($key,$field,$values[$key]??'').'</label>';
+    }
     return $out;
 }
 
@@ -76,9 +80,17 @@ function cms_content_author_controls(array $fields,string $locale,bool $required
     }
     return $out;
 }
+function cms_content_input_mode_control(string $name,string $label,int $mode): string {
+    return '<label>'.cms_h($label).cms_field_select($name,[0=>cms_t('no'),1=>cms_t('yes'),2=>cms_t('content_required')],(string)$mode).'</label>';
+}
+function cms_content_system_profile_controls(int $profile): string {
+    $out='';$modes=cms_content_input_modes($profile);
+    foreach(cms_content_system_fields() as $key=>$field)
+        $out.=cms_content_input_mode_control('author_profile['.$key.']',cms_t($field['label']),$modes[$key]);
+    return $out;
+}
 function cms_content_reply_input_control(int $mode=0): string {
-    return '<label>'.cms_h(cms_t('content_replies').' · '.cms_t('content_author_input')).
-        cms_field_select('reply_input',['0'=>cms_t('no'),'1'=>cms_t('yes'),'2'=>cms_t('content_required')],(string)$mode).'</label>';
+    return cms_content_input_mode_control('reply_input',cms_t('content_replies').' · '.cms_t('content_author_input'),$mode);
 }
 
 function cms_field_translations(array $languages,array $values): string {

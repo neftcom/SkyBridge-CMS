@@ -17,7 +17,7 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     $path=cms_local_path(sps_site_page_path($id),$locale);
     return ['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
-        'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'legacyBlocks'=>'','tabNav'=>'','tabBody'=>'',
+        'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),
         'typed'=>['presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
@@ -46,7 +46,6 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
             $bodyHtml='';
         } else $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
     }
-    $legacyBlocks='';
     $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id']):'';
     $tabBody=$tabs&&$active?sps_site_tab_body($id,$active):'';
     $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];
@@ -61,7 +60,7 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
         $url=cms_current_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
     } elseif ($requestedDetails>0) $private=true;
     return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
-        'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'legacyBlocks'=>$legacyBlocks,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
+        'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',
         'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models];
 }

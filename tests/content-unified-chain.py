@@ -131,6 +131,25 @@ rejected(db,'INSERT INTO core_content_publications(entry_id,opened_at) VALUES(?,
 rejected(db,'UPDATE core_content_entries SET thread_id=NULL WHERE entry_id=?',(reply,))
 check(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'upgraded database integrity')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'upgraded database foreign keys')
+# Every historical enabled-field mask maps to exactly its old author policy.
+profiles=fresh(36)
+for mask in range(8):
+    profiles.execute('INSERT INTO core_content_types(type_key,title,author_fields,revision) VALUES(?,?,?,7)',(f'mask-{mask}',f'Mask {mask}',mask))
+profiles.execute('BEGIN')
+advance(profiles,36,target)
+profiles.rollback()
+check(profiles.execute('SELECT author_fields,revision FROM core_content_types ORDER BY type_key').fetchall()==[(i,7) for i in range(8)],'author policy migration rollback')
+profiles.execute('BEGIN')
+advance(profiles,36,target)
+profiles.commit()
+expected_profiles=[2*(i&1)+3*((i>>1)&1)+18*((i>>2)&1) for i in range(8)]
+check(profiles.execute('SELECT author_profile,revision FROM core_content_types ORDER BY type_key').fetchall()==[(i,8) for i in expected_profiles],'all previous author policies and stale-form revisions preserved')
+check('author_fields' not in {r[1] for r in profiles.execute('PRAGMA table_info(core_content_types)')},'old author policy column removed')
+for bad in (-1,27,1.5,'bad'):
+    rejected(profiles,"UPDATE core_content_types SET author_profile=? WHERE type_key='mask-0'",(bad,))
+profiles.execute("INSERT INTO core_content_types(type_key,title) VALUES('new-type','New')")
+check(profiles.execute("SELECT author_profile FROM core_content_types WHERE type_key='new-type'").fetchone()==(23,),'fresh default retains original required fields')
+check(profiles.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'author policy upgrade integrity')
 # The actual shared feed/distribution placement query must accept a nested
 # section on a registered host without requiring a second home page.
 php=r'''require $argv[1].'/content-query.php';

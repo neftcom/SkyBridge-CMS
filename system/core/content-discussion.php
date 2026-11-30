@@ -120,7 +120,7 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
         if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
         $object=$entry['entry_id'];
         if ($state==='published'&&$kind==='comment') {
-            cms_content_plain_input(cms_content_input_fields(4),['body'=>$entry['body']]);
+            cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$entry['body']]);
             $key=$entry['type_key'];$fields=cms_content_active_fields($db,$key);
             // Required reply fields apply at creation, not retroactively to
             // existing comments. Stored values still use the common validator.

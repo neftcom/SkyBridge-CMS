@@ -76,6 +76,14 @@ $tr='cms_t';$c=['page'=>['enabled'=>0,'revision'=>0,'slug'=>'','presentation'=>'
 ob_start();require DR.'/templates/admin/components/content-page-fields.php';$html=ob_get_clean();
 ck(str_contains($html,'name="page[access]"')&&str_contains($html,'value="2" selected')&&str_contains($html,'value="card" selected'),'actual page policy selects preserve values');
 ck(!str_contains($html,'<option value="">'),'page booleans/permissions do not offer invalid blank option');
+$systemControls=cms_content_system_profile_controls(cms_content_input_profile(['title'=>0,'summary'=>2,'body'=>1]));
+foreach(['title'=>0,'summary'=>2,'body'=>1] as $key=>$mode) {
+    ck(preg_match('~<select name="author_profile\['.$key.'\]">(.*?)</select>~s',$systemControls,$matches)===1&&str_contains($matches[1],'<option value="'.$mode.'" selected>'),'current system field mode '.$key);
+}
+ck(!str_contains($systemControls,'author_fields')&&!str_contains($systemControls,'<option value="">'),'one complete author profile form');
+$translationControls=cms_content_input_controls(cms_content_editor_fields(true,true),['title'=>'','summary'=>'','body'=>'<p>text</p>'],['title'=>'"<Title>','summary'=>'<Summary>']);
+ck(str_contains($translationControls,'placeholder="&quot;&lt;Title&gt;"')&&str_contains($translationControls,'placeholder="&lt;Summary&gt;"'),'translation uses escaped shared placeholders');
+ck(!str_contains($translationControls,' required')&&str_contains($translationControls,'class="editor" rows="10"')&&str_contains($translationControls,'&lt;p&gt;text&lt;/p&gt;'),'translation uses optional common editorial fields');
 $meta=['csrf'=>'a"<&','act'=>'save_entry','revision'=>7,'complete'=>'1'];
 $rendered=cms_field_hidden($meta);$expected='';
 foreach($meta as $name=>$value) $expected.='<input type="hidden" name="'.cms_h($name).'" value="'.cms_h($value).'">';
