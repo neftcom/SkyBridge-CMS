@@ -45,15 +45,16 @@ $type=cms_content_type_save($db,['type_key'=>'fixture-notes','title'=>'Notes','r
 foreach([['open','','catalog',1],['closed','','catalog',0],['parent','','category',1],['child','parent','category',1],['unused','','category',1]] as [$key,$parent,$kind,$public])
     cms_content_set_save($db,['set_key'=>$key,'parent_key'=>$parent,'kind'=>$kind,'title'=>$key,'revision'=>0,'public'=>$public]);
 fixture_reject(fn()=>cms_content_set_save($db,['set_key'=>'parent','parent_key'=>'child','kind'=>'category','title'=>'Cycle','revision'=>1]));
-foreach([['number','number',1],['secret','text',0],['file','file',1]] as [$field,$kind,$public]) {
+foreach([['number','number',1],['secret','text',0],['file','file',1],['status','choice',1]] as [$field,$kind,$public]) {
     $def=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
     if ($public) $def['public']=1;
-    if ($kind==='number') $def['searchable']=1;
+    if (in_array($kind,['number','choice'],true)) $def['searchable']=1;
+    if ($kind==='choice') $def['options_text']='ready | Ready | Готово'."\n".'waiting | Waiting | Ожидание';
     cms_content_field_save($db,$def);
 }
 file_put_contents(DR.'/data/media/fixture.pdf','fixture');
 $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,
-    'title'=>'First','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>['number'=>'9007199254740993.00','secret'=>'Private','file'=>'/files/fixture.pdf'],'sets'=>['closed','child']];
+    'title'=>'First','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>['number'=>'9007199254740993.00','secret'=>'Private','file'=>'/files/fixture.pdf','status'=>'ready'],'sets'=>['closed','child']];
 $id=cms_content_save($db,$post);
 $uid=sps_page_read_metadata('index')['uid'];$selection=['type'=>$type,'set'=>'open','view'=>'list'];
 $block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$selection]);
@@ -77,13 +78,18 @@ fixture_check(cms_content_page($db,$filtered,1,20)['total']===0,'visitor cannot 
 fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['field'=>'secret','value'=>'Private'],'en'));
 fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['category'=>'unused'],'en'));
 fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['set'=>'closed'],'en'));
-fixture_check(cms_content_browse_fields($db,$selection,'en')===['number'=>'number'],'only eligible public filter fields');
+fixture_check(cms_content_browse_fields($db,$selection,'en')===['number'=>'number','status'=>'status'],'only eligible public filter fields');
+fixture_check(cms_content_browse_choices($db,$selection,'ru')===['status'=>['ready'=>'Готово','waiting'=>'Ожидание']],'localized choices from authorized base');
+$filtered=cms_content_browse_selection($db,$selection,['field'=>'status','value'=>'ready'],'ru');
+fixture_check(cms_content_page($db,$filtered,1,20)['total']===1,'choice filter uses stable key');
+fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['field'=>'status','value'=>'Готово'],'ru'));
 $provider=cms_block_contract('@content');$placed=array_column(cms_block_rows($uid,true),null,'id')[$block];
 $page=(object)['id'=>'index','uid'=>$uid];
 $_GET=['mc_'.$block=>'parent','mf_'.$block=>'number','mv_'.$block=>'9007199254740993'];
 $model=($provider['model'])($placed,$page);
 fixture_check(count($model['items'])===1&&isset($model['browse']['categories']['child']),'public model uses common category and field filter');
 fixture_check(str_contains($model['items'][0]['href'],'mc_'.$block.'=parent')&&str_contains($model['items'][0]['href'],'mv_'.$block.'=9007199254740993'),'detail link retains filter');
+fixture_check(str_contains($model['browse']['choices']['status']['ready']['href'],'mf_'.$block.'=status')&&str_contains($model['browse']['choices']['status']['ready']['href'],'mv_'.$block.'=ready')&&str_contains($model['browse']['choices']['status']['ready']['href'],'mc_'.$block.'=parent'),'choice link replaces field/value and retains category');
 $_GET['mv_'.$block]='1';$model=($provider['model'])($placed,$page);
 fixture_check($model['items']===[]&&!$model['browse']['invalid'],'valid nonmatch is empty');
 $_GET['mf_'.$block]='secret';$model=($provider['model'])($placed,$page);
@@ -93,6 +99,7 @@ fixture_check($model['items']===[]&&$model['browse']['invalid'],'malformed query
 $_GET=[];
 cms_content_set_save($db,['set_key'=>'open','kind'=>'catalog','title'=>'Open','revision'=>1,'public'=>0]);
 fixture_check(cms_content_browse_groups($db,$selection,'en')===[],'closure revokes category labels');
+fixture_check(cms_content_browse_choices($db,$selection,'en')===[],'closure revokes choice labels');
 fixture_check(!cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'closure revokes files');
 fixture_check(iterator_to_array(cms_search_block_items('core-content',true),false)===[],'closure revokes sitemap');
 $remove=['entry_id'=>$id,'revision'=>2,'confirm_remove'=>'1'];

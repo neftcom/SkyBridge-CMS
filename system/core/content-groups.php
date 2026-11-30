@@ -53,6 +53,28 @@ function cms_content_browse_fields(PDO $db,array $selection,string $locale,?int 
     $out=[];foreach(cms_query($db,cms_content_browse_fields_sql($from,$s['type']===''),$args) as $row) $out[$row['selector']]=cms_text_version($row['title'],$row['title_i18n'],$locale,4096);
     return $out;
 }
+// Choice labels and accepted shared keys use the same authorized assignment projection.
+function cms_content_browse_choices_sql(string $from,bool $shared): string {
+    $selector=$shared?"'@'||f.parameter_key":'f.field_key';
+    return 'SELECT '.$selector.' AS selector,o.option_key,o.title,o.title_i18n FROM core_content_choice_options o
+        JOIN core_content_fields f USING(type_key,field_key)
+        WHERE f.archived=0 AND f.public=1 AND f.searchable=1 AND f.field_type IN (\'choice\',\'choices\')
+        AND f.type_key IN (SELECT e.type_key'.$from.') ORDER BY selector,o.position,o.option_key,f.type_key';
+}
+function cms_content_browse_choice_labels(iterable $rows,string $locale): array {
+    $out=[];
+    foreach($rows as $row) {
+        $label=cms_text_version($row['title'],$row['title_i18n'],$locale,4096);
+        $out[$row['selector']][$row['option_key']][$label]=true;
+    }
+    foreach($out as &$options) foreach($options as &$labels) $labels=implode(' / ',array_keys($labels));
+    unset($options,$labels);
+    return $out;
+}
+function cms_content_browse_choices(PDO $db,array $selection,string $locale,?int $actor=null): array {
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_from($db,$selection,true,null,null,$actor);
+    return cms_content_browse_choice_labels(cms_query($db,cms_content_browse_choices_sql($from,$s['type']===''),$args),$locale);
+}
 // Trusted callers pass the placement configuration separately from visitor input.
 // A visitor can only narrow an already authorized selection; never replace it.
 function cms_content_browse_selection(PDO $db,array $base,array $input,string $locale,?int $actor=null): array {
@@ -76,11 +98,7 @@ function cms_content_browse_selection(PDO $db,array $base,array $input,string $l
         if (in_array($fields[$field]['field_type']??null,['text','textarea'],true)) $condition['op']='~';
         // A shared option is valid only on an assignment in the authorized base selection.
         if ($s['type']===''&&cms_content_choice_type($fields[$field]['field_type']??'')) {
-            [$from,$args]=cms_content_from($db,$base,true,null,null,$actor);
-            $keys=cms_query($db,'SELECT DISTINCT o.option_key FROM core_content_choice_options o JOIN core_content_fields f USING(type_key,field_key)
-                WHERE f.parameter_key=? AND f.archived=0 AND f.public=1 AND f.searchable=1 AND f.type_key IN (SELECT e.type_key'.$from.')',
-                [substr($field,1),...$args])->fetchAll(PDO::FETCH_COLUMN);
-            $fields[$field]['options']=array_fill_keys($keys,true);
+            $fields[$field]['options']=cms_content_browse_choices($db,$base,$locale,$actor)[$field]??[];
         }
         $condition=cms_content_condition_normalize($condition,$fields);
         $base['filter_text']=cms_content_condition_text([...$s['conditions'],$condition]);

@@ -62,6 +62,10 @@ $html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$browse]));
 theme_check(str_contains($html,'name="mc_7"')&&str_contains($html,'name="mf_7"')&&str_contains($html,'name="mv_7"'),'one public filter form');
 theme_check(str_contains($html,'&lt;Category&gt;')&&str_contains($html,'42&quot;&amp;')&&str_contains($html,'value="parent" selected'),'escaped selection');
 theme_check(str_contains($html,'name="bp_8" value="2"')&&str_contains($html,'/fixture?bp_8=2#block-7'),'other block retained on submit and reset');
+$choiceBrowse=array_replace($browse,['fields'=>['status'=>'Status'],'input'=>['category'=>'parent','field'=>'status','value'=>'ready'],
+    'choices'=>['status'=>['ready'=>['label'=>'<Ready>','href'=>'/fixture?mf_7=status&mv_7=ready#block-7']]]]);
+$html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$choiceBrowse]));
+theme_check(str_contains($html,'&lt;Ready&gt;')&&str_contains($html,'/fixture?mf_7=status&amp;mv_7=ready#block-7')&&str_contains($html,'aria-current="true"'),'localized choice link uses stable key and escaped label');
 $html=theme_render(array_replace($model,['mode'=>'list','browse'=>array_replace($browse,['invalid'=>true]),'items'=>[]]));
 theme_check(str_contains($html,'role="alert"')&&str_contains($html,'material_filter_invalid'),'invalid filter is visible');
 $withoutDate=$item;unset($withoutDate['event_date']);

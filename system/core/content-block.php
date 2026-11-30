@@ -165,8 +165,15 @@ function cms_content_block_contract(): array {
                     $fields=cms_content_browse_fields($db,$c,$locale,$actor);
                     // A valid shared selector in a typed collection may have been supplied by a link.
                     if ($input['field']!==''&&!isset($fields[$input['field']])) $fields[$input['field']]=$input['field'];
+                    $base=$c;
+                    if ($input['category']!=='') $base['browse_category']=$input['category'];
+                    $choices=[];
+                    foreach(cms_content_browse_choices($db,$base,$locale,$actor) as $key=>$options) if (isset($fields[$key])) {
+                        foreach($options as $value=>$label) $choices[$key][$value]=['label'=>$label,'href'=>cms_block_url($path,$id,1,[
+                            'pi_'.$id=>null,'ft_'.$id=>null,'mc_'.$id=>$input['category'],'mf_'.$id=>$key,'mv_'.$id=>$value]).'#block-'.$id];
+                    }
                     parse_str(parse_url($reset,PHP_URL_QUERY)??'',$keep);
-                    if ($categories||$fields||$invalid) $browse=compact('categories','fields','input','invalid','reset','keep','path');
+                    if ($categories||$fields||$invalid) $browse=compact('categories','fields','choices','input','invalid','reset','keep','path');
                 }
                 $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
                     cms_content_page($db,$selection,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor);

@@ -7,7 +7,7 @@ core=root/'system/core'
 php=r'''require $argv[1].'/site-section-routes.php';
 $gate=cms_content_group_gate_sql();
 $from=" FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE t.enabled=1 AND e.state='published' AND ".$gate;
-echo json_encode(['gate'=>$gate,'public'=>cms_content_group_predicate(true),'admin'=>cms_content_group_predicate(false),'pages'=>cms_content_page_active_sql(),'browse'=>cms_content_browse_groups_sql($from.' AND '.cms_content_group_predicate(true)),'fields'=>cms_content_browse_fields_sql($from.' AND '.cms_content_group_predicate(true),false),'shared'=>cms_content_browse_fields_sql($from,true)],JSON_THROW_ON_ERROR);'''
+echo json_encode(['gate'=>$gate,'public'=>cms_content_group_predicate(true),'admin'=>cms_content_group_predicate(false),'pages'=>cms_content_page_active_sql(),'browse'=>cms_content_browse_groups_sql($from.' AND '.cms_content_group_predicate(true)),'fields'=>cms_content_browse_fields_sql($from.' AND '.cms_content_group_predicate(true),false),'shared'=>cms_content_browse_fields_sql($from,true),'choices'=>cms_content_browse_choices_sql($from.' AND '.cms_content_group_predicate(true),false),'shared_choices'=>cms_content_browse_choices_sql($from,true)],JSON_THROW_ON_ERROR);'''
 q=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',php,str(core)],text=True))
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
@@ -48,6 +48,20 @@ ck([r[0] for r in db.execute(q['fields'],('open',))]==['number'],'only eligible 
 expected={'@'+r[0] for r in db.execute("SELECT parameter_key FROM core_content_fields WHERE field_key IN ('number','other')")}
 ck({r[0] for r in db.execute(q['shared'])}==expected,'mixed collection uses shared parameter identity')
 ck(db.execute(q['fields'],('closed',)).fetchall()==[],'closed catalog exposes no filter fields')
+# A shared parameter is intentional; coincidentally named local fields do not merge.
+for typ,key,public,searchable,archived in [('catalog-fixture','status',1,1,0),('catalog-fixture','hidden',0,0,0),('catalog-fixture','display-choice',1,0,0),('catalog-fixture','archived-choice',1,1,1),('normal','other-choice',1,1,0)]:
+    db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable,archived) VALUES(?,?,?,'choice',?,?,?)",(typ,key,key,public,searchable,archived))
+    db.execute('INSERT INTO core_content_choice_options(type_key,field_key,option_key,title,title_i18n,position) VALUES(?,?,?,?,?,0)',(typ,key,'ready',key,'{"ru":"Готово"}'))
+rows=db.execute(q['choices'],('open',)).fetchall()
+ck(rows==[('status','ready','status','{"ru":"Готово"}')],'only eligible choice labels from selected types')
+ck(db.execute(q['choices'],('closed',)).fetchall()==[],'closed selection cannot expose choice labels')
+expected={'@'+r[0] for r in db.execute("SELECT parameter_key FROM core_content_fields WHERE field_key IN ('status','other-choice')")}
+ck({r[0] for r in db.execute(q['shared_choices'])}==expected,'mixed choices use parameter identity')
+labels_php=r'''require $argv[1].'/content-groups.php';require $argv[1].'/localized-text.php';echo json_encode(cms_content_browse_choice_labels(json_decode($argv[2],true,512,JSON_THROW_ON_ERROR),'ru'),JSON_THROW_ON_ERROR);'''
+labels=[dict(zip(('selector','option_key','title','title_i18n'),r)) for r in rows]
+labels += [labels[0],dict(labels[0],title_i18n='{"ru":"Доступно"}')]
+rendered=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',labels_php,str(core),json.dumps(labels)],text=True))
+ck(rendered=={'status':{'ready':'Готово / Доступно'}},'localized labels de-duplicate without changing keys')
 uid='1'*32
 db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'entry','','',1,1,1,0,1,'{\"source_html\":\"\",\"page_view\":\"simple\",\"layout\":[],\"page_blocks\":[],\"summary\":\"\"}')",(uid,))
 db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,ids['a']))
@@ -57,6 +71,7 @@ ck(selected(q['gate'])=='f','closure immediately revokes publication')
 ck(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']).fetchall()==[],'direct page also hidden')
 ck(db.execute(q['browse'],('open',)).fetchall()==[],'closed tree reveals no classification')
 ck(db.execute(q['fields'],('open',)).fetchall()==[],'closed tree reveals no filter fields')
+ck(db.execute(q['choices'],('open',)).fetchall()==[],'closing ancestor revokes choice labels')
 ck(selected(q['admin'],('open',))=='ac','all data still available to administrator')
 db.execute("UPDATE core_content_sets SET public=1 WHERE set_key='open'")
 ck(selected(q['gate'])=='acf','reopening restores live content')
