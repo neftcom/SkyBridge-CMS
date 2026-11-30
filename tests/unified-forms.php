@@ -84,4 +84,9 @@ reject(fn()=>cms_field_hidden(['bad'=>['nested']]),'hidden metadata rejects nons
 ck(cms_field_translations(['en'=>'English','ru'=>'Russian'],['en'=>'A"<&'])==='<label>English<input name="translations[en]" value="A&quot;&lt;&amp;"></label><label>Russian<input name="translations[ru]" value=""></label>','translation inputs preserve blank fallback and escape values');
 $flags=cms_field_flags(['public'=>'yes','archived'=>'no'],['public'=>1,'archived'=>0]);
 ck(substr_count($flags,' checked')===1&&str_contains($flags,'name="public" checked')&&str_contains($flags,'name="archived">'),'checkbox presence contract unchanged');
+foreach(['text'=>'text','number'=>'text','date'=>'date','email'=>'email','url'=>'url'] as $kind=>$type) {
+    $html=cms_material_control(['field_type'=>$kind],'value','','en',['rows'=>2]);
+    ck(str_contains($html,'type="'.$type.'"')&&str_contains($html,'name="values[value]"'),'delegated typed field '.$kind);
+}
+ck(str_contains(cms_material_control(['field_type'=>'boolean'],'value','0','en'),'value="0" selected'),'delegated boolean uses canonical selector');
 echo "PASS: $n shared field, localization, exact numeric, validation and management-render checks.\n";

@@ -6,6 +6,9 @@ require_once __DIR__.'/content-media.php';
 // Management is separate from the owner panel. Only scoped actions are
 // accepted here; arbitrary owner operations, account grants, and page
 // routes cannot be posted through this service.
+function cms_content_scoped_fields(array $fields): array {
+    return array_filter($fields,static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
+}
 function cms_content_manage_types(PDO $db,int $actor): array {
     $out=[];
     foreach(cms_content_types($db) as $key=>$type) {
@@ -66,7 +69,7 @@ function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string
         $values=array_replace(array_fill_keys(array_keys($fields),''),array_intersect_key($current,$fields));
         // A delegated editor may edit public scalar characteristics, but
         // does not acquire the global file manager or hidden references.
-        $editable=array_filter($fields,static fn($f)=>(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
+        $editable=cms_content_scoped_fields($fields);
         $input=$post['values']??[];
         if (!is_array($input)||array_diff_key($input,$editable)||array_diff_key($editable,$input))
             throw new InvalidArgumentException('Incomplete content fields.');
@@ -115,8 +118,7 @@ function cms_content_manage_model(PDO $db,int $actor,array $query): array {
         if (isset($query['entry_id'])&&$query['entry_id']!=='') {
             $entry=cms_content_manage_entry($db,$key,$query['entry_id']);
             $out['entry']=$entry;$out['type_revision']=$type['revision'];
-            $out['fields']=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&
-                !cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
+            $out['fields']=cms_content_scoped_fields(cms_content_fields($db,$key));
             $out['values']=array_intersect_key(array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'),$out['fields']);
         }
     }

@@ -201,8 +201,8 @@ function cms_content_members(PDO $db,string $id): array {
 function cms_content_active_fields(PDO $db,string $key): array {
     return array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
 }
-function cms_content_validate_values(PDO $db,array $fields,array $values,bool $published,string $id='',bool $complete=true): array {
-    if (array_diff_key($values,$fields)||($complete&&array_diff_key($fields,$values)))
+function cms_content_validate_values(PDO $db,array $fields,$values,bool $published,string $id='',bool $complete=true): array {
+    if (!is_array($values)||array_diff_key($values,$fields)||($complete&&array_diff_key($fields,$values)))
         throw new InvalidArgumentException('Incomplete content form.');
     $normalized=[];
     foreach($fields as $key=>$f) {
@@ -230,12 +230,6 @@ function cms_content_author_fields(array $fields,bool $reply=false): array {
 }
 function cms_content_reply_fields(PDO $db,string $type): array {
     return cms_content_author_fields(cms_content_active_fields($db,$type),true);
-}
-function cms_content_author_values(array $fields,$input): array {
-    if (!is_array($input)||array_diff_key($input,$fields)||array_diff_key($fields,$input))
-        throw new InvalidArgumentException('Incomplete author fields.');
-    $values=[];foreach($fields as $key=>$f) $values[$key]=cms_content_field_value($f['field_type'],$input[$key]);
-    return $values;
 }
 // The same physical insertion path sets identity, author, state and times
 // for root materials and replies. Only trusted, validated core callers use it.
@@ -327,7 +321,7 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     $key=$entry['type_key'];cms_content_access_require($db,$actor,$key,'comment');
     if ($schema!==null&&(int)cms_content_type($db,$key)['revision']!==$schema) throw new DomainException('Reply form changed.');
     $fields=cms_content_reply_fields($db,$key);
-    $values=cms_content_validate_values($db,$fields,cms_content_author_values($fields,$input),true);
+    $values=cms_content_validate_values($db,$fields,$input,true);
     if ($parent!==null&&cms_query($db,"WITH RECURSIVE ancestors(id,parent_id,state) AS (
         SELECT id,parent_id,state FROM core_content_replies WHERE id=? AND entry_id=?
         UNION ALL SELECT c.id,c.parent_id,c.state FROM core_content_replies c JOIN ancestors a ON a.parent_id=c.id WHERE c.entry_id=?

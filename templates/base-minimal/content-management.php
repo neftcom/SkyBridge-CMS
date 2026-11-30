@@ -25,8 +25,6 @@ $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['m
 <?php if($e=$m['entry']): ?><form action="<?=$h($url(['entry_id'=>$e['entry_id']]))?>" method="post" class="base-form">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'scope_edit_entry','manage_type'=>$m['key'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'type_revision'=>$m['type_revision'],'complete'=>'1'])?>
 <?=cms_content_input_controls(cms_content_editor_fields(false),$e)?>
-<?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?php
-if(cms_content_choice_type($f['field_type'])) echo cms_material_control($f,$key,$m['values'][$key]??'',cms_content_locale());
-else echo cms_field_control('values['.$key.']',['type'=>'textarea','rows'=>2],$m['values'][$key]??''); ?></label><?php endforeach; ?>
+<?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?=cms_material_control($f,$key,$m['values'][$key]??'',cms_content_locale(),['rows'=>2])?></label><?php endforeach; ?>
 <button><?=$h($tr('save'))?></button></form><?php endif; endif; ?>
 <?php endif; ?></section>

@@ -47,8 +47,8 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): arr
     if (!$m||cms_content_revision($post['type_revision']??null,1)!==(int)$m['type']['revision'])
         throw new DomainException('Submission form changed.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete submission.');
-    $values=$m['fixed']+cms_content_author_values($m['fields'],$post['values']??[]);
-    foreach($m['conditions'] as $c) if (!cms_content_condition_match($c,$m['all_fields'][$c['field']]['field_type'],$values[$c['field']]))
+    $values=$m['fixed']+cms_content_validate_values($db,$m['fields'],$post['values']??[],!$m['pending']);
+    foreach($m['conditions'] as $c) if (!cms_content_condition_match($c,$m['all_fields'][$c['field']]['field_type'],$values[$c['field']]??''))
         throw new InvalidArgumentException('Submitted values do not match this collection.');
     $system=cms_content_plain_input($m['system'],$post);$locale=cms_language($post['ui_language']??null);
     $body=isset($system['body'])?'<p>'.nl2br(htmlspecialchars($system['body'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>':'';
