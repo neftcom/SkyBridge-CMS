@@ -1,25 +1,32 @@
 <?php $s=$vm['structures'];$tab=$s['tab'];$url=cms_structure_url($tab);$h='cms_h';$tr='cms_t';$blocks=$tab==='@blocks'; ?>
-<nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
+<?php if($s['selected']===null): ?><nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
 <?php foreach($s['tabs'] as $key=>$label): ?><a href="<?=$h(cms_structure_url($key))?>" <?=$key===$tab?'aria-current="page"':''?>><?=$h($label)?></a><?php endforeach; ?>
-</nav>
+</nav><?php endif; ?>
 <?php if($s['selected']!==null): ?>
 <p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p>
 <form method="post" action="<?=$h(cms_structure_url($tab,['section_uid'=>$s['selected']['id']]))?>" class="core-field-form">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_structure"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>">
+<div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div>
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
-<button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button></form>
+</form>
 <?php return; endif; ?>
 <?php if($blocks||$s['draft']!==null): ?>
 <p class="comment"><?=$h($tr('structure_create_off'))?></p>
-<form method="post" action="<?=$h($url)?>" class="structure-create">
+<?php $creating=!empty($vm['error'])&&($_POST['act']??null)===($blocks?'create_structure_block':'create_structure'); ?>
+<form method="post" action="<?=$h($url)?>" class="structure-create" data-structure-create<?=$creating?' data-structure-open':''?>>
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="<?=$blocks?'create_structure_block':'create_structure'?>">
-<label><?=$h($tr('title'))?><input name="title" required maxlength="4096"></label>
+<div class="structure-draft" id="structure-draft" data-structure-draft>
+<label><?=$h($tr('title'))?><input name="title" required maxlength="4096" placeholder="<?=$h($tr('title'))?>" value="<?=$h($creating&&is_string($_POST['title']??null)?$_POST['title']:'')?>"></label>
 <?php if($blocks): ?>
 <label><?=$h($tr('structure_location'))?><select name="page_uid" required><?php foreach($s['pages'] as $uid=>$page): ?><option value="<?=$h($uid)?>"><?=$h($page['label'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('structure_block_kind'))?><select name="module_id"><?php foreach($s['blockTypes'] as $id=>$label): ?><option value="<?=$h($id)?>" <?=$id==='content-blocks'?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
 <?php else: ?><input type="hidden" name="preset" value="<?=$h($tab)?>">
-<label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
-<?php endif; ?><button type="submit"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button></form>
+<label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($creating&&is_string($_POST['address']??null)?$_POST['address']:$s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
+<?php endif; ?></div><div class="structure-actions">
+<button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
+<button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>
+</div></form>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=2"></script>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>

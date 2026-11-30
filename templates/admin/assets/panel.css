@@ -221,3 +221,5 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .cms-token-comment{color:#57606a}.cms-token-string{color:#116329}.cms-token-symbol{color:#0550ae}.cms-token-number{color:#953800}.cms-token-keyword{color:#8250df}
 [data-theme-completions] select{display:block;width:100%;font-family:monospace}
 @media (forced-colors:active){.cms-theme-code.cms-theme-colored textarea{color:CanvasText;background:Canvas}.cms-theme-code.cms-theme-colored pre{display:none}}
+
+.structure-create .structure-draft{display:flex;flex:1 1 24rem;flex-wrap:wrap;gap:.7rem;align-items:end;min-width:0}.structure-create .structure-actions{margin-left:auto;align-self:end}.structure-create [hidden]{display:none!important}.structure-create .cms-icon-action:disabled{opacity:.35;cursor:default}

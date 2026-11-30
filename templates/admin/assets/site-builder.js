@@ -29,3 +29,20 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
     if(pane)select(pane.dataset.builderPane);
   },true);
 }
+
+// Adding opens an unsaved row. Only the separate submit writes the record.
+for (const form of document.querySelectorAll('[data-structure-create]')) {
+  const draft=form.querySelector('[data-structure-draft]');
+  const save=form.querySelector('[data-structure-save]');
+  const add=form.querySelector('[data-structure-add]');
+  if(!draft||!save||!add)continue;
+  const open=form.hasAttribute('data-structure-open');
+  draft.hidden=!open;save.disabled=!open;add.hidden=false;
+  add.setAttribute('aria-expanded',String(open));
+  add.addEventListener('click',()=>{
+    draft.hidden=false;save.disabled=false;
+    add.setAttribute('aria-expanded','true');
+    draft.querySelector('input:not([type=hidden])')?.focus();
+  });
+  form.addEventListener('submit',event=>{if(draft.hidden)event.preventDefault();});
+}
