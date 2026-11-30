@@ -93,12 +93,15 @@ $actor=cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,create
 $actor=(int)$db->lastInsertId();
 $parent=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment'));
 content_check(cms_content_visible_comments($db,$id)['total']===0,'premoderation');
-cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']);
+cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']);
 $reply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,$parent,'Reply'));
-cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
+cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
 content_check(cms_content_visible_comments($db,$id)['total']===2,'nested reply');
-cms_content_comment_moderate($db,['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
+cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
 content_check(cms_content_visible_comments($db,$id)['total']===0,'hidden ancestor hides subtree');
+content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$draft,'comment_id'=>$parent,'revision'=>3,'state'=>'published']));
+content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']));
+content_reject(fn()=>cms_content_moderate($db,'invalid',['entry_id'=>$id,'revision'=>1,'state'=>'published']));
 $update=array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']);
 content_check(cms_content_save($db,$update)===$id,'update retains identity');
 content_reject(fn()=>cms_content_save($db,$update));
@@ -253,4 +256,6 @@ $edit=['type_key'=>$createType,'type_revision'=>$definition['revision'],'entry_i
 content_reject(fn()=>cms_content_save($db,$edit));
 content_reject(fn()=>cms_content_save($db,$edit,null,true));
 content_check(cms_content_entry($db,$created)['revision']===1,'partial edit cannot erase fields');
+content_reject(fn()=>cms_content_moderate($db,'entry',['entry_id'=>$draft,'revision'=>1,'state'=>'published']));
+content_check(cms_content_entry($db,$draft)['state']==='draft'&&cms_content_entry($db,$draft)['revision']===1,'moderation cannot bypass required fields');
 echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";

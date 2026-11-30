@@ -11,7 +11,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     $type=cms_content_type($db,$s['type']);
     if (!$type||!(int)$type['enabled']||!(int)$type['allow_create']) return null;
     if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) return null;
-    $fields=array_filter(cms_content_fields($db,$s['type']),static fn($f)=>!(int)$f['archived']);
+    $fields=cms_content_active_fields($db,$s['type']);
     $fixed=[];$form=[];$pending=(bool)$type['submit_moderated'];
     $conditions=[];
     foreach($s['conditions'] as $condition) {

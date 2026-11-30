@@ -12,7 +12,6 @@
 <input type="hidden" name="act" value="<?=$r['kind']==='entry'?'moderate_entry':'moderate_comment'?>">
 <input type="hidden" name="entry_id" value="<?=$h($r['entry_id'])?>"><input type="hidden" name="comment_id" value="<?=$h($r['comment_id'])?>"><input type="hidden" name="revision" value="<?=$h($r['revision'])?>">
 <input type="hidden" name="queue_state" value="<?=$h($q['state'])?>"><input type="hidden" name="queue_type" value="<?=$h($q['type'])?>"><input type="hidden" name="queue_page" value="<?=$h($q['number'])?>">
-<label><?=$h($tr('status'))?><select name="state"><?php foreach(['pending','published','hidden'] as $s): ?><option value="<?=$h($s)?>" <?=($r['state']===$s||$r['state']==='archived'&&$s==='hidden')?'selected':''?>><?=$h($tr('content_'.$s))?></option><?php endforeach; ?></select></label>
-<?php if($r['kind']==='entry'): ?><label><input type="checkbox" name="discussion_closed" <?=$r['discussion_closed']?'checked':''?>><?=$h($tr('content_closed'))?></label><?php endif; ?>
+<?=cms_content_moderation_controls($r)?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></article><?php endforeach; ?>
 <nav class="core-inline"><?php foreach(['previous'=>$q['number']-1,'next'=>$q['number']+1] as $label=>$n): if($n>=1&&$n<=$q['pages']): ?><a href="<?=$h($url(['p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>

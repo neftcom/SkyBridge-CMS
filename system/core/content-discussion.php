@@ -70,32 +70,44 @@ function cms_content_moderation_page(PDO $db,string $state,string $type,int $num
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $items=cms_query($db,'SELECT * FROM ('.$sql.') AS queue ORDER BY queue.created_at DESC,queue.kind,queue.entry_id,queue.comment_id DESC LIMIT ? OFFSET ?',
         [...$args,$size,($number-1)*$size])->fetchAll();
+    require_once dirname(__DIR__).'/public-search.php';
+    foreach($items as &$row) {
+        $row['preview']=$row['kind']==='entry'?sps_search_plain($row['body']):$row['body'];
+        $row['date']=gmdate('Y-m-d H:i',(int)$row['created_at']).' UTC';
+        unset($row['body']);
+    }
+    unset($row);
     return compact('items','total','pages','number','state','type');
 }
-function cms_content_moderate_entry(PDO $db,array $post): void {
-    cms_transaction($db,static fn(PDO $db)=>cms_content_moderate_entry_inside($db,$post));
-}
-function cms_content_moderate_entry_inside(PDO $db,array $post): void {
-    if (!$db->inTransaction()) throw new LogicException('Moderation transaction required.');
+// One moderation entry point. The controller selects the authorized kind;
+// neither the submitted comment ID nor a table name selects its privileges.
+function cms_content_moderate(PDO $db,string $kind,array $post): void {
+    if (!in_array($kind,['entry','comment'],true)) throw new InvalidArgumentException('Invalid content kind.');
     $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
     $state=cms_content_moderation_state($post['state']??null);
-    $state=$state==='hidden'?'archived':$state;$closed=isset($post['discussion_closed'])?1:0;
-    {
+    $write=static function(PDO $db) use($kind,$id,$rev,$state,$post) {
+        if ($kind==='comment') {
+            $comment=cms_content_revision($post['comment_id']??null,1);
+            if (cms_query($db,'UPDATE core_content_comments SET state=?,revision=revision+1 WHERE id=? AND entry_id=? AND revision=?',
+                [$state,$comment,$id,$rev])->rowCount()!==1) throw new DomainException('Comment changed.');
+            return;
+        }
         $entry=cms_content_entry($db,$id);
         if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
         if ($state==='published') {
-            $type=cms_content_type($db,$entry['type_key']);
+            $key=$entry['type_key'];$type=cms_content_type($db,$key);
             if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
-            $values=cms_content_values($db,$entry['type_key'],$id);
-            foreach(cms_content_fields($db,$entry['type_key']) as $key=>$f) {
-                if ((int)$f['archived']) continue;
-                if ((int)$f['required']&&!isset($values[$key])) throw new DomainException('Missing required field: '.$key);
-                if (isset($values[$key])) cms_content_field_value($f['field_type'],$values[$key]['value']);
-            }
+            $fields=cms_content_active_fields($db,$key);
+            $values=array_intersect_key(array_column(cms_content_values($db,$key,$id),'value','field_key'),$fields);
+            cms_content_validate_values($db,$fields,$values,true,$id,false);
+            require_once dirname(__DIR__).'/editor-html.php';
+            sps_editor_html_validate($entry['body']);
         }
+        $next=$state==='hidden'?'archived':$state;$closed=isset($post['discussion_closed'])?1:0;
         if (cms_query($db,'UPDATE core_content_entries SET state=?,discussion_closed=?,updated_at=?,revision=revision+1
-            WHERE entry_id=? AND revision=?',[$state,$closed,time(),$id,$rev])->rowCount()!==1)
+            WHERE entry_id=? AND revision=?',[$next,$closed,time(),$id,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
         cms_content_history_append($db,$id);
-    }
+    };
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }

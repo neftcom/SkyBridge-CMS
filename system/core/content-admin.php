@@ -54,14 +54,13 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             $state=cms_content_moderation_state($post['queue_state']??'pending');
             $filter=$post['queue_type']??'';
             if ($filter!=='') cms_content_key($filter);
-            if ($act==='moderate_entry') cms_content_moderate_entry($db,$post);
-            else cms_content_comment_moderate($db,$post);
+            cms_content_moderate($db,$act==='moderate_entry'?'entry':'comment',$post);
             return ['state'=>$state,'ctype'=>$filter,'p'=>cms_content_revision($post['queue_page']??1,1)];
         case 'content_records:moderate_comment':
             $id=cms_content_id($post['entry_id']??null);
             $entry=cms_content_entry($db,$id);
             if (!$entry) throw new DomainException('Content unavailable.');
-            cms_content_comment_moderate($db,$post);
+            cms_content_moderate($db,'comment',$post);
             return ['ctype'=>$entry['type_key'],'entry_id'=>$id];
         default: throw new InvalidArgumentException('Unknown content action.');
     }
@@ -107,10 +106,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
         $queue=cms_content_moderation_page($db,$state,$filter,$number);
         foreach($queue['items'] as &$row) {
-            $row['preview']=$row['kind']==='entry'?sps_search_plain($row['body']):$row['body'];
-            $row['date']=gmdate('Y-m-d H:i',(int)$row['created_at']).' UTC';
             $row['href']='core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'entry_id'=>$row['entry_id']],'','&',PHP_QUERY_RFC3986);
-            unset($row['body']);
         }
         unset($row);
         return ['types'=>$types,'queue'=>$queue];

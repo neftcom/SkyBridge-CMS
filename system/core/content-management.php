@@ -56,13 +56,12 @@ function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string
         throw new InvalidArgumentException('Unknown management action.');
     cms_content_access_require($db,$actor,$key,$action==='scope_edit_entry'?'edit':'moderate');
     $entry=cms_content_manage_entry($db,$key,$post['entry_id']??null);$id=$entry['entry_id'];
-    if ($action==='scope_moderate_entry') cms_content_moderate_entry_inside($db,$post);
-    elseif ($action==='scope_moderate_comment') cms_content_comment_moderate($db,$post);
+    if ($action!=='scope_edit_entry') cms_content_moderate($db,$action==='scope_moderate_entry'?'entry':'comment',$post);
     else {
         $revision=cms_content_revision($post['revision']??null,1);
         $schema=cms_content_revision($post['type_revision']??null,1);
         if ($revision!==(int)$entry['revision']) throw new DomainException('Content changed.');
-        $fields=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
+        $fields=cms_content_active_fields($db,$key);
         $current=array_column(cms_content_values($db,$key,$id),'value','field_key');
         $values=array_replace(array_fill_keys(array_keys($fields),''),array_intersect_key($current,$fields));
         // A delegated editor may edit public scalar characteristics, but
@@ -109,12 +108,7 @@ function cms_content_manage_model(PDO $db,int $actor,array $query): array {
     $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
     if ($mask&8) {
         $state=cms_content_moderation_state($query['state']??'pending');
-        $queue=cms_content_moderation_page($db,$state,$key,$number);
-        foreach($queue['items'] as &$row) {
-            $row['preview']=$row['kind']==='entry'?sps_search_plain($row['body']):$row['body'];
-            unset($row['body']);
-        }
-        unset($row);$out['queue']=$queue;
+        $out['queue']=cms_content_moderation_page($db,$state,$key,$number);
     }
     if ($mask&4) {
         $out['entries']=cms_content_page($db,['type'=>$key],$number,30,false);

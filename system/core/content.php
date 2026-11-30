@@ -236,6 +236,27 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
 function cms_content_members(PDO $db,string $id): array {
     return cms_query($db,'SELECT set_key FROM core_content_members WHERE entry_id=? ORDER BY set_key',[cms_content_id($id)])->fetchAll(PDO::FETCH_COLUMN);
 }
+// One definition and validation path for creating, editing and publishing.
+function cms_content_active_fields(PDO $db,string $key): array {
+    return array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
+}
+function cms_content_validate_values(PDO $db,array $fields,array $values,bool $published,string $id='',bool $complete=true): array {
+    if (array_diff_key($values,$fields)||($complete&&array_diff_key($fields,$values)))
+        throw new InvalidArgumentException('Incomplete content form.');
+    $normalized=[];
+    foreach($fields as $key=>$f) {
+        $kind=$f['field_type'];$value=cms_content_field_value($kind,array_key_exists($key,$values)?$values[$key]:'');
+        if ($value===''&&(int)$f['required']&&$published) throw new InvalidArgumentException('Missing required field: '.$key);
+        if (cms_content_choice_type($kind)) cms_content_choice_validate($f,$value);
+        if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $related) {
+            $target=cms_content_entry($db,$related);
+            if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
+                throw new DomainException('Invalid related object.');
+        }
+        if ($value!=='') $normalized[$key]=$value;
+    }
+    return $normalized;
+}
 // Trusted creation callers supply only their validated values; the selected
 // type owns identity and schema revision. Editing remains a complete form.
 function cms_content_create(PDO $db,array $type,array $input,?int $author=null): string {
@@ -262,22 +283,8 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         $type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed. Reopen editor.');
         if (array_diff($sets,array_keys(cms_content_sets($db)))) throw new DomainException('Grouping no longer exists.');
-        $active=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
-        $missing=array_diff_key($active,$values);
-        if (array_diff_key($values,$active)||(!$sparse&&$missing)) throw new InvalidArgumentException('Incomplete content form.');
-        $values+=array_fill_keys(array_keys($missing),'');
-        $normalized=[];
-        foreach($active as $field=>$f) {
-            $value=cms_content_field_value($f['field_type'],$values[$field]);
-            if ($value===''&&(int)$f['required']&&$state==='published') throw new InvalidArgumentException('Missing required field: '.$field);
-            if (cms_content_choice_type($f['field_type'])) cms_content_choice_validate($f,$value);
-            if (cms_content_reference_type($f['field_type'])) foreach(cms_content_reference_ids($f['field_type'],$value) as $related) {
-                $target=cms_content_entry($db,$related);
-                if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
-                    throw new DomainException('Invalid related object.');
-            }
-            if ($value!=='') $normalized[$field]=$value;
-        }
+        $active=cms_content_active_fields($db,$key);
+        $normalized=cms_content_validate_values($db,$active,$values,$state==='published',$id,!$sparse);
         if ($revision!==0&&cms_query($db,'SELECT 1 FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,$locale])->fetchColumn()!==false)
             throw new DomainException('Clear the translation before changing the source language.');
         $now=time();
@@ -359,11 +366,4 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     cms_query($db,'INSERT INTO core_content_comments(entry_id,parent_id,author_id,body,locale,state,created_at) VALUES(?,?,?,?,?,?,?)',
         [$id,$parent,$actor,$body,cms_language($locale??$entry['locale']),(int)$entry['moderated']?'pending':'published',time()]);
     return (int)$db->lastInsertId();
-}
-function cms_content_comment_moderate(PDO $db,array $post): void {
-    $id=cms_content_revision($post['comment_id']??null,1);$rev=cms_content_revision($post['revision']??null,1);
-    $state=$post['state']??null;$entry=cms_content_id($post['entry_id']??null);
-    if (!in_array($state,['pending','published','hidden'],true)) throw new InvalidArgumentException('Invalid comment state.');
-    if (cms_query($db,'UPDATE core_content_comments SET state=?,revision=revision+1 WHERE id=? AND entry_id=? AND revision=?',[$state,$id,$entry,$rev])->rowCount()!==1)
-        throw new DomainException('Comment changed.');
 }

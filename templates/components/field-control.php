@@ -48,3 +48,13 @@ function cms_field_hidden(array $fields): string {
 function cms_field_select(string $name,array $options,string $value='',string|false $empty=false,bool $required=false): string {
     return cms_field_control($name,['type'=>'select','options'=>$options,'empty'=>$empty,'required'=>$required],$value);
 }
+
+// The moderation control uses the same states in the owner and scoped editors.
+function cms_content_moderation_controls(array $row,bool $label=true): string {
+    $state=$row['state']==='archived'?'hidden':$row['state'];
+    $options=[];foreach(['pending','published','hidden'] as $key) $options[$key]=cms_t('content_'.$key);
+    $select=cms_field_select('state',$options,$state);
+    $out=$label?'<label>'.cms_h(cms_t('status')).$select.'</label>':str_replace('<select ','<select aria-label="'.cms_h(cms_t('status')).'" ',$select);
+    if ($row['kind']==='entry') $out.='<label><input type="checkbox" name="discussion_closed"'.($row['discussion_closed']?' checked':'').'>'.cms_h(cms_t('content_closed')).'</label>';
+    return $out;
+}
