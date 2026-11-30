@@ -11,6 +11,8 @@ from gate_runner import Gate
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
 parser.add_argument("--fail-fast", action="store_true", help="Stop after the first failed or blocked check (diagnostic mode)")
+parser.add_argument("--browser", action="store_true", help="Run the Chromium fixture suite during development (mandatory outside development)")
+parser.add_argument("--https-origin", help="Canonical HTTPS origin of a separate initialized test deployment; read-only boundary checks")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 gate = Gate(root, fail_fast=args.fail_fast)
@@ -75,6 +77,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "audit-refactor.php
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")])
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
 check([sys.executable, "-B", str(root / "tests/content-values.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests/content-projection.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")])
@@ -145,6 +148,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.ph
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
+check([node, str(root / "tests" / "alternate-frame.mjs")])
 for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "branding.mjs")])
@@ -184,8 +188,17 @@ for test in ("backup-selection-format.php", "recovery-format.php", "backup-valid
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
 gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root / "tests/install-tree-package.py")] + (["--development"] if args.development else []))
-gate.record("external", "HTTP/Apache, browser and live API acceptance", "NOT_RUN", "Run on the target environment; offline gate alone is not release acceptance.")
+if args.browser or not args.development:
+    for test in ("admin-form-controls-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
+        gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
+else:
+    gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")
+if args.https_origin:
+    gate.run("deployment", "initialized HTTPS boundary", [sys.executable, "-B", str(root / "tests/deployment-http.py"), args.https_origin])
+else:
+    gate.record("deployment", "initialized HTTPS boundary", "NOT_RUN" if args.development else "BLOCKED", "Supply --https-origin for an isolated initialized test deployment.")
+gate.record("external", "authenticated end-to-end flows, real vendor editors and live API acceptance", "NOT_RUN", "Separate mandatory release evidence; the read-only boundary and fixture tests cannot replace it.")
 gate.summary()
 if gate.failed:
     raise SystemExit(1)
-print("PASS: development functional gate; NOT a release" if args.development else "PASS: offline generic installation gate; HTTP/Apache and live API acceptance are separate.")
+print("PASS: development functional gate; NOT a release" if args.development else "PASS: candidate gate including browser fixtures and HTTPS boundary; authenticated flows, real vendor editors and live API acceptance are separate.")

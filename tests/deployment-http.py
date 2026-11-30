@@ -47,7 +47,10 @@ for method in ("GET", "HEAD"):
     for path in ("/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
                  "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php",
                  "/modules/ai-chat/locales/ru.txt", "/system/core/locales/ru.txt",
-                 "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt"):
+                 "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt",
+                 "/system/core/presentation-functions.json", "/system/core/site-editor/theme-draft-tools.php",
+                 "/templates/components/field-control.php", "/vid/include/settings-main.php",
+                 "/docs/tools/production-size.php"):
         probe(method, path, {403, 404})
 # HEAD tests whether the actual database route is inaccessible without reading it.
 probe("HEAD", "/data/private/core/site.sqlite3", {403, 404})

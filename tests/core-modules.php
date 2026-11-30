@@ -92,23 +92,8 @@ cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
 // Document entries use the same content and file ownership contract.
 // Generate a minimal one-page PDF with valid byte offsets and a cross-reference table.
-function mod_pdf_fixture(): string {
-    $pdf="%PDF-1.4\n";
-    $objects=[
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> >>'
-    ];
-    $offsets=[];
-    foreach($objects as $i=>$object) {
-        $offsets[]=strlen($pdf);$n=$i+1;
-        $pdf.="$n 0 obj\n$object\nendobj\n";
-    }
-    $xref=strlen($pdf);$pdf.="xref\n0 4\n0000000000 65535 f \n";
-    foreach($offsets as $offset) $pdf.=sprintf("%010d 00000 n \n",$offset);
-    return $pdf."trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n";
-}
-$pdf=mod_pdf_fixture();
+require_once __DIR__.'/pdf-fixture.php';
+$pdf=cms_test_pdf_fixture();
 mod_check((new finfo(FILEINFO_MIME_TYPE))->buffer($pdf)==='application/pdf','valid PDF fixture MIME');
 file_put_contents(DR.'/data/media/doc-main.pdf',$pdf);
 file_put_contents(DR.'/data/media/doc-body.pdf',$pdf);

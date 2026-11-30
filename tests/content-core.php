@@ -54,6 +54,12 @@ $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],
     'values'=>['cost'=>'9007199254740993.00','phase'=>'one','secret'=>'private data'],'sets'=>['child','other']];
 file_put_contents(DR.'/data/media/fixture.txt','fixture');
 $id=cms_content_save($db,$post);
+// The real PDO target gate must confirm equivalence for mixed authorized selections.
+$batchEntries=[cms_content_entry($db,$id),cms_content_entry($db,$sharedEntry)];
+foreach([false,true] as $public) foreach([false,true] as $search) {
+    $many=cms_content_values_many($db,$batchEntries,$public,$search,'en');
+    foreach($batchEntries as $entry) content_check(($many[$entry['type_key']][$entry['entry_id']]??[])===cms_content_values($db,$entry['type_key'],$entry['entry_id'],$public,$search,'en'),'batch and individual value projections equivalent');
+}
 $draft=cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draft']));
 $parameterFilter=['filter_text'=>'@'.$cost.'>=12.5'];
 content_check(cms_content_page($db,$parameterFilter,1,20,false)['total']===3,'shared filter spans local aliases and types');

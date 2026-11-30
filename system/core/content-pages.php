@@ -148,14 +148,13 @@ function cms_content_location_href(array $location,string $id,string $locale): s
     return cms_local_path($path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):''),$locale).
         ($location['block']===null?'':'#block-'.$location['block']);
 }
-function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null,string $order='*'): array {
-    $fields=cms_content_layout_select(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,false,$locale),$order);
+function cms_content_project_fields(array $fields,string $order,callable $resolve): array {
+    $fields=cms_content_layout_select($fields,$order);
     foreach($fields as $key=>&$f) {
         if (cms_content_reference_type($f['field_type'])) {
             $links=[];
             foreach(cms_content_reference_ids($f['field_type'],$f['value']) as $id) {
-                $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
-                if ($location) $links[]=['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']];
+                if ($link=$resolve($id)) $links[]=$link;
             }
             if (!$links) {unset($fields[$key]);continue;}
             // Never send hidden IDs, inaccessible titles or raw relation values to a template.
@@ -173,4 +172,21 @@ function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $ac
         }
     }
     unset($f);return $fields;
+}
+// Authorization and host/locale routing are evaluated against the current DB.
+// This cache is local to one projection, never reused after a write or across requests.
+function cms_content_display_fields_many(PDO $db,array $entries,string $locale,?int $actor=null,string $order='*'): array {
+    $values=cms_content_values_many($db,$entries,true,false,$locale);$links=[];
+    $resolve=static function(string $id) use($db,$locale,$actor,&$links): ?array {
+        if (!array_key_exists($id,$links)) {
+            $location=cms_content_public_location($db,$id,$locale,true,$actor)??cms_content_public_location($db,$id,$locale,false,$actor);
+            $links[$id]=$location?['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']]:null;
+        }
+        return $links[$id];
+    };
+    foreach($values as &$records) foreach($records as &$fields) $fields=cms_content_project_fields($fields,$order,$resolve);
+    unset($fields,$records);return $values;
+}
+function cms_content_display_fields(PDO $db,array $entry,string $locale,?int $actor=null,string $order='*'): array {
+    return cms_content_display_fields_many($db,[$entry],$locale,$actor,$order)[$entry['type_key']][$entry['entry_id']]??[];
 }

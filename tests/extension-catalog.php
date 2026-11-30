@@ -52,7 +52,10 @@ foreach([['number','number',1],['secret','text',0],['file','file',1],['status','
     if ($kind==='choice') $def['options_text']='ready | Ready | Готово'."\n".'waiting | Waiting | Ожидание';
     cms_content_field_save($db,$def);
 }
-file_put_contents(DR.'/data/media/fixture.pdf','fixture');
+require_once __DIR__.'/pdf-fixture.php';
+$pdf=cms_test_pdf_fixture();
+fixture_check((new finfo(FILEINFO_MIME_TYPE))->buffer($pdf)==='application/pdf','valid PDF fixture MIME');
+file_put_contents(DR.'/data/media/fixture.pdf',$pdf);
 $post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,
     'title'=>'First','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>['number'=>'9007199254740993.00','secret'=>'Private','file'=>'/files/fixture.pdf','status'=>'ready'],'sets'=>['closed','child']];
 $id=cms_content_save($db,$post);

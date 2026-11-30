@@ -181,14 +181,15 @@ function cms_content_block_contract(): array {
                 $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
                     cms_content_page($db,$selection,cms_block_number($id),cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor);
                 $stats=!$detail&&$c['view']==='forum'&&cms_content_output_enabled($layout,$c['view'],'discussion')?cms_content_reply_stats($db,array_column($slice['items'],'entry_id')):[];
+                $thumb=cms_theme_thumbnail_enabled($layout,$c['view']);
+                $attributes=$detail||($c['show_fields']??0)||$thumb||$c['view']==='agenda'?
+                    cms_content_display_fields_many($db,$slice['items'],$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];
                     $item['href']=$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
-                    $thumb=cms_theme_thumbnail_enabled($layout,$c['view']);
-                    $item['attributes']=$detail||($c['show_fields']??0)||$thumb||$c['view']==='agenda'?
-                        cms_content_display_fields($db,$item,$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
+                    $item['attributes']=$attributes[$item['type_key']][$item['id']]??[];
                     $item['event_date']=$c['view']==='agenda'?cms_content_layout_date($item['attributes'],$layout['date_field']):'';
                     $item['image']='';$item['image_original']='';
                     if ($thumb) {
@@ -236,9 +237,10 @@ function cms_content_block_contract(): array {
                         $reply=['fields'=>$replyFields,'system'=>cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),'revision'=>(int)$type['revision'],'pending'=>(bool)$type['moderated']];
                         $reply['system']['body']['rows']=4;
                     }
+                    $commentFields=cms_content_display_fields_many($db,array_map(static fn($comment)=>['type_key'=>$type['type_key'],'entry_id'=>$comment['object_id']],$comments['items']),$locale,$actor);
                     foreach($comments['items'] as &$comment) {
                         $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';
-                        $comment['attributes']=cms_content_display_fields($db,['type_key'=>$type['type_key'],'entry_id'=>$comment['object_id']],$locale,$actor);
+                        $comment['attributes']=$commentFields[$type['type_key']][$comment['object_id']]??[];
                         unset($comment['object_id']);
                     }
                 }

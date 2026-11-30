@@ -21,7 +21,7 @@
         const editor=window.Jodit.make(node,{height:350,buttons:['bold','italic','underline','strikethrough','ul','ol','paragraph','table','link','undo','redo','source'],disablePlugins:['file','filebrowser','image','image-processor','video','media','paste-storage','speech-recognize','ai-assistant'],uploader:{insertImageAsBase64URI:false}});
         reader=()=>editor.value;
       }else{
-        const editor=window.SUNEDITOR.create(node,{value:html,height:'350px',plugins:window.SUNEDITOR.plugins,excludedPlugins:['image','video','audio','file','imageGallery','videoGallery','audioGallery','fileGallery','drawing'],buttonList:[['undo','redo'],['bold','italic','underline','strike'],['formatBlock','list','table','link'],['codeView']]});
+        const editor=window.SUNEDITOR.create(node,{value:html,height:'350px',plugins:window.SUNEDITOR.plugins,excludedPlugins:['image','video','audio','file','imageGallery','videoGallery','audioGallery','fileGallery','fileUpload','fileBrowser','drawing'],buttonList:[['undo','redo'],['bold','italic','underline','strike'],['paragraphStyle','list','table','link'],['codeView']]});
         reader=()=>editor.$.html.get();
       }
       notify('cms-editor-ready');

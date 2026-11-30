@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the actual core value query and model, without PDO SQLite."""
+"""Execute the actual generated SQL and projection; count the core batch reader calls."""
 import sqlite3
 import json
 import subprocess
@@ -38,7 +38,15 @@ function cms_content_choice_type($type){return in_array($type,['choice','choices
 function cms_text_version($title,$map,$locale,$max){return json_decode($map,true)[$locale]??$title;}
 require $argv[1];
 $args=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
-$result=$argv[2]==='query'?cms_content_value_query(...$args):cms_content_value_model(...$args);
+class FixturePDO extends PDO {public function __construct(){}}
+$queries=[];
+function cms_query(PDO $db,string $sql,array $args): iterable {global $queries;$queries[]=[$sql,$args];return [];}
+$result=match($argv[2]) {
+    'query'=>cms_content_value_query(...$args),
+    'model'=>cms_content_value_models(...$args),
+    'plan'=>(function() use($args,&$queries){cms_content_values_many(new FixturePDO(),...$args);return $queries;})(),
+    default=>throw new LogicException('Invalid fixture mode.')
+};
 echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 """
 def call(mode,args):
@@ -46,9 +54,9 @@ def call(mode,args):
     assert not r.stderr,r.stderr
     return json.loads(r.stdout)
 def values(public,search,locale):
-    sql,args=call('query',['fixture',ids[0],public,search,locale])
+    sql,args=call('query',[[['fixture',ids[0]]],public,search,locale])
     rows=[dict(r) for r in db.execute(sql,args)]
-    return call('model',[rows,search,locale])
+    return call('model',[rows,search,locale])['fixture'][ids[0]]
 n=0
 def check(ok,label):
     global n
@@ -69,4 +77,35 @@ for locale in (None,'de'):
             check(all('option_title' not in row and 'title_i18n' not in row for row in rows.values()),'no internal metadata in projection')
 db.execute("UPDATE core_content_fields SET public=0,searchable=0 WHERE field_key='rating'")
 check(list(values(True,False,'de'))==['related','place'],'revocation immediate')
-print(f'PASS: {n} common value projection scenarios; SQLite {sqlite3.sqlite_version}.')
+# The runtime batch planner executes the same prepared query for 1 and 20
+# selected objects, including mixed types and duplicate identities. Python's
+# SQLite executes the exact generated SQL; this is not PDO/HTTP acceptance.
+extra_ids = ['c-'+format(i,'032x') for i in range(1,402)]
+db.executemany('INSERT INTO core_content_values VALUES(?,?,?,?)', [('fixture',i,'place','Row '+i) for i in extra_ids])
+for amount,queries in ((0,0),(1,1),(20,1),(401,2)):
+    entries=[{'type_key':'fixture','entry_id':i} for i in extra_ids[:amount]]
+    if entries: entries += entries[:1] # repeated pair is not duplicated
+    plan=call('plan',[entries,True,False,'de'])
+    check(len(plan)==queries,f'{amount} selected objects: expected {queries} value queries')
+    rows=[dict(row) for sql,args in plan for row in db.execute(sql,args)]
+    actual=call('model',[rows,False,'de'])
+    found=actual.get('fixture',{}) if actual else {}
+    check(len(found)==amount and all(found[i]['place']['value']=='Row '+i for i in extra_ids[:amount]),'all pairs returned exactly once, including chunk boundary')
+    check(all(len(args)<=801 for _,args in plan),'bind variables bounded without truncation')
+# Same field key and same object ID in different types must not mix, even
+# when the fixture deliberately permits identities stricter production SQL rejects.
+db.execute('INSERT INTO core_content_values VALUES(?,?,?,?)',('other',ids[0],'place','Other type only'))
+entries=[{'type_key':'fixture','entry_id':ids[0]}, {'type_key':'other','entry_id':ids[0]}, {'type_key':'fixture','entry_id':ids[1]}]
+plan=call('plan',[entries,True,False,'de'])
+check(len(plan)==1,'mixed types in same query')
+rows=[dict(row) for sql,args in plan for row in db.execute(sql,args)]
+models=call('model',[rows,False,'de'])
+check(models['fixture'][ids[0]]==values(True,False,'de'),'batch and single identical')
+check(models['fixture'][ids[1]]['place']['value']=='Different object','second object remains separate')
+check(models['other'][ids[0]]['place']['value']=='Other type only','same identity in different type not mixed')
+check(all('type_key' not in row and 'entry_id' not in row for group in models.values() for record in group.values() for row in record.values()),'no internal batch identifiers leaked')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='place'")
+rows=[dict(row) for sql,args in plan for row in db.execute(sql,args)]
+models=call('model',[rows,False,'de'])
+check('place' not in models['fixture'][ids[0]] and ids[1] not in models['fixture'] and models['other'][ids[0]]['place']['value']=='Other type only','field revocation reflected immediately in next batch')
+print(f'PASS: {n} common value projection and query-count scenarios; SQLite {sqlite3.sqlite_version}; 1/20 objects: 1 value query; 401 objects: 2.')
