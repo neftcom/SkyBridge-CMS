@@ -3,6 +3,21 @@ require __DIR__.'/system/global.dat';
 require_once DR.'/system/core/block-actions.php';
 header('Cache-Control: private, no-store');
 if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {header('Allow: POST');http_response_code(405);exit;}
+// A read-only author lookup reuses the authenticated block-action boundary.
+// A malformed lookup must never fall through to a content write.
+if (array_key_exists('author_lookup',$_POST)) {
+    header('Content-Type: application/json; charset=UTF-8');
+    try {
+        if ($_POST['author_lookup']!=='1'||!in_array($_POST['act']??null,['content_submit','content_comment'],true)) throw new DomainException('Request denied.');
+        $ctx=cms_block_action_context($_POST,$User,$Config);
+        if ($ctx['block']['module_id']!=='@content') throw new DomainException('Request denied.');
+        require_once DR.'/system/core/content-author-picker.php';
+        if (!cms_rate_reserve('content-author-picker',(string)$User->id,60,60)) {http_response_code(429);echo '{"error":true}';exit;}
+        $result=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_author_picker($db,$ctx['block'],$User,$_POST));
+        echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    } catch(Throwable $e) {http_response_code(403);echo '{"error":true}';}
+    exit;
+}
 if (($_POST['act']??null)==='form_submit') {
     require_once DR.'/system/core/content-form.php';
     cms_content_form_submit_http($_POST,$Config);

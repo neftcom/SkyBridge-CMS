@@ -95,6 +95,13 @@ function cms_content_author_controls(array $fields,string $locale,bool $required
         };
         $hint=match($kind){'file','image'=>'author_public_file_hint','reference','references'=>'author_public_reference_hint',default=>null};
         $out.='<label>'.cms_h($f['title']).($must?' *':'').$control.($hint!==null?'<small>'.cms_h(cms_t($hint,$locale)).'</small>':'').'</label>';
+        if ($hint!==null) $out.='<details hidden data-author-picker="'.cms_h($key).'" data-multiple="'.($kind==='references'?'1':'0').'" data-error="'.cms_h(cms_t('request_rejected',$locale)).'" data-empty="'.cms_h(cms_t('empty',$locale)).'">'
+            .'<summary>'.cms_h(cms_t('component_value_open',$locale)).' · '.cms_h($f['title']).'</summary>'
+            .'<label>'.cms_h(cms_t('search',$locale)).'<input type="search" data-author-query></label>'
+            .'<button type="button" data-author-search>'.cms_h(cms_t('search',$locale)).'</button>'
+            .'<select data-author-results size="5" aria-label="'.cms_h($f['title']).'"></select>'
+            .'<button type="button" data-author-choose disabled>'.cms_h(cms_t('add',$locale)).'</button>'
+            .'<button type="button" data-author-next disabled>'.cms_h(cms_t('next',$locale)).'</button><output data-author-status aria-live="polite"></output></details>';
     }
     return $out;
 }

@@ -320,6 +320,19 @@ $reuseDef=cms_content_type($db,$reuseType);
 $sharedRoot=cms_content_create($db,$reuseDef,['title'=>'Author source','locale'=>'en','state'=>'published','values'=>['asset'=>'/files/author-shared.txt']]);
 $sharedReply=cms_content_create($db,$reuseDef,['title'=>'Reply source','locale'=>'en','state'=>'published','values'=>['asset'=>'/files/reply-shared.txt']]);
 $privateTarget=cms_content_create($db,$reuseDef,['title'=>'Private source','locale'=>'en','state'=>'draft','values'=>['asset'=>'/files/not-published.txt']]);
+require_once $source.'/system/core/content-author-picker.php';
+$lookupPost=['act'=>'content_submit','field'=>'related','type_revision'=>$reuseDef['revision']];
+cms_transaction($db,static function(PDO $db) use($reuseConfig,$actor,$lookupPost,$sharedRoot,$sharedReply,$privateTarget) {
+    $field=cms_content_author_picker_field($db,$reuseConfig,$actor,$lookupPost);
+    $items=array_column(iterator_to_array(cms_content_author_picker_candidates($db,$field,'en','')),'value');
+    content_check(in_array($sharedRoot,$items,true)&&in_array($sharedReply,$items,true)&&!in_array($privateTarget,$items,true),'picker excludes nonpublic material');
+    $field=cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['field'=>'asset']));
+    $items=array_column(iterator_to_array(cms_content_author_picker_candidates($db,$field,'en','','author-shared')),'value');
+    content_check($items===['/files/author-shared.txt'],'picker reuses public file gate and searches names');
+    content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['field'=>'missing'])));
+    content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['type_revision'=>1])));
+    content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig+['display_submission'=>'0'],$actor,$lookupPost));
+});
 $reusePost=['title'=>'Reuse thread','body'=>'Text','summary'=>'','ui_language'=>'en','complete'=>'1','type_revision'=>$reuseDef['revision'],'values'=>['asset'=>'/files/author-shared.txt','related'=>$sharedRoot]];
 foreach([['asset'=>'/files/not-published.txt','related'=>$sharedRoot],['asset'=>'/files/author-shared.txt','related'=>$privateTarget],['asset'=>'/files/missing.txt','related'=>$sharedRoot]] as $bad)
     content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$reuseConfig,$actor,array_replace($reusePost,['values'=>$bad]))));

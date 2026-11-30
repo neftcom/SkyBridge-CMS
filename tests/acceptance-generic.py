@@ -68,6 +68,7 @@ gate.run("environment", "target PHP/SQLite and required extensions", [php, str(r
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-render.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-components.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-author-targets.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-author-picker.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "audit-refactor.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")])
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
