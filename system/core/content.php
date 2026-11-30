@@ -87,7 +87,10 @@ function cms_content_type_save(PDO $db,array $post): string {
     $enabled=isset($post['enabled'])?1:0;$comments=isset($post['comments'])?1:0;$moderated=isset($post['moderated'])?1:0;
     $allowCreate=isset($post['allow_create'])?1:0;$submitModerated=isset($post['submit_moderated'])?1:0;
     $profile=array_key_exists('author_profile',$post)?cms_content_input_profile($post['author_profile']):null;
-    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$profile) {
+    $fieldProfile=array_key_exists('input_fields_complete',$post)||array_key_exists('input_fields',$post);
+    if ($fieldProfile&&($revision===0||($post['input_fields_complete']??null)!=='1'))
+        throw new InvalidArgumentException('Incomplete additional input parameters.');
+    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$profile,$fieldProfile) {
         $old=cms_content_type($db,$key);$profile??=(int)($old['author_profile']??CMS_CONTENT_AUTHOR_PROFILE);
         $catalog=cms_content_policy_flag($post['catalog_required']??($old['catalog_required']??0));
         if ($revision===0) {
@@ -97,9 +100,13 @@ function cms_content_type_save(PDO $db,array $post): string {
                 [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
+            $fieldModes=$fieldProfile?cms_content_input_field_profile(cms_content_fields($db,$key),$post['input_fields']??[]):[];
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
             if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,catalog_required=?,revision=revision+1 WHERE type_key=? AND revision=?',
                 [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+            foreach($fieldModes as $field=>$mode)
+                cms_query($db,'UPDATE core_content_fields SET author_input=?,reply_input=? WHERE type_key=? AND field_key=?',
+                    [$mode['author_input'],$mode['reply_input'],$key,$field]);
         }
         return $key;
     });
@@ -266,8 +273,7 @@ function cms_content_scoped_fields(array $fields): array {
 }
 function cms_content_author_fields(array $fields,bool $reply=false): array {
     $out=[];
-    foreach($fields as $key=>$f) {
-        if ((int)$f['archived']||!(int)$f['public']) continue;
+    foreach(cms_content_input_editable_fields($fields) as $key=>$f) {
         $mode=(int)$f[$reply?'reply_input':'author_input'];
         if (!$mode) continue;
         if ($reply) $f['required']=$mode===2?1:0;

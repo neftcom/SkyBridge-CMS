@@ -4,7 +4,11 @@ define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];
 require DR.'/system/core/content-block.php';
 require_once DR.'/system/core/site-builder.php';
 require DR.'/templates/components/field-control.php';
-$output=cms_content_typical_forms(true);$input=cms_content_typical_forms(false);
+$output=cms_content_typical_forms(true);
+$inputFields=['photo'=>['title'=>'Photo','title_i18n'=>'{}','public'=>1,'archived'=>0,'author_input'=>1,'reply_input'=>2],
+    'secret'=>['title'=>'Secret','public'=>0,'archived'=>0,'author_input'=>0,'reply_input'=>0],
+    'archived'=>['title'=>'Archived','public'=>1,'archived'=>1,'author_input'=>1,'reply_input'=>1]];
+$input=cms_content_typical_forms(false,'config',$inputFields);
 $contract=cms_content_block_contract();$fields=$contract['fields'](['types'=>['custom'=>'Custom'],'sets'=>['group'=>'Group'],'fieldOptions'=>['custom'=>['photo'=>'Photo']],'formFieldOptions'=>[]]);
 $original=['type'=>'custom','set'=>'group','view'=>'blog','size'=>7,'comment_size'=>9,'order'=>'title','pin'=>'c-'.str_repeat('a',32),'filter_text'=>'custom filter',
     'title'=>'Custom title','show_fields'=>1,'image_field'=>'photo','preview_fields'=>'photo','detail_fields'=>'-','show_author'=>'0','feed_format'=>'rss','accept_entries'=>1];
@@ -17,7 +21,7 @@ if (($argv[1]??'')==='--fixture') {
         echo '<button>Save</button></form>';
     }
     echo '<form id="input">'.cms_field_hidden(['revision'=>5,'type_key'=>'custom','csrf'=>'fixture']);
-    echo cms_content_system_profile_controls(0).cms_typical_settings_controls($input,'system','typical_input_help');
+    echo cms_content_system_profile_controls(0).cms_content_additional_profile_controls($inputFields).cms_typical_settings_controls($input,'system','typical_input_help');
     echo cms_field_flags(['allow_create'=>'content_allow_create'],['allow_create'=>1]).'<input name="title" value="Custom"><button>Save</button></form>';
     $builder=cms_site_builder_model(null,'https://example.test');
     $builder['rows']=array_intersect_key($builder['rows'],array_fill_keys(['new-blog','new-forum'],true));
@@ -30,7 +34,9 @@ if (($argv[1]??'')==='--profiles') {echo json_encode(['output'=>$output,'input'=
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 ck(array_keys($output)===array_values(cms_content_presets()),'four actual profiles');
 ck(cms_content_input_profile(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE))===CMS_CONTENT_AUTHOR_PROFILE,'canonical initial input');
-ck(array_keys($input['system']['values'])===['author_profile[title]','author_profile[summary]','author_profile[body]'],'system fields only');
+ck(array_keys(cms_content_typical_forms(false)['system']['values'])===['author_profile[title]','author_profile[summary]','author_profile[body]'],'new type system fields');
+ck($input['system']['values']===['author_profile[title]'=>2,'author_profile[summary]'=>1,'author_profile[body]'=>2,
+    'input_fields[photo][author_input]'=>0,'input_fields[photo][reply_input]'=>0],'only editable field modes included in full profile');
 $models=array_column($fields,null,'key');
 foreach($output as $mode=>$profile) {
     $values=cms_content_typical_output($mode);

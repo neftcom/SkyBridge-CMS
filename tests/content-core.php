@@ -353,4 +353,26 @@ content_check(cms_media_marks(DR,['reply-shared.txt'])===['/files/reply-shared.t
 content_check(!isset(cms_content_display_fields($db,cms_content_object($db,$reuseObject),'en')['related']),'archived relation target hidden');
 cms_content_moderate($db,'comment',['entry_id'=>$reuse,'comment_id'=>$reuseParent,'revision'=>2,'state'=>'hidden']);
 content_check(cms_media_marks(DR,['reply-shared.txt'])===['/files/reply-shared.txt'=>false],'hidden ancestor revokes attachment');
-echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references and typed pages.\n";
+// Complete input restoration updates only the two mode columns and the type revision.
+$profileKey=cms_content_type_save($db,['type_key'=>'profile-fixture','title'=>'Profile fixture','revision'=>0,'enabled'=>1]);
+foreach(['visible'=>1,'private'=>0] as $field=>$public) {
+    $def=['type_key'=>$profileKey,'type_revision'=>cms_content_type($db,$profileKey)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>'text'];
+    if ($public) $def+=['public'=>1,'author_input'=>1,'reply_input'=>2];
+    cms_content_field_save($db,$def);
+}
+$before=cms_content_fields($db,$profileKey);
+$settings=['type_key'=>$profileKey,'title'=>'Profile fixture','revision'=>cms_content_type($db,$profileKey)['revision'],
+    'enabled'=>1,'input_fields_complete'=>'1','input_fields'=>['visible'=>['author_input'=>'0','reply_input'=>'0']]];
+content_reject(fn()=>cms_content_type_save($db,array_replace($settings,['input_fields'=>[]])));
+content_reject(fn()=>cms_content_type_save($db,array_replace($settings,['input_fields'=>$settings['input_fields']+['private'=>['author_input'=>1,'reply_input'=>1]]])));
+content_check(cms_content_fields($db,$profileKey)===$before,'rejected profile is atomic');
+cms_content_type_save($db,$settings);
+$after=cms_content_fields($db,$profileKey);
+foreach(['author_input','reply_input'] as $name) {
+    content_check((int)$after['visible'][$name]===0,'restored mode '.$name);
+    $before['visible'][$name]=$after['visible'][$name];
+}
+content_check($before===$after,'all unrelated field settings preserved');
+content_check((int)cms_content_type($db,$profileKey)['revision']===(int)$settings['revision']+1,'one profile revision');
+content_reject(fn()=>cms_content_type_save($db,$settings));
+echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references, typed pages and input profiles.\n";

@@ -24,7 +24,10 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('content_catalog_required'))?><?=cms_field_select('catalog_required',[0=>$tr('no'),1=>$tr('yes')],(string)($t['catalog_required']??0))?></label>
 <fieldset><legend><?=$h($tr('content_author_input'))?></legend>
 <?=cms_content_system_profile_controls((int)$t['author_profile'])?>
-<?=cms_typical_settings_controls(cms_content_typical_forms(false),'system','typical_input_help')?></fieldset>
+<?php $inputFields=$t['revision']?$c['fields']:[];if($t['revision']): ?>
+<?=cms_content_additional_profile_controls($inputFields)?>
+<?php endif; ?>
+<?=cms_typical_settings_controls(cms_content_typical_forms(false,'config',$inputFields),'system','typical_input_help')?></fieldset>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>

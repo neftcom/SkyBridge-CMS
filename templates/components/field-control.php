@@ -114,6 +114,19 @@ function cms_content_system_profile_controls(int $profile): string {
         $out.=cms_content_input_mode_control('author_profile['.$key.']',cms_t($field['label']),$modes[$key]);
     return $out;
 }
+function cms_content_additional_profile_controls(array $fields): string {
+    $out=cms_field_hidden(['input_fields_complete'=>'1']);
+    foreach(cms_content_input_editable_fields($fields) as $key=>$f) {
+        $label=cms_text_version($f['title'],$f['title_i18n']??'{}',cms_locale(),4096);
+        $prefix='input_fields['.$key.']';
+        $out.='<fieldset><legend>'.cms_h($label.' ('.$key.')').'</legend>'
+            .'<label>'.cms_h(cms_t('content_author_input')).cms_field_select($prefix.'[author_input]',
+                [0=>cms_t('content_input_hidden'),1=>cms_t('yes')],(string)$f['author_input']).'</label>'
+            .cms_content_input_mode_control($prefix.'[reply_input]',cms_t('content_replies').' · '.cms_t('content_author_input'),(int)$f['reply_input'])
+            .'</fieldset>';
+    }
+    return $out;
+}
 function cms_content_reply_input_control(int $mode=0): string {
     return cms_content_input_mode_control('reply_input',cms_t('content_replies').' · '.cms_t('content_author_input'),$mode);
 }

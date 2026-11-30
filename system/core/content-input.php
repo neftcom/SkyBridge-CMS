@@ -28,6 +28,29 @@ function cms_content_input_profile($input): int {
     }
     return $profile;
 }
+// Only active public field bindings can be edited in the author input profile.
+function cms_content_input_editable_fields(array $fields): array {
+    return array_filter($fields,static fn(array $f): bool=>!(int)$f['archived']&&(int)$f['public']===1);
+}
+function cms_content_input_field_profile(array $fields,$input): array {
+    $editable=cms_content_input_editable_fields($fields);
+    if (!is_array($input)||array_diff_key($editable,$input)||array_diff_key($input,$editable))
+        throw new InvalidArgumentException('Incomplete additional input parameters.');
+    $out=[];
+    foreach($editable as $key=>$f) {
+        $mode=$input[$key];
+        if (!is_array($mode)||count($mode)!==2||
+            !in_array($mode['author_input']??null,[0,1,'0','1'],true)||
+            !in_array($mode['reply_input']??null,[0,1,2,'0','1','2'],true))
+            throw new InvalidArgumentException('Invalid additional input parameter mode.');
+        $out[$key]=['author_input'=>(int)$mode['author_input'],'reply_input'=>(int)$mode['reply_input']];
+    }
+    return $out;
+}
+// Same opt-in defaults as a newly defined additional field.
+function cms_content_input_default_field_modes(): array {
+    return ['author_input'=>0,'reply_input'=>0];
+}
 function cms_content_input_fields(int $profile=CMS_CONTENT_AUTHOR_PROFILE): array {
     $out=[];$modes=cms_content_input_modes($profile);
     foreach(cms_content_system_fields() as $key=>$field) if ($modes[$key]) {

@@ -779,7 +779,7 @@ Lasciare vuoto per usare la chiave originale del parametro.
 Pubblica solo nei cataloghi aperti
 Elimina definitivamente il contenuto, le risposte e la cronologia; i file vengono conservati.
 Ripristina impostazioni tipiche
-Ripristina le modalità dei campi di sistema. Parametri aggiuntivi, dati e autorizzazioni non cambiano.
+Ripristina le modalità di inserimento dei campi di sistema e aggiuntivi pubblici: i campi aggiuntivi sono nascosti nell'inserimento degli autori e nelle risposte. Struttura, valori, obbligatorietà, visibilità e diritti restano invariati.
 Ripristina vista, ordine, dimensioni e visualizzazione dei campi. Origine, filtri, elementi fissati, autorizzazioni e distribuzione non cambiano.
 Impostazioni tipiche inserite. Controlla e salva.
 Editor di modelli

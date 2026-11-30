@@ -40,4 +40,12 @@ if (class_exists('DOMDocument')) {
     ck(cms_content_editor_record(['title'=>' Title ','summary'=>' Summary ','body'=>'<p>Text</p>'])===['title'=>'Title','summary'=>'Summary','body'=>'<p>Text</p>']);
     ck(cms_content_editor_record([],true)===['title'=>'','summary'=>'','body'=>'']);
 }
-echo "PASS: $n common system input profile checks.\n";
+$extra=['x'=>['public'=>1,'archived'=>0,'required'=>1],'secret'=>['public'=>0,'archived'=>0],'old'=>['public'=>1,'archived'=>1]];
+ck(array_keys(cms_content_input_editable_fields($extra))===['x']);
+$mode=['author_input'=>'1','reply_input'=>'2'];
+ck(cms_content_input_field_profile($extra,['x'=>$mode])===['x'=>['author_input'=>1,'reply_input'=>2]]);
+ck(cms_content_input_field_profile([],[])===[]);
+ck(cms_content_input_default_field_modes()===['author_input'=>0,'reply_input'=>0]);
+foreach([[],['x'=>$mode,'secret'=>$mode],['x'=>$mode,'old'=>$mode],['x'=>['author_input'=>true,'reply_input'=>2]],['x'=>['author_input'=>1,'reply_input'=>3]],['x'=>$mode+['required'=>1]]] as $bad)
+    rejected(fn()=>cms_content_input_field_profile($extra,$bad));
+echo "PASS: $n common system and additional input profile checks.\n";

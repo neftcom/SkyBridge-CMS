@@ -779,7 +779,7 @@ Leer lassen, um den ursprünglichen Parameterschlüssel zu verwenden.
 Nur in offenen Katalogen veröffentlichen
 Material, Antworten und Verlauf endgültig löschen; Dateien bleiben erhalten.
 Standardeinstellungen wiederherstellen
-Die Modi der Systemfelder werden wiederhergestellt. Weitere Parameter, Daten und Berechtigungen bleiben unverändert.
+Stellt die Eingabemodi der Systemfelder und öffentlichen Zusatzfelder wieder her: Zusatzfelder werden bei Autoreneingaben und Antworten ausgeblendet. Struktur, Werte, Pflichtangaben, Sichtbarkeit und Rechte bleiben unverändert.
 Ansicht, Reihenfolge, Größen und Feldanzeige werden wiederhergestellt. Quelle, Filter, angeheftete Einträge, Berechtigungen und Auslieferung bleiben unverändert.
 Standardeinstellungen übernommen. Bitte prüfen und speichern.
 Vorlageneditor

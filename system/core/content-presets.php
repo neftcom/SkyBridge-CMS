@@ -12,10 +12,13 @@ function cms_content_typical_output(string $mode): array {
     return ['view'=>$mode,'size'=>20,'order'=>$mode==='gallery'?'position':'newest','sort_field'=>'',
         'comment_size'=>30,'show_fields'=>in_array('fields',$views[$mode][2],true)?1:0]+cms_content_layout_config([]);
 }
-function cms_content_typical_forms(bool $output,string $prefix='config'): array {
+function cms_content_typical_forms(bool $output,string $prefix='config',array $fields=[]): array {
     if (!$output) {
         $values=[];
         foreach(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE) as $key=>$mode) $values['author_profile['.$key.']']=$mode;
+        foreach(cms_content_input_editable_fields($fields) as $key=>$field)
+            foreach(cms_content_input_default_field_modes() as $name=>$mode)
+                $values['input_fields['.$key.']['.$name.']']=$mode;
         return ['system'=>['label'=>cms_t('content_author_input'),'values'=>$values]];
     }
     $out=[];
