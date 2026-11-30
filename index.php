@@ -74,7 +74,7 @@ try {
         $search=cms_search_view($_GET);
         $page=new Page($Config->indexPage,$Config);
         $page->id='search';$page->module='no/module';
-        require DR.'/templates/base-minimal/search.php';return;
+        require DR.'/templates/base-minimal/site/search.php';return;
     }
 
     require_once DR.'/system/core/site-section-routes.php';

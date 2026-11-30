@@ -1,5 +1,5 @@
 <?php $m=$vm['management'];$h='cms_h';$tr='cms_t';if(!$m['types']) return;
-require_once dirname(__DIR__).'/components/field-control.php';
+require_once dirname(__DIR__,2).'/components/field-control.php';
 $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['manage_type'=>$m['key']],'','&',PHP_QUERY_RFC3986));
 ?>
 <section class="cms-block"><h2><?=$h($tr('scope_manage'))?></h2>

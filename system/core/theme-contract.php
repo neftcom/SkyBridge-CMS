@@ -29,15 +29,35 @@ function cms_theme_file(string $root,string $relative): ?string {
     $path=rtrim($root,'/').'/'.$relative;
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
+function cms_theme_contract(): array {
+    static $files=null;
+    if ($files!==null) return $files;
+    $path=dirname(__DIR__,2).'/templates/base-minimal/template.json';
+    if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Template contract unavailable.');
+    $manifest=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
+    if (($manifest['schema']??null)!=='sps.theme'||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
+    $views=[];$known=cms_theme_content_views();
+    foreach($manifest['files'] as $name=>$spec) {
+        if (!is_string($name)||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||
+            !is_array($spec)||!array_is_list($spec)||count($spec)!==4||!is_string($spec[0])) throw new RuntimeException('Invalid template file descriptor.');
+        foreach([1,2,3] as $i) if (!is_array($spec[$i])||!array_is_list($spec[$i])) throw new RuntimeException('Invalid template context.');
+        foreach([...$spec[1],...$spec[3]] as $view) if (!in_array($view,$known,true)) throw new RuntimeException('Unknown template view.');
+        foreach($spec[1] as $view) {
+            if (isset($views[$view])) throw new RuntimeException('Duplicate template view.');
+            $views[$view]=$name;
+        }
+    }
+    if (array_diff($known,array_keys($views))) throw new RuntimeException('Incomplete template contract.');
+    return $files=$manifest['files'];
+}
 function cms_theme_content_path(string $view): ?string {
-    if (!in_array($view,cms_theme_content_views(),true)) return null;
-    return match($view) {
-        'component'=>'blocks/component.php',
-        'list','cards','blog','directory','catalog','feed'=>'blocks/content/collection.php',
-        'article-detail','catalog-detail','record-detail','event-detail'=>'blocks/content/detail.php',
-        'agenda','documents'=>'blocks/content/rows.php',
-        default=>'blocks/content/'.$view.'.php'
-    };
+    foreach(cms_theme_contract() as $name=>$spec) if (in_array($view,$spec[1],true)) return $name;
+    return null;
+}
+function cms_theme_source_file(string $root,$relative): ?string {
+    if (!is_string($relative)||!isset(cms_theme_contract()[$relative])) return null;
+    $path=rtrim($root,'/').'/'.$relative;
+    return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
 function cms_theme_content_file(string $root,string $view): ?string {
     $path=cms_theme_content_path($view);
@@ -60,11 +80,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    $files=['chrome.php','page.php','style.css','chat.js','search.php','account.php','personal-files.php','content-management.php',
-        'blocks/core-content.php','blocks/component.php','blocks/text.php','blocks/chat.php','blocks/sitemap.php','blocks/unavailable.php',
-        'blocks/pagination.php','blocks/chat-search.php','blocks/chat-messages.php','blocks/chat-compose.php','blocks/action-fields.php','blocks/content-attributes.php','blocks/content-field-value.php',
-        'blocks/content/submission.php','blocks/content/discussion.php',
-        'blocks/content/meta.php','blocks/content/record-fields.php','blocks/content/record-body.php'];
-    foreach(cms_theme_content_views() as $view) $files[]=cms_theme_content_path($view);
-    return [...array_map(static fn($file)=>$prefix.$file,array_unique($files)),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','templates/components/field-control.php','system/core/theme-contract.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract())]),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','templates/components/field-control.php','system/core/theme-contract.php','system/core/theme-fields.php'];
 }

@@ -1,2 +1,0 @@
-<div data-content-view="forum-topic" class="cms-thread"><?php foreach($m['items'] as $item): ?><h3 lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?=cms_h($item['title'])?></h3>
-<article class="cms-thread-post cms-thread-opening" lang="<?=cms_h($item['locale'])?>"><header class="cms-post-meta"><?php require __DIR__.'/meta.php'; ?></header><div class="cms-post-body"><?php require __DIR__.'/record-body.php';require __DIR__.'/record-fields.php'; ?></div></article><?php endforeach; ?></div>

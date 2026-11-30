@@ -783,7 +783,15 @@
     "typical_restore",
     "typical_input_help",
     "typical_output_help",
-    "typical_applied"
+    "typical_applied",
+    "theme_editor",
+    "content_input_hidden",
+    "content_input_optional",
+    "output_filters",
+    "output_feed_links",
+    "output_submission",
+    "output_discussion",
+    "output_neighbors"
   ],
   "aliases": {
     "content_files": "files",

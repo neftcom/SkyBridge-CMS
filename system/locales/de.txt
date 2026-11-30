@@ -782,3 +782,11 @@ Standardeinstellungen wiederherstellen
 Die Modi der Systemfelder werden wiederhergestellt. Weitere Parameter, Daten und Berechtigungen bleiben unverändert.
 Ansicht, Reihenfolge, Größen und Feldanzeige werden wiederhergestellt. Quelle, Filter, angeheftete Einträge, Berechtigungen und Auslieferung bleiben unverändert.
 Standardeinstellungen übernommen. Bitte prüfen und speichern.
+Vorlageneditor
+Ausgeblendet
+Optional
+Besucherfilter
+Feed-Links
+Formular zum Erstellen eines Beitrags
+Beitragsdiskussion
+Benachbarte Beiträge

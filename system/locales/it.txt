@@ -782,3 +782,11 @@ Ripristina impostazioni tipiche
 Ripristina le modalità dei campi di sistema. Parametri aggiuntivi, dati e autorizzazioni non cambiano.
 Ripristina vista, ordine, dimensioni e visualizzazione dei campi. Origine, filtri, elementi fissati, autorizzazioni e distribuzione non cambiano.
 Impostazioni tipiche inserite. Controlla e salva.
+Editor di modelli
+Nascosto
+Facoltativo
+Filtri visitatore
+Link ai feed
+Modulo di creazione contenuti
+Discussione del contenuto
+Contenuti adiacenti

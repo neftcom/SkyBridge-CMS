@@ -81,7 +81,7 @@ function cms_content_author_controls(array $fields,string $locale,bool $required
     return $out;
 }
 function cms_content_input_mode_control(string $name,string $label,int $mode): string {
-    return '<label>'.cms_h($label).cms_field_select($name,[0=>cms_t('no'),1=>cms_t('yes'),2=>cms_t('content_required')],(string)$mode).'</label>';
+    return '<label>'.cms_h($label).cms_field_select($name,[0=>cms_t('content_input_hidden'),1=>cms_t('content_input_optional'),2=>cms_t('content_required')],(string)$mode).'</label>';
 }
 function cms_content_system_profile_controls(int $profile): string {
     $out='';$modes=cms_content_input_modes($profile);

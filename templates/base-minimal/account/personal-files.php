@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,1).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
 <?php $personal=$vm['personal']; ?>
 <section class="cms-block">
 <h2><?=cms_h(cms_t('j0524'))?></h2>
@@ -12,7 +12,7 @@
 <?php if($personal['upload']['allowed']): ?>
 <form class="base-form" method="post" action="/vid/upload.php" enctype="multipart/form-data">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'scope'=>'personal'])?>
-<?php $upload=$personal['upload'];$upload['name']='file';require dirname(__DIR__).'/components/file-upload.php'; ?>
+<?php $upload=$personal['upload'];$upload['name']='file';require dirname(__DIR__,2).'/components/file-upload.php'; ?>
 <button><?=cms_h(cms_t('j0427'))?></button></form>
 <?php else: ?><p><?=cms_h(cms_t('j0469'))?></p><?php endif; ?>
 </section>

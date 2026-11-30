@@ -8,9 +8,9 @@ function draft_reject(callable $fn) {try {$fn();} catch (RuntimeException|Invali
 function draft_cleanup($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())draft_cleanup($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 mkdir($root,0700);mkdir($root.'/data',0700);
 try {
-    foreach (['page'] as $kind) {
-        $context=sps_editor_draft_context(['kind'=>$kind,'mode'=>'edit','id'=>'fixture','base'=>str_repeat('a',64)]);
-        $field=$kind==='page'?'editor':'content';$data=[$field=>['<p>Черновик</p>']];
+    foreach (['page','template'] as $kind) {
+        $context=sps_editor_draft_context(['kind'=>$kind,'mode'=>'edit','id'=>$kind==='template'?'base-minimal/site/page.php':'fixture','base'=>str_repeat('a',64)]);
+        $field=$kind==='page'?'editor':'source';$data=[$field=>['<p>Черновик</p>']];
         draft_check(sps_editor_draft_read($context)['draft']===null,'Empty draft');
         $saved=sps_editor_draft_put($context,$data,'');$loaded=sps_editor_draft_read($context);
         draft_check($loaded['revision']===$saved['revision'] && $loaded['draft']['data']===$data,'Roundtrip');
@@ -24,6 +24,10 @@ try {
         draft_check(sps_editor_draft_read($stale)['draft']['context']['base']===$context['base'],'Stale draft readable');
         sps_editor_draft_drop($context,$newer['revision']);draft_check(sps_editor_draft_read($context)['draft']===null,'Explicit delete');
     }
+    foreach(['../secret.php','base-minimal/../site/page.php','base-minimal/blocks/content/detail.php','base-minimal/template.json'] as $bad) draft_reject(fn()=>sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>$bad,'base'=>str_repeat('a',64)]));
+    $context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/page.php','base'=>str_repeat('a',64)]);
+    draft_reject(fn()=>sps_editor_draft_data($context,[]));
+    draft_reject(fn()=>sps_editor_draft_data($context,['source'=>['a','b']]));
     $page=sps_editor_draft_from_post('page',['page'=>'sample','page_revision'=>str_repeat('c',64)]);
     draft_check($page['mode']==='edit' && $page['id']==='sample','Page context');
     $tabs=['tab_title[]'=>['A'],'tab_id[]'=>['a'],'tab_html[]'=>['<p>Text</p>'],'tab_blocks[]'=>['[]'],'tab_appearance[]'=>['standard'],'tab_uid[]'=>['']];

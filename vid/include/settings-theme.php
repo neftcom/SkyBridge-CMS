@@ -17,5 +17,5 @@ $select=static function(string $name,array $options,$value) use ($h): string {
 <label>Шаблон сайта <?=$select('template',array_map(static fn($entry)=>$entry['label'],$themes),$theme)?></label>
 <button type="submit"<?=!$themes?' disabled':''?>>Применить</button>
 </form>
-<?php if (isset($themes[$theme])): ?><p class="comment">Каталог: <code><?=$h($themes[$theme]['directory'])?></code>. Переключение меняет оформление, но не материалы, адреса или доступ.</p><p><a href="core.php?view=branding">Логотип и значок сайта</a> · <a href="core.php?view=components">Баннеры и другие элементы конструктора</a></p><?php else: ?><p role="alert">Нет установленных шаблонов. Проверьте комплект файлов сайта.</p><?php endif; ?>
+<?php if (isset($themes[$theme])): ?><p class="comment">Каталог: <code><?=$h($themes[$theme]['directory'])?></code>. Переключение меняет оформление, но не материалы, адреса или доступ.</p><p><a href="core.php?view=branding">Логотип и значок сайта</a> · <a href="core.php?view=theme_editor"><?=cms_h(cms_t('theme_editor'))?></a> · <a href="core.php?view=components">Баннеры и другие элементы конструктора</a></p><?php else: ?><p role="alert">Нет установленных шаблонов. Проверьте комплект файлов сайта.</p><?php endif; ?>
 </section>

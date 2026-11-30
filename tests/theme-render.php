@@ -31,11 +31,11 @@ $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'n
     'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
 if (!in_array('--models-only',$argv,true)) foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
 foreach(['list','cards','blog','directory','catalog','feed'] as $key)
-    theme_check(cms_theme_content_path($key)==='blocks/content/collection.php','shared collection renderer '.$key);
+    theme_check(cms_theme_content_path($key)==='blocks/common/collection.php','shared collection renderer '.$key);
 foreach(['article-detail','catalog-detail','record-detail','event-detail'] as $key)
-    theme_check(cms_theme_content_path($key)==='blocks/content/detail.php','shared detail renderer '.$key);
+    theme_check(cms_theme_content_path($key)==='blocks/common/detail.php','shared detail renderer '.$key);
 foreach(['agenda','documents'] as $key)
-    theme_check(cms_theme_content_path($key)==='blocks/content/rows.php','shared rows renderer '.$key);
+    theme_check(cms_theme_content_path($key)==='blocks/common/rows.php','shared rows renderer '.$key);
 theme_check(cms_theme_content_path('../collection')===null&&cms_theme_content_path('collection')===null,'internal renderer cannot be requested directly');
 foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     $html=theme_render(array_replace($model,['mode'=>$mode]));
@@ -149,6 +149,7 @@ try {
     unlink($tmp.'/blocks/ext-fixture.php');file_put_contents($tmp.'/blocks/ext-fixture.php','<?php echo "extension";');
     theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical extension view');
 } finally {if (file_exists($tmp.'/blocks/ext-fixture.php')||is_link($tmp.'/blocks/ext-fixture.php')) unlink($tmp.'/blocks/ext-fixture.php');rmdir($tmp.'/blocks');rmdir($tmp);}
+$detailFixture=$detail;
 $golden=[];
 foreach(['blog','directory','catalog','feed','list','cards','table','documents','agenda','forum','gallery'] as $mode)
     foreach([false,true] as $detail) foreach([false,true] as $image) foreach([false,true] as $summary) {
@@ -159,4 +160,42 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
         $golden[]=hash('sha256',theme_render(array_replace($model,['mode'=>$mode,'detail'=>$detail,'items'=>[$fixture,$fixture],'flags'=>$flags])));
     }
 theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='2d30d5a1df9ce9320199e2a3933a96b732533250cf1a770b9929a6441f304baf','88 baseline HTML cases unchanged');
+$schema=['number'=>['title'=>'Number','public'=>1,'archived'=>0,'parameter_key'=>'p-'.str_repeat('a',32)],
+    'private'=>['title'=>'Private','public'=>0,'archived'=>0], 'retired'=>['title'=>'Retired','public'=>1,'archived'=>1]];
+$cfg=['view'=>'blog','show_fields'=>1,'preview_fields'=>'number','show_author'=>'0','show_summary'=>'0','display_filters'=>'0','display_neighbors'=>'1'];
+$slots=cms_theme_slots('blocks/common/collection.php','blog',$cfg,$schema);
+theme_check(isset($slots['title'],$slots['field:number'])&&!isset($slots['body'],$slots['author'],$slots['summary'],$slots['image'],$slots['field:private'],$slots['field:retired']),'only selected public slots in collection');
+theme_check(isset(cms_theme_slots('blocks/common/collection.php','blog',array_replace($cfg,['preview_fields'=>'photo','image_field'=>'photo']),['photo'=>['title'=>'Photo','public'=>1,'field_type'=>'image']])['image']),'selected public image only');
+theme_check(cms_theme_slots('blocks/forum/forum.php','blog',$cfg,$schema)===[],'file context enforced');
+theme_check(cms_theme_slots('blocks/common/detail.php','article-detail',$cfg,$schema)['body']==='body','detail body available');
+$slots=cms_theme_feature_slots('blocks/core-content.php','blog',$cfg,['comments'=>1,'allow_create'=>1]);
+theme_check(isset($slots['pagination'])&&!isset($slots['filters'],$slots['submission'],$slots['feed_links'],$slots['neighbors']),'only configured collection operations');
+$slots=cms_theme_feature_slots('blocks/core-content.php','article-detail',$cfg,['comments'=>0]);
+theme_check(array_keys($slots)===['neighbors'],'neighbor navigation independent of structure; discussion policy preserved');
+theme_check(cms_theme_feature_slots('blocks/common/detail.php','article-detail',$cfg,['comments'=>1])===[],'placement functions not offered inside item partial');
+$disabled=array_replace($model,['mode'=>'blog','browse'=>$browse,'feeds'=>['rss'=>'/feeds/block-7/rss.xml'],'submission'=>$sub,
+    'layout'=>array_replace($model['layout'],['display_filters'=>'0','display_feed_links'=>'0','display_submission'=>'0'])]);
+$html=theme_render($disabled);
+theme_check(!str_contains($html,'name="mc_7"')&&!str_contains($html,'application/rss+xml')&&!str_contains($html,'value="content_submit"'),'disabled functions never render even with populated model');
+$html=theme_render(array_replace($detailFixture,['layout'=>array_replace($detailFixture['layout'],['display_discussion'=>'0'])]));
+theme_check(!str_contains($html,'value="content_comment"')&&!str_contains($html,'&lt;Reply value&gt;'),'discussion disabled at render boundary');
+$html=theme_render(array_replace($model,['mode'=>'forum','layout'=>array_replace($model['layout'],['display_discussion'=>'0'])]));
+theme_check(!str_contains($html,'cms-topic-count')&&!str_contains($html,'cms-topic-state'),'forum columns stay consistent');
+$html=theme_render(array_replace($detailFixture,['mode'=>'blog','layout'=>array_replace($detailFixture['layout'],['display_neighbors'=>'1']),'neighbors'=>['next'=>'/next-fixture']]));
+theme_check(str_contains($html,'/next-fixture'),'shared neighbor function works on blog detail');
+theme_check(cms_theme_field(array_replace($model,['mode'=>'list','flags'=>['author'=>false]]),'list',$item,'author')===''&&cms_theme_field(array_replace($model,['mode'=>'list']),'list',$item,'body')==='','disabled or wrong-context fields not returned');
+theme_check(cms_theme_field(array_replace($model,['mode'=>'list','show_fields'=>1]),'list',$item,'field:private')==='','absent value cannot be manufactured');
+theme_check(cms_theme_field(array_replace($model,['mode'=>'list','show_fields'=>1]),'list',$item,'title')==='&lt;Unsafe title&gt;','one escaped scalar output');
+theme_check(cms_theme_general_snippets('site/page.php')!==[]&&cms_theme_general_snippets('blocks/forum/forum.php')===[],'non-material help only in applicable files');
+$literal= <<<'PHP'
+<?= cms_theme_field($m, $view, $item, 'title') ?>
+<?php // cms_theme_field($m, $view, $item, 'not-a-call'); ?>
+<?= cms_theme_field($m, $view, $item, 'secret') ?>
+<?= cms_theme_feature($m, $view, $block, 'discussion') ?>
+PHP;
+theme_check(cms_theme_context_notices($literal,['title'=>'Title'],[])===['cms_theme_field: secret','cms_theme_feature: discussion'],'literal context advice ignores comments');
+foreach(['../site/page.php','site/../common/chrome.php','blocks/content/detail.php','template.json',null,[]] as $bad)
+    theme_check(cms_theme_source_file($root,$bad)===null,'only current reviewed source paths');
+foreach(cms_theme_contract() as $name=>$spec) theme_check(cms_theme_source_file($root,$name)!==null,'contract source exists '.$name);
+foreach(cms_content_output_functions() as $spec) theme_check(isset(cms_theme_contract()[$spec[3]]),'function fragment is declared');
 echo "PASS: $n actual template contract and model-rendering checks.\n";

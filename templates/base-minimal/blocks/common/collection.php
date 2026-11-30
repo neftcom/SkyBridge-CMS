@@ -13,7 +13,7 @@ if ($plain||$view==='catalog') $container.=' cms-content-grid-'.cms_h($layout['g
 $kind=' data-content-view="'.cms_h($view).'"';$class=' class="'.$container.'"';
 echo '<div'.($plain?$class.$kind:$kind.$class).">\n";
 foreach($m['items'] as $item) {
-    $title=cms_h($item['title']);$href=cms_h($item['href']);
+    $title=cms_theme_field($m,$view,$item,'title');$href=cms_h($item['href']);
     echo '<article class="cms-material '.($card===''?'':$card.' ').'cms-card-image-'.cms_h($item['image']!==''?$layout['image_position']:'none').'"'.($plain?' lang="'.cms_h($item['locale'])."\">\n":'>');
     if ($item['image']!=='') {
         $lazy=' loading="lazy" decoding="async"';
@@ -26,9 +26,9 @@ foreach($m['items'] as $item) {
         echo "\n";
     }
     if ($view!=='feed') require __DIR__.'/meta.php';
-    if ($view==='catalog') require __DIR__.'/record-fields.php';
-    if ($flags['summary']&&$item['summary']!=='') echo '<p'.($plain?'':' class="cms-record-summary"').' lang="'.cms_h($item['summary_locale']??$item['locale']).'">'.cms_h($item['summary']).'</p>';
-    if ($view!=='catalog') require __DIR__.'/record-fields.php';
+    if ($view==='catalog') require __DIR__.'/content-attributes.php';
+    if ($flags['summary']&&$item['summary']!=='') echo '<p'.($plain?'':' class="cms-record-summary"').' lang="'.cms_h($item['summary_locale']??$item['locale']).'">'.cms_theme_field($m,$view,$item,'summary').'</p>';
+    if ($view!=='catalog') require __DIR__.'/content-attributes.php';
     if ($view==='blog') echo '<a href="'.$href.'" class="cms-read-link">'.cms_h(cms_t('content_read')).'</a>';
     echo '</div></article>'.($plain?"\n":'');
 }

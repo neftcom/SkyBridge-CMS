@@ -2,7 +2,7 @@
 // One fixed administration catalog. No request-derived include path.
 function cms_core_admin_catalog(): array {
     return [
-        'core_site_group'=>['site_builder'=>null,'blocks'=>null,'components'=>null,'branding'=>null,'hosts'=>null,'translations'=>null],
+        'core_site_group'=>['site_builder'=>null,'theme_editor'=>['site-editor/theme-editor.php',true],'blocks'=>null,'components'=>null,'branding'=>null,'hosts'=>null,'translations'=>null],
         'core_content_group'=>['content_types'=>null,'content_groups'=>null,'content_records'=>null,'content_moderation'=>null],
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
@@ -31,7 +31,7 @@ function cms_core_admin_area(string $view): string {
 function cms_admin_block_field_groups(array $fields): array {
     $groups=[
         'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin'],
-        'content_view'=>['view','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','navigation','card_width','image_position','image_field','date_field','grid_columns','scroll_height','field_labels','show_summary','show_type','show_date','show_author','size'],
+        'content_view'=>['view','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','navigation','card_width','image_position','image_field','date_field','grid_columns','scroll_height','field_labels','show_summary','show_type','show_date','show_author','size','display_filters','display_feed_links','display_submission','display_discussion','display_neighbors'],
         'content_component'=>['component_direction','component_align','component_gap','component_variant','component_size','component_color'],
         'content_form'=>['form_fields','form_phone_fields','form_audience','form_action','form_channel','form_reply_field','accept_entries','comment_size'],
         'content_feed_formats'=>['feed_format','feed_title','feed_description','feed_size','feed_text','feed_attachments','feed_order','feed_sources']

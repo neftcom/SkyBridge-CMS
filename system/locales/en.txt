@@ -782,3 +782,11 @@ Restore typical settings
 Restores system field modes. Additional parameters, data and permissions are unchanged.
 Restores the view, order, sizes and field display settings. Source, filters, pinned items, permissions and delivery are unchanged.
 Typical settings filled in. Review and save them.
+Template editor
+Hidden
+Optional
+Visitor filters
+Feed links
+Material submission form
+Material discussion
+Adjacent materials

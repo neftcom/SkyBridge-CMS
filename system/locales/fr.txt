@@ -782,3 +782,11 @@ Rétablir les réglages types
 Rétablit les modes des champs système. Les paramètres supplémentaires, les données et les droits restent inchangés.
 Rétablit la vue, l’ordre, les tailles et l’affichage des champs. La source, les filtres, les éléments épinglés, les droits et la diffusion restent inchangés.
 Réglages types renseignés. Vérifiez-les puis enregistrez.
+Éditeur de modèles
+Masqué
+Facultatif
+Filtres visiteurs
+Liens des flux
+Formulaire de création de contenu
+Discussion du contenu
+Contenus adjacents

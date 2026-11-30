@@ -16,7 +16,7 @@
     if (!form) return;
     const initial=snapshot(form);
     let submitting=false;
-    const save=()=>{if(!submitting && !document.querySelector('dialog[open]')) form.requestSubmit();};
+    const save=()=>{const button=form.querySelector?.('[data-editor-save]');if(!submitting && !button?.disabled && !document.querySelector('dialog[open]')) form.requestSubmit(button||undefined);};
     // This is observed after field handlers (including media upload validation).
     window.addEventListener('submit',event=>{
       if(event.target!==form || event.defaultPrevented)return;

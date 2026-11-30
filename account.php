@@ -6,7 +6,7 @@ if (!cms_login_public_accounts($Config)) {http_response_code(404);header('Cache-
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
 if (!HTTPS) {http_response_code(403);exit(cms_t('https_required'));}
-require_once DR.'/templates/base-minimal/chrome.php';
+require_once DR.'/templates/base-minimal/common/chrome.php';
 require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
@@ -92,5 +92,5 @@ try {$vm['personal']=cms_personal_model($User,filter_var($_GET['p']??1,FILTER_VA
 catch(Throwable $e){$vm['notice']=cms_t('j0397');$vm['error']=true;}
 $page=Page::find($Config->indexPage,$Config);
 if (!$page) {http_response_code(503);exit;}
-require DR.'/templates/base-minimal/account.php';
+require DR.'/templates/base-minimal/account/index.php';
 ob_end_flush();

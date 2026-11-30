@@ -6,6 +6,22 @@ function cms_content_layout_modes(): array {
 function cms_content_layout_widths(): array {
     return ['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_width_wide'];
 }
+// The same catalogue supplies layout controls, runtime and template help.
+// auto preserves the standard presentation; off never grants new permissions.
+function cms_content_output_functions(): array {
+    return [
+        'filters'=>['display_filters','output_filters','collection','blocks/common/filters.php'],
+        'feed_links'=>['display_feed_links','output_feed_links','collection','blocks/common/feed-links.php'],
+        'submission'=>['display_submission','output_submission','collection','blocks/common/submission.php'],
+        'discussion'=>['display_discussion','output_discussion','detail','blocks/common/discussion.php'],
+        'neighbors'=>['display_neighbors','output_neighbors','detail','blocks/common/neighbors.php'],
+        'pagination'=>[null,'pages','collection','blocks/pagination.php']
+    ];
+}
+function cms_content_output_enabled(array $layout,string $mode,string $function): bool {
+    $spec=cms_content_output_functions()[$function]??throw new InvalidArgumentException('Unknown output function.');
+    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],$function!=='neighbors'||$mode==='gallery');
+}
 // All presentation enum values are deployment-owned, never user CSS or HTML.
 function cms_content_layout_enums(): array {
     return [
@@ -14,7 +30,9 @@ function cms_content_layout_enums(): array {
         'image_position'=>['top','content_image_position',['top'=>'content_image_top','left'=>'content_image_left','right'=>'content_image_right','none'=>'content_image_inline']],
         'grid_columns'=>['auto','content_grid_columns',['auto'=>'content_auto','1'=>'content_columns_1','2'=>'content_columns_2','3'=>'content_columns_3','4'=>'content_columns_4']],
         'scroll_height'=>['normal','content_scroll_height',['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_height_tall']],
-        'field_labels'=>['show','content_field_labels',['show'=>'yes','hide'=>'no']]
+        'field_labels'=>['show','content_field_labels',['show'=>'yes','hide'=>'no']],
+        ...array_combine(array_column(array_filter(cms_content_output_functions(),static fn($f)=>$f[0]!==null),0),
+            array_map(static fn($f)=>['auto',$f[1],['auto'=>'content_auto','0'=>'no','1'=>'yes']],array_values(array_filter(cms_content_output_functions(),static fn($f)=>$f[0]!==null))))
     ];
 }
 function cms_content_layout_order($value,?array $known=null): string {

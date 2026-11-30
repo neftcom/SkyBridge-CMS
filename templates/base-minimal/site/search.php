@@ -1,6 +1,6 @@
 <?php
 if (!defined('DR')||!isset($search)) {http_response_code(404);exit;}
-require_once __DIR__.'/chrome.php';
+require_once dirname(__DIR__).'/common/chrome.php';
 $h='cms_h';$tr='cms_t';
 base_minimal_head($Config,$tr('search'),'',null,true);base_minimal_header($Config,$page);
 ?>

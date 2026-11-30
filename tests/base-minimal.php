@@ -10,7 +10,7 @@ class Page {
     public static function exists($id): bool {return false;}
     public function menuModel($config): array {return [['href'=>'/about','label'=>'О сайте','current'=>false]];}
 }
-require DR.'/templates/base-minimal/chrome.php';
+require DR.'/templates/base-minimal/common/chrome.php';
 require DR.'/modules/contact-inbox/public.php';
 $n=0;
 function base_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}

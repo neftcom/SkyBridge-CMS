@@ -1,0 +1,1 @@
+<?php if(!empty($m['neighbors'])): ?><nav class="base-pager cms-photo-nav cms-record-nav" aria-label="<?=cms_h($m['title'])?>"><?php foreach($m['neighbors'] as $key=>$href): ?><a href="<?=cms_h($href)?>"><?=cms_h(cms_t($key))?></a><?php endforeach; ?></nav><?php endif; ?>

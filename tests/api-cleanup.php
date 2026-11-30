@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));
 require_once DR.'/templates/admin/chrome.php';
-require_once DR.'/templates/base-minimal/chrome.php';
+require_once DR.'/templates/base-minimal/common/chrome.php';
 require_once DR.'/system/core/page-tabs.php';
 require_once DR.'/system/core/media-references.php';
 require_once DR.'/system/core/content-access.php';

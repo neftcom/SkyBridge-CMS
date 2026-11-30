@@ -13,6 +13,12 @@ function sps_editor_draft_context($value): array {
         || !is_string($value['id'] ?? null) || !is_string($value['base'] ?? null))
         throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'));
     $kind=$value['kind'];$mode=$value['mode'];$id=$value['id'];$base=$value['base'];
+    if ($kind==='template') {
+        require_once __DIR__.'/core/theme-contract.php';
+        if ($mode!=='edit'||!str_starts_with($id,'base-minimal/')||!isset(cms_theme_contract()[substr($id,strlen('base-minimal/'))])||!preg_match('/^[a-f0-9]{64}$/D',$base))
+            throw new InvalidArgumentException(cms_mt('site-editor','draft_kind'));
+        return compact('kind','mode','id','base');
+    }
     if ($kind!=='page'||!in_array($mode,['new','edit','copy'],true))
         throw new InvalidArgumentException(cms_mt('site-editor','draft_kind'));
     if ($mode==='new') {
@@ -34,6 +40,7 @@ function sps_editor_draft_fields(string $kind): array {
         'page'=>['editor','article_layout','new_cfg_name','new_cfg_title','new_cfg_keywords','new_cfg_description',
             'new_cfg_module','new_cfg_show','in_sitemap','new_cfg_template','new_cfg_id_page','page_view',
             'page_blocks','tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'],
+        'template'=>['source'],
         default=>throw new InvalidArgumentException(cms_mt('site-editor','unknown_editor'))
     };
 }
@@ -63,6 +70,8 @@ function sps_editor_draft_data(array $context,$value): array {
             if (count($ids)!==count(array_unique($ids))) throw new InvalidArgumentException(cms_mt('site-editor','tab_id_duplicate'));
         }
     }
+    if ($context['kind']==='template'&&(array_keys($data)!==['source']||count($data['source'])!==1))
+        throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
     // Never silently truncate a draft. The browser can export it on quota failure.
     if (strlen(json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))>12000000)
         throw new InvalidArgumentException(cms_mt('site-editor','draft_too_large'));

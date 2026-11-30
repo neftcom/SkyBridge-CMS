@@ -27,7 +27,7 @@ try {
     }
     // Metadata and localization must coexist, including new extensions.
     $cmsRegistryRaw=true;$raw=require $source.'/system/module-registry.php';unset($cmsRegistryRaw);
-    $added=['templates/base-minimal/blocks/content/collection.php','templates/base-minimal/blocks/content/rows.php','templates/base-minimal/blocks/content/detail.php'];
+    $added=['templates/base-minimal/blocks/common/collection.php','templates/base-minimal/blocks/common/rows.php','templates/base-minimal/blocks/common/detail.php'];
     $packages=cms_module_discovery()['packages'];
     foreach(array_keys(cms_languages()) as $lang) {
         $_GET['lang']=$lang;$registry=require $source.'/system/module-registry.php';

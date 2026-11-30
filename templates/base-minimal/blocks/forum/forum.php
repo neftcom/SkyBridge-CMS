@@ -1,0 +1,8 @@
+<?php $discuss=cms_content_output_enabled($layout,$m['mode'],'discussion'); ?><div data-content-view="forum" class="cms-content-table cms-forum-index" tabindex="0" role="region" aria-label="<?=cms_h($m['title'])?>"><table><thead><tr><th scope="col"><?=cms_h(cms_t('content_topic'))?></th><?php if($discuss): ?><th scope="col"><?=cms_h(cms_t('content_replies'))?></th><?php endif; ?><?php if($discuss&&($flags['date']||$flags['author'])): ?><th scope="col"><?=cms_h(cms_t('content_last_activity'))?></th><?php endif; ?></tr></thead><tbody>
+<?php foreach($m['items'] as $item): ?><tr><td><a class="cms-topic-title" href="<?=cms_h($item['href'])?>" lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?=cms_theme_field($m,$view,$item,'title')?></a>
+<?php if($discuss&&!empty($item['discussion_closed'])): ?><small class="cms-topic-state"><?=cms_h(cms_t('content_closed'))?></small><?php endif; ?>
+<?php if($flags['summary']&&$item['summary']!==''): ?><p lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_theme_field($m,$view,$item,'summary')?></p><?php endif; ?>
+<?php require dirname(__DIR__).'/common/meta.php';require dirname(__DIR__).'/common/content-attributes.php'; ?></td><?php if($discuss): ?><td class="cms-topic-count"><?=cms_theme_field($m,$view,$item,'replies')?></td><?php endif; ?>
+
+<?php if($discuss&&($flags['date']||$flags['author'])): ?><td class="cms-topic-activity"><?php if($flags['date']): ?><small><?=cms_h($item['last_activity']??$item['date'])?></small><?php endif; ?><?php if($flags['author']): ?><small><?=cms_h($item['last_author']??'—')?></small><?php endif; ?></td><?php endif; ?></tr><?php endforeach; ?>
+</tbody></table></div>

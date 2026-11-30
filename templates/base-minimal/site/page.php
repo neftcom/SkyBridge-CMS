@@ -9,7 +9,7 @@ base_minimal_header($Config,$page);
 <article class="cms-typed-page <?=$typed['presentation']==='card'?'cms-typed-card':''?>">
 <?php if($typed['summary']!==''): ?><p class="cms-preserve"><?=cms_h($typed['summary'])?></p><?php endif; ?>
 <div class="base-prose" lang="<?=cms_h($typed['locale'])?>"><?=$vm['bodyHtml']?></div>
-<?php $item=['attributes'=>$typed['attributes']];require __DIR__.'/blocks/content-attributes.php'; ?>
+<?php $item=['attributes'=>$typed['attributes']];require dirname(__DIR__).'/blocks/common/content-attributes.php'; ?>
 </article>
 <?php elseif ($vm['tabNav']!==''): ?>
 <?=$vm['tabNav']?>
@@ -17,6 +17,6 @@ base_minimal_header($Config,$page);
 <?php elseif (!$vm['clear']): ?>
 <div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['moduleContent']?>
 <?php else: ?><?=$vm['moduleContent']?><?php endif; ?>
-<?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(__DIR__,$block); ?>
+<?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(dirname(__DIR__),$block); ?>
 </main>
 <?php base_minimal_footer($Config); ?>
