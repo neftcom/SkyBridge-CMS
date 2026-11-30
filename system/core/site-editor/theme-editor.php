@@ -121,7 +121,7 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <section><p><code><?=$h($file)?></code></p><h3><?=$h(cms_mt('site-editor',$files[$file][0]))?></h3>
 <?php if(str_starts_with($file,'components/')&&($spec=cms_theme_components()[basename($file)]??null)): ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_shared'))?> · <?= $h(cms_mt('site-editor','theme_scope_'.$spec[1])) ?>.</p>
-<details><summary><?=cms_h(cms_mt('site-editor','theme_usage'))?></summary><ul><?php foreach($spec[2] as $caller): ?><li><code><?=$h($caller)?></code></li><?php endforeach; ?></ul></details>
+<details><summary><?=cms_h(cms_mt('site-editor','theme_usage'))?></summary><ul><?php foreach($spec[2] as $caller): ?><li><code><?=$h($caller)?></code></li><?php endforeach; ?></ul><pre class="cms-theme-source"><?=$h($spec[3])?></pre></details>
 <?php endif; ?>
 <?php if($views=cms_theme_file_views($file)): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_views'))?>: <?=$h(implode(', ',$views))?>.</p><?php endif; ?>
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
@@ -153,10 +153,10 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if($placementError): ?><p role="alert"><?=cms_h(cms_mt('site-editor','theme_placement_error'))?></p><?php endif; ?>
 <?php if($choices): ?><form method="get" action="core.php"><input type="hidden" name="view" value="theme_editor"><input type="hidden" name="file" value="<?=$h($file)?>"><label><?=cms_h(cms_mt('site-editor','theme_placement'))?><select name="placement"><?php foreach($choices as $key=>$label): ?><option value="<?=$h($key)?>"<?=$selected&&$key===$selected['row']['id'].':'.$selected['view']?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('component_value_open'))?></button></form><?php endif; ?>
 <?php if($selected): ?><p><a href="core.php?view=blocks&amp;page_uid=<?=$h($selected['row']['page_uid'])?>&amp;block_id=<?=$h($selected['row']['id'])?>"><?=cms_h(cms_mt('site-editor','theme_output_settings'))?></a></p><?php endif; ?>
-<?php foreach($slots as $key=>$label): $snippet='<?= cms_theme_field($m, $view, $item, '.var_export($key,true).') ?>'; ?>
+<?php foreach($slots as $key=>$label): $snippet=cms_presentation_example('field',$key); ?>
 <div class="cms-theme-snippet"><strong><?=$h($label)?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php foreach($features as $key=>$label): $snippet='<?= cms_theme_feature($m, $view, $block, '.var_export($key,true).') ?>'; ?>
-<div class="cms-theme-snippet"><strong><?=$h($label)?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
+<?php foreach($features as $key=>$label): $snippet=cms_presentation_example('output',$key);$description=cms_theme_contract()[cms_content_output_functions()[$key][3]][0]; ?>
+<div class="cms-theme-snippet"><strong><?=$h($label)?></strong><small><?=$h(cms_mt('site-editor',$description))?></small><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
 <?php foreach($localeKeys as $key=>$position): if($position<1) continue; $snippet='<?= cms_h(cms_tt(\'base-minimal\', '.var_export($key,true).')) ?>'; ?>
 <div class="cms-theme-snippet"><strong><?=$h(cms_tt('base-minimal',$key))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
 <?php foreach($general as $label=>$snippet): ?><div class="cms-theme-snippet"><strong><?=$h(cms_t($label))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>

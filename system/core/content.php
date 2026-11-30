@@ -22,9 +22,9 @@ function cms_content_revision($value,int $min=0): int {
 // Four installation directions. Pages and custom structures remain generic.
 function cms_content_presets(): array {return ['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog'];}
 function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}
-function cms_content_field_types(): array {return [...cms_material_field_types(),'file','image','reference','references','choice','choices'];}
-function cms_content_media_type(string $type): bool {return in_array($type,['file','image'],true);}
-function cms_content_reference_type(string $type): bool {return in_array($type,['reference','references'],true);}
+function cms_content_field_types(): array {return array_keys(cms_presentation_material_types());}
+function cms_content_media_type(string $type): bool {return cms_presentation_material_kind($type)==='media';}
+function cms_content_reference_type(string $type): bool {return cms_presentation_material_kind($type)==='reference';}
 function cms_content_reference_ids(string $type,$value): array {
     if (!cms_content_reference_type($type)||!is_string($value)||!preg_match('//u',$value))
         throw new InvalidArgumentException('Invalid content references.');

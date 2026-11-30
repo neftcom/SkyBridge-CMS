@@ -88,12 +88,11 @@ function cms_content_author_controls(array $fields,string $locale,bool $required
     $out='';foreach($fields as $key=>$f) {
         $must=$required&&!empty($f['required']);
         $kind=$f['field_type'];$name='values['.$key.']';
-        $control=match($kind) {
-            'file','image'=>cms_field_control($name,['type'=>'text','placeholder'=>'/files/example.'.($kind==='image'?'png':'pdf'),'required'=>$must]),
-            'reference','references'=>cms_field_control($name,['type'=>$kind==='reference'?'text':'textarea','rows'=>3,'placeholder'=>'c-0123456789abcdef0123456789abcdef','required'=>$must]),
-            default=>cms_material_control($f,$key,'',$locale,['required'=>$must])
-        };
-        $hint=match($kind){'file','image'=>'author_public_file_hint','reference','references'=>'author_public_reference_hint',default=>null};
+        $spec=cms_presentation_material_types()[$kind]??throw new LogicException('Unknown material control.');
+        $hint=$spec[4];$options=['required'=>$must];
+        if ($spec[2]!=='') $options['placeholder']=$spec[2];
+        $control=$hint!==null?cms_field_control($name,['type'=>$spec[1],'rows'=>3]+$options):
+            cms_material_control($f,$key,'',$locale,$options);
         $out.='<label>'.cms_h($f['title']).($must?' *':'').$control.($hint!==null?'<small>'.cms_h(cms_t($hint,$locale)).'</small>':'').'</label>';
         if ($hint!==null) $out.='<details hidden data-author-picker="'.cms_h($key).'" data-multiple="'.($kind==='references'?'1':'0').'" data-error="'.cms_h(cms_t('request_rejected',$locale)).'" data-empty="'.cms_h(cms_t('empty',$locale)).'">'
             .'<summary>'.cms_h(cms_t('component_value_open',$locale)).' · '.cms_h($f['title']).'</summary>'

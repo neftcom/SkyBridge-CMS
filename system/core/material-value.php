@@ -1,15 +1,16 @@
 <?php
 require_once __DIR__.'/plain-text.php';
+require_once __DIR__.'/presentation-functions.php';
 
 function cms_material_field_key($key): string {
     if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$key))
         throw new InvalidArgumentException('Invalid field key.');
     return $key;
 }
-function cms_material_field_types(): array {return ['text','textarea','number','date','boolean','url','email'];}
+function cms_material_field_types(): array {return array_keys(cms_presentation_material_types('scalar'));}
 function cms_material_value(string $type,$input): string {
     if (!in_array($type,cms_material_field_types(),true)) throw new InvalidArgumentException('Unknown field type.');
-    $v=cms_plain_text($input,$type==='textarea'?262144:16384,true);
+    $v=cms_plain_text($input,cms_presentation_material_types()[$type][3],true);
     if ($v==='') return '';
     switch ($type) {
         case 'text': case 'textarea': return $v;

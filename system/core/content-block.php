@@ -85,7 +85,7 @@ function cms_content_block_contract(): array {
             ['key'=>'detail_groups','label'=>cms_t('content_detail_groups'),'type'=>'textarea','default'=>''],
             ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',
                 'options'=>['auto'=>cms_t('content_auto'),'0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>'auto','required'=>true],
-                ['show_summary','show_type','show_date','show_author'],['description','content_types','material_date','content_author']),
+                array_keys(cms_content_field_flags()),array_values(cms_content_field_flags())),
             ['key'=>'feed_format','label'=>cms_t('content_feed_formats'),'type'=>'select','options'=>['off'=>cms_t('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>cms_t('content_feed_both')],'default'=>'off','required'=>true],
             ['key'=>'feed_title','label'=>cms_t('content_feed_title'),'type'=>'text','default'=>''],
             ['key'=>'feed_description','label'=>cms_t('content_feed_description'),'type'=>'textarea','default'=>''],

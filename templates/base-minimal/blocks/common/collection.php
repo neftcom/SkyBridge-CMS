@@ -13,12 +13,9 @@ if ($plain||$view==='catalog') $container.=' cms-content-grid-'.cms_h($layout['g
 $kind=' data-content-view="'.cms_h($view).'"';$class=' class="'.$container.'"';
 echo '<div'.($plain?$class.$kind:$kind.$class).">\n";
 foreach($m['items'] as $item) {
-    $title=cms_theme_field($m,$view,$item,'title');$href=cms_h($item['href']);
-    echo '<article class="cms-material '.($card===''?'':$card.' ').'cms-card-image-'.cms_h($item['image']!==''?$layout['image_position']:'none').'"'.($plain?' lang="'.cms_h($item['locale'])."\">\n":'>');
-    if ($item['image']!=='') {
-        $lazy=' loading="lazy" decoding="async"';
-        echo '<a class="cms-card-picture" href="'.$href.'"><img class="cms-content-image"'.($plain?$lazy:'').' src="'.cms_h($item['image']).'" alt="'.$title.'"'.($plain?'':$lazy).'></a>';
-    }
+    $title=cms_theme_field($m,$view,$item,'title');$href=cms_h($item['href']);$image=cms_theme_field($m,$view,$item,'image');
+    echo '<article class="cms-material '.($card===''?'':$card.' ').'cms-card-image-'.cms_h($image!==''?$layout['image_position']:'none').'"'.($plain?' lang="'.cms_h($item['locale'])."\">\n":'>');
+    if ($image!=='') echo '<a class="cms-card-picture" href="'.$href.'">'.$image.'</a>';
     echo '<div class="cms-card-content">';
     if ($view==='feed') require __DIR__.'/meta.php';
     echo '<h3 lang="'.cms_h($item['title_locale']??$item['locale']).'"><a href="'.$href.'">'.$title.'</a></h3>';

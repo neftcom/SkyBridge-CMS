@@ -2,7 +2,7 @@
 require_once __DIR__.'/material-value.php';
 
 // Stable keys are independent of labels, language, and presentation.
-function cms_content_choice_type(string $type): bool {return in_array($type,['choice','choices'],true);}
+function cms_content_choice_type(string $type): bool {return cms_presentation_material_kind($type)==='choice';}
 function cms_content_choice_languages(): array {return ['ru','en','de','fr','it','be'];}
 function cms_content_choice_parse($text): array {
     $text=cms_plain_text($text,262144,true);$out=[];$languages=cms_content_choice_languages();

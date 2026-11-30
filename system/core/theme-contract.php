@@ -1,18 +1,10 @@
 <?php
 // Template entrypoints are deployment-owned. Data models select keys, never paths.
 // SPDX-License-Identifier: MIT
+require_once __DIR__.'/presentation-functions.php';
 // One registry covers every collection and its corresponding detail surface.
 // A type never chooses a PHP filename; a validated placement chooses a view.
-function cms_theme_collection_contracts(): array {
-    return [
-        'list'=>['content_list','article-detail',['thumbnail']],'cards'=>['content_cards','catalog-detail',['visual','thumbnail','fields']],
-        'table'=>['content_table','record-detail',['fields']],'feed'=>['content_feed','article-detail',['visual','thumbnail','fields']],
-        'forum'=>['forum','forum-topic',[]],'gallery'=>['gallery','gallery-photo',['visual','thumbnail']],
-        'blog'=>['content_blog','article-detail',['visual','thumbnail']],'directory'=>['content_directory','catalog-detail',['visual','thumbnail','fields']],
-        'documents'=>['content_documents','record-detail',['fields']],'catalog'=>['content_catalog','catalog-detail',['visual','thumbnail','fields']],
-        'agenda'=>['content_agenda','event-detail',['fields']]
-    ];
-}
+function cms_theme_collection_contracts(): array {return cms_presentation_catalog()['collections'];}
 function cms_theme_content_views(): array {
     $contracts=cms_theme_collection_contracts();
     return [...array_keys($contracts),...array_values(array_unique(array_column($contracts,1))),'component','form'];
@@ -35,31 +27,34 @@ function cms_theme_manifest(): array {
     $path=dirname(__DIR__,2).'/templates/base-minimal/template.json';
     if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Template contract unavailable.');
     $manifest=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
-    if (($manifest['schema']??null)!=='sps.theme'||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
+    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
     $views=[];$known=cms_theme_content_views();
     foreach($manifest['files'] as $name=>$spec) {
         if (!is_string($name)||str_starts_with($name,'components/')||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||
             !is_array($spec)||!array_is_list($spec)||count($spec)!==4||!is_string($spec[0])) throw new RuntimeException('Invalid template file descriptor.');
         foreach([1,2,3] as $i) if (!is_array($spec[$i])||!array_is_list($spec[$i])) throw new RuntimeException('Invalid template context.');
         foreach([...$spec[1],...$spec[3]] as $view) if (!in_array($view,$known,true)) throw new RuntimeException('Unknown template view.');
+        if (array_diff($spec[2],array_keys(cms_presentation_catalog()['fields']))) throw new RuntimeException('Unknown presentation field.');
         foreach($spec[1] as $view) {
             if (isset($views[$view])) throw new RuntimeException('Duplicate template view.');
             $views[$view]=$name;
         }
     }
     if (array_diff($known,array_keys($views))) throw new RuntimeException('Incomplete template contract.');
-    $components=$manifest['components']??null;
+    $components=cms_presentation_catalog()['components'];
     if (!is_array($components)||array_is_list($components)) throw new RuntimeException('Invalid shared component contract.');
     foreach($components as $name=>$spec) {
-        if (!is_string($name)||!preg_match('/^[a-zA-Z0-9_-]+\.php$/D',$name)||!is_array($spec)||!array_is_list($spec)||count($spec)!==3||
+        if (!is_string($name)||!preg_match('/^[a-zA-Z0-9_-]+\.php$/D',$name)||!is_array($spec)||!array_is_list($spec)||count($spec)!==4||!is_string($spec[3])||
             !is_string($spec[0])||!in_array($spec[1],['shared','public','account','admin'],true)||!is_array($spec[2])||!array_is_list($spec[2]))
             throw new RuntimeException('Invalid shared component descriptor.');
         foreach($spec[2] as $caller) if (!is_string($caller)||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.php$~D',$caller)) throw new RuntimeException('Invalid component caller.');
     }
+    foreach(cms_presentation_catalog()['output'] as $spec) if (!isset($manifest['files'][$spec[3]])) throw new RuntimeException('Undeclared presentation fragment.');
+    foreach(cms_presentation_catalog()['examples'] as $file=>$examples) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared presentation example.');
     return $files=$manifest;
 }
 function cms_theme_contract(): array {return cms_theme_manifest()['files'];}
-function cms_theme_components(): array {return cms_theme_manifest()['components'];}
+function cms_theme_components(): array {cms_theme_manifest();return cms_presentation_catalog()['components'];}
 // Locale sources are editable as private drafts, never executable view paths.
 function cms_theme_locale_files(bool $installed=false): array {
     require_once __DIR__.'/dictionary.php';
@@ -127,5 +122,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json'];
 }

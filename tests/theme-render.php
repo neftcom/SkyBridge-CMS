@@ -25,7 +25,7 @@ $item=['id'=>'fixture','href'=>'/fixture?pi_7=fixture','title'=>'<Unsafe title>'
 $form=['allowed'=>true,'id'=>7,'revision'=>3,'csrf'=>'fixture-token','lang'=>'en'];
 $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'notice'=>'','feeds'=>[],'back'=>'/fixture',
     'flags'=>['type'=>true,'date'=>true,'author'=>true,'summary'=>true],
-    'layout'=>['navigation'=>'pages','card_width'=>'normal','image_position'=>'top','grid_columns'=>'auto','scroll_height'=>'normal'],
+    'layout'=>['navigation'=>'pages','card_width'=>'normal','image_position'=>'top','image_field'=>'photo','grid_columns'=>'auto','scroll_height'=>'normal'],
     'columns'=>['number'=>'Number'],'group_attributes'=>false,'submission'=>null,'discussion'=>false,'closed'=>false,
     'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
     'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
@@ -172,6 +172,9 @@ $slots=cms_theme_feature_slots('blocks/core-content.php','blog',$cfg,['comments'
 theme_check(isset($slots['pagination'])&&!isset($slots['filters'],$slots['submission'],$slots['feed_links'],$slots['neighbors']),'only configured collection operations');
 $slots=cms_theme_feature_slots('blocks/core-content.php','article-detail',$cfg,['comments'=>0]);
 theme_check(array_keys($slots)===['neighbors'],'neighbor navigation independent of structure; discussion policy preserved');
+theme_check(isset(cms_theme_feature_slots('blocks/core-content.php','article-detail',array_replace($cfg,['display_filters'=>'1']),['comments'=>0])['filters']),'detail filter diagnostic shares runtime scope');
+theme_check(!cms_theme_general_snippets('blocks/chat.php',static fn($id)=>false)&&isset(cms_theme_general_snippets('blocks/chat.php',static fn($id)=>$id==='ai-chat')['send']),'module snippets follow enabled block');
+theme_check(cms_theme_field(array_replace($model,['mode'=>'list','layout'=>['image_position'=>'none']]),'list',$item,'image')==='','disabled image not emitted');
 theme_check(cms_theme_feature_slots('blocks/common/detail.php','article-detail',$cfg,['comments'=>1])===[],'placement functions not offered inside item partial');
 $disabled=array_replace($model,['mode'=>'blog','browse'=>$browse,'feeds'=>['rss'=>'/feeds/block-7/rss.xml'],'submission'=>$sub,
     'layout'=>array_replace($model['layout'],['display_filters'=>'0','display_feed_links'=>'0','display_submission'=>'0'])]);

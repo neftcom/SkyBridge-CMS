@@ -1,18 +1,13 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/plain-text.php';
+require_once __DIR__.'/presentation-functions.php';
 
 // Three base-3 digits: 0 hidden, 1 optional, 2 required. One canonical
 // author profile; privileged editors retain access to all existing content.
 const CMS_CONTENT_AUTHOR_PROFILE=23;
 const CMS_CONTENT_REPLY_PROFILE=18;
-function cms_content_system_fields(): array {
-    return [
-        'title'=>['weight'=>1,'label'=>'title','type'=>'text','max_bytes'=>4096],
-        'summary'=>['weight'=>3,'label'=>'description','type'=>'textarea','rows'=>2,'max_bytes'=>16384],
-        'body'=>['weight'=>9,'label'=>'message','type'=>'textarea','rows'=>5,'max_bytes'=>65536]
-    ];
-}
+function cms_content_system_fields(): array {return cms_presentation_catalog()['system_input'];}
 function cms_content_input_modes(int $profile): array {
     if ($profile<0||$profile>26) throw new InvalidArgumentException('Invalid system parameters.');
     return array_map(static fn($field)=>intdiv($profile,$field['weight'])%3,cms_content_system_fields());

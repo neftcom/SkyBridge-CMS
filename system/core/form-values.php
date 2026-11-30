@@ -6,7 +6,7 @@ require_once __DIR__.'/content-choices.php';
 // Normalize a declared input projection, not arbitrary fields supplied by
 // the browser. The same scalar representation can be persisted in core.
 function cms_form_input_kind(string $kind): bool {
-    return in_array($kind,[...cms_material_field_types(),'choice','choices'],true);
+    return in_array(cms_presentation_material_kind($kind),['scalar','choice'],true);
 }
 function cms_form_values(array $fields,$input): array {
     if (!is_array($input)||array_diff_key($input,$fields))

@@ -43,7 +43,7 @@ function cms_form_definition(array $config,array $all): array {
     foreach($selected as $key=>$f) {
         $kind=in_array($key,$phoneKeys,true)?'phone':$f['field_type'];
         $fields[$key]=['type'=>$kind,'required'=>(bool)$f['required'],
-            'max_bytes'=>$kind==='textarea'?262144:16384,'label'=>$f['title']];
+            'max_bytes'=>cms_presentation_material_types()[$kind][3]??16384,'label'=>$f['title']];
         if (cms_content_choice_type($kind)) {
             if (!$f['options']) throw new InvalidArgumentException('Choice field has no options.');
             $fields[$key]['options']=array_column($f['options'],'title','option_key');

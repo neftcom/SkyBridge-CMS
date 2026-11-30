@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/presentation-functions.php';
 // The display layout is independent of selection, storage and permission.
 function cms_content_layout_modes(): array {
     return ['pages'=>'pages','horizontal'=>'content_scroll_horizontal','vertical'=>'content_scroll_vertical'];
@@ -8,19 +9,19 @@ function cms_content_layout_widths(): array {
 }
 // The same catalogue supplies layout controls, runtime and template help.
 // auto preserves the standard presentation; off never grants new permissions.
-function cms_content_output_functions(): array {
-    return [
-        'filters'=>['display_filters','output_filters','collection','blocks/common/filters.php'],
-        'feed_links'=>['display_feed_links','output_feed_links','collection','blocks/common/feed-links.php'],
-        'submission'=>['display_submission','output_submission','collection','blocks/common/submission.php'],
-        'discussion'=>['display_discussion','output_discussion','detail','blocks/common/discussion.php'],
-        'neighbors'=>['display_neighbors','output_neighbors','detail','blocks/common/neighbors.php'],
-        'pagination'=>[null,'pages','collection','blocks/pagination.php']
-    ];
-}
+function cms_content_output_functions(): array {return cms_presentation_catalog()['output'];}
 function cms_content_output_enabled(array $layout,string $mode,string $function): bool {
     $spec=cms_content_output_functions()[$function]??throw new InvalidArgumentException('Unknown output function.');
-    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],$function!=='neighbors'||$mode==='gallery');
+    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode));
+}
+function cms_content_output_context(string $function,bool $detail): bool {
+    $scope=cms_content_output_functions()[$function][2]??null;
+    return $scope==='both'||$scope===($detail?'detail':'collection');
+}
+function cms_content_field_flags(): array {
+    $out=[];
+    foreach(cms_presentation_catalog()['fields'] as $spec) if ($spec[1]!==null) $out[$spec[1]]=$spec[0];
+    return $out;
 }
 // All presentation enum values are deployment-owned, never user CSS or HTML.
 function cms_content_layout_enums(): array {
@@ -129,7 +130,7 @@ function cms_content_layout_config(array $config,?array $known=null): array {
     if (str_contains($date,"\n")||($known!==null&&is_array($known[$date]??null)&&($known[$date]['field_type']??null)!=='date'))
         throw new InvalidArgumentException('Choose a date field.');
     $out['date_field']=$date;
-    foreach(['show_summary','show_type','show_date','show_author'] as $key) {
+    foreach(array_keys(cms_content_field_flags()) as $key) {
         $v=$config[$key]??'auto';
         if (!in_array($v,['auto','0','1',0,1],true)) throw new InvalidArgumentException('Invalid display setting.');
         $out[$key]=(string)$v;
