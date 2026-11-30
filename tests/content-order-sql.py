@@ -11,7 +11,7 @@ db.executescript("""
 CREATE TABLE core_content_entries(entry_id TEXT PRIMARY KEY,type_key TEXT,title TEXT,
     position INTEGER,publish_at INTEGER,created_at INTEGER,state TEXT);
 CREATE TABLE core_content_fields(type_key TEXT,field_key TEXT,field_type TEXT,
-    public INTEGER,archived INTEGER,PRIMARY KEY(type_key,field_key));
+    public INTEGER,archived INTEGER,parameter_key TEXT,PRIMARY KEY(type_key,field_key));
 CREATE TABLE core_content_values(type_key TEXT,entry_id TEXT,field_key TEXT,order_key TEXT,
     PRIMARY KEY(type_key,entry_id,field_key));
 CREATE TABLE core_content_translations(entry_id TEXT,locale TEXT,title TEXT,
@@ -26,8 +26,9 @@ db.executemany("INSERT INTO core_content_entries VALUES(?,?,?,?,?,?,?)", [
     (ids["e"],"other","Epsilon",5,50,50,"published"),
     (ids["f"],"event","Draft",0,60,60,"draft"),
 ])
-db.executemany("INSERT INTO core_content_fields VALUES(?,?,?,?,?)", [
-    ("event","date","date",1,0),("private","date","date",0,0),("other","date","number",1,0)])
+shared="p-"+"a"*32
+db.executemany("INSERT INTO core_content_fields VALUES(?,?,?,?,?,?)", [
+    ("event","date","date",1,0,shared),("private","date","date",0,0,shared),("other","date","number",1,0,"p-"+"b"*32)])
 db.executemany("INSERT INTO core_content_values VALUES(?,?,?,?)", [
     ("event",ids["a"],"date","2027-01-03"),("event",ids["b"],"date","2027-01-01"),
     ("private",ids["d"],"date","2026-01-01"),("other",ids["e"],"date","00001"),
@@ -62,6 +63,13 @@ check(asc,"edcba",dict(field,public=0))
 check(asc,"edcba",dict(field,archived=1))
 check({"order":"title"},"abdec",localized=True)
 check({"order":"position"},"cbade")
+# Same parameter, a different local name in another public type.
+db.execute("INSERT INTO core_content_fields VALUES(?,?,?,?,?,?)",("other","day","date",1,0,shared))
+db.execute("INSERT INTO core_content_values VALUES(?,?,?,?)",("other",ids["e"],"day","2027-01-02"))
+check({"order":"field_asc","sort_field":"@"+shared},"beadc",field)
+check({"order":"field_desc","sort_field":"@"+shared},"aebdc",field)
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='other' AND field_key='day'")
+check({"order":"field_asc","sort_field":"@"+shared},"baedc",field)
 db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='event'")
 check(asc,"edcba",field)
 print(f"PASS: {n} SQLite order, visibility, pin, locale and pagination checks ({sqlite3.sqlite_version}).")

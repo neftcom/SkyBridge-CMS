@@ -13,6 +13,7 @@ for key,kind,title in [('news','text','Location'),('blog','text','Location'),('f
     db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',(key,'location',title,kind))
 db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'news','Title','Text','en','published',0,1,1)",('c-'+'a'*32,))
 db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('news',?,'location','Amsterdam')",('c-'+'a'*32,))
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('gallery','image','Image','image')")
 db.executescript((root/'migrations/000031.sql').read_text())
 n=0
 def check(ok,label):
@@ -29,10 +30,11 @@ def reject(sql,args=()):
 def parameter(key,field='location'):
     return db.execute('SELECT parameter_key FROM core_content_fields WHERE type_key=? AND field_key=?',(key,field)).fetchone()[0]
 p=parameter('news')
+check(parameter('gallery','image')=='p-00000000000000000000000000000001','stable built-in image parameter')
 check(db.execute('SELECT value FROM core_content_values').fetchone()==('Amsterdam',),'migration preserves values')
 check(p==parameter('blog'),'identical existing definitions consolidated')
 check(p!=parameter('forum'),'different kinds not silently merged')
-check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(2,),'migration has one identity per matching definition')
+check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(3,),'migration has one identity per matching definition')
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,parameter_key) VALUES('gallery','place','Place','text',1,?)",(p,))
 check(parameter('gallery','place')==p,'explicit reuse with local name')
 check(db.execute("SELECT public FROM core_content_fields WHERE type_key='news'").fetchone()==(0,),'local access is independent')
@@ -44,6 +46,6 @@ reject("UPDATE core_content_parameters SET field_type='date' WHERE parameter_key
 reject("DELETE FROM core_content_parameters WHERE parameter_key=?",(p,))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('news','event-date','Date','date')")
 check(parameter('news','event-date') is not None,'new independent field registers once')
-check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(3,),'explicit reuse does not duplicate parameter')
+check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(4,),'explicit reuse does not duplicate parameter')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} parameter catalog and binding checks; SQLite {sqlite3.sqlite_version}')

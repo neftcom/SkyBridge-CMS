@@ -11,10 +11,13 @@ ALTER TABLE core_content_fields ADD COLUMN parameter_key TEXT REFERENCES core_co
 -- Share only identical existing definitions, not merely similarly named fields.
 -- Reference and choice semantics remain local; do not infer their equivalence.
 CREATE TEMP TABLE cms_parameter_seed AS
- SELECT field_key,title,title_i18n,field_type,
- CASE WHEN field_type IN ('reference','references','choice','choices') THEN type_key ELSE '' END AS scope,
- 'p-'||lower(hex(randomblob(16))) AS parameter_key
- FROM core_content_fields GROUP BY field_key,title,title_i18n,field_type,scope;
+ SELECT d.*,CASE WHEN d.field_key='image' AND d.field_type='image' AND EXISTS(
+ SELECT 1 FROM core_content_fields f WHERE f.type_key='gallery' AND f.field_key=d.field_key AND f.field_type=d.field_type
+ AND f.title=d.title AND f.title_i18n=d.title_i18n) THEN 'p-00000000000000000000000000000001'
+ ELSE 'p-'||lower(hex(randomblob(16))) END AS parameter_key
+ FROM (SELECT field_key,title,title_i18n,field_type,
+ CASE WHEN field_type IN ('reference','references','choice','choices') THEN type_key ELSE '' END AS scope
+ FROM core_content_fields GROUP BY field_key,title,title_i18n,field_type,scope) d;
 INSERT INTO core_content_parameters(parameter_key,suggested_key,title,title_i18n,field_type)
  SELECT parameter_key,field_key,title,title_i18n,field_type FROM cms_parameter_seed;
 UPDATE core_content_fields AS f SET parameter_key=(SELECT s.parameter_key FROM cms_parameter_seed s

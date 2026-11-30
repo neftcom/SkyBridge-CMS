@@ -12,7 +12,7 @@ function cms_content_order_config(array $input): array {
     $order=$input['order']??'newest';$field=$input['sort_field']??'';$pin=$input['pin']??'';
     if (!is_string($order)||!isset(cms_content_order_modes()[$order])||!is_string($field)||!is_string($pin))
         throw new InvalidArgumentException('Invalid content order.');
-    if ($field!=='') cms_material_field_key($field);
+    if ($field!==''&&!preg_match('/^@p-[a-f0-9]{32}$/D',$field)) cms_material_field_key($field);
     if (str_starts_with($order,'field_')&&$field==='') throw new InvalidArgumentException('Select a sort field.');
     if ($pin!=='') cms_content_id($pin);
     return ['order'=>$order,'sort_field'=>$field,'pin'=>$pin];
@@ -21,6 +21,17 @@ function cms_content_sort_field_valid(?array $field): bool {
     return $field!==null&&isset($field['archived'],$field['public'],$field['field_type'])
         &&in_array($field['archived'],[0,'0',false],true)&&in_array($field['public'],[1,'1',true],true)
         &&in_array($field['field_type'],['date','number'],true);
+}
+// Resolve shared sorting against any public, active binding of the same
+// parameter. The correlated order clause still checks each result's binding.
+function cms_content_sort_field(PDO $db,array $s): ?array {
+    if (!str_starts_with($s['order'],'field_')) return null;
+    $key=$s['sort_field'];
+    if (!str_starts_with($key,'@')) return cms_content_fields($db,$s['type'])[$key]??null;
+    $sql="SELECT * FROM core_content_fields WHERE parameter_key=? AND public=1 AND archived=0 AND field_type IN ('date','number')";
+    $args=[cms_content_parameter_key(substr($key,1))];
+    if ($s['type']!=='') {$sql.=' AND type_key=?';$args[]=$s['type'];}
+    return cms_query($db,$sql.' LIMIT 1',$args)->fetch()?:null;
 }
 // Only fixed identifiers and SQL expressions; keys and pins are bound values.
 // A revoked/archived sort field falls back to publication order, never leaks a private value.
@@ -37,10 +48,12 @@ function cms_content_order_clause(array $config,bool $localized,?array $field=nu
     if (str_starts_with($c['order'],'field_')&&cms_content_sort_field_valid($field)) {
         // Field type remains part of the authorization when combining selections
         // of different content types. NULL sorts last in either direction.
+        $shared=str_starts_with($c['sort_field'],'@');
+        $binding=$shared?'f.parameter_key':'f.field_key';
         $prefix.="(SELECT v.order_key FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
-            WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND f.public=1 AND f.archived=0 AND f.field_key=? AND f.field_type=?) ".
+            WHERE v.entry_id=e.entry_id AND v.type_key=e.type_key AND f.public=1 AND f.archived=0 AND ".$binding."=? AND f.field_type=?) ".
             ($c['order']==='field_asc'?'ASC':'DESC').' NULLS LAST,';
-        $args[]=$c['sort_field'];$args[]=$field['field_type'];
+        $args[]=$shared?substr($c['sort_field'],1):$c['sort_field'];$args[]=$field['field_type'];
     }
     return [$prefix.$base,$args];
 }

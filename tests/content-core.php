@@ -52,8 +52,13 @@ $draft=cms_content_save($db,array_replace($post,['title'=>'Draft','state'=>'draf
 $parameterFilter=['filter_text'=>'@'.$cost.'>=12.5'];
 content_check(cms_content_page($db,$parameterFilter,1,20,false)['total']===3,'shared filter spans local aliases and types');
 content_check(cms_content_page($db,$parameterFilter,1,20,true)['total']===1,'shared filter preserves publication policy');
+cms_query($db,"UPDATE core_content_entries SET state='published' WHERE entry_id=?",[$sharedEntry]);
+content_check(cms_content_page($db,$parameterFilter,1,20,true)['total']===2,'published shared fields are selected across types');
+$parameterOrder=['order'=>'field_asc','sort_field'=>'@'.$cost]+$parameterFilter;
+content_check(cms_content_page($db,$parameterOrder,1,20,true)['items'][0]['entry_id']===$sharedEntry,'shared numeric order uses local aliases');
 cms_query($db,'UPDATE core_content_fields SET public=0,searchable=0,author_input=0 WHERE type_key=? AND field_key=?',[$shared,'estimate']);
 content_check(cms_content_page($db,['filter_text'=>'@'.$cost.'=12.5'],1,20,true)['total']===0,'private binding cannot leak through shared parameter');
+cms_query($db,"UPDATE core_content_entries SET state='draft' WHERE entry_id=?",[$sharedEntry]);
 $scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
 $content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
 content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');

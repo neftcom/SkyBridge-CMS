@@ -145,7 +145,7 @@ function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int 
 }
 function cms_content_location_href(array $location,string $id,string $locale): string {
     $foreign=($location['section_uid']??null)!==null&&($location['host_origin']??'')!==cms_site_section_host_key();
-    $path=$foreign?($location['host_origin']!==null?$location['host_origin'].'/':cms_primary_origin().'/'.rawurlencode($location['slug'])):sps_site_page_path($location['slug']);
+    $path=($foreign?($location['host_origin']??cms_primary_origin()):'').sps_site_page_path($location['slug']);
     $params=$location['block']===null?[]:['pi_'.$location['block']=>$id];
     if ($foreign) $params['lang']=$locale;
     return cms_local_path($path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):''),$locale).

@@ -8,7 +8,7 @@ function cms_content_selection(array $input): array {
     $type=$input['type']??'';$set=$input['set']??'';$sorting=cms_content_order_config($input);
     if ($type!=='') cms_content_key($type);
     if ($set!=='') cms_content_key($set);
-    if (str_starts_with($sorting['order'],'field_')&&$type==='') throw new InvalidArgumentException('Field order requires a type.');
+    if (str_starts_with($sorting['order'],'field_')&&$type===''&&!str_starts_with($sorting['sort_field'],'@')) throw new InvalidArgumentException('Use a shared parameter for cross-type ordering.');
     if (array_key_exists('filters',$input)) throw new InvalidArgumentException('Use filter_text for content conditions.');
     $raw=$input['filter_text']??'';
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid conditions.');
@@ -92,7 +92,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     $s=cms_content_selection($selection);[$from,$args]=cms_content_union_from($db,$selections??[$selection],$public,$id,$locale,$actor);
     $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $field=str_starts_with($s['order'],'field_')?(cms_content_fields($db,$s['type'])[$s['sort_field']]??null):null;
+    $field=cms_content_sort_field($db,$s);
     [$order,$orderArgs]=cms_content_order_clause($s,$locale!==null,$field);
     $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
     if ($id!==null) $cols.=',e.body';
@@ -106,7 +106,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
 function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null): array {
     $id=cms_content_id($id);$s=cms_content_selection($selection);
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
-    $field=str_starts_with($s['order'],'field_')?(cms_content_fields($db,$s['type'])[$s['sort_field']]??null):null;
+    $field=cms_content_sort_field($db,$s);
     [$order,$orderArgs]=cms_content_order_clause($s,true,$field);
     $sql='SELECT previous_id,next_id FROM (SELECT e.entry_id,lag(e.entry_id) OVER sequence AS previous_id,
         lead(e.entry_id) OVER sequence AS next_id'.$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
