@@ -30,6 +30,7 @@ function cms_field_control(string $name,array $field,string $value=''): string {
 }
 function cms_material_control(array $field,string $key,string $value,string $locale,array $display=[]): string {
     $kind=$field['field_type'];$control=['type'=>$kind]+$display;
+    if ($kind==='text'&&strpbrk($value,"\r\n")!==false) $control['type']='textarea';
     if (cms_content_choice_type($kind)) {
         $control['options']=[];
         foreach($field['options'] as $id=>$option) $control['options'][$id]=cms_text_version($option['title'],$option['title_i18n'],$locale,4096);

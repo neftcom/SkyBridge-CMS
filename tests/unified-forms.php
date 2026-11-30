@@ -89,4 +89,5 @@ foreach(['text'=>'text','number'=>'text','date'=>'date','email'=>'email','url'=>
     ck(str_contains($html,'type="'.$type.'"')&&str_contains($html,'name="values[value]"'),'delegated typed field '.$kind);
 }
 ck(str_contains(cms_material_control(['field_type'=>'boolean'],'value','0','en'),'value="0" selected'),'delegated boolean uses canonical selector');
+ck(str_contains(cms_material_control(['field_type'=>'text'],'value',"line one\nline two",'en',['rows'=>2]),"<textarea name=\"values[value]\" rows=\"2\">line one\nline two</textarea>"),'existing multiline text remains editable without browser truncation');
 echo "PASS: $n shared field, localization, exact numeric, validation and management-render checks.\n";
