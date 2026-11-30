@@ -19,6 +19,7 @@
 <label><?=$h($tr('structure_address'))?><input name="<?=$h($n.'[address]')?>" value="<?=$h($r['address'])?>" placeholder="/community/forum · https://forum.example.test" required></label>
 <label ><?=$h($tr('site_builder_host_language'))?><?=cms_field_select($n.'[locale]',$builder['languages'],(string)$r['locale'])?></label>
 <?php elseif($tab==='views'): ?>
+<?php if(!empty($vm['builder_single'])) echo cms_typical_settings_controls(cms_content_typical_forms(true,$n),cms_content_presets()[$r['preset']]??$r['view'],'typical_output_help'); ?>
 <label><?=$h($tr('content_view'))?><?=cms_field_select($n.'[view]',$builder['views'],(string)$r['view'])?></label>
 <label><?=$h($tr('content_query'))?><textarea name="<?=$h($n.'[filter_text]')?>" rows="2"><?=$h($r['filter_text']??'')?></textarea></label>
 <label><?=$h($tr('material_order'))?><?=cms_field_select($n.'[order]',array_map($tr,cms_content_order_modes()),(string)$r['order'])?></label>
@@ -54,3 +55,4 @@
 <input type="hidden" name="sections_complete" value="1">
 </section>
 <script type="module" src="/templates/admin/assets/site-builder.js?v=1"></script>
+<?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>

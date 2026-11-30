@@ -2,6 +2,29 @@
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/theme-contract.php';
+require_once __DIR__.'/content-layout.php';
+
+// Creation and restoration share the same deployment-owned defaults.
+// A presentation preset must never modify identity, selection, ACL or feed delivery.
+function cms_content_typical_output(string $mode): array {
+    $views=cms_theme_collection_contracts();
+    if (!isset($views[$mode])) throw new InvalidArgumentException('Invalid content view.');
+    return ['view'=>$mode,'size'=>20,'order'=>$mode==='gallery'?'position':'newest','sort_field'=>'',
+        'comment_size'=>30,'show_fields'=>in_array('fields',$views[$mode][2],true)?1:0]+cms_content_layout_config([]);
+}
+function cms_content_typical_forms(bool $output,string $prefix='config'): array {
+    if (!$output) {
+        $values=[];
+        foreach(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE) as $key=>$mode) $values['author_profile['.$key.']']=$mode;
+        return ['system'=>['label'=>cms_t('content_author_input'),'values'=>$values]];
+    }
+    $out=[];
+    foreach(cms_content_presets() as $key=>$mode) {
+        $values=[];foreach(cms_content_typical_output($mode) as $name=>$value) $values[$prefix.'['.$name.']']=$value;
+        $out[$mode]=['label'=>cms_t('ctype_'.$key),'values'=>$values];
+    }
+    return $out;
+}
 
 function cms_content_preset_model(PDO $db): array {
     $out=[];$types=cms_content_types($db,true);
@@ -44,9 +67,7 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
             cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind,title_i18n) VALUES(?,?,'catalog',?)",[$set,$name,$title!==''?'{}':$type['title_i18n']]);
         }
         $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
-        $config=['type'=>$key,'set'=>$set,'view'=>$mode,'title'=>$title,'size'=>20,'order'=>$mode==='gallery'?'position':'newest',
-            'show_fields'=>in_array('fields',cms_theme_collection_contracts()[$mode][2],true)?1:0,
-            'accept_entries'=>(int)$type['allow_create']];
+        $config=['type'=>$key,'set'=>$set,'title'=>$title,'accept_entries'=>(int)$type['allow_create']]+cms_content_typical_output($mode);
         $input=['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'config'=>$config];
         if (isset($post['enabled'])) $input['enabled']=1;
         $block=cms_block_save_inside($db,$input);

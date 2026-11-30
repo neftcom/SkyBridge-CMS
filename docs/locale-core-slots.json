@@ -779,7 +779,11 @@
     "parameter_attach",
     "parameter_key_help",
     "content_catalog_required",
-    "content_delete_permanent"
+    "content_delete_permanent",
+    "typical_restore",
+    "typical_input_help",
+    "typical_output_help",
+    "typical_applied"
   ],
   "aliases": {
     "content_files": "files",

@@ -103,3 +103,18 @@ function cms_field_flags(array $labels,array $values=[]): string {
         $out.='<label class="core-inline"><input type="checkbox" name="'.cms_h($key).'"'.(!empty($values[$key])?' checked':'').'>'.cms_h(cms_t($label)).'</label>';
     return $out;
 }
+
+// Restore only the controls explicitly owned by the selected typical profile.
+// The usual authenticated, revision-checked save remains the sole writer.
+function cms_typical_settings_controls(array $profiles,string $current,string $hint): string {
+    if (!$profiles) return '';
+    $options='';
+    if (!isset($profiles[$current])) $options='<option value="">—</option>';
+    foreach($profiles as $key=>$profile) {
+        $values=json_encode($profile['values'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        $options.='<option value="'.cms_h($key).'" data-values="'.cms_h($values).'"'.($key===$current?' selected':'').'>'.cms_h($profile['label']).'</option>';
+    }
+    return '<div class="core-inline" data-typical-settings><label>'.cms_h(cms_t('content_presets')).'<select data-typical-profile>'.$options.'</select></label>'
+        .'<button type="button" data-typical-apply disabled>'.cms_h(cms_t('typical_restore')).'</button>'
+        .'<small>'.cms_h(cms_t($hint)).'</small><output data-typical-status aria-live="polite" data-applied="'.cms_h(cms_t('typical_applied')).'"></output></div>';
+}

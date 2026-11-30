@@ -778,3 +778,7 @@ Associer un paramètre
 Laisser vide pour utiliser la clé d’origine du paramètre.
 Publier uniquement dans les catalogues ouverts
 Supprimer définitivement le contenu, les réponses et l’historique ; les fichiers sont conservés.
+Rétablir les réglages types
+Rétablit les modes des champs système. Les paramètres supplémentaires, les données et les droits restent inchangés.
+Rétablit la vue, l’ordre, les tailles et l’affichage des champs. La source, les filtres, les éléments épinglés, les droits et la diffusion restent inchangés.
+Réglages types renseignés. Vérifiez-les puis enregistrez.

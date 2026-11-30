@@ -20,6 +20,10 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php if($b['editable']): ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_block','page_uid'=>$vm['page_uid'],'module_id'=>$b['module_id'],'block_id'=>$b['id'],'revision'=>$b['revision']])?>
+<?php if($b['module_id']==='@content'):
+    $settings=array_column($b['fields'],'value','key');$currentView=$settings['view']??'';
+    if(isset(cms_theme_collection_contracts()[$currentView])) echo cms_typical_settings_controls(cms_content_typical_forms(true),cms_content_presets()[$settings['type']??'']??$currentView,'typical_output_help');
+endif; ?>
 <?php foreach(cms_admin_block_field_groups($b['fields']) as $label=>$fields): ?>
 <details class="settings-advanced" <?=$label==='settings'||$label==='admin_selection'||$label==='content_view'?'open':''?>><summary><?=$h($tr($label))?></summary>
 <?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?>
@@ -28,12 +32,13 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php if(!empty($vm['selected_block'])): ?><button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button><?php else: ?><button><?=$h($tr('save'))?></button><?php endif; ?></form>
 <?php endif; ?>
 <?php if($b['id']&&empty($vm['selected_block'])): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_block','page_uid'=>$vm['page_uid'],'block_id'=>$b['id'],'revision'=>$b['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
-</details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=1"></script>
+</details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
 <?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
 <?php elseif($v==='content_moderation'): require __DIR__.'/components/content-moderation.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
+<?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
 <?php elseif($v==='services'): ?>
 <ul><?php foreach($vm['services'] as $id=>$label): ?><li><strong><?=cms_h(cms_t($label))?></strong> <code><?=cms_h($id)?></code></li><?php endforeach; ?></ul>
 <h3><?=cms_h(cms_t('core_components'))?></h3><ul><?php foreach($vm['core_packages'] as $id=>$row): ?><li><strong><?=cms_h($row['title'])?></strong> · <?=cms_h($vm['core_health_labels'][$row['state']]??$row['state'])?><?php if($row['missing']): ?><ul><?php foreach($row['missing'] as $path): ?><li><code><?=cms_h($path)?></code></li><?php endforeach; ?></ul><?php endif; ?><?php if($row['extensions']): ?> · <?=cms_h(implode(', ',$row['extensions']))?><?php endif; ?></li><?php endforeach; ?></ul>
