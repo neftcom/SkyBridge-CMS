@@ -1,13 +1,11 @@
+<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
 <?php $layout=$c['component_layout'];$componentFields=$c['component_fields'];$options=cms_component_options(); ?>
 <details>
 <summary><?=$h($tr('components'))?> · <?=$h($tr('content_component'))?></summary>
 <p><?=$h($tr('component_help'))?> <a href="core.php?view=components"><?=$h($tr('components'))?></a></p>
 <form method="post" action="<?=$h($base)?>" class="core-field-form" data-component-editor>
 <?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="save_component">
-<input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>">
-<input type="hidden" name="revision" value="<?=$h($e['revision'])?>">
-<input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
+<?=cms_field_hidden(['act'=>'save_component','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'type_revision'=>$type['revision']])?>
 <input type="hidden" name="component_json" data-component-json value="<?=$h(json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
 <div class="component-editor-options">
 <?php foreach(['direction','align','gap'] as $setting): ?>

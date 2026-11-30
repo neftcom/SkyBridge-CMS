@@ -1,9 +1,8 @@
+<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
 <h3><?=cms_h(cms_t('j0379'))?></h3>
 <p><?=cms_h(cms_t('j0331'))?></p>
 <form method="post" action="core.php?view=search" class="core-field-form">
-<input type="hidden" name="act" value="save_search">
-<input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">
-<input type="hidden" name="revision" value="<?=cms_h($vm['search']['revision'])?>">
+<?=cms_field_hidden(['act'=>'save_search','csrf'=>$vm['csrf'],'revision'=>$vm['search']['revision']])?>
 <?php foreach($vm['search']['rows'] as $row): ?>
 <fieldset><legend><?=cms_h($row['title'])?> <code><?=cms_h($row['id'])?></code></legend>
 <label><input type="checkbox" name="disabled[]" value="<?=cms_h($row['id'])?>" <?=$row['disabled']?'checked':''?>> <?=cms_h(cms_t('j0328'))?></label>

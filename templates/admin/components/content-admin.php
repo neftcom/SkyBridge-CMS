@@ -12,7 +12,7 @@ $typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabl
 foreach($typeForms as $t): ?>
 <details <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="save_type"><input type="hidden" name="revision" value="<?=$h($t['revision'])?>">
+<?=cms_field_hidden(['act'=>'save_type','revision'=>$t['revision']])?>
 <label><?=$h($tr('content_type_key'))?><input name="type_key" value="<?=$h($t['type_key'])?>" <?=$t['revision']?'readonly':'required'?>></label>
 <label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
 <?php $labels=cms_text_versions_read($t['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?>
@@ -38,7 +38,7 @@ foreach($typeForms as $t): ?>
 <?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'reply_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
 <details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
+<?=cms_field_hidden(['act'=>'save_field','type_key'=>$key,'type_revision'=>$type['revision']])?>
 <?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code>@<?=$h($p['parameter_key'])?></code></p><?php endif; ?>
 <label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" placeholder="location" <?=$f['field_key']!==''?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
@@ -56,7 +56,7 @@ foreach($typeForms as $t): ?>
 <p><a href="<?=$h($base)?>"><?=$h($tr('content_new_group'))?></a></p>
 <?php $s=$c['set']??['set_key'=>'','title'=>'','kind'=>'catalog','parent_key'=>null,'revision'=>0,'title_i18n'=>'{}']; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="save_set"><input type="hidden" name="revision" value="<?=$h($s['revision'])?>">
+<?=cms_field_hidden(['act'=>'save_set','revision'=>$s['revision']])?>
 <label><?=$h($tr('content_group_key'))?><input name="set_key" value="<?=$h($s['set_key'])?>" <?=$s['revision']?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($s['title'])?>" required></label>
 <details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($s['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
@@ -75,7 +75,7 @@ foreach($typeForms as $t): ?>
 <p><code><?=$h($receipt['evidence_sha256'])?></code> · <?=$h(gmdate('Y-m-d H:i',(int)$receipt['created_at']))?> UTC</p>
 </details><?php endif; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="cset" value="<?=$h($c['group'])?>"><input type="hidden" name="act" value="save_entry"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>">
+<?=cms_field_hidden(['cset'=>$c['group'],'act'=>'save_entry','type_key'=>$key,'type_revision'=>$type['revision'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision']])?>
 <?=cms_content_input_controls(cms_content_editor_fields(true),$e)?>
 <label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
@@ -104,7 +104,7 @@ foreach($typeForms as $t): ?>
 <?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>
 <form method="post" class="core-inline" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="remove_page"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="page_revision" value="<?=$h($c['page']['revision'])?>"><input type="hidden" name="cset" value="<?=$h($c['group'])?>">
+<?=cms_field_hidden(['act'=>'remove_page','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'page_revision'=>$c['page']['revision'],'cset'=>$c['group']])?>
 <label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_page_remove_help'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
 <?php require __DIR__.'/content-translation.php'; ?>
@@ -113,6 +113,6 @@ foreach($typeForms as $t): ?>
 <details><summary><?=$h($tr('history'))?></summary><ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul><?php if($c['snapshot']!==false): ?><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre><?php endif; ?></details>
 <h3><?=$h($tr('content_comments'))?></h3>
 <?php foreach($c['comments']['items'] as $comment): ?><article class="cms-forum-post"><p>#<?=$h($comment['id'])?> · <?=$h($comment['author']??'—')?></p><p class="cms-preserve"><?=$h($comment['body'])?></p>
-<form method="post" action="<?=$h($base)?>" class="core-inline"><?=sps_admin_csrf_input()?><input type="hidden" name="act" value="moderate_comment"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="comment_id" value="<?=$h($comment['id'])?>"><input type="hidden" name="revision" value="<?=$h($comment['revision'])?>"><?=cms_content_moderation_controls($comment+['kind'=>'comment'],false)?><input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></article><?php endforeach; ?>
+<form method="post" action="<?=$h($base)?>" class="core-inline"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'moderate_comment','entry_id'=>$e['entry_id'],'comment_id'=>$comment['id'],'revision'=>$comment['revision']])?><?=cms_content_moderation_controls($comment+['kind'=>'comment'],false)?><input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></article><?php endforeach; ?>
 <nav class="core-inline"><?php foreach(['previous'=>$c['comments']['number']-1,'next'=>$c['comments']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['comments']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'cp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php endif; endif; ?>

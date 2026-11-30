@@ -1,3 +1,4 @@
+<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
 <?php $lib=$vm['component_library'];$options=cms_component_options();$placedPage=$_GET['page_uid']??''; ?>
 <p><?=$h($tr('component_library_help'))?> <a href="core.php?view=content_records"><?=$h($tr('content_records'))?></a> · <a href="core.php?view=content_types"><?=$h($tr('content_types'))?></a></p>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="components"><label><?=$h($tr('find'))?><input type="search" name="q" value="<?=$h($lib['q'])?>"></label><button><?=$h($tr('find'))?></button></form>
@@ -10,7 +11,7 @@
 <summary><?=$h($row['title'])?> · <?=$h($tr('content_'.$row['state']))?> · <?=$h($tr('component_placements'))?>: <?=$h($row['placements'])?></summary>
 <p><code><?=$h($row['entry_id'])?></code> · <a href="<?=$h('core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'entry_id'=>$row['entry_id']],'','&',PHP_QUERY_RFC3986))?>"><?=$h($tr('edit'))?></a></p>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="place_component"><input type="hidden" name="entry_id" value="<?=$h($row['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($row['revision'])?>">
+<?=cms_field_hidden(['act'=>'place_component','entry_id'=>$row['entry_id'],'revision'=>$row['revision']])?>
 <label><?=$h($tr('choose_page'))?><select name="page_uid" required><option value=""></option><?php foreach($vm['pages'] as $uid=>$page): ?><option value="<?=$h($uid)?>"><?=$h($page['label'])?></option><?php endforeach; ?></select></label>
 <div class="component-editor-options">
 <?php foreach(['direction','align','gap','variant','size'] as $setting): ?>

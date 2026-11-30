@@ -1,10 +1,11 @@
+<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
 <section class="content" id="content-translations">
 <h3><?=$h($tr('translations'))?></h3>
 <p><?=$h($tr('translation_fallback'))?></p>
 <nav class="core-inline"><?php foreach($vm['languages'] as $lang=>$name): if($lang===$e['locale']) continue; ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'translation_locale'=>$lang]).'#content-translations')?>" <?=$lang===$c['translation_locale']?'aria-current="page"':''?>><?=$h($name)?></a><?php endforeach; ?></nav>
 <?php if($translation=$c['translation']): ?>
 <form method="post" class="core-field-form" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="act" value="save_translation"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="translation_locale" value="<?=$h($c['translation_locale'])?>"><input type="hidden" name="cset" value="<?=$h($c['group'])?>">
+<?=cms_field_hidden(['act'=>'save_translation','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'type_revision'=>$type['revision'],'translation_locale'=>$c['translation_locale'],'cset'=>$c['group']])?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($translation['title'])?>" placeholder="<?=$h($e['title'])?>"></label>
 <label><?=$h($tr('description'))?><textarea name="summary" rows="3" placeholder="<?=$h($e['summary'])?>"><?=$h($translation['summary'])?></textarea></label>
 <label><?=$h($tr('body'))?><textarea class="editor" name="body" rows="10"><?=$h($translation['body'])?></textarea></label>
