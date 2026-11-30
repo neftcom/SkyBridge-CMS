@@ -176,3 +176,79 @@ Historique du brouillon
 Restaurer comme brouillon
 Crée une nouvelle révision du brouillon sans modifier le modèle actif. Enregistrez ou annulez les modifications non enregistrées.
 Source active pour comparaison
+Fichiers du modèle
+Fichiers du thème
+Composants communs
+Contrat de déploiement, lecture seule
+Principaux emplacements d’utilisation
+Site et administration
+Formulaire public
+Espace personnel
+Administration uniquement
+Vues
+Insertions littérales indisponibles dans ce contexte. Vérifiez les conditions d’affichage.
+Les modifications restent des brouillons privés. L’éditeur n’exécute ni ne publie le code. L’application exige un déploiement vérifié.
+Code source
+Vérifier la syntaxe
+Copier le code
+Télécharger le code
+Insertions disponibles
+Contexte de placement
+Impossible de charger le contexte de placement.
+Paramètres des champs affichés
+Insérer
+Aucune insertion disponible dans le contexte sélectionné.
+Insérez les champs dans la boucle avec $m, $view et $item, les fonctions de placement en dehors. Les exemples généraux exigent les variables du fichier courant. Le catalogue n’est pas un bac à sable PHP.
+La syntaxe PHP est valide. Aucun code n’a été exécuté.
+Texte lu. CSS et JavaScript nécessitent une vérification syntaxique distincte.
+Erreur de syntaxe PHP :
+Coloration syntaxique
+Complétion contextuelle (Ctrl+Espace)
+Aucune insertion correspondante au curseur.
+Supprimer le brouillon et abandonner les modifications non enregistrées ?
+Index des clés de langue
+Fichier de langue du modèle
+Structure commune, en-tête, navigation, langues et pied de page.
+Page du site, contenu, onglets et blocs placés.
+Résultats de recherche du site.
+Espace personnel, connexion et gestion du compte.
+Contenus utilisateur et opérations éditoriales autorisées.
+Fichiers utilisateur et opérations autorisées.
+Styles communs du site, des contenus et des vues.
+Actualisation du chat, historique et envoi de messages.
+Entrée commune pour collections, filtres, navigation et formulaires.
+Balisage des éléments autorisés du constructeur.
+Bloc de texte.
+Bloc de chat commun.
+Plan du site.
+Message de bloc indisponible.
+Pagination commune.
+Résultats de recherche des messages.
+Historique des messages autorisés.
+Formulaire d’envoi de messages.
+Champs d’opération obligatoires ; n’accordent aucun droit.
+Vue commune de liste, cartes, blog, flux, catalogue et annuaire.
+Vue détaillée commune des articles, objets, documents et événements.
+Lignes de documents et d’événements.
+Vue tabulaire des contenus.
+Sujets du forum, nombre de réponses et dernière activité.
+Message initial d’un sujet du forum.
+Vignettes d’images de galerie.
+Vue détaillée de photo et navigation.
+Métadonnées communes du contenu.
+Résumé et texte intégral d’un contenu.
+Groupes et valeurs des paramètres autorisés.
+Rendu commun des valeurs, liens, fichiers et images.
+Formulaire universel de saisie.
+Formulaire de création de contenu si autorisé.
+Commentaires, réponses, citations et formulaire de réponse.
+Liens vers les flux autorisés et configurés.
+Filtres communs par catégories et champs autorisés.
+Navigation entre contenus voisins autorisés.
+Sélecteur interactif commun de contenus et fichiers publiés.
+Champs de formulaire et WYSIWYG communs ; modèle fourni uniquement.
+Champs du formulaire universel configuré.
+Champ de téléversement issu du modèle autorisé du compte.
+Éditeurs WYSIWYG intégrés et supplémentaires vérifiés.
+Dialogue commun de sélection et traitement d’image.
+Sélecteur commun : dossiers, recherche, envois, images et liens.

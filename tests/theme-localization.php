@@ -34,6 +34,10 @@ foreach(CMS_LOCALE_IDS as $lang) {
     ck(cms_tt('base-minimal','skip_to_content',$lang)===cms_locale_rows($dir,$lang)[0],'theme-local label');
     ck(cms_tt('base-minimal','menu',$lang)===cms_t('menu',$lang),'explicit core reference');
 }
+foreach(cms_theme_editor_files() as $file=>$spec) foreach(CMS_LOCALE_IDS as $lang) {
+    $caption=cms_mt('site-editor',$spec[0],'',$lang);
+    ck($caption!==''&&$caption!==$spec[0],'localized editor file description '.$file.'/'.$lang);
+}
 ck(cms_tt('base-minimal','skip_to_content','de-de')===cms_tt('base-minimal','skip_to_content','de'),'regional fallback');
 foreach(['../system','base-minimal/../admin','admin','missing'] as $theme) ck(cms_theme_locale_dir($theme)===null,'unsafe or absent theme');
 $next=$sources;$next['locales/ids.json']=json_encode($index['ids']+['custom.caption'=>2]);

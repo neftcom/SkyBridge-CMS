@@ -4,7 +4,10 @@ import shutil
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 js = (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
-fixture = '''<form data-theme-editor data-theme-dirty="0"><textarea name="source">\nalpha\nbeta\nalpha</textarea>
+fixture = '''<form data-theme-editor data-theme-dirty="0">
+<input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
+<div data-theme-code data-language="php"><pre data-theme-colors></pre><textarea name="source">\nalpha\nbeta\nalpha</textarea></div>
+<div data-theme-completions hidden><select data-theme-completion-list size="5"></select><button type="button" data-theme-completion-apply>Insert</button><output data-theme-completion-status data-empty="No match"></output></div>
 <select name="history_revision"><option value="">—</option><option value="new" data-matching-base="1">New</option><option value="old" data-matching-base="0">Old</option></select>
 <button type="button" data-theme-inspect disabled>Inspect</button><button type="button" data-theme-restore data-allowed="1" disabled>Restore</button>
 <button type="button" data-theme-copy>Copy</button><button type="button" data-theme-download>Download</button>
@@ -35,5 +38,21 @@ with sync_playwright() as p:
     page.locator('.cms-theme-snippet:visible button').click();ck(source.input_value().startswith('<?= author ?>'),'insert is text only')
     ck(restore.is_disabled(),'insert prevents destructive restore')
     page.set_content(fixture.replace('data-theme-dirty="0"','data-theme-dirty="1"'));page.add_script_tag(content=js);page.locator('[name=history_revision]').select_option('new');ck(page.locator('[data-theme-restore]').is_disabled(),'server reports unsaved checked text')
+    page.set_content(fixture);page.add_script_tag(content=js);source=page.locator('[name=source]')
+    hostile = '<?php echo "<img src=x onerror=alert(1)>"; ?>'
+    source.fill(hostile);page.wait_for_function("(s)=>document.querySelector('[data-theme-colors]').textContent===s+'\\n'",arg=hostile)
+    ck(page.locator('[data-theme-colors] img').count()==0 and source.input_value()==hostile,'highlight uses literal text nodes')
+    ck(page.locator('[data-theme-colors] span').count()>0,'source tokens styled')
+    source.fill('<?= au');source.evaluate('(e)=>e.setSelectionRange(e.value.length,e.value.length)')
+    source.press('Control+Space')
+    ck(page.locator('[data-theme-completion-list] option').count()==1,'contextual prefix narrows insertions')
+    page.locator('[data-theme-completion-apply]').click()
+    ck(source.input_value()=='<?= author ?>','completion replaces partial opening tag')
+    source.fill('<?= missing');source.evaluate('(e)=>e.setSelectionRange(e.value.length,e.value.length)')
+    source.press('Control+Space');ck(page.locator('[data-theme-completion-apply]').is_disabled(),'unknown prefix cannot insert')
+    source.fill('<?= ti');source.evaluate('(e)=>e.setSelectionRange(e.value.length,e.value.length)');source.press('Control+Space')
+    source.fill('changed');ck(page.locator('[data-theme-completions]').is_hidden(),'edit invalidates completion')
+    page.locator('[data-theme-highlight]').uncheck();page.wait_for_function("!document.querySelector('[data-theme-code]').classList.contains('cms-theme-colored')")
+    ck(source.input_value()=='changed','disable coloring preserves source')
     browser.close()
-print(f'PASS: {n} Chromium source search, context search, history controls and changed-range checks.')
+print(f'PASS: {n} Chromium source search, history, syntax decoration and contextual completion checks.')

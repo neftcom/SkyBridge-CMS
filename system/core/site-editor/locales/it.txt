@@ -176,3 +176,79 @@ Cronologia della bozza
 Ripristina come bozza
 Crea una nuova revisione della bozza senza modificare il modello attivo. Salva o annulla prima le modifiche non salvate.
 Sorgente attivo per il confronto
+File del modello
+File del tema
+Componenti condivisi
+Contratto di distribuzione, sola lettura
+Principali punti di utilizzo
+Sito e amministrazione
+Modulo pubblico
+Area personale
+Solo amministrazione
+Viste
+Inserimenti letterali non disponibili in questo contesto. Verificare le condizioni di visualizzazione.
+Le modifiche restano bozze private. L’editor non esegue né pubblica il codice. L’applicazione richiede una distribuzione verificata.
+Codice sorgente
+Verifica sintassi
+Copia sorgente
+Scarica sorgente
+Inserimenti disponibili
+Contesto di posizionamento
+Impossibile caricare il contesto di posizionamento.
+Impostazioni dei parametri visualizzati
+Inserisci
+Nessun inserimento disponibile nel contesto selezionato.
+Inserire i campi nel ciclo con $m, $view e $item e le funzioni di posizionamento all’esterno. Gli esempi generali richiedono le variabili del file corrente. Il catalogo non è una sandbox PHP.
+Sintassi PHP valida. Nessun codice eseguito.
+Testo letto. CSS e JavaScript richiedono un controllo sintattico separato.
+Errore di sintassi PHP:
+Evidenziazione della sintassi
+Completamento contestuale (Ctrl+Spazio)
+Nessun inserimento corrispondente al cursore.
+Eliminare la bozza e scartare le modifiche non salvate?
+Indice delle chiavi di lingua
+File di lingua del modello
+Struttura comune, intestazione, navigazione, lingue e piè di pagina.
+Pagina del sito, contenuti, schede e blocchi posizionati.
+Risultati di ricerca del sito.
+Area personale, accesso e gestione dell’account.
+Contenuti utente e operazioni editoriali consentite.
+File utente e operazioni consentite.
+Stili comuni di sito, contenuti e viste.
+Aggiornamenti chat, cronologia e invio messaggi.
+Ingresso comune per raccolte, filtri, navigazione e moduli.
+Markup degli elementi consentiti del costruttore.
+Blocco di testo.
+Blocco chat comune.
+Mappa del sito.
+Messaggio di blocco non disponibile.
+Paginazione comune.
+Risultati di ricerca dei messaggi.
+Cronologia dei messaggi autorizzati.
+Modulo di invio messaggi chat.
+Campi operazione obbligatori; non concedono diritti.
+Vista comune di elenchi, schede, blog, feed, cataloghi e directory.
+Vista di dettaglio comune per articoli, oggetti, documenti ed eventi.
+Righe di documenti ed eventi.
+Vista tabellare dei contenuti.
+Argomenti forum, numero di risposte e ultima attività.
+Messaggio iniziale di un argomento forum.
+Riquadri delle immagini della galleria.
+Vista dettagliata della foto e navigazione.
+Metadati comuni dei contenuti.
+Riassunto e testo completo di un contenuto.
+Gruppi e valori dei parametri consentiti.
+Rendering comune di valori, link, file e immagini.
+Modulo universale di immissione dati.
+Modulo di creazione contenuti se consentito.
+Commenti, risposte, citazioni e modulo di risposta.
+Link ai feed consentiti e configurati.
+Filtri comuni per categorie e campi consentiti.
+Navigazione tra contenuti adiacenti consentiti.
+Selettore interattivo comune di contenuti e file pubblicati.
+Controlli modulo e WYSIWYG comuni; solo il modello fornito.
+Campi del modulo universale configurato.
+Campo di caricamento dal modello account autorizzato.
+Editor WYSIWYG integrati e aggiuntivi verificati.
+Finestra comune di selezione ed elaborazione immagini.
+Selettore comune: cartelle, ricerca, caricamenti, immagini e link.

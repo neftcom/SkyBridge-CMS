@@ -108,9 +108,48 @@ function cms_theme_general_snippets(string $file): array {
             'site'=>'<?= cms_h(base_minimal_name($config)) ?>',
             'language'=>'<?= cms_language_switch() ?>'
         ],
-        'site/search.php'=>['found'=>'<?= cms_h($search[\'total\']) ?>'],
+        'site/search.php'=>[
+            'found'=>'<?= cms_h($search[\'total\']) ?>',
+            'search'=>'<?= cms_h($search[\'q\']) ?>',
+            'pages'=>'<?= cms_h($search[\'number\']) ?> / <?= cms_h($search[\'pages\']) ?>'
+        ],
+        'account/index.php'=>[
+            'title'=>'<?= cms_h($vm[\'title\']) ?>',
+            'account'=>'<?php if ($vm[\'authorized\']) echo cms_h($vm[\'login\']); ?>'
+        ],
+        'account/content-management.php'=>[
+            'title'=>'<?= cms_h($m[\'title\'] ?? \'\') ?>',
+            'content_records'=>'<?php if ($m[\'entries\']) echo cms_h($m[\'entries\'][\'total\']); ?>',
+            'content_moderation'=>'<?php if ($m[\'queue\']) echo cms_h($m[\'queue\'][\'total\']); ?>'
+        ],
+        'blocks/text.php'=>[
+            'title'=>'<?= cms_h($block[\'data\'][\'title\']) ?>',
+            'body'=>'<?= cms_h($block[\'data\'][\'body\']) ?>'
+        ],
+        'blocks/sitemap.php'=>[
+            'title'=>'<?= cms_h($block[\'data\'][\'title\']) ?>',
+            'links'=>'<?php foreach ($block[\'data\'][\'items\'] as $entry): ?><a href="<?= cms_h($entry[\'url\']) ?>"><?= cms_h($entry[\'title\']) ?></a><?php endforeach; ?>',
+            'pages'=>'<?php require __DIR__.\'/pagination.php\'; ?>'
+        ],
+        'blocks/pagination.php'=>['pages'=>'<?= cms_h($block[\'data\'][\'number\']) ?> / <?= cms_h($block[\'data\'][\'pages\']) ?>'],
+        'blocks/chat.php'=>[
+            'title'=>'<?= cms_h($m[\'title\']) ?>',
+            'message'=>'<?php if ($m[\'notice\'] !== \'\') echo cms_h($m[\'notice\']); ?>'
+        ],
+        'blocks/chat-messages.php'=>[
+            'content_author'=>'<?= cms_h($label($message[\'kind\'], $message[\'author\'] ?? null)) ?>',
+            'message'=>'<?= cms_h($message[\'body\']) ?>'
+        ],
+        'blocks/chat-search.php'=>[
+            'found'=>'<?= cms_h($search[\'total\']) ?>',
+            'message'=>'<?= cms_h($hit[\'body\']) ?>'
+        ],
+        'blocks/common/content-field-value.php'=>['title'=>'<?= cms_h($f[\'title\']) ?>'],
         'blocks/common/form.php'=>['content_form'=>'<?php if ($input = $m[\'form_input\'] ?? null) { $fields=$input[\'fields\']; require dirname(__DIR__,3).\'/components/typed-form-fields.php\'; } ?>'],
-        'account/personal-files.php'=>['file_upload'=>'<?php $upload=$personal[\'upload\']; $upload[\'name\']=\'file\'; require dirname(__DIR__,2).\'/components/file-upload.php\'; ?>'],
+        'account/personal-files.php'=>[
+            'file_upload'=>'<?php $upload=$personal[\'upload\']; $upload[\'name\']=\'file\'; require dirname(__DIR__,2).\'/components/file-upload.php\'; ?>',
+            'files'=>'<?php foreach ($personal[\'items\'] as $file): ?><a href="<?= cms_h($file[\'href\']) ?>"><?= cms_h($file[\'name\']) ?></a><?php endforeach; ?>'
+        ],
         default=>[]
     };
 }

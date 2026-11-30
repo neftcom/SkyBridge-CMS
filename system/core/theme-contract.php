@@ -84,7 +84,7 @@ function cms_theme_locale_validate_bundle(array $sources,array $original): void 
 function cms_theme_editor_files(): array {
     $out=cms_theme_contract();
     foreach(cms_theme_components() as $name=>$spec) $out['components/'.$name]=[$spec[0],[],[],[]];
-    foreach(cms_theme_locale_files(true) as $file) $out[$file]=[$file==='locales/ids.json'?'Locale key index':'Template language: '.basename($file,'.txt'),[],[],[]];
+    foreach(cms_theme_locale_files(true) as $file) $out[$file]=[$file==='locales/ids.json'?'theme_locale_index':'theme_locale_file',[],[],[]];
     return $out;
 }
 function cms_theme_editor_id($file): ?string {

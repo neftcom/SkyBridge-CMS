@@ -176,3 +176,79 @@ Draft history
 Restore as draft
 Creates a new draft revision without changing the live template. Save or discard unsaved edits first.
 Live source for comparison
+Template files
+Theme files
+Shared components
+Deployment contract, read only
+Main usage locations
+Site and administration
+Public form
+Personal account
+Administration only
+Views
+Literal insertions unavailable in this context. Check the display conditions.
+Edits are private drafts. The editor does not execute or publish source code. Applying it requires a trusted deployment.
+Source code
+Check syntax
+Copy source
+Download source
+Available insertions
+Placement context
+Could not load the placement context.
+Displayed parameter settings
+Insert
+No insertions are available in the selected context.
+Insert material fields inside the loop with $m, $view and $item; placement functions outside it. General examples require the current file variables. The catalog is not a PHP sandbox.
+PHP syntax is valid. No code was executed.
+Text read. CSS and JavaScript require a separate syntax check.
+PHP syntax error:
+Syntax highlighting
+Contextual completion (Ctrl+Space)
+No matching insertion at the cursor.
+Delete the draft and discard unsaved changes?
+Locale key index
+Template language file
+Shared document shell, header, navigation, languages and footer.
+Site page, content, tabs and placed blocks.
+Site-wide search results.
+Personal account, sign-in and account management.
+User content and permitted editorial operations.
+User files and permitted operations.
+Shared styles for site, content and views.
+Chat updates, history and message sending.
+Common entry point for collections, filters, navigation and forms.
+Markup for permitted constructor elements.
+Text block.
+Common chat block.
+Site map.
+Unavailable block message.
+Common pagination.
+Chat message search results.
+History of authorized chat messages.
+Chat message submission form.
+Required operation fields; do not grant rights.
+Shared list, card, blog, feed, catalog and directory view.
+Shared detail view for articles, objects, documents and events.
+Document and event rows.
+Tabular content view.
+Forum topics, reply counts and last activity.
+Opening post of a forum topic.
+Gallery image tiles.
+Photo detail view and navigation.
+Shared content metadata.
+Summary and full text of one item.
+Groups and values of permitted content parameters.
+Shared rendering of values, links, files and images.
+Universal data-entry form.
+Content submission form when permitted.
+Comments, replies, quotes and reply form.
+Links to permitted configured feeds.
+Shared filters for categories and permitted fields.
+Navigation between neighboring permitted items.
+Shared interactive picker of published content and files.
+Shared form controls and WYSIWYG fields; render the provided model only.
+Fields of the configured universal form.
+File upload field from an authorized account model.
+Built-in and reviewed optional WYSIWYG editors.
+Shared image selection and processing dialog.
+Shared file picker: folders, search, uploads, images and links.

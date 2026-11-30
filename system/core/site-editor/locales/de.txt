@@ -176,3 +176,79 @@ Entwurfsverlauf
 Als Entwurf wiederherstellen
 Erstellt eine neue Entwurfsrevision ohne Änderung der aktiven Vorlage. Speichern oder verwerfen Sie zuerst ungespeicherte Änderungen.
 Aktiver Quelltext zum Vergleich
+Vorlagendateien
+Theme-Dateien
+Gemeinsame Komponenten
+Bereitstellungsvertrag, nur lesbar
+Hauptverwendungsorte
+Website und Verwaltung
+Öffentliches Formular
+Persönliches Konto
+Nur Verwaltung
+Ansichten
+Wörtliche Einfügungen in diesem Kontext nicht verfügbar. Anzeige-Bedingungen prüfen.
+Änderungen bleiben private Entwürfe. Der Editor führt Quellcode weder aus noch veröffentlicht er ihn. Anwendung erfordert eine geprüfte Bereitstellung.
+Quellcode
+Syntax prüfen
+Quellcode kopieren
+Quellcode herunterladen
+Verfügbare Einfügungen
+Platzierungskontext
+Platzierungskontext konnte nicht geladen werden.
+Einstellungen angezeigter Parameter
+Einfügen
+Keine Einfügungen im gewählten Kontext verfügbar.
+Materialfelder innerhalb der Schleife mit $m, $view und $item einfügen, Platzierungsfunktionen außerhalb. Allgemeine Beispiele benötigen die Variablen der aktuellen Datei. Der Katalog ist keine PHP-Sandbox.
+PHP-Syntax ist gültig. Kein Code wurde ausgeführt.
+Text gelesen. CSS und JavaScript erfordern eine separate Syntaxprüfung.
+PHP-Syntaxfehler:
+Syntaxhervorhebung
+Kontextvervollständigung (Strg+Leertaste)
+Keine passende Einfügung am Cursor.
+Entwurf löschen und ungespeicherte Änderungen verwerfen?
+Sprachschlüsselindex
+Sprachdatei der Vorlage
+Gemeinsame Dokumenthülle, Kopfzeile, Navigation, Sprachen und Fußzeile.
+Website, Inhalte, Registerkarten und platzierte Blöcke.
+Websiteweite Suchergebnisse.
+Persönliches Konto, Anmeldung und Kontoverwaltung.
+Benutzerinhalte und erlaubte redaktionelle Vorgänge.
+Benutzerdateien und erlaubte Vorgänge.
+Gemeinsame Stile für Website, Inhalte und Ansichten.
+Chat-Aktualisierung, Verlauf und Nachrichtenversand.
+Gemeinsamer Einstieg für Sammlungen, Filter, Navigation und Formulare.
+Markup für erlaubte Konstruktorelemente.
+Textblock.
+Gemeinsamer Chatblock.
+Sitemap.
+Meldung für nicht verfügbaren Block.
+Gemeinsame Seitennavigation.
+Suchergebnisse für Chatnachrichten.
+Verlauf erlaubter Chatnachrichten.
+Formular zum Senden von Chatnachrichten.
+Erforderliche Aktionsfelder; vergeben keine Rechte.
+Gemeinsame Listen-, Karten-, Blog-, Feed-, Katalog- und Verzeichnisansicht.
+Gemeinsame Detailansicht für Artikel, Objekte, Dokumente und Ereignisse.
+Dokument- und Ereigniszeilen.
+Tabellarische Inhaltsansicht.
+Forenthemen, Antwortanzahl und letzte Aktivität.
+Eröffnungsbeitrag eines Forenthemas.
+Galerie-Bildkacheln.
+Fotodetailansicht und Navigation.
+Gemeinsame Inhaltsmetadaten.
+Zusammenfassung und Volltext eines Eintrags.
+Gruppen und Werte erlaubter Inhaltsparameter.
+Gemeinsame Ausgabe von Werten, Links, Dateien und Bildern.
+Universelles Eingabeformular.
+Inhaltsformular bei entsprechender Berechtigung.
+Kommentare, Antworten, Zitate und Antwortformular.
+Links zu erlaubten konfigurierten Feeds.
+Gemeinsame Filter für Kategorien und erlaubte Felder.
+Navigation zwischen benachbarten erlaubten Einträgen.
+Gemeinsame interaktive Auswahl veröffentlichter Inhalte und Dateien.
+Gemeinsame Formular- und WYSIWYG-Felder; nur das übergebene Modell.
+Felder des konfigurierten universellen Formulars.
+Dateiuploadfeld aus einem berechtigten Kontomodell.
+Integrierte und geprüfte optionale WYSIWYG-Editoren.
+Gemeinsamer Dialog zur Bildauswahl und -bearbeitung.
+Gemeinsame Dateiauswahl: Ordner, Suche, Uploads, Bilder und Links.
