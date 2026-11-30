@@ -6,7 +6,7 @@
 <a href="<?=$h(sps_admin_module_url($MODULE,'classification'))?>"><?=$h(cms_t('material_classification'))?></a>
 <a href="<?=$h(sps_admin_module_url($MODULE,'catalogs'))?>"><?=$h(cms_t('catalogs'))?></a></nav>
 <form method="post" action="<?=$h($base.'&id='.rawurlencode($vm['id']))?>" class="core-field-form">
-<input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="save_metadata"><input type="hidden" name="id" value="<?=$h($vm['id'])?>"><input type="hidden" name="metadata_revision" value="<?=$h($vm['revision'])?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_metadata','id'=>$vm['id'],'metadata_revision'=>$vm['revision']])?>
 <fieldset><legend><?=$h(cms_t('material_categories'))?></legend>
 <?php foreach($vm['categories'] as $key=>$category): ?><label class="core-inline"><input type="checkbox" name="categories[]" value="<?=$h($key)?>" <?=in_array($key,$vm['state']['categories'],true)?'checked':''?>><?=$h($category['label'])?></label><?php endforeach; ?>
 <?php if(!$vm['categories']): ?><p><?=$h(cms_t('empty'))?></p><?php endif; ?></fieldset>

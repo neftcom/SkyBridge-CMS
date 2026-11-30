@@ -1,3 +1,4 @@
+<?php require_once dirname(__DIR__,1).'/components/field-control.php'; ?>
 <?php
 base_minimal_head($Config,$vm['title'],'',null,true);
 base_minimal_header($Config,$page);
@@ -7,7 +8,7 @@ base_minimal_header($Config,$page);
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=cms_h($vm['notice'])?></p><?php endif; ?>
 <?php if($vm['authorized']): ?>
 <p><?=cms_h($vm['login'])?></p><form method="post" action="/account.php">
-<input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>"><button><?=cms_h(cms_t('j0384'))?></button></form>
+<?=cms_field_hidden(['act'=>'logout','csrf'=>$vm['csrf']])?><button><?=cms_h(cms_t('j0384'))?></button></form>
 <section aria-labelledby="account-structures"><h2 id="account-structures"><?=cms_h(cms_t('account_structures'))?></h2>
 <?php if(!$vm['structures']): ?><p><?=cms_h(cms_t('account_no_structures'))?></p><?php else: ?>
 <ul><?php foreach($vm['structures'] as $structure): ?><li><a href="<?=cms_h($structure['url'])?>"><?=cms_h($structure['title'])?></a></li><?php endforeach; ?></ul>
@@ -16,7 +17,7 @@ base_minimal_header($Config,$page);
 <?php if($vm['personal']!==null) require __DIR__.'/personal-files.php'; ?>
 <?php else: ?>
 <form class="base-form" method="post" action="/account.php" style="max-width:28rem">
-<input type="hidden" name="act" value="login"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">
+<?=cms_field_hidden(['act'=>'login','csrf'=>$vm['csrf']])?>
 <label><?=cms_h(cms_t('j0387'))?><input name="login" autocomplete="username" required></label>
 <label><?=cms_h(cms_t('j0386'))?><input type="password" name="password" autocomplete="current-password" required></label>
 <?php if($vm['owner_login']??false): ?><label><?=cms_h(cms_t('j0062'))?><input name="factor_code" autocomplete="one-time-code"></label><?php endif; ?>

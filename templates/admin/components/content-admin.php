@@ -15,8 +15,8 @@ foreach($typeForms as $t): ?>
 <?=cms_field_hidden(['act'=>'save_type','revision'=>$t['revision']])?>
 <label><?=$h($tr('content_type_key'))?><input name="type_key" value="<?=$h($t['type_key'])?>" <?=$t['revision']?'readonly':'required'?>></label>
 <label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
-<?php $labels=cms_text_versions_read($t['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?>
-<?php foreach(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$t[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<?=cms_field_translations($vm['languages'],cms_text_versions_read($t['title_i18n'],4096))?>
+<?=cms_field_flags(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'],$t)?>
 <fieldset><legend><?=$h($tr('content_author_input'))?></legend>
 <?php foreach(cms_content_input_fields() as $name=>$field): ?><label class="core-inline"><input type="checkbox" name="author_fields[]" value="<?=$h($name)?>" <?=((int)$t['author_fields']&$field['bit'])?'checked':''?>><?=$h($tr($field['label']))?></label><?php endforeach; ?>
 <input type="hidden" name="author_fields_present" value="1"></fieldset>
@@ -31,7 +31,7 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('parameter_attach'))?><select name="parameter_key" required><?php foreach($available as $id=>$p): ?><option value="<?=$h($id)?>"><?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096).' · '.$p['suggested_key'].' · '.$tr('material_type_'.$p['field_type']))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('material_field_key'))?><input name="field_key" placeholder="location"><small><?=$h($tr('parameter_key_help'))?></small></label>
 <label><?=$h($tr('content_choice_options'))?><textarea name="options_text" rows="3"></textarea><small><?=$h($tr('content_choice_options_help'))?></small></label>
-<?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>"><?=$h($tr($label))?></label><?php endforeach; ?>
+<?=cms_field_flags(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input'])?>
 <?=cms_content_reply_input_control()?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('parameter_attach'))?></button></form>
 <?php else: ?><p><?=$h($tr('empty'))?></p><?php endif; ?></details>
@@ -42,12 +42,12 @@ foreach($typeForms as $t): ?>
 <?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code>@<?=$h($p['parameter_key'])?></code></p><?php endif; ?>
 <label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" placeholder="location" <?=$f['field_key']!==''?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
-<details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($f['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
+<details><summary><?=$h($tr('translations'))?></summary><?=cms_field_translations($vm['languages'],cms_text_versions_read($f['title_i18n'],4096))?></details>
 <label><?=$h($tr('material_field_type'))?><select name="field_type"><?php foreach($c['field_types'] as $ft): ?><option value="<?=$h($ft)?>" <?=$ft===$f['field_type']?'selected':''?>><?=$h($tr('material_type_'.$ft))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_choice_options'))?><textarea name="options_text" rows="5"><?=$h(cms_content_choice_text($f['options']??[]))?></textarea><small><?=$h($tr('content_choice_options_help'))?></small></label>
 <label><?=$h($tr('content_target_type'))?><select name="target_type"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['types'] as $tk=>$t): ?><option value="<?=$h($tk)?>" <?=$tk===$f['target_type']?'selected':''?>><?=$h(cms_content_type_title($t))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($f['position'])?>"></label>
-<?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$f[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<?=cms_field_flags(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input','archived'=>'material_archived'],$f)?>
 <?=cms_content_reply_input_control((int)$f['reply_input'])?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; endif; ?>
@@ -59,7 +59,7 @@ foreach($typeForms as $t): ?>
 <?=cms_field_hidden(['act'=>'save_set','revision'=>$s['revision']])?>
 <label><?=$h($tr('content_group_key'))?><input name="set_key" value="<?=$h($s['set_key'])?>" <?=$s['revision']?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($s['title'])?>" required></label>
-<details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($s['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
+<details><summary><?=$h($tr('translations'))?></summary><?=cms_field_translations($vm['languages'],cms_text_versions_read($s['title_i18n'],4096))?></details>
 <label><?=$h($tr('material_classification'))?><select name="kind"><?php foreach(['catalog'=>'catalog','category'=>'material_category'] as $kind=>$label): ?><option value="<?=$h($kind)?>" <?=$s['kind']===$kind?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('material_parent'))?><select name="parent_key"><option value="">—</option><?php foreach($c['sets'] as $k=>$parent): if($k===$s['set_key'])continue; ?><option value="<?=$h($k)?>" <?=$k===$s['parent_key']?'selected':''?>><?=$h($parent['title'])?></option><?php endforeach; ?></select></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>

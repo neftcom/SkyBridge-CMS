@@ -79,3 +79,14 @@ function cms_content_reply_input_control(int $mode=0): string {
     return '<label>'.cms_h(cms_t('content_replies').' · '.cms_t('content_author_input')).
         cms_field_select('reply_input',['0'=>cms_t('no'),'1'=>cms_t('yes'),'2'=>cms_t('content_required')],(string)$mode).'</label>';
 }
+
+function cms_field_translations(array $languages,array $values): string {
+    $out='';foreach($languages as $lang=>$name)
+        $out.='<label>'.cms_h($name).'<input name="translations['.cms_h($lang).']" value="'.cms_h($values[$lang]??'').'"></label>';
+    return $out;
+}
+function cms_field_flags(array $labels,array $values=[]): string {
+    $out='';foreach($labels as $key=>$label)
+        $out.='<label class="core-inline"><input type="checkbox" name="'.cms_h($key).'"'.(!empty($values[$key])?' checked':'').'>'.cms_h(cms_t($label)).'</label>';
+    return $out;
+}

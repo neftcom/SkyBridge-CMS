@@ -76,4 +76,12 @@ $tr='cms_t';$c=['page'=>['enabled'=>0,'revision'=>0,'slug'=>'','presentation'=>'
 ob_start();require DR.'/templates/admin/components/content-page-fields.php';$html=ob_get_clean();
 ck(str_contains($html,'name="page[access]"')&&str_contains($html,'value="2" selected')&&str_contains($html,'value="card" selected'),'actual page policy selects preserve values');
 ck(!str_contains($html,'<option value="">'),'page booleans/permissions do not offer invalid blank option');
+$meta=['csrf'=>'a"<&','act'=>'save_entry','revision'=>7,'complete'=>'1'];
+$rendered=cms_field_hidden($meta);$expected='';
+foreach($meta as $name=>$value) $expected.='<input type="hidden" name="'.cms_h($name).'" value="'.cms_h($value).'">';
+ck($rendered===$expected,'hidden metadata preserves order, names, values and escaping');
+reject(fn()=>cms_field_hidden(['bad'=>['nested']]),'hidden metadata rejects nonscalar data');
+ck(cms_field_translations(['en'=>'English','ru'=>'Russian'],['en'=>'A"<&'])==='<label>English<input name="translations[en]" value="A&quot;&lt;&amp;"></label><label>Russian<input name="translations[ru]" value=""></label>','translation inputs preserve blank fallback and escape values');
+$flags=cms_field_flags(['public'=>'yes','archived'=>'no'],['public'=>1,'archived'=>0]);
+ck(substr_count($flags,' checked')===1&&str_contains($flags,'name="public" checked')&&str_contains($flags,'name="archived">'),'checkbox presence contract unchanged');
 echo "PASS: $n shared field, localization, exact numeric, validation and management-render checks.\n";
