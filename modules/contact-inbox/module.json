@@ -1,13 +1,1 @@
-{
-  "id": "contact-inbox",
-  "api": 1,
-  "schema_version": 1,
-  "storage": "records",
-  "requires": [],
-  "uses": [
-    "content",
-    "database",
-    "backups",
-    "forms"
-  ]
-}
+{"id":"contact-inbox","api":1,"schema_version":1,"storage":"records","requires":[],"uses":["content","database","backups","forms"]}

@@ -1,10 +1,1 @@
-{
-  "id": "mod.sitemap",
-  "api": 1,
-  "schema_version": 1,
-  "storage": "core",
-  "requires": [],
-  "uses": [
-    "sitemap"
-  ]
-}
+{"id":"mod.sitemap","api":1,"schema_version":1,"storage":"core","requires":[],"uses":["sitemap"]}
