@@ -10,6 +10,20 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     rules='\n'.join('RewriteRule ^fixture-'+str(code)+'$ - [R='+str(code)+',END]' for code in (400,401,403,404,405,429,500,503))
     ht=(site/'.htaccess').read_text();(site/'.htaccess').write_text(ht.replace('RewriteEngine On','RewriteEngine On\n'+rules))
     (site/'data').mkdir();(site/'data'/'layout.json').write_text('PRIVATE-FIXTURE')
+    # Exercise the real .htaccess routes against existing harmless sentinels.
+    # Actual webhook entrypoints must reject non-POST and cleartext before bootstrap.
+    protected=['system/core/presentation-functions.json','docs/release-manifest.json',
+               'tests/core-security.php','vid/include/settings-main.php','modules/ai-chat/module.json',
+               'modules/ai-chat/locales/en.txt','modules/ai-chat/block.php',
+               'templates/base-minimal/locales/ids.json','templates/base-minimal/blocks/core-content.php',
+               'templates/components/field-control.php','data/private/core/site.sqlite3']
+    for name in protected:
+        f=site/name;f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text('<?php echo "PRIVATE-FIXTURE"; ?>' if name.endswith('.php') else 'PRIVATE-FIXTURE')
+    hooks=['modules/telegram/assistant-hook.php','modules/news-digest/telegram-hook.php']
+    for name in ['system/telegram-webhook.php',*hooks]:
+        f=site/name;f.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p/name,f)
+
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     mods=['mpm_prefork','authz_core','authz_host','dir','mime','rewrite','headers','php8.4']
@@ -47,6 +61,16 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         for path in ['/system/locales/ids.json','/system/locales/ru.txt']:
             status,h,body=request(path,'en')
             ck(status==403 and h.get('Content-Language')=='en' and 'language_native' not in body,'shared locale files cannot be downloaded directly')
+        for name in protected:
+            for method in ('GET','HEAD'):
+                status,h,body=request('/'+name,'en',method)
+                ck(status==403 and 'PRIVATE-FIXTURE' not in body and (not body if method=='HEAD' else True),(name,method,status))
+        for name in hooks:
+            for method in ('GET','HEAD'):
+                status,h,body=request('/'+name,'en',method)
+                ck(status==405 and h.get('Allow')=='POST',(name,method,status))
+            status,h,body=request('/'+name,'en','POST')
+            ck(status==403 and 'PRIVATE-FIXTURE' not in body,(name,'insecure POST',status))
         # Apache-generated denials must retain explicit language even if the
         # internal redirect does not carry the original QUERY_STRING.
         for path,code in [('/fixture-404?lang=it',404),('/data/layout.json?lang=de',403),('/system/locales/ru.txt?lang=fr',403)]:
@@ -72,6 +96,6 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         # processing and not publish a custom static file.
         (site/'.htaccess').write_text(ht.replace('RewriteEngine On','RewriteEngine On\nRewriteRule ^error\\.php$ - [R=500,END]\n'+rules))
         status,h,body=request('/fixture-404','en');print('Failure injection (web server error handler fails):',status,'bytes',len(body.encode()));ck(status==404 and '<title>404' in body,'Apache preserves the original error on handler failure')
-        print(f'PASS: {n} Apache HTTP assertions (48 localized status combinations, 48 HEAD requests, direct application render, language/status spoof checks and failure injection; no CMS/DB present).')
+        print(f'PASS: {n} Apache HTTP assertions (48 localized status combinations, 48 HEAD requests, direct application render, language/status spoof checks, protected paths, webhook method/transport refusals and failure injection; no CMS/DB present).')
     finally:
         proc.terminate();proc.wait(timeout=5);log.close()

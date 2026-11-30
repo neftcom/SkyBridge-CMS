@@ -34,13 +34,14 @@ for name in retired:
     assert not re.search(r"(?m)^\s*'" + name + r"'\s*=>", registry), name
 # Four installation directions; custom types remain available through the
 # generic constructor. Do not revive retired subject-specific presets.
-constructor = (root / "system/core/content.php").read_text()
-preset = re.search(r"function cms_content_presets\(\): array \{return \[(.*?)\];\}", constructor, re.S)
-assert preset, "Canonical preset registry is missing"
-assert dict(re.findall(r"'([a-z-]+)'\s*=>\s*'([a-z-]+)'", preset.group(1))) == {
-    "news": "feed", "forum": "forum", "gallery": "gallery", "blog": "blog"
-}
-assert len(re.findall(r"=>", preset.group(1))) == 4
+catalog = json.loads((root / "system/core/presentation-functions.json").read_text())
+assert catalog["presets"] == {"news": "feed", "forum": "forum", "gallery": "gallery", "blog": "blog"}
+assert len(catalog["presets"]) == 4
+assert all(view in catalog["collections"] for view in catalog["presets"].values())
+assert "module_views" not in catalog
+# The declaration has exactly one runtime owner, rather than a second PHP list.
+assert "function cms_content_presets(): array {return cms_presentation_catalog()['presets'];}" in (root / "system/core/presentation-functions.php").read_text()
+assert "function cms_content_presets(" not in (root / "system/core/content.php").read_text()
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
