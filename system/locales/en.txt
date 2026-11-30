@@ -808,3 +808,13 @@ Refresh list
 Move higher
 Move lower
 Open preview
+Connections and services
+Enable module
+Disable module
+Module files are missing
+PHP extensions are missing
+This component cannot be removed.
+Disable the module first.
+An enabled component uses this module:
+Code is write-protected. Remove the folder using the hosting file manager; data will be retained:
+Remove the package from the modules folder and retain all data.

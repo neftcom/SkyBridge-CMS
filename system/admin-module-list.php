@@ -13,7 +13,7 @@ function sps_admin_module_groups(array $registry): array {
     return $groups;
 }
 function sps_admin_module_list_group($input,array $groups): string {
-    return is_string($input) && isset($groups[$input])?$input:'overview';
+    return is_string($input)&&(isset($groups[$input])||$input==='connections')?$input:'overview';
 }
 function sps_admin_module_group_url(string $group): string {
     return 'modules.php'.($group==='overview'?'':'?group='.rawurlencode($group));
@@ -25,9 +25,10 @@ function sps_admin_module_group_for(string $id,array $registry): string {
 }
 function sps_admin_module_list_context(array $registry,$input=null): array {
     $groups=sps_admin_module_groups($registry);
-    $tabs=['overview'=>['Общие сведения','modules.php']];
-    foreach ($groups as $key=>$label) $tabs[$key]=[$label,sps_admin_module_group_url($key)];
-    return ['title'=>'Модули','tabs'=>$tabs,'active'=>sps_admin_module_list_group($input,$groups),
+    $tabs=['overview'=>[cms_t('all'),'modules.php']];
+    foreach ($groups as $key=>$label) $tabs[$key]=[sps_admin_module_group_label($key,$label),sps_admin_module_group_url($key)];
+    $tabs['connections']=[cms_t('module_connections'),'modules.php?group=connections'];
+    return ['title'=>cms_t('modules'),'tabs'=>$tabs,'active'=>sps_admin_module_list_group($input,$groups),
         'subtabs'=>[],'subactive'=>null,'quick'=>[]];
 }
 function sps_admin_module_list_rows(array $rows,string $group,string $filter='all',string $query=''): array {
@@ -38,4 +39,8 @@ function sps_admin_module_list_rows(array $rows,string $group,string $filter='al
         $match=$filter==='all' || ($filter==='problem'?!in_array($row['state'],['ready','off'],true):$row['state']===$filter);
         return $match && ($needle==='' || str_contains($fold($row['title'].' '.$row['id']),$needle));
     });
+}
+function sps_admin_module_group_label(string $key,string $label): string {
+    $id=['materials'=>'groups_materials','services'=>'groups_services','structure'=>'groups_structure'][$key]??null;
+    return $id===null?$label:cms_t($id);
 }

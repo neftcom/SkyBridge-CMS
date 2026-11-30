@@ -808,3 +808,13 @@ Liste aktualisieren
 Weiter nach oben verschieben
 Weiter nach unten verschieben
 Vorschau öffnen
+Verbindungen und Dienste
+Modul aktivieren
+Modul deaktivieren
+Moduldateien fehlen
+PHP-Erweiterungen fehlen
+Diese Komponente kann nicht entfernt werden.
+Deaktivieren Sie zuerst das Modul.
+Eine aktive Komponente verwendet dieses Modul:
+Der Code ist schreibgeschützt. Entfernen Sie den Ordner im Dateimanager des Hostings; die Daten bleiben erhalten:
+Paket aus dem Modulordner entfernen und alle Daten behalten.

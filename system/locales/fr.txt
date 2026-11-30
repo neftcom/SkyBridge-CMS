@@ -808,3 +808,13 @@ Actualiser la liste
 Déplacer plus haut
 Déplacer plus bas
 Ouvrir l’aperçu
+Connexions et services
+Activer le module
+Désactiver le module
+Des fichiers du module manquent
+Des extensions PHP manquent
+Ce composant ne peut pas être supprimé.
+Désactivez d’abord le module.
+Un composant actif utilise ce module :
+Le code est protégé en écriture. Supprimez le dossier dans le gestionnaire de fichiers de l’hébergement ; les données seront conservées :
+Retirer le paquet du dossier des modules en conservant toutes les données.

@@ -17,6 +17,7 @@ function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
     $view=sps_admin_view_for_action($act);
+    if (isset($definition['technical'][$view])) return 'modules';
     $area=$definition['workspace'][0]??'modules';
     return in_array($area,['publications','contacts'],true)&&Module::isAdminPage($id)?$area:'modules';
 }
@@ -49,7 +50,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
     if ($id===null) return sps_admin_module_list_context(Module::registry(),$_GET['group'] ?? null);
     $tabs=[];$active=null;
     if ($id!==null && isset(Module::registry()[$id])) {
-        $tabs['details']=['Сведения','modules.php?act=info&module='.rawurlencode($id)];
+        $tabs['details']=[cms_t('details'),'modules.php?act=info&module='.rawurlencode($id)];
         foreach (sps_admin_module_technical_tabs($id) as $view=>$tab)
             $tabs['technical-'.$view]=$tab;
         $view=sps_admin_view_for_action($act);

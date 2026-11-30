@@ -131,7 +131,7 @@ function cms_module_runtime_enabled(string $id,array $registry,array $state,?PDO
     try {
         foreach(cms_module_dependency_order($id) as $dep) {
             $def=$registry[$dep]??null;
-            if (!is_array($def)||(!empty($def['optional'])&&($state[$dep]??false)!==true)) return false;
+            if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
             $p=cms_module_package($dep);
             $dir=cms_package_directory($dep);
             if (!is_dir($dir)||realpath($dir)!==$dir) return false;

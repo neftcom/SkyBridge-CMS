@@ -108,4 +108,10 @@ life_check(life_table($db,'mod_fixture_base__records')&&life_table($db,'mod_fixt
 life_check(sps_record_read_bytes($path)==="a^First\n"&&sps_record_read_bytes($other)==="a^Second\n",'same record IDs in distinct modules');
 life_check((int)$db->query("SELECT count(*) FROM core_records WHERE space LIKE 'module:%'")->fetchColumn()===0,'no application records in core');
 life_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks and rollback.\n";
+life_reject(fn()=>Module::removePackage('fixture-base'));
+Module::setEnabled('fixture-notes',false,true);
+Module::setEnabled('fixture-base',false,true);
+life_check(Module::removePackage('fixture-base'),'disabled package detached');
+life_check(!is_dir(DR.'/modules/fixture-base')&&life_table($db,'mod_fixture_base__records'),'package removal preserves data');
+life_check(count(glob(DR.'/data/private/module-packages/fixture-base-*'))===1,'package retained in private recovery area');
+echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks, removal and rollback.\n";

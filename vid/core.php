@@ -210,6 +210,14 @@ try {
         case 'backups':
             $vm['snapshots']=cms_admin_snapshots();break;
     }
+    // Derive the selected navigation branch from the validated read model,
+    // not from a browser-supplied title or an independent authorization grant.
+    $requestedType=$_GET['ctype']??$_POST['type_key']??$_POST['ctype']??null;
+    if (is_string($requestedType)&&in_array($view,['content_types','content_records','content_moderation','section_access'],true)&&($_GET['create_page']??null)!=='1') {
+        $selectedType=$view==='section_access'?($vm['scoped_access']['key']??null):($view==='content_moderation'?($vm['content_model']['queue']['type']??null):($vm['content_model']['key']??null));
+        if ($selectedType===$requestedType) foreach(cms_site_builder_model(cms_db(),cms_primary_origin())['rows'] as $row)
+            if (($row['type_key']??null)===$selectedType) {$vm['panel_section']=$row;break;}
+    }
 } catch(Throwable $e) {
     $vm['ready']=false;$vm['error']=true;
     if ($e instanceof PDOException) {

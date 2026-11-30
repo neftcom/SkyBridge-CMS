@@ -14,7 +14,7 @@
 <?php if(!empty($vm['builder_single'])): ?><input type="hidden" data-builder-active name="<?=$h($n.'[active]')?>" value="<?=$h($r['active'])?>">
 <?php else: ?><label class="core-inline"><?=$h($tr('enabled'))?><select data-builder-active name="<?=$h($n.'[active]')?>"><option value="0" <?=$r['active']?'':'selected'?>><?=$h($tr('no'))?></option><option value="1" <?=$r['active']?'selected':''?>><?=$h($tr('yes'))?></option></select></label><?php endif; ?>
 <label><?=$h($tr('title'))?><input data-builder-title name="<?=$h($n.'[title]')?>" value="<?=$h($r['title'])?>" required></label>
-<?php if(isset($r['records_url'])): ?><div><a href="<?=$h($r['records_url'])?>"><?=$h($tr('content_records'))?></a> · <a href="<?=$h($r['type_url'])?>"><?=$h($tr('content_types'))?></a> · <a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a></div><?php endif; ?>
+<?php if(isset($r['records_url'])&&empty($vm['structure_tabs_in_chrome'])): ?><div><a href="<?=$h($r['records_url'])?>"><?=$h($tr('content_records'))?></a> · <a href="<?=$h($r['type_url'])?>"><?=$h($tr('content_types'))?></a> · <a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a></div><?php endif; ?>
 <?php elseif($tab==='addresses'): ?>
 <label><?=$h($tr('structure_address'))?><input name="<?=$h($n.'[address]')?>" value="<?=$h($r['address'])?>" placeholder="/community/forum · https://forum.example.test" required></label>
 <label ><?=$h($tr('site_builder_host_language'))?><?=cms_field_select($n.'[locale]',$builder['languages'],(string)$r['locale'])?></label>
@@ -49,7 +49,7 @@
 <?php elseif($tab==='access'): ?>
 <label><?=$h($tr('scope_visibility'))?><select name="<?=$h($n.'[visibility]')?>"><?php foreach(['public','registered','assigned'] as $mode): ?><option value="<?=$h($mode)?>" <?=$mode===$r['visibility']?'selected':''?>><?=$h($tr('scope_visibility_'.$mode))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('scope_default'))?><select name="<?=$h($n.'[default_role]')?>"><?php foreach(['reader','member','blocked'] as $role): ?><option value="<?=$h($role)?>" <?=$role===$r['default_role']?'selected':''?>><?=$h($tr('scope_'.$role))?></option><?php endforeach; ?></select></label>
-<?php if(isset($r['access_url'])): ?><a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a><?php endif; ?>
+<?php if(isset($r['access_url'])&&empty($vm['structure_tabs_in_chrome'])): ?><a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a><?php endif; ?>
 <?php else: ?>
 <label><?=$h($tr('content_comment_page_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[comment_size]')?>" value="<?=$h($r['comment_size'])?>" required></label>
 <?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>

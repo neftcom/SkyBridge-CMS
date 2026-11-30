@@ -294,3 +294,8 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-main :is(.core-inline,.module-list-filter)>label>:is(input:not([type=hidden],[type=checkbox],[type=radio]),select){min-width:0;max-width:100%}
 .sps-panel .core-field-form .settings-advanced{min-width:0}
 .sps-panel .core-field-form .settings-advanced>summary{padding:.35rem 0}
+
+/* Row actions and multi-field controls use the same baseline. */
+.sps-panel .panel-main :is(.core-inline,.module-list-filter,.structure-draft):has(>label>:is(input:not([type=hidden],[type=checkbox],[type=radio]),select)){align-items:end}
+.sps-panel .panel-main :is(.core-inline,.module-list-filter,.structure-draft)>label:has(>:is(input:not([type=hidden],[type=checkbox],[type=radio]),select)){display:flex;flex-direction:column;justify-content:end;align-items:stretch;padding:0!important;border:0!important}
+.sps-panel .module-group+.module-group{margin-top:.7rem}.sps-panel .module-group h2{padding:.35rem 0}.sps-panel .module-state>.cms-icon-delete[open]{flex-basis:100%}.sps-panel .module-state .cms-icon-delete p{margin:.25rem 0}.sps-panel .module-rows small{display:block;color:var(--muted)}

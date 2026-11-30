@@ -11,7 +11,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===['overview',...array_keys(sps_admin_module_groups(Module::registry()))] && $all['active']==='overview','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===['overview',...array_keys(sps_admin_module_groups(Module::registry())),'connections'] && $all['active']==='overview','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
 foreach (array_keys(sps_admin_module_groups(Module::registry())) as $group) {
     $_GET=['group'=>$group];
@@ -23,7 +23,7 @@ module_tabs_check(sps_panel_links()['modules'][1]==='modules.php','sidebar owns 
 foreach (Module::registry() as $id=>$def) {
     if (!empty($def['core'])) continue;
     $details=sps_admin_module_tabs($id,'index',true);
-    $expected=['details'=>['Сведения','modules.php?act=info&module='.rawurlencode($id)]];
+    $expected=['details'=>[cms_t('details'),'modules.php?act=info&module='.rawurlencode($id)]];
     foreach ($def['technical'] ?? [] as $view=>$label)
         if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
             $expected['technical-'.$view]=[$label,$def['technical_routes'][$view] ?? sps_admin_module_url($id,$view)];
@@ -63,7 +63,7 @@ foreach(['theme'=>'core','access'=>'accounts','pass'=>'accounts','factor'=>'acco
     module_tabs_check(sps_panel_active('setting',null,null,$action)===$area,'settings owner '.$action);
 module_tabs_check(sps_panel_context('setting','access')['active']==='login_settings','sign-in settings');
 module_tabs_check(sps_panel_active('pages',null,null)==='core'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
-module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='publications','publication settings retain workspace');
+module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='modules','technical settings stay in module branch');
 module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
 Module::$disabled=['news-digest','telegram','max','contact-inbox'];
 module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
@@ -79,8 +79,14 @@ foreach(cms_core_admin_views() as $view) {
 $_GET=['view'=>'site_builder','structure'=>'forum'];$structure=['tabs'=>['@blocks'=>'Blocks','forum'=>'Forum'],'tab'=>'forum','selected'=>null];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
-$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A'];
+$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A','preset'=>'forum','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','moderation_url'=>'core.php?view=content_moderation&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[],'selected structure has its own workspace');
+module_tabs_check(array_keys($layout['selected']['links'])===['site_builder','content_records','content_types','content_moderation','section_access'],'contextual structure links');
+foreach(['content_records','content_types','content_moderation','section_access'] as $view) {
+    $_GET=['view'=>$view,'ctype'=>'forum-a'];$area=cms_core_admin_area($view);
+    $other=sps_panel_layout($area,sps_panel_context('core','index'),null,$structure['selected']);
+    module_tabs_check($other['selected']['active']===$view&&$other['selected']['links']===$layout['selected']['links']&&$other['children']===[]&&$other['context']['tabs']===[],'stay inside structure '.$view);
+}
 $_GET=[];
 echo "PASS: $n module navigation checks.\n";

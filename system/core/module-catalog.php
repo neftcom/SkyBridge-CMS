@@ -8,6 +8,10 @@ const CMS_MODULE_CAPABILITIES=['search','sitemap','media','backup','ai','present
 function cms_module_id_valid($id): bool {
     return is_string($id)&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)===1;
 }
+// Built-in extensions keep their initial state; discovered packages start disabled.
+function cms_module_requested_state(array $definition,array $state,string $id): bool {
+    return empty($definition['optional'])||($state[$id]??($definition['default_enabled']??false))===true;
+}
 function cms_module_prefix(string $id): string {
     if (!cms_module_id_valid($id)) throw new InvalidArgumentException('Invalid module ID.');
     return 'mod_'.str_replace(['.','-'],'_',$id).'__';

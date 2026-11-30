@@ -808,3 +808,13 @@ Aggiorna elenco
 Sposta più in alto
 Sposta più in basso
 Apri anteprima
+Connessioni e servizi
+Attiva modulo
+Disattiva modulo
+Mancano file del modulo
+Mancano estensioni PHP
+Questo componente non può essere rimosso.
+Disattiva prima il modulo.
+Un componente attivo usa questo modulo:
+Il codice è protetto da scrittura. Rimuovi la cartella dal gestore file dell’hosting; i dati saranno conservati:
+Rimuovi il pacchetto dalla cartella dei moduli conservando tutti i dati.

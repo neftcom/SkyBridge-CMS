@@ -809,7 +809,17 @@
     "admin_icon_refresh",
     "admin_icon_move_up",
     "admin_icon_move_down",
-    "admin_icon_preview"
+    "admin_icon_preview",
+    "module_connections",
+    "module_enable",
+    "module_disable",
+    "module_incomplete",
+    "module_environment",
+    "module_remove_unavailable",
+    "module_remove_off",
+    "module_remove_dependency",
+    "module_remove_host",
+    "module_remove_confirm"
   ],
   "aliases": {
     "content_files": "files",

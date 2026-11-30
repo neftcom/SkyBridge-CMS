@@ -95,7 +95,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
     return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('storage_tabs')];
 }
 // Render a single expanded navigation branch. Canonical controllers remain unchanged.
-function sps_panel_layout(string $area,array $context,?array $structures=null): array {
+function sps_panel_layout(string $area,array $context,?array $structures=null,?array $section=null): array {
     $children=[];$current=null;$selected=null;
     $groups=match($area) {
         'core'=>['site_builder'=>['site_builder','blocks'],'pages'=>['pages','navigation'],'theme'=>['theme','branding','theme_editor','components'],'hosts'=>['hosts','translations']],
@@ -117,13 +117,22 @@ function sps_panel_layout(string $area,array $context,?array $structures=null): 
         $context['tabs']=$tabUrls;$context['active']=$tab;$context['subtabs']=[];
         $context['title']=cms_t('site_builder');
         if ($row!==null) {
-            $selected=['title'=>$row['title'],'back'=>$tabUrls[$tab],'settings'=>['title'=>cms_t('settings'),'url'=>$tabUrls[$tab][1].'&section_uid='.rawurlencode($row['id'])]];
-            $context['title']=$row['title'];$context['tabs']=[];
+            $section=$row;
         }
     } elseif (!empty($context['subtabs'])) {
         // Child navigation stays in the tree; only the selected branch's tabs stay above the workspace.
         foreach($context['subtabs'] as $id=>$item) $children['sub-'.$id]=$item;
         $current='sub-'.($context['subactive']??'');$context['subtabs']=[];
+    }
+    if ($section!==null) {
+        $preset=$section['preset']??($structures['tab']??'');
+        $backUrl='core.php?'.http_build_query(['view'=>'site_builder','structure'=>$preset]);
+        $links=['site_builder'=>[cms_t('settings'),$backUrl.'&section_uid='.rawurlencode($section['id'])]];
+        foreach(['content_records'=>['catalog_records','records_url'],'content_types'=>['admin_form_settings','type_url'],'content_moderation'=>['content_moderation','moderation_url'],'section_access'=>['section_access','access_url']] as $view=>[$label,$key])
+            if (isset($section[$key])) $links[$view]=[cms_t($label),$section[$key]];
+        $selected=['title'=>$section['title'],'back'=>[cms_t($preset==='forum'?'admin_forums':'site_builder'),$backUrl],'links'=>$links,'active'=>$structures!==null?'site_builder':$active];
+        $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];
+        $children=[];$current=null;
     }
     return compact('children','current','selected','context');
 }

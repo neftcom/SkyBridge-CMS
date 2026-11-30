@@ -26,7 +26,7 @@ html = f'''<!doctype html><meta charset="utf-8"><meta name="viewport" content="w
 <label class="core-inline"><input type="checkbox" name="enabled" checked>Enabled</label>
 <label>Notes<textarea name="notes">Example</textarea></label>
 <div class="core-inline" id="inline"><label>Title<input name="inline1"></label>
-<label>Language<select name="inline2"><option>English</option></select></label><button type="button">Find</button></div>
+<label>Language and localized publication preferences<select name="inline2"><option>English</option></select></label><button type="button">Find</button></div>
 <button>Save</button></form>
 <table class="tables"><thead><tr><th>Title</th><th>Address</th><th>Actions</th></tr></thead>
 <tbody><tr><td>Example</td><td>{long}</td><td class="sps-action-cell"><div class="sps-row-actions">
