@@ -157,14 +157,14 @@ $topic=cms_content_save($db,['type_key'=>'forum','type_revision'=>cms_content_ty
     'entry_id'=>'','revision'=>0,'title'=>'Topic','summary'=>'','body'=>'<p>Text</p>','locale'=>'en','state'=>'pending','values'=>[],'sets'=>[$board]],$account);
 mod_check(cms_content_public_entry($db,$selection,$topic)===null,'pending topic hidden');
 mod_check(cms_content_moderation_page($db,'pending','forum',1)['total']===1,'shared moderation queue');
-cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>1,'state'=>'published']);
+cms_content_moderate($db,'entry',['entry_id'=>$topic,'revision'=>1,'state'=>'published']);
 mod_check(cms_content_public_entry($db,$selection,$topic)!==null&&cms_content_public_entry($db,['type'=>'forum','set'=>$otherBoard],$topic)===null,'board isolation');
 $reply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,null,'Hidden reply','en'));
 mod_check(cms_content_visible_comments($db,$topic)['items']===[],'pending reply hidden');
 mod_check(cms_content_moderation_page($db,'pending','forum',1)['items'][0]['comment_id']===$reply,'pending reply in shared queue');
-cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
+cms_content_moderate($db,'comment',['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>1,'state'=>'published']);
 $nested=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,$reply,'Nested reply','de'));
-cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$nested,'revision'=>1,'state'=>'published']);
+cms_content_moderate($db,'comment',['entry_id'=>$topic,'comment_id'=>$nested,'revision'=>1,'state'=>'published']);
 mod_check(count(cms_content_visible_comments($db,$topic)['items'])===2,'approved replies visible');
 // The outer sort must work on both arms of UNION ALL, including tied timestamps.
 cms_query($db,'UPDATE core_content_entries SET created_at=? WHERE entry_id=?',[1700000000,$topic]);
@@ -189,14 +189,14 @@ $found=iterator_to_array(cms_search_block_items('core-comment'),false);
 mod_check(count($found)===2&&str_contains($found[1]['url'],'-comment-'.$nested)&&str_contains($found[1]['url'],'ft_'.$forum.'=2'),'reply search includes correct page and anchor');
 mod_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'topic search distinct from replies');
 mod_check(iterator_to_array(cms_search_block_items('core-comment',true),false)===[],'replies not in sitemap');
-cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>2,'state'=>'hidden']);
+cms_content_moderate($db,'comment',['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>2,'state'=>'hidden']);
 mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden ancestor excludes nested search results');
-cms_content_comment_moderate($db,['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>3,'state'=>'published']);
-cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>2,'state'=>'hidden']);
+cms_content_moderate($db,'comment',['entry_id'=>$topic,'comment_id'=>$reply,'revision'=>3,'state'=>'published']);
+cms_content_moderate($db,'entry',['entry_id'=>$topic,'revision'=>2,'state'=>'hidden']);
 $hidden=cms_content_moderation_page($db,'hidden','forum',1);
 mod_check($hidden['total']===1&&$hidden['items'][0]['kind']==='entry'&&$hidden['items'][0]['entry_id']===$topic,'hidden queue maps archived entry');
 mod_check(iterator_to_array(cms_search_block_items('core-comment'),false)===[],'hidden topic excludes all replies');
-cms_content_moderate_entry($db,['entry_id'=>$topic,'revision'=>3,'state'=>'published','discussion_closed'=>1]);
+cms_content_moderate($db,'entry',['entry_id'=>$topic,'revision'=>3,'state'=>'published','discussion_closed'=>1]);
 mod_check(count(iterator_to_array(cms_search_block_items('core-comment'),false))===2,'closed topic remains searchable');
 try {cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$selection,$topic,$other,null,'Closed'));throw new LogicException('Closed topic accepted');}
 catch(DomainException $e){}

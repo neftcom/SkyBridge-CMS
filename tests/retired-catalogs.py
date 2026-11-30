@@ -32,10 +32,15 @@ for path in ("data/config/bad_mail_domains.dat", "data/config/good_mail_domains.
 registry = (root / "system/module-registry.php").read_text()
 for name in retired:
     assert not re.search(r"(?m)^\s*'" + name + r"'\s*=>", registry), name
-# Preset definitions survive, unlike physical modules and data records.
-constructor = (root / "system/core/content-presets.php").read_text()
-for key in ("profiles", "documents", "advantages", "reviews", "events", "projects", "scientific", "news"):
-    assert "'" + key + "'=>" in constructor, key
+# Four installation directions; custom types remain available through the
+# generic constructor. Do not revive retired subject-specific presets.
+constructor = (root / "system/core/content.php").read_text()
+preset = re.search(r"function cms_content_presets\(\): array \{return \[(.*?)\];\}", constructor, re.S)
+assert preset, "Canonical preset registry is missing"
+assert dict(re.findall(r"'([a-z-]+)'\s*=>\s*'([a-z-]+)'", preset.group(1))) == {
+    "news": "feed", "forum": "forum", "gallery": "gallery", "blog": "blog"
+}
+assert len(re.findall(r"=>", preset.group(1))) == 4
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
