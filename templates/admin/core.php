@@ -18,6 +18,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php foreach($vm['block_forms'] as $b): ?>
 <details <?=!empty($vm['selected_block'])||!$b['id']?'open':''?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
 <?php if($b['editable']): ?>
+<?php if(!empty($b['functions'])): ?><p><a href="core.php?view=theme_editor&amp;file=<?=rawurlencode('blocks/'.cms_presentation_module_view($b['module_id']).'.php')?>"><?=cms_h(cms_mt('site-editor','theme_functions'))?></a>: <?=$h(implode(', ',$b['functions']))?></p><?php endif; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_block','page_uid'=>$vm['page_uid'],'module_id'=>$b['module_id'],'block_id'=>$b['id'],'revision'=>$b['revision']])?>
 <?php if($b['module_id']==='@content'):

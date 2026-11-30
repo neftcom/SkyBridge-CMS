@@ -40,9 +40,10 @@ function cms_block_contract(string $module): array {
 function cms_block_types(): array {
     $core=cms_block_contract('@content');
     $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
-    foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id)) {
+    foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id) && cms_theme_module_ready($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
-        $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[]];
+        $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],
+            'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),cms_presentation_module_blocks()[$id][2]??[])];
     }
     return $out;
 }

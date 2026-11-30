@@ -43,14 +43,57 @@ function cms_presentation_example(string $kind,string $key): string {
         default=>throw new InvalidArgumentException('Unknown presentation example.')};
     return '<?= '.$args.var_export($key,true).') ?>';
 }
-function cms_presentation_module_files(): array {
-    static $files=null;
-    if ($files!==null) return $files;
-    $files=[];
-    foreach(cms_presentation_catalog()['module_blocks'] as $id=>[$view,$parts])
-        foreach([$view,...$parts] as $name) $files['blocks/'.$name.'.php']=$id;
-    return $files;
+// External modules declare data-only output slots in their own deployment manifest.
+function cms_presentation_extension_validate($spec): array {
+    if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions'])||($spec['api']??null)!==1||
+        !is_array($spec['partials']??null)||!array_is_list($spec['partials'])||!is_array($spec['functions']??null)||
+        ($spec['functions']&&array_is_list($spec['functions']))) throw new InvalidArgumentException('Invalid extension presentation.');
+    $parts=[];$labels=[];
+    foreach($spec['partials'] as $part) {
+        if (!is_string($part)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$part)||isset($parts[$part])) throw new InvalidArgumentException('Invalid presentation partial.');
+        $parts[$part]=true;
+    }
+    foreach($spec['functions'] as $key=>$fn) {
+        if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($fn)||!array_is_list($fn)||count($fn)!==3||
+            !is_string($fn[0])||!preg_match('/^[a-z][a-z0-9_.-]*$/D',$fn[0])||isset($labels[$fn[0]])||
+            !in_array($fn[1],['text','links','partial'],true)||!is_string($fn[2])||!preg_match('/^[a-z][a-z0-9_-]*$/D',$fn[2])||
+            ($fn[1]==='partial'&&!isset($parts[$fn[2]]))) throw new InvalidArgumentException('Invalid presentation output.');
+        $labels[$fn[0]]=true;
+    }
+    return $spec;
 }
-function cms_presentation_module_view(string $id): ?string {return cms_presentation_catalog()['module_blocks'][$id][0]??null;}
+function cms_presentation_module_blocks(bool $installed=true): array {
+    static $cache=null;
+    $out=cms_presentation_catalog()['module_blocks'];
+    if (!$installed||!is_callable(['Module','registry'])) return $out;
+    if ($cache!==null) return $cache;
+    foreach(Module::registry() as $id=>$def) {
+        $view=$def['block']['view']??null;
+        if (!isset($out[$id])&&is_string($view)&&preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view)) {
+            $spec=$def['block']['presentation']??['partials'=>[],'functions'=>[]];
+            $out[$id]=[$view,$spec['partials'],$spec['functions']];
+        }
+    }
+    return $cache=$out;
+}
+function cms_presentation_partial(string $view,string $part): string {
+    return 'blocks/'.(str_starts_with($view,'ext-')?$view.'/':'').$part.'.php';
+}
+function cms_presentation_module_files(bool $installed=true): array {
+    static $cache=[];
+    $installed=$installed&&is_callable(['Module','registry']);
+    if (isset($cache[(int)$installed])) return $cache[(int)$installed];
+    $files=[];
+    foreach(cms_presentation_module_blocks($installed) as $id=>[$view,$parts]) {
+        $files['blocks/'.$view.'.php']=$id;
+        foreach($parts as $name) $files[cms_presentation_partial($view,$name)]=$id;
+    }
+    return $cache[(int)$installed]=$files;
+}
+function cms_presentation_module_view(string $id): ?string {return cms_presentation_module_blocks()[$id][0]??null;}
+
+function cms_presentation_module_label(string $id,string $key): string {
+    return isset(cms_presentation_catalog()['module_blocks'][$id])?cms_t($key):cms_mt($id,$key,$key);
+}
 function cms_content_presets(): array {return cms_presentation_catalog()['presets'];}
 function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}

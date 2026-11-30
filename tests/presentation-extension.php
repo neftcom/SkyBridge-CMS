@@ -1,0 +1,72 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+// Use a private deployment fixture; do not install test extensions in the source tree.
+$root=dirname(__DIR__);define('DR',sys_get_temp_dir().'/cms-presentation-'.bin2hex(random_bytes(12)));mkdir(DR,0700);
+register_shutdown_function(static function() {
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry)
+        $entry->isDir()&&!$entry->isLink()?rmdir($entry->getPathname()):unlink($entry->getPathname());
+    rmdir(DR);
+});
+foreach(['system','modules','templates','data'] as $name) {
+    mkdir(DR.'/'.$name,0700);
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$name,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+        $to=DR.substr($entry->getPathname(),strlen($root));
+        if ($entry->isDir()) mkdir($to,0700);else copy($entry->getPathname(),$to);
+    }
+}
+require DR.'/system/core/module-catalog.php';
+$spec=['api'=>1,'partials'=>['card'],'functions'=>['headline'=>['heading','text','heading'],'links'=>['resources','links','items'],'card'=>['card_label','partial','card']]];
+$manifest=['id'=>'fixture-display','api'=>1,'schema_version'=>1,'storage'=>'none','title'=>'Fixture','description'=>'Presentation fixture','group'=>'materials','block'=>true,'capabilities'=>['presentation'=>$spec]];
+$n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function reject(callable $run): void {try {$run();} catch(InvalidArgumentException|DomainException $e) {ck(true,'invalid declaration rejected');return;}throw new LogicException('Invalid extension declaration accepted.');}
+ck(cms_module_manifest_validate($manifest,'fixture-display')['capabilities']['presentation']===$spec,'manifest owns declaration');
+foreach([['api'=>2],['partials'=>['../card']],['partials'=>['card','card']],['functions'=>['bad'=>['heading','chat','card']]],['functions'=>['bad'=>['heading','php','card']]],['functions'=>['bad'=>['heading','partial','other']]],['functions'=>['bad'=>['heading','text','../value']]],['functions'=>['bad'=>['heading','text','title'],'dup'=>['heading','text','body']]],['functions'=>[['heading','text','title']]],['functions'=>['bad'=>['heading','text','title','extra']]],['other'=>'callback']] as $bad) {
+    $m=$manifest;$m['capabilities']['presentation']=array_replace($spec,$bad);reject(fn()=>cms_module_manifest_validate($m,'fixture-display'));
+}
+reject(fn()=>cms_module_manifest_validate(array_replace($manifest,['block'=>false]),'fixture-display'));
+$package=DR.'/modules/fixture-display';mkdir($package,0700);mkdir($package.'/locales',0700);
+file_put_contents($package.'/module.json',json_encode($manifest,JSON_THROW_ON_ERROR));
+file_put_contents($package.'/locales/ids.json','{"heading":1,"resources":2,"card_label":3}');
+file_put_contents($package.'/locales/en.txt',"Local heading\nLocal resources\nLocal card\n");
+file_put_contents($package.'/block.php',<<<'BLOCK'
+<?php return ['options'=>static fn()=>[],'fields'=>static fn($o)=>[],'validate'=>static fn($c)=>$c,'model'=>static fn()=>[]];
+BLOCK);
+$theme=DR.'/templates/base-minimal';$relative='blocks/ext-fixture-display.php';$partial='blocks/ext-fixture-display/card.php';mkdir(dirname($theme.'/'.$partial),0700);
+file_put_contents($theme.'/'.$relative,<<<'THEME'
+<?php foreach(['headline','links','card'] as $key) echo cms_theme_module_feature($block,$key);
+THEME);
+file_put_contents($theme.'/'.$partial, '<?= cms_h($m["heading"]) ?>');
+// Actual discovery/registry and provider, with only the activation state supplied
+// by the fixture. The SQLite-backed activation transaction is a separate gate.
+class Module {
+    public static bool $active=true;
+    public static function registry(): array {static $r=null;return $r??=require DR.'/system/module-registry.php';}
+    public static function enabled($id): bool {return self::$active&&$id==='fixture-display';}
+}
+$_GET=['lang'=>'en'];require DR.'/system/core/blocks.php';require DR.'/system/core/theme-fields.php';
+$types=cms_block_types();ck(($types['fixture-display']['functions']??null)===['headline'=>'Local heading','links'=>'Local resources','card'=>'Local card'],'constructor exposes localized declaration');
+ck(cms_presentation_module_view('fixture-display')==='ext-fixture-display','canonical root');
+ck(cms_presentation_module_files()[$partial]==='fixture-display','namespaced partial');
+ck(!in_array('templates/base-minimal/'.$partial,cms_theme_required_files(),true),'optional extension not mandatory theme file');
+ck(cms_theme_editor_source(DR.'/templates',$relative)===$theme.'/'.$relative&&cms_theme_editor_source(DR.'/templates',$partial)===$theme.'/'.$partial,'editor resolves declared files');
+ck(cms_theme_editor_source(DR.'/templates','blocks/ext-fixture-display/secret.php')===null,'editor rejects undeclared file');
+$snippets=cms_theme_general_snippets($relative);ck(array_keys($snippets)===['heading','resources','card_label'],'editor uses same functions');
+ck(cms_theme_snippet_label($relative,'heading')==='Local heading','editor uses module dictionary');
+ck(cms_theme_general_snippets($partial)===[],'root functions not offered in partial');
+ck(cms_theme_block_file($theme,'ext-fixture-display')===$theme.'/'.$relative,'enabled registered root');
+ck(cms_theme_block_file($theme,'ext-fixture-display/card')===null,'partial not a block');
+$block=['view'=>'ext-fixture-display','id'=>1,'data'=>['heading'=>'<unsafe>','items'=>[['url'=>'/safe','title'=>'A & B'],['url'=>'https://example.org','title'=>'External'],['url'=>'javascript:alert(1)','title'=>'Bad'],['url'=>'//example.org','title'=>'Bad'],['url'=>'/\\example.org','title'=>'Bad'],['url'=>'data:text/html,x','title'=>'Bad'],['url'=>[],'title'=>'Bad']],'secret'=>'private']];
+ck(cms_theme_module_feature($block,'headline')==='&lt;unsafe&gt;','escaped data');
+ck(cms_theme_module_feature($block,'secret')==='','undeclared field not exposed');
+ck(cms_theme_module_feature($block,'card')==='&lt;unsafe&gt;','declared partial executes on authorized model');
+$html=cms_theme_module_feature($block,'links');ck(substr_count($html,'<li>')===2&&str_contains($html,'A &amp; B')&&str_contains($html,'https://example.org'),'safe local and HTTP links only');
+ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($relative))===[],'same editor diagnostic');
+Module::$active=false;
+ck(cms_theme_general_snippets($relative)===[]&&cms_theme_module_slots($relative)===[],'disabled insertion rejected');
+ck(cms_theme_module_feature($block,'headline')===''&&cms_theme_module_feature($block,'card')==='','disabled direct output rejected');
+ck(cms_theme_source_file($theme,$partial)===null&&cms_theme_block_file($theme,'ext-fixture-display')===null,'disabled runtime path rejected');
+ck(!isset(cms_block_types()['fixture-display']),'disabled constructor block absent');
+Module::$active=true;unlink($theme.'/'.$partial);symlink($theme.'/'.$relative,$theme.'/'.$partial);
+ck(cms_theme_editor_source(DR.'/templates',$partial)===null&&cms_theme_module_feature($block,'card')==='','symlink partial rejected');
+ck(!isset(cms_block_types()['fixture-display'])&&cms_theme_general_snippets($relative)===[]&&cms_theme_block_file($theme,'ext-fixture-display')===null,'incomplete extension unavailable in all three consumers');
+echo "PASS: $n extension presentation, declaration, rendering, editor and constructor checks.\n";

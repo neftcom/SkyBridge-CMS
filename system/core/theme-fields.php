@@ -123,14 +123,18 @@ function cms_theme_context_notices(string $source,array $slots,array $features,a
 }
 function cms_theme_module_slots(string $file,?callable $enabled=null): array {
     $module=cms_presentation_module_files()[$file]??null;
-    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id);
+    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id)&&cms_theme_module_ready($id);
     return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
-        cms_presentation_catalog()['module_blocks'][$module][2]:[];
+        cms_presentation_module_blocks()[$module][2]:[];
+}
+function cms_theme_snippet_label(string $file,string $label): string {
+    $id=cms_presentation_module_files()[$file]??null;
+    return $id===null?cms_t($label):cms_presentation_module_label($id,$label);
 }
 // Non-material examples use only the variables and helpers provided by their own file.
 function cms_theme_general_snippets(string $file,?callable $enabled=null): array {
     $module=cms_presentation_module_files()[$file]??null;
-    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id);
+    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id)&&cms_theme_module_ready($id);
     if ($module!==null&&!$enabled($module)) return [];
     $out=cms_presentation_catalog()['examples'][$file]??[];
     foreach(cms_theme_module_slots($file,static fn()=>true) as $key=>[$label])
@@ -153,12 +157,18 @@ function cms_theme_module_feature(array $block,string $key): string {
     $view=$block['view']??'';if (!is_string($view)) return '';
     $module=cms_presentation_module_files()['blocks/'.$view.'.php']??null;
     if ($module===null||cms_presentation_module_view($module)!==$view) return '';
-    $spec=cms_presentation_catalog()['module_blocks'][$module][2][$key]??null;
+    if (str_starts_with($view,'ext-')&&(!class_exists('Module')||!Module::enabled($module)||!cms_theme_module_ready($module))) return '';
+    $spec=cms_presentation_module_blocks()[$module][2][$key]??null;
     if ($spec===null) return '';
     [$label,$kind,$target]=$spec;$m=$block['data']??[];
     if ($kind==='text') return is_string($m[$target]??null)?cms_h($m[$target]):'';
     if ($kind==='links') {
-        $html='';foreach($m[$target]??[] as $entry) $html.='<li><a href="'.cms_h($entry['url']).'">'.cms_h($entry['title']).'</a></li>';
+        require_once dirname(__DIR__).'/publication-url.php';
+        $html='';foreach(is_array($m[$target]??null)?$m[$target]:[] as $entry) {
+            if (!is_array($entry)||!is_string($url=$entry['url']??null)||!is_string($entry['title']??null)) continue;
+            if (!preg_match('~^/(?!/)[^\x00-\x20\x7f\\\\]*$~D',$url)) $url=sps_publication_external_url($url);
+            if ($url!=='') $html.='<li><a href="'.cms_h($url).'">'.cms_h($entry['title']).'</a></li>';
+        }
         return $html;
     }
     if ($kind!=='partial') {
@@ -166,7 +176,7 @@ function cms_theme_module_feature(array $block,string $key): string {
         if (empty($form['allowed'])||!is_array($chat)||($chat['state']??null)!=='active') return '';
         $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
     }
-    $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal','blocks/'.$target.'.php');
+    $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal',cms_presentation_partial($view,$target));
     if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }

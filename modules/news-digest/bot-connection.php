@@ -1,30 +1,13 @@
 <?php
 require_once dirname(__DIR__).'/telegram/client.php';
 
-function sps_digest_bot_request(string $token,string $method,array $params=[]): array {
-    return sps_tg_api($method,$params,$token);
-}
 function sps_digest_bot_webhook(string $origin): string {
     return sps_bot_origin($origin).'/modules/news-digest/telegram-hook.php';
-}
-function sps_digest_bot_public(array $bot,array $info,string $webhook): array {
-    $url=$info['url'] ?? null;
-    if (!is_string($url)) throw new RuntimeException('Telegram не подтвердил состояние webhook.');
-    $username=$bot['username'] ?? '';
-    return ['bot'=>is_string($username)&&preg_match('/^[a-z0-9_]{3,32}$/iD',$username)?'@'.$username:'',
-        'connected'=>$url===$webhook,'other_webhook'=>$url!=='' && $url!==$webhook,
-        'pending'=>max(0,(int)($info['pending_update_count'] ?? 0))];
-}
-function sps_digest_bot_checked(callable $api,string $token,string $method,array $params=[]) {
-    $r=$api($token,$method,$params);
-    if (!is_array($r) || ($r['ok'] ?? false)!==true || !array_key_exists('result',$r))
-        throw new RuntimeException('Telegram не подтвердил операцию. Проверьте токен и подключение.');
-    return $r['result'];
 }
 function sps_digest_bot_control(string $action,$input='',?string $origin=null,?callable $transport=null): array {
     if (!in_array($action,['status','connect','disconnect','remove','disable-local'],true) || !is_string($input))
         throw new InvalidArgumentException('Неизвестное действие подключения.');
-    $api=$transport ?? 'sps_digest_bot_request';$input=trim($input);
+    $api=$transport ?? 'sps_tg_bot_request';$input=trim($input);
     return sps_bot_lock(static function(array $state,callable $save) use($action,$input,$origin,$api) {
         $old=sps_bot_digest_config($state);
         $token=$action==='connect' && $input!==''?$input:$old['token'];
@@ -44,7 +27,7 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
             sps_bot_distinct('digest',$token,$state);
             // Do not silently abandon a live webhook on a different bot.
             if ($old['token']!=='' && $old['accept'] && explode(':',$old['token'],2)[0]!==explode(':',$token,2)[0]) {
-                $previous=sps_digest_bot_checked($api,$old['token'],'getWebhookInfo');
+                $previous=sps_tg_bot_checked($api,$old['token'],'getWebhookInfo');
                 if (!is_array($previous) || !is_string($previous['url'] ?? null) || $previous['url']===sps_digest_bot_webhook($old['origin']))
                     throw new RuntimeException('Сначала отключите прежнего бота сбора новостей.');
             }
@@ -57,9 +40,9 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
         }
         $bot=is_array($me)&&($me['ok'] ?? null)===true?($me['result'] ?? null):null;
         if (!is_array($bot) || ($bot['is_bot'] ?? false)!==true) throw new RuntimeException('Не удалось подтвердить токен Telegram-бота.');
-        $info=sps_digest_bot_checked($api,$token,'getWebhookInfo');
+        $info=sps_tg_bot_checked($api,$token,'getWebhookInfo');
         if (!is_array($info)) throw new RuntimeException('Не удалось прочитать состояние webhook.');
-        $status=sps_digest_bot_public($bot,$info,$hook);
+        $status=sps_tg_bot_public($bot,$info,$hook);
         if ($action==='status') return $status;
         if ($action==='remove') {
             if ($status['connected']) throw new RuntimeException('Сначала отключите прием новостей.');
@@ -75,16 +58,16 @@ function sps_digest_bot_control(string $action,$input='',?string $origin=null,?c
             // If the network answer is ambiguous, keep the same secret/token
             // so status/retry can reconcile the actual Telegram configuration.
             $state['digest']=['token'=>$token,'origin'=>$site,'secret'=>$secret,'accept'=>true];$save($state);
-            if (sps_digest_bot_checked($api,$token,'setWebhook',['url'=>$hook,'secret_token'=>$secret,
+            if (sps_tg_bot_checked($api,$token,'setWebhook',['url'=>$hook,'secret_token'=>$secret,
                     'max_connections'=>4,'allowed_updates'=>['channel_post','edited_channel_post','message'],'drop_pending_updates'=>false])!==true)
                 throw new RuntimeException('Webhook не подтвержден.');
         } elseif ($status['connected']) {
-            if (sps_digest_bot_checked($api,$token,'deleteWebhook',['drop_pending_updates'=>false])!==true)
+            if (sps_tg_bot_checked($api,$token,'deleteWebhook',['drop_pending_updates'=>false])!==true)
                 throw new RuntimeException('Отключение не подтверждено.');
         }
-        $info=sps_digest_bot_checked($api,$token,'getWebhookInfo');
+        $info=sps_tg_bot_checked($api,$token,'getWebhookInfo');
         if (!is_array($info)) throw new RuntimeException('Не удалось проверить результат подключения.');
-        $status=sps_digest_bot_public($bot,$info,$hook);
+        $status=sps_tg_bot_public($bot,$info,$hook);
         if ($action==='connect' && !$status['connected']) throw new RuntimeException('Прием не подтвержден. Повторите проверку.');
         if ($action==='disconnect') {
             if ($status['connected'] || $status['other_webhook']) throw new RuntimeException('Отключение не подтверждено.');

@@ -118,7 +118,7 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php foreach($groups as $group=>$names): ?><details<?=$group===dirname($file)?' open':''?>><summary><?=$h($group==='.'?cms_mt('site-editor','theme_root'):($group==='components'?cms_mt('site-editor','theme_shared'):$group))?></summary><ul>
 <?php foreach($names as $name): ?><li><?php if($name==='template.json'): ?><span title="<?=cms_h(cms_mt('site-editor','theme_contract_readonly'))?>">template.json</span><?php else: ?><a href="core.php?view=theme_editor&amp;file=<?=rawurlencode($name)?>"<?=$name===$file?' aria-current="page"':''?>><?=$h(basename($name))?></a><?php endif; ?></li><?php endforeach; ?></ul></details><?php endforeach; ?>
 </aside>
-<section><p><code><?=$h($file)?></code></p><h3><?=$h(cms_mt('site-editor',$files[$file][0]))?></h3>
+<section><p><code><?=$h($file)?></code></p><h3><?=$h(cms_theme_editor_label($file,$files[$file][0]))?></h3>
 <?php if(str_starts_with($file,'components/')&&($spec=cms_theme_components()[basename($file)]??null)): ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_shared'))?> · <?= $h(cms_mt('site-editor','theme_scope_'.$spec[1])) ?>.</p>
 <details><summary><?=cms_h(cms_mt('site-editor','theme_usage'))?></summary><ul><?php foreach($spec[2] as $caller): ?><li><code><?=$h($caller)?></code></li><?php endforeach; ?></ul><pre class="cms-theme-source"><?=$h($spec[3])?></pre></details>
@@ -159,7 +159,7 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <div class="cms-theme-snippet"><strong><?=$h($label)?></strong><small><?=$h(cms_mt('site-editor',$description))?></small><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
 <?php foreach($localeKeys as $key=>$position): if($position<1) continue; $snippet='<?= cms_h(cms_tt(\'base-minimal\', '.var_export($key,true).')) ?>'; ?>
 <div class="cms-theme-snippet"><strong><?=$h(cms_tt('base-minimal',$key))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php foreach($general as $label=>$snippet): ?><div class="cms-theme-snippet"><strong><?=$h(cms_t($label))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
+<?php foreach($general as $label=>$snippet): ?><div class="cms-theme-snippet"><strong><?=$h(cms_theme_snippet_label($file,$label))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
 <?php if(!$slots&&!$features&&!$general&&!$localeKeys): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_no_insertions'))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_insert_help'))?></p>
 </aside></div>

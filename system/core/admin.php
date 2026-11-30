@@ -96,6 +96,7 @@ function cms_admin_block_forms(array $blocks,array $types): array {
         $type=$types[$b['module_id']]??null;
         $b['editable']=$type!==null;$b['label']=$type['label']??$b['module_id'];
         $b['fields']=$type===null?[]:cms_block_field_models($type,$b['config']);
+        $b['functions']=$type['functions']??[];
     }
     unset($b);return $forms;
 }

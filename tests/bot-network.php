@@ -21,4 +21,12 @@ network_check(count($report)===3 && $report[0]['ok'] && $report[1]['ok'] && !$re
 network_check(str_contains($report[2]['message'],'cURL 7') && str_contains($report[0]['message'],'HTTP 302'),'actionable diagnostic');
 try {sps_bot_network_run(static fn($family)=>['family'=>$family,'errno'=>6,'http'=>0,'value'=>null],true);throw new LogicException('DNS failure accepted');}
 catch(RuntimeException $e){network_check(str_contains($e->getMessage(),'auto:') && str_contains($e->getMessage(),'IPv4:') && str_contains($e->getMessage(),'cURL 6'),'both failures preserved');}
+require_once dirname(__DIR__).'/modules/telegram/assistant-connection.php';
+network_check(!function_exists('sps_digest_bot_control'),'assistant independent of news module');
+require_once dirname(__DIR__).'/system/telegram-webhook.php';
+network_check(sps_tg_webhook_decode('{"update_id":9223372036854775808}')['update_id']==='9223372036854775808','shared webhook preserves large IDs');
+foreach(['null','bad','1'] as $bad) {try {sps_tg_webhook_decode($bad);throw new LogicException('bad webhook accepted');} catch(JsonException $e) {network_check(true,'invalid webhook rejected');}}
+try {sps_tg_webhook_decode(str_repeat('x',SPS_TG_WEBHOOK_BYTES+1));throw new LogicException('oversize accepted');} catch(LengthException $e) {network_check(true,'oversize webhook rejected');}
+network_check(sps_tg_bot_checked(static fn()=>['ok'=>true,'result'=>['url'=>'']], '1:fixture','getWebhookInfo')===['url'=>''],'shared API result');
+try {sps_tg_bot_checked(static fn()=>['ok'=>false], '1:fixture','getWebhookInfo');throw new LogicException('invalid API result');} catch(RuntimeException $e) {network_check(true,'provider failure rejected');}
 echo "PASS: $n network checks.\n";

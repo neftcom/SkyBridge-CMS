@@ -51,7 +51,7 @@ function cms_theme_manifest(): array {
     }
     foreach(cms_presentation_catalog()['output'] as $spec) if (!isset($manifest['files'][$spec[3]])) throw new RuntimeException('Undeclared presentation fragment.');
     foreach(cms_presentation_catalog()['examples'] as $file=>$examples) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared presentation example.');
-    foreach(cms_presentation_module_files() as $file=>$id) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared module template.');
+    foreach(cms_presentation_module_files(false) as $file=>$id) if (!isset($manifest['files'][$file])) throw new RuntimeException('Undeclared module template.');
     foreach(cms_presentation_catalog()['module_blocks'] as [$view,$parts,$functions]) foreach($functions as [$label,$kind,$target])
         if (in_array($kind,['partial','chat'],true)&&(!in_array($target,[...$parts,'pagination'],true)||!isset($manifest['files']['blocks/'.$target.'.php'])))
             throw new RuntimeException('Undeclared module output fragment.');
@@ -82,9 +82,15 @@ function cms_theme_locale_validate_bundle(array $sources,array $original): void 
 // All editor paths are deployment-owned. Shared components never become public dispatch views.
 function cms_theme_editor_files(): array {
     $out=cms_theme_contract();
+    foreach(cms_presentation_module_files() as $file=>$id) if (!isset($out[$file])) $out[$file]=['title',[],[],[]];
     foreach(cms_theme_components() as $name=>$spec) $out['components/'.$name]=[$spec[0],[],[],[]];
     foreach(cms_theme_locale_files(true) as $file) $out[$file]=[$file==='locales/ids.json'?'theme_locale_index':'theme_locale_file',[],[],[]];
     return $out;
+}
+function cms_theme_editor_label(string $file,string $label): string {
+    $module=cms_presentation_module_files()[$file]??null;
+    return $module!==null&&str_starts_with(cms_presentation_module_view($module)??'','ext-')?
+        cms_mt($module,$label,$module):cms_mt('site-editor',$label);
 }
 function cms_theme_editor_id($file): ?string {
     if (!is_string($file)||!isset(cms_theme_editor_files()[$file])) return null;
@@ -101,7 +107,11 @@ function cms_theme_content_path(string $view): ?string {
     return null;
 }
 function cms_theme_source_file(string $root,$relative): ?string {
-    if (!is_string($relative)||!isset(cms_theme_contract()[$relative])) return null;
+    if (!is_string($relative)) return null;
+    if (!isset(cms_theme_contract()[$relative])) {
+        $id=cms_presentation_module_files()[$relative]??null;
+        if ($id===null||!class_exists('Module')||!Module::enabled($id)) return null;
+    }
     $path=rtrim($root,'/').'/'.$relative;
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
@@ -109,11 +119,21 @@ function cms_theme_content_file(string $root,string $view): ?string {
     $path=cms_theme_content_path($view);
     return $path===null?null:cms_theme_file($root,$path);
 }
+function cms_theme_module_ready(string $id,?string $root=null): bool {
+    $spec=cms_presentation_module_blocks()[$id]??null;
+    if ($spec===null) return false;
+    [$view,$parts]=$spec;
+    if (!str_starts_with($view,'ext-')) return true;
+    $root??=dirname(__DIR__,2).'/templates/base-minimal';
+    if (cms_theme_file($root,'blocks/'.$view.'.php')===null) return false;
+    foreach($parts as $part) if (cms_theme_file($root,cms_presentation_partial($view,$part))===null) return false;
+    return true;
+}
 function cms_theme_block_file(string $root,$view): ?string {
     if (!is_string($view)) return null;
     if (!in_array($view,['core-content','unavailable',...array_column(cms_presentation_catalog()['module_blocks'],0)],true)) {
         if (!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view)||!class_exists('Module')) return null;
-        foreach(Module::registry() as $id=>$def) if (($def['block']['view']??null)===$view&&Module::enabled($id))
+        foreach(Module::registry() as $id=>$def) if (($def['block']['view']??null)===$view&&Module::enabled($id)&&cms_theme_module_ready($id,$root))
             return cms_theme_file($root,'blocks/'.$view.'.php');
         return null;
     }
@@ -131,5 +151,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json','system/publication-url.php'];
 }

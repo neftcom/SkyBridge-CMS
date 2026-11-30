@@ -14,6 +14,23 @@ function sps_tg_api($method,$params,?string $token=null) {
         throw new RuntimeException('Telegram не подтвердил ответ API (HTTP '.$code.').');
     return $result;
 }
+function sps_tg_bot_request(string $token,string $method,array $params=[]): array {
+    return sps_tg_api($method,$params,$token);
+}
+function sps_tg_bot_public(array $bot,array $info,string $webhook): array {
+    $url=$info['url'] ?? null;
+    if (!is_string($url)) throw new RuntimeException('Telegram не подтвердил состояние webhook.');
+    $username=$bot['username'] ?? '';
+    return ['bot'=>is_string($username)&&preg_match('/^[a-z0-9_]{3,32}$/iD',$username)?'@'.$username:'',
+        'connected'=>$url===$webhook,'other_webhook'=>$url!=='' && $url!==$webhook,
+        'pending'=>max(0,(int)($info['pending_update_count'] ?? 0))];
+}
+function sps_tg_bot_checked(callable $api,string $token,string $method,array $params=[]) {
+    $r=$api($token,$method,$params);
+    if (!is_array($r) || ($r['ok'] ?? false)!==true || !array_key_exists('result',$r))
+        throw new RuntimeException('Telegram не подтвердил операцию. Проверьте токен и подключение.');
+    return $r['result'];
+}
 function sps_tg_dir($service='telegram') {
     if(!in_array($service,['telegram','max'],true)) throw new InvalidArgumentException('Неизвестный сервис.');
     $dir=sps_data_root().'/modules/'.$service;

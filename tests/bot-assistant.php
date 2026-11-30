@@ -10,6 +10,7 @@ register_shutdown_function(static function() {
 });
 foreach(['SPS_TELEGRAM_BOT_TOKEN','SPS_MAX_BOT_TOKEN','SPS_DIGEST_TELEGRAM_BOT_TOKEN','SPS_DIGEST_TELEGRAM_SECRET','SPS_SITE_URL'] as $name) putenv($name);
 require_once $source.'/modules/telegram/assistant-connection.php';
+require_once $source.'/modules/news-digest/bot-connection.php';
 require_once $source.'/modules/telegram/assistant.php';
 $n=0;
 function check_bot($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}

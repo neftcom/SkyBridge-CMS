@@ -4,6 +4,7 @@ require_once dirname(__DIR__).'/ai/policy-format.php';
 // A web request cannot upload, register or evaluate PHP. Deployment owner
 // places a reviewed module bundle in modules/<id> and its presentation in templates.
 const CMS_MODULE_API=1;
+const CMS_MODULE_CAPABILITIES=['search','sitemap','media','backup','ai','presentation'];
 function cms_module_id_valid($id): bool {
     return is_string($id)&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)===1;
 }
@@ -37,6 +38,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
     require_once __DIR__.'/services.php';
+    if (isset($m['capabilities']['presentation'])&&(($m['block']??null)!==true||cms_core_package($id)))
+        throw new InvalidArgumentException('Presentation requires an extension block.');
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
@@ -57,7 +60,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
 // Capability types are versioned core contracts, never executable names,
 // SQL fragments or permission grants. Absence means no participation.
 function cms_module_capabilities_validate($value,string $id): array {
-    if (!is_array($value)||array_diff(array_keys($value),['search','sitemap','media','backup','ai']))
+    if (!is_array($value)||array_diff(array_keys($value),CMS_MODULE_CAPABILITIES))
         throw new InvalidArgumentException('Unknown module capability.');
     $out=[];
     if (array_key_exists('search',$value)) {
@@ -132,11 +135,15 @@ function cms_module_capabilities_validate($value,string $id): array {
         $out['backup']=$b+['groups'=>[]];
     }
     if (array_key_exists('ai',$value)) $out['ai']=cms_ai_declaration($value['ai']);
+    if (array_key_exists('presentation',$value)) {
+        require_once __DIR__.'/presentation-functions.php';
+        $out['presentation']=cms_presentation_extension_validate($value['presentation']);
+    }
     return $out;
 }
 function cms_module_capabilities(string $id): array {return cms_module_package($id)['capabilities'];}
 function cms_module_capability_registry(string $tool): array {
-    if (!in_array($tool,['search','sitemap','media','backup','ai'],true)) throw new InvalidArgumentException('Unknown core tool.');
+    if (!in_array($tool,CMS_MODULE_CAPABILITIES,true)) throw new InvalidArgumentException('Unknown core tool.');
     $out=[];
     foreach(cms_module_discovery()['packages'] as $id=>$p)
         if (isset($p['capabilities'][$tool])) $out[$id]=$p['capabilities'][$tool];
@@ -220,6 +227,7 @@ function cms_module_extension_definition(array $m): array {
     if ($block) {
         $view='ext-'.str_replace(['.','_'],'-',$id);
         $def['block']=['provider'=>'modules/'.$id.'/block.php','view'=>$view];
+        if (isset($m['capabilities']['presentation'])) $def['block']['presentation']=$m['capabilities']['presentation'];
         if (!$admin) $def['work_url']='core.php?view=blocks';
     }
     return $def;

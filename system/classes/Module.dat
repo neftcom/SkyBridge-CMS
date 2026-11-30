@@ -127,7 +127,8 @@ class Module {
         foreach(array_keys($d['http']??[]) as $name) $needed[]=$prefix.'/'.$name;
         if (isset($d['block'])) {
             $needed[]=$d['block']['provider'];
-            $needed[]='templates/base-minimal/blocks/'.$d['block']['view'].'.php';
+            $view=$d['block']['view'];$needed[]='templates/base-minimal/blocks/'.$view.'.php';
+            foreach($d['block']['presentation']['partials']??[] as $part) $needed[]='templates/base-minimal/'.cms_presentation_partial($view,$part);
         }
         return array_values(array_filter(array_unique($needed),static function($name) {
             $path=self::canonical($name);return $path===false||!is_readable($path);
