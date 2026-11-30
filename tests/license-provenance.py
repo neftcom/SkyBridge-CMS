@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check the current source license and exact imported byte identities."""
 import hashlib
+import gzip
+import runpy
 import json
 import re
 from pathlib import Path
@@ -8,6 +10,7 @@ root = Path(__file__).resolve().parents[1]
 audit = json.loads((root / "docs/license-audit.json").read_text())
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 original = set(audit["import_blob_sha1"])
+packable = runpy.run_path(str(root / "system/cli/package-site.py"))["locale_packable"]
 assert len(original) > 0
 assert audit["release_status"] == "MIT_CURRENT_SOURCE_TECHNICAL_REWRITE"
 assert not (root / "LICENSE-My-Engine.txt").exists()
@@ -31,6 +34,10 @@ for row in manifest["files"]:
     blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     assert blob == row["git_blob_sha1"], path
     assert blob not in original, ("Exact imported content", path)
+    if path.endswith('.gz') and packable(path[:-3]):
+        data = gzip.decompress(raw)
+        decoded_blob = hashlib.sha1(f'blob {len(data)}\0'.encode('ascii')+data).hexdigest()
+        assert decoded_blob not in original, ('Exact imported decoded catalog', path)
     if Path(path).suffix in (".php", ".dat"):
         assert not re.search(rb"\bcipherPass\s*\(", raw), ("Retired password helper", path)
     count += 1

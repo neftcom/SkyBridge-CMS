@@ -10,7 +10,7 @@
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); шаги 2 (гостевые чаты) и 3 (языковые коды) |
 | API модулей | 1; версия API не равна версии SQL-схемы |
 | Целевая среда | PHP 8.4.28+ в ветке 8.4, расширение PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Общий словарь | `system/locales/`: UTF-8 TXT и `ids.json`; загрузчик в `system/core/dictionary.php` |
+| Общий словарь | `system/locales/`: позиционные UTF-8 TXT и `ids.json` в исходнике, в компактной поставке допустима их точная gzip-упаковка; один загрузчик `system/core/dictionary.php` |
 | Статус выпуска | Незавершенная приемка; фактические результаты, размер и открытые задачи — в [едином плане](development-plan.md) |
 
 ## 1. Назначение и границы

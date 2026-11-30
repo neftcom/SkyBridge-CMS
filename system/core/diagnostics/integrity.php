@@ -10,6 +10,7 @@ function cms_diag_source_path(string $path): bool {
         ||in_array($path,['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
 }
 function cms_diag_source_records(array $manifest): array {
+    require_once dirname(__DIR__).'/dictionary.php';
     if (($manifest['schema']??null)!=='sps.release.manifest'||($manifest['version']??null)!==1
         ||!is_array($manifest['files']??null)||!array_is_list($manifest['files'])) throw new RuntimeException('Invalid source inventory.');
     $records=[];$seen=['docs/release-manifest.json'=>true];
@@ -23,8 +24,15 @@ function cms_diag_source_records(array $manifest): array {
         elseif (!preg_match('~^(?:data|docs|tests)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
             throw new RuntimeException('Unknown source inventory path.');
     }
-    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','system/core/dictionary.php','system/core/locales/ids.json','system/core/locales/ru.txt','system/core/locales/en.txt','system/core/locales/de.txt','system/core/locales/fr.txt','system/core/locales/it.txt','system/core/locales/be.txt','vid/core.php'] as $p)
-        if (!isset($records[$p])) throw new RuntimeException('Incomplete source inventory.');
+    $logical=[];
+    foreach($records as $path=>$_) {
+        if (str_starts_with($path,'system/core/locales/')) throw new RuntimeException('Obsolete locale inventory.');
+        $key=str_ends_with($path,'.gz')&&cms_locale_packable(substr($path,0,-3))?substr($path,0,-3):$path;
+        if (isset($logical[$key])) throw new RuntimeException('Ambiguous locale inventory.');
+        $logical[$key]=true;
+    }
+    foreach(['.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md','system/core/diagnostics/integrity.php','system/core/dictionary.php','system/locales/ids.json','vid/core.php',...array_map(static fn($lang)=>'system/locales/'.$lang.'.txt',CMS_LOCALE_IDS)] as $p)
+        if (!isset($logical[$p])) throw new RuntimeException('Incomplete source inventory.');
     foreach($seen as $path=>$_) {
         for($parent=dirname($path);$parent!=='.';$parent=dirname($parent))
             if (isset($seen[$parent])) throw new RuntimeException('Conflicting source inventory paths.');

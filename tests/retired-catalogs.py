@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import re
+import subprocess
 root = Path(__file__).resolve().parents[1]
 retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newstape", "jobs", "scientific", "events", "publication"}
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
@@ -29,9 +30,17 @@ for path in ("data/config/bad_mail_domains.dat", "data/config/good_mail_domains.
              "system/admin-catalog.php", "system/admin-catalog-editor.php", "system/admin-catalog-records.php",
              "templates/admin/profiles.php", "templates/base-minimal/blocks/profiles.php"):
     assert path not in paths, path
+def php_tokens(source):
+    script = '$out=[];foreach(token_get_all(stream_get_contents(STDIN),TOKEN_PARSE) as $t){if(is_array($t)){if(in_array($t[0],[T_WHITESPACE,T_COMMENT,T_DOC_COMMENT,T_OPEN_TAG],true))continue;$out[]=$t[1];}else $out[]=$t;}echo json_encode($out,JSON_THROW_ON_ERROR);'
+    return json.loads(subprocess.check_output(['php','-r',script],input=source.encode('utf-8')))
+
+def occurrences(tokens, needle):
+    return sum(tokens[i:i+len(needle)]==needle for i in range(len(tokens)-len(needle)+1))
+
 registry = (root / "system/module-registry.php").read_text()
+registry_tokens=php_tokens(registry)
 for name in retired:
-    assert not re.search(r"(?m)^\s*'" + name + r"'\s*=>", registry), name
+    assert not occurrences(registry_tokens,["'"+name+"'",'=>']), name
 # Four installation directions; custom types remain available through the
 # generic constructor. Do not revive retired subject-specific presets.
 catalog = json.loads((root / "system/core/presentation-functions.json").read_text())
@@ -40,8 +49,9 @@ assert len(catalog["presets"]) == 4
 assert all(view in catalog["collections"] and 0 <= profile <= 26 for view,profile in catalog["presets"].values())
 assert "module_views" not in catalog
 # The declaration has exactly one runtime owner, rather than a second PHP list.
-assert "function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}" in (root / "system/core/presentation-functions.php").read_text()
-assert "function cms_content_presets(" not in (root / "system/core/content.php").read_text()
+declaration="<?php function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}"
+assert occurrences(php_tokens((root / "system/core/presentation-functions.php").read_text()),php_tokens(declaration))==1
+assert not occurrences(php_tokens((root / "system/core/content.php").read_text()),['function','cms_content_presets','('])
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
@@ -71,7 +81,7 @@ for path in sorted(paths):
         assert name in (shipped_modules if area == "modules" else shipped_theme_roots), (path, area, name)
 assert "CURLOPT_USERAGENT=>'SkyBridge CMS feed reader'" in (root / "modules/news-digest/feeds.php").read_text(encoding="utf-8")
 # Feed and showcase management are no longer independently installable.
-assert not re.search(r"(?m)^\s*'publication'\s*=>",registry)
+assert not occurrences(registry_tokens,["'publication'",'=>'])
 assert "modules/publication/module.json" not in paths
 assert not any(p.startswith("data/modules/publication/") for p in paths)
 for path in ("modules/publication/feeds.php", "modules/publication/serve.php",

@@ -2,14 +2,13 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));
 require DR.'/system/core/theme-contract.php';
+require_once DR.'/system/core/content-choices.php';
 // The test exercises the actual presentation code without SQL or web sessions.
 // Model-provider, ACL and persistence scenarios run in the full generic gate.
 function cms_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function cms_t($k): string {return $k;}
 function cms_mt($module,$key): string {return $key;}
 function cms_content_locale(): string {return 'en';}
-function cms_content_choice_type(string $type): bool {return in_array($type,['choice','choices'],true);}
-function cms_content_choice_ids(string $type,$value): array {return [];}
 function cms_text_version($title,$translations,$locale,$max): string {return $title;}
 class Module {
     public static function registry(): array {return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']]];}

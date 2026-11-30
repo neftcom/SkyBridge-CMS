@@ -38,6 +38,11 @@ ck(str_contains($html,'name="userfile[]"')&&str_contains($html,'id="x&quot; oncl
 ck(!str_contains($html,' onclick="evil"')&&!str_contains($html,'data-local'),'no arbitrary attributes');
 ck(cms_file_input(['mode'=>'local','accept'=>'image/png'])==='<input type="file" accept="image/png" data-local>','photo local marker');
 reject(fn()=>cms_file_input(['mode'=>'arbitrary']));
+$checkbox=cms_field_control('choice',['type'=>'checkbox','id'=>'visible"id'],'1');
+ck(substr_count($checkbox,'id="visible&quot;id"')===1&&str_contains($checkbox,'name="choice" value="0"')&&str_contains($checkbox,' checked'),'checkbox visible identity only');
+$multi=cms_field_control('choices',['type'=>'choices','id'=>'choice-set','options'=>['one'=>'One','two'=>'Two'],'required'=>true],"one\ntwo");
+ck(substr_count($multi,'id="choice-set"')===1&&str_contains($multi,'<select name="choices[]" id="choice-set" required multiple>')&&substr_count($multi,' selected')===2,'multiple selection retains identity and payload');
+foreach(['onclick','style','data-unknown'] as $name) {try {cms_field_attrs([$name=>'bad']);throw new RuntimeException('Unexpected attribute accepted');} catch(LogicException $e) {ck(true,'unknown attribute rejected');}}
 $html=cms_field_control('tab_html[]',['type'=>'textarea','class'=>'editor','id'=>'text','rows'=>6,'cols'=>100],'</textarea><script>x</script>');
 ck(str_contains($html,'name="tab_html[]" id="text" class="editor" rows="6" cols="100"')&&str_contains($html,'&lt;/textarea&gt;&lt;script&gt;')&&!str_contains($html,'<script>'),'same WYSIWYG control and escaped value');
 function upload_html(array $upload): string {ob_start();try {require DR.'/templates/components/file-upload.php';return ob_get_contents();} finally {ob_end_clean();}}

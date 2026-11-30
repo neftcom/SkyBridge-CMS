@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import stat
 import tempfile
@@ -28,6 +29,25 @@ def safe(name):
             and not p.is_absolute())
 
 
+# Only read-only positional catalogs have a different physical encoding in
+# a compact deployment. The logical file identity is invariant.
+LOCALE_CATALOG = re.compile(r'(?:system/locales|(?:system/core|modules)/[a-z0-9]+(?:[._-][a-z0-9]+)*/locales)/(?:ids\.json|[a-z]{2,3}(?:-[a-z0-9]{2,8})*\.txt)\Z')
+
+
+def locale_packable(path):
+    return LOCALE_CATALOG.fullmatch(path) is not None
+
+
+def logical_inventory(paths):
+    logical = {}
+    for path in paths:
+        name = path[:-3] if path.endswith('.gz') and locale_packable(path[:-3]) else path
+        if name in logical:
+            raise ValueError('Ambiguous catalog encoding: ' + name)
+        logical[name] = path
+    return logical
+
+
 def manifest_records(raw):
     if len(raw) > MANIFEST_LIMIT:
         raise ValueError('Manifest too large')
@@ -46,7 +66,7 @@ def manifest_records(raw):
                 or any(c not in '0123456789abcdef' for c in sha)):
             raise ValueError('Invalid manifest record: ' + str(path))
         expected[path] = (size, sha)
-    if not REQUIRED <= expected.keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
+    if not REQUIRED <= logical_inventory(expected).keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
         raise ValueError('Incomplete or excessive manifest')
     install_records(expected, enforce_budget=False)  # source integrity is independent of release size
     # A path cannot be both a file and an ancestor of a file.
@@ -143,6 +163,7 @@ def install_records(expected, *, enforce_budget=True):
                 if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests')}
     if any(path.startswith('system/core/locales/') for path in selected):
         raise ValueError('Obsolete shared locale directory is not permitted')
+    logical_inventory(selected)
     raster = sorted(path for path in selected if PurePosixPath(path).suffix.lower() in RASTER_SUFFIXES)
     if raster:
         raise ValueError('Raster assets are not permitted in the clean installation: ' + ', '.join(raster[:8]))

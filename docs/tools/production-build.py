@@ -5,6 +5,7 @@ No code from the candidate is executed; not an installation or a signed release.
 import argparse
 import base64
 import hashlib
+import gzip
 import json
 from pathlib import Path
 import runpy
@@ -38,7 +39,16 @@ def build(destination, development=False):
         raise ValueError('Compaction plan changed protected paths or enlarged files')
     if sum(runtime[p][0]-len(v) for p,v in changes.items())!=plan['conservative_saving']:
         raise ValueError('Compaction plan size mismatch')
-    if not development and plan['candidate_bytes']>PACKAGE['INSTALL_LIMIT']:
+    packed={}
+    for path in runtime:
+        if PACKAGE['locale_packable'](path):
+            value=(ROOT/path).read_bytes()
+            encoded=gzip.compress(value,compresslevel=9,mtime=0)
+            if len(encoded)<len(value):
+                if gzip.decompress(encoded)!=value: raise ValueError('Locale compression mismatch')
+                packed[path]=encoded
+    saved=sum(runtime[p][0]-len(v) for p,v in packed.items())
+    if not development and plan['candidate_bytes']-saved>PACKAGE['INSTALL_LIMIT']:
         raise ValueError('Compacted runtime still exceeds the installation budget')
     target=Path(destination).absolute()
     if target.parent.resolve(strict=True)!=target.parent or target.is_relative_to(ROOT):
@@ -49,10 +59,12 @@ def build(destination, development=False):
         records=[];hashes={}
         for path in sorted(expected):
             value=changes.get(path)
+            if value is None: value=packed.get(path)
             if value is None: value=(ROOT/path).read_bytes()
-            out=candidate/path;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(value)
-            records.append(record(path,value))
-            if path in runtime: hashes[path]=sha256(value)
+            name=path+'.gz' if path in packed else path
+            out=candidate/name;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(value)
+            records.append(record(name,value))
+            if path in runtime: hashes[name]=sha256(value)
         if changes:
             subprocess.run(['php','-n','-l',*(str(candidate/p) for p in changes)],capture_output=True,check=True)
         manifest['files']=records;manifest['release']='production-candidate';manifest['derived_from_manifest_sha256']=sha256(raw)
@@ -60,8 +72,12 @@ def build(destination, development=False):
         PACKAGE['verify_tree'](candidate)
         derived=PACKAGE['manifest_records'](actual)
         selected=PACKAGE['install_records'](derived,enforce_budget=not development)
-        if set(derived)!=set(expected) or set(selected)!=set(runtime):
-            raise ValueError('Source or installation inventory changed')
+        if (set(PACKAGE['logical_inventory'](derived))!=set(PACKAGE['logical_inventory'](expected)) or
+                set(PACKAGE['logical_inventory'](selected))!=set(PACKAGE['logical_inventory'](runtime))):
+            raise ValueError('Logical source or installation inventory changed')
+        for path in packed:
+            if gzip.decompress((candidate/(path+'.gz')).read_bytes())!=(ROOT/path).read_bytes():
+                raise ValueError('Packed catalog differs from source')
         # Reproducible ZIP: file order, mode and timestamp fixed; ordinary
         # package verifier checks every emitted byte and both size ceilings.
         source=target/'source.zip';install=target/'install.zip'
@@ -79,7 +95,8 @@ def build(destination, development=False):
                  'source_manifest_sha256':sha256(raw),'candidate_manifest_sha256':sha256(actual),
                  'installation_files':count,'runtime_bytes':size,'zip_bytes':install.stat().st_size,
                  'source_zip_sha256':sha256(source.read_bytes()),'install_zip_sha256':sha256(install.read_bytes()),
-                 'saved_bytes':sum(runtime[p][0]-len(v) for p,v in changes.items()),'compacted_files':len(changes),
+                 'saved_bytes':sum(runtime[p][0]-len(v) for p,v in changes.items())+saved,'compacted_files':len(changes),
+                 'packed_catalogs':{p:sha256(gzip.decompress((candidate/p).read_bytes())) for p in selected if p.endswith('.gz') and PACKAGE['locale_packable'](p[:-3])},'catalog_saved_bytes':saved,
                  'budget_bytes':PACKAGE['INSTALL_LIMIT'],'budget_pass':size<=PACKAGE['INSTALL_LIMIT'] and install.stat().st_size<=PACKAGE['INSTALL_LIMIT'],
                  'install_sha256':hashes}
         (target/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')

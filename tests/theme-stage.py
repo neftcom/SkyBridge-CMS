@@ -37,6 +37,24 @@ with tempfile.TemporaryDirectory() as d:
     assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']
     assert (combined_dest/'candidate/templates/base-minimal/locales/en.txt').read_bytes()==b'Skip to main content\n'
     assert (locale_dir/'en.txt').read_bytes()!=b'Skip to main content\n'
+    def rollback(*args,ok=True):
+        global n
+        p=subprocess.run(cmd+['--rollback',str(combined_dest),*map(str,args)],capture_output=True,text=True)
+        assert (p.returncode==0)==ok,(p.stdout,p.stderr)
+        n+=1
+        return json.loads(p.stdout) if ok else None
+    plan=rollback();reverse=plan['confirmation_sha256'];restored=temp/'rollback'
+    assert plan['status']=='ROLLBACK_CANDIDATE_NOT_APPLIED' and set(plan['files'])=={relative,'templates/base-minimal/locales/en.txt'}
+    rollback('--stage',restored,'--confirm',combined_confirm,ok=False);assert not restored.exists()
+    rollback('--stage',combined_dest/'bad','--confirm',reverse,ok=False)
+    rollback('--stage',restored,'--confirm',reverse)
+    assert (restored/'candidate'/relative).read_bytes()==before
+    assert (restored/'candidate/docs/release-manifest.json').read_bytes()==manifest
+    subprocess.run([sys.executable,'-B',str(root/'system/cli/package-site.py'),'--tree',str(restored/'candidate')],check=True,capture_output=True);n+=1
+    assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']
+    rollback('--stage',restored,'--confirm',reverse,ok=False)
+    receipt=combined_dest/'receipt.json';saved=receipt.read_bytes();tampered=json.loads(saved);tampered['files'].pop(relative);receipt.write_text(json.dumps(tampered));rollback(ok=False);receipt.write_bytes(saved)
+    modified=combined_dest/'candidate'/relative;data=modified.read_bytes();modified.write_bytes(data+b'tampered');rollback(ok=False);modified.write_bytes(data)
     old=patch.read_text();patch.write_text(old+' ');run('--stage',temp/'new','--confirm',confirm,ok=False)
     patch.write_text('{"schema":"sps.theme.review","schema":"sps.theme.review","files":{}}');run(ok=False)
     review['files'][file]['source']+='tampered';patch.write_text(json.dumps(review));run(ok=False)

@@ -35,7 +35,21 @@ for path in ("modules/example/icon.PNG", "templates/default.jpg", "templates/fav
     else:
         raise AssertionError("Raster installation asset accepted: " + path)
 assert set(package.install_records({"templates/icon.svg": (10, fake), "tests/fixture.png": (1, fake)})) == {"templates/icon.svg"}
+# Physical compression cannot remove or duplicate a logical catalog.
 import json
+from copy import deepcopy
+base = [{'path':p,'bytes':1,'git_blob_sha1':fake} for p in sorted(package.REQUIRED)]
+packed = deepcopy(base)
+for record in packed:
+    if package.locale_packable(record['path']): record['path'] += '.gz'
+make_manifest = lambda records: json.dumps({'schema':'sps.release.manifest','version':1,'files':records}).encode()
+assert set(package.logical_inventory(package.manifest_records(make_manifest(packed)))) == package.REQUIRED
+for invalid in [packed+[next(r for r in base if r['path']=='system/locales/en.txt')],
+                [r for r in packed if r['path']!='system/locales/en.txt.gz']]:
+    try: package.manifest_records(make_manifest(invalid))
+    except ValueError: pass
+    else: raise AssertionError('Ambiguous or missing logical dictionary accepted')
+assert not package.locale_packable('templates/base-minimal/locales/en.txt')
 records = [{"path": p, "bytes": 1, "git_blob_sha1": fake} for p in sorted(package.REQUIRED)]
 records.append({"path":"extra.php","bytes":2_097_153,"git_blob_sha1":fake})
 source = package.manifest_records(json.dumps({"schema":"sps.release.manifest","version":1,"files":records}).encode())

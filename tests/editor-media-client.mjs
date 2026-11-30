@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {File} from 'node:buffer';
 import {createHash,webcrypto} from 'node:crypto';
@@ -31,8 +32,13 @@ assert.deepEqual(queue.failed,[{file:files[1],message:'retry'}]);
 console.log('PASS: page editor scope and rejection of obsolete scopes, busy lock and failure cleanup, ordered upload and retry subset.');
 
 const resumeCode=fs.readFileSync(new URL('../templates/admin/assets/core/file_manager/resume.js',import.meta.url),'utf8');
-const fmIds=JSON.parse(fs.readFileSync(new URL('../system/core/file_manager/locales/ids.json',import.meta.url),'utf8'));
-const fmRows=fs.readFileSync(new URL('../system/core/file_manager/locales/ru.txt',import.meta.url),'utf8').split('\n');
+function catalog(name){
+  const text=new URL('../system/core/file_manager/locales/'+name,import.meta.url),packed=new URL(text.href+'.gz');
+  assert.notEqual(fs.existsSync(text),fs.existsSync(packed));
+  return (fs.existsSync(text)?fs.readFileSync(text):gunzipSync(fs.readFileSync(packed))).toString('utf8');
+}
+const fmIds=JSON.parse(catalog('ids.json'));
+const fmRows=catalog('ru.txt').split('\n');
 const fmLocale=JSON.stringify(Object.fromEntries(Object.entries(fmIds).filter(([,v])=>v>0).map(([k,v])=>[k,fmRows[v-1]])));
 class Element {}
 const file=new File(['abcdefghijkl'],'test.txt');

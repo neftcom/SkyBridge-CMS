@@ -96,14 +96,65 @@ def stage(review, destination=None, confirm=None):
         raise
 
 
+# Recover the exact pre-review tree, never arbitrary live files. The reviewed
+# candidate and the retained base must both match their inventories. No PHP
+# from the reviewed candidate runs during either planning or rollback.
+def rollback(review_dir, destination=None, confirm=None):
+    PACKAGE['verify_tree'](ROOT)
+    review_dir=Path(review_dir).absolute()
+    if review_dir.resolve(strict=True)!=review_dir or not review_dir.is_dir():
+        raise ValueError('Expected a canonical review directory')
+    candidate=review_dir/'candidate'; receipt_file=review_dir/'receipt.json'
+    if receipt_file.is_symlink() or not receipt_file.is_file():
+        raise ValueError('Review receipt missing or linked')
+    PACKAGE['verify_tree'](candidate)
+    base_raw=(ROOT/MANIFEST).read_bytes();candidate_raw=(candidate/MANIFEST).read_bytes()
+    base_hash=hashlib.sha256(base_raw).hexdigest();candidate_hash=hashlib.sha256(candidate_raw).hexdigest()
+    reviewed=json.loads(receipt_file.read_bytes());derived=json.loads(candidate_raw)
+    before=PACKAGE['manifest_records'](base_raw);after=PACKAGE['manifest_records'](candidate_raw)
+    if (not isinstance(reviewed,dict) or reviewed.get('source_manifest_sha256')!=base_hash or
+            reviewed.get('candidate_manifest_sha256')!=candidate_hash or derived.get('release')!='theme-candidate' or
+            derived.get('candidate_review_sha256')!=reviewed.get('review_sha256') or set(before)!=set(after)):
+        raise ValueError('Reviewed candidate does not match the retained base')
+    files=reviewed.get('files');changed={path for path in before if before[path]!=after[path]}
+    if (not isinstance(files,dict) or not files or not changed<=files.keys() or
+            any(path not in before or not path.startswith('templates/') or
+                hashlib.sha256((candidate/path).read_bytes()).hexdigest()!=digest for path,digest in files.items())):
+        raise ValueError('Review receipt differs from the verified changes')
+    stamp=hashlib.sha256(b'sps.theme.rollback\0'+bytes.fromhex(base_hash)+bytes.fromhex(candidate_hash)).hexdigest()
+    result={'status':'ROLLBACK_CANDIDATE_NOT_APPLIED','confirmation_sha256':stamp,
+            'source_manifest_sha256':base_hash,'candidate_manifest_sha256':candidate_hash,
+            'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(changed)}}
+    if destination is None: return result
+    if confirm!=stamp: raise ValueError('Rollback changed or not confirmed; run plan first')
+    target=Path(destination).absolute()
+    if (target.parent.resolve(strict=True)!=target.parent or target.is_relative_to(ROOT) or target.is_relative_to(review_dir)):
+        raise ValueError('Rollback must use a new independent canonical directory')
+    target.mkdir(mode=0o700)
+    try:
+        tmp=target/'.stage';tmp.mkdir(mode=0o700)
+        for path in [*before,MANIFEST]:
+            out=tmp/path;out.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/path,out)
+        PACKAGE['verify_tree'](tmp);PACKAGE['verify_tree'](ROOT);PACKAGE['verify_tree'](candidate)
+        if ((tmp/MANIFEST).read_bytes()!=base_raw or (ROOT/MANIFEST).read_bytes()!=base_raw or (candidate/MANIFEST).read_bytes()!=candidate_raw):
+            raise ValueError('Inventory changed during rollback preparation')
+        (target/'receipt.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+        tmp.rename(target/'candidate');return result
+    except BaseException:
+        shutil.rmtree(target);raise
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('review',nargs='+',help='One or more non-overlapping reviewed files or complete locale bundles')
+    parser.add_argument('review',nargs='*',help='One or more non-overlapping reviewed files or complete locale bundles')
+    parser.add_argument('--rollback',metavar='REVIEW_DIRECTORY',help='Prepare the verified original tree from a completed review')
     parser.add_argument('--stage', metavar='NEW_DIRECTORY')
     parser.add_argument('--confirm', metavar='CONFIRMATION_SHA256')
     args = parser.parse_args()
+    if bool(args.review)==bool(args.rollback): parser.error('Choose reviewed files or --rollback')
     try:
-        print(json.dumps(stage(args.review,args.stage,args.confirm),indent=2))
+        result=rollback(args.rollback,args.stage,args.confirm) if args.rollback else stage(args.review,args.stage,args.confirm)
+        print(json.dumps(result,indent=2))
     except (OSError,ValueError,TypeError,subprocess.CalledProcessError) as error:
         print('Rejected:',str(error),file=sys.stderr)
         sys.exit(1)

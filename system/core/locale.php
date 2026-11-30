@@ -84,7 +84,7 @@ function cms_module_locale_dir(string $module): ?string {
     if (!preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D',$module)) return null;
     require_once __DIR__.'/services.php';
     $root=dirname(__DIR__,2);$dir=$root.(cms_core_package($module)?'/system/core/':'/modules/').$module.'/locales';
-    return is_dir($dir)&&realpath($dir)===$dir&&is_file($dir.'/ids.json')?$dir:null;
+    return is_dir($dir)&&realpath($dir)===$dir&&cms_locale_storage_path($dir.'/ids.json')!==null?$dir:null;
 }
 function cms_module_dictionary(string $module): array {
     $dir=cms_module_locale_dir($module);

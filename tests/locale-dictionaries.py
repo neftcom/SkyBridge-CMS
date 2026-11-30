@@ -1,17 +1,29 @@
 #!/usr/bin/env python3
 """Verify the sole positional dictionary format and the stable slot ledger."""
-import json,re
+import gzip,json,re,runpy
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 langs=['ru','en','de','fr','it','be']
+packable=runpy.run_path(str(root/'system/cli/package-site.py'))['locale_packable']
 def unique(pairs):
     out={}
     for k,v in pairs:
         assert k not in out,('duplicate key',k)
         out[k]=v
     return out
+def physical(path):
+    packed=path.with_name(path.name+'.gz')
+    assert not packed.exists() or packable(path.relative_to(root).as_posix()),('packed editable or unknown catalog',path)
+    assert path.is_file()!=packed.is_file(),('missing or ambiguous catalog',path)
+    return path if path.is_file() else packed
+
+def catalog_bytes(path):
+    actual=physical(path)
+    raw=actual.read_bytes()
+    return gzip.decompress(raw) if actual.suffix=='.gz' else raw
+
 def read(path):
-    return json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique)
+    return json.loads(catalog_bytes(path).decode('utf-8') if path.parent.name=='locales' else path.read_text(encoding='utf-8'),object_pairs_hook=unique)
 core=root/'system/locales'
 assert not (root/'system/core/locales').exists(), 'obsolete shared locale directory'
 ledger=read(root/'docs/locale-core-slots.json')
@@ -23,7 +35,7 @@ for k,v in ledger['aliases'].items():
 assert read(core/'ids.json')==expected
 assert expected['language_native']==1 and expected['language_english']==2
 def rows(path,count):
-    data=path.read_bytes()
+    data=catalog_bytes(path)
     assert not data.startswith(b'\xef\xbb\xbf')
     assert not re.search(rb'[\x00-\x09\x0b-\x1f\x7f]',data),path
     assert data==b'' or data.endswith(b'\n'),path
@@ -41,7 +53,7 @@ for path,index,slots in [(core,expected,ledger['order'])]+[(root/p/'locales',rea
         actual.update(info['shared'])
         assert actual==index and 'title' in index and 'description' in index
         refs+=len(info['shared'])
-    files={p.stem:p for p in path.glob('*.txt')}
+    files={p.name.split('.txt')[0]:path/(p.name.split('.txt')[0]+'.txt') for p in [*path.glob('*.txt'),*path.glob('*.txt.gz')]}
     assert set(langs)<=files.keys()
     allrows={}
     for lang,p in files.items():

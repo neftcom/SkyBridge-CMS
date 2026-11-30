@@ -1,4 +1,4 @@
-import tempfile, pathlib, subprocess, socket, time, urllib.request, urllib.error, shutil, os
+import tempfile, pathlib, subprocess, socket, time, urllib.request, urllib.error, shutil, os, gzip
 # Optional isolated Apache/mod_php test (Debian, root in a disposable test environment).
 p=pathlib.Path(__file__).resolve().parents[1]; n=0
 with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
@@ -6,6 +6,13 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     for name in ['error.php','.htaccess','system/core/dictionary.php']:
         (site/name).parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p/name,site/name)
     shutil.copytree(p/'system/locales',site/'system/locales')
+    def catalog(name):
+        plain=site/'system/locales'/name
+        packed=plain.with_name(name+'.gz')
+        assert plain.is_file()!=packed.is_file()
+        return plain if plain.is_file() else packed
+    def set_catalog(path,raw):
+        path.write_bytes(gzip.compress(raw,mtime=0) if path.suffix=='.gz' else raw)
     (site/'index.php').write_text("<?php require __DIR__.'/error.php';cms_error_page(404);\n")
     rules='\n'.join('RewriteRule ^fixture-'+str(code)+'$ - [R='+str(code)+',END]' for code in (400,401,403,404,405,429,500,503))
     ht=(site/'.htaccess').read_text();(site/'.htaccess').write_text(ht.replace('RewriteEngine On','RewriteEngine On\n'+rules))
@@ -14,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     # Actual webhook entrypoints must reject non-POST and cleartext before bootstrap.
     protected=['system/core/presentation-functions.json','docs/release-manifest.json',
                'tests/core-security.php','vid/include/settings-main.php','modules/ai-chat/module.json',
-               'modules/ai-chat/locales/en.txt','modules/ai-chat/block.php',
+               'modules/ai-chat/locales/en.txt','modules/ai-chat/locales/en.txt.gz','modules/ai-chat/locales/ids.json.gz','modules/ai-chat/block.php',
                'templates/base-minimal/locales/ids.json','templates/base-minimal/blocks/core-content.php',
                'templates/components/field-control.php','data/private/core/site.sqlite3']
     for name in protected:
@@ -58,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
         for path,lang,status in [('/error.php?code=500&lang=de','en',404),('/missing?lang=fr','en',404),('/fixture-404?lang=it','en',404),('/data/layout.json','be',403),('/templates/404.html','en',404)]:
             st,h,body=request(path,lang);expected='de' if 'lang=de' in path else 'fr' if 'lang=fr' in path else 'it' if 'lang=it' in path else lang
             ck(st==status and h.get('Content-Language')==expected and 'PRIVATE-FIXTURE' not in body,(path,st,h,body[:200]))
-        for path in ['/system/locales/ids.json','/system/locales/ru.txt']:
+        for path in ['/system/locales/ids.json','/system/locales/ru.txt','/system/locales/ids.json.gz','/system/locales/ru.txt.gz']:
             status,h,body=request(path,'en')
             ck(status==403 and h.get('Content-Language')=='en' and 'language_native' not in body,'shared locale files cannot be downloaded directly')
         for name in protected:
@@ -80,18 +87,18 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
                 ck(st==code and h.get('Content-Language')==expected and (not body if method=='HEAD' else f'<html lang="{expected}">' in body),(path,method,st,h,body[:120]))
         status,h,body=request('/error.php','fr',headers={'Redirect-Status':'500','Cookie':'cms_lang=be'});ck(status==404 and h.get('Content-Language')=='be','no status spoof; cookie preference')
         status,h,body=request('/fixture-500','de',headers={'Cookie':'cms_lang=%3Cscript%3E'});ck(status==500 and h.get('Content-Language')=='de' and '<script>' not in body,'invalid cookie ignored')
-        catalog=site/'system/locales/ids.json';saved=catalog.read_bytes()
+        index_file=catalog('ids.json');saved=index_file.read_bytes()
         try:
-            catalog.unlink()
+            index_file.unlink()
             status,h,body=request('/fixture-503','de');ck(status==503 and '<title>503</title>' in body and 'Locale file' not in body,'missing index preserves status')
-            catalog.write_bytes(b'{invalid')
+            set_catalog(index_file,b'{invalid')
             status,h,body=request('/fixture-500','fr');ck(status==500 and '<title>500</title>' in body and 'invalid' not in body,'malformed index preserves status')
-        finally:catalog.write_bytes(saved)
-        catalog=site/'system/locales/de.txt';saved=catalog.read_bytes()
+        finally:index_file.write_bytes(saved)
+        lang_file=catalog('de.txt');saved=lang_file.read_bytes()
         try:
-            catalog.write_bytes(b'Deutsch\nGerman\n')
+            set_catalog(lang_file,b'Deutsch\nGerman\n')
             status,h,body=request('/fixture-503','de');ck(status==503 and h.get('Content-Language')=='ru' and '<html lang="ru">' in body and '<title>503 · ' in body,'truncated selected language uses Russian fallback while preserving status')
-        finally:catalog.write_bytes(saved)
+        finally:lang_file.write_bytes(saved)
         # If the handler itself fails, Apache should terminate internal redirect
         # processing and not publish a custom static file.
         (site/'.htaccess').write_text(ht.replace('RewriteEngine On','RewriteEngine On\nRewriteRule ^error\\.php$ - [R=500,END]\n'+rules))

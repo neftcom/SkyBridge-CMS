@@ -21,10 +21,32 @@ function cms_locale_fallback_chain(string $lang): array {
 function cms_locale_file(string $path): bool {
     return is_file($path)&&!is_link($path)&&realpath($path)===$path;
 }
+// Source and deployment share the same logical positional dictionary. Gzip
+// is only a lossless storage encoding of read-only shipped catalogs.
+function cms_locale_packable(string $relative): bool {
+    return preg_match('~^(?:system/locales|(?:system/core|modules)/[a-z0-9]+(?:[._-][a-z0-9]+)*/locales)/(?:ids\.json|'.CMS_LOCALE_PATTERN.'\.txt)$~D',$relative)===1;
+}
+function cms_locale_storage_path(string $path): ?string {
+    $root=dirname(__DIR__,2).'/';
+    if (!str_starts_with($path,$root)||!cms_locale_packable(substr($path,strlen($root))))
+        return cms_locale_file($path)?$path:null;
+    $packed=$path.'.gz';
+    $plainExists=file_exists($path)||is_link($path);$packedExists=file_exists($packed)||is_link($packed);
+    if ($plainExists===$packedExists) return null; // absent or ambiguous, never fallback to a second copy
+    $file=$packedExists?$packed:$path;
+    return cms_locale_file($file)?$file:null;
+}
 function cms_locale_read(string $path): string {
-    if (!cms_locale_file($path)) throw new RuntimeException('Locale file unavailable.');
-    $raw=@file_get_contents($path);
+    $file=cms_locale_storage_path($path);
+    if ($file===null) throw new RuntimeException('Locale file unavailable or ambiguous.');
+    $raw=@file_get_contents($file);
     if ($raw===false) throw new RuntimeException('Locale file unreadable.');
+    if ($file!==$path) {
+        $decoder=inflate_init(ZLIB_ENCODING_GZIP);$decoded=@inflate_add($decoder,$raw,ZLIB_FINISH);
+        if ($decoded===false||inflate_get_status($decoder)!==ZLIB_STREAM_END||inflate_get_read_len($decoder)!==strlen($raw))
+            throw new RuntimeException('Invalid packed locale file.');
+        $raw=$decoded;
+    }
     return $raw;
 }
 function cms_locale_index(string $dir): array {
@@ -84,12 +106,20 @@ function cms_locale_names(): array {
     static $names=null;
     if ($names!==null) return $names;
     $names=[];
-    // Only the two metadata lines are read to discover available languages.
-    foreach(glob(CMS_LOCALE_DIR.'/*.txt')?:[] as $path) {
+    // Read only two metadata lines for text catalogs. Packed catalogs are
+    // decoded in memory and checked by zlib; no extraction or write occurs.
+    $paths=array_merge(glob(CMS_LOCALE_DIR.'/*.txt')?:[],glob(CMS_LOCALE_DIR.'/*.txt.gz')?:[]);
+    foreach(array_unique(array_map(static fn($p)=>str_ends_with($p,'.gz')?substr($p,0,-3):$p,$paths)) as $path) {
         $lang=basename($path,'.txt');
-        if (!cms_locale_code($lang)||!cms_locale_file($path)) continue;
-        $fp=@fopen($path,'rb');if (!$fp) continue;
-        try {$native=fgets($fp);$english=fgets($fp);} finally {fclose($fp);}
+        if (!cms_locale_code($lang)||($file=cms_locale_storage_path($path))===null) continue;
+        if ($file!==$path) {
+            try {$parts=explode("\n",cms_locale_read($path),3);} catch(RuntimeException $e) {continue;}
+            if (count($parts)!==3) continue;
+            [$native,$english]=[$parts[0]."\n",$parts[1]."\n"];
+        } else {
+            $fp=@fopen($path,'rb');if (!$fp) continue;
+            try {$native=fgets($fp);$english=fgets($fp);} finally {fclose($fp);}
+        }
         if (!is_string($native)||!is_string($english)||!str_ends_with($native,"\n")||!str_ends_with($english,"\n")) continue;
         $row=[substr($native,0,-1),substr($english,0,-1)];
         if ($row[0]===''||$row[1]===''||!preg_match('//u',implode($row))||preg_match('/[\x00-\x1f\x7f]/',implode($row))

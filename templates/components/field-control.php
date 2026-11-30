@@ -1,44 +1,51 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/content-input.php';
+require_once dirname(__DIR__,2).'/system/core/content-choices.php';
 // Shared presentation of trusted field projections; controllers retain validation,
 // authorization, revisions, submission completeness and file/reference handling.
 // Like the other theme partials, use the core helpers loaded by the dispatcher.
+// Only fixed, trusted attribute names are accepted; values are escaped once.
+function cms_field_attrs(array $values,array $flags=[]): string {
+    $out='';
+    foreach($values as $key=>$value) {
+        if (!in_array($key,['name','id','type','value','class','rows','cols','maxlength','placeholder','inputmode','autocomplete','min','max','accept','aria-label'],true)) throw new LogicException('Unknown field attribute.');
+        if ($value!==null&&!is_scalar($value)) throw new LogicException('Invalid field attribute value.');
+        if ($value!==null) $out.=' '.$key.'="'.cms_h($value).'"';
+    }
+    foreach($flags as $key=>$on) {
+        if (!in_array($key,['required','multiple','checked'],true)) throw new LogicException('Unknown field flag.');
+        if ($on) $out.=' '.$key;
+    }
+    return $out;
+}
 function cms_field_control(string $name,array $field,string $value=''): string {
-    $kind=$field['type'];$h='cms_h';$attr=' name="'.$h($name).'"'.(isset($field['id'])?' id="'.$h($field['id']).'"':'');
-    $required=!empty($field['required'])?' required':'';
-    if ($kind==='checkbox') return '<input type="hidden"'.$attr.' value="0"><input type="checkbox"'.$attr.' value="1"'.(!empty($value)?' checked':'').'>';
+    $kind=$field['type'];$h='cms_h';$identity=['name'=>$name,'id'=>$field['id']??null];
+    $attr=cms_field_attrs($identity);$required=!empty($field['required']);
+    if ($kind==='checkbox') return '<input type="hidden"'.cms_field_attrs(['name'=>$name,'value'=>'0']).'><input type="checkbox"'.$attr.' value="1"'.cms_field_attrs([],['checked'=>!empty($value)]).'>';
     if (in_array($kind,['choice','choices','select','boolean'],true)) {
         $multiple=$kind==='choices';$options=$field['options']??($kind==='boolean'?['1'=>cms_t('yes'),'0'=>cms_t('no')]:[]);
         $selected=($multiple||$kind==='choice')?cms_content_choice_ids($kind,$value):[$value];
-        if ($multiple) $attr=' name="'.$h($name.'[]').'"';
-        $out=($multiple?'<input type="hidden"'.$attr.' value="">':'').'<select'.$attr.$required.($multiple?' multiple':'').'>';
+        if ($multiple) $identity['name']=$name.'[]';
+        $out=($multiple?'<input type="hidden"'.cms_field_attrs(['name'=>$identity['name'],'value'=>'']).'>':'').'<select'.cms_field_attrs($identity,['required'=>$required,'multiple'=>$multiple]).'>';
         if (!$multiple&&($field['empty']??'—')!==false) $out.='<option value="">'.$h($field['empty']??'—').'</option>';
         foreach($options as $key=>$label) $out.='<option value="'.$h($key).'"'.(in_array((string)$key,$selected,true)?' selected':'').'>'.$h($label).'</option>';
         return $out.'</select>';
     }
     $max=$field['max_chars']??null;
     // Browsers count UTF-16 units, while the declared policy counts Unicode code points.
-    // Do not reject valid supplementary characters; the server enforces the exact limit.
-    $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?' maxlength="'.($max*2).'"':'';
-    $placeholder=isset($field['placeholder'])?' placeholder="'.$h($field['placeholder']).'"':'';
-    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').(isset($field['cols'])?' cols="'.$h($field['cols']).'"':'').$required.$limit.$placeholder.'>'.$h($value).'</textarea>';
+    $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?$max*2:null;
+    $extras=cms_field_attrs(['maxlength'=>$limit,'placeholder'=>$field['placeholder']??null]);
+    $flags=cms_field_attrs([],['required'=>$required]);
+    if ($kind==='textarea') return '<textarea'.$attr.cms_field_attrs(['class'=>$field['class']??null,'rows'=>$field['rows']??null,'cols'=>$field['cols']??null]).$flags.$extras.'>'.$h($value).'</textarea>';
     $type=match($kind) {'text','number'=>'text','integer'=>'number','phone'=>'tel','date','url','email'=>$kind,default=>throw new LogicException('Unknown field control.')};
-    $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit.$placeholder;
-    if ($kind==='number') $out.=' inputmode="decimal"';
-    if (isset($field['autocomplete'])) $out.=' autocomplete="'.$h($field['autocomplete']).'"';
-    if ($kind==='integer') foreach(['min','max'] as $bound) if (isset($field[$bound])) $out.=' '.$bound.'="'.$h($field[$bound]).'"';
-    return $out.'>';
+    return '<input'.$attr.cms_field_attrs(['type'=>$type,'value'=>$value]).$flags.$extras.cms_field_attrs([
+        'inputmode'=>$kind==='number'?'decimal':null,'autocomplete'=>$field['autocomplete']??null,
+        'min'=>$kind==='integer'?($field['min']??null):null,'max'=>$kind==='integer'?($field['max']??null):null]).'>';
 }
 // Shared upload control: the surrounding authorized form owns destination and CSRF.
 function cms_file_input(array $spec): string {
-    $mode=$spec['mode']??'plain';
-    $marker=match($mode) {'plain'=>'','core'=>' data-core-upload','local'=>' data-local',default=>throw new InvalidArgumentException('Unknown file input mode.')};
-    $out='<input type="file"';
-    foreach(['name'=>'name','id'=>'id','accept'=>'accept','label'=>'aria-label'] as $key=>$attr)
-        if (isset($spec[$key])) $out.=' '.$attr.'="'.cms_h($spec[$key]).'"';
-    if (!empty($spec['required'])) $out.=' required';
-    if (!empty($spec['multiple'])) $out.=' multiple';
-    return $out.$marker.'>';
+    $marker=match($spec['mode']??'plain') {'plain'=>'','core'=>' data-core-upload','local'=>' data-local',default=>throw new InvalidArgumentException('Unknown file input mode.')};
+    return '<input type="file"'.cms_field_attrs(['name'=>$spec['name']??null,'id'=>$spec['id']??null,'accept'=>$spec['accept']??null,'aria-label'=>$spec['label']??null],['required'=>!empty($spec['required']),'multiple'=>!empty($spec['multiple'])]).$marker.'>';
 }
 function cms_material_control(array $field,string $key,string $value,string $locale,array $display=[]): string {
     $kind=$field['field_type'];$control=['type'=>$kind]+$display;
@@ -55,7 +62,7 @@ function cms_material_control(array $field,string $key,string $value,string $loc
 function cms_field_hidden(array $fields): string {
     $html='';foreach($fields as $name=>$value) {
         if (!is_string($name)||(!is_scalar($value)&&$value!==null)) throw new LogicException('Invalid hidden field.');
-        $html.='<input type="hidden" name="'.cms_h($name).'" value="'.cms_h($value).'">';
+        $html.='<input type="hidden"'.cms_field_attrs(['name'=>$name,'value'=>(string)$value]).'>';
     }
     return $html;
 }
