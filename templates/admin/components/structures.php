@@ -1,9 +1,9 @@
 <?php $s=$vm['structures'];$tab=$s['tab'];$url=cms_structure_url($tab);$h='cms_h';$tr='cms_t';$blocks=$tab==='@blocks'; ?>
-<?php if($s['selected']===null): ?><nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
+<?php if($s['selected']===null&&empty($vm['structure_tabs_in_chrome'])): ?><nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
 <?php foreach($s['tabs'] as $key=>$label): ?><a href="<?=$h(cms_structure_url($key))?>" <?=$key===$tab?'aria-current="page"':''?>><?=$h($label)?></a><?php endforeach; ?>
 </nav><?php endif; ?>
 <?php if($s['selected']!==null): ?>
-<p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p>
+<?php if(empty($vm['structure_tabs_in_chrome'])): ?><p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p><?php endif; ?>
 <form method="post" action="<?=$h(cms_structure_url($tab,['section_uid'=>$s['selected']['id']]))?>" class="core-field-form">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_structure"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>">
 <div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div>

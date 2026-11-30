@@ -27,7 +27,7 @@ if ($status==='admin') {
     echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261129-2">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261130-3">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
@@ -35,6 +35,9 @@ if ($status!=='admin') {
     sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
+$panelContext=sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null);
+$panelLayout=sps_panel_layout($panelActive,$panelContext,$activ==='core'&&isset($vm['structures'])?$vm['structures']:null);
+if ($activ==='core'&&isset($vm['structures'])) $vm['structure_tabs_in_chrome']=true;
 require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
@@ -44,7 +47,12 @@ require DR.'/templates/base-minimal/components/photo-dialog.php';
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>
 <div class="panel-frame"><nav class="panel-nav" aria-label="<?=cms_h(cms_t('panel'))?>">
+<div class="panel-nav-group"><small><?=cms_h(cms_t('admin_general_group'))?></small>
 <?php foreach (sps_panel_links() as $key=>[$title,$href,$icon]): ?>
-<a href="<?=cms_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><?=cms_h($title)?></a>
-<?php endforeach;?></nav><main class="panel-main" id="main" tabindex="-1">
-<?=sps_panel_context_html(sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null))?>
+<a href="<?=cms_h($href)?>" <?=$panelActive===$key?'aria-current="page"':''?>><?=cms_admin_icon($icon)?><span><?=cms_h($title)?></span></a>
+<?php if($panelActive===$key&&$panelLayout['children']): ?><div class="panel-nav-children">
+<?php foreach($panelLayout['children'] as $child=>[$label,$url]): ?><a href="<?=cms_h($url)?>" <?=$panelLayout['current']===$child?'aria-current="page"':''?>><?=cms_h($label)?></a><?php endforeach; ?></div><?php endif; ?>
+<?php endforeach; ?></div>
+<?php if($selected=$panelLayout['selected']): ?><div class="panel-nav-group"><small><?=cms_h(cms_t('admin_current_structure'))?></small><a href="<?=cms_h($selected['back'][1])?>"><?=cms_admin_icon('back')?><span><?=cms_h($selected['back'][0])?></span></a><div class="panel-nav-current"><?=cms_h($selected['title'])?></div><div class="panel-nav-children"><a href="<?=cms_h($selected['settings']['url'])?>" aria-current="page"><?=cms_h($selected['settings']['title'])?></a></div></div><?php endif; ?>
+</nav><main class="panel-main" id="main" tabindex="-1">
+<?=sps_panel_context_html($panelLayout['context'])?>

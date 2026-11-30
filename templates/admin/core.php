@@ -2,7 +2,7 @@
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v;
 if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['page_uid'=>$vm['page_uid'],'block_id'=>$vm['selected_block']]); ?>
 <section class="content">
-<?php $view=$v;require __DIR__.'/components/core-navigation.php'; ?>
+<?php if($v!=='site_builder'): $view=$v;require __DIR__.'/components/core-navigation.php'; endif; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
 <?php if(!$vm['ready']||$v==='services'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
 <?php if(!$vm['ready']) return; ?>

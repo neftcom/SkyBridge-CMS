@@ -6,7 +6,9 @@ function cms_t($v): string {return $v;}
 function sps_admin_csrf_input(): string {return '<input type="hidden" name="csrf" value="fixture">';}
 function cms_structure_url(string $tab,array $extra=[]): string {return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra);}
 $n=0;function icon_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
-$names=['home','pages','public','users','files','ai','extension','web','setting','plus','check','save','eye','eye-off','trash','back','external','logout'];
+$names=array_keys(cms_admin_icon_catalog());
+icon_check(count($names)>=30,'complete shared icon catalog');
+icon_check(cms_admin_icon('delete')===cms_admin_icon('trash')&&cms_admin_icon('left')===cms_admin_icon('back'),'aliases share the same drawing');
 $rendered=array_map('cms_admin_icon',$names);
 icon_check(count(array_unique($rendered))===count($names),'unique symbols');
 foreach($rendered as $svg) icon_check(str_contains($svg,'viewBox="0 0 24 24"')&&str_contains($svg,'stroke="currentColor"')&&str_contains($svg,'stroke-width="1.8"')&&str_contains($svg,'aria-hidden="true"')&&!preg_match('/<script|onload=|href=/i',$svg),'fixed outline SVG');

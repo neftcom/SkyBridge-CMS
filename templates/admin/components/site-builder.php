@@ -21,17 +21,21 @@
 <?php elseif($tab==='views'): ?>
 <?php if(!empty($vm['builder_single'])) echo cms_typical_settings_controls(cms_content_typical_forms(true,$n),cms_content_presets()[$r['preset']]??$r['view'],'typical_output_help'); ?>
 <label><?=$h($tr('content_view'))?><?=cms_field_select($n.'[view]',$builder['views'],(string)$r['view'])?></label>
+<details class="settings-advanced"><summary><?=$h($tr('admin_selection'))?></summary>
 <label><?=$h($tr('content_query'))?><textarea name="<?=$h($n.'[filter_text]')?>" rows="2"><?=$h($r['filter_text']??'')?></textarea></label>
 <label><?=$h($tr('material_order'))?><?=cms_field_select($n.'[order]',array_map($tr,cms_content_order_modes()),(string)$r['order'])?></label>
 <label><?=$h($tr('content_sort_field'))?><input name="<?=$h($n.'[sort_field]')?>" value="<?=$h($r['sort_field'])?>"></label>
 <label><?=$h($tr('content_pin'))?><input name="<?=$h($n.'[pin]')?>" value="<?=$h($r['pin'])?>"></label>
+</details><details class="settings-advanced"><summary><?=$h($tr('theme'))?></summary>
 <?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',array_map($tr,$choices),(string)$r[$setting])?></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>
+</details><details class="settings-advanced"><summary><?=$h($tr('material_fields'))?></summary>
 <?php foreach(['preview_groups'=>'content_preview_groups','detail_groups'=>'content_detail_groups'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="3"><?=$h($r[$setting])?></textarea></label><?php endforeach; ?>
 <?php foreach(['preview_fields'=>'content_preview_fields','detail_fields'=>'content_detail_fields'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="2"><?=$h($r[$setting])?></textarea><small><?=$h($tr('content_order_help'))?></small></label><?php endforeach; ?>
 <?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',$autoYesNo,(string)$r[$setting])?></label><?php endforeach; ?>
 <label class="core-inline"><?=$h($tr('material_show_fields'))?><?=cms_field_select($n.'[show_fields]',$yesNo,$r['show_fields']?'1':'0')?></label>
+</details>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
 <label><?=$h($tr('content_feed_formats'))?><?=cms_field_select($n.'[feed_format]',['off'=>$tr('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>$tr('content_feed_both')],(string)$r['feed_format'])?></label>

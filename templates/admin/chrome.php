@@ -94,6 +94,39 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
     if (!$tabs) return [];
     return ['title'=>$title,'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:'index','subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('storage_tabs')];
 }
+// Render a single expanded navigation branch. Canonical controllers remain unchanged.
+function sps_panel_layout(string $area,array $context,?array $structures=null): array {
+    $children=[];$current=null;$selected=null;
+    $groups=match($area) {
+        'core'=>['site_builder'=>['site_builder','blocks'],'pages'=>['pages','navigation'],'theme'=>['theme','branding','theme_editor','components'],'hosts'=>['hosts','translations']],
+        'accounts'=>['accounts'=>['accounts','access','section_access'],'admin_login_settings'=>['login_settings','factor','pass']],
+        'files'=>['files'=>['index','audit','trash'],'storage'=>['file_settings','file_upload','text_files'],'backups'=>['backups','backup_files']],
+        'setting'=>['settings'=>['index','editors'],'core_index_group'=>['search','sitemap'],'services'=>['services','diagnostics']],
+        default=>[]
+    };
+    $all=$context['tabs']??[];$active=$context['active']??null;
+    foreach($groups as $label=>$members) {
+        $tabs=array_intersect_key($all,array_fill_keys($members,true));
+        if (!$tabs) continue;
+        $first=reset($tabs);$children[$label]=[cms_t($label),$first[1]];
+        if (isset($tabs[$active])) {$current=$label;$context['tabs']=$tabs;$context['title']=cms_t($label);}
+    }
+    if ($structures!==null) {
+        $tab=$structures['tab'];$row=$structures['selected']??null;
+        $tabUrls=[];foreach($structures['tabs'] as $id=>$label) $tabUrls[$id]=[$id==='forum'?cms_t('admin_forums'):$label,'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$id])];
+        $context['tabs']=$tabUrls;$context['active']=$tab;$context['subtabs']=[];
+        $context['title']=cms_t('site_builder');
+        if ($row!==null) {
+            $selected=['title'=>$row['title'],'back'=>$tabUrls[$tab],'settings'=>['title'=>cms_t('settings'),'url'=>$tabUrls[$tab][1].'&section_uid='.rawurlencode($row['id'])]];
+            $context['title']=$row['title'];$context['tabs']=[];
+        }
+    } elseif (!empty($context['subtabs'])) {
+        // Child navigation stays in the tree; only the selected branch's tabs stay above the workspace.
+        foreach($context['subtabs'] as $id=>$item) $children['sub-'.$id]=$item;
+        $current='sub-'.($context['subactive']??'');$context['subtabs']=[];
+    }
+    return compact('children','current','selected','context');
+}
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
     $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title">'.cms_h($context['title']).'</h1>';

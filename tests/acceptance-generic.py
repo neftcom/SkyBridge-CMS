@@ -193,7 +193,7 @@ for test in ("backup-selection-format.php", "recovery-format.php", "backup-valid
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
 gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root / "tests/install-tree-package.py")] + (["--development"] if args.development else []))
 if args.browser or not args.development:
-    for test in ("admin-form-controls-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
+    for test in ("admin-form-controls-browser.py", "admin-responsive-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
         gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
 else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")

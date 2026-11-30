@@ -67,4 +67,20 @@ module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='publica
 module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
 Module::$disabled=['news-digest','telegram','max','contact-inbox'];
 module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
+
+foreach(cms_core_admin_views() as $view) {
+    $_GET=['view'=>$view];$area=cms_core_admin_area($view);
+    $layout=sps_panel_layout($area,sps_panel_context('core','index'));
+    module_tabs_check(isset($layout['context']['tabs'][$view]),'reachable layout view '.$view);
+    module_tabs_check($layout['context']['active']===$view,'active layout view '.$view);
+    if(in_array($area,['core','accounts','files','setting'],true))
+        module_tabs_check(count($layout['context']['tabs'])<=4&&isset($layout['children'][$layout['current']]),'only active branch tabs '.$view);
+}
+$_GET=['view'=>'site_builder','structure'=>'forum'];$structure=['tabs'=>['@blocks'=>'Blocks','forum'=>'Forum'],'tab'=>'forum','selected'=>null];
+$layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
+module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
+$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A'];
+$layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
+module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[],'selected structure has its own workspace');
+$_GET=[];
 echo "PASS: $n module navigation checks.\n";
