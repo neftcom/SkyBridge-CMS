@@ -30,7 +30,10 @@ function cms_locale_read(string $path): string {
 function cms_locale_index(string $dir): array {
     static $cache=[];
     if (isset($cache[$dir])) return $cache[$dir];
-    $data=json_decode(cms_locale_read($dir.'/ids.json'),true,32,JSON_THROW_ON_ERROR);
+    return $cache[$dir]=cms_locale_index_decode(cms_locale_read($dir.'/ids.json'),$dir);
+}
+function cms_locale_index_decode(string $raw,string $dir): array {
+    $data=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($data)||($data&&array_is_list($data))) throw new RuntimeException('Invalid locale index.');
     $max=0;
     foreach($data as $key=>$id) {
@@ -41,22 +44,24 @@ function cms_locale_index(string $dir): array {
     }
     if ($dir===CMS_LOCALE_DIR&&(($data['language_native']??null)!==1||($data['language_english']??null)!==2))
         throw new RuntimeException('Invalid locale metadata.');
-    return $cache[$dir]=['ids'=>$data,'count'=>$max];
+    return ['ids'=>$data,'count'=>$max];
 }
 function cms_locale_rows(string $dir,string $lang): array {
     static $cache=[];
     if (!cms_locale_code($lang)) throw new InvalidArgumentException('Invalid locale code.');
     $key=$dir.'/'.$lang;
     if (isset($cache[$key])) return $cache[$key];
-    $raw=cms_locale_read($key.'.txt');$count=cms_locale_index($dir)['count'];
+    return $cache[$key]=cms_locale_rows_decode(cms_locale_read($key.'.txt'),cms_locale_index($dir)['count'],$dir===CMS_LOCALE_DIR);
+}
+function cms_locale_rows_decode(string $raw,int $count,bool $core=false): array {
     if (($raw!==''&&!str_ends_with($raw,"\n"))||!preg_match('//u',$raw)
         ||str_starts_with($raw,"\xef\xbb\xbf")||preg_match('/[\x00-\x09\x0b-\x1f\x7f]/',$raw))
         throw new RuntimeException('Invalid locale file.');
     $rows=$raw===''?[]:explode("\n",substr($raw,0,-1));
-    if (count($rows)!==$count||($dir===CMS_LOCALE_DIR&&(($rows[0]??'')===''||($rows[1]??'')==='')))
+    if (count($rows)!==$count||($core&&(($rows[0]??'')===''||($rows[1]??'')==='')))
         throw new RuntimeException('Locale row count or metadata mismatch.');
     // Preserve empty rows, spaces and original UTF-8 bytes; index 0 is row 1.
-    return $cache[$key]=$rows;
+    return $rows;
 }
 // Match an HTTP language range against installed catalogs, preferring the
 // most specific available tag before its parent. Zero weight excludes a range.

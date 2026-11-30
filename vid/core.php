@@ -12,6 +12,17 @@ require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder-admin.php';
+if (array_key_exists('locale_export',$_GET)) {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
+    try {
+        $lang=cms_language($_GET['locale_export']);
+        $export=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_locale_export($db,$lang));
+        header('Content-Disposition: attachment; filename="content-locale-'.$lang.'.json"');
+        echo json_encode($export,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
+    } catch(Throwable $e) {http_response_code(422);echo '{}';}
+    exit;
+}
 if (($_GET['reference_picker']??null)==='1') {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
     if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
@@ -146,6 +157,9 @@ try {
             $vm['pages']=cms_admin_pages();break;
         case 'content_types':
         case 'content_groups':
+            require_once DR.'/system/ai/policy.php';
+            $vm['label_ai']=sps_admin_transport_allowed(HTTPS,$_SERVER)&&cms_ai_allowed('site-editor','translate-label');
+            // Same content read model as records and moderation.
         case 'content_records':
         case 'content_moderation':
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;

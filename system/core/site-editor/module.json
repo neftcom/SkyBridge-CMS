@@ -16,6 +16,10 @@
           "data": "editorial",
           "description": "Format and summarize the current article in the editor"
         },
+        "translate-label": {
+          "data": "editorial",
+          "description": "Translate only the explicitly submitted interface or material field label"
+        },
         "web-search": {
           "data": "public-source",
           "description": "Search public web sources using explicitly submitted public keywords"

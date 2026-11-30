@@ -43,6 +43,7 @@ RewriteRule ^sitemap\.xml$ index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]
+RewriteRule ^templates/[^/]+/locales(?:/|$) - [F,END,NC]
 RewriteRule ^templates/.*\.(?:php|dat)(?:/|$) - [F,END,NC]
 RewriteRule ^modules/[^/]+/(?:module\.json|(?:migrations|locales)(?:/|$)) - [F,END,NC]
 # A module's HTTP handlers are explicitly named; all include-only PHP is private.

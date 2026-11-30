@@ -792,3 +792,9 @@ Discussione del contenuto
 Contenuti adiacenti
 Indicare l’indirizzo /files/ di un file di libreria già pubblicato.
 Indicare l’identificativo del contenuto pubblicato (uno per riga per più link).
+Traduci con IA
+Lingua di partenza
+Sostituisci traduzioni esistenti
+Traduzioni inserite. Controlla e salva.
+I file di lingua del modello sono coerenti.
+Scarica dizionario dei parametri

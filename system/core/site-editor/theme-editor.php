@@ -16,7 +16,10 @@ try {$loaded=sps_editor_draft_read($context);}
 catch(Throwable $e) {$loaded=['draft'=>null,'revision'=>''];$secure=false;$error=true;$notice='Хранилище черновиков недоступно. Просмотр исходника разрешен, сохранение отключено.';}
 $draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;
 $stale=$draft!==null&&!hash_equals($draft['context']['base'],$base);
-$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;
+$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeKeys=[];
+if (isset(cms_theme_contract()[$file])&&str_ends_with($file,'.php')) {
+    try {if ($dir=cms_theme_locale_dir('base-minimal')) $localeKeys=cms_locale_index($dir)['ids'];} catch(Throwable $e) {}
+}
 try {
     if (cms_theme_file_views($file)&&cms_db_exists()) {
         $db=cms_db();
@@ -55,9 +58,25 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         if ($action==='discard') sps_editor_draft_drop($context,$_POST['revision']??null);
         elseif ($action==='save'||$action==='check') {
             $value=$_POST['source']??null;
+            if (is_string($value)&&in_array($file,cms_theme_locale_files(true),true)) $value=str_replace("\r\n","\n",$value);
             $data=sps_editor_draft_data($context,['source'=>[$value]]);$source=$data['source'][0];
             if ($action==='check') {
-                if (str_ends_with($file,'.php')) {token_get_all($source,TOKEN_PARSE);if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features);$notice='Синтаксис PHP корректен. Код не исполнялся.';}
+                if (in_array($file,cms_theme_locale_files(true),true)) {
+                    $sources=[];
+                    foreach(cms_theme_locale_files(true) as $name) {
+                        if ($name===$file) {$sources[$name]=$source;continue;}
+                        $localePath=cms_theme_editor_source($root,$name);
+                        if ($localePath===null) throw new RuntimeException('Locale file unavailable.');
+                        $text=cms_locale_read($localePath);$hash=hash('sha256',$text);
+                        $localeContext=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>cms_theme_editor_id($name),'base'=>$hash]);
+                        $other=sps_editor_draft_read($localeContext)['draft'];
+                        if ($other!==null&&!hash_equals($hash,$other['context']['base'])) throw new SpsDraftConflictException('Locale draft base changed.');
+                        $sources[$name]=$other['data']['source'][0]??$text;
+                    }
+                    $original=cms_locale_index($root.'/base-minimal/locales');
+                    cms_theme_locale_validate_bundle($sources,$original);
+                    $notice=cms_t('theme_locale_checked');
+                } elseif (str_ends_with($file,'.php')) {token_get_all($source,TOKEN_PARSE);if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features);$notice='Синтаксис PHP корректен. Код не исполнялся.';}
                 else $notice='Текст прочитан. Проверка CSS и JavaScript требует отдельного инструмента.';
             } else {
                 sps_editor_draft_put($context,$data,$_POST['revision']??null);
@@ -107,6 +126,8 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <div class="cms-theme-snippet"><strong><?=$h($label)?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>>Вставить</button></div><?php endforeach; ?>
 <?php foreach($features as $key=>$label): $snippet='<?= cms_theme_feature($m, $view, $block, '.var_export($key,true).') ?>'; ?>
 <div class="cms-theme-snippet"><strong><?=$h($label)?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>>Вставить</button></div><?php endforeach; ?>
+<?php foreach($localeKeys as $key=>$position): if($position<1) continue; $snippet='<?= cms_h(cms_tt(\'base-minimal\', '.var_export($key,true).')) ?>'; ?>
+<div class="cms-theme-snippet"><strong><?=$h(cms_tt('base-minimal',$key))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>>Вставить</button></div><?php endforeach; ?>
 <?php foreach($general as $label=>$snippet): ?><div class="cms-theme-snippet"><strong><?=$h(cms_t($label))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>>Вставить</button></div><?php endforeach; ?>
 <?php if(!$slots&&!$features&&!$general): ?><p class="comment">В этом контексте нет разрешенных вставок параметров материала. Общие файлы могут содержать собственные функции оформления.</p><?php endif; ?>
 <p class="comment">Вставляйте внутри цикла материалов, где доступны $m, $view и $item. Значения выводятся только из разрешенной проекции; отсутствие значения дает пустой вывод. Функции размещения вставляются вне цикла материалов. Справка не ограничивает выполнение произвольного PHP.</p>

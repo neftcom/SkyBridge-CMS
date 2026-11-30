@@ -60,10 +60,31 @@ function cms_theme_manifest(): array {
 }
 function cms_theme_contract(): array {return cms_theme_manifest()['files'];}
 function cms_theme_components(): array {return cms_theme_manifest()['components'];}
+// Locale sources are editable as private drafts, never executable view paths.
+function cms_theme_locale_files(bool $installed=false): array {
+    require_once __DIR__.'/dictionary.php';
+    $langs=CMS_LOCALE_IDS;
+    if ($installed) foreach(array_keys(cms_locale_names()) as $lang)
+        if (!in_array($lang,$langs,true)&&cms_locale_file(dirname(__DIR__,2).'/templates/base-minimal/locales/'.$lang.'.txt')) $langs[]=$lang;
+    return ['locales/ids.json',...array_map(static fn($lang)=>'locales/'.$lang.'.txt',$langs)];
+}
+function cms_theme_locale_validate_bundle(array $sources,array $original): void {
+    require_once __DIR__.'/dictionary.php';
+    $dir=dirname(__DIR__,2).'/templates/base-minimal/locales';
+    if (array_diff(cms_theme_locale_files(true),array_keys($sources))||array_diff(array_keys($sources),cms_theme_locale_files(true)))
+        throw new InvalidArgumentException('Incomplete template locale bundle.');
+    $index=cms_locale_index_decode($sources['locales/ids.json'],$dir);
+    foreach($original['ids'] as $key=>$id) if (($index['ids'][$key]??null)!==$id)
+        throw new InvalidArgumentException('Existing locale positions must not change.');
+    foreach($index['ids'] as $key=>$id) if (!isset($original['ids'][$key])&&$id>0&&$id<=$original['count'])
+        throw new InvalidArgumentException('New locale positions must be appended.');
+    foreach($sources as $file=>$raw) if ($file!=='locales/ids.json') cms_locale_rows_decode($raw,$index['count']);
+}
 // All editor paths are deployment-owned. Shared components never become public dispatch views.
 function cms_theme_editor_files(): array {
     $out=cms_theme_contract();
     foreach(cms_theme_components() as $name=>$spec) $out['components/'.$name]=[$spec[0],[],[],[]];
+    foreach(cms_theme_locale_files(true) as $file) $out[$file]=[$file==='locales/ids.json'?'Locale key index':'Template language: '.basename($file,'.txt'),[],[],[]];
     return $out;
 }
 function cms_theme_editor_id($file): ?string {
@@ -106,5 +127,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract())]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php'];
 }

@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-11-30",
-  "base_code_commit": "c7b88a47590c780097b99f9736ed4a272c48d21e",
+  "base_code_commit": "9dc06afe712dc2dee52f22b2b8d27d05a0a4119f",
   "files": [
     {
       "path": ".gitignore",
@@ -36,8 +36,8 @@
     },
     {
       "path": "block-action.php",
-      "bytes": 2835,
-      "git_blob_sha1": "326a55e2a6a71b7e54f3a91366f61a2d9e43965b"
+      "bytes": 1764,
+      "git_blob_sha1": "8c30fd4488b4c214f976c559068be90ce65da9e1"
     },
     {
       "path": "data/.htaccess",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 198290,
-      "git_blob_sha1": "3392d30e80537ca03842e45d0e10384723bdc35c"
+      "bytes": 195730,
+      "git_blob_sha1": "184562a5fb1a0dd39e4f2b69efb8c0f2c70d87a1"
     },
     {
       "path": "docs/license-audit.json",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 80090,
-      "git_blob_sha1": "522800e928e045e9e558722775079945a531e914"
+      "bytes": 78689,
+      "git_blob_sha1": "22173b71a6d3b162ec1024f5b512437ff6a651c4"
     },
     {
       "path": "docs/theme-structure.md",
@@ -1083,11 +1083,6 @@
       "path": "system/core/content-admin.php",
       "bytes": 11070,
       "git_blob_sha1": "cc4235cf48fe471e4c87dc70073e00528769fed3"
-    },
-    {
-      "path": "system/core/content-author-picker.php",
-      "bytes": 6144,
-      "git_blob_sha1": "b263a0f536ec0b9d39229ca93337eba2a8822b31"
     },
     {
       "path": "system/core/content-block.php",
@@ -2570,11 +2565,6 @@
       "git_blob_sha1": "10eb78de39b3fc3c996a732d28e14cd93d2bb0a7"
     },
     {
-      "path": "templates/base-minimal/author-picker.js",
-      "bytes": 3951,
-      "git_blob_sha1": "25b4165a158446e50f11127ac71411abf82f1400"
-    },
-    {
       "path": "templates/base-minimal/blocks/action-fields.php",
       "bytes": 295,
       "git_blob_sha1": "159374f156c0fc772669d1cb2a376c531478f2a6"
@@ -2726,8 +2716,8 @@
     },
     {
       "path": "templates/base-minimal/common/chrome.php",
-      "bytes": 4092,
-      "git_blob_sha1": "09ddf0fc1ecc3a4265e4998477ca29fadca6e436"
+      "bytes": 4022,
+      "git_blob_sha1": "14a7b05be09e686ef0022108f3ec7d35f47789ff"
     },
     {
       "path": "templates/base-minimal/site/page.php",
@@ -2746,13 +2736,13 @@
     },
     {
       "path": "templates/base-minimal/template.json",
-      "bytes": 8511,
-      "git_blob_sha1": "3c20e2dd4e287d213408ccd0634213390457022c"
+      "bytes": 8328,
+      "git_blob_sha1": "ecc285673803a0e1e45c1042f54ccce4e18a350a"
     },
     {
       "path": "templates/components/field-control.php",
-      "bytes": 10593,
-      "git_blob_sha1": "3440e8c9bbc387a83533d179d8aaf079268d2113"
+      "bytes": 9661,
+      "git_blob_sha1": "b27d66c39fb985b218b1d06ff8ee301f63d12d9c"
     },
     {
       "path": "templates/components/file-upload.php",
@@ -2806,8 +2796,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 13438,
-      "git_blob_sha1": "d3712479da6490e258819dc8d3fd00cdf0d229c5"
+      "bytes": 13346,
+      "git_blob_sha1": "98b1a7cf5993c9e0492346d50dc288ee63db7846"
     },
     {
       "path": "tests/access-contract.py",
@@ -3055,16 +3045,6 @@
       "git_blob_sha1": "43a12ef5732e35faa5f09ddb55fa32b747400340"
     },
     {
-      "path": "tests/content-author-picker-browser.py",
-      "bytes": 5040,
-      "git_blob_sha1": "e21a72b3426c5be2fcc34147498173b16a4eaf0b"
-    },
-    {
-      "path": "tests/content-author-picker.php",
-      "bytes": 3529,
-      "git_blob_sha1": "972bed78ab3cff04f7c8c15495470459a221dd70"
-    },
-    {
       "path": "tests/content-author-targets.php",
       "bytes": 3279,
       "git_blob_sha1": "9bda7fa4da5b7bc8d3dad37d8ba9f0c007e51a36"
@@ -3086,8 +3066,8 @@
     },
     {
       "path": "tests/content-core.php",
-      "bytes": 41021,
-      "git_blob_sha1": "6b098da25995c297704f1ee42fee69bfbb8c345a"
+      "bytes": 39637,
+      "git_blob_sha1": "7494c97da0f530469be6b692546f4a4470fdabbb"
     },
     {
       "path": "tests/content-delivery-format.php",

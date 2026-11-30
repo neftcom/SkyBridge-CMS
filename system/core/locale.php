@@ -93,6 +93,18 @@ function cms_module_dictionary(string $module): array {
 function cms_mt(string $module,int|string $key,string $fallback='',?string $locale=null): string {
     return cms_locale_text(cms_module_locale_dir($module),$key,$locale===null?cms_ui_locale():cms_language($locale),$fallback);
 }
+// A theme owns its strings, not another language loader. Only a canonical theme
+// directory with a deployed contract can be addressed, never an arbitrary path.
+function cms_theme_locale_dir(string $theme): ?string {
+    if (!preg_match('/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/D',$theme)) return null;
+    $root=dirname(__DIR__,2).'/templates/'.$theme;$dir=$root.'/locales';
+    return cms_locale_file($root.'/template.json')&&cms_locale_file($dir.'/ids.json')?$dir:null;
+}
+function cms_tt(string $theme,int|string $key,?string $locale=null,string $fallback=''): string {
+    $dir=cms_theme_locale_dir($theme);
+    if ($dir===null) return $fallback!==''?$fallback:(string)$key;
+    return cms_locale_text($dir,$key,$locale===null?cms_ui_locale():cms_language($locale),$fallback);
+}
 // Serialize only the selected locale, using the same resolver as PHP views.
 function cms_client_locale(string $module,array $extra=[]): string {
     $dir=cms_module_locale_dir($module);$out=[];$lang=cms_ui_locale();

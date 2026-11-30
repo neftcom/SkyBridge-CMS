@@ -9,6 +9,12 @@ sps_admin_post();
 session_write_close();
 try {
     $action=$_POST['action'] ?? '';
+    if ($action==='translate-label') {
+        if (!sps_admin_transport_allowed(HTTPS,$_SERVER)) throw new DomainException(cms_t('request_rejected'));
+        require_once DR.'/system/core/site-editor/translate-label.php';
+        $result=cms_label_translation($_POST['source']??null,$_POST['source_locale']??null);
+        echo json_encode(['translations'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+    }
     if ($action==='preview-record') {
         require_once DR.'/system/core/site-editor/preview-record.php';
         $result=sps_preview_from_request($_POST['context'] ?? null,$_POST['data'] ?? null,$_POST['selected'] ?? 0);

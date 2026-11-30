@@ -792,3 +792,9 @@ Material discussion
 Adjacent materials
 Use the /files/ address of an already published library file.
 Use the public material ID (one per line for multiple links).
+Translate with AI
+Source language
+Replace existing translations
+Translations filled in. Review and save.
+Template language files are consistent.
+Download parameter dictionary

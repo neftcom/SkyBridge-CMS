@@ -792,3 +792,9 @@ Beitragsdiskussion
 Benachbarte Beiträge
 Geben Sie die /files/-Adresse einer bereits veröffentlichten Bibliotheksdatei ein.
 Geben Sie die ID des veröffentlichten Inhalts ein (eine pro Zeile bei mehreren Links).
+Mit KI übersetzen
+Ausgangssprache
+Vorhandene Übersetzungen ersetzen
+Übersetzungen eingefügt. Prüfen und speichern.
+Sprachdateien der Vorlage sind konsistent.
+Parameterwörterbuch herunterladen

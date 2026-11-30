@@ -57,6 +57,20 @@ for path,index,slots in [(core,expected,ledger['order'])]+[(root/p/'locales',rea
     n+=len(index)
 for base in [*root.glob('modules/*/module.json'),*root.glob('system/core/*/module.json')]:
     assert base.parent.relative_to(root).as_posix() in modules
+# Template dictionaries reuse the same positional format and core references.
+for path in root.glob('templates/*/locales'):
+    index=read(path/'ids.json')
+    assert all(type(v) is int and v!=0 and v>=-len(ledger['order']) for v in index.values())
+    assert all(re.fullmatch(r'[a-z][a-z0-9_.-]*',k) for k in index)
+    count=max(0,*index.values())
+    allrows={lang:rows(path/(lang+'.txt'),count) for lang in langs}
+    for i in range(count):
+        row=tuple(allrows[lang][i] for lang in langs)
+        if any(row):
+            assert all(row),('incomplete shipped theme translation',path,i+1)
+            assert row not in seen,('duplicate theme translation; use core reference',path,i+1)
+            seen[row]=(path.relative_to(root).as_posix(),i+1)
+    n+=len(index);refs+=sum(v<0 for v in index.values())
 assert not (root/'system/core/locale-catalog.php').exists()
 assert not (root/'system/core/locales.json').exists()
 assert not (root/'system/locales.json').exists()
@@ -65,7 +79,7 @@ assert not (root/'templates/refer.html').exists()
 templates=[p for p in (root/'templates').rglob('*') if p.suffix in ('.php','.html')]
 for path in templates:
     assert not re.search(r'[\u0400-\u04ff]',path.read_text(encoding='utf-8')),('unlocalized template candidate',path)
-print(f'PASS: {1+len(modules)} catalogs, {n} identifiers, {len(seen)} literal slots, {refs} module references; stable slot ledger and {len(templates)} templates.')
+print(f'PASS: {1+len(modules)+len(list(root.glob("templates/*/locales")))} catalogs, {n} identifiers, {len(seen)} literal slots, {refs} module references; stable slot ledger and {len(templates)} templates.')
 
 # Client scripts must not carry a second Russian UI dictionary or reference
 # undefined positions. The transliteration alphabet is functional data.

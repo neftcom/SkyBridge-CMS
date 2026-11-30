@@ -118,10 +118,16 @@ function cms_content_reply_input_control(int $mode=0): string {
     return cms_content_input_mode_control('reply_input',cms_t('content_replies').' · '.cms_t('content_author_input'),$mode);
 }
 
-function cms_field_translations(array $languages,array $values): string {
+function cms_field_translations(array $languages,array $values,?bool $ai=null): string {
     $out='';foreach($languages as $lang=>$name)
         $out.='<label>'.cms_h($name).'<input name="translations['.cms_h($lang).']" value="'.cms_h($values[$lang]??'').'"></label>';
-    return $out;
+    if ($ai===null) return $out;
+    $options='';$source=cms_locale();
+    foreach($languages as $lang=>$name) $options.='<option value="'.cms_h($lang).'"'.($lang===$source?' selected':'').'>'.cms_h($name).'</option>';
+    return '<div data-label-translations>'.$out.'<label>'.cms_h(cms_t('translate_source_language')).'<select data-label-language>'.$options.'</select></label>'
+        .'<label><input type="checkbox" data-label-overwrite> '.cms_h(cms_t('translate_overwrite')).'</label>'
+        .'<button type="button" data-label-translate'.($ai?'':' disabled').'>'.cms_h(cms_t('translate_ai')).'</button>'
+        .'<output data-label-status data-ready="'.cms_h(cms_t('translate_review')).'" data-error="'.cms_h(cms_t('request_rejected')).'" aria-live="polite">'.($ai?'':cms_h(cms_t('ai_not_approved'))).'</output></div>';
 }
 function cms_field_flags(array $labels,array $values=[]): string {
     $out='';foreach($labels as $key=>$label)

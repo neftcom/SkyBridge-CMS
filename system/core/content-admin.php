@@ -5,6 +5,24 @@ require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/access.php';
 require_once dirname(__DIR__).'/public-search.php';
 
+function cms_content_locale_label(array $row,string $locale): array {
+    $labels=cms_text_versions_read($row['title_i18n'],4096);
+    return ['text'=>$labels[$locale]??$row['title'],'translated'=>isset($labels[$locale])];
+}
+function cms_content_locale_export(PDO $db,string $locale): array {
+    if (!isset(cms_languages()[$locale])) throw new InvalidArgumentException('Unsupported language.');
+    $label=static fn($row)=>cms_content_locale_label($row,$locale);
+    $out=['schema'=>'sps.content.locale','locale'=>$locale,'parameters'=>array_map($label,cms_content_parameters($db)),
+        'groups'=>array_map($label,cms_content_sets($db)),'types'=>[]];
+    foreach(cms_content_types($db) as $key=>$type) {
+        $fields=[];
+        foreach(cms_content_fields($db,$key) as $name=>$field) $fields[$name]=$label($field)+['parameter_key'=>$field['parameter_key'],
+            'options'=>(object)array_map($label,$field['options']??[])];
+        $out['types'][$key]=$label($type)+['fields'=>(object)$fields];
+    }
+    foreach(['parameters','groups','types'] as $key) $out[$key]=(object)$out[$key];
+    return $out;
+}
 function cms_content_admin_view(string $view): bool {return in_array($view,['content_types','content_groups','content_records','content_moderation'],true);}
 function cms_content_admin_publish_time($value): int {
     if ($value==='') return 0;

@@ -792,3 +792,9 @@ Discussion du contenu
 Contenus adjacents
 Indiquez l’adresse /files/ d’un fichier de bibliothèque déjà publié.
 Indiquez l’identifiant du contenu publié (un par ligne pour plusieurs liens).
+Traduire avec l’IA
+Langue source
+Remplacer les traductions existantes
+Traductions renseignées. Vérifiez et enregistrez.
+Les fichiers de langue du modèle sont cohérents.
+Télécharger le dictionnaire des paramètres
