@@ -50,7 +50,7 @@ for method in ("GET", "HEAD"):
                  "/system/locales/ru.txt.gz", "/system/locales/ids.json.gz",
                  "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt",
                  "/system/core/presentation-functions.json", "/system/core/site-editor/theme-draft-tools.php",
-                 "/templates/components/field-control.php", "/vid/include/settings-main.php",
+                 "/templates/base-minimal/components/field-control.php", "/vid/include/settings-main.php",
                  "/docs/tools/production-size.php"):
         probe(method, path, {403, 404})
 # HEAD tests whether the actual database route is inaccessible without reading it.

@@ -35,7 +35,7 @@ def build(destination, development=False):
     runtime=PACKAGE['install_records'](expected,enforce_budget=False)
     plan=json.loads(subprocess.check_output(['php','-d','error_reporting=-1',str(ROOT/'docs/tools/production-size.php'),str(ROOT),'--emit']))
     changes={p:base64.b64decode(v,validate=True) for p,v in (plan['changes'] or {}).items()}
-    if not changes.keys()<=runtime.keys() or any(Path(p).suffix not in ('.php','.dat') or p.startswith(('data/','templates/base-minimal/','templates/components/')) or len(v)>=runtime[p][0] for p,v in changes.items()):
+    if not changes.keys()<=runtime.keys() or any(Path(p).suffix not in ('.php','.dat') or p.startswith(('data/','templates/base-minimal/')) or len(v)>=runtime[p][0] for p,v in changes.items()):
         raise ValueError('Compaction plan changed protected paths or enlarged files')
     if sum(runtime[p][0]-len(v) for p,v in changes.items())!=plan['conservative_saving']:
         raise ValueError('Compaction plan size mismatch')

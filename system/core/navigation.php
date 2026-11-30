@@ -178,9 +178,10 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
                 $out[]=['href'=>$href,'label'=>$label,'current'=>false];continue;
             }
             if (!$target->visibleTo($user)) continue;
-            $href=cms_local_path(sps_site_page_path($target->id,$config->indexPage??'index'));
-            if ($route===null&&$target->id===($config->indexPage??'index')&&cms_site_section_host_key()!==''&&empty($GLOBALS['cms_host']['home_uid']))
-                $href=cms_primary_origin().$href;
+            if ($route===null&&cms_site_section_host_key()!==''&&$target->uid!==($GLOBALS['cms_host']['home_uid']??'')) {
+                require_once __DIR__.'/content-pages.php';
+                $href=cms_content_location_href(['slug'=>$target->id,'block'=>null],'',cms_content_locale());
+            } else $href=cms_local_path($route['route_path']??sps_site_page_path($target->id,$config->indexPage??'index'));
             $current=($page->id??null)===$target->id;
             if ($label===''&&cms_db_exists()) {
                 require_once __DIR__.'/content-pages.php';

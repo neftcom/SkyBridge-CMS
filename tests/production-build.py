@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as d:
     ck(summary['status']=='CANDIDATE_NOT_A_RELEASE','candidate status')
     ck(summary['runtime_bytes']==sum(x[0] for x in runtime.values()) and summary['saved_bytes']==sum(x[0] for x in selected.values())-summary['runtime_bytes'],'exact size delta')
     ck(summary['source_manifest_sha256']==hashlib.sha256(raw).hexdigest() and summary['candidate_manifest_sha256']==hashlib.sha256(next_raw).hexdigest(),'source and candidate bound by SHA-256')
-    ck(all(derived[p]==expected[p] for p in expected if not package['locale_packable'](p) and (p.startswith(('data/','templates/base-minimal/','templates/components/')) or p.endswith(('.txt','.json','.sql')))),'editable source, manifests, migrations retained byte-for-byte')
+    ck(all(derived[p]==expected[p] for p in expected if not package['locale_packable'](p) and (p.startswith(('data/','templates/base-minimal/')) or p.endswith(('.txt','.json','.sql')))),'editable source, manifests, migrations retained byte-for-byte')
     def decoded(path):
         raw=path.read_bytes();return gzip.decompress(raw) if path.suffix=='.gz' else raw
     ck(all(decoded(tree/candidate_paths[p])==decoded(root/original_paths[p]) for p in original_paths if package['locale_packable'](p)),'all positional locale rows and index bytes identical')

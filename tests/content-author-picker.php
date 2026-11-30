@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];$_COOKIE=[];
 require DR.'/system/core/content-author-picker.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $fields=[];
 foreach(['attachment'=>'file','photo'=>'image','link'=>'reference','links'=>'references','caption'=>'text'] as $name=>$kind)
     $fields[$name]=['field_type'=>$kind,'title'=>$name,'archived'=>0,'public'=>1,'author_input'=>1,'reply_input'=>1,'required'=>0];

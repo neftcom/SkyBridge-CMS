@@ -186,7 +186,7 @@ function cms_content_block_contract(): array {
                     cms_content_display_fields_many($db,$slice['items'],$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];
-                    $item['href']=$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_local_path(sps_site_page_path($item['page_slug']),$locale):
+                    $item['href']=$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_content_location_href(['slug'=>$item['page_slug'],'block'=>null],$item['id'],$locale):
                         cms_block_url($path,$id,1,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
                     $item['attributes']=$attributes[$item['type_key']][$item['id']]??[];

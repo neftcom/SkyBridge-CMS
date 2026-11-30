@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php';$pg=$c['page'];$pageFlag=['type'=>'boolean','empty'=>false,'options'=>['0'=>$tr('no'),'1'=>$tr('yes')]]; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';$pg=$c['page'];$pageFlag=['type'=>'boolean','empty'=>false,'options'=>['0'=>$tr('no'),'1'=>$tr('yes')]]; ?>
 <details <?=$pg['enabled']?'open':''?>><summary><?=$h($tr('content_page_address'))?></summary>
 <div class="core-grid">
 <input type="hidden" name="page[revision]" value="<?=$h($pg['revision'])?>">

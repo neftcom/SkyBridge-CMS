@@ -7,12 +7,24 @@ from pathlib import Path
 import runpy
 import sqlite3
 import subprocess
+import sys
+import tempfile
+from contextlib import closing
 
 root = Path(__file__).resolve().parents[1]
 schema = runpy.run_path(str(root/'tests/content-unified-chain.py'))
 db = schema['fresh'](schema['target'])
 db.row_factory = sqlite3.Row
 n = 0
+native = '--native' in sys.argv[1:]
+assert sys.argv[1:] in ([], ['--native']), 'Use --native for real target PDO SQLite.'
+command=['php','-d','error_reporting=-1',str(root/'tests/content-location-query.php')]
+if native:
+    version=subprocess.run(['php','-r', 'require $argv[1]; echo cms_sqlite_supported(cms_sqlite_version())?cms_sqlite_version():"";',str(root/'system/core/db.php')],capture_output=True,text=True,check=True)
+    if not version.stdout or version.stderr:
+        print('BLOCKED: native routing regression requires target PDO SQLite.')
+        raise SystemExit(1)
+    native_version=version.stdout
 
 def ck(ok,label):
     global n
@@ -21,7 +33,15 @@ def ck(ok,label):
 
 def call(mode,args,host=''):
     queries=[]
-    with subprocess.Popen(['php','-d','error_reporting=-1',str(root/'tests/content-location-query.php')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
+    if native:
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/'fixture.sqlite3'
+            with closing(sqlite3.connect(path)) as target: db.backup(target)
+            result=subprocess.run(command,input=json.dumps(dict(mode=mode,args=args,host=host,native_db=str(path)))+'\n',capture_output=True,text=True,check=True)
+            assert not result.stderr,result.stderr
+            message=json.loads(result.stdout)
+            return message.get('result',message),message.get('queries',[])
+    with subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
         try:
             proc.stdin.write(json.dumps(dict(mode=mode,args=args,host=host))+'\n');proc.stdin.flush()
             for line in proc.stdout:
@@ -116,4 +136,75 @@ db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(lb,))
 out,_=resolve([items[1]],prefer=True);ck(out[items[1]]['block']==fb,'foreign fallback after local disable')
 out,_=resolve([items[1]],local=True);ck(not out,'local-only never falls back')
 out,_=resolve(['not-an-id']);ck(out=={'rejected':True},'malformed target rejected')
-print(f'PASS: {n} batched location, host order, ACL and query-count checks; SQLite {sqlite3.sqlite_version}, PHP PDO test adapter.')
+# Follow the generated URL through the actual section resolver and ordinary
+# page parser, checking UID rather than trusting a selected material ID.
+from urllib.parse import urlsplit, parse_qs
+# The same visible path identifies a direct primary page and a foreign section.
+db.execute("UPDATE core_pages SET slug='catalog' WHERE uid=?",(uid,))
+db.execute("UPDATE core_site_sections SET route_path='/catalog' WHERE page_uid=?",(foreign,))
+def links(ids,host='',prefer=True):
+    return call('links',[ids,'de',False,None,False,prefer],host)
+def follow(url,host=''):
+    return call('route',[url],host)[0]
+foreign_result,_=links([direct,items[1]],foreign_host)
+ck(foreign_result[direct]['href']=='https://primary.example.test/catalog?lang=de','direct page points to primary origin')
+ck(follow(foreign_result[direct]['href'],foreign_host)==uid,'follow direct cross-host URL to exact UID')
+ck(follow('/catalog?lang=de',foreign_host)==foreign,'reproduced old relative URL selects different section')
+section_url=foreign_result[items[1]]['href']
+ck(urlsplit(section_url).path=='/catalog' and not urlsplit(section_url).netloc and parse_qs(urlsplit(section_url).query)=={f'pi_{fb}':[items[1]],'lang':['de']},'managed route and parameters from snapshot')
+ck(follow(section_url,foreign_host)==foreign,'follow local managed section to exact UID')
+primary_result,_=links([direct,items[1]])
+ck(primary_result[direct]['href']=='/catalog?lang=de' and follow(primary_result[direct]['href'])==uid,'primary relative direct page')
+ck(primary_result[items[1]]['href'].startswith(foreign_host+'/catalog?') and follow(primary_result[items[1]]['href'])==foreign,'follow foreign managed section to exact UID')
+# A registered host may override the homepage. That does not change the
+# primary page's canonical root, even if the alias uses the same root path.
+root_entry=entry(507);root_uid=page(11,'primary-home',11)
+db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(root_uid,root_entry))
+alias_uid=page(12,'alias-home',12)
+db.execute('UPDATE core_site_hosts SET home_uid=? WHERE origin=?',(alias_uid,foreign_host))
+root_link,_=links([root_entry],foreign_host)
+ck(root_link[root_entry]['href']=='https://primary.example.test/?lang=de' and follow(root_link[root_entry]['href'],foreign_host)==root_uid,'primary home unaffected by alias home')
+ck(follow('/?lang=de',foreign_host)==alias_uid,'old relative root resolves different UID')
+# Local-only is about the canonical destination, not an ordinary-page slug
+# that happens to be visible on the requesting alias.
+out,_=resolve([root_entry],local=True,host=foreign_host);ck(not out,'local-only does not return primary-only direct route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(lb,))
+db.execute('UPDATE core_pages SET position=0 WHERE uid=?',(local,))
+out,_=links([items[1]],foreign_host);ck(out[items[1]]['block']==fb,'local managed route outranks primary ordinary placement')
+out,_=resolve([items[1]],local=True,host=foreign_host);ck(out[items[1]]['block']==fb,'local-only chooses canonical host')
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(fb,))
+out,_=resolve([items[1]],local=True,host=foreign_host);ck(not out,'local-only cannot silently use a foreign ordinary placement')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(fb,))
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(lb,))
+# Count queries through the real public field projection, including the final
+# hrefs. Use different targets, not repeated references to a single object.
+add_type('reference-fixture');source=entry(601,'reference-fixture')
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('reference-fixture','related','Related','references',1)")
+db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",(items[0],))
+for amount in (1,20,401):
+    db.execute("DELETE FROM core_content_links WHERE entry_id=?",(source,))
+    db.executemany("INSERT INTO core_content_links VALUES('reference-fixture',?,'related',?,?)",[(source,target,i) for i,target in enumerate(items[:amount])])
+    out,queries=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+    actual=out['reference-fixture'][source]['related']['links']
+    ck(len(actual)==amount and all(x['href']==f'/catalog?pi_{fb}={target}&lang=de#block-{fb}' for x,target in zip(actual,items[:amount])),'all final projected URLs preserve target and route')
+    if amount==1: projection_one=len(queries)
+    if amount==20: ck(len(queries)==projection_one,'no extra SQL for formatting 20 final URLs')
+    if amount==401: ck(len(queries)<=projection_one+3,'bounded SQL through formatting 401 URLs')
+    ck(not any('SELECT s.route_path FROM core_site_sections' in sql for sql,_ in queries),'no per-link path read')
+    print(f'Projection {amount} targets: {len(queries)} SQL queries including href formatting.')
+# Field projection must keep ACL and current route state at the next read.
+db.execute("INSERT INTO core_content_links VALUES('reference-fixture',?,'related',?,401)",(source,secret))
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+ck(len(out['reference-fixture'][source]['related']['links'])==401,'private target removed from final links')
+db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')")
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',1,'*'],foreign_host)
+private_link=out['reference-fixture'][source]['related']['links'][-1]['href']
+ck(len(out['reference-fixture'][source]['related']['links'])==402 and private_link.startswith('https://primary.example.test/private?') and follow(private_link,foreign_host)==private,'authorized foreign reference keeps canonical destination')
+db.execute("DELETE FROM core_content_account_roles WHERE type_key='private' AND account_id=1")
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',1,'*'],foreign_host)
+ck(len(out['reference-fixture'][source]['related']['links'])==401,'revoked rights disappear from actual href projection')
+db.execute("UPDATE core_site_sections SET route_path='/renamed-catalog' WHERE page_uid=?",(foreign,))
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+ck(all(x['href'].startswith('/renamed-catalog?') for x in out['reference-fixture'][source]['related']['links']),'route changes visible without persistent cache')
+environment=f'native PDO SQLite {native_version}' if native else f'SQLite {sqlite3.sqlite_version}, PHP PDO test adapter'
+print(f'PASS: {n} batched location, final URLs, UID routing, ACL and query-count checks; {environment}.')

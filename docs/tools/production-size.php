@@ -53,7 +53,7 @@ foreach($manifest['files'] as $record) {
     if (!preg_match('/\.(?:php|dat)$/D',$name)||!str_contains($raw,'<?')) continue;
     $php+=$bytes;
     // Keep administrator-editable deployed templates and all data files readable.
-    if (str_starts_with($name,'templates/base-minimal/')||str_starts_with($name,'templates/components/')||str_starts_with($name,'data/')) {$skipped[$name]='editable source or data';continue;}
+    if (str_starts_with($name,'templates/base-minimal/')||str_starts_with($name,'data/')) {$skipped[$name]='editable source or data';continue;}
     $tokens=token_get_all($raw,TOKEN_PARSE);
     foreach($tokens as $token) if (is_array($token)&&in_array($token[0],[T_LINE,T_HALT_COMPILER],true)) {$skipped[$name]='line/offset dependent';continue 2;}
     $before=size_tokens($raw,true);$compact=$raw;

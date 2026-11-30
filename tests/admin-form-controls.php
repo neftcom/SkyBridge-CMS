@@ -36,7 +36,7 @@ $fixtures['core-translations']=render_fixture('templates/admin/core.php',$common
 $fixtures['core-backups']=render_fixture('templates/admin/core.php',$common+['view'=>'backups','snapshots'=>[['name'=>'archive.zip','bytes'=>512]]]);
 foreach([false,true] as $selected) $fixtures['core-blocks-'.(int)$selected]=render_fixture('templates/admin/core.php',$common+['view'=>'blocks','page_uid'=>'one','pages'=>$pages,'selected_block'=>$selected?7:null,'presets'=>[],'block_forms'=>[$block,array_replace($block,['id'=>0,'revision'=>0,'enabled'=>false])]]);
 if (($argv[1]??'')==='render') {echo json_encode($fixtures,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);exit;}
-require_once DR.'/templates/components/field-control.php';
+require_once DR.'/templates/base-minimal/components/field-control.php';
 $n=0;function ck($v,string $why): void {global $n;if (!$v) throw new LogicException($why);++$n;}
 ck(cms_field_hidden(['csrf'=>'"<&','revision'=>0,'complete'=>1,'empty'=>null])==='<input type="hidden" name="csrf" value="&quot;&lt;&amp;"><input type="hidden" name="revision" value="0"><input type="hidden" name="complete" value="1"><input type="hidden" name="empty" value="">','hidden fields retain order and escaping');
 foreach([['x'=>[]],['x'=>new stdClass], [0=>'x']] as $bad) {try {cms_field_hidden($bad);throw new RuntimeException('Invalid hidden field accepted');} catch(LogicException $e) {ck(true,'invalid metadata rejected');}}

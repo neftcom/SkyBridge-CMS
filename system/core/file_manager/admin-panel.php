@@ -1,7 +1,7 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $root=sps_media_root();$relative=sps_media_relative($dir);
-require_once DR.'/templates/components/field-control.php';
+require_once DR.'/templates/base-minimal/components/field-control.php';
 $folderFields=sps_admin_csrf_input().cms_field_hidden(['folder'=>$relative]);
 $folderUrl=sps_admin_media_href($dir);
 ?>

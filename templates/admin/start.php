@@ -19,7 +19,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <!doctype html><html lang="<?=cms_h(cms_ui_locale())?>" data-fm-locale="<?=cms_client_locale('file_manager')?>" data-digest-locale="<?=cms_client_locale('news-digest')?>" data-editor-locale="<?=cms_client_locale('site-editor',['close'=>cms_mt('file_manager','close_dialog')])?>"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=cms_h((($activ==='module' && isset(Module::registry()[$MODULE]['title']))?Module::registry()[$MODULE]['title']:cms_t('panel')).' · '.sps_panel_site_name())?></title>
-<link rel="icon" type="image/svg+xml" href="/templates/components/icons/site.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
+<link rel="icon" type="image/svg+xml" href="/templates/base-minimal/components/icons/site.svg"><link rel="stylesheet" href="/templates/admin/assets/style.min.css?v=20261128-1">
 <script src="/templates/admin/assets/slug.js" data-lower="<?=empty($Config->idToLowerCase)?'0':'1'?>" data-space="<?=cms_h($Config->spaceCharacter==='-'?'-':'_')?>"></script>
 <?php
 if ($status==='admin') {
@@ -35,7 +35,7 @@ if ($status!=='admin') {
     sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
-require DR.'/templates/components/photo-dialog.php';
+require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">

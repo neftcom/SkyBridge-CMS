@@ -8,7 +8,7 @@ function draft_reject(callable $fn) {try {$fn();} catch (RuntimeException|Invali
 function draft_cleanup($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())draft_cleanup($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 mkdir($root,0700);mkdir($root.'/data',0700);
 try {
-    foreach ([['page','fixture'],['template','base-minimal/site/page.php'],['template','components/file-upload.php']] as [$kind,$id]) {
+    foreach ([['page','fixture'],['template','base-minimal/site/page.php'],['template','base-minimal/components/file-upload.php']] as [$kind,$id]) {
         $context=sps_editor_draft_context(['kind'=>$kind,'mode'=>'edit','id'=>$id,'base'=>str_repeat('a',64)]);
         $field=$kind==='page'?'editor':'source';$data=[$field=>['<p>Черновик</p>']];
         draft_check(sps_editor_draft_read($context)['draft']===null,'Empty draft');

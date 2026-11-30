@@ -45,4 +45,4 @@ if ($upload['allowed']) {
     $upload+=['block'=>sps_resume_block_size(),'limit'=>$limit,'limit_label'=>convert_size($limit),'csrf'=>$_SESSION['csrf'],
         'per_file'=>$perFile?convert_size($perFile):'','per_batch'=>$perBatch?convert_size($perBatch):''];
 }
-require DR.'/templates/components/media-picker.php';
+require DR.'/templates/base-minimal/components/media-picker.php';

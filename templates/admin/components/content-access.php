@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <?php $a=$vm['scoped_access'];$action=$base.'&ctype='.rawurlencode($a['key']); ?>
 <p><?=$h($tr('scope_help'))?></p>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="section_access"><label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($a['types'] as $k=>$t): ?><option value="<?=$h($k)?>" <?=$k===$a['key']?'selected':''?>><?=$h(cms_content_type_title($t))?> · <?=$h($k)?></option><?php endforeach; ?></select></label><button><?=$h($tr('find'))?></button></form>

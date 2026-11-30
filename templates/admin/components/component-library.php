@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <?php $lib=$vm['component_library'];$options=cms_component_options();$placedPage=$_GET['page_uid']??''; ?>
 <p><?=$h($tr('component_library_help'))?> <a href="core.php?view=content_records"><?=$h($tr('content_records'))?></a> · <a href="core.php?view=content_types"><?=$h($tr('content_types'))?></a></p>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="components"><label><?=$h($tr('find'))?><input type="search" name="q" value="<?=$h($lib['q'])?>"></label><button><?=$h($tr('find'))?></button></form>

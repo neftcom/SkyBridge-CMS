@@ -35,7 +35,7 @@ foreach($catalog['examples'] as $path=>$examples) foreach(cms_theme_general_snip
     foreach(CMS_LOCALE_IDS as $lang) ck(cms_t($label,$lang)!==$label,'localized example '.$label.'/'.$lang);
 }
 foreach(cms_theme_components() as $file=>$spec) {
-    ck(is_file(DR.'/templates/components/'.$file),'component exists');
+    ck(is_file(DR.'/templates/base-minimal/components/'.$file),'component exists');
     token_get_all($spec[3],TOKEN_PARSE);
     foreach(CMS_LOCALE_IDS as $lang) ck(cms_mt('site-editor',$spec[0],'',$lang)!==$spec[0],'component description '.$file.'/'.$lang);
 }

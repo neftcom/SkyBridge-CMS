@@ -60,7 +60,7 @@ function cms_search_page_items(bool $documents,array &$docs,?int $actor=null): i
                 foreach(cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref)
                     if ($ref['kind']==='file') sps_search_add_document($docs,$ref['path'],$ref['label'],$entry['title'],true);
             }
-            yield ['kind'=>'page','url'=>cms_local_path(sps_site_page_path($id),$locale),'title'=>$entry['title'],
+            yield ['kind'=>'page','url'=>cms_content_location_href(['slug'=>$id,'block'=>null],$entry['entry_id'],$locale),'title'=>$entry['title'],
                 'summary'=>$entry['summary'],'text'=>$text,'modified'=>max((int)$entry['updated_at'],(int)$page['modified'])];
             continue;
         }

@@ -5,7 +5,7 @@ require DR.'/system/core/theme-contract.php';
 require DR.'/system/core/site-editor/translate-label.php';
 require DR.'/system/core/content-admin.php';
 require DR.'/system/editor-drafts.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|RuntimeException|JsonException $e){ck(true,'rejected');return;}throw new LogicException('Expected rejection');}
 $dir=cms_theme_locale_dir('base-minimal');$index=cms_locale_index($dir);$sources=[];

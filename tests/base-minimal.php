@@ -54,7 +54,7 @@ foreach($links[1] as $link) {
     base_check(is_array($parts)&&(!isset($parts['host'])||$parts['host']==='example.test'),'no unconfigured external address');
     $path=$parts['path']??'';
     if (str_starts_with($path,'/templates/'))
-        base_check(str_starts_with($path,'/templates/base-minimal/')||str_starts_with($path,'/templates/components/'),'only current template assets');
+        base_check(str_starts_with($path,'/templates/base-minimal/'),'only current template assets');
 }
 base_check(str_contains($html,'https://example.test/'),'canonical origin');
 $css=file_get_contents(DR.'/templates/base-minimal/style.css');

@@ -25,6 +25,20 @@ ck(cms_accept_language(['zh-hant'=>true,'zh'=>true,'en'=>true],'zh-Hant-TW,en;q=
 ck(cms_accept_language(['fil'=>true,'en'=>true],'fil-PH,en;q=0.8')==='fil','three-letter language range');
 ck(cms_accept_language(['en'=>true],'en;q=0')===null,'zero quality ignored');
 foreach([
+    [['en'=>true,'de'=>true],'en-US,en;q=0,de;q=0.8','de'],
+    [['en'=>true,'de'=>true],'EN;q=0,de;q=0.8,EN-us','de'],
+    [['en'=>true,'de'=>true],'en-US,en;q=0',''],
+    [['en-us'=>true,'en'=>true,'de'=>true],'en;q=0,en-US,de;q=0.8','en-us'],
+    [['en-us'=>true,'de'=>true],'en-US-x,en;q=0,de;q=0.8','de'],
+    [['en-us'=>true,'en'=>true,'de'=>true],'en-US;q=0,en;q=0.9,de;q=0.8','en'],
+    [['en'=>true,'de'=>true],'en,en;q=0,de;q=0.8','de'],
+    [['en'=>true,'de'=>true],'en;q=0,en,de;q=0.8','de'],
+    [['zh'=>true,'zh-hant'=>true,'de'=>true],'zh-Hant-TW,zh-hant;q=0,zh;q=0,de;q=0.8','de'],
+    [['zh'=>true,'zh-hant'=>true],'zh-Hant-TW,zh-hant;q=0','zh'],
+    [['en'=>true,'de'=>true],'en-US,de;q=0.8','en'],
+    [['en'=>true,'de'=>true],'en;q=0.8,de;q=0.8','en']
+] as [$langs,$header,$expected]) ck(cms_accept_language($langs,$header)===($expected===''?null:$expected),'language exclusion '.$header);
+foreach([
     [['lang'=>'de'],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?lang=fr'],'de'],
     [[],['REDIRECT_STATUS'=>'404','REDIRECT_QUERY_STRING'=>'lang=it','REQUEST_URI'=>'/x?lang=fr'],'it'],
     [[],['REDIRECT_STATUS'=>'403','REQUEST_URI'=>'/data/x?lang=de&token=private'],'de'],

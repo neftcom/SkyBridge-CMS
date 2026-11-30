@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/page-tabs.php';
-require_once dirname(__DIR__,3).'/templates/components/field-control.php';
+require_once dirname(__DIR__,3).'/templates/base-minimal/components/field-control.php';
 function sps_page_tab_fields($id,$article) {
     $record=$article ?? sps_article_empty();
     $tabs=cms_page_authored_tabs($record);

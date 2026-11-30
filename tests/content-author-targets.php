@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];$_COOKIE=[];
 require DR.'/system/core/content.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|DomainException $e){ck(true,'reject');return;}throw new LogicException('Expected rejection');}
 $public='c-'.str_repeat('a',32);$hidden='c-'.str_repeat('b',32);

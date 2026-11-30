@@ -4,7 +4,7 @@ define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];
 require DR.'/system/core/locale.php';
 require DR.'/system/core/localized-text.php';
 require DR.'/system/core/form-config.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $schema=[];foreach(cms_material_field_types() as $kind) $schema[$kind]=['type'=>$kind,'label'=>ucfirst($kind),'required'=>true];
 $schema['text']['max_chars']=2;$schema['text']['max_bytes']=8;
 $schema['textarea']['max_bytes']=262144;
@@ -13,7 +13,7 @@ foreach(['choice','choices'] as $kind) $schema[$kind]=['type'=>$kind,'label'=>uc
 if (($argv[1]??'')==='--fixture') {
     $schema['choice']['options']['long']=str_repeat('LongLabel',30);
     foreach(['public'=>'base-form','admin'=>'core-field-form'] as $id=>$class) {
-        echo '<form id="'.$id.'" class="'.$class.'">';$fields=$schema;require DR.'/templates/components/typed-form-fields.php';
+        echo '<form id="'.$id.'" class="'.$class.'">';$fields=$schema;require DR.'/templates/base-minimal/components/typed-form-fields.php';
         echo '<label>Flag'.cms_field_control('config[flag]',['type'=>'checkbox'],'0').'</label><button type="submit">Submit</button></form>';
     }exit;
 }

@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <h3><?=cms_h(cms_t('j0379'))?></h3>
 <p><?=cms_h(cms_t('j0331'))?></p>
 <form method="post" action="core.php?view=search" class="core-field-form">

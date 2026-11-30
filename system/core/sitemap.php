@@ -76,6 +76,7 @@ function sps_sitemap_rows(): iterable {
         if ($page['module']!=='no/module'&&!Module::isIntegrationPage($page['module'])) continue;
         $path=sps_site_page_path($page['slug']);$url=$origin.cms_local_path($path);
         if (!empty($page['entry_id'])) {
+            if (cms_site_section_host_key()!=='') continue; // typed canonical URLs belong to the primary origin
             require_once __DIR__.'/content-pages.php';
             $entry=cms_content_page_entry(cms_db(),$page['uid'],cms_content_locale());
             if ($entry&&!isset($seen[$url])) {

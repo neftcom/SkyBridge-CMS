@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__).'/base-minimal/components/field-control.php'; ?>
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v;
 if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['page_uid'=>$vm['page_uid'],'block_id'=>$vm['selected_block']]); ?>
 <section class="content">

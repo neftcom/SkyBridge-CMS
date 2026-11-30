@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <?php $layout=$c['component_layout'];$componentFields=$c['component_fields'];$options=cms_component_options(); ?>
 <details>
 <summary><?=$h($tr('components'))?> · <?=$h($tr('content_component'))?></summary>

@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];
 require DR.'/docs/tools/theme-review.php';
 require DR.'/system/core/site-editor/translate-label.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|RuntimeException|ParseError|JsonException $e) {ck(true,'rejected');return;}throw new LogicException('Invalid review accepted.');}
 $root=DR.'/templates';$dir=$root.'/base-minimal/locales';$original=cms_locale_index($dir);$sources=[];
@@ -37,6 +37,10 @@ reject(fn()=>cms_theme_review_create($root,[$file=>$candidate],[$file=>str_repea
 foreach(['base','next'] as $key) {$bad=$review;$bad['files'][$file][$key]=str_repeat('0',64);reject(fn()=>cms_theme_review_validate($root,$bad));}
 $bad=$review;$bad['files']=['../system/global.dat'=>reset($review['files'])];reject(fn()=>cms_theme_review_validate($root,$bad));
 $bad=$review;$bad['files'][$file]['source']='<?php if (';$bad['files'][$file]['next']=hash('sha256',$bad['files'][$file]['source']);reject(fn()=>cms_theme_review_validate($root,$bad));
+// A component review belongs to the same theme, with the same revision gates.
+$component='components/field-control.php';$componentSource=file_get_contents($root.'/base-minimal/'.$component);
+$componentReview=cms_theme_review_create($root,[$component=>$componentSource."\n"],[$component=>hash('sha256',$componentSource)]);
+ck(cms_theme_review_validate($root,$componentReview)===['templates/base-minimal/'.$component=>$componentSource."\n"],'component review targets its theme only');
 $localeReview=cms_theme_review_create($root,$next,array_map(static fn($v)=>hash('sha256',$v),$sources));
 ck(count(cms_theme_review_validate($root,$localeReview))===count($sources),'complete reviewed locale bundle');
 unset($localeReview['files']['locales/de.txt']);reject(fn()=>cms_theme_review_validate($root,$localeReview));

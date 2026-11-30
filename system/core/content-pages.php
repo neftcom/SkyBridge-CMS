@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/pages.php';
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/site-section-routes.php';
+require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/content-layout.php';
 
 // Any ordinary content definition can use the same direct page service.
@@ -142,7 +143,7 @@ function cms_content_page_locations(PDO $db,array $ids,?string $locale=null,?int
             JOIN core_content_types t ON t.type_key=e.type_key$join WHERE cp.entry_id IN ($in) AND p.access IN ($allowed) AND p.published=1
             AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read,[...$bind,...$batch,time(),...$args]) as $row) {
             $id=$row['entry_id'];unset($row['entry_id']);
-            $out[$id]=$row+['block'=>null,'host_origin'=>null,'section_uid'=>null];
+            $out[$id]=$row+['block'=>null,'host_origin'=>null,'section_uid'=>null,'route_path'=>null];
         }
     }
     return $out;
@@ -151,11 +152,18 @@ function cms_content_page_location(PDO $db,string $id,?string $locale=null,?int 
     return cms_content_page_locations($db,[$id],$locale,$actor)[$id]??null;
 }
 function cms_content_location_href(array $location,string $id,string $locale): string {
-    $foreign=($location['section_uid']??null)!==null&&($location['host_origin']??'')!==cms_site_section_host_key();
-    $path=($foreign?($location['host_origin']??cms_primary_origin()):'').sps_site_page_path($location['slug']);
+    // Ordinary pages belong to the primary route namespace even when an
+    // alias exposes the same slug or replaces the homepage. The route snapshot
+    // already contains managed paths: formatting must not query the database.
+    $foreign=($location['host_origin']??'')!==cms_site_section_host_key();
+    $home=$GLOBALS['cms_host']['primary_home_slug']??$GLOBALS['Config']->indexPage??'index';
+    $path=cms_content_placement_path($location,$home);
+    if ($foreign) $path=($location['host_origin']??$GLOBALS['cms_host']['primary_origin']??cms_primary_origin()).$path;
     $params=$location['block']===null?[]:['pi_'.$location['block']=>$id];
-    if ($foreign) $params['lang']=$locale;
-    return cms_local_path($path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):''),$locale).
+    // Explicit locale preserves the chosen translation on every destination
+    // and avoids a per-link read of the language settings record.
+    $params['lang']=cms_language($locale);
+    return $path.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986).
         ($location['block']===null?'':'#block-'.$location['block']);
 }
 function cms_content_project_fields(array $fields,string $order,callable $resolve): array {

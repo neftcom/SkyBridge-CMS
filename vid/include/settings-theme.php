@@ -3,7 +3,7 @@ if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $h='cms_h';
 $theme=sps_site_template_current($Config->template);$themes=sps_site_template_catalog();
 $revision=sps_admin_settings_revision($Config);
-require_once DR.'/templates/components/field-control.php';
+require_once DR.'/templates/base-minimal/components/field-control.php';
 $select=static fn($name,$options,$value)=>cms_field_select($name,$options,(string)$value);
 ?>
 <section class="content" aria-labelledby="settings-theme-heading">

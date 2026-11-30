@@ -24,7 +24,7 @@ for p in icons:
             assert not name.startswith("on"), p
             assert name != "href" or value.startswith("#"), p
             assert not re.search(r"data:image/", value, re.I), p
-for p in ("templates/components/icons/site.svg", "templates/components/icons/play.svg"):
+for p in ("templates/base-minimal/components/icons/site.svg", "templates/base-minimal/components/icons/play.svg"):
     assert Path(p) in icons, p
 for obsolete in ("system/ai/publication-illustrations.json", "modules/site-editor/preset-picker.js",
                  "modules/newstape/cover-types.php", "modules/scientific/cover-types.php",

@@ -29,14 +29,19 @@ with tempfile.TemporaryDirectory() as d:
     for name in locale_files:
         active=(locale_dir/name).read_bytes();after=active if name!='en.txt' else b'Skip to main content\n'
         bundle['files']['locales/'+name]={'base':hashlib.sha256(active).hexdigest(),'next':hashlib.sha256(after).hexdigest(),'source':after.decode()}
-    loc=temp/'locale.json';loc.write_text(json.dumps(bundle));combined=run(loc);combined_confirm=combined['confirmation_sha256']
-    assert len(combined['files'])==1+len(locale_files) and len(combined['review_files_sha256'])==2
+    loc=temp/'locale.json';loc.write_text(json.dumps(bundle))
+    component='components/field-control.php';component_path='templates/base-minimal/'+component
+    component_before=(root/component_path).read_bytes();component_after=component_before+b'\n'
+    comp=temp/'component.json';comp.write_text(json.dumps({'schema':'sps.theme.review','files':{component:{'base':hashlib.sha256(component_before).hexdigest(),'next':hashlib.sha256(component_after).hexdigest(),'source':component_after.decode()}}}))
+    combined=run(loc,comp);combined_confirm=combined['confirmation_sha256']
+    assert len(combined['files'])==2+len(locale_files) and len(combined['review_files_sha256'])==3
     run(patch,ok=False)  # two reviews must not overlap
     run(loc,'--stage',temp/'incorrect','--confirm',confirm,ok=False)
-    combined_dest=temp/'combined';run(loc,'--stage',combined_dest,'--confirm',combined_confirm)
+    combined_dest=temp/'combined';run(loc,comp,'--stage',combined_dest,'--confirm',combined_confirm)
     assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']
     assert (combined_dest/'candidate/templates/base-minimal/locales/en.txt').read_bytes()==b'Skip to main content\n'
     assert (locale_dir/'en.txt').read_bytes()!=b'Skip to main content\n'
+    assert (combined_dest/'candidate'/component_path).read_bytes()==component_after and (root/component_path).read_bytes()==component_before
     def rollback(*args,ok=True):
         global n
         p=subprocess.run(cmd+['--rollback',str(combined_dest),*map(str,args)],capture_output=True,text=True)
@@ -44,11 +49,12 @@ with tempfile.TemporaryDirectory() as d:
         n+=1
         return json.loads(p.stdout) if ok else None
     plan=rollback();reverse=plan['confirmation_sha256'];restored=temp/'rollback'
-    assert plan['status']=='ROLLBACK_CANDIDATE_NOT_APPLIED' and set(plan['files'])=={relative,'templates/base-minimal/locales/en.txt'}
+    assert plan['status']=='ROLLBACK_CANDIDATE_NOT_APPLIED' and set(plan['files'])=={relative,'templates/base-minimal/locales/en.txt',component_path}
     rollback('--stage',restored,'--confirm',combined_confirm,ok=False);assert not restored.exists()
     rollback('--stage',combined_dest/'bad','--confirm',reverse,ok=False)
     rollback('--stage',restored,'--confirm',reverse)
     assert (restored/'candidate'/relative).read_bytes()==before
+    assert (restored/'candidate'/component_path).read_bytes()==component_before
     assert (restored/'candidate/docs/release-manifest.json').read_bytes()==manifest
     subprocess.run([sys.executable,'-B',str(root/'system/cli/package-site.py'),'--tree',str(restored/'candidate')],check=True,capture_output=True);n+=1
     assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']

@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__).'/base-minimal/components/field-control.php'; ?>
 <?php $h='cms_h';$tr='cms_t'; ?>
 <section class="content">
 <h2><?=$h($tr('navigation'))?></h2>

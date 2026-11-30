@@ -150,19 +150,21 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 // cache survives this call; a subsequent read evaluates current state again.
 function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false,bool $preferLocal=false): array {
     $remaining=array_fill_keys(array_map('cms_content_id',$ids),true);if (!$remaining) return [];
-    $out=$discussion?[]:cms_content_page_locations($db,array_keys($remaining),$locale,$actor);
+    $host=cms_site_section_host_key();
+    $out=$discussion||($localOnly&&$host!=='')?[]:cms_content_page_locations($db,array_keys($remaining),$locale,$actor);
     $remaining=array_diff_key($remaining,$out);if (!$remaining) return $out;
     require_once __DIR__.'/site-section-routes.php';
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
-    $args=$localOnly?[cms_site_section_host_key()]:[];
+    $args=$localOnly?[$host]:[];
+    $localPages=$localOnly&&$host!==''?' AND s.page_uid IS NOT NULL':'';
     $order='p.position,b.position,b.id';
     if (!$localOnly&&$preferLocal) {
-        $order="CASE WHEN s.page_uid IS NULL OR coalesce(s.host_origin,'')=? THEN 0 ELSE 1 END,".$order;
-        $args[]=cms_site_section_host_key();
+        $order="CASE WHEN coalesce(s.host_origin,'')=? THEN 0 ELSE 1 END,".$order;
+        $args[]=$host;
     }
     $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";$scope=[];
-    $rows=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null))." ORDER BY ".$order,$args);
+    $rows=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin,s.route_path FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null)).$localPages." ORDER BY ".$order,$args);
     foreach($rows as $b) {
         try {
             if ($actor!==null&&!($scope[$b['uid']]??=cms_content_page_scope_allowed($db,$b['uid'],$actor))) continue;
@@ -179,7 +181,7 @@ function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bo
             foreach(array_chunk(array_keys($remaining),400) as $batch) {
                 $sql='SELECT e.entry_id,'.$title.' AS title'.$from.$extra.' AND e.entry_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';
                 foreach(cms_query($db,$sql,[...$bind,...$batch]) as $entry) {
-                    $id=$entry['entry_id'];$out[$id]=['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$entry['title'],'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid']];
+                    $id=$entry['entry_id'];$out[$id]=['block'=>(int)$b['id'],'slug'=>$b['slug'],'title'=>$entry['title'],'host_origin'=>$b['host_origin'],'section_uid'=>$b['section_uid'],'route_path'=>$b['route_path'],'page_uid'=>$b['uid']];
                     unset($remaining[$id]);
                 }
             }

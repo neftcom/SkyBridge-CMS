@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));$_GET=['lang'=>'en'];
 require DR.'/system/core/content-block.php';
 require_once DR.'/system/core/site-builder.php';
-require DR.'/templates/components/field-control.php';
+require DR.'/templates/base-minimal/components/field-control.php';
 $output=cms_content_typical_forms(true);
 $inputFields=['photo'=>['title'=>'Photo','title_i18n'=>'{}','public'=>1,'archived'=>0,'author_input'=>1,'reply_input'=>2],
     'secret'=>['title'=>'Secret','public'=>0,'archived'=>0,'author_input'=>0,'reply_input'=>0],

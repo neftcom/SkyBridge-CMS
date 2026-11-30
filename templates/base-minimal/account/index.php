@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
 <?php
 base_minimal_head($Config,$vm['title'],'',null,true);
 base_minimal_header($Config,$page);

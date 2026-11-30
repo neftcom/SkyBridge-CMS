@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <?php $c=$vm['content_model'];$q=$c['queue'];$url=static fn(array $p)=>$base.'&'.http_build_query($p+['ctype'=>$q['type'],'state'=>$q['state']],'','&',PHP_QUERY_RFC3986); ?>
 <h3><?=$h($tr('content_moderation'))?> · <?=$h($q['total'])?></h3>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="content_moderation">

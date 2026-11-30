@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__,2).'/system/core/content-input.php';
-require_once dirname(__DIR__,2).'/system/core/content-choices.php';
+require_once dirname(__DIR__,3).'/system/core/content-input.php';
+require_once dirname(__DIR__,3).'/system/core/content-choices.php';
 // Shared presentation of trusted field projections; controllers retain validation,
 // authorization, revisions, submission completeness and file/reference handling.
 // Like the other theme partials, use the core helpers loaded by the dispatcher.

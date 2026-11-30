@@ -10,7 +10,7 @@ manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 # This gate checks the clean distribution, not independently installed extensions.
 shipped_modules = {"ai-chat", "base-minimal", "contact-inbox", "indexnow", "max", "news-digest", "telegram"}
-shipped_theme_roots = {"admin", "base-minimal", "components"}
+shipped_theme_roots = {"admin", "base-minimal"}
 assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
 assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules
 assert {p.name for p in (root / "templates").iterdir() if p.is_dir()} == shipped_theme_roots

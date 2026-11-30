@@ -57,7 +57,7 @@ function cms_request_host(): void {
     $row=cms_host_resolve($candidate,$primary,$aliases);
     if ($row===null) {http_response_code(421);header('Cache-Control: no-store');exit('Unknown site host.');}
     if ($row['locale']!==null) $row['locale']=cms_language($row['locale']);
-    $GLOBALS['cms_host']=$row;
+    $GLOBALS['cms_host']=$row+['primary_origin'=>$primary];
 }
 function cms_host_save(string $origin,string $locale,string $uid,int $revision): void {
     $origin=cms_origin_normalize($origin);$primary=sps_site_origin_configured();

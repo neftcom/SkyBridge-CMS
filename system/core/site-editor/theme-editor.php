@@ -127,7 +127,7 @@ if ($localeFile&&$secure) try {
     $requested=$rowKey?:($_GET['locale_key']??array_key_first($rowKeys));
     if (!is_string($requested)||!isset($rowKeys[$requested])) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
     $rowKey=$requested;$rowValues=cms_theme_locale_row($rowBundle,$rowKey);
-    require_once DR.'/templates/components/field-control.php';require_once DR.'/system/ai/policy.php';
+    require_once DR.'/templates/base-minimal/components/field-control.php';require_once DR.'/system/ai/policy.php';
     $rowAi=cms_ai_allowed('site-editor','translate-label');
 } catch(Throwable $e) {$rowBundle=null;}
 $groups=[];foreach($files as $name=>$spec) $groups[dirname($name)][]=$name;

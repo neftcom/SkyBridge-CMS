@@ -98,7 +98,7 @@ function cms_theme_editor_label(string $file,string $label): string {
 }
 function cms_theme_editor_id($file): ?string {
     if (!is_string($file)||!isset(cms_theme_editor_files()[$file])) return null;
-    return str_starts_with($file,'components/')?$file:'base-minimal/'.$file;
+    return 'base-minimal/'.$file;
 }
 function cms_theme_editor_source(string $root,$file): ?string {
     $id=cms_theme_editor_id($file);if ($id===null) return null;
@@ -155,5 +155,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json','system/publication-url.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>$prefix.'components/'.$file,array_keys(cms_theme_components())), $prefix.'components/icons/site.svg',$prefix.'components/icons/play.svg','system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json','system/publication-url.php'];
 }

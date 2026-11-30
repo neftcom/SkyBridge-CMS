@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
 <section class="content" id="content-translations">
 <h3><?=$h($tr('translations'))?></h3>
 <p><?=$h($tr('translation_fallback'))?></p>

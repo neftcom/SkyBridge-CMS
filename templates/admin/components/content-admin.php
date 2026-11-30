@@ -99,7 +99,7 @@ foreach($typeForms as $t): ?>
 <?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
 <?php elseif(cms_content_reference_type($f['field_type'])): $rid='content-reference-'.$k; ?>
 <?php if($f['field_type']==='reference'): ?><input id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><?php else: ?><textarea id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea><?php endif; ?>
-<?php else: require_once dirname(__DIR__,2).'/components/field-control.php';echo cms_material_control($f,$k,(string)$value,cms_locale(),['rows'=>3,'options'=>['0'=>cms_t('no'),'1'=>cms_t('yes')]]); ?>
+<?php else: require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';echo cms_material_control($f,$k,(string)$value,cms_locale(),['rows'=>3,'options'=>['0'=>cms_t('no'),'1'=>cms_t('yes')]]); ?>
 <?php endif; ?></label>
 <?php if(cms_content_reference_type($f['field_type'])): ?>
 <details data-content-picker data-input="<?=$h($rid)?>" data-type="<?=$h($key)?>" data-field="<?=$h($k)?>" data-entry="<?=$h($e['entry_id'])?>" data-multiple="<?=$f['field_type']==='references'?'1':'0'?>" data-error="<?=$h($tr('unavailable'))?>">
@@ -110,7 +110,7 @@ foreach($typeForms as $t): ?>
 <?php if($c['sets']): ?><fieldset><legend><?=$h($tr('content_groups'))?></legend><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset><?php endif; ?>
 <?php require __DIR__.'/content-page-fields.php'; ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
-<?php require dirname(__DIR__,2).'/components/wysiwyg.php'; ?>
+<?php require dirname(__DIR__,2).'/base-minimal/components/wysiwyg.php'; ?>
 <?php if($c['entry']): ?>
 <?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>

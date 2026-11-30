@@ -21,15 +21,53 @@ class LocationFixtureStatement extends PDOStatement {
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[$args[0]??0],$this->rows):$this->rows;}
     public function fetchColumn(int $column=0): mixed {$row=$this->fetch();return $row===false?false:array_values($row)[$column];}
 }
+class LocationNativePDO extends PDO {
+    public array $queries=[];
+    public function prepare(string $query,array $options=[]): PDOStatement|false {
+        $this->queries[]=[$query,[]];return parent::prepare($query,$options);
+    }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs): PDOStatement|false {
+        $this->queries[]=[$query,[]];return parent::query($query,$fetchMode,...$fetchModeArgs);
+    }
+}
 $request=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);
-$GLOBALS['cms_host']=['primary'=>$request['host']==='','origin'=>$request['host']];
+$primary='https://primary.example.test';
+$GLOBALS['cms_host']=['primary'=>$request['host']==='','origin'=>$request['host']?:$primary,'primary_origin'=>$primary,
+    'primary_home_slug'=>'primary-home'];
+// Simulate the alias homepage override in index.php.
+$GLOBALS['Config']=(object)['indexPage'=>$request['host']===''?'primary-home':'alias-home'];
+function fixture_locations(PDO $db,array $args): array {
+    $rows=cms_content_public_locations($db,...$args);
+    foreach($rows as $id=>&$row) $row['href']=cms_content_location_href($row,$id,$args[1]);
+    unset($row);return $rows;
+}
+function fixture_route(PDO $db,string $href): ?string {
+    require_once dirname(__DIR__).'/system/request-core.php';
+    $url=parse_url($href);$host=isset($url['host'])?($url['scheme'].'://'.$url['host']):cms_current_origin();
+    $key=$host===$GLOBALS['cms_host']['primary_origin']?'':$host;
+    $path=$url['path']??'/';
+    if ($section=cms_site_section_resolve($db,$path,$key)) return $section['page_uid'];
+    $home=$key===''?'primary-home':'alias-home';
+    $route=sps_request_page_parts($path.(!empty($url['query'])?'?'.$url['query']:''),1,$home);
+    if (!$route||cms_request_page_status($route,$path,$home,1)===404) return null;
+    $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$route['parts'][1]])->fetchColumn();
+    return $uid===false?null:$uid;
+}
 try {
-    $db=new LocationFixturePDO();
+    if (isset($request['native_db'])) {
+        if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('Target PDO SQLite required.');
+        $db=new LocationNativePDO('sqlite:'.$request['native_db'],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
+        $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
+    } else $db=new LocationFixturePDO();
     $out=match($request['mode']) {
         'scope'=>cms_content_selection_scope($request['args'][0]),
         'location'=>cms_content_public_locations($db,...$request['args']),
         'single'=>cms_content_public_location($db,...$request['args']),
+        'links'=>fixture_locations($db,$request['args']),
+        'projection'=>cms_content_display_fields_many($db,...$request['args']),
+        'route'=>fixture_route($db,...$request['args']),
         default=>throw new InvalidArgumentException('Unknown test operation.')
     };
-    echo json_encode(['result'=>$out],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)."\n";
+    echo json_encode(['result'=>$out]+($db instanceof LocationNativePDO?['queries'=>$db->queries]:[]),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)."\n";
 } catch(InvalidArgumentException $e) {echo json_encode(['rejected'=>true],JSON_THROW_ON_ERROR)."\n";}

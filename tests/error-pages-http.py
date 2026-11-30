@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
                'tests/core-security.php','vid/include/settings-main.php','modules/ai-chat/module.json',
                'modules/ai-chat/locales/en.txt','modules/ai-chat/locales/en.txt.gz','modules/ai-chat/locales/ids.json.gz','modules/ai-chat/block.php',
                'templates/base-minimal/locales/ids.json','templates/base-minimal/blocks/core-content.php',
-               'templates/components/field-control.php','data/private/core/site.sqlite3']
+               'templates/base-minimal/components/field-control.php','data/private/core/site.sqlite3']
     for name in protected:
         f=site/name;f.parent.mkdir(parents=True,exist_ok=True)
         f.write_text('<?php echo "PRIVATE-FIXTURE"; ?>' if name.endswith('.php') else 'PRIVATE-FIXTURE')
@@ -62,6 +62,10 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
                 status,h,body=request(f'/fixture-{code}',lang)
                 ck(status==code,(status,code,lang,body[:300]));ck(h.get('Content-Language')==lang,(code,lang,h));ck(f'<html lang="{lang}">' in body and f'<title>{code} · ' in body,(code,lang,body[:300]));ck(h.get('Cache-Control')=='no-store' and 'noindex' in h.get('X-Robots-Tag',''),(code,h));ck('action="/search"' in body if code==404 else 'action="/search"' not in body,(code,body[:300]));
                 status,h,body=request(f'/fixture-{code}',lang,'HEAD');ck(status==code and h.get('Content-Language')==lang and not body,(code,lang,'HEAD',status,h,body[:100]));
+        # The omitted regional catalog may not revive an excluded parent.
+        for method in ('GET','HEAD'):
+            status,h,body=request('/fixture-404','en-US,en;q=0,de;q=0.8',method)
+            ck(status==404 and h.get('Content-Language')=='de' and (not body if method=='HEAD' else '<html lang="de">' in body),'excluded parent stays excluded in HTTP '+method)
         for path,lang,status in [('/error.php?code=500&lang=de','en',404),('/missing?lang=fr','en',404),('/fixture-404?lang=it','en',404),('/data/layout.json','be',403),('/templates/404.html','en',404)]:
             st,h,body=request(path,lang);expected='de' if 'lang=de' in path else 'fr' if 'lang=fr' in path else 'it' if 'lang=it' in path else lang
             ck(st==status and h.get('Content-Language')==expected and 'PRIVATE-FIXTURE' not in body,(path,st,h,body[:200]))

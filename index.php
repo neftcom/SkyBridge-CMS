@@ -42,6 +42,7 @@ if (cms_login_reserved_path($publicPath)) {
     }
     cms_error_page(404);return;
 }
+$GLOBALS['cms_host']['primary_home_slug']=(string)$Config->indexPage;
 $aliasHome=null;
 if ($GLOBALS['cms_host']['home_uid']??null) {
     require_once DR.'/system/core/translations.php';
