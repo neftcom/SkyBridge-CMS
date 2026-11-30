@@ -40,6 +40,25 @@ function size_compact_tokens(array $tokens,bool $operators): string {
     }
     return $out;
 }
+// More compact candidate: keep lexical boundaries between words/operators,
+// including namespace separators, and verify the complete token stream below.
+function size_dense_tokens(array $tokens): string {
+    $out='';$last='';$gap=false;$line=false;
+    foreach($tokens as $token) {
+        if (is_array($token)&&($token[0]===T_WHITESPACE||($token[0]===T_COMMENT&&!size_keep_comment($token[0],$token[1])))) {$gap=true;continue;}
+        $text=is_array($token)?$token[1]:$token;
+        if ($gap&&$last!==''&&$text!=='') {
+            $a=substr($last,-1);$b=$text[0];
+            $word=static fn($c)=>ctype_alnum($c)||$c==='_'||$c===chr(92)||ord($c)>=128;
+            $ops='=+-*/%!~&|^<>?:.#';
+            if ($line) $out.="\n";
+            elseif (($word($a)&&$word($b))||(str_contains($ops,$a)&&str_contains($ops,$b))||($a==='.'&&ctype_digit($b))||($b==='.'&&ctype_digit($a))) $out.=' ';
+        }
+        $out.=$text;$last=$text;$gap=false;
+        $line=is_array($token)&&$token[0]===T_COMMENT&&(str_starts_with($text,'//')||str_starts_with($text,'#'));
+    }
+    return $out;
+}
 $total=0;$upper=0;$safe=0;$php=0;$files=0;$eligible=0;$skipped=[];$seen=[];$changes=[];
 foreach($manifest['files'] as $record) {
     $name=$record['path'];
@@ -57,7 +76,7 @@ foreach($manifest['files'] as $record) {
     $tokens=token_get_all($raw,TOKEN_PARSE);
     foreach($tokens as $token) if (is_array($token)&&in_array($token[0],[T_LINE,T_HALT_COMPILER],true)) {$skipped[$name]='line/offset dependent';continue 2;}
     $before=size_tokens($raw,true);$compact=$raw;
-    foreach([php_strip_whitespace($path),size_compact_tokens($tokens,false),size_compact_tokens($tokens,true)] as $candidate) {
+    foreach([php_strip_whitespace($path),size_compact_tokens($tokens,false),size_compact_tokens($tokens,true),size_dense_tokens($tokens)] as $candidate) {
         if (strlen($candidate)>=strlen($compact)) continue;
         try {if ($before===size_tokens($candidate,true)) $compact=$candidate;} catch(ParseError $error) {continue;}
     }

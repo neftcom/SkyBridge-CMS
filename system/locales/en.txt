@@ -808,3 +808,23 @@ Refresh list
 Move higher
 Move lower
 Open preview
+Enable module
+Disable module
+Module is used by shared services
+Remove module package
+Removing the package keeps data and settings.
+Disable the module first.
+The program folder is write-protected. Remove the package using the hosting file manager.
+Removal requires checking links with other components.
+Enabled module
+Disabled module
+Package missing
+Module files missing
+PHP extensions missing
+Could not read module state
+Module schema needs checking
+Module registry errors
+Module connections
+Extract a reviewed module into the modules folder, then enable it once detected.
+Move package to private archive
+Module package moved to the private archive.

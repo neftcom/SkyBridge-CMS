@@ -210,6 +210,10 @@ try {
         case 'backups':
             $vm['snapshots']=cms_admin_snapshots();break;
     }
+    $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
+    $resolvedType=match($view){'content_types','content_records'=>$vm['content_model']['key']??null,'content_moderation'=>$vm['content_model']['queue']['type']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
+    if(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
+        $vm['panel_section']=cms_structure_navigation(cms_db(),$requestedType);
 } catch(Throwable $e) {
     $vm['ready']=false;$vm['error']=true;
     if ($e instanceof PDOException) {

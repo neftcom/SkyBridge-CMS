@@ -221,7 +221,7 @@ function cms_module_extension_definition(array $m): array {
         throw new InvalidArgumentException('Public provider requires a block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'hooks'=>$admin?['admin']:[],
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
-        'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
+        'optional'=>true,'extension_package'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
         'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage']];
     if ($admin) $def['work_url']='module.php?module='.rawurlencode($id);
     if ($block) {
@@ -244,4 +244,15 @@ function cms_module_dependency_order(string $id,?array $packages=null): array {
         unset($visiting[$name]);$done[$name]=true;$out[]=$name;
     };
     $visit($id);return $out;
+}
+
+// Pure decision helper, also rechecked under the module-state lock before rename.
+function cms_module_removal_state(string $id,array $registry,array $row,?string $root=null): string {
+    $def=$registry[$id]??[];
+    if(!cms_module_id_valid($id)||empty($def['optional'])||!empty($def['core'])||!empty($def['internal'])||empty($row['installed'])||empty($def['extension_package']))return 'module_remove_blocked';
+    if(($row['requested']??null)!==false)return 'module_remove_disabled';
+    foreach($registry as $other=>$entry)if($other!==$id&&in_array($id,$entry['requires']??[],true))return 'module_remove_blocked';
+    $root??=cms_module_code_root();$path=$root.'/'.$id;
+    if(realpath($root)!==$root||realpath($path)!==$path||!is_dir($path))return 'module_remove_blocked';
+    return is_writable($root)?'ready':'module_remove_host';
 }

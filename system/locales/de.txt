@@ -808,3 +808,23 @@ Liste aktualisieren
 Weiter nach oben verschieben
 Weiter nach unten verschieben
 Vorschau öffnen
+Modul aktivieren
+Modul deaktivieren
+Modul wird von gemeinsamen Diensten verwendet
+Modulpaket entfernen
+Beim Entfernen des Pakets bleiben Daten und Einstellungen erhalten.
+Deaktivieren Sie zuerst das Modul.
+Der Programmordner ist schreibgeschützt. Entfernen Sie das Paket im Dateimanager des Hostings.
+Vor dem Entfernen müssen Verbindungen zu anderen Komponenten geprüft werden.
+Modul aktiv
+Modul deaktiviert
+Paket fehlt
+Moduldateien fehlen
+PHP-Erweiterungen fehlen
+Modulstatus konnte nicht gelesen werden
+Modulschema muss geprüft werden
+Fehler im Modulregister
+Modulverbindungen
+Entpacken Sie ein geprüftes Modul in den Ordner modules und aktivieren Sie es nach der Erkennung.
+Paket ins private Archiv verschieben
+Modulpaket wurde ins private Archiv verschoben.

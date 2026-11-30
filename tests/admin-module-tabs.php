@@ -11,7 +11,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===['overview',...array_keys(sps_admin_module_groups(Module::registry()))] && $all['active']==='overview','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===['all',...array_keys(sps_admin_module_groups(Module::registry())),'diagnostics'] && $all['active']==='all','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
 foreach (array_keys(sps_admin_module_groups(Module::registry())) as $group) {
     $_GET=['group'=>$group];
@@ -63,7 +63,7 @@ foreach(['theme'=>'core','access'=>'accounts','pass'=>'accounts','factor'=>'acco
     module_tabs_check(sps_panel_active('setting',null,null,$action)===$area,'settings owner '.$action);
 module_tabs_check(sps_panel_context('setting','access')['active']==='login_settings','sign-in settings');
 module_tabs_check(sps_panel_active('pages',null,null)==='core'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
-module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='publications','publication settings retain workspace');
+module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='modules','technical settings stay in module branch');
 module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
 Module::$disabled=['news-digest','telegram','max','contact-inbox'];
 module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
@@ -82,5 +82,11 @@ module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&
 $structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A'];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[],'selected structure has its own workspace');
+$section=['id'=>str_repeat('a',32),'preset'=>'forum','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a','moderation_url'=>'core.php?view=content_moderation&ctype=forum-a'];
+foreach(['content_records','content_types','section_access','content_moderation'] as $view) {
+    $_GET=['view'=>$view];$layout=sps_panel_layout(cms_core_admin_area($view),sps_panel_context('core','index'),null,$section,$view);
+    module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['selected']['active']===$view&&count($layout['selected']['links'])===5,'retained structure branch '.$view);
+    module_tabs_check($layout['children']===[]&&$layout['context']['tabs']===[],'no unrelated tabs '.$view);
+}
 $_GET=[];
 echo "PASS: $n module navigation checks.\n";

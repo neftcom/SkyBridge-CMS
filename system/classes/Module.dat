@@ -88,6 +88,22 @@ class Module {
         if (!is_bool($enable)||!is_bool($expected)) throw new InvalidArgumentException('Invalid requested state.');
         self::change($id,$enable,$expected);
     }
+    public static function removePackage(string $id): void {
+        require_once dirname(__DIR__).'/private-storage.php';
+        $guard=sps_storage_lock(self::statePath('module-state.lock'),true);
+        try {
+            $row=['installed'=>self::exists($id),'requested'=>self::requested($id)];
+            $check=cms_module_removal_state($id,self::registry(),$row);
+            if($check!=='ready')throw new DomainException(cms_t($check));
+            $path=self::canonical('modules/'.$id,true);
+            if($path===false)throw new DomainException(cms_t('module_remove_blocked'));
+            $archive=sps_private_area('module-packages');
+            $sourceStat=stat($path);$archiveStat=stat($archive);
+            if(!$sourceStat||!$archiveStat||$sourceStat['dev']!==$archiveStat['dev'])throw new DomainException(cms_t('module_remove_host'));
+            $target=$archive.'/'.$id.'-'.bin2hex(random_bytes(16));
+            if(file_exists($target)||!@rename($path,$target))throw new RuntimeException(cms_t('module_remove_host'));
+        } finally {fclose($guard);}
+    }
     public static function prepareSchema(string $id): void {
         if (!self::exists($id)) throw new InvalidArgumentException('Unknown module.');
         self::change($id,null,null);

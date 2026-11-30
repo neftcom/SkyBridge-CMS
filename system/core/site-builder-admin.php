@@ -23,6 +23,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
             $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
             $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
+            $row['location']=html_entity_decode($row['page_title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
             $row['available']=isset($types[$row['module_id']]);
             $rows[]=$row;
         }
@@ -42,6 +43,15 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;
     return compact('tabs','tab','rows','draft','selected','editor');
+}
+function cms_structure_navigation(PDO $db,string $type): ?array {
+    $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE s.type_key=?',[$type])->fetch();
+    if(!$r)return null;
+    return ['id'=>$r['page_uid'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$type,'cset'=>$r['set_key']]),
+        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$type]),
+        'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$type]),
+        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$type])];
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');

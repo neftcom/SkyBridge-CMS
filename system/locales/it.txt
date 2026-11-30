@@ -808,3 +808,23 @@ Aggiorna elenco
 Sposta più in alto
 Sposta più in basso
 Apri anteprima
+Attiva modulo
+Disattiva modulo
+Il modulo è usato da servizi comuni
+Rimuovi pacchetto del modulo
+La rimozione del pacchetto conserva dati e impostazioni.
+Disattiva prima il modulo.
+La cartella del programma è protetta da scrittura. Rimuovi il pacchetto dal gestore file dell’hosting.
+La rimozione richiede la verifica dei collegamenti con altri componenti.
+Modulo attivo
+Modulo disattivato
+Pacchetto mancante
+File del modulo mancanti
+Estensioni PHP mancanti
+Impossibile leggere lo stato del modulo
+Schema del modulo da verificare
+Errori del registro moduli
+Connessioni dei moduli
+Estrai un modulo verificato nella cartella modules e attivalo quando viene rilevato.
+Sposta il pacchetto nell’archivio privato
+Pacchetto del modulo spostato nell’archivio privato.
