@@ -252,3 +252,11 @@ Champ de téléversement issu du modèle autorisé du compte.
 Éditeurs WYSIWYG intégrés et supplémentaires vérifiés.
 Dialogue commun de sélection et traitement d’image.
 Sélecteur commun : dossiers, recherche, envois, images et liens.
+Aperçu sécurisé du modèle
+Balisage statique et exemples de champs uniquement. PHP, CSS et JS ne sont pas exécutés ; fragments PHP omis
+Préparer le lot de modifications
+Le lot contient les empreintes des sources et le nouveau texte. Vérifiez et préparez une révision séparée hors ligne ; le site actif reste inchangé.
+Télécharger le lot de modifications
+Ligne du dictionnaire du modèle
+Modifiez le lot de brouillons enregistré. L’IA reçoit uniquement la ligne choisie. L’enregistrement actualise ensemble les brouillons de langue, pas le modèle actif.
+Enregistrez et vérifiez d’abord un lot de dictionnaires cohérent.

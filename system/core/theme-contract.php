@@ -75,8 +75,12 @@ function cms_theme_locale_validate_bundle(array $sources,array $original): void 
     $index=cms_locale_index_decode($sources['locales/ids.json'],$dir);
     foreach($original['ids'] as $key=>$id) if (($index['ids'][$key]??null)!==$id)
         throw new InvalidArgumentException('Existing locale positions must not change.');
-    foreach($index['ids'] as $key=>$id) if (!isset($original['ids'][$key])&&$id>0&&$id<=$original['count'])
-        throw new InvalidArgumentException('New locale positions must be appended.');
+    $new=[];
+    foreach($index['ids'] as $key=>$id) if (!isset($original['ids'][$key])&&$id>0) {
+        if ($id<=$original['count']||isset($new[$id])) throw new InvalidArgumentException('New locale positions must be unique and appended.');
+        $new[$id]=true;
+    }
+    if (count($new)!==$index['count']-$original['count']) throw new InvalidArgumentException('New locale positions must be contiguous.');
     foreach($sources as $file=>$raw) if ($file!=='locales/ids.json') cms_locale_rows_decode($raw,$index['count']);
 }
 // All editor paths are deployment-owned. Shared components never become public dispatch views.

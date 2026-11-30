@@ -252,3 +252,11 @@ Campo di caricamento dal modello account autorizzato.
 Editor WYSIWYG integrati e aggiuntivi verificati.
 Finestra comune di selezione ed elaborazione immagini.
 Selettore comune: cartelle, ricerca, caricamenti, immagini e link.
+Anteprima sicura del modello
+Solo markup statico ed esempi dei campi. PHP, CSS e JS non vengono eseguiti; frammenti PHP omessi
+Prepara il pacchetto di modifiche
+Il pacchetto contiene gli hash delle sorgenti e il nuovo testo. Verificare e preparare una revisione separata offline; il sito attivo non cambia.
+Scarica il pacchetto di modifiche
+Riga del dizionario del modello
+Modifica il pacchetto di bozze salvato. L’IA riceve solo la riga selezionata. Il salvataggio aggiorna insieme le bozze linguistiche, non il modello attivo.
+Prima salva e verifica un pacchetto di dizionari coerente.

@@ -37,6 +37,10 @@ ck(cms_content_input_profile(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE)
 ck(array_keys(cms_content_typical_forms(false)['system']['values'])===['author_profile[title]','author_profile[summary]','author_profile[body]'],'new type system fields');
 ck($input['system']['values']===['author_profile[title]'=>2,'author_profile[summary]'=>1,'author_profile[body]'=>2,
     'input_fields[photo][author_input]'=>0,'input_fields[photo][reply_input]'=>0],'only editable field modes included in full profile');
+foreach(cms_content_preset_keys() as $key) {
+    $expected=[];foreach(cms_content_input_modes(cms_content_typical_input($key)) as $name=>$mode) $expected['author_profile['.$name.']']=$mode;
+    ck($input[$key]['values']===$expected+['input_fields[photo][author_input]'=>0,'input_fields[photo][reply_input]'=>0],'complete input preset '.$key);
+}
 $models=array_column($fields,null,'key');
 foreach($output as $mode=>$profile) {
     $values=cms_content_typical_output($mode);

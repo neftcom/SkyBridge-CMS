@@ -252,3 +252,11 @@ Dateiuploadfeld aus einem berechtigten Kontomodell.
 Integrierte und geprüfte optionale WYSIWYG-Editoren.
 Gemeinsamer Dialog zur Bildauswahl und -bearbeitung.
 Gemeinsame Dateiauswahl: Ordner, Suche, Uploads, Bilder und Links.
+Sichere Vorlagenskizze
+Nur statisches Markup und Feldbeispiele. PHP, CSS und JS werden nicht ausgeführt; ausgelassene PHP-Fragmente
+Änderungspaket vorbereiten
+Das Paket enthält Quellhashes und neuen Text. Prüfen und erstellen Sie eine separate Revision offline; die aktive Website bleibt unverändert.
+Änderungspaket herunterladen
+Zeile des Vorlagenwörterbuchs
+Bearbeiten Sie das gespeicherte Entwurfspaket. Die KI erhält nur die ausgewählte Zeile. Speichern aktualisiert die Sprachentwürfe gemeinsam, nicht die aktive Vorlage.
+Speichern und prüfen Sie zuerst ein konsistentes Wörterbuchpaket.

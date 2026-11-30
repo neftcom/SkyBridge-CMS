@@ -85,6 +85,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "error-pages.php")]
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-dictionaries.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-position-fixture.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-localization.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-draft-tools.php")])
+check([sys.executable, "-B", str(root / "tests/theme-stage.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-unified.php")])
 check([sys.executable, "-B", str(root / "tests" / "locale-dictionaries.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])

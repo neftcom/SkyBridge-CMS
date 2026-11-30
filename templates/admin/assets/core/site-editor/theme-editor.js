@@ -72,6 +72,23 @@
     source.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='Space'){e.preventDefault();show();}else if(e.key==='Escape')hide();});
     source.addEventListener('input',hide);
   }
+  // Parse only in an inert template. Copy a narrow tag allowlist into a new
+  // tree, without URLs, form controls, attributes, CSS or active elements.
+  const preview=document.querySelector('[data-theme-preview]');
+  if(preview){
+    const input=document.createElement('template'),output=document.createElement('template');
+    input.innerHTML=preview.querySelector('textarea').value;
+    const allowed=new Set('article aside blockquote br caption code dd div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section small span strong table tbody td th thead tr ul'.split(' '));
+    const discard=new Set('script style iframe frame object embed template svg math form input button select textarea link meta base img video audio source picture canvas'.split(' '));
+    const walk=(src,dst)=>{for(const child of src.childNodes){
+      if(child.nodeType===3){dst.append(document.createTextNode(child.data));continue;}
+      if(child.nodeType!==1||child.namespaceURI!=='http://www.w3.org/1999/xhtml'||discard.has(child.localName))continue;
+      if(allowed.has(child.localName)){const node=document.createElement(child.localName);walk(child,node);dst.append(node);}
+      else walk(child,dst);
+    }};
+    walk(input.content,output.content);
+    preview.querySelector('iframe').srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><style>body{font:16px system-ui;margin:1rem;color:#222;background:#fff}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.4em}article,section{margin:.5em 0;padding:.5em;border:1px solid #ddd}pre{white-space:pre-wrap}</style>'+output.innerHTML;
+  }
   const discard=form.querySelector('[data-theme-discard]');
   if(discard)form.addEventListener('submit',e=>{
     if(e.submitter!==discard)return;
@@ -114,9 +131,12 @@
   form.querySelector('[data-theme-copy]').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(source.value);}catch{source.focus();source.select();}
   });
+  const download=(value,name)=>{
+    const link=document.createElement('a');const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+    link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  document.querySelector('[data-theme-review-download]')?.addEventListener('click',()=>download(document.querySelector('[data-theme-review]').value,'theme-review.json'));
   form.querySelector('[data-theme-download]').addEventListener('click',()=>{
-    const link=document.createElement('a');const url=URL.createObjectURL(new Blob([source.value],{type:'text/plain;charset=utf-8'}));
-    link.href=url;link.download=(new URL(location.href).searchParams.get('file')||'site/page.php').split('/').pop()+'.txt';
-    link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    download(source.value,(new URL(location.href).searchParams.get('file')||'site/page.php').split('/').pop()+'.txt');
   });
 })();

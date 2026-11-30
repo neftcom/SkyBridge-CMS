@@ -163,12 +163,15 @@ function cms_content_typical_output(string $mode): array {
 }
 function cms_content_typical_forms(bool $output,string $prefix='config',array $fields=[]): array {
     if (!$output) {
-        $values=[];
-        foreach(cms_content_input_modes(CMS_CONTENT_AUTHOR_PROFILE) as $key=>$mode) $values['author_profile['.$key.']']=$mode;
+        $additional=[];$out=[];
         foreach(cms_content_input_editable_fields($fields) as $key=>$field)
             foreach(cms_content_input_default_field_modes() as $name=>$mode)
-                $values['input_fields['.$key.']['.$name.']']=$mode;
-        return ['system'=>['label'=>cms_t('content_author_input'),'values'=>$values]];
+                $additional['input_fields['.$key.']['.$name.']']=$mode;
+        foreach(['system'=>'content_author_input']+array_combine(cms_content_preset_keys(),array_map(static fn($key)=>'ctype_'.$key,cms_content_preset_keys())) as $preset=>$label) {
+            $values=[];foreach(cms_content_input_modes(cms_content_typical_input($preset)) as $key=>$mode) $values['author_profile['.$key.']']=$mode;
+            $out[$preset]=['label'=>cms_t($label),'values'=>$values+$additional];
+        }
+        return $out;
     }
     $out=[];
     foreach(cms_content_presets() as $key=>$mode) {

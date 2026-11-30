@@ -7,7 +7,7 @@ $catalog=cms_presentation_catalog();$keys=array_keys($catalog['material_types'])
 ck($keys===cms_content_field_types(),'constructor field types');
 ck(array_keys($catalog['collections'])===array_keys(cms_content_view_labels()),'collection registry');
 ck(cms_content_system_fields()===$catalog['system_input'],'system fields');
-ck(cms_content_presets()===$catalog['presets'],'one source for typical profiles');
+foreach($catalog['presets'] as $key=>[$view,$profile]) ck(cms_content_presets()[$key]===$view&&cms_content_typical_input($key)===$profile,'one source for typical profiles '.$key);
 foreach($catalog['material_types'] as $key=>$spec) {
     ck(cms_material_field_types()===array_keys(cms_presentation_material_types('scalar')),'scalar registry');
     ck(cms_form_input_kind($key)===in_array($spec[0],['scalar','choice'],true),'intake '.$key);

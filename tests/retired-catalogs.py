@@ -35,12 +35,12 @@ for name in retired:
 # Four installation directions; custom types remain available through the
 # generic constructor. Do not revive retired subject-specific presets.
 catalog = json.loads((root / "system/core/presentation-functions.json").read_text())
-assert catalog["presets"] == {"news": "feed", "forum": "forum", "gallery": "gallery", "blog": "blog"}
+assert catalog["presets"] == {"news": ["feed",26], "forum": ["forum",20], "gallery": ["gallery",14], "blog": ["blog",23]}
 assert len(catalog["presets"]) == 4
-assert all(view in catalog["collections"] for view in catalog["presets"].values())
+assert all(view in catalog["collections"] and 0 <= profile <= 26 for view,profile in catalog["presets"].values())
 assert "module_views" not in catalog
 # The declaration has exactly one runtime owner, rather than a second PHP list.
-assert "function cms_content_presets(): array {return cms_presentation_catalog()['presets'];}" in (root / "system/core/presentation-functions.php").read_text()
+assert "function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}" in (root / "system/core/presentation-functions.php").read_text()
 assert "function cms_content_presets(" not in (root / "system/core/content.php").read_text()
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):

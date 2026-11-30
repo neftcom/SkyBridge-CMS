@@ -1053,7 +1053,15 @@
       "theme_file_components_file_upload_php",
       "theme_file_components_wysiwyg_php",
       "theme_file_components_photo_dialog_php",
-      "theme_file_components_media_picker_php"
+      "theme_file_components_media_picker_php",
+      "theme_static_preview",
+      "theme_static_preview_help",
+      "theme_review_export",
+      "theme_review_help",
+      "theme_review_download",
+      "theme_locale_row",
+      "theme_locale_row_help",
+      "theme_locale_row_unavailable"
     ],
     "shared": {
       "technical.ai": -417,

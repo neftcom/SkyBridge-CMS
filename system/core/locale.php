@@ -151,6 +151,7 @@ function cms_language_query(array $query,string $locale): string {
         require_once __DIR__.'/theme-contract.php';
         $file=$query['file']??null;
         if (cms_theme_editor_id($file)!==null) $out['file']=$file;
+        if (is_string($file)&&str_starts_with($file,'locales/')&&is_string($query['locale_key']??null)&&preg_match('/^[a-z][a-z0-9_.-]*$/D',$query['locale_key'])) $out['locale_key']=$query['locale_key'];
         if (is_string($query['placement']??null)&&preg_match('/^[1-9]\d*:[a-z][a-z-]*$/D',$query['placement'])) $out['placement']=$query['placement'];
     }
     $out+=cms_block_query($query);

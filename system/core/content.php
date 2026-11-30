@@ -48,8 +48,8 @@ function cms_content_initialize(PDO $db): void {
     foreach([...cms_content_preset_keys(),...cms_content_page_type_keys()] as $key) {
         $labels=[];
         foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('ctype_'.$key,$locale);
-        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,allow_create) VALUES(?,?,?,?,?)',
-            [$key,$labels['en'],cms_text_versions_encode($labels,4096),in_array($key,['blog','forum'],true)?1:0,$key==='forum'?1:0]);
+        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,allow_create,author_profile) VALUES(?,?,?,?,?,?)',
+            [$key,$labels['en'],cms_text_versions_encode($labels,4096),in_array($key,['blog','forum'],true)?1:0,$key==='forum'?1:0,cms_content_typical_input($key)]);
     }
     // A gallery item is an ordinary content entry, an album an ordinary group.
     // These are schema definitions only, not demo records or bundled pictures.

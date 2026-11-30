@@ -9,10 +9,15 @@ sps_admin_post();
 session_write_close();
 try {
     $action=$_POST['action'] ?? '';
-    if ($action==='translate-label') {
+    if (in_array($action,['translate-label','translate-theme-label'],true)) {
         if (!sps_admin_transport_allowed(HTTPS,$_SERVER)) throw new DomainException(cms_t('request_rejected'));
         require_once DR.'/system/core/site-editor/translate-label.php';
-        $result=cms_label_translation($_POST['source']??null,$_POST['source_locale']??null);
+        $targets=null;
+        if ($action==='translate-theme-label') {
+            require_once DR.'/system/core/theme-contract.php';
+            $targets=array_map(static fn($file)=>basename($file,'.txt'),array_slice(cms_theme_locale_files(true),1));
+        }
+        $result=cms_label_translation($_POST['source']??null,$_POST['source_locale']??null,null,$targets);
         echo json_encode(['translations'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
     }
     if ($action==='preview-record') {

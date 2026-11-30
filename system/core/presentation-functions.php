@@ -15,7 +15,7 @@ function cms_presentation_catalog(): array {
     foreach($data['output'] as $spec) if (!is_array($spec)||count($spec)!==6||!in_array($spec[2],['collection','detail','both'],true)||
         !in_array($spec[5],[null,'feed','submit','comments'],true)||!preg_match('~^blocks/(?:common/)?[a-z0-9-]+\\.php$~D',$spec[3]))
         throw new RuntimeException('Invalid presentation function.');
-    foreach($data['presets'] as $mode) if (!is_string($mode)||!isset($data['collections'][$mode])) throw new RuntimeException('Unknown preset view.');
+    foreach($data['presets'] as $spec) if (!is_array($spec)||!array_is_list($spec)||count($spec)!==2||!is_string($spec[0])||!isset($data['collections'][$spec[0]])||!is_int($spec[1])||$spec[1]<0||$spec[1]>26) throw new RuntimeException('Invalid structure preset.');
     $views=['core-content'=>true,'unavailable'=>true];
     foreach($data['module_blocks'] as $id=>$spec) {
         if (!is_string($id)||!preg_match('/^[a-z][a-z0-9._-]*$/D',$id)||!is_array($spec)||!array_is_list($spec)||count($spec)!==3||
@@ -95,5 +95,5 @@ function cms_presentation_module_view(string $id): ?string {return cms_presentat
 function cms_presentation_module_label(string $id,string $key): string {
     return isset(cms_presentation_catalog()['module_blocks'][$id])?cms_t($key):cms_mt($id,$key,$key);
 }
-function cms_content_presets(): array {return cms_presentation_catalog()['presets'];}
+function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}
 function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}

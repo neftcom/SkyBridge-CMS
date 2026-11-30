@@ -41,6 +41,14 @@ try {
     $context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/page.php','base'=>str_repeat('a',64)]);
     draft_reject(fn()=>sps_editor_draft_data($context,[]));
     draft_reject(fn()=>sps_editor_draft_data($context,['source'=>['a','b']]));
+    // The target SQLite gate exercises batch conflict and history atomically.
+    $other=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/search.php','base'=>str_repeat('b',64)]);
+    $first=sps_editor_draft_put($context,['source'=>['Before one']],'');$second=sps_editor_draft_put($other,['source'=>['Before two']],'');
+    draft_reject(fn()=>sps_editor_draft_lock(true,static fn($dir)=>sps_editor_draft_write_locked($dir,[[$context,['source'=>['New one']],$first['revision']],[$other,['source'=>['New two']],'']])));
+    draft_check(sps_editor_draft_read($context)['revision']===$first['revision']&&sps_editor_draft_read($other)['revision']===$second['revision'],'Rejected batch preserves all drafts');
+    $batch=sps_editor_draft_lock(true,static fn($dir)=>sps_editor_draft_write_locked($dir,[[$context,['source'=>['New one']],$first['revision']],[$other,['source'=>['New two']],$second['revision']]]));
+    draft_check(count($batch)===2&&sps_editor_draft_read($other)['draft']['data']===['source'=>['New two']],'Batch commits both drafts');
+    draft_check(sps_editor_template_history_read($context,$first['revision'])['data']===['source'=>['Before one']]&&sps_editor_template_history_read($other,$second['revision'])['data']===['source'=>['Before two']],'Both prior versions retained');
     $page=sps_editor_draft_from_post('page',['page'=>'sample','page_revision'=>str_repeat('c',64)]);
     draft_check($page['mode']==='edit' && $page['id']==='sample','Page context');
     $tabs=['tab_title[]'=>['A'],'tab_id[]'=>['a'],'tab_html[]'=>['<p>Text</p>'],'tab_blocks[]'=>['[]'],'tab_appearance[]'=>['standard'],'tab_uid[]'=>['']];

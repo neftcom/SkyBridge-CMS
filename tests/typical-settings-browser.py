@@ -44,6 +44,13 @@ with sync_playwright() as p:
     ck(all(current[k]==v for k,v in initial.items() if k not in expected),'input permissions and identity retained')
     ck(data('#other')==other,'other structure preserved')
     ck(page.evaluate('window.submissions')==0,'no submit on input restore')
+    for key,profile in profiles['input'].items():
+        page.locator('#input [data-typical-profile]').select_option(key)
+        page.locator('#input [data-typical-apply]').click()
+        current=data('#input');expected={k:str(v) for k,v in profile['values'].items()}
+        ck(all(current[k]==v for k,v in expected.items()),'input modes restored '+key)
+        ck(all(current[k]==v for k,v in initial.items() if k not in expected),'input permissions and identity retained '+key)
+        ck(data('#other')==other and page.evaluate('window.submissions')==0,'other structure preserved '+key)
     # The actual site builder uses the structure's original profile, not the edited view.
     structure=page.locator('#structure');before=data('#structure')
     page.add_script_tag(content=(root/'templates/admin/assets/site-builder.js').read_text())

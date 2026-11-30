@@ -27,7 +27,7 @@ foreach($typeForms as $t): ?>
 <?php $inputFields=$t['revision']?$c['fields']:[];if($t['revision']): ?>
 <?=cms_content_additional_profile_controls($inputFields)?>
 <?php endif; ?>
-<?=cms_typical_settings_controls(cms_content_typical_forms(false,'config',$inputFields),'system','typical_input_help')?></fieldset>
+<?=cms_typical_settings_controls(cms_content_typical_forms(false,'config',$inputFields),isset(cms_content_presets()[$t['type_key']])?$t['type_key']:'system','typical_input_help')?></fieldset>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>

@@ -1,8 +1,7 @@
 <?php
 // This controller edits a private source draft, never executable live PHP.
 if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
-require_once DR.'/system/editor-drafts.php';
-require_once DR.'/system/core/theme-fields.php';
+require_once DR.'/system/core/site-editor/theme-draft-tools.php';
 require_once DR.'/system/core/content-query.php';
 require_once DR.'/system/core/content.php';
 $root=DR.'/templates';$files=cms_theme_editor_files();$h='cms_h';
@@ -14,12 +13,15 @@ $secure=sps_admin_transport_allowed(HTTPS,$_SERVER);$notice='';$error=false;$con
 // One source draft per file, independent of the selected structure preview.
 try {$loaded=sps_editor_draft_read($context);}
 catch(Throwable $e) {$loaded=['draft'=>null,'revision'=>''];$secure=false;$error=true;$notice=cms_mt('site-editor','draft_storage_unavailable');}
+$projection=null;$review=null;$rowBundle=null;$rowKey='';$rowValues=[];$rowSubmitted=null;
+$localeFile=in_array($file,cms_theme_locale_files(true),true);
 $draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;$history=[];$inspected=null;
 try {if ($secure) $history=sps_editor_template_history($context);} catch(Throwable $e) {$secure=false;$error=true;$notice=cms_mt('site-editor','draft_storage_unavailable');}
 $stale=$draft!==null&&!hash_equals($draft['context']['base'],$base);
-$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeKeys=[];
+$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeLabels=[];
 if (isset(cms_theme_contract()[$file])&&str_ends_with($file,'.php')) {
-    try {if ($dir=cms_theme_locale_dir('base-minimal')) $localeKeys=cms_locale_index($dir)['ids'];} catch(Throwable $e) {}
+    try {if ($dir=cms_theme_locale_dir('base-minimal')) foreach(cms_locale_index($dir)['ids'] as $key=>$id) $localeLabels[$key]=cms_tt('base-minimal',$key);} catch(Throwable $e) {}
+    if ($secure) try {$localeLabels=cms_theme_locale_labels(sps_editor_draft_lock(false,static fn($dir)=>cms_theme_locale_draft_bundle($root,$dir)),cms_ui_locale());} catch(Throwable $e) {}
 }
 try {
     if (cms_theme_file_views($file)&&cms_db_exists()) {
@@ -49,6 +51,7 @@ try {
         }
     }
 } catch(Throwable $e) {$placementError=true;$selected=null;$slots=[];$features=[];}
+$snippets=cms_theme_editor_snippets($file,$slots,$features,$general,$localeLabels);
 $url='core.php?'.http_build_query(['view'=>'theme_editor','file'=>$file]+($selected?['placement'=>$selected['row']['id'].':'.$selected['view']]:[]),'','&',PHP_QUERY_RFC3986);
 if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
     sps_admin_post();
@@ -56,7 +59,15 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         if (!$secure) throw new DomainException(cms_t('request_rejected'));
         if (!is_string($_POST['base']??null)||!hash_equals($base,$_POST['base'])) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $action=$_POST['action']??null;
-        if ($action==='discard') {
+        if ($action==='save_locale_row') $rowSubmitted=$_POST['translations']??null;
+        if ($stale&&in_array($action,['preview','review','save_locale_row'],true)) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
+        sps_editor_draft_require_revision($loaded,$_POST['revision']??null);
+        if ($action==='save_locale_row'&&$localeFile) {
+            $rowKey=$_POST['locale_key']??null;$rowSubmitted=$_POST['translations']??null;
+            if (!is_string($rowKey)) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
+            cms_theme_locale_save_row($root,$rowKey,$rowSubmitted,$_POST['bundle_stamp']??null);
+        }
+        elseif ($action==='discard') {
             $data=sps_editor_draft_data($context,['source'=>[$_POST['source']??null]]);
             $normalize=static fn($v)=>str_replace(["\r\n","\r"],"\n",$v);
             if ($normalize($source)!==$normalize($data['source'][0])&&($_POST['confirm_discard']??null)!=='1')
@@ -75,33 +86,33 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
                 if ($normalize($source)!==$normalize($data['source'][0])) throw new SpsDraftConflictException(cms_mt('site-editor','form_changed'));
                 sps_editor_draft_put($context,$version['data'],$_POST['revision']??null);
             }
-        } elseif ($action==='save'||$action==='check') {
+        } elseif (in_array($action,['save','check','preview','review'],true)) {
             $value=$_POST['source']??null;
             if (is_string($value)&&in_array($file,cms_theme_locale_files(true),true)) $value=str_replace("\r\n","\n",$value);
             $data=sps_editor_draft_data($context,['source'=>[$value]]);$source=$data['source'][0];
-            if ($action==='check') {
-                if (in_array($file,cms_theme_locale_files(true),true)) {
-                    $sources=[];
-                    foreach(cms_theme_locale_files(true) as $name) {
-                        if ($name===$file) {$sources[$name]=$source;continue;}
-                        $localePath=cms_theme_editor_source($root,$name);
-                        if ($localePath===null) throw new RuntimeException(cms_mt('site-editor','draft_read_failed'));
-                        $text=cms_locale_read($localePath);$hash=hash('sha256',$text);
-                        $localeContext=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>cms_theme_editor_id($name),'base'=>$hash]);
-                        $other=sps_editor_draft_read($localeContext)['draft'];
-                        if ($other!==null&&!hash_equals($hash,$other['context']['base'])) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
-                        $sources[$name]=$other['data']['source'][0]??$text;
-                    }
-                    $original=cms_locale_index($root.'/base-minimal/locales');
-                    cms_theme_locale_validate_bundle($sources,$original);
+            if ($action==='check'||$action==='review'||$action==='preview') {
+                if ($localeFile) {
+                    $bundle=sps_editor_draft_lock(false,static fn($dir)=>cms_theme_locale_draft_bundle($root,$dir,[$file=>$source]));
+                    if ($action==='review') $review=cms_theme_review_create($root,$bundle['sources'],array_map(static fn($ctx)=>$ctx['base'],$bundle['contexts']));
+                    elseif ($action==='preview') throw new InvalidArgumentException(cms_t('request_rejected'));
                     $notice=cms_t('theme_locale_checked');
-                } elseif (str_ends_with($file,'.php')) {token_get_all($source,TOKEN_PARSE);if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features,cms_theme_module_slots($file));$notice=cms_mt('site-editor','theme_php_checked');}
-                else $notice=cms_mt('site-editor','theme_text_checked');
+                } elseif (str_ends_with($file,'.php')) {
+                    token_get_all($source,TOKEN_PARSE);
+                    if ($selected||!cms_theme_file_views($file)) $contextNotices=cms_theme_context_notices($source,$slots,$features,cms_theme_module_slots($file));
+                    if ($action==='preview') {
+                        $projection=cms_theme_preview_markup($source,array_map(static fn($v)=>$v[0],$snippets));
+                    }
+                    $notice=cms_mt('site-editor','theme_php_checked');
+                } else {
+                    if ($action==='preview') throw new InvalidArgumentException(cms_t('request_rejected'));
+                    $notice=cms_mt('site-editor','theme_text_checked');
+                }
+                if ($action==='review'&&!$localeFile) $review=cms_theme_review_create($root,[$file=>$source],[$file=>$base]);
             } else {
                 sps_editor_draft_put($context,$data,$_POST['revision']??null);
             }
         } else throw new InvalidArgumentException(cms_t('request_rejected'));
-        if (!in_array($action,['check','inspect'],true)) {header('Location: '.$url.($action==='discard'?'&discarded=1':'&saved=1'),true,303);exit;}
+        if (!in_array($action,['check','inspect','preview','review'],true)) {header('Location: '.$url.($action==='save_locale_row'?'&locale_key='.rawurlencode($rowKey):'').($action==='discard'?'&discarded=1':'&saved=1'),true,303);exit;}
     } catch(Throwable $e) {
         $error=true;http_response_code($e instanceof SpsDraftConflictException?409:422);
         $notice=$e instanceof ParseError?cms_mt('site-editor','theme_php_error').' '.$e->getMessage():($e instanceof SpsDraftConflictException||$e instanceof InvalidArgumentException||$e instanceof DomainException?$e->getMessage():cms_mt('site-editor','draft_process_failed'));
@@ -110,6 +121,15 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
     }
 }
 if ($notice==='') {if (isset($_GET['discarded'])) $notice=cms_mt('site-editor','draft_deleted');elseif (isset($_GET['saved'])) $notice=cms_mt('site-editor','draft_saved');}
+if ($localeFile&&$secure) try {
+    $rowBundle=sps_editor_draft_lock(false,static fn($dir)=>cms_theme_locale_draft_bundle($root,$dir));
+    $rowKeys=array_filter($rowBundle['index']['ids'],static fn($id)=>$id>0);
+    $requested=$rowKey?:($_GET['locale_key']??array_key_first($rowKeys));
+    if (!is_string($requested)||!isset($rowKeys[$requested])) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
+    $rowKey=$requested;$rowValues=cms_theme_locale_row($rowBundle,$rowKey);
+    require_once DR.'/templates/components/field-control.php';require_once DR.'/system/ai/policy.php';
+    $rowAi=cms_ai_allowed('site-editor','translate-label');
+} catch(Throwable $e) {$rowBundle=null;}
 $groups=[];foreach($files as $name=>$spec) $groups[dirname($name)][]=$name;
 $groups['.'][]='template.json'; // Deployment contract is intentionally not editable.
 ?>
@@ -138,12 +158,25 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <div class="sps-row-actions"><button name="action" value="save" data-editor-save<?=$secure&&!$stale?'':' disabled'?>><?=cms_h(cms_mt('site-editor','draft_save'))?></button>
 <button name="action" value="check"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_syntax'))?></button><button type="button" data-theme-copy><?=cms_h(cms_mt('site-editor','theme_copy'))?></button>
 <button type="button" data-theme-download><?=cms_h(cms_mt('site-editor','theme_download'))?></button>
+<?php if(str_ends_with($file,'.php')): ?><button name="action" value="preview"<?=$secure&&!$stale?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_static_preview'))?></button><?php endif; ?>
+<button name="action" value="review"<?=$secure&&!$stale?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_review_export'))?></button>
 <?php if($draft): ?><input type="hidden" name="confirm_discard" value="0"><button name="action" value="discard" data-theme-discard="<?=cms_h(cms_mt('site-editor','theme_discard_unsaved'))?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','draft_delete'))?></button><?php endif; ?></div>
 <?php if($history): ?><details><summary><?=cms_h(cms_mt('site-editor','theme_history'))?></summary>
 <label><?=cms_h(cms_mt('site-editor','theme_history'))?><select name="history_revision"><option value="">—</option><?php foreach($history as $revision=>$version): ?><option value="<?=$h($revision)?>" data-matching-base="<?=hash_equals($base,$version['base'])?'1':'0'?>"><?=$h(gmdate('Y-m-d H:i:s',$version['saved']).' UTC · '.substr($revision,0,12))?><?=hash_equals($base,$version['base'])?'':' · '.cms_h(cms_mt('site-editor','draft_source_changed'))?></option><?php endforeach; ?></select></label>
 <button name="action" value="inspect" data-theme-inspect disabled><?=cms_h(cms_t('preview'))?></button>
 <button name="action" value="restore" data-theme-restore data-allowed="<?=$secure&&!$stale?'1':'0'?>" disabled><?=cms_h(cms_mt('site-editor','theme_restore'))?></button><small><?=cms_h(cms_mt('site-editor','theme_restore_help'))?></small></details><?php endif; ?>
 </form>
+<?php if($projection!==null): ?><section data-theme-preview><h3><?=cms_h(cms_mt('site-editor','theme_static_preview'))?></h3><p><?=cms_h(cms_mt('site-editor','theme_static_preview_help'))?> · <?=cms_h((string)$projection['omitted'])?></p><textarea hidden readonly><?= "\n".$h($projection['html'])?></textarea><iframe sandbox="" referrerpolicy="no-referrer" title="<?=cms_h(cms_mt('site-editor','theme_static_preview'))?>" style="width:100%;height:28rem;border:1px solid #aaa"></iframe></section><?php endif; ?>
+<?php if($review!==null): ?><details open><summary><?=cms_h(cms_mt('site-editor','theme_review_export'))?></summary><p><?=cms_h(cms_mt('site-editor','theme_review_help'))?></p><textarea data-theme-review readonly rows="8"><?= "\n".$h(json_encode($review,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?></textarea><button type="button" data-theme-review-download><?=cms_h(cms_mt('site-editor','theme_review_download'))?></button></details><?php endif; ?>
+<?php if($localeFile): ?><section><h3><?=cms_h(cms_mt('site-editor','theme_locale_row'))?></h3>
+<?php if($rowBundle===null): ?><p><?=cms_h(cms_mt('site-editor','theme_locale_row_unavailable'))?></p><?php else: ?>
+<p><?=cms_h(cms_mt('site-editor','theme_locale_row_help'))?></p>
+<form method="get"><input type="hidden" name="view" value="theme_editor"><input type="hidden" name="file" value="<?=$h($file)?>"><label><?=cms_h(cms_mt('site-editor','theme_locale_row'))?><select name="locale_key"><?php foreach($rowKeys as $key=>$position): ?><option value="<?=$h($key)?>"<?=$rowKey===$key?' selected':''?>><?=$h($key.' · '.$position)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('component_value_open'))?></button></form>
+<form method="post" action="<?=$h($url.'&locale_key='.rawurlencode($rowKey))?>"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['action'=>'save_locale_row','base'=>$base,'revision'=>$loaded['revision'],'locale_key'=>$rowKey,'bundle_stamp'=>$rowBundle['stamp']])?>
+<?=cms_field_translations(array_intersect_key(cms_languages(),$rowValues),$rowValues,$rowAi,true)?>
+<button><?=cms_h(cms_mt('site-editor','draft_save'))?></button></form>
+<script src="/templates/admin/assets/locale-translate.js?v=2" defer></script><?php endif; ?>
+<?php if(is_array($rowSubmitted)&&$error): ?><pre class="cms-theme-source"><?=$h(json_encode($rowSubmitted,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE))?></pre><?php endif; ?></section><?php endif; ?>
 <details data-theme-comparison><summary><?=cms_h(cms_mt('site-editor','theme_compare'))?></summary><output data-theme-diff aria-live="polite"></output><pre data-theme-active class="cms-theme-source"><?= "\n".$h($active)?></pre></details>
 <?php if($inspected!==null): ?><details open><summary><?=cms_h(cms_mt('site-editor','theme_history'))?> · <?=$h(gmdate('Y-m-d H:i:s',$inspected['updated']).' UTC')?></summary><pre class="cms-theme-source"><?= "\n".$h($inspected['data']['source'][0])?></pre></details><?php endif; ?>
 </section>
@@ -153,15 +186,9 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if($placementError): ?><p role="alert"><?=cms_h(cms_mt('site-editor','theme_placement_error'))?></p><?php endif; ?>
 <?php if($choices): ?><form method="get" action="core.php"><input type="hidden" name="view" value="theme_editor"><input type="hidden" name="file" value="<?=$h($file)?>"><label><?=cms_h(cms_mt('site-editor','theme_placement'))?><select name="placement"><?php foreach($choices as $key=>$label): ?><option value="<?=$h($key)?>"<?=$selected&&$key===$selected['row']['id'].':'.$selected['view']?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('component_value_open'))?></button></form><?php endif; ?>
 <?php if($selected): ?><p><a href="core.php?view=blocks&amp;page_uid=<?=$h($selected['row']['page_uid'])?>&amp;block_id=<?=$h($selected['row']['id'])?>"><?=cms_h(cms_mt('site-editor','theme_output_settings'))?></a></p><?php endif; ?>
-<?php foreach($slots as $key=>$label): $snippet=cms_presentation_example('field',$key); ?>
-<div class="cms-theme-snippet"><strong><?=$h($label)?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php foreach($features as $key=>$label): $snippet=cms_presentation_example('output',$key);$description=cms_theme_contract()[cms_content_output_functions()[$key][3]][0]; ?>
-<div class="cms-theme-snippet"><strong><?=$h($label)?></strong><small><?=$h(cms_mt('site-editor',$description))?></small><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php foreach($localeKeys as $key=>$position): if($position<1) continue; $snippet='<?= cms_h(cms_tt(\'base-minimal\', '.var_export($key,true).')) ?>'; ?>
-<div class="cms-theme-snippet"><strong><?=$h(cms_tt('base-minimal',$key))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php foreach($general as $label=>$snippet): ?><div class="cms-theme-snippet"><strong><?=$h(cms_theme_snippet_label($file,$label))?></strong><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
-<?php if(!$slots&&!$features&&!$general&&!$localeKeys): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_no_insertions'))?></p><?php endif; ?>
+<?php foreach($snippets as $snippet=>[$label,$description]): ?><div class="cms-theme-snippet"><strong><?=$h($label)?></strong><?php if($description!==''): ?><small><?=$h($description)?></small><?php endif; ?><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
+<?php if(!$snippets): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_no_insertions'))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_insert_help'))?></p>
 </aside></div>
-<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=3" defer></script>
+<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=4" defer></script>
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=2" defer></script>

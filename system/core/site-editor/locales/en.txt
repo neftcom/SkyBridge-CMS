@@ -252,3 +252,11 @@ File upload field from an authorized account model.
 Built-in and reviewed optional WYSIWYG editors.
 Shared image selection and processing dialog.
 Shared file picker: folders, search, uploads, images and links.
+Safe template sketch
+Static markup and field samples only. PHP, CSS and JS do not run; omitted PHP fragments
+Prepare reviewed change set
+The package contains source hashes and new text. Review and stage a separate revision offline; the live site is unchanged.
+Download change set
+Template dictionary row
+Edit the saved draft bundle. AI receives only the selected row. Save updates the language drafts together, not the live template.
+Save and check a consistent dictionary bundle first.

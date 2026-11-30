@@ -143,29 +143,37 @@ function sps_editor_template_history(array $context): array {
         return $out;
     });
 }
-function sps_editor_draft_put(array $context,$data,$expected): array {
-    $data=sps_editor_draft_data($context,$data);
-    return sps_editor_draft_lock(true,static function($dir) use($context,$data,$expected) {
-        $path=$dir.'/'.sps_editor_draft_key($context).'.json';$current=sps_editor_draft_read_at($path,$context);
-        sps_editor_draft_require_revision($current,$expected);
-        if ($current['draft']!==null && $current['draft']['context']['base']!==$context['base'])
+function sps_editor_draft_write_locked(string $dir,array $changes): array {
+    $writes=[];$before=[];$results=[];$total=0;
+    foreach($changes as [$context,$data,$expected]) {
+        $context=sps_editor_draft_context($context);$data=sps_editor_draft_data($context,$data);
+        $key=sps_editor_draft_key($context);$path=$dir.'/'.$key.'.json';
+        if (isset($writes[$path])) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
+        $current=sps_editor_draft_read_at($path,$context);sps_editor_draft_require_revision($current,$expected);
+        if ($current['draft']!==null&&$current['draft']['context']['base']!==$context['base'])
             throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $draft=['schema'=>'sps.editor.draft','version'=>1,'context'=>$context,'updated'=>time(),
             'nonce'=>bin2hex(random_bytes(12)),'data'=>$data];
         $raw=json_encode($draft,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-        $total=strlen($raw);
-        foreach (cms_store_glob($dir.'/*.json') ?: [] as $other) {
-            if ($other===$path) continue;
-            if (is_link($other) || !cms_record_is_file($other) || ($size=cms_record_size($other))===false) throw new RuntimeException(cms_mt('site-editor','draft_storage_unavailable'));
-            $total+=$size;
-            if ($total>128*1024*1024) throw new RuntimeException(cms_mt('site-editor','draft_storage_full'));
-        }
+        $old=sps_record_read_bytes($path,true);
+        if (($old===null?'':hash('sha256',$old))!==$current['revision']) throw new SpsDraftConflictException(cms_mt('site-editor','draft_other_window'));
+        $writes[$path]=$raw;$before[$path]=$old;$total+=strlen($raw);
         if ($snapshot=sps_editor_template_history_snapshot($path,$context,$current)) {
-            [$archive,$previous,$before]=$snapshot;
-            sps_storage_write_batch([$path=>$raw,$archive=>$previous],[$path=>$previous,$archive=>$before]);
-        } else sps_storage_atomic($path,$raw);
-        return ['revision'=>hash('sha256',$raw),'updated'=>$draft['updated']];
-    });
+            [$archive,$previous,$prior]=$snapshot;$writes[$archive]=$previous;$before[$archive]=$prior;
+        }
+        $results[$key]=['revision'=>hash('sha256',$raw),'updated'=>$draft['updated']];
+    }
+    foreach (cms_store_glob($dir.'/*.json') ?: [] as $other) {
+        if (isset($writes[$other])) continue;
+        if (is_link($other)||!cms_record_is_file($other)||($size=cms_record_size($other))===false) throw new RuntimeException(cms_mt('site-editor','draft_storage_unavailable'));
+        $total+=$size;
+    }
+    if ($total>128*1024*1024) throw new RuntimeException(cms_mt('site-editor','draft_storage_full'));
+    if ($writes) sps_storage_write_batch($writes,$before);
+    return $results;
+}
+function sps_editor_draft_put(array $context,$data,$expected): array {
+    return sps_editor_draft_lock(true,static fn($dir)=>sps_editor_draft_write_locked($dir,[[$context,$data,$expected]])[sps_editor_draft_key($context)]);
 }
 function sps_editor_draft_drop(array $context,$expected,bool $requireBase=false): void {
     sps_editor_draft_lock(true,static function($dir) use($context,$expected,$requireBase) {
