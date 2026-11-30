@@ -48,4 +48,27 @@ for name in ('README.md','settings.md','module-structure.md','theme-structure.md
         target = link.split('#',1)[0]
         if target:
             assert (docs/target).is_file() or (docs/target).is_dir(), (name,target)
-print(f'PASS: current documentation versions, {len(keys)} capabilities, {len(rows)} prioritized registry entries and local links.')
+theme = read('docs/theme-structure.md')
+current_docs = [readme, settings, modules, theme, plan]
+assert not any('templates/components/' in document for document in current_docs), 'retired global component path in current docs'
+component_root = root / 'templates/base-minimal/components'
+assert component_root.is_dir() and not (root / 'templates/components').exists()
+component_files = {p.relative_to(component_root).as_posix() for p in component_root.rglob('*') if p.is_file()}
+assert {p for p in component_files if p.endswith('.php')} == set(catalog['components'])
+manifest_paths = {row['path'] for row in json.loads(read('docs/release-manifest.json'))['files']}
+for name in component_files:
+    assert f'| components/{name} |' in theme and f'templates/base-minimal/components/{name}' in manifest_paths, name
+assert 'base-minimal/components/<имя>.php' in settings
+assert 'base-minimal/components/<имя>' in theme
+# The operator's documented profile modes must match the one catalog, not a
+# stale independent default. Weight and field order come from the runtime.
+modes = ['Скрытый', 'Необязательный', 'Обязательный']
+for key, (_, profile) in catalog['presets'].items():
+    expected = [modes[(profile // catalog['system_input'][name]['weight']) % 3] for name in ('title','summary','body')]
+    actual = re.search(r'^\| [^|]+ \| `' + re.escape(key) + r'` \| (.+) \| (.+) \| (.+) \|$', settings, re.M)
+    assert actual and list(actual.groups()) == expected, (key, expected)
+assert 'cd /private/new-candidate/candidate' in settings
+assert 'tests/content-locations.py --native' in settings
+assert 'en-US,en;q=0,de;q=0.8' in settings
+assert 'из полного компактного дерева `candidate/`' in plan.lower()
+print(f'PASS: current documentation versions, {len(keys)} capabilities, {len(rows)} prioritized registry entries, {len(component_files)} theme component files, {len(catalog["presets"])} profiles and local links.')
