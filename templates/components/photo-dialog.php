@@ -1,7 +1,7 @@
-<?php $photoLocale=cms_locale();$photoLabel=static fn($key)=>cms_h(cms_t($key,$photoLocale)); ?>
+<?php require_once __DIR__.'/field-control.php';$photoLocale=cms_locale();$photoLabel=static fn($key)=>cms_h(cms_t($key,$photoLocale)); ?>
 <template id="cms-photo-dialog">
       <h2><?=$photoLabel('photo')?></h2>
-      <label><?=$photoLabel('photo_device')?> <input type="file" data-local accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <label><?=$photoLabel('photo_device')?> <?=cms_file_input(['mode'=>'local','accept'=>'image/jpeg,image/png,image/webp,image/gif'])?></label>
       <button type="button" data-library><?=$photoLabel('photo_library')?></button>
       <fieldset hidden><legend><?=$photoLabel('photo_processing')?></legend>
       <label><?=$photoLabel('photo_mode')?> <select data-mode>

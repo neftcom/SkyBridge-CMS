@@ -1,9 +1,10 @@
 <?php
 if (!isset($upload) || !is_array($upload)) return;
+require_once __DIR__.'/field-control.php';
 ?>
 <?php if ($upload['allowed']): ?>
 <label><?=cms_h(cms_t('j0427'))?>
-<input type="file" id="<?=cms_h($upload['id'])?>" accept="<?=cms_h($upload['accept'])?>" <?php if(isset($upload['name'])): ?>name="<?=cms_h($upload['name'])?>" required<?php endif; ?> <?=$upload['multiple']?'multiple':''?> data-core-upload>
+<?=cms_file_input(['id'=>$upload['id'],'accept'=>$upload['accept'],'name'=>$upload['name']??null,'required'=>isset($upload['name']),'multiple'=>$upload['multiple'],'mode'=>'core'])?>
 </label>
 <?php else: ?>
 <p role="status"><?=cms_h(cms_t('j0469'))?></p>

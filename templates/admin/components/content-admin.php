@@ -103,7 +103,7 @@ foreach($typeForms as $t): ?>
 <?php if($c['sets']): ?><fieldset><legend><?=$h($tr('content_groups'))?></legend><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset><?php endif; ?>
 <?php require __DIR__.'/content-page-fields.php'; ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form>
-<?php require dirname(__DIR__).'/components/wysiwyg.php'; ?>
+<?php require dirname(__DIR__,2).'/components/wysiwyg.php'; ?>
 <?php if($c['entry']): ?>
 <?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>

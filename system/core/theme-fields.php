@@ -109,6 +109,8 @@ function cms_theme_general_snippets(string $file): array {
             'language'=>'<?= cms_language_switch() ?>'
         ],
         'site/search.php'=>['found'=>'<?= cms_h($search[\'total\']) ?>'],
+        'blocks/common/form.php'=>['content_form'=>'<?php if ($input !== null) { $fields=$input[\'fields\']; require dirname(__DIR__,3).\'/components/typed-form-fields.php\'; } ?>'],
+        'account/personal-files.php'=>['file_upload'=>'<?php $upload=$personal[\'upload\']; $upload[\'name\']=\'file\'; require dirname(__DIR__,2).\'/components/file-upload.php\'; ?>'],
         default=>[]
     };
 }

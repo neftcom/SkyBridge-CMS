@@ -37,7 +37,7 @@ foreach(CMS_LOCALE_IDS as $lang) {
         ck(str_contains($html,'lang="'.$lang.'"')&&str_contains($html,cms_h(cms_t($key,$lang))),'localized template '.$name.'/'.$lang);
         ck(!str_contains($html,'<script>unsafe')&&!str_contains($html,'admin<test'),'escaping '.$name.'/'.$lang);
     }
-    ob_start();require DR.'/templates/admin/components/photo-dialog.php';$html=ob_get_clean();
+    ob_start();require DR.'/templates/components/photo-dialog.php';$html=ob_get_clean();
     foreach(['photo','photo_device','photo_library','photo_processing','photo_mode','photo_original','photo_crop','photo_fit','photo_stretch','photo_width','photo_height','photo_format','photo_quality','photo_horizontal','photo_vertical','photo_preview','photo_apply','editor_cancel'] as $key)
         ck(str_contains($html,cms_h(cms_t($key,$lang))),'photo '.$key.'/'.$lang);
     ck(str_contains($html,'data-mode')&&str_contains($html,'data-apply disabled'),'existing JS contract');

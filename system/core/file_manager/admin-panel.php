@@ -35,7 +35,7 @@ $folderUrl=sps_admin_media_href($dir);
     ?>
 <div class="media-tools">
 <?php if (cms_file_upload_enabled_for_request()): ?><details><summary><?=cms_h(cms_t('file_upload'))?></summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">
-<?=$folderFields.cms_field_hidden(['act'=>'upload'])?><input type="file" name="userfile[]" multiple required aria-label="<?=cms_h(cms_mt('file_manager','choose_files'))?>"><button type="submit"><?=cms_h(cms_t('upload'))?></button>
+<?=$folderFields.cms_field_hidden(['act'=>'upload'])?><?=cms_file_input(['name'=>'userfile[]','multiple'=>true,'required'=>true,'label'=>cms_mt('file_manager','choose_files')])?><button type="submit"><?=cms_h(cms_t('upload'))?></button>
 <small><?=cms_h(cms_mt('file_manager','resume_limit'))?> <?=$h(convert_size(sps_media_total_limit()))?></small></form></details><?php endif; ?>
 <details><summary><?=cms_h(cms_mt('file_manager','create_folder'))?></summary><form method="post" action="files.php"><?=$folderFields.cms_field_hidden(['act'=>'new_dir'])?><label><?=cms_h(cms_t('name'))?> <input name="new_dir_name" required></label><button type="submit"><?=cms_h(cms_t('structure_create'))?></button></form></details>
 <details><summary><?=cms_h(cms_mt('file_manager','create_txt'))?></summary><form method="post" action="files.php"><?=$folderFields.cms_field_hidden(['act'=>'new_file'])?><label><?=cms_h(cms_t('name'))?> <input name="new_file_name" placeholder="notes.txt" required></label><button type="submit"><?=cms_h(cms_t('structure_create'))?></button></form></details>

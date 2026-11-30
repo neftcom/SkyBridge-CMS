@@ -35,7 +35,7 @@ if ($status!=='admin') {
     sps_panel_login($loginNotice ?? '');echo '</body></html>';exit;
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
-require DR.'/templates/admin/components/photo-dialog.php';
+require DR.'/templates/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">

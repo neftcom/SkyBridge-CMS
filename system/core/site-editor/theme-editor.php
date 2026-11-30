@@ -5,11 +5,11 @@ require_once DR.'/system/editor-drafts.php';
 require_once DR.'/system/core/theme-fields.php';
 require_once DR.'/system/core/content-query.php';
 require_once DR.'/system/core/content.php';
-$root=DR.'/templates/base-minimal';$files=cms_theme_contract();$h='cms_h';
-$file=$_GET['file']??'site/page.php';$path=cms_theme_source_file($root,$file);
+$root=DR.'/templates';$files=cms_theme_editor_files();$h='cms_h';
+$file=$_GET['file']??'site/page.php';$path=cms_theme_editor_source($root,$file);
 if ($path===null) {http_response_code(404);echo '<p>'.cms_h(cms_t('unavailable')).'</p>';return;}
 $active=file_get_contents($path);if (!is_string($active)) throw new RuntimeException('Template source unavailable.');
-$base=hash('sha256',$active);$context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/'.$file,'base'=>$base]);
+$base=hash('sha256',$active);$context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>cms_theme_editor_id($file),'base'=>$base]);
 $secure=sps_admin_transport_allowed(HTTPS,$_SERVER);$notice='';$error=false;$contextNotices=[];
 // One source draft per file, independent of the selected structure preview.
 try {$loaded=sps_editor_draft_read($context);}
@@ -18,7 +18,7 @@ $draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;
 $stale=$draft!==null&&!hash_equals($draft['context']['base'],$base);
 $placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;
 try {
-    if (cms_db_exists()) {
+    if (cms_theme_file_views($file)&&cms_db_exists()) {
         $db=cms_db();
         foreach($db->query("SELECT b.id,b.page_uid,b.enabled,b.config_json,p.title,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='@content' ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);$mode=$c['view']??'';
@@ -76,11 +76,15 @@ $groups=[];foreach($files as $name=>$spec) $groups[dirname($name)][]=$name;
 $groups['.'][]='template.json'; // Deployment contract is intentionally not editable.
 ?>
 <div class="content cms-theme-workspace">
-<aside aria-label="Файлы шаблона"><h3>base-minimal</h3>
-<?php foreach($groups as $group=>$names): ?><details<?=$group===dirname($file)?' open':''?>><summary><?=$h($group==='.'?'Общие файлы':$group)?></summary><ul>
+<aside aria-label="Файлы шаблона"><h3>base-minimal / components</h3>
+<?php foreach($groups as $group=>$names): ?><details<?=$group===dirname($file)?' open':''?>><summary><?=$h($group==='.'?'Файлы темы':($group==='components'?'Общие компоненты':$group))?></summary><ul>
 <?php foreach($names as $name): ?><li><?php if($name==='template.json'): ?><span title="Контракт поставки, только чтение">template.json</span><?php else: ?><a href="core.php?view=theme_editor&amp;file=<?=rawurlencode($name)?>"<?=$name===$file?' aria-current="page"':''?>><?=$h(basename($name))?></a><?php endif; ?></li><?php endforeach; ?></ul></details><?php endforeach; ?>
 </aside>
 <section><p><code><?=$h($file)?></code></p><h3><?=$h($files[$file][0])?></h3>
+<?php if(str_starts_with($file,'components/')&&($spec=cms_theme_components()[basename($file)]??null)): ?>
+<p class="comment">Общий компонент · <?= $h(match($spec[1]){'shared'=>'сайт и админка','public'=>'публичная форма','account'=>'личный кабинет','admin'=>'только админка'}) ?>.</p>
+<details><summary>Основные места использования</summary><ul><?php foreach($spec[2] as $caller): ?><li><code><?=$h($caller)?></code></li><?php endforeach; ?></ul></details>
+<?php endif; ?>
 <?php if($views=cms_theme_file_views($file)): ?><p class="comment">Представления: <?=$h(implode(', ',$views))?>.</p><?php endif; ?>
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
 <?php if($contextNotices): ?><p>В выбранном контексте недоступны следующие буквальные вставки (проверьте условия вывода):</p><ul><?php foreach($contextNotices as $warning): ?><li><code><?=$h($warning)?></code></li><?php endforeach; ?></ul><?php endif; ?>

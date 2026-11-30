@@ -4,7 +4,7 @@ require_once dirname(__DIR__,2).'/system/core/content-input.php';
 // authorization, revisions, submission completeness and file/reference handling.
 // Like the other theme partials, use the core helpers loaded by the dispatcher.
 function cms_field_control(string $name,array $field,string $value=''): string {
-    $kind=$field['type'];$h='cms_h';$attr=' name="'.$h($name).'"';
+    $kind=$field['type'];$h='cms_h';$attr=' name="'.$h($name).'"'.(isset($field['id'])?' id="'.$h($field['id']).'"':'');
     $required=!empty($field['required'])?' required':'';
     if ($kind==='checkbox') return '<input type="hidden"'.$attr.' value="0"><input type="checkbox"'.$attr.' value="1"'.(!empty($value)?' checked':'').'>';
     if (in_array($kind,['choice','choices','select','boolean'],true)) {
@@ -21,13 +21,24 @@ function cms_field_control(string $name,array $field,string $value=''): string {
     // Do not reject valid supplementary characters; the server enforces the exact limit.
     $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?' maxlength="'.($max*2).'"':'';
     $placeholder=isset($field['placeholder'])?' placeholder="'.$h($field['placeholder']).'"':'';
-    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.$placeholder.'>'.$h($value).'</textarea>';
+    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').(isset($field['cols'])?' cols="'.$h($field['cols']).'"':'').$required.$limit.$placeholder.'>'.$h($value).'</textarea>';
     $type=match($kind) {'text','number'=>'text','integer'=>'number','phone'=>'tel','date','url','email'=>$kind,default=>throw new LogicException('Unknown field control.')};
     $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit.$placeholder;
     if ($kind==='number') $out.=' inputmode="decimal"';
     if (isset($field['autocomplete'])) $out.=' autocomplete="'.$h($field['autocomplete']).'"';
     if ($kind==='integer') foreach(['min','max'] as $bound) if (isset($field[$bound])) $out.=' '.$bound.'="'.$h($field[$bound]).'"';
     return $out.'>';
+}
+// Shared upload control: the surrounding authorized form owns destination and CSRF.
+function cms_file_input(array $spec): string {
+    $mode=$spec['mode']??'plain';
+    $marker=match($mode) {'plain'=>'','core'=>' data-core-upload','local'=>' data-local',default=>throw new InvalidArgumentException('Unknown file input mode.')};
+    $out='<input type="file"';
+    foreach(['name'=>'name','id'=>'id','accept'=>'accept','label'=>'aria-label'] as $key=>$attr)
+        if (isset($spec[$key])) $out.=' '.$attr.'="'.cms_h($spec[$key]).'"';
+    if (!empty($spec['required'])) $out.=' required';
+    if (!empty($spec['multiple'])) $out.=' multiple';
+    return $out.$marker.'>';
 }
 function cms_material_control(array $field,string $key,string $value,string $locale,array $display=[]): string {
     $kind=$field['field_type'];$control=['type'=>$kind]+$display;

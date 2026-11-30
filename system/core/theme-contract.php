@@ -29,7 +29,7 @@ function cms_theme_file(string $root,string $relative): ?string {
     $path=rtrim($root,'/').'/'.$relative;
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
-function cms_theme_contract(): array {
+function cms_theme_manifest(): array {
     static $files=null;
     if ($files!==null) return $files;
     $path=dirname(__DIR__,2).'/templates/base-minimal/template.json';
@@ -38,7 +38,7 @@ function cms_theme_contract(): array {
     if (($manifest['schema']??null)!=='sps.theme'||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
     $views=[];$known=cms_theme_content_views();
     foreach($manifest['files'] as $name=>$spec) {
-        if (!is_string($name)||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||
+        if (!is_string($name)||str_starts_with($name,'components/')||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||
             !is_array($spec)||!array_is_list($spec)||count($spec)!==4||!is_string($spec[0])) throw new RuntimeException('Invalid template file descriptor.');
         foreach([1,2,3] as $i) if (!is_array($spec[$i])||!array_is_list($spec[$i])) throw new RuntimeException('Invalid template context.');
         foreach([...$spec[1],...$spec[3]] as $view) if (!in_array($view,$known,true)) throw new RuntimeException('Unknown template view.');
@@ -48,8 +48,34 @@ function cms_theme_contract(): array {
         }
     }
     if (array_diff($known,array_keys($views))) throw new RuntimeException('Incomplete template contract.');
-    return $files=$manifest['files'];
+    $components=$manifest['components']??null;
+    if (!is_array($components)||array_is_list($components)) throw new RuntimeException('Invalid shared component contract.');
+    foreach($components as $name=>$spec) {
+        if (!is_string($name)||!preg_match('/^[a-zA-Z0-9_-]+\.php$/D',$name)||!is_array($spec)||!array_is_list($spec)||count($spec)!==3||
+            !is_string($spec[0])||!in_array($spec[1],['shared','public','account','admin'],true)||!is_array($spec[2])||!array_is_list($spec[2]))
+            throw new RuntimeException('Invalid shared component descriptor.');
+        foreach($spec[2] as $caller) if (!is_string($caller)||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.php$~D',$caller)) throw new RuntimeException('Invalid component caller.');
+    }
+    return $files=$manifest;
 }
+function cms_theme_contract(): array {return cms_theme_manifest()['files'];}
+function cms_theme_components(): array {return cms_theme_manifest()['components'];}
+// All editor paths are deployment-owned. Shared components never become public dispatch views.
+function cms_theme_editor_files(): array {
+    $out=cms_theme_contract();
+    foreach(cms_theme_components() as $name=>$spec) $out['components/'.$name]=[$spec[0],[],[],[]];
+    return $out;
+}
+function cms_theme_editor_id($file): ?string {
+    if (!is_string($file)||!isset(cms_theme_editor_files()[$file])) return null;
+    return str_starts_with($file,'components/')?$file:'base-minimal/'.$file;
+}
+function cms_theme_editor_source(string $root,$file): ?string {
+    $id=cms_theme_editor_id($file);if ($id===null) return null;
+    $path=rtrim($root,'/').'/'.$id;
+    return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
+}
+
 function cms_theme_content_path(string $view): ?string {
     foreach(cms_theme_contract() as $name=>$spec) if (in_array($view,$spec[1],true)) return $name;
     return null;
@@ -80,5 +106,5 @@ function cms_theme_render_block(string $root,array $block): void {
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract())]),'templates/components/content-choice-input.php','templates/components/typed-form-fields.php','templates/components/field-control.php','system/core/theme-contract.php','system/core/theme-fields.php'];
+    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract())]),...array_map(static fn($file)=>'templates/components/'.$file,array_keys(cms_theme_components())),'system/core/theme-contract.php','system/core/theme-fields.php'];
 }

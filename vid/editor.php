@@ -135,9 +135,9 @@ require DR.'/templates/admin/start.php';
 <div class="page-editor-name"><label>Название <input name="new_cfg_name" id="name" value="<?=cms_h($plain($obj?->name??''))?>" required></label></div>
 <section data-editor-panel="content">
 <?php sps_page_tab_fields($new_page==='on'?'':$page,$article); ?>
-<div id="plain-page-body"><label for="editor">Содержимое страницы</label><textarea id="editor" class="editor" name="editor" rows="20" cols="100"><?=cms_h($source)?></textarea>
+<div id="plain-page-body"><label for="editor">Содержимое страницы</label><?=cms_field_control('editor',['type'=>'textarea','id'=>'editor','class'=>'editor','rows'=>20,'cols'=>100],$source)?>
 <?=sps_article_form('page',$article,null)?>
-<?php require DR.'/templates/admin/components/wysiwyg.php'; ?>
+<?php require DR.'/templates/components/wysiwyg.php'; ?>
 </div></section>
 <section data-editor-panel="properties" class="settings-fields"><div class="settings-grid">
 <label>Модуль <?php $select('new_cfg_module',$modules,$selectedModule); ?></label>
