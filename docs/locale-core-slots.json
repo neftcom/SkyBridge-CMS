@@ -774,7 +774,10 @@
     "account_global_permissions",
     "account_scope_permissions",
     "account_structures",
-    "account_no_structures"
+    "account_no_structures",
+    "parameter_catalog",
+    "parameter_attach",
+    "parameter_key_help"
   ],
   "aliases": {
     "content_files": "files",

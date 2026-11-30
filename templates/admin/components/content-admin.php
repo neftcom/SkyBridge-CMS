@@ -20,11 +20,23 @@ foreach($typeForms as $t): ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>
+<?php $used=array_fill_keys(array_column($c['fields'],'parameter_key'),true);$available=array_diff_key($c['parameters'],$used); ?>
+<details><summary><?=$h($tr('parameter_catalog'))?> (<?=count($c['parameters'])?>)</summary>
+<?php if($available): ?>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<?=cms_field_hidden(['act'=>'attach_parameter','type_key'=>$key,'type_revision'=>$type['revision']])?>
+<label><?=$h($tr('parameter_attach'))?><select name="parameter_key" required><?php foreach($available as $id=>$p): ?><option value="<?=$h($id)?>"><?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096).' · '.$p['suggested_key'].' · '.$tr('material_type_'.$p['field_type']))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('material_field_key'))?><input name="field_key" placeholder="location"><small><?=$h($tr('parameter_key_help'))?></small></label>
+<label><?=$h($tr('content_choice_options'))?><textarea name="options_text" rows="3"></textarea><small><?=$h($tr('content_choice_options_help'))?></small></label>
+<?php foreach(['required'=>'content_required','public'=>'material_public','searchable'=>'content_searchable','author_input'=>'content_author_input'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>"><?=$h($tr($label))?></label><?php endforeach; ?>
+<input type="hidden" name="complete" value="1"><button><?=$h($tr('parameter_attach'))?></button></form>
+<?php else: ?><p><?=$h($tr('empty'))?></p><?php endif; ?></details>
 <?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
 <details><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="save_field"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>">
-<label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" <?=$f['field_key']!==''?'readonly':'required'?>></label>
+<?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code><?=$h($p['parameter_key'])?></code></p><?php endif; ?>
+<label><?=$h($tr('material_field_key'))?><input name="field_key" value="<?=$h($f['field_key'])?>" placeholder="location" <?=$f['field_key']!==''?'readonly':'required'?>></label>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($f['title'])?>" required></label>
 <details><summary><?=$h($tr('translations'))?></summary><?php $labels=cms_text_versions_read($f['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?></details>
 <label><?=$h($tr('material_field_type'))?><select name="field_type"><?php foreach($c['field_types'] as $ft): ?><option value="<?=$h($ft)?>" <?=$ft===$f['field_type']?'selected':''?>><?=$h($tr('material_type_'.$ft))?></option><?php endforeach; ?></select></label>

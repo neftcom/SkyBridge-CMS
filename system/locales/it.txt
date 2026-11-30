@@ -773,3 +773,6 @@ Permessi generali
 Permessi delle strutture
 Strutture accessibili
 Nessuna struttura accessibile.
+Catalogo comune dei parametri
+Associa parametro
+Lasciare vuoto per usare la chiave originale del parametro.

@@ -260,7 +260,7 @@ function cms_backup_table_specs(): array {
     $blocks='id IN (SELECT id FROM backup_blocks)';
     $mod='module_id IN (SELECT module_id FROM backup_module_refs)';
     return [
-        'core_content_types'=>$types,'core_content_fields'=>$types,'core_content_choice_options'=>$types,
+        'core_content_types'=>$types,'core_content_parameters'=>'parameter_key IN (SELECT parameter_key FROM core_content_fields WHERE '.$types.')','core_content_fields'=>$types,'core_content_choice_options'=>$types,
         'core_content_access'=>$types,'core_content_roles'=>$types,
         'core_content_account_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_group_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',

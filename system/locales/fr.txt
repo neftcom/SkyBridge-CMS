@@ -773,3 +773,6 @@ Autorisations générales
 Autorisations des structures
 Structures accessibles
 Aucune structure accessible.
+Catalogue commun de paramètres
+Associer un paramètre
+Laisser vide pour utiliser la clé d’origine du paramètre.

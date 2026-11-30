@@ -773,3 +773,6 @@ Allgemeine Berechtigungen
 Strukturberechtigungen
 Verfügbare Strukturen
 Keine zugänglichen Strukturen.
+Gemeinsamer Parameterkatalog
+Parameter zuordnen
+Leer lassen, um den ursprünglichen Parameterschlüssel zu verwenden.

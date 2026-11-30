@@ -6,6 +6,7 @@ require_once __DIR__.'/content-language.php';
 require_once __DIR__.'/content-discussion.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-order.php';
+require_once __DIR__.'/content-parameters.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -104,6 +105,7 @@ function cms_content_field_save(PDO $db,array $post): string {
     $key=cms_content_key($post['type_key']??null);$field=cms_content_key($post['field_key']??null);
     $revision=cms_content_revision($post['type_revision']??null,1);
     $title=cms_plain_text($post['title']??null,4096);$type=$post['field_type']??null;
+    $parameter=isset($post['parameter_key'])?cms_content_parameter_key($post['parameter_key']):null;
     $position=cms_content_revision($post['position']??0);
     $required=isset($post['required'])?1:0;$public=isset($post['public'])?1:0;
     $searchable=isset($post['searchable'])?1:0;$archived=isset($post['archived'])?1:0;$authorInput=isset($post['author_input'])?1:0;
@@ -111,7 +113,7 @@ function cms_content_field_save(PDO $db,array $post): string {
     $target=$post['target_type']??'';
     $target=$target===''?null:cms_content_key($target);
     if ($target!==null&&!cms_content_reference_type($type)) throw new InvalidArgumentException('Target type requires a reference field.');
-    return cms_transaction($db,static function(PDO $db) use($key,$field,$revision,$title,$type,$position,$required,$public,$searchable,$archived,$authorInput,$target,$post) {
+    return cms_transaction($db,static function(PDO $db) use($key,$field,$revision,$title,$type,$position,$required,$public,$searchable,$archived,$authorInput,$target,$post,$parameter) {
         if ($target!==null&&!cms_content_type($db,$target)) throw new DomainException('Target type unavailable.');
         if ($target!==null&&cms_query($db,'SELECT 1 FROM core_content_links v JOIN core_content_entries e ON e.entry_id=v.target_id
             WHERE v.type_key=? AND v.field_key=? AND e.type_key<>? LIMIT 1',[$key,$field,$target])->fetchColumn()!==false)
@@ -119,6 +121,14 @@ function cms_content_field_save(PDO $db,array $post): string {
         if (cms_query($db,'UPDATE core_content_types SET revision=revision+1 WHERE type_key=? AND revision=?',[$key,$revision])->rowCount()!==1)
             throw new DomainException('Content type changed.');
         $old=cms_content_fields($db,$key)[$field]??null;
+        if ($parameter!==null) {
+            if ($old) throw new DomainException('Field key already assigned.');
+            if (cms_content_parameter($db,$parameter)['field_type']!==$type)
+                throw new InvalidArgumentException('Parameter kind mismatch.');
+            if (cms_query($db,'SELECT 1 FROM core_content_fields WHERE type_key=? AND parameter_key=?',[$key,$parameter])->fetchColumn()!==false)
+                throw new DomainException('Parameter already assigned to this type.');
+        }
+        $binding=$old['parameter_key']??$parameter;
         $labels=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):($old['title_i18n']??'{}');
         if ($old&&$old['field_type']!==$type) throw new DomainException('Create a new field for a different data type.');
         if ($required&&!$archived&&cms_query($db,"SELECT 1 FROM core_content_entries e WHERE e.type_key=? AND e.state='published'
@@ -126,10 +136,10 @@ function cms_content_field_save(PDO $db,array $post): string {
             AND NOT EXISTS(SELECT 1 FROM core_content_links l WHERE l.type_key=e.type_key AND l.entry_id=e.entry_id AND l.field_key=?)
             AND NOT EXISTS(SELECT 1 FROM core_content_choice_values cv WHERE cv.type_key=e.type_key AND cv.entry_id=e.entry_id AND cv.field_key=?) LIMIT 1",[$key,$field,$field,$field])->fetchColumn()!==false)
             throw new DomainException('Populate this field before making it required.');
-        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n,parameter_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(type_key,field_key) DO UPDATE SET title=excluded.title,required=excluded.required,public=excluded.public,
             searchable=excluded.searchable,archived=excluded.archived,position=excluded.position,author_input=excluded.author_input,target_type=excluded.target_type,title_i18n=excluded.title_i18n',
-            [$key,$field,$title,$type,$required,$public,$searchable,$archived,$position,$authorInput,$target,$labels]);
+            [$key,$field,$title,$type,$required,$public,$searchable,$archived,$position,$authorInput,$target,$labels,$binding]);
         if (cms_content_choice_type($type)) {
             $options=array_key_exists('options_text',$post)?cms_content_choice_parse($post['options_text']):($old['options']??[]);
             if (!$options) throw new InvalidArgumentException('Define at least one choice option.');

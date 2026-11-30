@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Exercise the actual parameter migration and bindings on SQLite."""
+import sqlite3
+from pathlib import Path
+root = Path(__file__).resolve().parents[1] / 'system/core'
+db = sqlite3.connect(':memory:', isolation_level=None)
+db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
+for name in ('schema.sql','content-schema.sql'):
+    db.executescript((root/name).read_text())
+for key in ('news','blog','forum','gallery'):
+    db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
+for key,kind,title in [('news','text','Location'),('blog','text','Location'),('forum','number','Location')]:
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',(key,'location',title,kind))
+db.executescript((root/'migrations/000031.sql').read_text())
+n=0
+def check(ok,label):
+    global n
+    assert ok,label
+    n+=1
+def reject(sql,args=()):
+    try:
+        db.execute(sql,args)
+    except sqlite3.IntegrityError:
+        check(True,'constraint')
+        return
+    raise AssertionError(sql)
+def parameter(key,field='location'):
+    return db.execute('SELECT parameter_key FROM core_content_fields WHERE type_key=? AND field_key=?',(key,field)).fetchone()[0]
+p=parameter('news')
+check(p==parameter('blog'),'identical existing definitions consolidated')
+check(p!=parameter('forum'),'different kinds not silently merged')
+check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(2,),'migration has one identity per matching definition')
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,parameter_key) VALUES('gallery','place','Place','text',1,?)",(p,))
+check(parameter('gallery','place')==p,'explicit reuse with local name')
+check(db.execute("SELECT public FROM core_content_fields WHERE type_key='news'").fetchone()==(0,),'local access is independent')
+reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,parameter_key) VALUES('gallery','wrong','Wrong','number',?)",(p,))
+reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,parameter_key) VALUES('gallery','duplicate','Duplicate','text',?)",(p,))
+reject("UPDATE core_content_fields SET parameter_key=NULL WHERE type_key='news'")
+reject("UPDATE core_content_fields SET parameter_key=? WHERE type_key='news'",(parameter('forum'),))
+reject("UPDATE core_content_parameters SET field_type='date' WHERE parameter_key=?",(p,))
+reject("DELETE FROM core_content_parameters WHERE parameter_key=?",(p,))
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('news','event-date','Date','date')")
+check(parameter('news','event-date') is not None,'new independent field registers once')
+check(db.execute('SELECT count(*) FROM core_content_parameters').fetchone()==(3,),'explicit reuse does not duplicate parameter')
+check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
+print(f'PASS: {n} parameter catalog and binding checks; SQLite {sqlite3.sqlite_version}')

@@ -28,6 +28,17 @@ foreach([['cost','number',1],['phase','text',1],['secret','text',0]] as [$field,
     if ($public) $post+=['public'=>1,'searchable'=>1];
     cms_content_field_save($db,$post);
 }
+$cost=cms_content_fields($db,$key)['cost']['parameter_key'];
+$shared=cms_content_type_save($db,['type_key'=>'shared-fixture','title'=>'Shared','revision'=>0,'enabled'=>1]);
+cms_content_parameter_attach($db,['type_key'=>$shared,'type_revision'=>cms_content_type($db,$shared)['revision'],
+    'parameter_key'=>$cost,'field_key'=>'estimate','public'=>1,'author_input'=>1]);
+content_check(cms_content_fields($db,$shared)['estimate']['parameter_key']===$cost,'one shared parameter, distinct local field');
+content_check(cms_content_fields($db,$shared)['estimate']['field_type']==='number'&&
+    !(int)cms_content_fields($db,$key)['cost']['author_input'],'shared kind does not share permissions');
+content_reject(fn()=>cms_content_parameter_attach($db,['type_key'=>$shared,'type_revision'=>cms_content_type($db,$shared)['revision'],'parameter_key'=>$cost,'field_key'=>'duplicate']));
+$sharedEntry=cms_content_save($db,['type_key'=>$shared,'type_revision'=>cms_content_type($db,$shared)['revision'],'entry_id'=>'','revision'=>0,
+    'title'=>'Shared example','body'=>'<p>Text</p>','locale'=>'en','state'=>'draft','values'=>['estimate'=>'12.50'],'sets'=>[]]);
+content_check(cms_content_values($db,$shared,$sharedEntry)['estimate']['value']==='12.5','common save validator uses the shared kind');
 foreach([['root','','catalog'],['child','root','catalog'],['other','','category']] as [$group,$parent,$kind])
     cms_content_set_save($db,['set_key'=>$group,'parent_key'=>$parent,'kind'=>$kind,'title'=>$group,'revision'=>0]);
 content_reject(fn()=>cms_content_set_save($db,['set_key'=>'root','parent_key'=>'child','kind'=>'catalog','title'=>'Cycle','revision'=>1]));

@@ -18,6 +18,8 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
     switch($view.':'.$act) {
         case 'content_types:save_type':
             return ['ctype'=>cms_content_type_save($db,$post)];
+        case 'content_types:attach_parameter':
+            cms_content_parameter_attach($db,$post);return ['ctype'=>cms_content_key($post['type_key']??null)];
         case 'content_types:save_field':
             cms_content_field_save($db,$post);return ['ctype'=>cms_content_key($post['type_key']??null)];
         case 'content_groups:save_set':
@@ -121,6 +123,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     if ($view==='content_types') {
         $out['fields']=$type?cms_content_fields($db,$key):[];
         $out['field_types']=cms_content_field_types();
+        $out['parameters']=cms_content_parameters($db);
         return $out;
     }
     if ($view==='content_groups') {

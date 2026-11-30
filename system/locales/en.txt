@@ -773,3 +773,6 @@ General permissions
 Structure permissions
 Available structures
 No accessible structures.
+Shared parameter catalog
+Attach parameter
+Leave blank to use the original parameter key.
