@@ -30,6 +30,13 @@ $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'n
     'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
     'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
 if (!in_array('--models-only',$argv,true)) foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
+foreach(['list','cards','blog','directory','catalog','feed'] as $key)
+    theme_check(cms_theme_content_path($key)==='blocks/content/collection.php','shared collection renderer '.$key);
+foreach(['article-detail','catalog-detail','record-detail','event-detail'] as $key)
+    theme_check(cms_theme_content_path($key)==='blocks/content/detail.php','shared detail renderer '.$key);
+foreach(['agenda','documents'] as $key)
+    theme_check(cms_theme_content_path($key)==='blocks/content/rows.php','shared rows renderer '.$key);
+theme_check(cms_theme_content_path('../collection')===null&&cms_theme_content_path('collection')===null,'internal renderer cannot be requested directly');
 foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     $html=theme_render(array_replace($model,['mode'=>$mode]));
     theme_check(str_contains($html,'data-content-view="'.$mode.'"'),'mode '.$mode);

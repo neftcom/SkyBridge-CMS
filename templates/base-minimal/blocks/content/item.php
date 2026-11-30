@@ -1,8 +1,0 @@
-<article class="cms-material cms-card-image-<?=cms_h($item['image']!==''?$layout['image_position']:'none')?>" lang="<?=cms_h($item['locale'])?>">
-<?php if($item['image']!==''): ?><a class="cms-card-picture" href="<?=cms_h($item['href'])?>"><img class="cms-content-image" loading="lazy" decoding="async" src="<?=cms_h($item['image'])?>" alt="<?=cms_h($item['title'])?>"></a><?php endif; ?>
-<div class="cms-card-content"><h3 lang="<?=cms_h($item['title_locale']??$item['locale'])?>"><?php if($m['detail']): ?><?=cms_h($item['title'])?><?php else: ?><a href="<?=cms_h($item['href'])?>"><?=cms_h($item['title'])?></a><?php endif; ?></h3>
-<?php if($flags['type']): ?><p><small><?=cms_h($item['type_label'])?></small></p><?php endif; ?>
-<?php if($flags['date']||$flags['author']||$m['mode']==='forum'&&!$m['detail']): ?><p><small><?php if($flags['date']): ?><time datetime="<?=cms_h($item['date'])?>"><?=cms_h($item['date'])?></time> <?php endif; ?><?php if($flags['author']): ?><?=cms_h(cms_t('content_author'))?>: <?=cms_h($item['author']??'—')?> <?php endif; ?><?php if($m['mode']==='forum'&&!$m['detail']): ?><?=cms_h(cms_t('content_replies'))?>: <?=cms_h($item['replies'])?><?php endif; ?></small></p><?php endif; ?>
-<?php if($flags['summary']&&$item['summary']!==''): ?><p lang="<?=cms_h($item['summary_locale']??$item['locale'])?>"><?=cms_h($item['summary'])?></p><?php endif; ?>
-<?php if($m['detail']): ?><div class="base-prose" lang="<?=cms_h($item['body_locale']??$item['locale'])?>"><?=$item['body']?></div><?php endif; ?>
-<?php require dirname(__DIR__).'/content-attributes.php'; ?></div></article>

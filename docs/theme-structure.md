@@ -14,13 +14,11 @@
 | personal-files.php | Пользовательские файлы |
 | content-management.php | Разрешенное пользователю управление содержанием |
 | blocks/core-content.php | Оболочка контента, выбор режима, ленты, состояние, пагинация и формы |
-| blocks/content/list.php, cards.php, table.php, feed.php, forum.php, gallery.php | Основные виды коллекций |
-| blocks/content/article-detail.php, catalog-detail.php, record-detail.php, event-detail.php | Подробные представления статьи, объекта, документа и события |
+| blocks/content/collection.php, table.php, forum.php, gallery.php, rows.php | 11 видов коллекций; общие реализации списков, карточек, лент, справочников, документов и расписаний |
+| blocks/content/detail.php | Подробные представления статьи, объекта, документа и события |
 | blocks/content/forum-topic.php, gallery-photo.php | Специализированные представления темы и фотографии |
-| blocks/content/blog.php, directory.php, catalog.php, documents.php, agenda.php | Блог, справочник, предметный каталог, документы и расписание |
 | blocks/content/meta.php, record-fields.php, record-body.php | Общие безопасные части вывода |
 | blocks/content/form.php | Универсальный ввод данных |
-| blocks/content/collection.php, item.php | Общие части отображения коллекции и объекта |
 | blocks/content/submission.php, discussion.php | Разрешенная отправка и обсуждения, в том числе цитата родителя |
 | blocks/component.php, text.php | Составной компонент и обычный текст |
 | blocks/content-attributes.php, content-field-value.php | Типизированные поля, ссылки и изображения |
@@ -100,9 +98,9 @@ python3 tests/acceptance-generic.py --development
 ### Мессенджер (CORE-CHAT-02)
 Обязательные части шаблона: blocks/chat.php, blocks/chat-messages.php, blocks/chat-compose.php, blocks/chat-search.php, action-fields.php, pagination.php. При audience=registered и form.allowed — три функциональные области: список диалогов (cms-chat-list), история (cms-chat-history) и независимая область ввода (cms-chat-composer), история и список прокручиваются отдельно. При audience=guest и form.allowed — только история и ввод, без списка чатов, выбора адресата, приглашений и общих пользовательских действий. На узком экране размещение адаптивно; содержимое и действия не исчезают. Скрытый режим и недоступность показывать корректно. Модель предоставляет только разрешенные items, selected, inbox и form; guest не содержит идентификатора чужой учетной записи или токена в URL. Никогда не строить историю по запросу шаблона к БД. Свои сообщения выравнивать по идентичности автора (для гостя kind=guest, для дежурного kind=duty, для аккаунта sender_id=actor), а не по общему признаку kind=user. Цитаты, статус обработки, даты, пагинация, обновление, согласие на отправку ИИ, доступные операции, отдельные действия guest_chat_send/guest_chat_clear/support_send/support_read сохраняются. Нативная форма с POST и полями action-fields обязательна. Скрытые/закрытые сообщения не попадают в модель. Оформление минималистичное, без внешнего CDN, полнота функций обязательна. Подключение модуля, его манифест и схемы — в [module-structure.md](module-structure.md), не дублировать их здесь. Приемка интерфейса требует настоящих браузеров, разных размеров окна и шести языков.
 
-### Общие preview и detail базовой темы
+### Единый вывод коллекций и подробных объектов
 
-В базовой теме blog, directory, catalog, feed используют общий внутренний `blocks/content/preview.php` через свои фиксированные файлы представлений. article-detail, catalog-detail, record-detail, event-detail аналогично используют `blocks/content/detail.php`. Выбор выполняется в доверенном PHP, не по пути из данных. Отличия классов, порядка meta/title/summary/fields/body, изображения и исходной ссылки, даты события и ссылки «Читать далее» сохранены. Оба общих файла обязательны для базовой темы. Внешняя тема не обязана использовать эту внутреннюю реализацию и сохраняет собственные фиксированные точки входа. В `cms_theme_collection_contracts()` первые два элемента записи — label и detail view, третий — флаги visual, thumbnail, fields (по умолчанию показывать поля); используйте этот каталог, а не параллельные списки режимов. Проверки `theme-render.php` включают 88 эталонных комбинаций HTML для рефакторинга; при намеренном изменении оформления обновлять эталон после проверки поведения.
+Виды list, cards, blog, directory, catalog, feed используют один renderer collection.php; документы и расписания используют rows.php. Подробные виды article-detail, catalog-detail, record-detail, event-detail используют detail.php. Идентификаторы представлений не изменены. Ядро сопоставляет проверенный ключ с фиксированным файлом через cms_theme_content_path(); внутренние имена renderer-файлов нельзя запрашивать как виды. Различия семантики, классов, порядка вывода, метаданных, ссылок, изображений и дат сохраняются. Удалены промежуточные обертки и отдельные дублирующие циклы. Список обязательных файлов строится по тому же сопоставлению. В cms_theme_collection_contracts() первые два элемента записи — label и detail view, третий — флаги visual, thumbnail, fields. Проверки theme-render.php сохраняют прежний эталон из 88 комбинаций HTML.
 
 Внутренние шаблоны админки и базовой темы используют единое экранирование `cms_h`. Имена `sps_panel_h`, `base_minimal_h` и `sps_site_h` сохранены как делегирующие обертки для тем; для нового кода используйте `cms_h`. Обработка кавычек, HTML-символов и некорректного UTF-8 не изменена. Это не замена отдельной валидации URL, ACL или проверке доверенного HTML.
 
