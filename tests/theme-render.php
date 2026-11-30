@@ -76,7 +76,8 @@ $html=theme_render(array_replace($detail,['closed'=>true]));
 theme_check(str_contains($html,'content_closed')&&!str_contains($html,'value="content_comment"'),'closed discussion');
 $html=theme_render(array_replace($detail,['form'=>['allowed'=>false],'login'=>'/account.php']));
 theme_check(str_contains($html,'/account.php')&&!str_contains($html,'value="content_comment"'),'guest discussion');
-$sub=['fields'=>['note'=>['title'=>'Note','field_type'=>'textarea','required'=>true],
+require_once DR.'/system/core/content-input.php';
+$sub=['system'=>cms_content_input_fields(),'fields'=>['note'=>['title'=>'Note','field_type'=>'textarea','required'=>true],
     'flag'=>['title'=>'Flag','field_type'=>'boolean','required'=>false],
     'date'=>['title'=>'Date','field_type'=>'date','required'=>false],
     'choice'=>['title'=>'Choice','field_type'=>'choices','required'=>false,'options'=>['one'=>['title'=>'One','title_i18n'=>'{}']]]],
@@ -85,6 +86,9 @@ $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(str_contains($html,'value="content_submit"')&&str_contains($html,'name="type_revision" value="9"'),'submission revision');
 theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="values[flag]"')&&str_contains($html,'name="values[date]"')&&str_contains($html,'name="values[choice][]"'),'typed input partials');
 theme_check(str_contains($html,'content_pending'),'moderation notice');
+$sub['system']=cms_content_input_fields(4);
+$html=theme_render(array_replace($model,['submission'=>$sub]));
+theme_check(str_contains($html,'name="body"')&&!str_contains($html,'name="title"')&&!str_contains($html,'name="summary"'),'configured author system parameters only');
 $html=theme_render(array_replace($model,['items'=>[],'login_submit'=>true,'login'=>'/account.php','form'=>['allowed'=>false]]));
 theme_check(str_contains($html,'empty')&&str_contains($html,'/account.php')&&!str_contains($html,'content_submit'),'empty guest collection');
 $component=['title'=>'Component','component'=>['direction'=>'row','align'=>'start','gap'=>'normal','nodes'=>[

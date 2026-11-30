@@ -29,8 +29,8 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
         if (isset($post['independent_type'])) {
             $key=substr($preset,0,46).'-'.bin2hex(random_bytes(8));
             // Copy only the definition and field schema, never data, users or rights.
-            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated)
-                SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated FROM core_content_types WHERE type_key=?',
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_fields)
+                SELECT ?,?,?,1,comments,moderated,allow_create,submit_moderated,author_fields FROM core_content_types WHERE type_key=?',
                 [$key,$title!==''?$title:$type['title'],$title!==''?'{}':$type['title_i18n'],$preset]);
             cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type,required,public,searchable,archived,position,author_input,target_type,title_i18n,parameter_key)
                 SELECT ?,field_key,title,field_type,required,public,searchable,archived,position,author_input,CASE WHEN target_type=? THEN ? ELSE target_type END,title_i18n,parameter_key FROM core_content_fields WHERE type_key=?',

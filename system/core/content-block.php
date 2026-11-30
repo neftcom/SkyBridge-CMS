@@ -193,7 +193,7 @@ function cms_content_block_contract(): array {
                     $fields=$submission['fields'];
                     foreach($fields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
                     unset($f);
-                    $submission=['fields'=>$fields,'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
+                    $submission=['fields'=>$fields,'system'=>$submission['system'],'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
                 }
                 $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];
                 foreach($comments['items'] as &$comment) $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';

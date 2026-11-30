@@ -8,7 +8,7 @@ $url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($
 <?php endif; ?>
 <?php if($v==='content_types'):
 $typeForms=$type?[$type]:[];
-$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1];
+$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_fields'=>7];
 foreach($typeForms as $t): ?>
 <details <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
@@ -17,6 +17,9 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
 <?php $labels=cms_text_versions_read($t['title_i18n'],4096);foreach($vm['languages'] as $lang=>$name): ?><label><?=$h($name)?><input name="translations[<?=$h($lang)?>]" value="<?=$h($labels[$lang]??'')?>"></label><?php endforeach; ?>
 <?php foreach(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $name=>$label): ?><label class="core-inline"><input type="checkbox" name="<?=$h($name)?>" <?=$t[$name]?'checked':''?>><?=$h($tr($label))?></label><?php endforeach; ?>
+<fieldset><legend><?=$h($tr('content_author_input'))?></legend>
+<?php foreach(cms_content_input_fields() as $name=>$field): ?><label class="core-inline"><input type="checkbox" name="author_fields[]" value="<?=$h($name)?>" <?=((int)$t['author_fields']&$field['bit'])?'checked':''?>><?=$h($tr($field['label']))?></label><?php endforeach; ?>
+<input type="hidden" name="author_fields_present" value="1"></fieldset>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('save'))?></button></form></details>
 <?php endforeach; if($type): ?>
 <h3><?=$h($tr('material_fields'))?></h3>
@@ -71,9 +74,7 @@ foreach($typeForms as $t): ?>
 </details><?php endif; ?>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="cset" value="<?=$h($c['group'])?>"><input type="hidden" name="act" value="save_entry"><input type="hidden" name="type_key" value="<?=$h($key)?>"><input type="hidden" name="type_revision" value="<?=$h($type['revision'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>">
-<label><?=$h($tr('title'))?><input name="title" value="<?=$h($e['title'])?>" required></label>
-<label><?=$h($tr('description'))?><textarea name="summary" rows="3"><?=$h($e['summary'])?></textarea></label>
-<label><?=$h($tr('body'))?><textarea class="editor" name="body" rows="12"><?=$h($e['body'])?></textarea></label>
+<?=cms_content_input_controls(cms_content_editor_fields(true),$e)?>
 <label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_publish_at'))?><input type="datetime-local" name="publish_time" value="<?=$h($e['publish_at']?gmdate('Y-m-d\TH:i',(int)$e['publish_at']):'')?>"></label>

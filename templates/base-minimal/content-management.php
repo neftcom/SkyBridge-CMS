@@ -24,7 +24,7 @@ $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['m
 <nav class="base-pager"><?php foreach(['previous'=>$entries['number']-1,'next'=>$entries['number']+1] as $label=>$n): if($n>=1&&$n<=$entries['pages']): ?><a href="<?=$h($url(['p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php if($e=$m['entry']): ?><form action="<?=$h($url(['entry_id'=>$e['entry_id']]))?>" method="post" class="base-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="act" value="scope_edit_entry"><input type="hidden" name="manage_type" value="<?=$h($m['key'])?>"><input type="hidden" name="entry_id" value="<?=$h($e['entry_id'])?>"><input type="hidden" name="revision" value="<?=$h($e['revision'])?>"><input type="hidden" name="type_revision" value="<?=$h($m['type_revision'])?>"><input type="hidden" name="complete" value="1">
-<label><?=$h($tr('title'))?><input name="title" required value="<?=$h($e['title'])?>"></label><label><?=$h($tr('description'))?><textarea name="summary"><?=$h($e['summary'])?></textarea></label><label><?=$h($tr('body'))?> (HTML)<textarea name="body" rows="10"><?=$h($e['body'])?></textarea></label>
+<?=cms_content_input_controls(cms_content_editor_fields(false),$e)?>
 <?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?php
 if(cms_content_choice_type($f['field_type'])) echo cms_material_control($f,$key,$m['values'][$key]??'',cms_content_locale());
 else echo cms_field_control('values['.$key.']',['type'=>'textarea','rows'=>2],$m['values'][$key]??''); ?></label><?php endforeach; ?>

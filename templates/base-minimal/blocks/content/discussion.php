@@ -8,5 +8,5 @@
 <?php if($m['closed']): ?><p><?=cms_h(cms_t('content_closed'))?></p><?php elseif($form['allowed']): ?><form action="/block-action.php" method="post" class="base-form">
 <?php require dirname(__DIR__).'/action-fields.php'; ?><input type="hidden" name="act" value="content_comment"><input type="hidden" name="entry_id" value="<?=cms_h($m['selected'])?>">
 <label><?=cms_h(cms_t('content_reply_to'))?><select name="parent_id"><option value="">—</option><?php foreach($m['comments'] as $comment): ?><option value="<?=cms_h($comment['id'])?>">#<?=cms_h($comment['id'])?></option><?php endforeach; ?></select></label>
-<label><?=cms_h(cms_t('message'))?><textarea name="body" rows="4" required></textarea></label><button><?=cms_h(cms_t($m['mode']==='forum'?'content_reply':'add'))?></button></form>
+<?php require_once dirname(__DIR__,3).'/components/field-control.php';$replyFields=cms_content_input_fields(4);$replyFields['body']['rows']=4;echo cms_content_input_controls($replyFields); ?><button><?=cms_h(cms_t($m['mode']==='forum'?'content_reply':'add'))?></button></form>
 <?php elseif($m['login']): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('login'))?></a></p><?php endif; ?></section><?php endif; ?>

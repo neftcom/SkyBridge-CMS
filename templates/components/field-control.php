@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/content-input.php';
 // Shared presentation of trusted field projections; controllers retain validation,
 // authorization, revisions, submission completeness and file/reference handling.
 // Like the other theme partials, use the core helpers loaded by the dispatcher.
@@ -19,7 +20,7 @@ function cms_field_control(string $name,array $field,string $value=''): string {
     // Browsers count UTF-16 units, while the declared policy counts Unicode code points.
     // Do not reject valid supplementary characters; the server enforces the exact limit.
     $limit=is_int($max)&&$max>=0&&$max<=intdiv(PHP_INT_MAX,2)?' maxlength="'.($max*2).'"':'';
-    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.'>'.$h($value).'</textarea>';
+    if ($kind==='textarea') return '<textarea'.$attr.(isset($field['class'])?' class="'.$h($field['class']).'"':'').(isset($field['rows'])?' rows="'.$h($field['rows']).'"':'').$required.$limit.'>'.$h($value).'</textarea>';
     $type=match($kind) {'text','number'=>'text','integer'=>'number','phone'=>'tel','date','url','email'=>$kind,default=>throw new LogicException('Unknown field control.')};
     $out='<input'.$attr.' type="'.$type.'" value="'.$h($value).'"'.$required.$limit;
     if ($kind==='number') $out.=' inputmode="decimal"';
@@ -56,5 +57,12 @@ function cms_content_moderation_controls(array $row,bool $label=true): string {
     $select=cms_field_select('state',$options,$state);
     $out=$label?'<label>'.cms_h(cms_t('status')).$select.'</label>':str_replace('<select ','<select aria-label="'.cms_h(cms_t('status')).'" ',$select);
     if ($row['kind']==='entry') $out.='<label><input type="checkbox" name="discussion_closed"'.($row['discussion_closed']?' checked':'').'>'.cms_h(cms_t('content_closed')).'</label>';
+    return $out;
+}
+
+// Render a trusted projection of the common system fields, not another form schema.
+function cms_content_input_controls(array $fields,array $values=[]): string {
+    $out='';
+    foreach($fields as $key=>$field) $out.='<label>'.cms_h(cms_t($field['label']).($field['suffix']??'')).cms_field_control($key,$field,$values[$key]??'').'</label>';
     return $out;
 }

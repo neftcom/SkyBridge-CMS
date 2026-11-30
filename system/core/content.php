@@ -7,6 +7,7 @@ require_once __DIR__.'/content-discussion.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-order.php';
 require_once __DIR__.'/content-parameters.php';
+require_once __DIR__.'/content-input.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -78,18 +79,20 @@ function cms_content_type_save(PDO $db,array $post): string {
     $revision=cms_content_revision($post['revision']??null);
     $enabled=isset($post['enabled'])?1:0;$comments=isset($post['comments'])?1:0;$moderated=isset($post['moderated'])?1:0;
     $allowCreate=isset($post['allow_create'])?1:0;$submitModerated=isset($post['submit_moderated'])?1:0;
-    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post) {
-        $old=cms_content_type($db,$key);
+    if (isset($post['author_fields_present'])&&$post['author_fields_present']!=='1') throw new InvalidArgumentException('Invalid system parameter form.');
+    $mask=array_key_exists('author_fields',$post)||isset($post['author_fields_present'])?cms_content_input_mask($post['author_fields']??[]):null;
+    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$mask) {
+        $old=cms_content_type($db,$key);$mask??=(int)($old['author_fields']??7);
         if ($revision===0) {
             if ($old) throw new DomainException('Content type already exists.');
             $translations=cms_text_versions_encode($post['translations']??[],4096);
-            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated) VALUES(?,?,?,?,?,?,?,?)',
-                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated]);
+            cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_fields) VALUES(?,?,?,?,?,?,?,?,?)',
+                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
-            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
-                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+            if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_fields=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$mask,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
         }
         return $key;
     });
@@ -354,7 +357,7 @@ function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
-    $body=cms_plain_text($body,65536);
+    $body=cms_content_plain_input(cms_content_input_fields(4),['body'=>$body])['body'];
     $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
     cms_content_access_require($db,$actor,$entry['type_key'],'comment');

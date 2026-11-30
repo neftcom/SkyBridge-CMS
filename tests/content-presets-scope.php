@@ -19,7 +19,7 @@ $expected=['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog'];
 ck(cms_content_presets()===$expected&&cms_content_preset_keys()===array_keys($expected),'four directions');
 ck(cms_content_page_type_keys()===['page'],'generic page definition');
 $db=new ScopeDatabase();cms_content_initialize($db);
-ck(count($db->writes)===6,'five definitions and one gallery field only');
+ck(count($db->writes)===7,'five definitions, one shared image parameter and one binding');
 foreach([...array_keys($expected),'page'] as $i=>$type) {
     [$sql,$args]=$db->writes[$i];
     ck(str_starts_with($sql,'INSERT INTO core_content_types')&&$args[0]===$type,'seed '.$type);
@@ -27,7 +27,8 @@ foreach([...array_keys($expected),'page'] as $i=>$type) {
     $translations=json_decode($args[2],true,32,JSON_THROW_ON_ERROR);
     foreach(CMS_LOCALE_IDS as $lang) ck($translations[$lang]===cms_t('ctype_'.$type,$lang)&&$translations[$lang]!=='ctype_'.$type,'seed translation '.$type.'/'.$lang);
 }
-ck(str_contains($db->writes[5][0],"VALUES('gallery','image',?,?,'image',1,1)"),'gallery required image');
+ck(str_starts_with($db->writes[5][0],'INSERT INTO core_content_parameters')&&$db->writes[5][1][0]==='p-00000000000000000000000000000001','stable image definition');
+ck(str_contains($db->writes[6][0],"VALUES('gallery','image',?,?,'image',1,1,?)")&&$db->writes[6][1][2]===$db->writes[5][1][0],'gallery required image binding');
 ck(array_keys(cms_content_view_labels())===['list','cards','table','feed','forum','gallery','blog','directory','documents','catalog','agenda'],'all generic views preserved');
 ck(!array_diff(['text','textarea','number','date','boolean','url','email','file','image','reference','references','choice','choices'],cms_content_field_types()),'all general field types preserved');
 ck(cms_content_page_admin_model($db,null,'custom',true)['presentation']==='standard','ordinary page presentation independent of subject');

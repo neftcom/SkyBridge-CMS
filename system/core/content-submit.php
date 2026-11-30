@@ -40,7 +40,8 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
             if (!cms_content_condition_match($c,$fields[$key]['field_type'],$fixed[$key])) return null;
         } elseif (!isset($form[$key])) return null;
     }
-    return ['type'=>$type,'selection'=>$s,'fields'=>$form,'all_fields'=>$fields,'fixed'=>$fixed,'pending'=>$pending,'conditions'=>$conditions];
+    $system=cms_content_input_fields((int)$type['author_fields']);
+    return ['type'=>$type,'selection'=>$s,'fields'=>$form,'system'=>$system,'all_fields'=>$fields,'fixed'=>$fixed,'pending'=>$pending,'conditions'=>$conditions];
 }
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
@@ -55,12 +56,12 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): arr
     foreach($m['fields'] as $key=>$f) $values[$key]=cms_content_field_value($f['field_type'],$input[$key]);
     foreach($m['conditions'] as $c) if (!cms_content_condition_match($c,$m['all_fields'][$c['field']]['field_type'],$values[$c['field']]))
         throw new InvalidArgumentException('Submitted values do not match this collection.');
-    $text=cms_plain_text($post['body']??null,65536);
-    $body='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>';
+    $system=cms_content_plain_input($m['system'],$post);$locale=cms_language($post['ui_language']??null);
+    $body=isset($system['body'])?'<p>'.nl2br(htmlspecialchars($system['body'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>':'';
     $state=$m['pending']?'pending':'published';
     $id=cms_content_create($db,$m['type'],[
-        'title'=>$post['title']??null,'body'=>$body,'summary'=>$post['summary']??'',
-        'locale'=>$post['ui_language']??null,'state'=>$state,'publish_at'=>time(),'values'=>$values,
+        'title'=>$system['title']??cms_content_type_title($m['type'],$locale),'body'=>$body,'summary'=>$system['summary']??'',
+        'locale'=>$locale,'state'=>$state,'publish_at'=>time(),'values'=>$values,
         'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set']]
     ],$actor);
     return ['id'=>$id,'state'=>$state];
