@@ -87,7 +87,14 @@ function cms_content_input_controls(array $fields,array $values=[],array $placeh
 function cms_content_author_controls(array $fields,string $locale,bool $required): string {
     $out='';foreach($fields as $key=>$f) {
         $must=$required&&!empty($f['required']);
-        $out.='<label>'.cms_h($f['title']).($must?' *':'').cms_material_control($f,$key,'',$locale,['required'=>$must]).'</label>';
+        $kind=$f['field_type'];$name='values['.$key.']';
+        $control=match($kind) {
+            'file','image'=>cms_field_control($name,['type'=>'text','placeholder'=>'/files/example.'.($kind==='image'?'png':'pdf'),'required'=>$must]),
+            'reference','references'=>cms_field_control($name,['type'=>$kind==='reference'?'text':'textarea','rows'=>3,'placeholder'=>'c-0123456789abcdef0123456789abcdef','required'=>$must]),
+            default=>cms_material_control($f,$key,'',$locale,['required'=>$must])
+        };
+        $hint=match($kind){'file','image'=>'author_public_file_hint','reference','references'=>'author_public_reference_hint',default=>null};
+        $out.='<label>'.cms_h($f['title']).($must?' *':'').$control.($hint!==null?'<small>'.cms_h(cms_t($hint,$locale)).'</small>':'').'</label>';
     }
     return $out;
 }

@@ -790,3 +790,5 @@ Feed-Links
 Formular zum Erstellen eines Beitrags
 Beitragsdiskussion
 Benachbarte Beiträge
+Geben Sie die /files/-Adresse einer bereits veröffentlichten Bibliotheksdatei ein.
+Geben Sie die ID des veröffentlichten Inhalts ein (eine pro Zeile bei mehreren Links).

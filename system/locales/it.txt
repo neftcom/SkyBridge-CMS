@@ -790,3 +790,5 @@ Link ai feed
 Modulo di creazione contenuti
 Discussione del contenuto
 Contenuti adiacenti
+Indicare l’indirizzo /files/ di un file di libreria già pubblicato.
+Indicare l’identificativo del contenuto pubblicato (uno per riga per più link).

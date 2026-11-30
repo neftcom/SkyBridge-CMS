@@ -136,11 +136,11 @@ profiles=fresh(36)
 for mask in range(8):
     profiles.execute('INSERT INTO core_content_types(type_key,title,author_fields,revision) VALUES(?,?,?,7)',(f'mask-{mask}',f'Mask {mask}',mask))
 profiles.execute('BEGIN')
-advance(profiles,36,target)
+advance(profiles,36,37)
 profiles.rollback()
 check(profiles.execute('SELECT author_fields,revision FROM core_content_types ORDER BY type_key').fetchall()==[(i,7) for i in range(8)],'author policy migration rollback')
 profiles.execute('BEGIN')
-advance(profiles,36,target)
+advance(profiles,36,37)
 profiles.commit()
 expected_profiles=[2*(i&1)+3*((i>>1)&1)+18*((i>>2)&1) for i in range(8)]
 check(profiles.execute('SELECT author_profile,revision FROM core_content_types ORDER BY type_key').fetchall()==[(i,8) for i in expected_profiles],'all previous author policies and stale-form revisions preserved')
@@ -150,6 +150,58 @@ for bad in (-1,27,1.5,'bad'):
 profiles.execute("INSERT INTO core_content_types(type_key,title) VALUES('new-type','New')")
 check(profiles.execute("SELECT author_profile FROM core_content_types WHERE type_key='new-type'").fetchone()==(23,),'fresh default retains original required fields')
 check(profiles.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'author policy upgrade integrity')
+# Schema 38 replaces constraints in place, preserving author modes, field identity,
+# values, links and FK receipts on a populated schema 37.
+authors=fresh(37)
+authors.execute("INSERT INTO core_content_types(type_key,title) VALUES('forum','Forum')")
+for key,kind in [('text','text'),('media','file'),('related','references')]:
+    authors.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('forum',?,?,?,1)",(key,key,kind))
+authors.execute("UPDATE core_content_fields SET author_input=1,reply_input=2 WHERE field_key='text'")
+rootid='c-'+'1'*32;other='c-'+'2'*32;replyid='c-'+'3'*32
+for item in (rootid,other):
+    authors.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'forum','Topic','','en','published',1,1,1)",(item,))
+authors.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'forum','','Reply','en','published',0,1,1,?,1)",(replyid,rootid))
+authors.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('forum',?,'text','Value')",(replyid,))
+authors.execute("INSERT INTO core_content_links VALUES('forum',?,'related',?,0)",(rootid,other))
+oldmodes=authors.execute('SELECT type_key,field_key,parameter_key,author_input,reply_input FROM core_content_fields ORDER BY field_key').fetchall()
+oldvalues=authors.execute('SELECT * FROM core_content_values').fetchall();oldlinks=authors.execute('SELECT * FROM core_content_links').fetchall()
+authors.execute('BEGIN');advance(authors,37,38);authors.rollback()
+check(authors.execute('SELECT type_key,field_key,parameter_key,author_input,reply_input FROM core_content_fields ORDER BY field_key').fetchall()==oldmodes,'author modes roll back')
+rejected(authors,"UPDATE core_content_fields SET reply_input=1 WHERE field_key='media'")
+authors.execute('BEGIN');advance(authors,37,38);authors.commit()
+check(authors.execute('SELECT type_key,field_key,parameter_key,author_input,reply_input FROM core_content_fields ORDER BY field_key').fetchall()==oldmodes,'identities and author modes preserved')
+check(authors.execute('SELECT * FROM core_content_values').fetchall()==oldvalues and authors.execute('SELECT * FROM core_content_links').fetchall()==oldlinks,'existing values and links preserved')
+check(authors.execute("SELECT revision FROM core_content_types WHERE type_key='forum'").fetchone()==(2,),'stale author forms invalidated')
+authors.execute("UPDATE core_content_fields SET author_input=1,reply_input=2 WHERE field_key IN ('media','related')")
+for key in ('media','related'):
+    rejected(authors,'UPDATE core_content_fields SET public=0 WHERE field_key=?',(key,))
+    rejected(authors,'UPDATE core_content_fields SET searchable=1 WHERE field_key=?',(key,))
+    rejected(authors,'UPDATE core_content_fields SET reply_input=3 WHERE field_key=?',(key,))
+authors.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('forum',?,'media','/files/public.pdf')",(replyid,))
+authors.execute("INSERT INTO core_content_links VALUES('forum',?,'related',?,0)",(replyid,other))
+rejected(authors,"INSERT INTO core_content_links VALUES('forum',?,'related',?,1)",(rootid,replyid))
+check(authors.execute("SELECT target_id FROM core_content_links WHERE entry_id=?",(replyid,)).fetchone()==(other,),'reply can own outgoing canonical relationship')
+check(authors.execute("SELECT value FROM core_content_values WHERE entry_id=? AND field_key='media'",(replyid,)).fetchone()==('/files/public.pdf',),'reply media stored in common value table')
+check(authors.execute('PRAGMA integrity_check').fetchall()==[('ok',)] and not authors.execute('PRAGMA foreign_key_check').fetchall(),'author media schema integrity')
+# Execute the actual selection predicates and media query, including the reply mask.
+backup_php=r"require $argv[1].'/backup-selection.php'; echo json_encode(cms_backup_table_specs(),JSON_THROW_ON_ERROR);"
+backup_specs=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',backup_php,str(core)],text=True))
+backup_sql=(core/'backup-selection.php').read_text()
+media_sql=re.search(r"INSERT INTO backup_media SELECT r.path,max\(CASE WHEN e.mask&8 THEN 1 ELSE 0 END\).*?ON CONFLICT\(path\) DO UPDATE SET copy=max\(copy,excluded.copy\);",backup_sql,re.S)[0]
+authors.executescript('CREATE TEMP TABLE backup_entries(entry_id TEXT PRIMARY KEY,mask INTEGER); CREATE TEMP TABLE backup_media(path TEXT PRIMARY KEY,copy INTEGER); CREATE TEMP TABLE backup_pages(uid TEXT PRIMARY KEY); CREATE TEMP TABLE backup_media_modules(module_id TEXT PRIMARY KEY);')
+authors.execute("INSERT INTO core_media_claims(path) VALUES('/files/public.pdf')")
+authors.execute("INSERT INTO core_media_references VALUES('@content','catalog',?,'asset','/files/public.pdf',1)",(replyid,))
+authors.execute('INSERT INTO backup_entries VALUES(?,11)',(rootid,))
+authors.execute(media_sql)
+check(authors.execute('SELECT * FROM backup_media').fetchall()==[('/files/public.pdf',1)],'selected discussion copies attachment when media requested')
+for table in ('core_content_links','core_media_references'):
+    selected=authors.execute('SELECT '+('entry_id' if table=='core_content_links' else 'record_key')+' FROM '+table+' t WHERE '+backup_specs[table]).fetchall()
+    check((replyid,) in selected,'reply selection retains '+table)
+authors.execute('UPDATE backup_entries SET mask=3');authors.execute('DELETE FROM backup_media');authors.execute(media_sql)
+check(authors.execute('SELECT * FROM backup_media').fetchall()==[('/files/public.pdf',0)],'selected discussion without media records external file dependency')
+authors.execute('UPDATE backup_entries SET mask=9');authors.execute('DELETE FROM backup_media');authors.execute(media_sql)
+check(authors.execute('SELECT * FROM backup_media').fetchall()==[],'record-only scope omits reply media')
+check(authors.execute('SELECT entry_id FROM core_content_links t WHERE '+backup_specs['core_content_links']).fetchall()==[(rootid,)],'record-only scope omits reply links')
 # The actual shared feed/distribution placement query must accept a nested
 # section on a registered host without requiring a second home page.
 php=r'''require $argv[1].'/content-query.php';

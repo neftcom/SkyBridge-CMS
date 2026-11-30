@@ -145,9 +145,9 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 }
 // The current configuration and visibility decide whether a file can be
 // delivered. No cached placement or stored public flag is sufficient.
-function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false,?int $actor=null): ?array {
+function cms_content_public_location(PDO $db,string $id,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false): ?array {
     $id=cms_content_id($id);
-    if ($page=cms_content_page_location($db,$id,$locale,$actor)) return $page;
+    if (!$discussion&&($page=cms_content_page_location($db,$id,$locale,$actor))) return $page;
     require_once __DIR__.'/site-section-routes.php';
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     foreach(cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
@@ -157,6 +157,11 @@ function cms_content_public_location(PDO $db,string $id,?string $locale=null,boo
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (cms_content_selection_scope($c)!==$b['scope_key']) continue;
             if ($entry=cms_content_public_entry($db,$c,$id,$actor)) {
+                if ($discussion) {
+                    require_once __DIR__.'/content-layout.php';
+                    require_once __DIR__.'/theme-contract.php';
+                    if (empty($entry['comments'])||!isset(cms_theme_collection_contracts()[$c['view']??''])||!cms_content_output_enabled(cms_content_layout_config($c),$c['view'],'discussion')) continue;
+                }
                 if (($c['view']??'')==='component'&&$entry['component_json']==='{}') continue;
                 $title=$entry['title'];
                 if ($locale!==null) {

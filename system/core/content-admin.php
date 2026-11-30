@@ -96,10 +96,10 @@ function cms_content_reference_choices(PDO $db,array $query): array {
 }
 function cms_content_incoming_model(PDO $db,string $id,int $number): array {
     $id=cms_content_id($id);$size=30;
-    $from=' FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id JOIN core_content_fields f ON f.type_key=l.type_key AND f.field_key=l.field_key WHERE l.target_id=?';
+    $from=' FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id JOIN core_content_fields f ON f.type_key=l.type_key AND f.field_key=l.field_key LEFT JOIN core_content_entries root ON root.entry_id=e.thread_id WHERE l.target_id=?';
     $total=(int)cms_query($db,'SELECT count(*)'.$from,[$id])->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($pages,$number));
-    $items=cms_query($db,'SELECT l.entry_id,l.type_key,l.field_key,e.title,e.state,f.title AS field_title,f.archived'.$from.' ORDER BY l.type_key,l.field_key,l.entry_id LIMIT ? OFFSET ?',[$id,$size,($number-1)*$size])->fetchAll();
+    $items=cms_query($db,'SELECT coalesce(e.thread_id,l.entry_id) AS entry_id,l.type_key,l.field_key,coalesce(root.title,e.title) AS title,e.reply_no,e.state,f.title AS field_title,f.archived'.$from.' ORDER BY l.type_key,l.field_key,l.entry_id LIMIT ? OFFSET ?',[$id,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number');
 }
 function cms_content_admin_model(PDO $db,string $view,array $query): array {

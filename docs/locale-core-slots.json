@@ -791,7 +791,9 @@
     "output_feed_links",
     "output_submission",
     "output_discussion",
-    "output_neighbors"
+    "output_neighbors",
+    "author_public_file_hint",
+    "author_public_reference_hint"
   ],
   "aliases": {
     "content_files": "files",

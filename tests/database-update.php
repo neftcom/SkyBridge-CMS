@@ -15,7 +15,7 @@ try {
         cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),1,'https://example.test',2000000000]);
     });
     $plan=cms_db_update_plan($db);
-    ck($plan['from']===26&&$plan['target']===37&&$plan['changed']);
+    ck($plan['from']===26&&$plan['target']===38&&$plan['changed']);
     ck((int)$db->query('PRAGMA user_version')->fetchColumn()===26);
     reject(fn()=>cms_db_apply_update($db,str_repeat('0',64)));
     ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
@@ -30,7 +30,7 @@ try {
     $a=cms_db_checkpoint_create($db,$plan);$b=cms_db_checkpoint_create($db,$plan);
     ck($a['id']!==$b['id']&&cms_db_checkpoint_verify($a['id'])===$a);
     $result=cms_db_apply_update($db,$plan['id']);
-    ck($result['status']==='UPDATED'&&$result['schema']===37);
+    ck($result['status']==='UPDATED'&&$result['schema']===38);
     ck($db->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
     ck((int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
     ck(str_contains($db->query("SELECT sql FROM sqlite_schema WHERE name='core_content_entries'")->fetchColumn(),'locale NOT GLOB'));

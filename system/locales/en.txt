@@ -790,3 +790,5 @@ Feed links
 Material submission form
 Material discussion
 Adjacent materials
+Use the /files/ address of an already published library file.
+Use the public material ID (one per line for multiple links).

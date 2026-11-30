@@ -790,3 +790,5 @@ Liens des flux
 Formulaire de création de contenu
 Discussion du contenu
 Contenus adjacents
+Indiquez l’adresse /files/ d’un fichier de bibliothèque déjà publié.
+Indiquez l’identifiant du contenu publié (un par ligne pour plusieurs liens).

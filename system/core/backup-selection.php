@@ -242,7 +242,8 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         INSERT OR IGNORE INTO backup_pages SELECT b.page_uid FROM core_page_blocks b JOIN backup_blocks s USING(id);
         INSERT OR IGNORE INTO backup_pages SELECT p.page_uid FROM core_content_pages p JOIN backup_entries e USING(entry_id) WHERE e.mask&16;
         INSERT INTO backup_media SELECT r.path,max(CASE WHEN e.mask&8 THEN 1 ELSE 0 END)
-            FROM core_media_references r JOIN backup_entries e ON e.entry_id=r.record_key
+            FROM core_media_references r JOIN core_content_entries o ON o.entry_id=r.record_key
+            JOIN backup_entries e ON e.entry_id=coalesce(o.thread_id,o.entry_id) AND (o.thread_id IS NULL OR e.mask&2)
             WHERE r.module_id='@content' AND r.scope_key='catalog' GROUP BY r.path
             ON CONFLICT(path) DO UPDATE SET copy=max(copy,excluded.copy);
         INSERT INTO backup_media SELECT r.path,max(CASE WHEN pm.uid IS NOT NULL THEN 1 ELSE 0 END)
@@ -267,7 +268,7 @@ function cms_backup_table_specs(): array {
         'core_content_account_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_group_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_sets'=>$sets,'core_content_entries'=>$objects,'core_content_values'=>$objects,
-        'core_content_choice_values'=>$objects,'core_content_links'=>$entries,'core_content_translations'=>$entries,
+        'core_content_choice_values'=>$objects,'core_content_links'=>$objects,'core_content_translations'=>$entries,
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
         'core_content_history'=>$mask(4).' OR entry_id IN (SELECT e.entry_id FROM core_content_entries e JOIN backup_entries b ON b.entry_id=e.thread_id WHERE (b.mask&6)=6)','core_content_publications'=>$entries,
         'core_content_delivery_receipts'=>$mask(64).' OR service IN (SELECT module_id FROM backup_delivery_modules)',
@@ -282,7 +283,7 @@ function cms_backup_table_specs(): array {
         'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages) OR (home_uid IS NULL AND origin IN (SELECT host_origin FROM core_site_sections WHERE block_id IN (SELECT id FROM backup_blocks)))',
         'core_site_sections'=>'block_id IN (SELECT id FROM backup_blocks)',
         'core_media_claims'=>'path IN (SELECT path FROM backup_media)',
-        'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM backup_entries)) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
+        'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE ($objects))) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
         'core_module_schema'=>$mod,'core_module_migrations'=>$mod,'core_module_objects'=>$mod
     ];
 }

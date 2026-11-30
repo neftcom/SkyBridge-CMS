@@ -10,6 +10,7 @@ require_once __DIR__.'/content-parameters.php';
 require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/content-values.php';
 require_once __DIR__.'/content-groups.php';
+require_once __DIR__.'/media-identity.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -122,7 +123,7 @@ function cms_content_field_save(PDO $db,array $post): string {
     $required=isset($post['required'])?1:0;$public=isset($post['public'])?1:0;
     $searchable=isset($post['searchable'])?1:0;$archived=isset($post['archived'])?1:0;$authorInput=isset($post['author_input'])?1:0;
     $replyInput=cms_content_revision($post['reply_input']??0);
-    if ($replyInput>2||!in_array($type,cms_content_field_types(),true)||(($searchable||$authorInput||$replyInput)&&(!$public||cms_content_media_type($type)||cms_content_reference_type($type)))) throw new InvalidArgumentException('Invalid field definition.');
+    if ($replyInput>2||!in_array($type,cms_content_field_types(),true)||(($searchable||$authorInput||$replyInput)&&!$public)||($searchable&&(cms_content_media_type($type)||cms_content_reference_type($type)))) throw new InvalidArgumentException('Invalid field definition.');
     $target=$post['target_type']??'';
     $target=$target===''?null:cms_content_key($target);
     if ($target!==null&&!cms_content_reference_type($type)) throw new InvalidArgumentException('Target type requires a reference field.');
@@ -234,12 +235,39 @@ function cms_content_validate_values(PDO $db,array $fields,$values,bool $publish
     }
     return $normalized;
 }
+// Only anonymous-public targets may be copied into an author's publication.
+// A private/assigned reader grant must not become a public publication grant.
+function cms_content_author_check_targets(array $fields,array $values,callable $publicEntry,callable $publicFiles): void {
+    $paths=[];
+    foreach($values as $key=>$value) {
+        $kind=$fields[$key]['field_type'];
+        if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $id) {
+            if (!$publicEntry($id)) throw new DomainException('Related object unavailable.');
+        }
+        if (cms_content_media_type($kind)) $paths[cms_media_reference_key($value)]=true;
+    }
+    if ($paths) {
+        $marks=$publicFiles(array_keys($paths));
+        foreach($paths as $path=>$_) if (($marks[$path]??false)!==true) throw new DomainException('Library file unavailable.');
+    }
+}
+function cms_content_author_validate_values(PDO $db,array $fields,$input,bool $published): array {
+    if (!$db->inTransaction()) throw new LogicException('Author validation requires the write transaction.');
+    $values=cms_content_validate_values($db,$fields,$input,$published);
+    require_once __DIR__.'/content-query.php';
+    require_once __DIR__.'/media-references.php';
+    cms_content_author_check_targets($fields,$values,
+        static fn($id)=>cms_content_public_location($db,$id)!==null,
+        static fn($paths)=>cms_media_marks(DR,array_map(static fn($p)=>rawurldecode(substr($p,7)),$paths),$db,false));
+    return $values;
+}
 function cms_content_scoped_fields(array $fields): array {
     return array_filter($fields,static fn($f)=>!(int)$f['archived']&&(int)$f['public']&&!cms_content_media_type($f['field_type'])&&!cms_content_reference_type($f['field_type']));
 }
 function cms_content_author_fields(array $fields,bool $reply=false): array {
     $out=[];
-    foreach(cms_content_scoped_fields($fields) as $key=>$f) {
+    foreach($fields as $key=>$f) {
+        if ((int)$f['archived']||!(int)$f['public']) continue;
         $mode=(int)$f[$reply?'reply_input':'author_input'];
         if (!$mode) continue;
         if ($reply) $f['required']=$mode===2?1:0;
@@ -297,7 +325,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         foreach(array_diff($old,$sets) as $set) cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key=?',[$id,$set]);
         foreach(array_diff($sets,$old) as $set) cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?)',[$set,$id]);
         require_once __DIR__.'/content-media.php';
-        cms_content_media_sync($db,$id,$body,$key);
+        cms_content_media_sync($db,$id);
         cms_content_history_append($db,$id);
         return $id;
     };
@@ -311,11 +339,13 @@ function cms_content_delete(PDO $db,array $post): string {
         $entry=cms_content_entry($db,$id);
         if (!$entry||$entry['state']!=='archived'||(int)$entry['revision']!==$rev) throw new DomainException('Archive the current object before removing it.');
         if (cms_query($db,"SELECT 1 FROM core_content_pages WHERE entry_id=? UNION ALL
-            SELECT 1 FROM core_content_links WHERE target_id=? UNION ALL
-            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND (json_extract(config_json,'$.entry')=? OR json_extract(config_json,'$.pin')=?) LIMIT 1",[$id,$id,$id,$id])->fetchColumn()!==false)
+            SELECT 1 FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id WHERE l.target_id=? AND (e.thread_id IS NULL OR e.thread_id<>?) UNION ALL
+            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND (json_extract(config_json,'$.entry')=? OR json_extract(config_json,'$.pin')=?) LIMIT 1",[$id,$id,$id,$id,$id])->fetchColumn()!==false)
             throw new DomainException('Remove the object references first.');
         require_once __DIR__.'/media-references.php';
-        cms_media_owner_replace_inside($db,'@content','catalog',$id,[]);
+        // Outgoing links from doomed replies must not restrict deletion of their own root.
+        cms_query($db,'DELETE FROM core_content_links WHERE entry_id IN (SELECT entry_id FROM core_content_entries WHERE thread_id=?)',[$id]);
+        cms_query($db,"DELETE FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE entry_id=? OR thread_id=?)",[$id,$id]);
         if (cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=? AND revision=?',[$id,$rev])->rowCount()!==1) throw new DomainException('Content changed.');
         return $entry['type_key'];
     });
@@ -342,7 +372,7 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     $key=$entry['type_key'];cms_content_access_require($db,$actor,$key,'comment');
     if ($schema!==null&&(int)cms_content_type($db,$key)['revision']!==$schema) throw new DomainException('Reply form changed.');
     $fields=cms_content_reply_fields($db,$key);
-    $values=cms_content_validate_values($db,$fields,$input,true);
+    $values=cms_content_author_validate_values($db,$fields,$input,true);
     if ($parent!==null&&cms_query($db,cms_content_parent_visible_sql(),[$parent,$id,$id])->fetchColumn()!=1)
         throw new DomainException('Parent comment unavailable.');
     $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1 WHERE singleton=1 RETURNING last_no')->fetchColumn();
@@ -350,6 +380,8 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
         'body'=>$body,'locale'=>cms_language($locale??$entry['locale']),'state'=>(int)$entry['moderated']?'pending':'published',
         'thread_id'=>$id,'reply_no'=>$number,'parent_reply'=>$parent]);
     cms_content_write_values($db,$key,$object,$fields,$values);
+    require_once __DIR__.'/content-media.php';
+    cms_content_media_sync($db,$object);
     cms_content_history_append($db,$object);
     return $number;
 }

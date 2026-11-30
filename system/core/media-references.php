@@ -109,9 +109,9 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                 require_once __DIR__.'/content-query.php';
                 require_once __DIR__.'/content-media.php';
                 $record=$row['record_key'];
-                if ($row['scope_key']==='catalog'&&cms_content_public_location($db,$record,null,false,$actor)!==null) {
-                    $entry=cms_content_entry($db,$record);
-                    if ($entry&&isset(cms_content_current_media($db,$entry,$site,true)[$path])) $marks[$path]=true;
+                if ($row['scope_key']==='catalog') {
+                    $entry=cms_content_object($db,$record);
+                    if ($entry&&cms_content_media_object_visible($db,$entry,$actor)&&isset(cms_content_current_media($db,$entry,$site,true)[$path])) $marks[$path]=true;
                 }
                 continue;
             }

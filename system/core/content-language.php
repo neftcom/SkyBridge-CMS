@@ -76,7 +76,7 @@ function cms_content_translation_save(PDO $db,array $post): string {
         if (cms_query($db,'UPDATE core_content_entries SET updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?',[time(),$id,$revision])->rowCount()!==1)
             throw new DomainException('Content changed.');
         require_once __DIR__.'/content-media.php';
-        cms_content_media_sync($db,$id,$entry['body'],$key);
+        cms_content_media_sync($db,$id);
         cms_content_history_append($db,$id);
         return $id;
     });
