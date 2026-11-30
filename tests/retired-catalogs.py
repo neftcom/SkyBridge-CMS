@@ -104,3 +104,17 @@ print("PASS: physical legacy retirement and executable reference audit.")
 # Contact is a constructor placement and a delivery service, not a theme.
 for obsolete in ('modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php'):
     assert not (root / obsolete).exists(), obsolete
+
+# No parallel material storage or module-local classification implementation.
+for path in (
+    'system/core/catalog-admin.php','system/core/catalog-metadata.php','system/core/catalogs.php',
+    'system/core/material-browse.php','system/core/catalog-store.sql','system/core/catalog-metadata.sql',
+    'templates/admin/catalog-classification.php','templates/admin/catalog-metadata.php','templates/admin/catalogs.php',
+    'templates/admin/components/catalog-membership.php','templates/admin/components/material-definition-labels.php'):
+    assert path not in paths and not (root/path).exists(), path
+for path in sorted(paths):
+    if path.startswith(('docs/','tests/')) or Path(path).suffix not in ('.php','.dat','.sql','.json'):
+        continue
+    body=(root/path).read_text(encoding='utf-8')
+    assert not re.search(r'\bcms_(?:catalog_|meta_)|catalog-store\.sql|catalog-metadata\.sql|core_material_category_links\b|core_catalog_members\b',body),path
+print('PASS: no parallel catalog engine or retired material API in deployment.')

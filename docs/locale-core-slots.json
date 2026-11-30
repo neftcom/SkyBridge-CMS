@@ -778,7 +778,8 @@
     "parameter_catalog",
     "parameter_attach",
     "parameter_key_help",
-    "content_catalog_required"
+    "content_catalog_required",
+    "content_delete_permanent"
   ],
   "aliases": {
     "content_files": "files",

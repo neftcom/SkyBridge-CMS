@@ -306,6 +306,23 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
     };
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);
 }
+// Permanent deletion is an explicit owner operation, after archival.
+function cms_content_delete(PDO $db,array $post): string {
+    $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
+    if (($post['confirm_remove']??null)!=='1') throw new InvalidArgumentException('Confirm permanent removal.');
+    return cms_transaction($db,static function(PDO $db) use($id,$rev) {
+        $entry=cms_content_entry($db,$id);
+        if (!$entry||$entry['state']!=='archived'||(int)$entry['revision']!==$rev) throw new DomainException('Archive the current object before removing it.');
+        if (cms_query($db,"SELECT 1 FROM core_content_pages WHERE entry_id=? UNION ALL
+            SELECT 1 FROM core_content_links WHERE target_id=? UNION ALL
+            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND (json_extract(config_json,'$.entry')=? OR json_extract(config_json,'$.pin')=?) LIMIT 1",[$id,$id,$id,$id])->fetchColumn()!==false)
+            throw new DomainException('Remove the object references first.');
+        require_once __DIR__.'/media-references.php';
+        cms_media_owner_replace_inside($db,'@content','catalog',$id,[]);
+        if (cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=? AND revision=?',[$id,$rev])->rowCount()!==1) throw new DomainException('Content changed.');
+        return $entry['type_key'];
+    });
+}
 // Count visible threads in one query for an entire result page.
 function cms_content_reply_stats(PDO $db,array $ids): array {
     if (!$ids) return [];

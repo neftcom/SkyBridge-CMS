@@ -41,6 +41,8 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             });
             return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'']+
                 (cms_content_page_binding($db,$id)?['create_page'=>'1']:[]);
+        case 'content_records:delete_entry':
+            return ['ctype'=>cms_content_delete($db,$post)];
         case 'content_records:save_component':
             return cms_component_save($db,$post);
         case 'content_records:remove_page':

@@ -38,6 +38,10 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         $where[]=cms_content_group_predicate($public);
         $args[]=$s['set'];
     }
+    // Runtime category narrowing is independent of the stored placement scope.
+    if (($selection['browse_category']??'')!=='') {
+        $where[]=cms_content_group_predicate($public);$args[]=cms_content_key($selection['browse_category']);
+    }
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
     if ($s['conditions']) {

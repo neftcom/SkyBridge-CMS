@@ -777,3 +777,4 @@ Catalogue commun de paramètres
 Associer un paramètre
 Laisser vide pour utiliser la clé d’origine du paramètre.
 Publier uniquement dans les catalogues ouverts
+Supprimer définitivement le contenu, les réponses et l’historique ; les fichiers sont conservés.

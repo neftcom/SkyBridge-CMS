@@ -16,14 +16,9 @@ foreach([['number','01'],['number','1e9'],['number','NaN'],['number','1,2'],['nu
     ['url','javascript:alert(1)'],['url','https://user:pass@example.test'],['url','//example.test'],
     ['unknown','x'],['text',"bad\0text"],['text',"\xff"]] as [$type,$value])
     mat_reject(fn()=>cms_material_value($type,$value));
-$a='k-'.str_repeat('a',32);$b='k-'.str_repeat('b',32);$c='k-'.str_repeat('c',32);
-mat_check(cms_material_category_keys([$b,$a,$b])===[$a,$b]);
-mat_reject(fn()=>cms_material_category_keys(['x']));
+$a='parent';$b='child';$c='other';
+mat_check(cms_material_keys([$b,$a,$b],'cms_material_field_key')===[$b,$a]);
 mat_reject(fn()=>cms_material_field_key('private.field'));
-mat_check(cms_material_metadata_normalize(['categories'=>[$b,$a],'values'=>['z'=>'','a'=>' 0 ']])===
-    ['categories'=>[$a,$b],'values'=>['a'=>'0']]);
-mat_reject(fn()=>cms_material_metadata_normalize(['categories'=>[],'values'=>['x'=>[]]]));
-mat_reject(fn()=>cms_material_metadata_normalize(['categories'=>[],'values'=>[],'extra'=>1]));
 cms_material_parent_valid([$a=>null,$b=>$a],$c,$b);mat_check(true);
 mat_reject(fn()=>cms_material_parent_valid([$a=>null,$b=>$a],$a,$b));
 mat_reject(fn()=>cms_material_parent_valid([$a=>null],$c,'missing'));

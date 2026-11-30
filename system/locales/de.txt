@@ -777,3 +777,4 @@ Gemeinsamer Parameterkatalog
 Parameter zuordnen
 Leer lassen, um den ursprünglichen Parameterschlüssel zu verwenden.
 Nur in offenen Katalogen veröffentlichen
+Material, Antworten und Verlauf endgültig löschen; Dateien bleiben erhalten.

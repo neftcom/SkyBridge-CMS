@@ -777,3 +777,4 @@ Catalogo comune dei parametri
 Associa parametro
 Lasciare vuoto per usare la chiave originale del parametro.
 Pubblica solo nei cataloghi aperti
+Elimina definitivamente il contenuto, le risposte e la cronologia; i file vengono conservati.

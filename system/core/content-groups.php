@@ -40,3 +40,26 @@ function cms_content_browse_groups(PDO $db,array $selection,string $locale,?int 
     }
     return $rows;
 }
+// Trusted callers pass the placement configuration separately from visitor input.
+// A visitor can only narrow an already authorized selection; never replace it.
+function cms_content_browse_selection(PDO $db,array $base,array $input,string $locale,?int $actor=null): array {
+    if (array_diff_key($input,array_fill_keys(['category','field','value'],true))) throw new InvalidArgumentException('Unknown browse input.');
+    $s=cms_content_selection($base);$category=$input['category']??'';$field=$input['field']??'';$value=$input['value']??'';
+    if (!is_string($category)||!is_string($field)||!is_string($value)||($field==='')!==($value===''))
+        throw new InvalidArgumentException('Invalid browse input.');
+    if ($category!=='') {
+        $groups=cms_content_browse_groups($db,$base,$locale,$actor);
+        if (($groups[$category]['kind']??null)!=='category') throw new InvalidArgumentException('Category unavailable.');
+        $base['browse_category']=$category;
+    }
+    if ($field!=='') {
+        if (!preg_match('/^(?:[a-z][a-z0-9_-]{0,62}|@p-[a-f0-9]{32})$/D',$field)||($s['type']===''&&!str_starts_with($field,'@')))
+            throw new InvalidArgumentException('Filter field unavailable.');
+        $condition=['field'=>$field,'op'=>'=','value'=>cms_plain_text($value,16384)];
+        $fields=cms_content_filter_fields($db,$s['type'],[$condition]);
+        if (in_array($fields[$field]['field_type']??null,['text','textarea'],true)) $condition['op']='~';
+        $condition=cms_content_condition_normalize($condition,$fields);
+        $base['filter_text']=cms_content_condition_text([...$s['conditions'],$condition]);
+    }
+    return $base;
+}

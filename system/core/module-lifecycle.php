@@ -17,17 +17,12 @@ function cms_module_migration_sql(array $package,int $version): string {
     if ($version<1||$version>$package['schema_version']) throw new InvalidArgumentException('Invalid module migration version.');
     if ($package['storage']==='sql') return cms_module_schema_file($id,$version);
     if ($package['storage']==='records') {
-        $file=$version===1?'module-store.sql':(isset($package['capabilities']['catalogs'])?match($version) {
-            2=>'catalog-store.sql',3=>'catalog-metadata.sql',default=>null
-        }:null);
-        if ($file===null) throw new RuntimeException('Unsupported record schema version.');
-        $raw=file_get_contents(__DIR__.'/'.$file);
+        if ($version!==1) throw new RuntimeException('Unsupported record schema version.');
+        $raw=file_get_contents(__DIR__.'/module-store.sql');
         if ($raw===false) throw new RuntimeException('Missing record table definition.');
         $prefix=cms_module_prefix($id);
-        if ($version===3) return preg_replace('/\bcore_(record_rows|catalogs|material_[a-z_]+)\b/', $prefix.'$1',
-            str_replace('space TEXT NOT NULL,',"space TEXT NOT NULL CHECK(space='module:".$id."'),",$raw));
-        return str_replace(['core_record_rows','core_records','core_catalog_members','core_catalogs','core_catalog_by_item','space TEXT NOT NULL,'],
-            [$prefix.'record_rows',$prefix.'records',$prefix.'catalog_members',$prefix.'catalogs',$prefix.'catalog_by_item',"space TEXT NOT NULL CHECK(space='module:".$id."'),"],$raw);
+        return str_replace(['core_record_rows','core_records','space TEXT NOT NULL,'],
+            [$prefix.'record_rows',$prefix.'records',"space TEXT NOT NULL CHECK(space='module:".$id."'),"],$raw);
     }
     return '';
 }
@@ -100,10 +95,6 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
         }
         if ($p['storage']==='sql'&&!array_filter(cms_module_owned_objects($db,$id),static fn($o)=>$o['type']==='table'))
             throw new RuntimeException('No module tables were created.');
-        if ($p['storage']==='records'&&$version===2&&isset($p['capabilities']['catalogs'])) {
-            require_once __DIR__.'/catalogs.php';
-            cms_catalog_initialize_inside($db,$id);
-        }
         cms_query($db,'INSERT INTO core_module_migrations(module_id,version,sha256,applied_at) VALUES(?,?,?,?)',[$id,$version,hash('sha256',$sql),time()]);
         cms_query($db,'UPDATE core_module_schema SET version=?,updated_at=? WHERE module_id=?',[$version,time(),$id]);
     }

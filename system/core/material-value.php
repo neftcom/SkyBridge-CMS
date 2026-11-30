@@ -1,11 +1,6 @@
 <?php
 require_once __DIR__.'/plain-text.php';
 
-function cms_material_category_key($key): string {
-    if (!is_string($key)||!preg_match('/^k-[a-f0-9]{32}$/D',$key))
-        throw new InvalidArgumentException('Invalid category key.');
-    return $key;
-}
 function cms_material_field_key($key): string {
     if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$key))
         throw new InvalidArgumentException('Invalid field key.');
@@ -50,7 +45,6 @@ function cms_material_keys($input,callable $validate,bool $ordered=true): array 
     $keys=[];foreach($input as $key) $keys[$validate($key)]=true;
     $keys=array_keys($keys);if ($ordered) sort($keys,SORT_STRING);return $keys;
 }
-function cms_material_category_keys($input): array {return cms_material_keys($input,'cms_material_category_key');}
 function cms_material_value_map(array $fields,$input,bool $required=false,bool $complete=true,?callable $normalize=null): array {
     if (!is_array($input)||array_diff_key($input,$fields)||($complete&&array_diff_key($fields,$input)))
         throw new InvalidArgumentException('Incomplete material fields.');
@@ -61,18 +55,6 @@ function cms_material_value_map(array $fields,$input,bool $required=false,bool $
         elseif ($required&&!empty($f['required'])) throw new InvalidArgumentException('Missing required field: '.$key);
     }
     return $values;
-}
-function cms_material_metadata_normalize($input): array {
-    if (!is_array($input)||array_diff(array_keys($input),['categories','values'])||
-        !array_key_exists('categories',$input)||!is_array($input['values']??null))
-        throw new InvalidArgumentException('Invalid material metadata.');
-    $values=[];
-    foreach($input['values'] as $key=>$v) {
-        $key=cms_material_field_key($key);$v=cms_plain_text($v,262144,true);
-        if ($v!=='') $values[$key]=$v;
-    }
-    ksort($values,SORT_STRING);
-    return ['categories'=>cms_material_category_keys($input['categories']),'values'=>$values];
 }
 // Pure hierarchy validation. Walk ancestors iteratively, no arbitrary depth.
 function cms_material_parent_valid(array $parents,string $key,?string $parent): void {

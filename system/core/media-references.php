@@ -123,9 +123,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                 require_once __DIR__.'/media-catalog.php';
                 try {
                     $record=$row['record_key'];
-                    require_once __DIR__.'/catalogs.php';
-                    if (cms_catalog_supported($id)&&!cms_catalog_public_placement($db,$id,$record)) continue;
-                    if (!cms_catalog_supported($id)&&cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id])->fetchColumn()===false) continue;
+                    if (cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id])->fetchColumn()===false) continue;
                     $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,$record,true);
                     if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
                 } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}

@@ -35,12 +35,11 @@ foreach(['../{id}.dat','{id}.php','txt-*.dat','txt-{id}/{id}.dat'] as $pattern) 
 }
 cap_check(cms_module_capability_registry('media')===[]);
 $multi=$catalog;$multi['schema_version']=3;$multi['capabilities']['catalogs']=['api'=>1];
-cap_check(cms_module_manifest_validate($multi,'notes')['capabilities']['catalogs']['api']===1);
-foreach(['schema_version'=>1,'storage'=>'sql'] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($multi,[$k=>$v]),'notes'));
-$bad=$multi;$bad['capabilities']['media']['source']='scope';unset($bad['capabilities']['media']['records']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-$bad=$multi;$bad['capabilities']['search']['deduplicate']='placement';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-cap_check(cms_module_capability_registry('catalogs')===[]);
-foreach(cms_module_capability_registry('catalogs') as $id=>$def) cap_check(cms_module_package($id)['schema_version']===3);
+cap_reject(fn()=>cms_module_manifest_validate($multi,'notes'));
+$multi=$catalog;$multi['schema_version']=3;cap_reject(fn()=>cms_module_manifest_validate($multi,'notes'));
+cap_reject(fn()=>cms_module_capability_registry('catalogs'));
+$common=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'none','uses'=>['content','content_types','content_queries','content_views']];
+cap_check(cms_module_manifest_validate($common,'notes')['uses']===$common['uses']);
 $ai=$m;$ai['uses'][]='ai';$ai['capabilities']['ai']=['api'=>1,'tasks'=>['summarize'=>['data'=>'editorial','description'=>'Summarize selected material']]];
 cap_check(cms_module_manifest_validate($ai,'notes')['capabilities']['ai']['tasks']['summarize']['data']==='editorial');
 $bad=$ai;unset($bad['capabilities']['ai']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));

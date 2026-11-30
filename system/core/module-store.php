@@ -232,12 +232,8 @@ function cms_store_sync_rows(PDO $db,array $a,array $next): array {
     }
     $q=$db->prepare('INSERT INTO '.$rowTable.'(space,record_key,item_id,position,fields_json) VALUES(?,?,?,?,?)
         ON CONFLICT(space,record_key,item_id) DO UPDATE SET position=excluded.position,fields_json=excluded.fields_json');
-    $catalogModule=str_starts_with($a['space'],'module:')&&$a['key']==='list.dat'?substr($a['space'],7):null;
-    $hasCatalogs=$catalogModule!==null&&isset(cms_module_discovery()['packages'][$catalogModule]['capabilities']['catalogs']);
-    if ($hasCatalogs) require_once __DIR__.'/catalogs.php';
     foreach($next as $id=>$value) if (($old[$id]??null)!==$value) {
         $q->execute([$a['space'],$a['key'],(string)$id,$value['position'],$value['fields_json']]);
-        if ($hasCatalogs&&!isset($old[$id])) cms_catalog_add_default_inside($db,$catalogModule,(string)$id);
         if (($old[$id]['fields_json']??null)!==$value['fields_json']) $changed[]=(string)$id;
     }
     return $changed;

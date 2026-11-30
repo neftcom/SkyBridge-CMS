@@ -111,6 +111,9 @@ foreach($typeForms as $t): ?>
 <?=cms_field_hidden(['act'=>'remove_page','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'page_revision'=>$c['page']['revision'],'cset'=>$c['group']])?>
 <label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_page_remove_help'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
+<?php if($e['state']==='archived'&&!$c['page']['revision']): ?><details><summary><?=$h($tr('delete'))?></summary>
+<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_entry','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'complete'=>'1'])?>
+<label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_delete_permanent'))?></label><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
 <?php require __DIR__.'/content-translation.php'; ?>
 <details><summary><?=$h($tr('content_incoming_links'))?> (<?=$h($c['incoming']['total'])?>)</summary><ul><?php foreach($c['incoming']['items'] as $link): ?><li><a href="<?=$h($url(['ctype'=>$link['type_key'],'entry_id'=>$link['entry_id']]))?>"><?=$h($link['title'])?></a> · <?=$h($link['field_title'])?> · <?=$h($tr('content_'.$link['state']))?><?php if($link['archived']): ?> · <?=$h($tr('material_archived'))?><?php endif; ?></li><?php endforeach; ?></ul>
 <nav class="core-inline"><?php foreach(['previous'=>$c['incoming']['number']-1,'next'=>$c['incoming']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['incoming']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'rp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav></details>

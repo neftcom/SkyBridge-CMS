@@ -14,7 +14,7 @@ for path in (root / "modules").rglob("*"):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         assert set(manifest) <= fields, f"Unauthorized manifest fields: {path}"
         assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}, f"Unauthorized core storage: {path}"
-        assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "catalogs", "backup", "ai"}, f"Unauthorized capability: {path}"
+        assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "backup", "ai"}, f"Unauthorized capability: {path}"
     elif path.suffix in {".php", ".dat", ".sql"}:
         match = protected.search(path.read_text(encoding="utf-8"))
         assert match is None, f"Module crosses core access boundary: {path}: {match.group(0) if match else ''}"

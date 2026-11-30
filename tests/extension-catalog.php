@@ -18,93 +18,76 @@ function fixture_copy(string $from,string $to): void {
     }
 }
 foreach(['system','modules','templates','data'] as $name) fixture_copy($source.'/'.$name,DR.'/'.$name);
+// A deployed independent extension uses the core services instead of defining
+// a second material schema. Its content is site-owned, not module activation state.
 $module='fixture-catalog';$package=DR.'/modules/'.$module;mkdir($package,0700);
 file_put_contents($package.'/module.json',json_encode([
-    'id'=>$module,'api'=>1,'schema_version'=>3,'storage'=>'records','requires'=>[],
-    'title'=>'Catalog fixture','description'=>'Independent test extension','group'=>'materials','block'=>true,
-    'uses'=>['files','search'],'capabilities'=>[
-        'catalogs'=>['api'=>1],
-        'media'=>['api'=>1,'source'=>'catalog','records'=>['txt-{id}.dat']],
-        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>[$module=>['fields'=>['title','text'],'label'=>'title']]],
-        'sitemap'=>['api'=>1,'types'=>[$module]]
-    ]
+    'id'=>$module,'api'=>1,'schema_version'=>1,'storage'=>'none','requires'=>[],
+    'title'=>'Catalog fixture','description'=>'Independent common content consumer','group'=>'materials','admin'=>true,
+    'uses'=>['content','content_types','content_queries','content_views','files','search','sitemap']
 ],JSON_THROW_ON_ERROR));
-file_put_contents($package.'/block.php',<<<'PHP'
-<?php
-return [
-    'validate'=>static fn(array $c): array=>['catalog'=>cms_catalog_scope($c['catalog']??'catalog')],
-    'scope'=>static fn(array $c): string=>$c['catalog'],
-    'options'=>static fn(): array=>[],
-    'model'=>static fn()=>[],
-    'search'=>static function(PDO $db,array $block,string $kind): iterable {
-        foreach(cms_catalog_public_rows($db,'fixture-catalog',$block['scope_key']) as $row)
-            yield ['kind'=>'fixture-catalog','title'=>$row[1],'text'=>'','params'=>['pi'=>$row[0]]];
-    }
-];
-PHP);
-file_put_contents($package.'/media.php',<<<'PHP'
-<?php
-return static function(array $snapshot,bool $rendered): array {
-    $row=$snapshot['row'];
-    if (!$row||empty($row[2])||!isset($snapshot['records']['txt-'.$snapshot['id'].'.dat'])) return [];
-    return [$row[2]=>['path'=>$row[2],'public'=>true]];
-};
-PHP);
-file_put_contents(DR.'/templates/base-minimal/blocks/ext-fixture-catalog.php','<?php /* test-only view */');
+file_put_contents($package.'/admin.php','<?php /* owner-managed type and placement */');
 require DR.'/system/core/db.php';
 require DR.'/system/classes/System.dat';
 require DR.'/system/classes/Module.dat';
-require DR.'/system/core/catalogs.php';
-require DR.'/system/core/material-browse.php';
+require DR.'/system/core/content-query.php';
 require DR.'/system/core/blocks.php';
 require DR.'/system/core/search-blocks.php';
 require DR.'/system/core/media-references.php';
-function fixture_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
-function fixture_reject(callable $run): void {try {$run();}catch(InvalidArgumentException|DomainException|RuntimeException $e){return;}throw new LogicException('Invalid operation accepted.');}
+$n=0;
+function fixture_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function fixture_reject(callable $run): void {try {$run();}catch(InvalidArgumentException|DomainException|RuntimeException $e){fixture_check(true,'rejected');return;}throw new LogicException('Invalid operation accepted.');}
 $db=cms_db();
 Module::setEnabled($module,true,false);
 fixture_check(Module::enabled($module),'extension activation');
-$closed=cms_catalog_save($module,['title'=>'Closed','scope_key'=>'','revision'=>0]);
-$open=cms_catalog_save($module,['title'=>'Open','scope_key'=>'','revision'=>0,'public'=>1]);
-$dir=sps_module_data($module);$index=$dir.'/list.dat';$body=$dir.'/txt-first.dat';$row='first^First^/files/fixture.pdf';
+fixture_check(!cms_query($db,"SELECT 1 FROM sqlite_schema WHERE name LIKE 'mod_fixture_catalog__%' LIMIT 1")->fetchColumn(),'no private material schema');
+$type=cms_content_type_save($db,['type_key'=>'fixture-notes','title'=>'Notes','revision'=>0,'enabled'=>1,'catalog_required'=>1]);
+foreach([['open','','catalog',1],['closed','','catalog',0],['parent','','category',1],['child','parent','category',1],['unused','','category',1]] as [$key,$parent,$kind,$public])
+    cms_content_set_save($db,['set_key'=>$key,'parent_key'=>$parent,'kind'=>$kind,'title'=>$key,'revision'=>0,'public'=>$public]);
+fixture_reject(fn()=>cms_content_set_save($db,['set_key'=>'parent','parent_key'=>'child','kind'=>'category','title'=>'Cycle','revision'=>1]));
+foreach([['number','number',1],['secret','text',0],['file','file',1]] as [$field,$kind,$public]) {
+    $def=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind];
+    if ($public) $def['public']=1;
+    if ($kind==='number') $def['searchable']=1;
+    cms_content_field_save($db,$def);
+}
 file_put_contents(DR.'/data/media/fixture.pdf','fixture');
-$form=cms_catalog_form($module,null);
-sps_storage_write_batch([$body=>'Fixture',$index=>$row."\n"],[],cms_catalog_change($module,null,'first',['catalog_revision'=>$form['revision'],'catalog_scopes'=>[$closed]]));
-fixture_check(cms_catalog_memberships($db,$module,'first')===[$closed],'explicit scope');
-$uid=sps_page_read_metadata('index')['uid'];
-$block=cms_block_save(['page_uid'=>$uid,'module_id'=>$module,'position'=>1,'enabled'=>1,'config'=>['catalog'=>$open]]);
-fixture_check(cms_catalog_public_rows($db,$module,$closed)===[],'closed scope');
+$post=['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],'entry_id'=>'','revision'=>0,
+    'title'=>'First','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>['number'=>'9007199254740993.00','secret'=>'Private','file'=>'/files/fixture.pdf'],'sets'=>['closed','child']];
+$id=cms_content_save($db,$post);
+$uid=sps_page_read_metadata('index')['uid'];$selection=['type'=>$type,'set'=>'open','view'=>'list'];
+$block=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$selection]);
+fixture_check(cms_content_page($db,$selection,1,20)['total']===0,'closed catalog');
 fixture_check(!cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'unrelated placement cannot expose files');
-fixture_check(iterator_to_array(cms_search_block_items($module),false)===[],'closed search');
-$form=cms_catalog_form($module,'first');
-$change=cms_catalog_change($module,'first','first',['catalog_revision'=>$form['revision'],'catalog_scopes'=>[$open]]);
-sps_storage_write_batch([$index=>$row."\n"],[$index=>$row."\n"],$change);
-fixture_check(cms_catalog_record_public($db,$module,$open,'first'),'open scope');
+fixture_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'closed search');
+$update=array_replace($post,['entry_id'=>$id,'revision'=>1,'sets'=>['open','child']]);
+fixture_check(cms_content_save($db,$update)===$id,'same identity in open catalog');
+fixture_reject(fn()=>cms_content_save($db,$update));
 fixture_check(cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'authorized file');
-$found=iterator_to_array(cms_search_block_items($module),false);
-fixture_check(count($found)===1&&str_contains($found[0]['url'],'pi_'.$block.'=first'),'search points to current placement');
-fixture_reject(fn()=>sps_storage_write_batch([$index=>$row."\n"],[$index=>$row."\n"],$change));
-$parent=cms_meta_save_category($module,['title'=>'Parent','revision'=>0]);
-$child=cms_meta_save_category($module,['title'=>'Child','parent_key'=>$parent,'revision'=>0]);
-fixture_reject(fn()=>cms_meta_save_category($module,['category_key'=>$parent,'title'=>'Cycle','parent_key'=>$child,'revision'=>1]));
-cms_meta_save_field($module,['field_key'=>'number','title'=>'Number','field_type'=>'number','revision'=>0,'public'=>1,'filterable'=>1]);
-cms_meta_save_field($module,['field_key'=>'secret','title'=>'Secret','field_type'=>'text','revision'=>0]);
-$post=['id'=>'first','metadata_revision'=>cms_meta_editor($db,$module,'first')['revision'],'metadata_complete'=>'1','categories'=>[$child],'values'=>['number'=>'9007199254740993.00','secret'=>'Private']];
-cms_meta_save_record($module,$post);fixture_reject(fn()=>cms_meta_save_record($module,$post));
-fixture_check(cms_meta_snapshot($db,$module,'first')['values']['number']==='9007199254740993','exact numeric value');
-fixture_check(count(cms_meta_public_values($db,$module,['first'])['first'])===1,'private field excluded');
-$visibleCategories=cms_meta_browse_categories($db,$module,$open);
-fixture_check(count($visibleCategories)===2&&isset($visibleCategories[$parent],$visibleCategories[$child]),'public category and ancestor');
-fixture_check(cms_meta_browse_categories($db,$module,$closed)===[],'closed catalog category privacy');
-$validFilter=cms_meta_browse_model($db,$module,$open,$block,['mc_'.$block=>$parent,'mf_'.$block=>'number','mv_'.$block=>'9007199254740993.00']);
-fixture_check(!$validFilter['invalid']&&$validFilter['value']==='9007199254740993','public typed filter');
-$filter=cms_meta_browse_model($db,$module,$open,$block,['mf_'.$block=>'secret','mv_'.$block=>'Private']);
-fixture_check($filter['invalid'],'private filter rejected');
-cms_catalog_save($module,['scope_key'=>$open,'title'=>'Open','revision'=>1]);
-fixture_check(cms_meta_browse_categories($db,$module,$open)===[],'closure revokes category labels');
+$found=iterator_to_array(cms_search_block_items('core-content'),false);
+fixture_check(count($found)===1&&str_contains($found[0]['url'],'pi_'.$block.'='.$id),'canonical search placement');
+fixture_check(cms_content_values($db,$type,$id)['number']['value']==='9007199254740993','exact numeric value');
+fixture_check(!isset(cms_content_values($db,$type,$id,true)['secret']),'private field excluded');
+$groups=cms_content_browse_groups($db,$selection,'en');
+fixture_check(isset($groups['parent'],$groups['child'])&&!isset($groups['unused'],$groups['closed']),'only public used categories and ancestors');
+$filtered=cms_content_browse_selection($db,$selection,['category'=>'parent','field'=>'number','value'=>'9007199254740993.00'],'en');
+fixture_check(cms_content_page($db,$filtered,1,20)['total']===1,'category and exact typed filter intersect');
+$filtered=cms_content_browse_selection($db,$selection+['filter_text'=>'number=1'],['field'=>'number','value'=>'9007199254740993'],'en');
+fixture_check(cms_content_page($db,$filtered,1,20)['total']===0,'visitor cannot override owner filter');
+fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['field'=>'secret','value'=>'Private'],'en'));
+fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['category'=>'unused'],'en'));
+fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['set'=>'closed'],'en'));
+cms_content_set_save($db,['set_key'=>'open','kind'=>'catalog','title'=>'Open','revision'=>1,'public'=>0]);
+fixture_check(cms_content_browse_groups($db,$selection,'en')===[],'closure revokes category labels');
 fixture_check(!cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'closure revokes files');
-fixture_check(iterator_to_array(cms_search_block_items($module,true),false)===[],'closure revokes sitemap');
-sps_storage_write_batch([$index=>''],[$index=>$row."\n"]);
-fixture_check(cms_catalog_memberships($db,$module,'first')===[]&&cms_meta_snapshot($db,$module,'first')===['categories'=>[],'values'=>[]],'deletion cascades');
+fixture_check(iterator_to_array(cms_search_block_items('core-content',true),false)===[],'closure revokes sitemap');
+$remove=['entry_id'=>$id,'revision'=>2,'confirm_remove'=>'1'];
+fixture_reject(fn()=>cms_content_delete($db,$remove));
+cms_content_save($db,array_replace($update,['revision'=>2,'state'=>'archived']));
+fixture_reject(fn()=>cms_content_delete($db,$remove));
+fixture_reject(fn()=>cms_content_delete($db,['entry_id'=>$id,'revision'=>3]));
+fixture_check(cms_content_delete($db,['entry_id'=>$id,'revision'=>3,'confirm_remove'=>'1'])===$type,'explicit archived object deletion');
+fixture_check(cms_content_entry($db,$id)===null&&!cms_content_members($db,$id)&&!cms_content_values($db,$type,$id),'deletion cascades canonical data');
+fixture_check(is_file(DR.'/data/media/fixture.pdf')&&!cms_media_marks(DR,['fixture.pdf'])['/files/fixture.pdf'],'file bytes retained and protected');
 fixture_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-echo "PASS: independent extension catalog, metadata, ACL, search, revisions and cascade.\n";
+echo "PASS: $n independent extension on common content, classification, filters, ACL, media and deletion checks.\n";

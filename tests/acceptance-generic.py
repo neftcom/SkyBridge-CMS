@@ -96,8 +96,6 @@ check(["python3", str(root / "tests/retired-catalogs.py")])
 check(["python3", str(root / "tests/license-provenance.py")])
 for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-scope.php", "admin-structure-icons.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
-check(["python3", str(root / "tests/catalog-schema.py")])
-check(["python3", str(root / "tests/catalog-metadata-schema.py")])
 check(["python3", str(root / "tests/content-schema.py")])
 check(["python3", str(root / "tests/content-parameters.py")])
 check(["python3", str(root / "tests/content-language.py")])

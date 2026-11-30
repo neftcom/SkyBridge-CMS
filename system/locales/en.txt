@@ -777,3 +777,4 @@ Shared parameter catalog
 Attach parameter
 Leave blank to use the original parameter key.
 Publish only in open catalogs
+Permanently delete the material, replies and history; files are retained.
