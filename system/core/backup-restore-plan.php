@@ -46,6 +46,8 @@ function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): s
         // A publication also has a unique entry identity independent of seq.
         if ($table==='core_content_publications'&&cms_query($db,
             'SELECT 1 FROM core_content_publications WHERE entry_id=?',[$row['entry_id']])->fetchColumn()!==false) return 'conflict';
+        if ($table==='core_content_entries'&&isset($row['reply_no'])&&cms_query($db,
+            'SELECT 1 FROM core_content_entries WHERE reply_no=?',[$row['reply_no']])->fetchColumn()!==false) return 'conflict';
         return 'absent';
     }
     $n=count($cols);

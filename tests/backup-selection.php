@@ -18,7 +18,13 @@ try {
     $a=cms_content_save($db,$post);
     $b=cms_content_save($db,array_replace($post,['title'=>'Not selected','sets'=>[$outside]]));
     $c=cms_content_save($db,array_replace($post,['type_key'=>$other,'type_revision'=>cms_content_type($db,$other)['revision'],'title'=>'Other type','sets'=>[$child]]));
-    cms_query($db,"INSERT INTO core_content_comments(entry_id,body,locale,state,created_at) VALUES(?,'Discussion','en','published',1)",[$a]);
+    $reply=static function(string $root,int $number,?int $parent=null) use($db,$type): string {
+        return cms_transaction($db,static function(PDO $db) use($root,$number,$parent,$type) {
+            $id=cms_content_insert_object($db,$type,null,['body'=>'Discussion','locale'=>'en','state'=>'published','thread_id'=>$root,'reply_no'=>$number,'parent_reply'=>$parent]);
+            cms_content_history_append($db,$id);return $id;
+        });
+    };
+    $reply($a,1);
     file_put_contents(DR.'/data/media/selected.pdf','selected bytes');file_put_contents(DR.'/data/media/unrelated.pdf','unrelated bytes');
     cms_query($db,"INSERT INTO core_media_claims(path) VALUES('/files/selected.pdf'),('/files/unrelated.pdf')");
     foreach([[$a,'/files/selected.pdf'],[$b,'/files/unrelated.pdf']] as [$id,$path])
@@ -31,7 +37,7 @@ try {
     ck($catalog['modules']['contact-inbox']['version']===null,'contact inbox not initialized');
     $clean=sps_backup_create_selected(true,['content/'.$type.'/'.$parent.'/all']);
     $cleanManifest=sps_backup_verify_archive(DR.'/data/backups/'.$clean.'.zip');
-    ck($cleanManifest['tables']['core_content_entries']['count']===1,'ordinary content backup before delivery module initialization');
+    ck($cleanManifest['tables']['core_content_entries']['count']===2,'ordinary content backup before delivery module initialization');
     ck(!isset($cleanManifest['tables'][cms_module_prefix('contact-inbox').'records'])&&cms_module_installed($db,'contact-inbox')===null,'backup does not initialize delivery storage');
     try {cms_backup_scope_validate(['module/contact-inbox/all'],$catalog);throw new LogicException('Uninitialized module accepted');}
     catch(DomainException $e) {ck(str_contains($e->getMessage(),'contact-inbox/all'),'resource-specific state diagnosis');}
@@ -58,6 +64,7 @@ try {
     // A base from the same site before the selected change.
     $baseId=sps_backup_create(true);
     $d=cms_content_save($db,array_replace($post,['title'=>'New recovery entry','sets'=>[$child]]));
+    $replyRoot=$reply($d,2);$replyChild=$reply($d,3,2);
     // Force distinct archive and restore times and a gap in publication seq.
     // Deterministic: no dependence on the speed of the test host.
     cms_query($db,'UPDATE core_content_publications SET opened_at=1,seq=seq+100 WHERE entry_id=?',[$d]);
@@ -65,8 +72,8 @@ try {
     $existingMarker=cms_query($db,'SELECT * FROM core_content_publications WHERE entry_id=?',[$a])->fetch();
     $id=sps_backup_create_selected(true,$scope);$file=DR.'/data/backups/'.$id.'.zip';
     $m=sps_backup_verify_archive($file);
-    ck($m['tables']['core_content_entries']['count']===2,'group and type intersection, overlapping scopes deduplicated');
-    ck($m['tables']['core_content_comments']['count']===1,'selected discussions');
+    ck($m['tables']['core_content_entries']['count']===5,'group and type intersection, overlapping scopes deduplicated');
+    ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_content_history']['count']===5,'selected discussions and history share object storage');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
     ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');
@@ -87,7 +94,7 @@ try {
     ck(is_file($stage.'/manifest.json')&&file_get_contents($stage.'/data/media/selected.pdf')==='selected bytes','staged manifest and payload');
     $mixed=sps_backup_create_selected(true,['content/*/'.$parent.'/records']);
     $m2=sps_backup_verify_archive(DR.'/data/backups/'.$mixed.'.zip');
-    ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===3&&$m2['tables']['core_content_comments']['count']===0,'mixed group with records only');
+    ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===3&&!isset($m2['tables']['core_content_comments']),'mixed group with records only');
     ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
     ck(is_file($file),'another selection preserves prior copy');
     $basePath=DR.'/data/backups/'.$baseId.'.zip';$baseHash=hash_file('sha256',$basePath);
@@ -96,6 +103,9 @@ try {
     $receipt=cms_recovery_selection($baseId,$id,'merge-fixture',$merge['id']);
     $restored=cms_db_connect(DR.'/data/temp/restore/merge-fixture/data/private/core/site.sqlite3');
     ck(cms_content_entry($restored,$d)['title']==='New recovery entry'&&cms_content_entry($restored,$b)['title']==='Not selected','staged insert preserves unrelated data');
+    ck(cms_content_object($restored,$replyRoot)['thread_id']===$d&&cms_content_object($restored,$replyChild)['parent_reply']===2,'restore root and nested reply in dependency order');
+    ck(cms_query($restored,'SELECT count(*) FROM core_content_publications WHERE entry_id IN (?,?)',[$replyRoot,$replyChild])->fetchColumn()==0,'restored replies never create publication markers');
+    ck((int)$restored->query('SELECT last_no FROM core_content_reply_counter')->fetchColumn()===3,'restore preserves reply counter');
     ck($receipt['status']==='STAGED_SELECTION'&&hash_file('sha256',$basePath)===$baseHash,'immutable source archive');
     ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$d])->fetch()===$sourceMarker,'archive publication sequence and historical time preserved');
     ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$a])->fetch()===$existingMarker,'pre-existing publication not replaced');

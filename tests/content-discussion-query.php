@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-discussion.php';
 $from=" FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key
  LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
- WHERE t.enabled=1 AND e.state='published' AND e.publish_at<=? AND e.type_key=? AND e.entry_id IN (SELECT entry_id FROM core_content_members WHERE set_key=?)";
+ WHERE e.thread_id IS NULL AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND e.type_key=? AND e.entry_id IN (SELECT entry_id FROM core_content_members WHERE set_key=?)";
 $queries=['search'=>cms_content_comment_search_sql($from),
     'visible'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT id FROM visible ORDER BY id',
     'position'=>'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('entry_id=?')).' SELECT count(*) FROM visible WHERE id<=?',

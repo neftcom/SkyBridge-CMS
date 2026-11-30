@@ -99,6 +99,11 @@ cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$reply,'revisi
 content_check(cms_content_visible_comments($db,$id)['total']===2,'nested reply');
 cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>2,'state'=>'hidden']);
 content_check(cms_content_visible_comments($db,$id)['total']===0,'hidden ancestor hides subtree');
+$replyObject=cms_query($db,'SELECT object_id FROM core_content_replies WHERE id=?',[$parent])->fetchColumn();
+content_check(cms_content_entry($db,$replyObject)===null&&cms_content_object($db,$replyObject)['thread_id']===$id,'reply is an object but not a root entry');
+content_check(cms_content_page($db,['type'=>$key,'entry'=>$replyObject],1,20,false)['total']===0,'direct selection cannot turn reply into root');
+content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$replyObject])->fetchColumn()===3,'reply creation and moderation share revision history');
+content_check(cms_query($db,'SELECT 1 FROM core_content_publications WHERE entry_id=?',[$replyObject])->fetchColumn()===false,'reply does not generate delivery marker');
 content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$draft,'comment_id'=>$parent,'revision'=>3,'state'=>'published']));
 content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']));
 content_reject(fn()=>cms_content_moderate($db,'invalid',['entry_id'=>$id,'revision'=>1,'state'=>'published']));

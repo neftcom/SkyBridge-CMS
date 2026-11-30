@@ -47,7 +47,14 @@ $tables=['core_site_hosts','core_page_translations','core_content_entries','core
     'core_content_value_translations','core_content_values','core_content_publications','core_content_delivery_receipts',
     'mod_ai_chat__messages','mod_ai_chat__jobs','mod_ai_chat__guest_messages'];
 $snapshot=static function(PDO $db) use($tables): array {
-    $out=[];foreach($tables as $t) $out[$t]=$db->query('SELECT * FROM '.$t.' ORDER BY 1,2')->fetchAll();return $out;
+    $out=[];$unified=(int)$db->query('PRAGMA user_version')->fetchColumn()>=33;
+    foreach($tables as $t) {
+        $sql='SELECT * FROM '.$t;
+        if ($unified&&$t==='core_content_entries') $sql='SELECT entry_id,type_key,title,body,summary,component_json,locale,author_id,state,publish_at,position,discussion_closed,created_at,updated_at,revision FROM core_content_entries WHERE thread_id IS NULL';
+        if ($unified&&$t==='core_content_comments') $sql='SELECT id,entry_id,parent_id,author_id,body,locale,state,created_at,revision FROM core_content_replies';
+        $out[$t]=$db->query($sql.' ORDER BY 1,2')->fetchAll();
+    }
+    return $out;
 };
 $before=$snapshot($db);
 try {
@@ -67,13 +74,12 @@ cms_schema_rebuild_transaction($db,static function(PDO $db) {
 ck($snapshot($db)===$before&&(int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
 cms_core_verify_schema($db,CMS_DB_SCHEMA);
 cms_module_runtime_check($db,cms_module_package('ai-chat'),cms_module_installed($db,'ai-chat'));
-ck((int)$db->query("SELECT seq FROM sqlite_sequence WHERE name='core_content_comments'")->fetchColumn()===90);
+ck((int)$db->query("SELECT last_no FROM core_content_reply_counter WHERE singleton=1")->fetchColumn()===90);
 foreach(['pt-br','zh-hant-tw','fil'] as $lang) {
     cms_query($db,'UPDATE core_site_hosts SET locale=?',[$lang]);
     cms_query($db,'UPDATE core_page_translations SET locale=?',[$lang]);
     cms_query($db,"UPDATE core_content_entries SET locale=?",[$lang]);
     cms_query($db,'UPDATE core_content_delivery_receipts SET locale=?',[$lang]);
-    cms_query($db,'UPDATE core_content_comments SET locale=?',[$lang]);
     cms_query($db,'UPDATE mod_ai_chat__messages SET locale=?',[$lang]);
     cms_query($db,'UPDATE mod_ai_chat__guest_messages SET locale=?',[$lang]);
     cms_query($db,'INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,?,?)',[$id,'es-'.$lang,'Translation']);
@@ -84,7 +90,8 @@ foreach(['','EN','en_US','../en','en-','en-a','en--us','en-123456789',"en\0bad",
     denied($db,'UPDATE core_content_entries SET locale=?',[$bad]);
     denied($db,'UPDATE mod_ai_chat__messages SET locale=?',[$bad]);
 }
-cms_query($db,"INSERT INTO core_content_comments(entry_id,body,locale,state,created_at) VALUES(?,'New','es','published',1)",[$id]);
-ck((int)$db->lastInsertId()>90);
+$number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1 WHERE singleton=1 RETURNING last_no')->fetchColumn();
+cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
+ck($number>90);
 cms_db_integrity($db,true);
 echo "PASS: $n locale migration, rollback, preserved data, regional codes and invalid-code scenarios.\n";

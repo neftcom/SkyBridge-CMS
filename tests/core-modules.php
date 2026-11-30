@@ -168,7 +168,7 @@ cms_content_moderate($db,'comment',['entry_id'=>$topic,'comment_id'=>$nested,'re
 mod_check(count(cms_content_visible_comments($db,$topic)['items'])===2,'approved replies visible');
 // The outer sort must work on both arms of UNION ALL, including tied timestamps.
 cms_query($db,'UPDATE core_content_entries SET created_at=? WHERE entry_id=?',[1700000000,$topic]);
-cms_query($db,'UPDATE core_content_comments SET created_at=? WHERE entry_id=?',[1700000000,$topic]);
+cms_query($db,'UPDATE core_content_entries SET created_at=? WHERE thread_id=?',[1700000000,$topic]);
 $queue=cms_content_moderation_page($db,'published','forum',1,3);
 mod_check($queue['total']===3&&$queue['pages']===1&&count($queue['items'])===3,'mixed moderation queue');
 mod_check(array_column($queue['items'],'kind')===['comment','comment','entry']&&

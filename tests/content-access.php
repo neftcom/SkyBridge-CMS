@@ -57,18 +57,18 @@ function scope_search(string $query,string $kind): array {
     return $view['items'];
 }
 $comment=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,['type'=>$a['type']],$one,$alice,null,'CommentNeedle'));
-cms_query($db,"UPDATE core_content_comments SET state='published' WHERE id=?",[$comment]);
+cms_query($db,"UPDATE core_content_entries SET state='published' WHERE reply_no=?",[$comment]);
 $child=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,['type'=>$a['type']],$one,$alice,$comment,'NestedNeedle'));
-cms_query($db,"UPDATE core_content_comments SET state='published' WHERE id=?",[$child]);
+cms_query($db,"UPDATE core_content_entries SET state='published' WHERE reply_no=?",[$child]);
 scope_check(count(scope_search('AssignedNeedle','core-content'))===1,'assigned reader finds content');
 scope_check(count(scope_search('RegisteredNeedle','core-content'))===1,'registered reader finds content');
 scope_check(count(scope_search('CommentNeedle','core-comment'))===1,'assigned reader finds comments');
 scope_check(count(scope_search('closed','document'))===1,'assigned reader finds permitted attachment');
 scope_check(iterator_to_array(sps_search_public_items('core-content'),false)===[],'public adapter never inherits signed session');
 scope_check(iterator_to_array(cms_search_block_items('core-content',true,[],null,null,$alice),false)===[],'sitemap never inherits actor');
-cms_query($db,"UPDATE core_content_comments SET state='hidden' WHERE id=?",[$comment]);
+cms_query($db,"UPDATE core_content_entries SET state='archived' WHERE reply_no=?",[$comment]);
 scope_check(scope_search('NestedNeedle','core-comment')===[],'hidden ancestor excludes nested reply');
-cms_query($db,"UPDATE core_content_comments SET state='published' WHERE id=?",[$comment]);
+cms_query($db,"UPDATE core_content_entries SET state='published' WHERE reply_no=?",[$comment]);
 scope_check(count(scope_search('NestedNeedle','core-comment'))===1,'visible nested reply restored');
 $bobToken=str_repeat('b',64);
 cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$bobToken),$bob,'https://example.test',time()+300]);
