@@ -342,11 +342,11 @@ Caricamento file
 File di servizio
 Archivi e ripristino
 Ricerca fonti
-Inviare solo ricerche pubbliche. Ricerca e lettura sono fatturate separatamente secondo le condizioni di DeepSeek. Il testo ricevuto non viene eseguito né pubblicato automaticamente.
-Ogni operazione richiede una connessione DeepSeek verificata e una propria autorizzazione IA.
+Inviare solo ricerche pubbliche. Ricerca e lettura possono essere fatturate separatamente secondo le condizioni del fornitore IA. Il testo ricevuto non viene eseguito né pubblicato automaticamente.
+Ogni operazione richiede una connessione verificata con la capacità corrispondente e una propria autorizzazione IA.
 Ricerca (1–128 caratteri)
 Numero di risultati
-Confermo l’invio di dati pubblici a DeepSeek
+Confermo l’invio di dati pubblici al servizio IA indicato
 Risultati
 Indirizzi non sicuri o duplicati esclusi
 Sintesi della fonte

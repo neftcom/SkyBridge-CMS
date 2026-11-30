@@ -1,42 +1,30 @@
 <?php
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/publication.php';
-require_once $source.'/system/core/site-editor/model-client.php';
+require_once $source.'/system/ai/client.php';
 require_once $source.'/system/login-limit.php';
 $private=DR.'/data/private/ai';
 foreach (['SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY','SPS_NEWS_AI_URL'] as $v) putenv($v);
 try {
-    $c=sps_ai_connection();
-    check($c['deepseek'] && !$c['ready'] && $c['model']==='deepseek-flash','DeepSeek defaults');
-    $entry=['model'=>'deepseek-flash','enabled'=>'1','api_key'=>'fixture-api-key'];
-    sps_ai_save_settings($entry);
-    check((fileperms($private.'/connection.json')&0777)===0600,'private key permissions');
-    sps_ai_save_settings(['model'=>'deepseek-v4-pro','enabled'=>'1']);
-    $c=sps_ai_connection();
-    check($c['key']===$entry['api_key'] && $c['model']==='deepseek-v4-pro' && $c['ready'],'preserve key on edit');
-    sps_ai_check($c,static function($config,$url) {
-        check($url==='https://api.deepseek.com/models','non-generative connection check');
+    $state=sps_ai_saved();check($state['profiles']===[],'empty catalog');
+    $verify=static fn($c)=>sps_ai_check($c,static function($config,$url) {
+        check($url===cms_ai_models_endpoint($config),'non-generative connection check');
         return ['data'=>[['id'=>$config['model']]]];
     });
-    sps_ai_verify_saved(static function($candidate) {});
-    check(sps_ai_connection()['verified'],'verified state persisted');
-    sps_ai_toggle(false);
-    check(!sps_ai_connection()['enabled'] && sps_ai_connection()['verified'],'disabled preserves verification');
-    try {sps_ai_save_settings(['model'=>'deepseek-flash','api_key'=>'bad-replacement'],static function($candidate) {throw new RuntimeException('provider rejected');});throw new LogicException('failed replacement saved');}
-    catch(RuntimeException $e) {}
-    check(sps_ai_connection()['key']===$entry['api_key'] && sps_ai_connection()['verified'],'failed replacement preserves existing key');
-    sps_ai_replace_key('fixture-new-key',static function($c) {check($c['key']==='fixture-new-key','candidate key');});
-    check(sps_ai_connection()['key']==='fixture-new-key' && !sps_ai_connection()['enabled'] && sps_ai_connection()['verified'],'key edit preserves disabled state');
-    sps_ai_toggle(true);
-    check(sps_ai_connection()['ready'],'enabled restored');
-    putenv('SPS_NEWS_AI_URL=http://127.0.0.1:1234/v1/chat/completions');
-    putenv('SPS_NEWS_AI_MODEL=other');
-    check(sps_ai_connection()['key']==='', 'DeepSeek key bound to DeepSeek');
+    sps_ai_profile_change('profile-add',['provider'=>'deepseek','model'=>'deepseek-flash','api_key'=>'fixture-api-key'],$verify);
+    $id=sps_ai_profile_state()['active'];
+    sps_ai_profile_change('profile-model',['connection_id'=>$id,'model'=>'deepseek-v4-pro'],$verify);
+    $c=sps_ai_active_connection();check($c['key']==='fixture-api-key'&&$c['model']==='deepseek-v4-pro'&&$c['ready'],'preserve key on edit');
+    sps_ai_profile_change('profile-toggle',['connection_id'=>$id,'enabled'=>'0'],$verify);
+    check(!sps_ai_active_connection()['enabled']&&sps_ai_active_connection()['verified'],'disabled preserves verification');
+    putenv('SPS_NEWS_AI_URL=http://127.0.0.1:1234/v1/chat/completions');putenv('SPS_NEWS_AI_MODEL=other');
+    check(sps_ai_profile_state()['profiles']['host']['key']==='','no local key fallback');
     putenv('SPS_NEWS_AI_KEY=fixture-server-key');
-    check(sps_ai_connection()['key']==='fixture-server-key','hosting credentials');
-    putenv('SPS_NEWS_AI_URL');putenv('SPS_NEWS_AI_MODEL');putenv('SPS_NEWS_AI_KEY');
-    sps_ai_save_settings(['model'=>'deepseek-flash','remove_key'=>'1']);
-    check(!sps_ai_connection()['enabled'] && sps_ai_connection()['key']==='', 'disable and remove');
+    sps_ai_profile_change('profile-test',['connection_id'=>'host'],$verify);
+    check(sps_ai_profile_state()['profiles']['host']['ready']&&!str_contains(json_encode(sps_ai_saved()),'fixture-server-key'),'host key not stored');
+    foreach(['SPS_NEWS_AI_URL','SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY'] as $name) putenv($name);
+    sps_ai_profile_change('profile-remove',['connection_id'=>$id],$verify);
+    check(!sps_ai_active_connection()['ready'],'removal stops execution');
     require_once $source.'/system/private-storage.php';
     try {sps_site_private_path(DR.'/public-secret-test');throw new LogicException('public storage accepted');} catch(RuntimeException $e) {}
     check(!file_exists(DR.'/public-secret-test'),'reject public storage');

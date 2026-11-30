@@ -1,108 +1,98 @@
 <?php
-require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/connection.php';
-// Additional connections share the existing private atomic settings record.
-// URLs are bound to providers; keys are never sent to arbitrary addresses.
-function sps_ai_profile_providers(): array {
-    return [
-        'deepseek'=>['label'=>'DeepSeek','url'=>SPS_DEEPSEEK_URL],
-        'openai'=>['label'=>'OpenAI','url'=>'https://api.openai.com/v1/chat/completions'],
-        'mistral'=>['label'=>'Mistral AI','url'=>'https://api.mistral.ai/v1/chat/completions']
-    ];
-}
 function sps_ai_profile_model($model): string {
-    if (!is_string($model) || !preg_match('~^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,191}$~D',$model))
-        throw new InvalidArgumentException(cms_t('ai_model_id'));
+    if (!is_string($model)||!preg_match('~^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,191}$~D',$model)) throw new InvalidArgumentException(cms_t('ai_model_id'));
     return $model;
 }
 function sps_ai_profile_key($key): string {
-    if (!is_string($key) || !preg_match('/^[!-~]{1,512}$/D',trim($key)))
-        throw new InvalidArgumentException(cms_t('ai_key_format'));
+    if (!is_string($key)||!preg_match('/^[!-~]{1,512}$/D',trim($key))) throw new InvalidArgumentException(cms_t('ai_key_format'));
     return trim($key);
 }
-function sps_ai_profile_connection(array $profile): array {
-    $provider=$profile['provider'] ?? '';
+// Hosting is a profile credential source, never a fallback to a locally saved key.
+function sps_ai_host_settings(): ?array {
+    $url=getenv('SPS_NEWS_AI_URL');$model=getenv('SPS_NEWS_AI_MODEL');$key=getenv('SPS_NEWS_AI_KEY');
+    if ($url===false&&$model===false&&$key===false) return null;
+    $url=$url?:sps_ai_profile_providers()['deepseek']['url'];$provider=cms_ai_provider_for_url($url);
+    return ['provider'=>$provider,'url'=>$url,'model'=>$model?:($provider==='deepseek'?'deepseek-flash':''),'key'=>$key?:''];
+}
+function sps_ai_profile_connection(array $profile,bool $host=false): array {
+    $allowed=$host?['enabled','verified','options']:['provider','model','key','enabled','verified','options'];
+    if (array_diff(array_keys($profile),$allowed)||!is_bool($profile['enabled']??null)||
+        (array_key_exists('verified',$profile)&&!cms_ai_hex($profile['verified'],64))) throw new RuntimeException(cms_t('ai_config_invalid'));
     $providers=sps_ai_profile_providers();
-    if (!is_string($provider) || !isset($providers[$provider]) || !is_bool($profile['enabled'] ?? null))
-        throw new RuntimeException(cms_t('ai_config_invalid'));
-    $model=sps_ai_profile_model($profile['model'] ?? null);
-    $key=sps_ai_profile_key($profile['key'] ?? null);
-    $c=['provider'=>$provider,'label'=>$providers[$provider]['label'],'url'=>$providers[$provider]['url'],
-        'model'=>$model,'key'=>$key,'deepseek'=>$provider==='deepseek','server_key'=>false,
-        'enabled'=>$profile['enabled'],'configured'=>true];
-    $c['verified']=is_string($profile['verified'] ?? null) && hash_equals($profile['verified'],sps_ai_fingerprint($c));
-    $c['ready']=$c['enabled'] && $c['verified'];
+    if ($host) {
+        $destination=sps_ai_host_settings();
+        $c=($destination??['provider'=>'compatible','url'=>'','model'=>'','key'=>''])+['server_key'=>true];
+        $c['configured']=cms_ai_adapter($c)!==null&&$c['model']!==''&&($c['provider']==='compatible'||$c['key']!=='');
+        if ($c['configured']) try {sps_ai_profile_model($c['model']);if ($c['key']!=='') $c['key']=sps_ai_profile_key($c['key']);}
+        catch(InvalidArgumentException $e) {$c['configured']=false;}
+        $c['label']=$providers[$c['provider']]['label']??'Compatible API';
+    } else {
+        $provider=$profile['provider']??null;
+        if (!is_string($provider)||!isset($providers[$provider])) throw new RuntimeException(cms_t('ai_config_invalid'));
+        $c=['provider'=>$provider,'label'=>$providers[$provider]['label'],'url'=>$providers[$provider]['url'],
+            'model'=>sps_ai_profile_model($profile['model']??null),'key'=>sps_ai_profile_key($profile['key']??null),'server_key'=>false,'configured'=>true];
+    }
+    $c['enabled']=$profile['enabled'];
+    // Host environment can change independently. Unsupported old options suspend that profile only.
+    try {$c['options']=cms_ai_profile_options($c,array_key_exists('options',$profile)?$profile['options']:[]);}
+    catch(InvalidArgumentException $e) {if (!$host) throw $e;$c['configured']=false;$c['options']=[];$c['option_conflict']=true;}
+    $c['verified']=$c['configured']&&hash_equals($profile['verified']??'',sps_ai_fingerprint($c));
+    $c['ready']=$c['enabled']&&$c['verified'];
     return $c;
 }
 function sps_ai_profile_state(?array $saved=null): array {
-    $saved ??=sps_ai_saved();
-    $raw=$saved['profiles'] ?? [];
-    if (!is_array($raw)) throw new RuntimeException(cms_t('ai_connections_read'));
-    $legacy=sps_ai_connection($saved);
-    $legacy['label']=$legacy['deepseek']?'DeepSeek':(string)parse_url($legacy['url'],PHP_URL_HOST);
+    $saved??=sps_ai_saved();sps_ai_record_validate($saved);$raw=$saved['profiles'];
+    if (!array_key_exists('host',$raw)&&sps_ai_host_settings()!==null) $raw['host']=['enabled'=>true];
     $profiles=[];
-    foreach ($raw as $id=>$entry) {
-        if (!is_string($id) || !preg_match('/^ai-[0-9a-f]{24}$/D',$id) || !is_array($entry))
-            throw new RuntimeException(cms_t('ai_connection_id'));
-        $profiles[$id]=sps_ai_profile_connection($entry);
+    foreach($raw as $id=>$entry) {
+        if (!cms_ai_profile_id($id)||!is_array($entry)) throw new RuntimeException(cms_t('ai_connection_id'));
+        $profiles[$id]=sps_ai_profile_connection($entry,$id==='host');
     }
-    $active=$saved['active'] ?? 'legacy';
-    if (!is_string($active) || (!in_array($active,['legacy','none'],true) && !isset($profiles[$active])))
-        throw new RuntimeException(cms_t('ai_selected_missing'));
-    return ['legacy'=>$legacy,'profiles'=>$profiles,'active'=>$active];
+    $active=$saved['active'];
+    if ($active!=='none'&&!isset($profiles[$active])) throw new RuntimeException(cms_t('ai_selected_missing'));
+    return ['profiles'=>$profiles,'active'=>$active];
 }
 function sps_ai_active_connection(?array $saved=null): array {
-    $state=sps_ai_profile_state($saved);
-    if ($state['active']==='legacy') return $state['legacy'];
-    if ($state['active']==='none') return array_replace($state['legacy'],['enabled'=>false,'ready'=>false]);
-    return $state['profiles'][$state['active']];
+    $s=sps_ai_profile_state($saved);
+    return $s['profiles'][$s['active']]??['configured'=>false,'enabled'=>false,'ready'=>false,'verified'=>false];
+}
+function sps_ai_profile_edit(array $saved,string $action,array $post,callable $verify): array {
+    $state=sps_ai_profile_state($saved);$entries=$saved['profiles'];$active=$state['active'];$id=$post['connection_id']??'';
+    if ($action==='profile-add') {
+        $entry=['provider'=>$post['provider']??null,'model'=>$post['model']??null,'key'=>sps_ai_profile_key($post['api_key']??null),'enabled'=>true];
+        $candidate=sps_ai_profile_connection($entry);$verify($candidate);$entry['verified']=sps_ai_fingerprint($candidate);
+        do {$id='ai-'.bin2hex(random_bytes(12));} while(isset($entries[$id]));
+        $entries[$id]=$entry;if ($active==='none'&&!$state['profiles']) $active=$id;
+    } elseif ($action==='profile-select') {
+        if (!is_string($id)||empty($state['profiles'][$id]['ready'])) throw new InvalidArgumentException(cms_t('ai_select_enabled'));
+        $active=$id;
+    } else {
+        if (!is_string($id)||!isset($state['profiles'][$id])) throw new InvalidArgumentException(cms_t('ai_connection_missing'));
+        $host=$id==='host';$entry=$entries[$id]??['enabled'=>true];
+        if ($action==='profile-remove') {
+            if ($host&&sps_ai_host_settings()!==null) throw new DomainException(cms_t('ai_host_key'));
+            unset($entries[$id]);if ($active===$id) $active='none';
+        } else {
+            if ($action==='profile-toggle') {
+                if (!in_array($post['enabled']??null,['0','1'],true)) throw new InvalidArgumentException(cms_t('form_invalid'));
+                $entry['enabled']=$post['enabled']==='1';
+            } elseif (in_array($action,['profile-replace','profile-model','profile-test','profile-options'],true)) {
+                if ($host&&in_array($action,['profile-replace','profile-model'],true)) throw new DomainException(cms_t('ai_host_key'));
+                if ($action==='profile-replace') $entry['key']=sps_ai_profile_key($post['api_key']??null);
+                if ($action==='profile-model') {$entry['model']=sps_ai_profile_model($post['model']??null);unset($entry['options']);}
+                if ($action==='profile-options') {
+                    $entry['options']=cms_ai_profile_options($state['profiles'][$id],($post['reset_options']??null)==='1'?[]:($post['options']??null));
+                }
+                $candidate=sps_ai_profile_connection($entry,$host);
+                if (!$candidate['configured']) throw new DomainException(cms_t('ai_save_model_key'));
+                $verify($candidate);$entry['verified']=sps_ai_fingerprint($candidate);
+            } else throw new InvalidArgumentException(cms_t('request_rejected'));
+            $entries[$id]=$entry;
+        }
+    }
+    $saved['profiles']=$entries;$saved['active']=$active;return $saved;
 }
 function sps_ai_profile_change(string $action,array $post,callable $verify): void {
-    sps_ai_write(static function($saved) use($action,$post,$verify) {
-        $state=sps_ai_profile_state($saved);
-        $entries=$saved['profiles'] ?? [];
-        $active=$state['active'];
-        $id=$post['connection_id'] ?? '';
-        if ($action==='profile-add') {
-            $provider=$post['provider'] ?? null;
-            if (!is_string($provider) || !isset(sps_ai_profile_providers()[$provider]))
-                throw new InvalidArgumentException(cms_t('ai_select_service'));
-            $entry=['provider'=>$provider,'model'=>sps_ai_profile_model($post['model'] ?? null),
-                'key'=>sps_ai_profile_key($post['api_key'] ?? null),'enabled'=>true];
-            $candidate=sps_ai_profile_connection($entry);
-            $verify($candidate);
-            $entry['verified']=sps_ai_fingerprint($candidate);
-            do {$id='ai-'.bin2hex(random_bytes(12));} while (isset($entries[$id]));
-            $entries[$id]=$entry;
-            // Preserve an existing selected destination; only a first connection
-            // with no working legacy configuration becomes selected automatically.
-            if ($active==='legacy' && !$state['legacy']['configured'] && count($entries)===1) $active=$id;
-        } elseif ($action==='profile-select') {
-            $choices=['legacy'=>$state['legacy']]+$state['profiles'];
-            if (!is_string($id) || !isset($choices[$id]) || !$choices[$id]['ready'])
-                throw new InvalidArgumentException(cms_t('ai_select_enabled'));
-            $active=$id;
-        } else {
-            if (!is_string($id) || !isset($entries[$id])) throw new InvalidArgumentException(cms_t('ai_connection_missing'));
-            $entry=$entries[$id];
-            if ($action==='profile-toggle') {
-                if (!in_array($post['enabled'] ?? null,['0','1'],true)) throw new InvalidArgumentException(cms_t('form_invalid'));
-                $entry['enabled']=$post['enabled']==='1';
-                $entries[$id]=$entry;
-            } elseif (in_array($action,['profile-replace','profile-model','profile-test'],true)) {
-                if ($action==='profile-replace') $entry['key']=sps_ai_profile_key($post['api_key'] ?? null);
-                if ($action==='profile-model') $entry['model']=sps_ai_profile_model($post['model'] ?? null);
-                $candidate=sps_ai_profile_connection($entry);
-                $verify($candidate);
-                $entry['verified']=sps_ai_fingerprint($candidate);
-                $entries[$id]=$entry;
-            } elseif ($action==='profile-remove') {
-                unset($entries[$id]);
-                if ($active===$id) $active='none';
-            } else throw new InvalidArgumentException(cms_t('request_rejected'));
-        }
-        $saved['profiles']=$entries;
-        $saved['active']=$active;
-        return $saved;
-    });
+    sps_ai_write(static fn($saved)=>sps_ai_profile_edit($saved,$action,$post,$verify));
 }

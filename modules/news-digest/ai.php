@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/model.php';
 require_once __DIR__.'/relevance.php';
-require_once dirname(__DIR__,2).'/system/core/site-editor/model-client.php';
+require_once dirname(__DIR__,2).'/system/ai/client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 
 function sps_digest_profile(array $topics,array $prompt,?array $state=null): string {

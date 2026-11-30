@@ -1,9 +1,9 @@
 <?php
-require_once dirname(__DIR__).'/core/locale.php';
+require_once __DIR__.'/providers.php';
 // Declarative requests are not grants. No provider credentials or executable
 // parameters are accepted from a package manifest.
 function sps_ai_fingerprint(array $c): string {
-    return hash('sha256',json_encode([$c['url'],$c['model'],$c['key']],JSON_THROW_ON_ERROR));
+    return hash('sha256',json_encode([$c['provider'],$c['url'],$c['model'],$c['key'],$c['options']??[]],JSON_THROW_ON_ERROR));
 }
 function cms_ai_task_key($key): bool {
     return is_string($key)&&preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$key)===1;
@@ -30,7 +30,7 @@ function cms_ai_declaration_hash(string $module,string $task,array $decl): strin
     return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_ai_profile_id($id): bool {
-    return is_string($id)&&($id==='legacy'||preg_match('/^ai-[a-f0-9]{24}$/D',$id)===1);
+    return is_string($id)&&($id==='host'||preg_match('/^ai-[a-f0-9]{24}$/D',$id)===1);
 }
 function cms_ai_hex($value,int $length): bool {
     return is_string($value)&&strlen($value)===$length&&preg_match('/^[a-f0-9]+$/D',$value)===1;
@@ -60,7 +60,7 @@ function cms_ai_binding(string $module,string $task,?array $decl,?array $grant,a
     if (!$active||$decl===null||$grant===null||
         !hash_equals($grant['declaration'],cms_ai_declaration_hash($module,$task,$decl))) return null;
     $profile=$grant['profile'];$c=$connections[$profile]??null;
-    if (!is_array($c)||empty($c['ready'])||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
+    if (!is_array($c)||empty($c['ready'])||!cms_ai_task_supported($c,$task)||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
     return ['connection'=>$c,'stamp'=>cms_ai_permission_revision($grant)];
 }
 // The common execution boundary applies to inference and external tools.
@@ -77,8 +77,7 @@ function cms_ai_authorized_call(callable $resolve,callable $call,?string $expect
 }
 function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
     $result=cms_ai_authorized_call($resolve,static function($c) use($messages,$send) {
-        $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
-        if (!empty($c['deepseek'])) $payload['thinking']=['type'=>'disabled'];
+        $payload=cms_ai_payload($c,$messages);
         return $send($c,$c['url'],$payload);
     });
     $content=$result['choices'][0]['message']['content']??null;
@@ -119,7 +118,7 @@ function cms_ai_primary_grants(array $requests,array $connections,string $profil
     if (!$requests||!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||empty($c['verified']))
         throw new DomainException(cms_t('ai_primary_verify'));
     $destination=sps_ai_fingerprint($c);$grants=[];
-    foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl)
+    foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl) if (cms_ai_task_supported($c,$task))
         $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
             'destination'=>$destination,'generation'=>bin2hex(random_bytes(16))];
     if (!$grants) throw new DomainException(cms_t('ai_no_tasks'));

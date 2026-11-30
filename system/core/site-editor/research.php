@@ -1,6 +1,6 @@
 <?php
 if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
-require_once __DIR__.'/model-client.php';
+require_once dirname(__DIR__,2).'/ai/client.php';
 header('Cache-Control: private, no-store');
 $secure=sps_admin_transport_allowed(HTTPS,$_SERVER);$message='';$search=$fetch=null;
 try {

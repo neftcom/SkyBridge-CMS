@@ -342,11 +342,11 @@ Téléversements
 Fichiers de service
 Archives et restauration
 Recherche de sources
-Envoyez uniquement des requêtes publiques. La recherche et la lecture sont facturées séparément selon les conditions de DeepSeek. Le texte reçu n’est ni exécuté ni publié automatiquement.
-Chaque opération nécessite une connexion DeepSeek vérifiée et une autorisation IA distincte.
+Envoyez uniquement des requêtes publiques. La recherche et la lecture peuvent être facturées séparément selon les conditions du fournisseur IA. Le texte reçu n’est ni exécuté ni publié automatiquement.
+Chaque opération nécessite une connexion vérifiée offrant la fonction correspondante et une autorisation IA distincte.
 Requête (1–128 caractères)
 Nombre de résultats
-Je confirme l’envoi de données publiques à DeepSeek
+Je confirme l’envoi de données publiques au service IA indiqué
 Résultats
 Adresses non sûres ou doublons écartés
 Résumé de la source

@@ -74,13 +74,13 @@ $relations=[
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
-    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/migrations/000002.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php'],
+    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/migrations/000002.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php'],
-    'site-editor'=>['system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
+    'site-editor'=>['system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
     'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
 ];

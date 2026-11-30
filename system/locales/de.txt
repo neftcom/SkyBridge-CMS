@@ -342,11 +342,11 @@ Datei-Uploads
 Dienstdateien
 Archive und Wiederherstellung
 Quellenrecherche
-Nur öffentliche Suchanfragen senden. Suche und Abruf werden nach DeepSeek-Bedingungen separat abgerechnet. Abgerufener Text wird nicht ausgeführt oder automatisch veröffentlicht.
-Jeder Vorgang benötigt eine geprüfte DeepSeek-Verbindung und eine eigene KI-Berechtigung.
+Nur öffentliche Suchanfragen senden. Suche und Abruf können nach den Bedingungen des KI-Anbieters separat abgerechnet werden. Abgerufener Text wird nicht ausgeführt oder automatisch veröffentlicht.
+Jeder Vorgang benötigt eine geprüfte Verbindung mit der passenden Funktion und eine eigene KI-Berechtigung.
 Suchanfrage (1–128 Zeichen)
 Anzahl der Ergebnisse
-Ich bestätige das Senden öffentlicher Daten an DeepSeek
+Ich bestätige das Senden öffentlicher Daten an den angegebenen KI-Dienst
 Ergebnisse
 Unsichere Adressen oder Duplikate ausgelassen
 Zusammenfassung der Quelle

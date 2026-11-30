@@ -46,7 +46,7 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
     if ($mode==='question') {
         try {
             if ($model===null) {
-                require_once dirname(__DIR__,2).'/system/core/site-editor/model-client.php';
+                require_once dirname(__DIR__,2).'/system/ai/client.php';
                 $model=static fn(array $messages)=>cms_ai_model('telegram','assistant',$messages);
             }
             $answer=sps_assistant_ai_answer($question,$results,$model,$message['language'] ?? 'auto');
@@ -70,7 +70,7 @@ function sps_assistant_process(array $update,array $cfg): void {
             $fresh=sps_bot_assistant_config();
             if (!$fresh['accept'] || !$fresh['ai'] || !hash_equals($fresh['secret'],$cfg['secret'])
                 || !sps_assistant_consent_current($message,$fresh)) throw new RuntimeException('Обработка ИИ отключена.');
-            require_once dirname(__DIR__,2).'/system/core/site-editor/model-client.php';
+            require_once dirname(__DIR__,2).'/system/ai/client.php';
             $aiStamp=cms_ai_permission_stamp('telegram','assistant');
             return cms_ai_model('telegram','assistant',$messages);
         };

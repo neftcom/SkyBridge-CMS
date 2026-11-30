@@ -113,6 +113,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-p
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
 for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-adapters.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-web.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-format.php")])

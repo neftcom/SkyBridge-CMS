@@ -3,16 +3,13 @@ require_once dirname(__DIR__).'/core/locale.php';
 // Only explicit public-source operations. The browser never supplies a service
 // endpoint or a credential; provider adapters map the declared task to an API.
 function cms_ai_web_endpoint(array $c,string $task): ?string {
-    if (empty($c['ready'])||empty($c['verified'])||empty($c['deepseek'])||empty($c['key'])||
-        !in_array($c['url']??null,['https://api.deepseek.com/chat/completions','https://api.deepseek.com/v1/chat/completions'],true)) return null;
-    return match($task) {
-        'web-search'=>'https://api.deepseek.com/v1/tools/search',
-        'web-fetch'=>'https://api.deepseek.com/v1/tools/fetch',default=>null
-    };
+    if (empty($c['ready'])||empty($c['verified'])||!cms_ai_task_supported($c,$task)) return null;
+    return cms_ai_adapter($c)['web'][$task]??null;
 }
 function cms_ai_web_access(?array $binding,string $task): ?array {
     if ($binding===null||cms_ai_web_endpoint($binding['connection'],$task)===null) return null;
-    return ['stamp'=>$binding['stamp'],'destination'=>sps_ai_fingerprint($binding['connection'])];
+    return ['stamp'=>$binding['stamp'],'destination'=>sps_ai_fingerprint($binding['connection']),'provider'=>$binding['connection']['provider'],
+        'limits'=>$task==='web-search'?(cms_ai_adapter($binding['connection'])['web_limits']??[]):[]];
 }
 // Deliberately never resolve or fetch the target from this PHP server.
 // This accepts public-looking DNS names only; DeepSeek also enforces its own
@@ -28,13 +25,15 @@ function cms_ai_web_url($url): bool {
     if (preg_match('/\A(?:0x[0-9a-f]+|[0-9]+)(?:\.(?:0x[0-9a-f]+|[0-9]+))*\z/D',$host)) return false;
     return !isset($p['port'])||$p['port']===($p['scheme']==='https'?443:80);
 }
-function cms_ai_web_input(string $task,array $input): array {
+function cms_ai_web_input(string $task,array $input,array $limits): array {
     if ($task==='web-search') {
         $query=$input['query']??null;$count=$input['count']??null;
-        if (array_diff(array_keys($input),['query','count'])||!is_string($query)||!preg_match('/\A.{1,128}\z/us',$query)||
-            !preg_match('/[^\p{Z}\s]/u',$query)||preg_match('/[\x00-\x1f\x7f]/',$query)||!is_int($count)||$count<1||$count>50)
+        $maxQuery=$limits['query_chars']??0;$maxCount=$limits['count']??0;
+        if (!is_int($maxQuery)||$maxQuery<1||!is_int($maxCount)||$maxCount<1) throw new DomainException(cms_t('ai_web_unavailable'));
+        if (array_diff(array_keys($input),['query','count'])||!is_string($query)||!preg_match('/\A.{1,'.$maxQuery.'}\z/us',$query)||
+            !preg_match('/[^\p{Z}\s]/u',$query)||preg_match('/[\x00-\x1f\x7f]/',$query)||!is_int($count)||$count<1||$count>$maxCount)
             throw new InvalidArgumentException(cms_t('search_invalid'));
-        return ['query'=>$query,'count'=>$count,'need_content'=>false];
+        return ['query'=>$query,'count'=>$count];
     }
     if ($task==='web-fetch'&&array_keys($input)===['url']&&cms_ai_web_url($input['url'])) return $input;
     throw new InvalidArgumentException(cms_t('request_rejected'));
@@ -43,7 +42,10 @@ function cms_ai_web_text($v): string {
     if (!is_string($v)||!preg_match('//u',$v)) throw new RuntimeException(cms_t('ai_invalid_response'));
     return $v;
 }
-function cms_ai_web_result(string $task,array $result,array $input): array {
+function cms_ai_deepseek_web_payload(string $task,array $input): array {
+    return $task==='web-search'?$input+['need_content'=>false]:$input;
+}
+function cms_ai_deepseek_web_result(string $task,array $result,array $input,string $provider): array {
     if ($task==='web-fetch') {
         $content=cms_ai_web_text($result['content']??null);
         if (trim($content)==='') throw new RuntimeException(cms_t('ai_web_empty'));
@@ -63,17 +65,17 @@ function cms_ai_web_result(string $task,array $result,array $input): array {
             'score'=>(is_int($score)||is_float($score))&&is_finite((float)$score)&&$score>=0&&$score<=3?$score:null,
             'authority'=>is_int($authority)&&$authority>=0&&$authority<=4?$authority:null];
     }
-    return ['provider'=>'deepseek','results'=>$out,'omitted'=>$omitted];
+    return ['provider'=>$provider,'results'=>$out,'omitted'=>$omitted];
 }
 function cms_ai_web_exchange(string $task,array $input,string $stamp,callable $resolve,callable $send): array {
-    $payload=cms_ai_web_input($task,$input);
     if (!cms_ai_hex($stamp,64)) throw new DomainException(cms_t('ai_permission_changed'));
-    $result=cms_ai_authorized_call($resolve,static function($c) use($task,$payload,$send) {
+    $result=cms_ai_authorized_call($resolve,static function($c) use($task,$input,$send) {
         $endpoint=cms_ai_web_endpoint($c,$task);
         if ($endpoint===null) throw new DomainException(cms_t('ai_web_unavailable'));
-        return $send($c,$endpoint,$payload);
+        $a=cms_ai_adapter($c);$payload=cms_ai_web_input($task,$input,$a['web_limits']??[]);
+        return ($a['web_result'])($task,$send($c,$endpoint,($a['web_payload'])($task,$payload)),$payload,$c['provider']);
     },$stamp);
-    return cms_ai_web_result($task,$result,$payload);
+    return $result;
 }
 // Selection is server-side, bound to the reviewed search results and the
 // current grants. Old forms cannot forward arbitrary URLs or change provider.

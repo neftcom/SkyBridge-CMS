@@ -342,11 +342,11 @@ File uploads
 Service files
 Archives and restore
 Research sources
-Submit public queries only. Search and reading are billed separately under DeepSeek terms. Retrieved text is not executed or published automatically.
-Each operation requires a verified DeepSeek connection and its own AI permission.
+Submit public queries only. Search and reading may be billed separately under the AI provider terms. Retrieved text is not executed or published automatically.
+Each operation requires a verified connection with the matching capability and its own AI permission.
 Query (1–128 characters)
 Number of results
-I confirm sending public data to DeepSeek
+I confirm sending public data to the indicated AI service
 Results
 Unsafe addresses or duplicates omitted
 Source summary

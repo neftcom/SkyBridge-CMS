@@ -4,12 +4,14 @@ import json,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 calls=[]
+for removed in ('system/core/site-editor/connection.php','system/core/site-editor/model-client.php'):
+    assert not (root/removed).exists(),removed
 for folder in ("modules","system","vid","templates"):
     for path in (root/folder).rglob("*"):
         if not path.is_file() or path.suffix not in (".php",".dat"): continue
         rel=path.relative_to(root).as_posix()
         raw=path.read_text(encoding="utf-8")
-        assert not re.search(r"\bsps_editor_model\b",raw),rel
+        assert not re.search(r"\b(?:sps_editor_model|sps_ai_connection|sps_ai_save_settings|sps_ai_verify_saved|sps_ai_toggle|sps_ai_remove_local_key|sps_ai_replace_key)\b",raw),rel
         if rel!="system/ai/client.php":
             assert not re.search(r"\bsps_ai_request\s*\(",raw),rel
         if rel=="system/ai/client.php":continue

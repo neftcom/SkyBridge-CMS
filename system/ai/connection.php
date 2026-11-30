@@ -1,109 +1,29 @@
 <?php
-require_once dirname(__DIR__).'/core/locale.php';
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/policy-format.php';
-const SPS_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
-const SPS_DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
-
-function sps_ai_settings_dir($forWrite = true) {
-    require_once dirname(__DIR__,2).'/system/private-storage.php';
+function sps_ai_settings_dir($forWrite=true) {
+    require_once dirname(__DIR__).'/private-storage.php';
     return $forWrite?sps_private_area('ai'):sps_data_path('private/ai');
 }
-function sps_ai_saved() {
-    $dir=sps_ai_settings_dir(false);$path=$dir.'/connection.json';
-    if (!cms_record_exists($path)) return ['model'=>SPS_DEEPSEEK_MODELS[0],'key'=>'','enabled'=>true];
-    $record=sps_storage_json_read($path);
-    if (!is_array($record) || !in_array($record['model'] ?? '',SPS_DEEPSEEK_MODELS,true)
-        || !is_string($record['key'] ?? null) || !is_bool($record['enabled'] ?? null)
-        || (isset($record['verified']) && (!is_string($record['verified']) || !preg_match('/^[a-f0-9]{64}$/D',$record['verified']))))
-        throw new RuntimeException(cms_t('ai_read_connection'));
-    return $record;
+function sps_ai_saved(): array {
+    $path=sps_ai_settings_dir(false).'/connection.json';
+    $saved=sps_storage_json_read($path,['schema'=>'sps.ai.connections','profiles'=>[],'active'=>'none']);
+    sps_ai_record_validate($saved);
+    return $saved;
 }
-function sps_ai_connection($saved=null) {
-    $saved ??=sps_ai_saved();
-    $url=getenv('SPS_NEWS_AI_URL') ?: SPS_DEEPSEEK_URL;
-    $deepseek=in_array($url,[SPS_DEEPSEEK_URL,'https://api.deepseek.com/v1/chat/completions'],true);
-    $model=getenv('SPS_NEWS_AI_MODEL') ?: ($deepseek?$saved['model']:'');
-    $serverKey=getenv('SPS_NEWS_AI_KEY');
-    $key=$serverKey ?: ($deepseek?$saved['key']:'');
-    $configured=$model!=='' && (!$deepseek || $key!=='');
-    $c=['url'=>$url,'model'=>$model,'key'=>$key,'deepseek'=>$deepseek,'server_key'=>(bool)$serverKey,
-        'enabled'=>$saved['enabled'],'configured'=>$configured,'ready'=>$saved['enabled'] && $configured];
-    $c['verified']=$configured && hash_equals($saved['verified'] ?? '',sps_ai_fingerprint($c));
-    return $c;
+function sps_ai_record_validate(array $saved): void {
+    if (($saved['schema']??null)!=='sps.ai.connections'||array_diff(array_keys($saved),['schema','profiles','active','grants','master_enabled','execution_epoch'])||
+        !is_array($saved['profiles']??null)||($saved['profiles']&&array_is_list($saved['profiles']))||!is_string($saved['active']??null)) throw new RuntimeException(cms_t('ai_read_connection'));
+    cms_ai_grants($saved);cms_ai_epoch($saved);cms_ai_master_enabled($saved);
 }
-// One atomic writer for connection edits, enable/disable and verified state.
-function sps_ai_write(callable $change): array {
+function sps_ai_write(callable $change): void {
     $dir=sps_ai_settings_dir();
-    if ((fileperms($dir)&0077)!==0) throw new RuntimeException(cms_t('ai_private_mode'));
-    require_once dirname(__DIR__,2).'/system/storage-atomic.php';
+    require_once dirname(__DIR__).'/storage-atomic.php';
     $lock=sps_storage_lock($dir.'/write.lock',true);
     try {
         $saved=$change(sps_ai_saved());
         $saved['execution_epoch']=bin2hex(random_bytes(16));
+        sps_ai_record_validate($saved);sps_ai_profile_state($saved);
         sps_storage_json_write($dir.'/connection.json',$saved);
-        return sps_ai_connection($saved);
     } finally {flock($lock,LOCK_UN);fclose($lock);}
-}
-function sps_ai_save_settings($post,?callable $verify=null) {
-    return sps_ai_write(static function($saved) use($post,$verify) {
-        $c=sps_ai_connection($saved);
-        if ($c['deepseek'] && !getenv('SPS_NEWS_AI_MODEL')) {
-            $model=$post['model'] ?? '';
-            if (!in_array($model,SPS_DEEPSEEK_MODELS,true)) throw new RuntimeException(cms_t('ai_select_deepseek'));
-            $saved['model']=$model;
-        }
-        $key=$post['api_key'] ?? '';
-        if (!is_string($key)) throw new RuntimeException(cms_t('ai_key_format'));
-        $key=trim($key);
-        if ($key!=='' || isset($post['remove_key'])) {
-            if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_host_key'));
-            if ($key!=='' && (isset($post['remove_key']) || !preg_match('/^[!-~]{1,512}$/D',$key)))
-                throw new RuntimeException(cms_t('ai_key_action'));
-            $saved['key']=$key;
-        }
-        $saved['enabled']=isset($post['enabled']);
-        $candidate=sps_ai_connection($saved);
-        if (!$candidate['verified']) unset($saved['verified']);
-        // A failed provider check leaves the previous working key untouched.
-        if ($verify!==null) {
-            if (!$candidate['configured']) throw new RuntimeException(cms_t('ai_model_key'));
-            $verify($candidate);
-            $saved['verified']=sps_ai_fingerprint($candidate);
-        }
-        return $saved;
-    });
-}
-function sps_ai_verify_saved(callable $verify) {
-    return sps_ai_write(static function($saved) use($verify) {
-        $c=sps_ai_connection($saved);
-        if (!$c['configured']) throw new RuntimeException(cms_t('ai_save_model_key'));
-        $verify($c);$saved['verified']=sps_ai_fingerprint($c);return $saved;
-    });
-}
-function sps_ai_toggle(bool $enabled) {
-    return sps_ai_write(static function($saved) use($enabled) {
-        if ($enabled && !sps_ai_connection($saved)['configured']) throw new RuntimeException(cms_t('ai_connect_first'));
-        $saved['enabled']=$enabled;return $saved;
-    });
-}
-function sps_ai_remove_local_key() {
-    return sps_ai_write(static function($saved) {
-        $c=sps_ai_connection($saved);
-        if (!$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_host_key'));
-        $saved['key']='';$saved['enabled']=false;unset($saved['verified']);return $saved;
-    });
-}
-
-function sps_ai_replace_key(string $key,callable $verify) {
-    $key=trim($key);
-    if (!preg_match('/^[!-~]{1,512}$/D',$key)) throw new RuntimeException(cms_t('ai_key_format'));
-    return sps_ai_write(static function($saved) use($key,$verify) {
-        $c=sps_ai_connection($saved);
-        if (!$c['configured'] || !$c['deepseek'] || $c['server_key']) throw new RuntimeException(cms_t('ai_key_host_or_missing'));
-        $saved['key']=$key;
-        $candidate=sps_ai_connection($saved);
-        $verify($candidate);$saved['verified']=sps_ai_fingerprint($candidate);
-        return $saved;
-    });
 }

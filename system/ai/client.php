@@ -3,17 +3,9 @@ require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
 
-function cms_ai_endpoint_url($value): bool {
-    if (!is_string($value)||$value===''||preg_match('~[\x00-\x20\x7f\\\\<>"\x27]~',$value)) return false;
-    $parts=parse_url($value);
-    return is_array($parts)&&in_array($parts['scheme']??'',['https','http'],true)&&!empty($parts['host'])&&!isset($parts['user'])&&!isset($parts['pass'])&&!isset($parts['fragment']);
-}
 function sps_ai_request($connection,$url,$payload=null) {
     if (!function_exists('curl_init')) throw new RuntimeException(cms_t('ai_curl_required'));
-    if (!cms_ai_endpoint_url($url) || (parse_url($url,PHP_URL_SCHEME)!=='https'
-        && !in_array(parse_url($url,PHP_URL_HOST),['localhost','127.0.0.1','[::1]'],true))) {
-        throw new RuntimeException(cms_t('ai_endpoint_invalid'));
-    }
+    if (!cms_ai_transport_url($connection,$url)) throw new RuntimeException(cms_t('ai_endpoint_invalid'));
     $key=$connection['key'];
     if (preg_match('/[\r\n]/',$key)) throw new RuntimeException(cms_t('ai_key_format'));
     $ch=curl_init($url);
@@ -42,9 +34,8 @@ function sps_ai_request($connection,$url,$payload=null) {
     return $result;
 }
 function sps_ai_check($c,$request='sps_ai_request') {
-    if (!$c['model'] || ($c['deepseek'] && !$c['key'])) throw new RuntimeException(cms_t('ai_save_model_key'));
-    if (!str_ends_with($c['url'],'/chat/completions')) throw new RuntimeException(cms_t('ai_verify_endpoint'));
-    $result=$request($c,substr($c['url'],0,-strlen('/chat/completions')).'/models');
+    if (empty($c['configured'])) throw new RuntimeException(cms_t('ai_save_model_key'));
+    $result=$request($c,cms_ai_models_endpoint($c));
     if (!in_array($c['model'],array_column($result['data'] ?? [],'id'),true)) throw new RuntimeException(cms_t('ai_model_missing'));
 }
 // Every supported inference call has an owner and a declared task. The

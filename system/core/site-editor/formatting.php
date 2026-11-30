@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/article.php';
-require_once __DIR__.'/model-client.php';
+require_once dirname(__DIR__,2).'/ai/client.php';
 require_once dirname(__DIR__,3).'/system/ai/prompts.php';
 
 function cms_article_ai(array $messages): string {return cms_ai_model('site-editor','article-format',$messages);}

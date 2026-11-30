@@ -16,10 +16,10 @@ reject(fn()=>cms_ai_master_enabled(['master_enabled'=>'yes']));
 ck(cms_ai_epoch([])==='');reject(fn()=>cms_ai_epoch(['execution_epoch'=>'oops']));
 ck(cms_ai_grants([])===[]);reject(fn()=>cms_ai_grants(['grants'=>null]));
 $profile='ai-'.str_repeat('a',24);
-$c=['url'=>'https://example.test/chat/completions','model'=>'fixture','key'=>'test-key','ready'=>true,'deepseek'=>false];
+$c=['provider'=>'openai','url'=>'https://api.openai.com/v1/chat/completions','model'=>'fixture','key'=>'test-key','ready'=>true];
 $g=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash('ai-chat','private-chat',$decl),
     'destination'=>sps_ai_fingerprint($c),'generation'=>str_repeat('b',32)];
-$connections=[$profile=>$c,'legacy'=>array_replace($c,['key'=>'other-key'])];
+$connections=[$profile=>$c,'host'=>array_replace($c,['key'=>'other-key'])];
 ck(cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g]]])['ai-chat']['private-chat']===$g);
 reject(fn()=>cms_ai_grants(['grants'=>['ai-chat'=>['private-chat'=>$g+['key'=>'leak']]]]));
 $bind=static fn($grant,$declaration,$active=true,$choices=null)=>cms_ai_binding('ai-chat','private-chat',$declaration,$grant,$choices??$connections,$active);
@@ -30,7 +30,7 @@ ck(cms_ai_binding('ai-chat','mixed-chat',$decl,$g,$connections,true)===null);
 ck($bind($g,array_replace($decl,['data'=>'explicit-message']))===null);
 foreach(['url'=>'https://other.test/chat/completions','model'=>'other','key'=>'rotated','ready'=>false] as $key=>$v)
     ck($bind($g,$decl,true,[$profile=>array_replace($c,[$key=>$v])])===null);
-ck($bind($g,$decl,true,['legacy'=>$connections['legacy']])===null);
+ck($bind($g,$decl,true,['host'=>$connections['host']])===null);
 ck(cms_ai_choice_revision($decl,$connections)===cms_ai_choice_revision($decl,array_reverse($connections,true)));
 ck(cms_ai_choice_revision($decl,$connections)!==cms_ai_choice_revision($decl,[$profile=>array_replace($c,['key'=>'new'])]));
 ck(cms_ai_permission_revision($g)!==cms_ai_permission_revision(array_replace($g,['generation'=>str_repeat('c',32)])));
@@ -48,7 +48,7 @@ reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),static fn()=>['choi
 // One verified provider can serve the entire explicitly reviewed catalog.
 $catalog=['ai-chat'=>['private-chat'=>$decl],'news-digest'=>['draft'=>['data'=>'editorial','description'=>'Draft']]];
 $verified=array_replace($c,['verified'=>true]);
-$choices=[$profile=>$verified,'legacy'=>$connections['legacy']];
+$choices=[$profile=>$verified,'host'=>$connections['host']];
 $batch=cms_ai_primary_grants($catalog,$choices,$profile);
 ck(count($batch)===2);
 foreach($catalog as $owner=>$tasks) foreach($tasks as $task=>$d) {
@@ -62,9 +62,9 @@ reject(fn()=>cms_ai_primary_grants($catalog,$choices,'none'));
 reject(fn()=>cms_ai_primary_grants([],$choices,$profile));
 $rev=cms_ai_primary_revision($catalog,$choices,$profile,'epoch');
 ck($rev===cms_ai_primary_revision(array_reverse($catalog,true),array_reverse($choices,true),$profile,'epoch'));
-ck($rev!==cms_ai_primary_revision($catalog,$choices,'legacy','epoch'));
+ck($rev!==cms_ai_primary_revision($catalog,$choices,'host','epoch'));
 ck($rev!==cms_ai_primary_revision($catalog,$choices,$profile,'changed'));
-ck($rev!==cms_ai_primary_revision($catalog,[$profile=>array_replace($verified,['key'=>'rotated']),'legacy'=>$choices['legacy']],$profile,'epoch'));
+ck($rev!==cms_ai_primary_revision($catalog,[$profile=>array_replace($verified,['key'=>'rotated']),'host'=>$choices['host']],$profile,'epoch'));
 $changed=$catalog;$changed['news-digest']['selection']=$catalog['news-digest']['draft'];
 ck($rev!==cms_ai_primary_revision($changed,$choices,$profile,'epoch'));
 ck(cms_ai_binding('ai-chat','private-chat',$decl,$batch['ai-chat']['private-chat'],[$profile=>array_replace($verified,['key'=>'rotated'])],true)===null);
