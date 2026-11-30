@@ -8,6 +8,7 @@ require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-order.php';
 require_once __DIR__.'/content-parameters.php';
 require_once __DIR__.'/content-input.php';
+require_once __DIR__.'/content-values.php';
 
 // Trusted core API. HTTP controllers authenticate and authorize before writes.
 function cms_content_key($value): string {return cms_material_field_key($value);}
@@ -193,52 +194,6 @@ function cms_content_object(PDO $db,string $id,bool $rootOnly=false): ?array {
     return cms_query($db,'SELECT * FROM core_content_entries WHERE entry_id=?'.($rootOnly?' AND thread_id IS NULL':''),[cms_content_id($id)])->fetch()?:null;
 }
 function cms_content_entry(PDO $db,string $id): ?array {return cms_content_object($db,$id,true);}
-function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bool $search=false,?string $locale=null): array {
-    $args=[];$value='v.value';$join='';
-    if ($locale!==null) {
-        $args[]=cms_language($locale);$value='coalesce(tr.value,v.value)';
-        $join=' LEFT JOIN core_content_value_translations tr ON tr.type_key=v.type_key AND tr.entry_id=v.entry_id AND tr.field_key=v.field_key AND tr.locale=?';
-    }
-    $sql='SELECT v.field_key,'.$value.' AS value,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key FROM core_content_values v JOIN core_content_fields f
-          ON f.type_key=v.type_key AND f.field_key=v.field_key'.$join.' WHERE v.type_key=? AND v.entry_id=?';
-    if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
-    if ($search) $sql.=' AND f.searchable=1';
-    $rows=cms_query($db,$sql.' ORDER BY f.position,f.field_key',[...$args,$key,$id])->fetchAll();
-    if (!$search) {
-        $links=[];
-        $sql='SELECT l.field_key,l.target_id,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key FROM core_content_links l
-            JOIN core_content_fields f USING(type_key,field_key) WHERE l.type_key=? AND l.entry_id=?';
-        if ($public) $sql.=' AND f.public=1 AND f.archived=0';
-        foreach(cms_query($db,$sql.' ORDER BY f.position,l.field_key,l.position',[$key,$id]) as $link) {
-            $field=$link['field_key'];$target=$link['target_id'];unset($link['target_id']);
-            if (!isset($links[$field])) $links[$field]=$link+['value'=>$target];
-            else $links[$field]['value'].="\n".$target;
-        }
-        $rows=array_merge($rows,array_values($links));
-    }
-    $choices=[];
-    $sql='SELECT v.field_key,v.option_key,o.title AS option_title,o.title_i18n AS option_i18n,f.title,f.title_i18n,f.field_type,f.position,f.parameter_key
-        FROM core_content_choice_values v JOIN core_content_choice_options o USING(type_key,field_key,option_key)
-        JOIN core_content_fields f USING(type_key,field_key) WHERE v.type_key=? AND v.entry_id=?';
-    if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
-    if ($search) $sql.=' AND f.searchable=1';
-    foreach(cms_query($db,$sql.' ORDER BY f.position,v.field_key,v.position',[$key,$id]) as $o) {
-        $field=$o['field_key'];$option=$o['option_key'];
-        $label=$locale===null?$o['option_title']:cms_text_version($o['option_title'],$o['option_i18n'],$locale,4096);
-        unset($o['option_title'],$o['option_i18n'],$o['option_key']);
-        if (!isset($choices[$field])) $choices[$field]=$o+['value'=>'','choice_labels'=>[]];
-        $choices[$field]['value'].=($choices[$field]['value']===''?'':"\n").($search?$label:$option);
-        $choices[$field]['choice_labels'][]=$label;
-    }
-    $rows=array_merge($rows,array_values($choices));
-    usort($rows,static fn($a,$b)=>((int)$a['position']<=>(int)$b['position'])?:strcmp($a['field_key'],$b['field_key']));
-    foreach($rows as &$f) {
-        if ($locale!==null) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
-        unset($f['title_i18n'],$f['position']);
-    }
-    unset($f);
-    return array_column($rows,null,'field_key');
-}
 function cms_content_members(PDO $db,string $id): array {
     return cms_query($db,'SELECT set_key FROM core_content_members WHERE entry_id=? ORDER BY set_key',[cms_content_id($id)])->fetchAll(PDO::FETCH_COLUMN);
 }
@@ -262,31 +217,6 @@ function cms_content_validate_values(PDO $db,array $fields,array $values,bool $p
         if ($value!=='') $normalized[$key]=$value;
     }
     return $normalized;
-}
-// A single typed value writer serves materials and replies.
-function cms_content_write_values(PDO $db,string $key,string $id,array $active,array $normalized): void {
-    if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
-    foreach($active as $field=>$f) {
-        if (cms_content_reference_type($f['field_type'])) {
-            $next=cms_content_reference_ids($f['field_type'],$normalized[$field]??'');
-            $before=cms_query($db,'SELECT target_id FROM core_content_links WHERE type_key=? AND entry_id=? AND field_key=? ORDER BY position',[$key,$id,$field])->fetchAll(PDO::FETCH_COLUMN);
-            if ($before!==$next) {
-                cms_query($db,'DELETE FROM core_content_links WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
-                foreach($next as $pos=>$target) cms_query($db,'INSERT INTO core_content_links(type_key,entry_id,field_key,target_id,position) VALUES(?,?,?,?,?)',[$key,$id,$field,$target,$pos]);
-            }
-        } elseif (cms_content_choice_type($f['field_type'])) {
-            $next=cms_content_choice_ids($f['field_type'],$normalized[$field]??'');
-            $before=cms_query($db,'SELECT option_key FROM core_content_choice_values WHERE type_key=? AND entry_id=? AND field_key=? ORDER BY position',[$key,$id,$field])->fetchAll(PDO::FETCH_COLUMN);
-            if ($before!==$next) {
-                cms_query($db,'DELETE FROM core_content_choice_values WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
-                foreach($next as $pos=>$option) cms_query($db,'INSERT INTO core_content_choice_values(type_key,entry_id,field_key,option_key,position) VALUES(?,?,?,?,?)',[$key,$id,$field,$option,$pos]);
-            }
-        } elseif (isset($normalized[$field]))
-            cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key) VALUES(?,?,?,?,?)
-                ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key',
-                [$key,$id,$field,$normalized[$field],cms_content_order_key($f['field_type'],$normalized[$field])]);
-        else cms_query($db,'DELETE FROM core_content_values WHERE type_key=? AND entry_id=? AND field_key=?',[$key,$id,$field]);
-    }
 }
 function cms_content_author_fields(array $fields,bool $reply=false): array {
     $out=[];

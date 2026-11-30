@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Exercise the actual core value query and model, without PDO SQLite."""
+import sqlite3
+import json
+import subprocess
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+file=root/'system/core/content-values.php'
+db=sqlite3.connect(':memory:')
+db.row_factory=sqlite3.Row
+db.executescript("""
+CREATE TABLE core_content_fields(type_key,field_key,title,title_i18n,field_type,parameter_key,position,public,archived,searchable);
+CREATE TABLE core_content_values(type_key,entry_id,field_key,value);
+CREATE TABLE core_content_links(type_key,entry_id,field_key,target_id,position);
+CREATE TABLE core_content_choice_values(type_key,entry_id,field_key,option_key,position);
+CREATE TABLE core_content_choice_options(type_key,field_key,option_key,title,title_i18n);
+CREATE TABLE core_content_value_translations(type_key,entry_id,field_key,locale,value);
+""")
+ids=['c-'+'a'*32,'c-'+'b'*32]
+fields=[('fixture','place','Place','{"de":"Ort"}','text','p-place',2,1,0,1),
+        ('fixture','related','Related','{}','references','p-link',0,1,0,0),
+        ('fixture','rating','Rating','{}','choices','p-rating',1,1,0,1),
+        ('fixture','secret','Secret','{}','text','p-secret',0,0,0,0),
+        ('fixture','old','Archived','{}','text','p-old',3,1,1,1),
+        ('other','place','Other','{}','text','p-other',0,1,0,1)]
+db.executemany('INSERT INTO core_content_fields VALUES(?,?,?,?,?,?,?,?,?,?)',fields)
+db.executemany('INSERT INTO core_content_values VALUES(?,?,?,?)',[
+ ('fixture',ids[0],'place','Amsterdam'),('fixture',ids[0],'secret','Private'),('fixture',ids[0],'old','Retired'),
+ ('other',ids[1],'place','Other'),('fixture',ids[1],'place','Different object')])
+db.executemany('INSERT INTO core_content_links VALUES(?,?,?,?,?)',[('fixture',ids[0],'related','c-second',1),('fixture',ids[0],'related','c-first',0)])
+db.executemany('INSERT INTO core_content_choice_options VALUES(?,?,?,?,?)',[
+ ('fixture','rating','a','Alpha','{"de":"Alfa"}'),('fixture','rating','b','Beta','{"de":"Bêta"}')])
+db.executemany('INSERT INTO core_content_choice_values VALUES(?,?,?,?,?)',[('fixture',ids[0],'rating','a',1),('fixture',ids[0],'rating','b',0)])
+db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'place','de','Amsterdam DE')",(ids[0],))
+php=r"""
+function cms_language($value){return $value;}
+function cms_content_choice_type($type){return in_array($type,['choice','choices'],true);}
+function cms_text_version($title,$map,$locale,$max){return json_decode($map,true)[$locale]??$title;}
+require $argv[1];
+$args=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
+$result=$argv[2]==='query'?cms_content_value_query(...$args):cms_content_value_model(...$args);
+echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+"""
+def call(mode,args):
+    r=subprocess.run(['php','-d','error_reporting=-1','-r',php,str(file),mode],input=json.dumps(args),capture_output=True,text=True,check=True)
+    assert not r.stderr,r.stderr
+    return json.loads(r.stdout)
+def values(public,search,locale):
+    sql,args=call('query',['fixture',ids[0],public,search,locale])
+    rows=[dict(r) for r in db.execute(sql,args)]
+    return call('model',[rows,search,locale])
+n=0
+def check(ok,label):
+    global n
+    assert ok,label
+    n+=1
+for locale in (None,'de'):
+    for public in (False,True):
+        for search in (False,True):
+            rows=values(public,search,locale)
+            expected=['rating','place'] if search else ['related','rating','place'] if public else ['related','secret','rating','place','old']
+            check(list(rows)==expected,'one stable order and visibility')
+            check(rows['place']['title']==('Ort' if locale else 'Place') and rows['place']['value']==('Amsterdam DE' if locale else 'Amsterdam'),'localized scalar')
+            check(rows['place']['parameter_key']=='p-place','parameter identity')
+            labels=['Bêta','Alfa'] if locale else ['Beta','Alpha']
+            check(rows['rating']['choice_labels']==labels and rows['rating']['value']==('\n'.join(labels) if search else 'b\na'),'ordered choice projection')
+            if not search:
+                check(rows['related']['value']=='c-first\nc-second','ordered reference projection')
+            check(all('option_title' not in row and 'title_i18n' not in row for row in rows.values()),'no internal metadata in projection')
+db.execute("UPDATE core_content_fields SET public=0,searchable=0 WHERE field_key='rating'")
+check(list(values(True,False,'de'))==['related','place'],'revocation immediate')
+print(f'PASS: {n} common value projection scenarios; SQLite {sqlite3.sqlite_version}.')
