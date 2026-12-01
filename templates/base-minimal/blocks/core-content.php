@@ -10,7 +10,7 @@ $form=$m['form'];
 <h2><?=cms_h($m['title'])?></h2>
 <?=cms_theme_feature($m,$view,$block,'feed_links')?>
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
-<?php if($m['detail']): ?><p><a href="<?=cms_h($m['back'])?>">← <?=cms_h(cms_t('previous'))?></a></p><?php endif; ?>
+<?php if($m['detail']): ?><p><a href="<?=cms_h($m['back'])?>">← <?=cms_h($m['title'])?></a></p><?php endif; ?>
 <?=cms_theme_feature($m,$view,$block,'filters')?>
 <?php if(!$m['items']): ?><p><?=cms_h(cms_t('empty'))?></p><?php endif; ?>
 <?php $flags=$m['flags'];$layout=$m['layout'];$scroll=$m['detail']?'pages':$layout['navigation']; ?>

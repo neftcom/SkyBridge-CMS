@@ -134,8 +134,11 @@ function cms_content_neighbors(PDO $db,array $selection,string $id,string $local
     $field=cms_content_sort_field($db,$s);
     [$order,$orderArgs]=cms_content_order_clause($selection,true,$field);
     $counts=$withPosition?',row_number() OVER sequence AS ordinal,count(*) OVER () AS total':'';
-    $sql='SELECT previous_id,next_id'.($withPosition?',ordinal,total':'').' FROM (SELECT e.entry_id'.$counts.',lag(e.entry_id) OVER sequence AS previous_id,
-        lead(e.entry_id) OVER sequence AS next_id'.$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
+    $title="coalesce(nullif(tr.title,''),e.title)";
+    $sql="SELECT previous_id,next_id,previous_title,next_title".($withPosition?',ordinal,total':'').
+        " FROM (SELECT e.entry_id".$counts.",lag(e.entry_id) OVER sequence AS previous_id,
+        lead(e.entry_id) OVER sequence AS next_id,lag($title) OVER sequence AS previous_title,
+        lead($title) OVER sequence AS next_title".$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
     return cms_query($db,$sql,[...$args,...$orderArgs,$id])->fetch()?:['previous_id'=>null,'next_id'=>null];
 }
 function cms_content_public_entries(PDO $db,array $selection,?string $locale=null,?int $actor=null): iterable {

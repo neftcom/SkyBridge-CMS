@@ -26,11 +26,12 @@ function cms_content_comment_search_rows(PDO $db,array $selection,string $locale
 // copied into the child's storage. Hidden ancestors revoke all descendants.
 function cms_content_comment_list_sql(): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
-        ' SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
+        ', ranked AS (SELECT entry_id,id,row_number() OVER (PARTITION BY entry_id ORDER BY id) AS ordinal FROM visible)
+        SELECT pv.ordinal AS parent_position,c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
             p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id
         FROM visible v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
-        LEFT JOIN visible pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
+        LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
         LEFT JOIN core_content_entries p ON p.reply_no=pv.id AND p.thread_id=pv.entry_id
         LEFT JOIN core_accounts pa ON pa.id=p.author_id
         ORDER BY c.reply_no LIMIT ? OFFSET ?';

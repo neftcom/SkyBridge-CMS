@@ -256,7 +256,11 @@ function cms_content_block_contract(): array {
                         $reply['system']['body']['rows']=4;
                     }
                     $commentFields=cms_content_display_fields_many($db,array_map(static fn($comment)=>['type_key'=>$type['type_key'],'entry_id'=>$comment['object_id']],$comments['items']),$locale,$actor);
+                    $replyUrl=static fn(int $page,int $replyId)=>cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$selected,'ft_'.$id=>$page]).'#block-'.$id.'-comment-'.$replyId;
                     foreach($comments['items'] as &$comment) {
+                        $comment['permalink']=$replyUrl($comments['number'],(int)$comment['id']);
+                        if (isset($comment['parent_position']))
+                            $comment['parent_href']=$replyUrl(cms_content_comment_number((int)$comment['parent_position'],$commentSize),(int)$comment['parent_id']);
                         $comment['date']=gmdate('Y-m-d H:i',(int)$comment['created_at']).' UTC';
                         $comment['attributes']=$commentFields[$type['type_key']][$comment['object_id']]??[];
                         unset($comment['object_id']);
@@ -270,17 +274,20 @@ function cms_content_block_contract(): array {
                     $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):($type?cms_content_type_title($type,$locale):cms_t('content_records',$locale));
                 }
                 $flags=cms_theme_material_flags($layout,$c['view']);
-                $neighbors=[];$photoPosition=null;
+                $neighbors=[];$neighborTitles=[];$photoPosition=null;
                 if ($detail&&$slice['items']&&cms_content_output_enabled($layout,$c['view'],'neighbors')) {
                     $sequence=cms_content_neighbors($db,$selection,$selected,$locale,$actor,$c['view']==='gallery');
                     if (isset($sequence['ordinal'],$sequence['total'])) $photoPosition=[(int)$sequence['ordinal'],(int)$sequence['total']];
                     foreach(['previous_id'=>'previous','next_id'=>'next'] as $key=>$label)
-                        if ($sequence[$key]!==null) $neighbors[$label]=cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$sequence[$key],'ft_'.$id=>null]).'#block-'.$id;
+                        if ($sequence[$key]!==null) {
+                            $neighborTitles[$label]=$sequence[$label.'_title'];
+                            $neighbors[$label]=cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$sequence[$key],'ft_'.$id=>null]).'#block-'.$id;
+                        }
                 }
                 $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
                     cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
-                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'photo_position'=>$photoPosition,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
+                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'neighbor_titles'=>$neighborTitles,'photo_position'=>$photoPosition,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>($invalid?$reset:cms_block_url($path,$id,$collectionPage,['pi_'.$id=>null,'ft_'.$id=>null])).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'reply'=>$reply,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);
