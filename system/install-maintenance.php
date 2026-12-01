@@ -60,7 +60,7 @@ function sps_install_update(): void {
     $dir=sps_maintenance_dir();$record=$dir?sps_maintenance_read($dir,'update'):[];
     $phase=$record['phase']??'';$ticket=$record['ticket']??'';
     $pending=$dir&&is_file($dir.'/update-request.json')&&in_array($phase,['ready','trial'],true);
-    $notice='';$checked=false;
+    $notice='';$checked=null;
     $schema=(int)cms_db()->query('PRAGMA user_version')->fetchColumn();
     $opcache=extension_loaded('Zend OPcache')&&filter_var(ini_get('opcache.enable'),FILTER_VALIDATE_BOOLEAN);
     if ($opcache&&$phase==='ready') $notice='mt_opcache';
@@ -87,7 +87,7 @@ function sps_install_update(): void {
                 }
                 http_response_code($notice==='mt_stale'?409:422);
             } elseif ($action==='check') {
-                try {cms_db_update_preflight();$checked=true;}
+                try {$checked=cms_db_update_preflight();}
                 catch (Throwable $e) {http_response_code(422);$notice='mt_bad_db';}
             } elseif (!in_array($action,['apply','accept','rollback'],true)||!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) {
                 http_response_code(403);$notice='mt_denied';

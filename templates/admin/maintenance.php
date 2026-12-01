@@ -39,7 +39,11 @@ $watch=$method!=='POST'&&($pending||$phase==='issuing'||($screen==='update'&&$up
 <?php else: ?><?php if(time()<($record['deadline']??0)): ?><button name="action" value="accept"><?=$tr('mt_accept')?></button><?php endif; ?> <button name="action" value="rollback"><?=$tr('mt_rollback')?></button><?php endif; ?></form>
 <?php endif; ?>
 <?php if($screen==='update'&&!$pending): ?><form method="post" action="/install/"><?=sps_admin_csrf_input()?><button name="action" value="check"><?=$tr('mt_check')?></button></form>
-<?php if($checked): ?><p role="status"><?=$tr('mt_checked')?></p><?php endif; ?><?php endif; ?>
+<?php if($checked): ?><section><h2 role="status"><?=$tr('mt_checked')?></h2>
+<p><?=$tr('mt_schema')?> <?=cms_h($checked['from'])?> → <?=cms_h($checked['target'])?></p>
+<?php if($checked['modules']): ?><table><thead><tr><th scope="col"><?=$tr('modules')?></th><th scope="col"><?=$tr('mt_current')?></th><th scope="col"><?=$tr('mt_schema')?></th></tr></thead><tbody>
+<?php foreach($checked['modules'] as $id=>$step): ?><tr><th scope="row"><?=cms_h($id)?></th><td><?=cms_h($step['from'])?></td><td><?=cms_h($step['target'])?></td></tr><?php endforeach; ?>
+</tbody></table><?php endif; ?></section><?php endif; ?><?php endif; ?>
 <?php if($screen==='update'&&$dir&&($pending||$uploadQueued||$workerLast===null)): ?><p><small><?php if(is_int($workerLast)): ?><?=$tr('mt_worker_last')?> <time datetime="<?=gmdate('c',$workerLast)?>"><?=gmdate('Y-m-d H:i:s',$workerLast)?> UTC</time><?php else: ?><?=$tr('mt_worker_setup')?><?php endif; ?></small></p><?php endif; ?>
 <nav><a href="<?=$screen==='tls'?'/install/?https=1':'/install/'?>"><?=$tr('mt_refresh')?></a> ·
 <?php if($screen==='tls'): ?><a href="<?=cms_h($origin)?>/install/"><?=$tr('mt_continue')?></a>

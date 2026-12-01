@@ -55,6 +55,13 @@ with tempfile.TemporaryDirectory() as work:
         packages.append(pkg)
     with zipfile.ZipFile(packages[0]) as z:
         z.extractall(site)
+    # Even a host without PDO must reach a useful first-install screen.
+    before_db = site/'data/private/core/site.sqlite3'
+    preflight = run(['php','-n','-r',
+        '$_SERVER["HTTPS"]="on";register_shutdown_function(function(){echo http_response_code();});require $argv[1];',
+        str(site/'install/index.php')]).stdout
+    assert b'pdo_sqlite' in preflight and preflight.rstrip().endswith(b'503') and not before_db.exists()
+
     worker = [sys.executable,str(source/'system/cli/site-maintenance.py'),'--site',str(site),'--state',str(state)]
 
     def command(*args):

@@ -6,6 +6,10 @@ if (!$secure&&!defined('SPS_SETUP_ADVANCED')) {
     sps_install_certificate(false);
     exit;
 }
+if ($secure) {
+    require_once $site.'/system/install-preflight.php';
+    sps_install_preflight($site);
+}
 require $site.'/system/global.dat';
 require_once DR.'/system/install-site.php';
 header('Cache-Control: no-store, private');
