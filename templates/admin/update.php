@@ -24,19 +24,20 @@ $t=static fn(string $id)=>cms_h(cms_t($id));
 <?php elseif(!$writable): ?>
 <a class="button" href="<?=cms_h(SPS_RELEASE_SOURCE.rawurlencode($offer['file']))?>"><?=$t('up_device_zip')?></a>
 <?php endif; endif; endif; ?>
-<?php if($cleanupPending): ?>
-<form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><button name="release" value="cleanup"><?=$t('up_clean_folder')?></button></form>
+<?php if($cleared): ?><p role="status"><?=$t('up_folder_cleared')?></p><?php endif; ?>
+<?php if($cleanup&&$cleanup['kind']!=='host'): ?>
+<form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><input type="hidden" name="package" value="<?=cms_h($cleanup['token'])?>"><button name="release" value="cleanup"><?=$t('up_clean_folder')?></button></form>
 <?php endif; ?>
-<?php if($wizard): ?>
+<?php if($cleanup&&$cleanup['kind']==='host'): ?><p role="status"><?=$t('up_cleanup_host')?></p><?php endif; ?>
+<?php if($wizard&&!$completed): ?>
 <section id="steps">
 <h2><?=$t('up_install_folder')?></h2>
-<?php if($completed): ?><p><?=$t('up_folder_done')?></p>
-<?php elseif($offer&&$offer['build']>$build): ?><p><?=$t('up_folder_occupied')?></p><?php endif; ?>
+<?php if($offer&&$offer['build']>$build): ?><p><?=$t('up_folder_occupied')?></p><?php endif; ?>
 <?php if($showSteps): ?>
 <iframe class="update-frame" title="<?=$t('up_install_folder')?>" src="/install/?panel=1"></iframe>
 <?php else: ?>
 <a class="button" href="/vid/update.php?steps=1#steps"><?=$t('up_folder_open')?></a>
 <?php endif; ?>
 </section>
-<?php elseif($hasInstall): ?><p role="alert"><?=$t('up_existing')?></p><?php endif; ?>
+<?php elseif($hasInstall&&!$wizard): ?><p role="alert"><?=$t('up_existing')?></p><?php endif; ?>
 <nav class="menu_page"><a class="button" href="/vid/"><?=$t('overview')?></a><a class="button" href="/"><?=$t('site_link')?></a></nav></section>

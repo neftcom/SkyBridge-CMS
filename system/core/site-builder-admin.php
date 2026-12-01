@@ -7,15 +7,23 @@ require_once __DIR__.'/theme-fields.php';
 function cms_structure_url(string $tab,array $extra=[]): string {
     return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
 }
-function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
+function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
     $model=cms_site_builder_model($db,$primary,$requested);
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
-    $tabs=['@blocks'=>cms_t('j0393')]+$tabs;
+    $tabs=['@blocks'=>cms_t('j0393'),'@functions'=>cms_t('structure_functions')]+$tabs;
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
+    if ($tab==='@functions') {
+        $functions=cms_structure_function_catalog();
+        $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
+        if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
+        foreach ($columns as $uid=>&$column) $column['states']=cms_structure_function_states($column,$functions,$uid===$defaultsFor);
+        unset($column);
+        return compact('tabs','tab','rows','draft','selected','columns','functions')+['defaults_for'=>$defaultsFor];
+    }
     if ($tab==='@blocks') {
         $types=cms_block_types();
         foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin,s.route_path FROM core_page_blocks b

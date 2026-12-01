@@ -2,6 +2,7 @@
 <?php if($s['selected']===null&&empty($vm['structure_tabs_in_chrome'])): ?><nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
 <?php foreach($s['tabs'] as $key=>$label): ?><a href="<?=$h(cms_structure_url($key))?>" <?=$key===$tab?'aria-current="page"':''?>><?=$h($label)?></a><?php endforeach; ?>
 </nav><?php endif; ?>
+<?php if($tab==='@functions'): require __DIR__.'/structure-functions.php';return;endif; ?>
 <?php if($s['selected']!==null): ?>
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p><?php endif; ?>
 <?php if(isset($vm['structure_review'])): $review=$vm['structure_review']; ?>

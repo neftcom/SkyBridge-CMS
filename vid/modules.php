@@ -60,10 +60,11 @@ if ($method==='POST'&&$act==='inspect_zip') {
 } elseif (!in_array($act,['index','info'],true)||!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
 $id=$_GET['module']??null;
 if ($act==='info'&&(!is_string($id)||!isset($registry[$id])||!empty($registry[$id]['core']))) {http_response_code(404);exit;}
-$report=sps_module_health_report();
-$labels=sps_module_health_labels();
 $groups=sps_admin_module_groups($registry);
 $group=sps_admin_module_list_group($_GET['group']??null,$groups);
+$checkingZip=$act==='index'&&$group==='diagnostics';
+$report=$checkingZip?['registry_errors'=>sps_module_registry_errors($registry)]:sps_module_health_report();
+$labels=$checkingZip?[]:sps_module_health_labels();
 $filter=$_GET['state']??'all';
 if (!in_array($filter,['all','ready','off','problem'],true)) $filter='all';
 $query=is_string($_GET['q']??null)?trim($_GET['q']):'';

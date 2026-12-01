@@ -216,6 +216,8 @@ function folder_clean(string $site): void {
         folder_overlay($site,'',$changes);
         require_once $site.'/system/site-maintenance.php';
         $dir=folder_dir($site,true);
+        foreach (['.htaccess','folder.php','index.php','template.php'] as $name)
+            $job['launchers'][$name]=folder_hash(__DIR__.'/'.$name);
         folder_record($dir,'folder-baseline',['files'=>$m['files']]);
         folder_overlay($site,'',['.htaccess'=>['old'=>hash('sha256',$barrier),'new'=>$m['files']['.htaccess'],'mode'=>0644]]);
         unlink($flag);
@@ -230,6 +232,8 @@ function folder_authorized(array $job): bool {
 
 function folder_open_site(string $dir,array $job,bool $success,array $m): void {
     if ($success) {
+        foreach (['.htaccess','folder.php','index.php','template.php'] as $name)
+            $job['launchers'][$name]=folder_hash(__DIR__.'/'.$name);
         folder_record($dir,'folder-baseline',['files'=>$m['files']]);
         // A deployment which already used the optional scheduler can keep using it.
         if (is_file($dir.'/baseline.json')) folder_record($dir,'baseline',['sha'=>$m['zip'],'files'=>$m['files']]);
@@ -411,6 +415,13 @@ function folder_entry(string $site): void {
 // Called only after primary-origin owner authentication. Detach the finished package
 // in one rename before removing it, so a failed precondition leaves the wizard usable.
 function folder_completed(string $dir): void {
+    $site=dirname(__DIR__);
+    if (is_file($site.'/system/install-cleanup.php')&&is_file($site.'/vid/update.php')) {
+        require_once $site.'/system/admin-release.php';
+        $target=sps_install_cleanup_target($site);
+        $form=$target&&$target['kind']!=='host'?folder_panel_cleanup_form($target['token'],$_SESSION['csrf']):'';
+        folder_page('done',$form);return;
+    }
     if ($_SERVER['REQUEST_METHOD']!=='POST'||($_POST['folder']??'')!=='cleanup') {
         folder_page('done',folder_form('cleanup',$_SESSION['csrf']));return;
     }

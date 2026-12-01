@@ -1022,7 +1022,13 @@
     "forum_no_posts",
     "forum_no_topics",
     "forum_node_kind",
-    "nav_group_placed"
+    "nav_group_placed",
+    "structure_functions",
+    "structure_function",
+    "structure_function_automatic",
+    "structure_defaults_preview",
+    "up_folder_cleared",
+    "up_cleanup_host"
   ],
   "aliases": {
     "content_files": "files",

@@ -352,7 +352,10 @@ for name, record in entries.items():
 
 def offer_completed_cleanup(site, dirs, fetch, sums):
     """Detach a verified completed launcher on a read-only host. PHP can purge only its private contents."""
-    owner = site.joinpath('data/private/core/site.sqlite3').stat().st_uid
+    db = site/'data/private/core/site.sqlite3'
+    if db.resolve(strict=True) != db or not db.is_file():
+        raise ValueError('Unexpected database path')
+    owner = db.stat().st_uid
     if os.geteuid() != 0 or owner == 0:
         return
     spool = site.parent/('.cms-cleanup-' + site.name)
@@ -380,9 +383,9 @@ def offer_completed_cleanup(site, dirs, fetch, sums):
             if st.st_uid == 0:
                 pending.chmod(0o700)
                 os.chown(pending, owner, -1)
-            return
+            return True
         if not source.exists():
-            return
+            return False
         pending.rmdir()
     if not source.is_dir() or not protected(source):
         return
@@ -431,10 +434,11 @@ def offer_completed_cleanup(site, dirs, fetch, sums):
     pending.chmod(0o700)
     os.chown(pending, owner, -1)
     print('Проверенный комплект можно очистить кнопкой в разделе обновления сайта.')
+    return True
 
 
 def update_from_release(args):
-    if not re.fullmatch('[a-f0-9]{40}',args.release_revision) or not re.fullmatch('[a-f0-9]{64}',args.bundle_sha or ''):
+    if not re.fullmatch('[a-f0-9]{40}',args.release_revision) or (not args.prepare_cleanup and not re.fullmatch('[a-f0-9]{64}',args.bundle_sha or '')):
         raise ValueError('Supply the full release commit and the folder ZIP SHA-256')
     site = args.site
     if site.resolve(strict=True) != site:
@@ -451,6 +455,15 @@ def update_from_release(args):
         for line in download('SHA256SUMS').read_text().splitlines():
             sha, name = line.split()
             sums[name] = sha
+        if args.prepare_cleanup:
+            if os.geteuid() != 0:
+                raise ValueError('Передачу защищенного каталога выполняет учетная запись развертывания root.')
+            dirs = folder_deployments(site, locks)
+            ready = offer_completed_cleanup(site, dirs, download, sums)
+            if (site/'install').exists() and not ready:
+                raise ValueError('Передача не выполнена. Проверьте завершение обновления, владельца каталога и соответствие комплекта.')
+            print('Доступна очистка из админки.' if ready else 'Комплект для очистки отсутствует.')
+            return
         channel = json.loads(download('channel.json').read_bytes())
         target = channel['build']
         if not isinstance(target,int) or channel['file'] != folder_name(target, channel['version']) or channel['sha256'] != args.bundle_sha:
@@ -499,9 +512,10 @@ def update_from_release(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--site', type=Path, required=True)
-    parser.add_argument('--service', required=True)
-    parser.add_argument('--php', required=True)
+    parser.add_argument('--service')
+    parser.add_argument('--php')
     source = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument('--prepare-cleanup', action='store_true', help='With --release-revision, only hand off an already completed installer to the admin panel')
     source.add_argument('--original', type=Path)
     source.add_argument('--release-revision', help='Immutable SkyBridge CMS commit containing a folder channel')
     parser.add_argument('--bundle-sha', help='Expected SHA-256 of the entire folder distribution')
@@ -509,6 +523,10 @@ if __name__ == '__main__':
     parser.add_argument('--target-sha')
     try:
         args = parser.parse_args()
+        if args.prepare_cleanup and not args.release_revision:
+            parser.error('--prepare-cleanup needs --release-revision')
+        if not args.prepare_cleanup and (not args.php or not args.service):
+            parser.error('A code update needs --php and --service')
         if args.release_revision:
             update_from_release(args)
         elif args.original_sha and args.target_sha:

@@ -7,6 +7,10 @@ require_once __DIR__.'/presentation-functions.php';
 // author profile; privileged editors retain access to all existing content.
 const CMS_CONTENT_AUTHOR_PROFILE=23;
 const CMS_CONTENT_REPLY_PROFILE=18;
+function cms_structure_rule_defaults(string $preset): array {
+    return ['comments'=>(int)in_array($preset,['forum','blog'],true),'moderated'=>1,
+        'allow_create'=>(int)($preset==='forum'),'submit_moderated'=>1];
+}
 function cms_content_typical_input(string $preset): int {return cms_presentation_catalog()['presets'][$preset][1]??CMS_CONTENT_AUTHOR_PROFILE;}
 function cms_content_system_fields(): array {return cms_presentation_catalog()['system_input'];}
 function cms_content_input_modes(int $profile): array {

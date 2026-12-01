@@ -1021,3 +1021,9 @@ Aucun message
 Aucun sujet
 Élément à ajouter
 Un bloc de page utilise ce groupe. Choisissez d’abord un autre groupe dans les réglages du bloc.
+Fonctions
+Fonction
+Déterminé par la vue
+Les fonctions par défaut sont affichées. Enregistrez pour les appliquer à cette structure.
+Le dossier install a été nettoyé.
+Le paquet a été appliqué. Le compte hébergeur doit confier le dossier protégé au panneau de mise à jour pour son nettoyage.

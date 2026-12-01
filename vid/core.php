@@ -64,6 +64,9 @@ try {
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
                 cms_structure_create_subforum(cms_db(),$_POST);
                 $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
+            case 'site_builder:save_functions':
+                if (($_GET['structure']??null)!=='@functions') throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_functions(cms_db(),$_POST);$contentReturn=['structure'=>'@functions'];break;
             case 'site_builder:create_structure':
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
@@ -164,7 +167,7 @@ try {
     }
     switch($view) {
         case 'site_builder':
-            $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null);
+            $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null,$_GET['defaults_for']??null);
             $current=$vm['structures']['selected'];
             if ($review!==null&&$current&&$current['id']===$review['id']) {
                 $vm['structure_review']=$review;

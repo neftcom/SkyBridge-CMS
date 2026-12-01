@@ -120,6 +120,24 @@ generic_check(!(int)$created['published']&&!(int)$created['enabled']&&(int)$crea
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'create preserves other sections');
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
+$matrix=cms_structure_catalog($db,$primary,'@functions');
+generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display_neighbors'],$matrix['functions']['input_title'],$matrix['functions']['pagination']),'one column per persisted section and catalog-owned features');
+$column=$matrix['columns'][$uid];$flags=$inputs=[];
+foreach($matrix['functions'] as $key=>$spec) {
+    if($spec['kind']==='input') $inputs[$spec['field']]=$column['states'][$key];
+    elseif(!in_array($spec['kind'],['required','field'],true)&&$column['states'][$key]) $flags[$key]='1';
+}
+$matrixPost=['section_uid'=>$uid,'token'=>$column['token'],'complete'=>'1','inputs'=>$inputs,'features'=>$flags];
+$matrixPost['features']['display_neighbors']='1';$matrixPost['inputs']['summary']=2;
+cms_structure_save_functions($db,$matrixPost);
+$changed=cms_structure_catalog($db,$primary,'@functions')['columns'];
+generic_check($changed[$uid]['states']['display_neighbors']&&$changed[$uid]['states']['input_summary']===2&&$changed[$forum['page_uid']]===$matrix['columns'][$forum['page_uid']],'only edited column changes');
+$preview=cms_structure_catalog($db,$primary,'@functions',null,$uid);
+generic_check(!$preview['columns'][$uid]['states']['display_neighbors']&&$preview['columns'][$uid]['token']===$changed[$uid]['token'],'reset preview leaves saved values intact');
+try {cms_structure_save_functions($db,$matrixPost);throw new LogicException('Stale matrix accepted');} catch(DomainException) {}
+$matrixPost['token']=$changed[$uid]['token'];$matrixPost['typical']='1';$matrixPost['features']=$flags;$matrixPost['inputs']=$inputs;
+cms_structure_save_functions($db,$matrixPost);
+$catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
 $peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];
 $copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$peerId.':'.$peer['token']];

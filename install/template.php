@@ -22,6 +22,10 @@ function folder_view_page(string $message,string $form,string $detail,bool $hasP
     echo '<a target="_top" href="/">'.folder_h(folder_text('home')) .'</a></nav></main>';
 }
 
+function folder_panel_cleanup_form(string $package,string $csrf): string {
+    return '<form method="post" target="_top" action="/vid/update.php"><input type="hidden" name="release" value="cleanup"><input type="hidden" name="package" value="'.folder_h($package).'"><input type="hidden" name="csrf" value="'.folder_h($csrf).'"><button>'.folder_h(folder_text('cleanup')).'</button></form>';
+}
+
 function folder_form(string $action,string $token,bool $password=false,bool $automatic=false,string $phase=''): string {
     $input=$password?'<label>'.folder_h(folder_text('password')).' <input type="password" name="password" autocomplete="current-password" required></label>':'';
     return '<form method="post" action="/install/" id="next"><input type="hidden" name="folder" value="'.$action.'"><input type="hidden" name="csrf" value="'.folder_h($token).'">'.$input.'<input type="hidden" name="phase" value="'.folder_h($phase).'"><button>'.folder_h(folder_text($action)).'</button></form>'.

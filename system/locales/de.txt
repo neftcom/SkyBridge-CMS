@@ -1021,3 +1021,9 @@ Noch keine Beiträge
 Noch keine Themen
 Eintrag hinzufügen
 Ein Seitenblock verwendet diese Gruppe. Wählen Sie zuerst eine andere Gruppe in den Blockeinstellungen.
+Funktionen
+Funktion
+Durch die Ansicht bestimmt
+Die Standardfunktionen werden angezeigt. Zum Anwenden für diese Struktur speichern.
+Der Installationsordner wurde geleert.
+Das Paket wurde angewendet. Das Hosting-Konto muss den geschützten Ordner zur Bereinigung an die Updateverwaltung übergeben.

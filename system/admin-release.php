@@ -1,5 +1,6 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
+require_once __DIR__.'/install-cleanup.php';
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/docs/downloads/';
 function sps_release_fetch(string $name,int $limit,callable $write): void {
     $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
@@ -76,7 +77,7 @@ function sps_release_folder_completed(string $site): bool {
     $dir=sps_maintenance_dir($site);
     if ($dir===null) return false;
     $job=sps_maintenance_read($dir,'folder-job');
-    return ($job['phase']??null)==='done'
+    return !file_exists($dir.'/update-request.json')&&($job['phase']??null)==='done'
         &&($job['package']??null)===hash_file('sha256',$manifest)
         &&(sps_maintenance_read($dir,'update')['phase']??null)==='accepted';
 }
@@ -99,36 +100,4 @@ function sps_release_download(string $site,array $offer): void {
         if (is_file($archive)) unlink($archive);
         fclose($lock);
     }
-}
-
-// On protected hosts the deployer detaches the completed package to this fixed private location.
-function sps_release_cleanup_pending(string $site,bool $remove=false): bool {
-    $spool=dirname($site).'/.cms-cleanup-'.basename($site);
-    $dir=$spool.'/pending';
-    if (!is_dir($dir)) return false;
-    $receipt=$spool.'/receipt.json';
-    if (realpath($dir)!==$dir||realpath($receipt)!==$receipt||fileowner($spool)!==0||fileowner($receipt)!==0
-        ||(fileperms($spool)&0022)!==0||(fileperms($receipt)&0022)!==0) throw new RuntimeException('up_cleanup_failed');
-    $meta=json_decode(file_get_contents($receipt),true,8,JSON_THROW_ON_ERROR);
-    $stat=stat($dir);
-    $allowed=['.htaccess','folder.php','index.php','release.json','release.zip','template.php','.unpack.lock'];
-    $files=$meta['files']??null;
-    if (($meta['identity']??null)!==[$stat['dev'],$stat['ino']]||!is_array($files)||array_diff(array_keys($files),$allowed))
-        throw new RuntimeException('up_cleanup_failed');
-    $lock=sps_storage_lock(sps_private_area('updates').'/cleanup.lock',true,false,true);
-    try {
-        $names=scandir($dir);
-        if ($names===false) throw new RuntimeException('up_cleanup_failed');
-        $names=array_diff($names,['.','..']);
-        if (!$remove) return (bool)$names;
-        foreach ($names as $n) {
-            $p=$dir.'/'.$n;
-            if (!isset($files[$n])||realpath($p)!==$p||!is_file($p)||!hash_equals($files[$n],(string)hash_file('sha256',$p)))
-                throw new RuntimeException('up_cleanup_failed');
-        }
-        foreach ($names as $n) if (!unlink($dir.'/'.$n)) throw new RuntimeException('up_cleanup_failed');
-        $remaining=scandir($dir);
-        if ($remaining===false||array_diff($remaining,['.','..'])) throw new RuntimeException('up_cleanup_failed');
-        return false;
-    } finally {fclose($lock);}
 }

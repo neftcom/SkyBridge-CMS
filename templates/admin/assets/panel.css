@@ -431,3 +431,7 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .nav-form-row label{flex:1;min-width:0}.nav-form-row select{max-width:100%}
 .structure-theme-files{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}
 .structure-theme-files a{overflow-wrap:anywhere}
+.function-matrix th:first-child{position:sticky;left:0;z-index:1;background:var(--panel,#fff);min-width:9rem}
+.function-matrix thead th:not(:first-child),.function-matrix td{min-width:9rem;text-align:center}
+.function-matrix th small,.function-matrix tfoot a{display:block;font-size:.875em;font-weight:400}
+.function-matrix :is(input[type=checkbox],button){cursor:pointer}.function-matrix tfoot a{margin-top:.45rem}

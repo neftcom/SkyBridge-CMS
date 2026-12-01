@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-presets.php';
 require_once __DIR__.'/content-layout.php';
+require_once __DIR__.'/structure-functions.php';
 require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/structure-address.php';
 require_once __DIR__.'/site-section-routes.php';
@@ -14,7 +15,7 @@ function cms_site_builder_bool($value): int {
 function cms_site_builder_rows(PDO $db,?string $uid=null): array {
     $sql="SELECT s.*,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
         b.enabled,b.position,b.config_json,b.revision AS block_revision,
-        t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
+        t.author_profile,t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
         h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id
         JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin ";
@@ -37,7 +38,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
                 'address'=>($r['host_origin']??$primary).$r['route_path'],
                 'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
-                'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
+                'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
@@ -58,10 +59,10 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
         $stem=trim(preg_replace('/[^a-z0-9]+/','-',$preset),'-');
         if (sps_page_reserved_address($stem)) $stem='section-'.$stem;
         $slug=$stem;for($n=2;isset($used[strtolower($slug)]);$n++) $slug=$stem.'-'.$n;
+        $rules=cms_structure_rule_defaults($preset);
         $rows['new-'.$preset]=['id'=>'new-'.$preset,'preset'=>$preset,'token'=>'','title'=>$choices[$preset],
             'address'=>'/'.$slug,'locale'=>$defaultLocale,'active'=>0,
-            'visibility'=>'public','default_role'=>'member','filter_text'=>'',
-            'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
+            'visibility'=>'public','default_role'=>'member','filter_text'=>'']+array_intersect_key($definition??[],$rules)+$rules+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
     }
     return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
 }

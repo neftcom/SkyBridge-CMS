@@ -1021,3 +1021,9 @@ Ancora nessun messaggio
 Ancora nessuna discussione
 Elemento da aggiungere
 Un blocco della pagina usa questo gruppo. Scegli prima un altro gruppo nelle impostazioni del blocco.
+Funzioni
+Funzione
+Dipende dalla vista selezionata
+Sono mostrate le funzioni predefinite. Salva per applicarle a questa struttura.
+La cartella install è stata svuotata.
+Il pacchetto è stato applicato. L’account di hosting deve affidare la cartella protetta al pannello aggiornamenti per la pulizia.
