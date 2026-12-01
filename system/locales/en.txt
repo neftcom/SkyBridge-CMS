@@ -923,3 +923,6 @@ Settings checked. Select Save to apply them.
 Open this version’s text in the editor
 Title, summary and body are from version %d. Review them before saving.
 The material has changed. Reopen the version comparison.
+Modules required to enable
+Used by enabled modules
+Pending schema changes

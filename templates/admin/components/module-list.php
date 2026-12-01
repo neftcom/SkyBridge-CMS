@@ -8,7 +8,7 @@
 <section class="module-group"><h2><?=$h($caption)?></h2><ul class="module-rows">
 <?php foreach($items as $key=>$row):
     $active=$row['requested']===true;$label=$labels[$row['state']];
-    $toggle=$row['optional']&&$row['installed']&&$row['requested']!==null&&($active||(!$row['missing']&&!$row['extensions']));
+    $toggle=$row['optional']&&$row['installed']&&$row['requested']!==null&&($active?empty($row['used_by']):(!$row['missing']&&!$row['extensions']&&empty($row['needs'])&&empty($row['dependency_error'])&&!in_array($row['schema']['status']??'',['update','error'],true)));
     $info='modules.php?act=info&module='.rawurlencode($key);
     $return=['return_group'=>$group,'return_state'=>$filter,'return_q'=>$query,'return_p'=>$modulePage['page']];
     $settings=$active?(sps_admin_module_settings_url($key)??$info):$info;
@@ -18,6 +18,7 @@
 ?>
 <li><div><a href="<?=$h($info)?>"><?=$h($row['title'])?></a> <small class="module-state-label"><?=$h($label)?></small></div>
 <div class="module-state">
+<?php if(!empty($row['needs'])||!empty($row['used_by'])||!empty($row['dependency_error'])): ?><a href="<?=$h($info)?>"><?=$h($tr($active&&$row['used_by']?'module_used_by':'module_needs'))?></a><?php endif; ?>
 <?php if($toggle): ?>
 <form method="post" action="<?=$h($listUrl)?>"><?=sps_admin_csrf_input()?><input type="hidden" name="module" value="<?=$h($key)?>"><input type="hidden" name="act" value="switch"><input type="hidden" name="enable" value="<?=$active?'0':'1'?>"><input type="hidden" name="return_group" value="<?=$h($group)?>"><input type="hidden" name="return_state" value="<?=$h($filter)?>"><input type="hidden" name="return_q" value="<?=$h($query)?>"><input type="hidden" name="return_p" value="<?=$h($modulePage['page'])?>"><button type="submit"<?=cms_admin_icon_control('power',$tr($active?'module_disable':'module_enable').' — '.$row['title'])?> aria-pressed="<?=$active?'true':'false'?>"><?=cms_admin_icon('power')?></button></form>
 <?php else: ?><button type="button" disabled<?=cms_admin_icon_control('power',$row['optional']?$label:$tr('module_required'))?> aria-pressed="<?=$active?'true':'false'?>"><?=cms_admin_icon('power')?></button><?php endif; ?>

@@ -17,15 +17,12 @@ function cms_db_update_plan(PDO $db): array {
             $ordered[$dep]=true;
         }
     $modules=[];$changed=$core!==[];
+    $objects=$ordered&&$db->inTransaction()?cms_module_schema_objects($db):null;
     foreach(array_keys($ordered) as $id) {
         $p=cms_module_package($id);$row=$installed[$id];
-        cms_module_check_receipts($db,$p,$row);
+        cms_module_check_receipts($db,$p,$row,$objects);
         $current=(int)$row['version'];$target=$p['schema_version'];$steps=[];
-        for($v=$current+1;$v<=$target;++$v) {
-            $sql=cms_module_migration_sql($p,$v);
-            cms_module_migration_plan($sql,cms_module_prefix($id),true);
-            $steps[$v]=hash('sha256',$sql);
-        }
+        foreach(cms_module_pending_steps($p,$current) as $version=>$step) $steps[$version]=$step['sha256'];
         $modules[$id]=['from'=>$current,'target'=>$target,'storage'=>$p['storage'],'steps'=>$steps,
             'objects'=>cms_module_owned_objects($db,$id)];
         if ($steps) $changed=true;

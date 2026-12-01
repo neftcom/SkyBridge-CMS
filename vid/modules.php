@@ -62,6 +62,10 @@ require DR.'/templates/admin/start.php';
 <?php if($act==='info'):
     $def=$registry[$id];$row=$report['modules'][$id];
     $schemaModel=$row['schema'];
+    if ($schemaModel['status']!=='error'&&$schemaModel['target']>$schemaModel['installed']) {
+        try {$schemaModel['steps']=cms_module_pending_steps(cms_module_package($id),$schemaModel['installed']);}
+        catch (Throwable $failure) {$schemaModel['status']='error';}
+    }
     $schemaModel['can_prepare']=false; // First activation owns initialization; details are diagnostic.
     $schemaModel['module_id']=$id;$schemaModel['csrf']=$_SESSION['csrf']??'';
     $capabilityModel=$row['capabilities'];
@@ -76,6 +80,12 @@ require DR.'/templates/admin/start.php';
 <p><a href="<?=cms_h($returnUrl)?>"<?=cms_admin_icon_control('back',cms_t('previous'))?>><?=cms_admin_icon('back')?></a></p>
 <?php else: ?>
 <dl class="module-info"><?php foreach($facts as $label=>$value): ?><dt><?=cms_h($label)?></dt><dd><?=cms_h($value)?></dd><?php endforeach; ?></dl>
+<?php foreach(['needs'=>'module_needs','used_by'=>'module_used_by'] as $field=>$label):
+    $peers=$field==='needs'?array_keys($row[$field]):$row[$field];if(!$peers)continue; ?>
+<h3><?=cms_h(cms_t($label))?></h3><ul><?php foreach($peers as $peer): ?><li>
+<?php if(isset($registry[$peer])): ?><a href="<?=cms_h(!empty($registry[$peer]['core'])?'core.php?view=services':'modules.php?act=info&module='.rawurlencode($peer))?>"><?=cms_h($registry[$peer]['title'])?></a><?php else: ?><code><?=cms_h($peer)?></code><?php endif; ?>
+ · <?=cms_h($labels[$report['modules'][$peer]['state']??'missing'])?></li><?php endforeach; ?></ul><?php endforeach; ?>
+<?php if(!empty($row['dependency_error'])): ?><p role="alert"><?=cms_h(cms_t('module_registry_errors'))?></p><?php endif; ?>
 <details class="module-nav-details"><summary><?=cms_h(cms_t('module_db_schema'))?></summary><?php require DR.'/templates/admin/components/module-schema.php'; ?></details>
 <?php if(!empty($capabilityModel)||!empty($def['uses'])): ?><details class="module-nav-details"><summary><?=cms_h(cms_t('module_capabilities'))?></summary><?php require DR.'/templates/admin/components/module-capabilities.php'; ?></details><?php endif; ?>
 <details class="module-nav-details" <?=sps_module_health_problem($row)?'open':''?>><summary><?=cms_h(cms_t('settings_check'))?></summary>

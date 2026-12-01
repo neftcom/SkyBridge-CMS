@@ -7,7 +7,10 @@
 <dt><?=cms_h(cms_t('j0497'))?></dt><dd><?=cms_h(count($schema['tables']))?></dd>
 </dl>
 <?php if($schema['tables']): ?><details><summary><?=cms_h(cms_t('j0497'))?></summary><ul><?php foreach($schema['tables'] as $table): ?><li><code><?=cms_h($table)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>
-<?php if($schema['status']==='update'): ?><p role="status"><?=cms_h(cms_t('j0003'))?> <code>php system/cli/database-update.php plan</code></p><?php endif; ?>
+<?php if(!empty($schema['steps'])): ?><details><summary><?=cms_h(cms_t('module_steps'))?></summary>
+<?php foreach($schema['steps'] as $version=>$step): ?><h3>v<?=cms_h($version)?></h3><ul><?php foreach($step['operations'] as $op): ?><li><code><?=cms_h($op['op'].' · '.$op['name'])?></code></li><?php endforeach; ?></ul>
+<small>SHA-256 <code style="overflow-wrap:anywhere"><?=cms_h($step['sha256'])?></code></small><?php endforeach; ?></details><?php endif; ?>
+<?php if($schema['status']==='update'): ?><p role="status"><?=cms_h(cms_t('j0003'))?> <a href="/install/"><?=cms_h(cms_t('mt_update'))?></a></p><?php endif; ?>
 <?php if($schema['can_prepare']): ?>
 <form method="post" action="modules.php">
 <input type="hidden" name="csrf" value="<?=cms_h($schema['csrf'])?>">

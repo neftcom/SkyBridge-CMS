@@ -923,3 +923,6 @@ Paramètres vérifiés. Sélectionnez Enregistrer pour les appliquer.
 Ouvrir le texte de cette version dans l’éditeur
 Le titre, le résumé et le texte proviennent de la version %d. Vérifiez-les avant d’enregistrer.
 Le contenu a changé. Rouvrez la comparaison des versions.
+Modules nécessaires à l’activation
+Utilisé par les modules actifs
+Modifications de schéma prévues

@@ -59,6 +59,8 @@ $p=cms_module_package('fixture-notes');$v1=$p;$v1['schema_version']=1;
 cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_one($db,$v1,false));
 cms_query($db,'INSERT INTO mod_fixture_notes__notes(body) VALUES(?)',['preserved']);
 life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
+$preview=cms_module_pending_steps($p,1);
+life_check(array_keys($preview)===[2]&&$preview[2]['operations']&&$preview[2]['sha256']===hash('sha256',cms_module_migration_sql($p,2)),'review reads the actual pending migration');
 life_check(cms_module_schema_status('fixture-notes')['installed']===1,'activation does not bypass maintenance');
 $upgrade=cms_db_apply_update($db,cms_db_update_plan($db)['id']);
 life_check($upgrade['status']==='UPDATED'&&cms_db_checkpoint_verify($upgrade['checkpoint'])['database']['schema']===CMS_DB_SCHEMA,'module-only update has independent checkpoint');

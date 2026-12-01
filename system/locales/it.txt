@@ -923,3 +923,6 @@ Impostazioni verificate. Seleziona Salva per applicarle.
 Apri il testo di questa versione nell’editor
 Titolo, sommario e testo provengono dalla versione %d. Verificali prima di salvare.
 Il contenuto è cambiato. Riapri il confronto delle versioni.
+Moduli necessari per attivare
+Usato dai moduli attivi
+Modifiche previste allo schema

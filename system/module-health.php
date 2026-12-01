@@ -45,6 +45,28 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
         'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
         'capabilities'=>$def['capabilities']??[]];
 }
+function sps_module_dependency_health(array $registry,array $rows): array {
+    foreach ($rows as &$row) {$row['needs']=[];$row['used_by']=[];}
+    unset($row);
+    foreach ($registry as $id=>$def) {
+        if (!isset($rows[$id])) continue;
+        try {$dependencies=cms_module_dependency_order($id,$registry);}
+        catch (DomainException $failure) {
+            $dependencies=$def['requires']??[];
+            $rows[$id]['dependency_error']=true;
+        }
+        foreach ($dependencies as $dep) {
+            if ($dep===$id) continue;
+            $state=$rows[$dep]['state']??'missing';
+            if ($state!=='ready') $rows[$id]['needs'][$dep]=$state;
+            if ($rows[$id]['requested']===true&&$rows[$id]['installed']&&isset($rows[$dep]))
+                $rows[$dep]['used_by'][]=$id;
+        }
+    }
+    foreach ($rows as &$row) if ($row['state']==='ready'&&($row['needs']||!empty($row['dependency_error']))) $row['state']='incomplete';
+    unset($row);
+    return $rows;
+}
 function sps_module_health_report(): array {
     $registry=Module::registry();$rows=[];
     foreach ($registry as $id=>$def) $rows[$id]=sps_module_health_one($id,$def,
@@ -66,7 +88,7 @@ function sps_module_health_report(): array {
         }
     }
     unset($row);
-    return ['modules'=>$rows,'registry_errors'=>sps_module_registry_errors($registry)];
+    return ['modules'=>sps_module_dependency_health($registry,$rows),'registry_errors'=>sps_module_registry_errors($registry)];
 }
 function sps_module_health_labels(): array {
     return array_map('cms_t',['ready'=>'module_ready','off'=>'module_off','missing'=>'module_missing',

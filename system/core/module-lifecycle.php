@@ -27,6 +27,16 @@ function cms_module_migration_sql(array $package,int $version): string {
     return '';
 }
 require_once __DIR__.'/module-migration-plan.php';
+function cms_module_pending_steps(array $package,int $installed): array {
+    $steps=[];
+    for ($v=$installed+1;$v<=$package['schema_version'];++$v) {
+        $sql=cms_module_migration_sql($package,$v);
+        $operations=cms_module_migration_plan($sql,cms_module_prefix($package['id']),$v>1);
+        $steps[$v]=['sha256'=>hash('sha256',$sql),'operations'=>array_map(
+            static fn(array $op)=>['op'=>$op['op'],'name'=>$op['name']],$operations)];
+    }
+    return $steps;
+}
 function cms_module_schema_objects(PDO $db): array {
     $out=[];
     foreach($db->query("SELECT name,type,sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,7)<>'sqlite_' ORDER BY name") as $row)
@@ -39,7 +49,7 @@ function cms_module_owned_objects(PDO $db,string $id): array {
         $out[$row['name']]=['type'=>$row['object_type'],'sha256'=>$row['sha256']];
     return $out;
 }
-function cms_module_check_receipts(PDO $db,array $p,array $installed): void {
+function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null): void {
     $id=$p['id'];$version=(int)$installed['version'];
     if ($installed['table_prefix']!==cms_module_prefix($id)||$installed['storage']!==$p['storage']||$version>$p['schema_version'])
         throw new RuntimeException('Incompatible module storage or schema downgrade.');
@@ -48,7 +58,7 @@ function cms_module_check_receipts(PDO $db,array $p,array $installed): void {
     foreach($receipts as $i=>$receipt)
         if ((int)$receipt['version']!==$i+1||!hash_equals($receipt['sha256'],hash('sha256',cms_module_migration_sql($p,$i+1))))
             throw new RuntimeException('Installed migration changed. Supply a new schema version.');
-    $actual=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
+    $actual??=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if (($actual[$name]??null)!==$object) throw new RuntimeException('Module schema object missing or changed: '.$name);
     foreach($actual as $name=>$object)
         if (str_starts_with(strtolower($name),$installed['table_prefix'])&&!isset($owned[$name]))

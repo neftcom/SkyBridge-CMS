@@ -923,3 +923,6 @@ Einstellungen geprüft. Zum Übernehmen auf Speichern klicken.
 Text dieser Version im Editor öffnen
 Titel, Beschreibung und Text stammen aus Version %d. Vor dem Speichern prüfen.
 Der Beitrag wurde geändert. Versionsvergleich erneut öffnen.
+Zum Aktivieren benötigte Module
+Von aktiven Modulen verwendet
+Ausstehende Schemaänderungen

@@ -924,7 +924,10 @@
     "structure_review_ready",
     "editor_revision_text",
     "editor_revision_loaded",
-    "editor_revision_changed"
+    "editor_revision_changed",
+    "module_needs",
+    "module_used_by",
+    "module_steps"
   ],
   "aliases": {
     "content_files": "files",

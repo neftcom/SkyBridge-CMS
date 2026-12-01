@@ -6,6 +6,12 @@ require_once dirname(__DIR__).'/system/media-list-view.php';
 $n=0;function check_ops($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $registry=require dirname(__DIR__).'/system/module-registry.php';
 check_ops(sps_module_registry_errors($registry)===[],'deployed registry contract');
+$graph=['a'=>['requires'=>['b']],'b'=>['requires'=>['c']],'c'=>[],'d'=>['requires'=>['gone']]];
+$health=array_fill_keys(array_keys($graph),['state'=>'ready','installed'=>true,'requested'=>true]);
+$health['c']['state']='off';$health['c']['requested']=false;
+$impact=sps_module_dependency_health($graph,$health);
+check_ops($impact['a']['state']==='incomplete'&&isset($impact['a']['needs']['c'])&&$impact['c']['used_by']===['a','b'],'transitive requirements and reverse impact');
+check_ops($impact['d']['dependency_error']&&isset($impact['d']['needs']['gone']),'missing dependency visible');
 $bad=$registry;$bad['file_manager']['relations']['missing']='bad';
 check_ops(count(sps_module_registry_errors($bad))===1,'unknown relationship rejected');
 $bad=$registry;$bad['site-editor']['technical_routes']['ai']=$registry['file_manager']['technical_routes']['storage'];
