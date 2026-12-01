@@ -120,6 +120,7 @@ for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-sc
 check(["python3", str(root / "tests/content-schema.py")])
 check(["python3", str(root / "tests/content-parameters.py")])
 check(["python3", str(root / "tests/content-language.py")])
+check(["python3", str(root / "tests/install-maintenance.py")])
 check(["python3", str(root / "tests/content-discussion.py")])
 check(["python3", str(root / "tests/content-unified-chain.py")])
 check(["python3", str(root / "tests/content-group-policy.py")])

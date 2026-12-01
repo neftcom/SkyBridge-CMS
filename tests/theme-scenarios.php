@@ -66,6 +66,25 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     scenario(str_contains($html,'data-content-view="'.$detailView.'"')&&str_contains($html,'Published fixture body')&&!str_contains($html,'SECRET-FIXTURE'),'detail and public fields '.$mode);
     scenario(!str_contains($html,'value="content_comment"'),'guest cannot submit a reply '.$mode);
 }
+// Follow the discussion links from two collection views of the same material.
+$forum=$ids['forum'];$blog=$ids['blog'];
+cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.comment_size',1) WHERE id=?",[$forum]);
+foreach ([1=>null,2=>1] as $no=>$parent) {
+    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply)
+        VALUES(?,?, '', 'Visible reply','en','published',0,?,?, ?,?,?)",['c-'.bin2hex(random_bytes(16)),$type,$no,$no,$id,$no,$parent]);
+}
+$_GET=[];$lists=array_column(cms_block_models($page),'data','id');
+$link=parse_url($lists[$forum]['items'][0]['last_reply_href']);
+parse_str($link['query'],$_GET);
+scenario((string)$_GET['ft_'.$forum]==='2','latest reply opens the second page');
+$opened=array_column(cms_block_models($page),null,'id');
+scenario(str_contains(render_models([$opened[$forum]],$theme),'id="'.$link['fragment'].'"'),'latest reply anchor exists on this page');
+$link=parse_url($lists[$blog]['items'][0]['comments_href']);parse_str($link['query'],$_GET);
+$opened=array_column(cms_block_models($page),null,'id');
+scenario($lists[$blog]['items'][0]['comment_count']===2&&str_contains(render_models([$opened[$blog]],$theme),'id="'.$link['fragment'].'"'),'blog count opens the visible discussion');
+cms_query($db,"UPDATE core_content_entries SET state='archived' WHERE thread_id=? AND reply_no=1",[$id]);
+$_GET=[];$lists=array_column(cms_block_models($page),'data','id');
+scenario(!isset($lists[$forum]['items'][0]['last_reply_href'])&&$lists[$blog]['items'][0]['comment_count']===0,'hidden ancestor removes both activity and count');
 // A detail and its neighbor links remember the collection page, including other block parameters.
 $gallery=$ids['gallery'];
 cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.size',1) WHERE id=?",[$gallery]);

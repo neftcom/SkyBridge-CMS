@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Exercise offline release migration/rollback and the pre-HTTPS request path on a disposable site."""
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlencode
+import zipfile
+
+source = Path(__file__).resolve().parents[1]
+env = os.environ.copy()
+env.pop('SKYBRIDGE_MAINTENANCE_DIR', None)
+env['SPS_SITE_URL'] = 'https://cms.example.test'
+env['SKYBRIDGE_TLS_PANEL_URL'] = 'https://hosting.example.test/certificates'
+sys.dont_write_bytecode = True
+
+
+def run(cmd, **kwargs):
+    return subprocess.run(cmd, check=True, env=env, stdout=subprocess.PIPE, **kwargs)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+with tempfile.TemporaryDirectory() as work:
+    private = Path(work)
+    site, state = private/'site', private/'state'
+    site.mkdir()
+    manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
+    # The current source is verified by the independent inventory gate.
+    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests'}}
+    names.update({'system/install-maintenance.php','system/site-maintenance.php','templates/admin/maintenance.php','system/cli/site-maintenance.py'})
+    packages = []
+    for legacy in (True, False):
+        pkg = private/('baseline.zip' if legacy else 'candidate.zip')
+        with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
+            for name in sorted(names):
+                data = (source/name).read_bytes()
+                if legacy and name=='system/core/db.php':
+                    data, count = re.subn(rb'const CMS_DB_SCHEMA=38;', b'const CMS_DB_SCHEMA=37;', data)
+                    assert count == 1
+                if legacy and name=='VERSION':
+                    data = b'0.1b.7-dev\n'
+                z.writestr(name,data)
+        packages.append(pkg)
+    with zipfile.ZipFile(packages[0]) as z:
+        z.extractall(site)
+    worker = [sys.executable,str(source/'system/cli/site-maintenance.py'),'--site',str(site),'--state',str(state)]
+
+    def command(*args):
+        return run(worker+list(map(str,args)))
+
+    def row(name):
+        return json.loads((state/(name+'.json')).read_bytes())
+
+    def request(name, action):
+        (state/(name+'-request.json')).write_text(json.dumps({'ticket':row(name)['ticket'],'action':action}))
+
+    def schema():
+        con=sqlite3.connect(site/'data/private/core/site.sqlite3')
+        try:
+            return con.execute('PRAGMA user_version').fetchone()[0]
+        finally:
+            con.close()
+
+    command('register',packages[0],sha(packages[0]))
+    def offer():
+        command('offer',packages[1],sha(packages[1]))
+    offer()
+    # Initialize the previous schema from the authentic released migrations.
+    run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
+    assert schema()==37
+    media=site/'data/media/local.txt'
+    media.write_text('local attachment')
+    original=site.stat().st_ino
+    request('update','apply')
+    command('run')
+    assert schema()==38 and row('update')['phase']=='trial' and row('update')['checkpoint']
+    assert media.read_text()=='local attachment' and site.stat().st_ino != original
+    update=row('update')
+    update['deadline']=0
+    (state/'update.json').write_text(json.dumps(update))
+    command('run')
+    assert row('update')['phase']=='rolled_back' and schema()==37 and site.stat().st_ino==original
+    offer()
+    local=site/'VERSION'
+    version=local.read_bytes()
+    local.write_text('0.1b.77-dev\n')
+    request('update','apply')
+    assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
+    assert row('update')['phase']=='failed' and schema()==37 and site.stat().st_ino==original
+    local.write_bytes(version)
+    offer()
+    request('update','apply')
+    command('run')
+    request('update','accept')
+    command('run')
+    assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==38
+
+    env['SKYBRIDGE_MAINTENANCE_DIR']=str(state)
+    fake=private/'certbot'
+    fake.write_text("#!/usr/bin/env python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ['CERTBOT_TRACE']).write_text(json.dumps(sys.argv[1:]))\n")
+    fake.chmod(0o700)
+    env['PATH']=str(private)+os.pathsep+env['PATH']
+    env['CERTBOT_TRACE']=str(private/'trace')
+    command('enable-tls','cms.example.test','--first-http')
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0))
+        port=sock.getsockname()[1]
+    server=subprocess.Popen(['php','-S',f'127.0.0.1:{port}','-t',str(site)],env=env,
+                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    def web(method='GET',host='cms.example.test',origin='http://cms.example.test',fields=None):
+        conn=http.client.HTTPConnection('127.0.0.1',port,timeout=3)
+        try:
+            conn.request(method,'/install/?https=1',urlencode(fields or {}),{'Host':host,'Origin':origin,'Content-Type':'application/x-www-form-urlencoded'})
+            response=conn.getresponse()
+            return response.status,response.read().decode()
+        finally:
+            conn.close()
+    try:
+        for i in range(60):
+            try:
+                status,body=web()
+                break
+            except ConnectionRefusedError:
+                time.sleep(.05)
+        else:
+            raise RuntimeError('Test HTTP server unavailable')
+        assert status==200 and 'name="password"' not in body and 'name="setup_token"' not in body and env['SKYBRIDGE_TLS_PANEL_URL'] in body
+        assert web(host='alternative.example.test')[0]==404
+        ticket=re.search(r'name="ticket" value="([a-f0-9]+)"',body)[1]
+        fields={'action':'certificate','ticket':ticket,'domain':'ignored.example.test'}
+        assert web('POST',origin='http://alternative.example.test',fields=fields)[0]==403
+        assert web('POST',fields=fields)[0]==303 and web('POST',fields=fields)[0]==409
+        command('run')
+        trace=json.loads((private/'trace').read_bytes())
+        assert trace[-2:]==['-d','cms.example.test'] and trace[trace.index('--webroot-path')+1]==str(site)
+        assert row('tls')['phase']=='issued' and 'Certbot' in web()[1] and web('POST',fields=fields)[0]==403
+        command('enable-tls','cms.example.test')
+        assert 'name="ticket"' not in web()[1]
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+print('PASS: database 37 → 38, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')

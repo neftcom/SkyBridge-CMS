@@ -854,3 +854,32 @@ La sauvegarde quotidienne a échoué.
 Vérifiez les droits en écriture des répertoires de données.
 La journalisation détaillée de PHP est activée.
 Votre site est prêt à accueillir du contenu.
+Certificat HTTPS
+Mise à jour du site
+Gérer le certificat chez l’hébergeur
+Pour le premier certificat, utilisez le panneau d’hébergement ou demandez à l’opérateur d’autoriser ce domaine.
+L’état a changé ou une opération est en cours. Actualisez la page.
+Échec de la vérification de la base. Consultez le diagnostic.
+L’opérateur doit désactiver OPcache pour ce site avant la bascule.
+Vérifiez le mot de passe du propriétaire.
+Version installée
+Paquet de mise à jour
+Aucun paquet disponible. L’opérateur peut préparer un ZIP vérifié.
+Demande en attente de traitement.
+Prêt à envoyer.
+Le serveur demande le certificat.
+Certbot confirme la disponibilité du certificat. Vérifiez le site en HTTPS.
+Échec de l’opération. L’opérateur peut consulter le journal et préparer un nouvel essai.
+Bascule de version en cours.
+La nouvelle version a passé le contrôle. Confirmez sous 15 minutes, sinon le serveur rétablira la précédente.
+Rétablissement de la version précédente.
+Mise à jour confirmée. Le site est ouvert.
+Finalisation de la mise à jour.
+Version et données précédentes rétablies.
+Demander le certificat
+Le site passera en maintenance. Le serveur conservera le code et les données, vérifiera la base et migrera une copie.
+Lancer la mise à jour
+Confirmer et ouvrir le site
+Rétablir la version précédente
+Actualiser l’état
+Ouvrir l’assistant en HTTPS

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/site-maintenance.php';
+sps_maintenance_gate();
 require_once __DIR__.'/storage/paths.php';
 // All private state stays under the protected data root. Apache must deny /data.
 function sps_site_private_path($configured=null,$forWrite=true) {

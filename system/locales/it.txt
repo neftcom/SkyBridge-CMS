@@ -854,3 +854,32 @@ Il backup giornaliero non è riuscito.
 Verifica i permessi di scrittura delle cartelle dati.
 La registrazione dettagliata di PHP è attiva.
 Il sito è pronto per i contenuti.
+Certificato HTTPS
+Aggiornamento del sito
+Gestisci il certificato presso il provider
+Per la prima emissione usa il pannello hosting o chiedi al gestore di autorizzare il dominio.
+Lo stato è cambiato o è in corso un’operazione. Aggiorna la pagina.
+Verifica del database fallita. Consulta la diagnostica.
+Il gestore deve disabilitare OPcache per il sito prima del passaggio.
+Verifica la password del proprietario.
+Installato
+Pacchetto di aggiornamento
+Nessun pacchetto disponibile. Il gestore può preparare uno ZIP verificato.
+Richiesta in attesa di elaborazione.
+Pronto per l’invio.
+Il server sta richiedendo il certificato.
+Certbot conferma il certificato. Verifica il sito tramite HTTPS.
+Operazione fallita. Il gestore può controllare il registro e preparare un nuovo tentativo.
+Cambio di versione in corso.
+La nuova versione ha superato la verifica. Conferma entro 15 minuti o il server ripristinerà la precedente.
+Ripristino della versione precedente.
+Aggiornamento confermato. Il sito è aperto.
+Completamento dell’aggiornamento.
+Versione e dati precedenti ripristinati.
+Richiedi certificato
+Il sito passerà in manutenzione. Il server conserverà codice e dati, verificherà il database e migrerà una copia.
+Avvia aggiornamento
+Conferma e apri il sito
+Ripristina versione precedente
+Aggiorna stato
+Apri la procedura tramite HTTPS

@@ -1,10 +1,27 @@
 <?php
-require dirname(__DIR__).'/system/global.dat';
+$site=dirname(__DIR__);
+$secure=strcasecmp((string)($_SERVER['HTTPS']??''),'on')===0||(string)($_SERVER['SERVER_PORT']??'')==='443';
+if (!$secure&&!defined('SPS_SETUP_ADVANCED')) {
+    require $site.'/system/install-maintenance.php';
+    sps_install_certificate(false);
+    exit;
+}
+require $site.'/system/global.dat';
 require_once DR.'/system/install-site.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: strict-origin');
-if (!HTTPS || cms_current_origin()!==cms_primary_origin() || cms_owner_row()!==null) {
+if (!HTTPS || cms_current_origin()!==cms_primary_origin()) {
     http_response_code(404);exit;
+}
+$owner=cms_owner_row();
+if ($owner!==null&&(defined('SPS_SETUP_ADVANCED')||$status!=='admin')) {http_response_code(404);exit;}
+if (!defined('SPS_SETUP_ADVANCED')&&($_GET['https']??'')==='1') {
+    require_once DR.'/system/install-maintenance.php';
+    sps_install_certificate($owner!==null);exit;
+}
+if ($owner!==null) {
+    require_once DR.'/system/install-maintenance.php';
+    sps_install_update();exit;
 }
 $origin=sps_site_origin_configured();
 $token=getenv('SKYBRIDGE_SETUP_TOKEN');

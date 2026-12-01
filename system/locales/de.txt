@@ -854,3 +854,32 @@ Die tägliche Sicherung ist fehlgeschlagen.
 Prüfen Sie die Schreibrechte der Datenverzeichnisse.
 Die ausführliche PHP-Protokollierung ist aktiviert.
 Ihre Website ist bereit für Inhalte.
+HTTPS-Zertifikat
+Website aktualisieren
+Zertifikat beim Hoster verwalten
+Für die Erstausstellung das Hosting-Panel verwenden oder die Domain vom Betreiber freigeben lassen.
+Status geändert oder Vorgang läuft. Seite aktualisieren.
+Datenbankprüfung fehlgeschlagen. Siehe Diagnose.
+Vor dem Wechsel muss der Betreiber OPcache für diese Website deaktivieren.
+Eigentümerpasswort prüfen.
+Installiert
+Update-Paket
+Kein Update verfügbar. Der Betreiber kann ein geprüftes ZIP bereitstellen.
+Anfrage wartet auf Bearbeitung.
+Bereit zur Bestätigung.
+Der Server fordert das Zertifikat an.
+Certbot bestätigt das Zertifikat. Die Einbindung über HTTPS prüfen.
+Vorgang fehlgeschlagen. Der Betreiber kann das Protokoll prüfen und neu starten.
+Versionswechsel läuft.
+Die neue Version hat die Datenbankprüfung bestanden. Binnen 15 Minuten bestätigen, sonst wird die alte Version wiederhergestellt.
+Vorherige Version wird wiederhergestellt.
+Update bestätigt. Die Website ist geöffnet.
+Update wird abgeschlossen.
+Vorherige Version und Daten wiederhergestellt.
+Zertifikat anfordern
+Die Website wechselt in den Wartungsmodus. Code und Daten bleiben erhalten, die Datenbank wird geprüft und eine Kopie migriert.
+Update starten
+Bestätigen und Website öffnen
+Vorherige Version wiederherstellen
+Status aktualisieren
+Assistent über HTTPS öffnen

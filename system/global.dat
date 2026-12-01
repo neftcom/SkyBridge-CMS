@@ -5,6 +5,8 @@ ini_set('log_errors','1');
 error_reporting(E_ALL);
 if (!headers_sent()) header_remove('X-Powered-By');
 
+require_once __DIR__.'/site-maintenance.php';
+sps_maintenance_gate();
 require_once __DIR__.'/request-core.php';
 $cmsRequest=sps_request_target($_SERVER['REQUEST_URI']??null);
 if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store');exit;}

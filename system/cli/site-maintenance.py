@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Process visual installer requests on a Linux host as the dedicated site account."""
+import argparse
+import ctypes
+import fcntl
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+
+def digest(stream):
+    return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def file_hash(path):
+    with path.open("rb") as stream:
+        return digest(stream)
+
+
+def record(directory, name):
+    path = directory / (name + ".json")
+    return json.loads(path.read_bytes()) if path.exists() else {}
+
+
+def save(directory, name, value):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as out:
+        json.dump(value, out, ensure_ascii=False)
+        out.flush()
+        os.fsync(out.fileno())
+    os.replace(out.name, directory / (name + ".json"))
+    fd = os.open(directory, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def lock(directory, name):
+    stream = (directory / (name + ".lock")).open("a+b")
+    fcntl.flock(stream, fcntl.LOCK_EX)
+    return stream
+
+
+def inventory(package):
+    with zipfile.ZipFile(package) as archive:
+        members = packaging.archive_members(archive)
+        if not packaging.REQUIRED - {packaging.MANIFEST} <= set(packaging.logical_inventory(members)):
+            raise ValueError("Incomplete flat installation ZIP")
+        if any(name.split("/")[0] in {"tests", "docs", ".git", ".well-known"} for name in members):
+            raise ValueError("Expected a flat installation ZIP")
+        result = {}
+        for name, info in members.items():
+            with archive.open(info) as reader:
+                result[name] = digest(reader)
+        version = archive.read("VERSION").decode().strip()
+        match = re.search(rb"\bconst\s+CMS_DB_SCHEMA\s*=\s*(\d+)\s*;", archive.read("system/core/db.php"), re.M)
+        if not match or not re.fullmatch(r"[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9.-]+)?", version):
+            raise ValueError("Invalid version metadata")
+        return result, version, int(match[1])
+
+
+def cli(site, *args):
+    env = os.environ.copy()
+    env.pop("SKYBRIDGE_MAINTENANCE_DIR", None)
+    result = subprocess.run(["php", str(site / "system/cli/database-update.php"), *args],
+                            cwd=site, env=env, check=True, stdout=subprocess.PIPE)
+    return json.loads(result.stdout)
+
+
+def exchange(a, b):
+    fn = ctypes.CDLL(None, use_errno=True).renameat2
+    if fn(-100, os.fsencode(a), -100, os.fsencode(b), 2) != 0:
+        n = ctypes.get_errno()
+        raise OSError(n, os.strerror(n))
+    for parent in (a.parent, b.parent):
+        fd = os.open(parent, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def copy_verified(src, dest):
+    if not stat.S_ISREG(os.lstat(src).st_mode):
+        raise ValueError("Unexpected site member: " + str(src))
+    shutil.copy2(src, dest)
+    if file_hash(Path(src)) != file_hash(Path(dest)):
+        raise ValueError("Copy verification failed")
+    return dest
+
+
+def validate_dirs(parent, names):
+    for name in names:
+        path = Path(parent) / name
+        if path.is_symlink() or name == ".git":
+            raise ValueError("Link or checkout in live deployment: " + str(path))
+    return []
+
+
+def overlay(stage, archive, old, target):
+    # Mutable data and site-specific additions survive. Conflicting code edits stop the trial.
+    with zipfile.ZipFile(archive) as package:
+        for name in sorted(old.keys() | target.keys()):
+            path = stage / name
+            if name.startswith("data/") and name not in {"data/.htaccess", "data/layout.json"}:
+                if path.exists() or name not in target:
+                    continue
+            if old.get(name) == target.get(name):
+                continue
+            if path.exists():
+                if not path.is_file() or file_hash(path) not in {old.get(name), target.get(name)}:
+                    raise ValueError("Local file conflicts with release: " + name)
+            elif name in old and name in target:
+                raise ValueError("Locally removed file conflicts with release: " + name)
+            if name not in target:
+                path.unlink(missing_ok=True)
+                continue
+            missing = []
+            parent = path.parent
+            while not parent.exists():
+                missing.append(parent)
+                parent = parent.parent
+            for directory in reversed(missing):
+                directory.mkdir()
+                if not name.startswith("data/"):
+                    directory.chmod(0o755)
+            path.unlink(missing_ok=True)
+            with package.open(name) as src, path.open("xb") as out:
+                shutil.copyfileobj(src, out)
+            os.chmod(path, 0o644)
+            if file_hash(path) != target[name]:
+                raise ValueError("Candidate bytes differ: " + name)
+
+
+def publish_package(args, site, state):
+    if not re.fullmatch("[a-f0-9]{64}", args.sha256) or file_hash(args.zip) != args.sha256:
+        raise ValueError("Wrong package SHA-256")
+    with tempfile.NamedTemporaryFile(dir=state, delete=False) as temp, args.zip.open("rb") as source:
+        shutil.copyfileobj(source, temp)
+    try:
+        archive = Path(temp.name)
+        if file_hash(archive) != args.sha256:
+            raise ValueError("Package changed during staging")
+        files, version, schema = inventory(archive)
+        if args.command == "register":
+            if record(state, "baseline"):
+                raise ValueError("Deployment already registered")
+            for name, expected in files.items():
+                if name.startswith("data/"):
+                    continue
+                path = site / name
+                if not path.is_file() or path.resolve() != path or file_hash(path) != expected:
+                    raise ValueError("Installed code differs from baseline: " + name)
+            save(state, "baseline", {"sha": args.sha256, "files": files})
+        else:
+            current = record(state, "baseline")
+            phase = record(state, "update").get("phase")
+            if not current or current["sha"] == args.sha256 or phase in {"switching", "reverting", "trial", "accepting"} or (state / "update-request.json").exists():
+                raise ValueError("No matching update slot")
+            os.replace(archive, state / "candidate.zip")
+            save(state, "update", {"phase": "ready", "ticket": secrets.token_hex(16),
+                                    "sha": args.sha256, "version": version, "schema": schema})
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+
+
+def trial(site, state, update):
+    archive = state / "candidate.zip"
+    if file_hash(archive) != update["sha"]:
+        raise ValueError("Candidate changed")
+    files, _, _ = inventory(archive)
+    if site.stat().st_dev != state.stat().st_dev:
+        raise ValueError("Live site and private staging must use the same filesystem")
+    cli(site, "check")
+    stage = Path(tempfile.mkdtemp(prefix="revision-", dir=state))
+    try:
+        shutil.copytree(site, stage, dirs_exist_ok=True, copy_function=copy_verified, ignore=validate_dirs)
+        overlay(stage, archive, record(state, "baseline")["files"], files)
+        plan = cli(stage, "plan")
+        result = cli(stage, "apply", plan["id"], "--offline")
+        cli(stage, "check")
+        save(state, "candidate-inventory", {"sha": update["sha"], "files": files})
+        update.update(phase="switching", backup=stage.name, old_inode=site.stat().st_ino,
+                      new_inode=stage.stat().st_ino, deadline=int(time.time()) + 900,
+                      checkpoint=result.get("checkpoint"))
+        save(state, "update", update)
+        exchange(site, stage)
+    except Exception:
+        if stage.stat().st_ino != update.get("old_inode"):
+            shutil.rmtree(stage)
+        raise
+
+
+def finish_transition(site, state, update):
+    stage = state / update["backup"]
+    if update["phase"] == "switching":
+        if site.stat().st_ino == update["old_inode"]:
+            update["phase"] = "failed"
+        elif site.stat().st_ino == update["new_inode"] and stage.stat().st_ino == update["old_inode"]:
+            try:
+                cli(site, "check")
+                update["phase"] = "trial"
+            except Exception:
+                update["phase"] = "reverting"
+        else:
+            raise ValueError("Unexpected live directory identity")
+        save(state, "update", update)
+    if update["phase"] == "reverting":
+        if site.stat().st_ino == update["new_inode"] and stage.stat().st_ino == update["old_inode"]:
+            exchange(site, stage)
+        if site.stat().st_ino != update["old_inode"]:
+            raise ValueError("Cannot verify previous directory identity")
+        cli(site, "check")
+        update["phase"] = "rolled_back"
+        save(state, "update", update)
+
+
+def process_update(site, state):
+    u = record(state, "update")
+    req = record(state, "update-request")
+    phase = u.get("phase")
+    if not req and phase not in {"switching", "reverting", "accepting"} and not (phase == "trial" and time.time() >= u["deadline"]):
+        return
+    with lock(state, "traffic"):
+        if phase == "accepting":
+            save(state, "baseline", record(state, "candidate-inventory"))
+            u["phase"] = "accepted"
+            save(state, "update", u)
+        if phase in {"switching", "reverting"}:
+            finish_transition(site, state, u)
+        if req.get("ticket") == u.get("ticket") and phase == "ready" and req.get("action") == "apply":
+            try:
+                trial(site, state, u)
+            except Exception:
+                persisted = record(state, "update")
+                if persisted["phase"] == "switching":
+                    finish_transition(site, state, persisted)
+                else:
+                    u["phase"] = "failed"
+                    save(state, "update", u)
+                (state / "update-request.json").unlink(missing_ok=True)
+                raise
+            finish_transition(site, state, u)
+        elif phase == "trial":
+            timely = time.time() < u["deadline"]
+            action = req.get("action") if req.get("ticket") == u["ticket"] else None
+            if timely and action == "accept":
+                u["phase"] = "accepting"
+                save(state, "update", u)
+                save(state, "baseline", record(state, "candidate-inventory"))
+                u["phase"] = "accepted"
+                save(state, "update", u)
+            elif not timely or action == "rollback":
+                u["phase"] = "reverting"
+                save(state, "update", u)
+                finish_transition(site, state, u)
+    (state / "update-request.json").unlink(missing_ok=True)
+
+
+def process_tls(site, state):
+    tls = record(state, "tls")
+    request = record(state, "tls-request")
+    if not request:
+        return
+    if tls.get("phase") in {"ready", "issuing"} and request.get("ticket") == tls["ticket"] and request.get("action") == "certificate":
+        tls.update(phase="issuing", first_until=0)
+        save(state, "tls", tls)
+        try:
+            subprocess.run(["certbot", "certonly", "--webroot", "--webroot-path", str(site),
+                            "--config-dir", str(state / "acme/config"), "--work-dir", str(state / "acme/work"),
+                            "--logs-dir", str(state / "acme/logs"), "--non-interactive",
+                            "--keep-until-expiring", "--cert-name", tls["domain"],
+                            "-d", tls["domain"]], check=True, timeout=300)
+            tls["phase"] = "issued"
+        except (OSError, subprocess.SubprocessError):
+            tls["phase"] = "failed"
+            raise
+        finally:
+            save(state, "tls", tls)
+            (state / "tls-request.json").unlink(missing_ok=True)
+    (state / "tls-request.json").unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site", required=True, type=Path)
+    parser.add_argument("--state", required=True, type=Path)
+    subs = parser.add_subparsers(dest="command", required=True)
+    for name in ("register", "offer"):
+        cmd = subs.add_parser(name)
+        cmd.add_argument("zip", type=Path)
+        cmd.add_argument("sha256")
+    tls = subs.add_parser("enable-tls")
+    tls.add_argument("domain")
+    tls.add_argument("--first-http", action="store_true")
+    subs.add_parser("run")
+    args = parser.parse_args()
+    site, state = args.site, args.state
+    if os.geteuid() == 0 or site.resolve() != site or state.resolve() != state or site == state or site in state.parents or state in site.parents:
+        raise ValueError("Use the dedicated site account and independent absolute paths")
+    if not (site / "install/index.php").is_file():
+        raise ValueError("Missing visual installer")
+    os.umask(0o077)
+    state.mkdir(mode=0o700, exist_ok=True)
+    if state.stat().st_mode & 0o077:
+        raise ValueError("Private state directory must have mode 0700")
+    with lock(state, "control"):
+        (state / "traffic.lock").touch(exist_ok=True)
+        binding = record(state, "deployment")
+        if binding and binding["site"] != str(site):
+            raise ValueError("State belongs to a different site")
+        if not binding:
+            save(state, "deployment", {"site": str(site)})
+        if args.command in {"register", "offer"}:
+            publish_package(args, site, state)
+        elif args.command == "enable-tls":
+            domain = args.domain.lower()
+            if not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", domain):
+                raise ValueError("Expected a DNS host")
+            if (state / "tls-request.json").exists():
+                raise ValueError("Certificate request pending")
+            save(state, "tls", {"domain": domain, "phase": "ready", "ticket": secrets.token_hex(16),
+                                "view_until": int(time.time()) + 3600 if args.first_http else 0,
+                                "first_until": int(time.time()) + 900 if args.first_http else 0})
+        else:
+            process_update(site, state)
+            process_tls(site, state)
+
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("packaging_cms", Path(__file__).with_name("package-site.py"))
+    packaging = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(packaging)
+    main()

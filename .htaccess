@@ -30,7 +30,10 @@ ErrorDocument 500 /error.php
 ErrorDocument 503 /error.php
 
 RewriteEngine On
-# Well-known public text is the sole exception to the hidden path rule.
+# HTTP-01 serves only existing static base64url tokens, including before HTTPS setup.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_FILENAME} !-l
+RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule (^|/)\. - [F,END,NC]
 RewriteRule ^(?:data|system|docs|tests|bin)(?:/|$) - [F,END,NC]

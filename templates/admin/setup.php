@@ -1,6 +1,7 @@
 <!doctype html><html lang="<?=cms_h(cms_ui_locale())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SkyBridge CMS · <?=cms_h(cms_t('j0534'))?></title>
 <link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css"></head>
 <body class="sps-panel"><main class="login-screen"><section class="login-card site-builder-setup"><h1>SkyBridge CMS</h1><h2><?=cms_h(cms_t('j0534'))?></h2>
+<p><a href="/install/?https=1"><?=cms_h(cms_t('mt_tls'))?></a></p>
 <?php if($vm['notice']!==''): ?><p role="alert"><?=cms_h($vm['notice'])?></p><?php endif; ?>
 <?php if(!$vm['ready']): ?><p><?=cms_h(cms_t('j0536'))?></p><p><code>SPS_SITE_URL</code> · <code>SKYBRIDGE_SETUP_TOKEN</code></p>
 <?php elseif(!$vm['runtime_ready']): ?><?php if($vm['notice']===''): ?><p role="alert"><?=cms_h(cms_t('setup_runtime'))?></p><?php endif; ?>

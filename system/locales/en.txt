@@ -854,3 +854,32 @@ The daily backup failed.
 Check write permissions for the data directories.
 Verbose PHP logging is enabled.
 Your site is ready for content.
+HTTPS certificate
+Site update
+Open certificate management at the hosting provider
+For first issuance, use the hosting panel or ask the operator to enable requests for this domain.
+The state changed or a job is running. Refresh this page.
+Database verification failed. See diagnostics.
+The operator must disable OPcache for this site before switching.
+Check the owner password.
+Installed
+Update package
+No update package is ready. The operator can stage a verified ZIP for this site.
+Request queued for the server.
+Ready to submit.
+The server is requesting the certificate.
+Certbot confirmed the certificate is available. Open the HTTPS site to check deployment.
+Operation failed. The operator can inspect the job log and prepare a retry.
+Switching versions.
+The new version passed the database check. Confirm within 15 minutes or the server will restore the previous version.
+Restoring the previous version.
+Update accepted. The site is open.
+Finalizing the update.
+Previous version and data restored.
+Request certificate
+The site will enter maintenance. The server will retain the code and data, verify the database and migrate a copy.
+Start update
+Accept and open site
+Restore previous version
+Refresh status
+Open wizard over HTTPS
