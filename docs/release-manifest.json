@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "1014e336615d69a7ad18437b65525c9639b8b41d",
+  "base_code_commit": "2db4726e4092798c9f878cd5c2b2038865199573",
   "files": [
     {
       "path": ".gitignore",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 175209,
-      "git_blob_sha1": "3d7ce145c11b96e3b096033146a7245fe381e711"
+      "bytes": 176063,
+      "git_blob_sha1": "f7edd0c5c5ac37697b4101ba5d0fea6f0d9e012c"
     },
     {
       "path": "docs/development-plan.md",
