@@ -81,16 +81,26 @@ foreach($typeForms as $t): ?>
 <?php if($s['revision']): ?><form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_set','set_key'=>$s['set_key'],'revision'=>$s['revision'],'complete'=>'1'])?>
 <label class="core-inline"><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('delete'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 <?php elseif($v==='content_records'&&$type): ?>
-<div data-admin-workspace="content-records" data-admin-label="<?=$h($tr('section_tabs'))?>" data-admin-initial="<?=$c['entry']?(isset($_GET['cp'])?'comments':((isset($_GET['hr'])&&empty($c['revision_loaded']))||isset($_GET['rp'])?'history':'edit')):((isset($_GET['new_entry'])||($_GET['create_page']??null)==='1'||!empty($vm['error']))?'edit':'list')?>">
+<div data-admin-workspace="content-records" data-admin-label="<?=$h($tr('section_tabs'))?>" data-admin-initial="<?=$c['entry']?(isset($_GET['cp'])?'comments':((isset($_GET['hr'])&&empty($c['revision_loaded']))||isset($_GET['rp'])?'history':'edit')):((isset($_GET['new_entry'])||($_GET['create_page']??null)==='1'||(!empty($vm['error'])&&($_POST['act']??'')!=='group_selection'))?'edit':'list')?>">
 <section data-admin-pane="list" data-label="<?=$h($tr('catalog_records'))?>">
 <div class="page-editor-toolbar"><a href="<?=$h($url(['ctype'=>$key,'new_entry'=>'1']))?>"<?=cms_admin_icon_control('plus',$tr('content_new_entry'))?>><?=cms_admin_icon('plus')?></a><?php if(empty($vm['panel_section'])): ?><a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"<?=cms_admin_icon_control('setting',$tr('material_fields'))?>><?=cms_admin_icon('setting')?></a><?php endif; ?></div>
-<table class="tables"><thead><tr><th><?=$h($tr('title'))?></th><th><?=$h($tr('status'))?></th><th><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
+<?php $bulk=!empty($c['sets'])&&!empty($c['entries']['items']); if($bulk): ?>
+<form method="post" action="<?=$h($actionUrl)?>"><?=sps_admin_csrf_input()?>
+<?=cms_field_hidden(['act'=>'group_selection','complete'=>'1','type_key'=>$key,'cset'=>$c['group']])?>
+<?php endif; ?>
+<table class="tables"><thead><tr><?php if($bulk): ?><th scope="col"><?=$h($tr('editor_selection'))?></th><?php endif; ?><th><?=$h($tr('title'))?></th><th><?=$h($tr('status'))?></th><th><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
 <?php foreach($c['entries']['items'] as $row): $editUrl=$url(['ctype'=>$key,'entry_id'=>$row['entry_id']]); ?><tr>
+<?php if($bulk): ?><td><input type="checkbox" name="selected[<?=$h($row['entry_id'])?>]" value="<?=$h($row['revision'])?>" aria-label="<?=$h($row['title'])?>"></td><?php endif; ?>
 <td><a href="<?=$h($editUrl)?>" title="<?=$h($row['entry_id'])?>"><?=$h($row['title'])?></a></td><td><?=$h($tr('content_'.$row['state']))?>
 <?php if($row['state']==='scheduled'): ?><br><time datetime="<?=gmdate('c',$row['publish_at'])?>"><?=gmdate('Y-m-d H:i',$row['publish_at'])?> UTC</time><?php endif; ?></td>
 <td><a href="<?=$h($editUrl)?>"<?=cms_admin_icon_control('edit',$tr('edit').' — '.$row['title'])?>><?=cms_admin_icon('edit')?></a>
 <?php if(isset($row['public_href'])): ?><a href="<?=$h($row['public_href'])?>"<?=cms_admin_icon_control('eye',$tr('editor_on_site').' — '.$row['title'])?>><?=cms_admin_icon('eye')?></a><?php endif; ?></td></tr>
 <?php endforeach; if(!$c['entries']['items']): ?><tr><td colspan="3"><?=$h($tr('empty'))?></td></tr><?php endif; ?></tbody></table>
+<?php if($bulk): ?><fieldset class="core-inline"><legend><?=$h($tr('editor_selection'))?></legend>
+<label><?=$h($tr('content_groups'))?><select name="group_target" required><option value="">—</option>
+<?php foreach($c['sets'] as $setId=>$option): ?><option value="<?=$h($setId.':'.$option['revision'])?>"><?=$h($option['title'])?></option><?php endforeach; ?></select></label>
+<button name="group_action" value="add"><?=$h($tr('editor_group_add'))?></button>
+<button name="group_action" value="remove"><?=$h($tr('editor_group_remove'))?></button></fieldset></form><?php endif; ?>
 <nav class="core-inline"><?php if($c['entries']['pages']>1): ?><span><?=$h($c['entries']['number'])?> / <?=$h($c['entries']['pages'])?></span> <?php endif; ?><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 </section><section data-admin-pane="edit" data-label="<?=$h($tr($c['entry']?'edit':'content_new_entry'))?>">
 <?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0,'position'=>0]; ?>

@@ -394,4 +394,15 @@ foreach(['author_input','reply_input'] as $name) {
 content_check($before===$after,'all unrelated field settings preserved');
 content_check((int)cms_content_type($db,$profileKey)['revision']===(int)$settings['revision']+1,'one profile revision');
 content_reject(fn()=>cms_content_type_save($db,$settings));
+$groupKey=cms_content_set_save($db,['set_key'=>'editor-selection','kind'=>'catalog','title'=>'Bulk group','revision'=>0]);
+$one=cms_content_create($db,$definition,['title'=>'One','locale'=>'en']);$two=cms_content_create($db,$definition,['title'=>'Two','locale'=>'en']);
+$batch=['type_key'=>$definition['type_key'],'selected'=>[$one=>1,$two=>2],'group_target'=>$groupKey.':1','group_action'=>'add','complete'=>'1'];
+content_reject(fn()=>cms_content_admin_action($db,'content_records','group_selection',$batch));
+content_check(cms_content_members($db,$one)===[]&&(int)cms_content_entry($db,$one)['revision']===1,'stale second selection rolls back the first');
+$batch['selected'][$two]=1;cms_content_admin_action($db,'content_records','group_selection',$batch);
+content_check(cms_content_members($db,$one)===[$groupKey]&&cms_content_members($db,$two)===[$groupKey],'both selected materials grouped');
+$batch['selected']=[$one=>2,$two=>2];cms_content_admin_action($db,'content_records','group_selection',$batch);
+content_check((int)cms_content_entry($db,$one)['revision']===2,'unchanged membership creates no new revision');
+$batch['group_action']='remove';cms_content_admin_action($db,'content_records','group_selection',$batch);
+content_check(cms_content_members($db,$one)===[]&&(int)cms_content_entry($db,$two)['revision']===3,'removal creates another revision and preserves the materials');
 echo "PASS: core content constructor, selection, views, search, files, revisions, comments, presets, references, typed pages and input profiles.\n";

@@ -935,3 +935,7 @@ Conflicts found during package preparation
 Layout from section
 Use selected layout
 Copies the view, grid, navigation, page size and element visibility. Review the result and save the section.
+Selected materials
+Add to group
+Remove from group
+Choose a group and at least one material.

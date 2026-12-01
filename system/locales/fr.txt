@@ -935,3 +935,7 @@ Conflits détectés à la préparation du paquet
 Présentation d’une rubrique
 Reprendre la présentation
 Reprend la vue, la grille, la navigation, la taille de page et la visibilité. Vérifiez le résultat et enregistrez la rubrique.
+Contenus sélectionnés
+Ajouter au groupe
+Retirer du groupe
+Sélectionnez un groupe et au moins un contenu.

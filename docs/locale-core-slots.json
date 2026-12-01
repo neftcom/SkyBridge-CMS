@@ -936,7 +936,11 @@
     "mt_file_conflict",
     "structure_layout_from",
     "structure_layout_copy",
-    "structure_layout_help"
+    "structure_layout_help",
+    "editor_selection",
+    "editor_group_add",
+    "editor_group_remove",
+    "editor_select_group_items"
   ],
   "aliases": {
     "content_files": "files",

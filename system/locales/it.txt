@@ -935,3 +935,7 @@ Conflitti rilevati durante la preparazione
 Aspetto da una sezione
 Usa l’aspetto selezionato
 Copia vista, griglia, navigazione, dimensione pagina e visibilità. Verifica e salva la sezione.
+Contenuti selezionati
+Aggiungi al gruppo
+Rimuovi dal gruppo
+Seleziona un gruppo e almeno un contenuto.

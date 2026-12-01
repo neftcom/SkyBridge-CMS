@@ -31,6 +31,33 @@ function cms_content_admin_publish_time($value): int {
     if (!$date||$date->format('Y-m-d\TH:i')!==$value||$date->getTimestamp()<0) throw new InvalidArgumentException('Invalid publication date.');
     return $date->getTimestamp();
 }
+function cms_editor_group_selection(PDO $db,array $post): array {
+    $type=cms_content_key($post['type_key']??null);$source=$post['cset']??'';
+    $rows=$post['selected']??[];$operation=$post['group_action']??null;
+    $target=is_string($post['group_target']??null)?explode(':',$post['group_target']):[];
+    if (!is_string($source)||!is_array($rows)||!$rows||count($target)!==2||!in_array($operation,['add','remove'],true))
+        throw new InvalidArgumentException(cms_t('editor_select_group_items'));
+    $group=cms_content_key($target[0]);$groupRevision=cms_content_revision($target[1],1);
+    return cms_transaction($db,static function(PDO $db) use($type,$source,$rows,$operation,$group,$groupRevision) {
+        $sets=cms_content_sets($db);
+        if ((int)($sets[$group]['revision']??0)!==$groupRevision||($source!==''&&!isset($sets[$source])))
+            throw new DomainException(cms_t('mt_stale'));
+        [$from,$args]=cms_content_from($db,['type'=>$type,'set'=>$source],false);
+        foreach($rows as $id=>$revision) {
+            $id=cms_content_id($id);$rev=cms_content_revision($revision,1);
+            if (cms_query($db,'SELECT 1'.$from.' AND e.entry_id=? AND e.revision=?',[...$args,$id,$rev])->fetchColumn()===false)
+                throw new DomainException(cms_t('editor_revision_changed'));
+            $changed=$operation==='add'?
+                cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?) ON CONFLICT DO NOTHING',[$group,$id]):
+                cms_query($db,'DELETE FROM core_content_members WHERE set_key=? AND entry_id=?',[$group,$id]);
+            if ($changed->rowCount()) {
+                cms_query($db,'UPDATE core_content_entries SET updated_at=?,revision=revision+1 WHERE entry_id=?',[time(),$id]);
+                cms_content_history_append($db,$id);
+            }
+        }
+        return ['ctype'=>$type,'cset'=>$source];
+    });
+}
 function cms_content_admin_action(PDO $db,string $view,string $act,array $post): array {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     switch($view.':'.$act) {
@@ -45,6 +72,7 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             return ['cset'=>cms_content_set_save($db,$post)];
         case 'content_groups:delete_set':
             cms_content_set_delete($db,$post);return [];
+        case 'content_records:group_selection': return cms_editor_group_selection($db,$post);
         case 'content_records:save_entry':
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
             $page=$post['page']??null;
@@ -159,7 +187,7 @@ function cms_editor_record_page(PDO $db,string $type,string $group,array $contex
     $size=12;$total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=min($context['p']??1,$pages);
     [$order]=cms_content_order_clause([],false);
-    $items=cms_query($db,'SELECT e.entry_id,e.title,e.state,e.publish_at'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
+    $items=cms_query($db,'SELECT e.entry_id,e.title,e.state,e.publish_at,e.revision'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
         [...$args,$size,($number-1)*$size])->fetchAll();
     $published=[];
     foreach($items as &$row) {
