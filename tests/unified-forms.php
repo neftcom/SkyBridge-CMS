@@ -98,4 +98,8 @@ foreach(['text'=>'text','number'=>'text','date'=>'date','email'=>'email','url'=>
 }
 ck(str_contains(cms_material_control(['field_type'=>'boolean'],'value','0','en'),'value="0" selected'),'delegated boolean uses canonical selector');
 ck(str_contains(cms_material_control(['field_type'=>'text'],'value',"line one\nline two",'en',['rows'=>2]),"<textarea name=\"values[value]\" rows=\"2\">line one\nline two</textarea>"),'existing multiline text remains editable without browser truncation');
+$key='news';$h='cms_h';$tr='cms_t';
+$c=['page'=>['enabled'=>false,'revision'=>0,'slug'=>'','presentation'=>'standard','access'=>1,'published'=>false,'sitemap'=>false,'menu'=>false]];
+ob_start();require dirname(__DIR__).'/templates/admin/components/content-page-fields.php';ob_end_clean();
+ck($key==='news','page options preserve material type in history and translation links');
 echo "PASS: $n shared field, localization, exact numeric, validation and management-render checks.\n";
