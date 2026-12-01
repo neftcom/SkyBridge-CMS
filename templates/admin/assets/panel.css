@@ -427,3 +427,7 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-frame:has(.panel-drawer:not([open])) .panel-sr-only{position:static;width:auto;height:auto;margin:0;overflow:visible;clip-path:none;white-space:normal}
 
 .sps-panel .structure-actions[hidden]{display:none}
+.nav-form-row{display:flex;align-items:center;gap:.45rem;min-width:0}
+.nav-form-row label{flex:1;min-width:0}.nav-form-row select{max-width:100%}
+.structure-theme-files{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}
+.structure-theme-files a{overflow-wrap:anywhere}

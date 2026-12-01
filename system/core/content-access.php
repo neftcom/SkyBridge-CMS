@@ -64,7 +64,8 @@ function cms_content_access_type_for_block(PDO $db,array $block,?string $entryId
     return is_string($key)?$key:'';
 }
 function cms_content_access_block(PDO $db,int $actor,array $block,string $permission,?string $entryId=null): bool {
-    if ($block['module_id']!=='@content') return cms_access_allowed($db,$actor,cms_block_permission($block['module_id']));
+    if ($block['module_id']!=='@content')
+        return !str_starts_with($block['module_id'],'@')&&cms_access_allowed($db,$actor,cms_block_permission($block['module_id']));
     $type=cms_content_access_type_for_block($db,$block,$entryId);
     return $type!==''&&cms_content_access_allowed($db,$actor,$type,$permission);
 }

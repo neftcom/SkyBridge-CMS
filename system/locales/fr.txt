@@ -1020,3 +1020,4 @@ Messages
 Aucun message
 Aucun sujet
 Élément à ajouter
+Un bloc de page utilise ce groupe. Choisissez d’abord un autre groupe dans les réglages du bloc.

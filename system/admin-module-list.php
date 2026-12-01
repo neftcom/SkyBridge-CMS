@@ -48,7 +48,10 @@ function sps_admin_module_list_rows(array $rows,string $group,string $filter='al
 function sps_admin_module_list_page(array $rows,array $groups,string $group,string $filter,string $query,int $page): array {
     $items=[];
     if($filter!=='problem')$rows=array_filter($rows,static fn($r)=>$r['installed']??true);
-    foreach($groups as $id=>$label)if($group==='all'||$group===$id)$items+=sps_admin_module_list_rows($rows,$id,$filter,$query);
+    $byGroup=[];
+    foreach(sps_admin_module_list_rows($rows,$group,$filter,$query) as $key=>$row)
+        $byGroup[sps_admin_module_group_key($row['id'],$row['group'])][$key]=$row;
+    foreach($groups as $id=>$label) $items+=$byGroup[$id]??[];
     $pages=max(1,(int)ceil(count($items)/12));$page=max(1,min($page,$pages));
     return ['items'=>array_slice($items,($page-1)*12,12,true),'page'=>$page,'pages'=>$pages,'total'=>count($items)];
 }

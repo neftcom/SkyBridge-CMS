@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__,3).'/system/core/theme-fields.php';
 $m=$block['data'];$view=cms_theme_content_view($m);
-$part=cms_theme_content_file(dirname(__DIR__),$view);
+$part=cms_theme_content_file(dirname(__DIR__),$view,$block['display_variant']??null);
 if ($part===null) {cms_theme_render_block(dirname(__DIR__),['id'=>$block['id'],'view'=>'unavailable','data'=>['title'=>$m['title']??'']]);return;}
 if (in_array($view,['component','form'],true)) {require $part;return;}
 $form=$m['form'];

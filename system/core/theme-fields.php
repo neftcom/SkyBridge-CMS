@@ -13,8 +13,8 @@ function cms_theme_thumbnail_enabled(array $layout,string $mode): bool {
     return ($layout['image_position']??'top')!=='none'&&($layout['image_field']??'*')!=='-'&&in_array('thumbnail',$caps,true)&&
         (in_array('visual',$caps,true)||($layout['image_field']??'*')!=='*'||($layout['image_position']??'top')!=='top');
 }
-function cms_theme_file_views(string $file): array {
-    $spec=cms_theme_contract()[$file]??null;
+function cms_theme_file_views(string $file,?string $root=null): array {
+    $spec=cms_theme_manifest($root)['files'][$file]??null;
     return $spec===null?[]:array_values(array_unique([...$spec[1],...$spec[3]]));
 }
 function cms_theme_slot_labels(): array {
@@ -34,11 +34,11 @@ function cms_theme_slot_context(string $key,string $view,string $mode,bool $deta
     };
 }
 // Availability is about the selected placement, not about all functions in PHP.
-function cms_theme_slots(string $file,string $view,array $config,array $fields): array {
-    if (!in_array($view,cms_theme_file_views($file),true)) return [];
+function cms_theme_slots(string $file,string $view,array $config,array $fields,?string $root=null): array {
+    if (!in_array($view,cms_theme_file_views($file,$root),true)) return [];
     $layout=cms_content_layout_config($config);$mode=$config['view']??'';$detail=($view!==$mode);
     if (cms_theme_content_view(['mode'=>$mode,'detail'=>$detail])!==$view) return [];
-    $flags=cms_theme_material_flags($layout,$mode);$slots=cms_theme_contract()[$file][2];$out=[];
+    $flags=cms_theme_material_flags($layout,$mode);$slots=cms_theme_manifest($root)['files'][$file][2];$out=[];
     $fields=array_filter($fields,static fn($f)=>!empty($f['public'])&&empty($f['archived']));
     $fields=cms_content_layout_select($fields,$detail?$layout['detail_fields']:$layout['preview_fields']);
     $imageKey=cms_content_layout_index($fields)[$layout['image_field']]??null;
@@ -80,8 +80,8 @@ function cms_theme_field(array $model,string $view,array $item,string $key): str
     return isset(cms_presentation_catalog()['fields'][$key])?cms_h($item[$key==='type'?'type_label':$key]??(match($key){'author'=>'—','replies'=>0,default=>''})):'';
 }
 
-function cms_theme_feature_slots(string $file,string $view,array $config,?array $type): array {
-    if ($file!=='blocks/core-content.php'||!in_array($view,cms_theme_file_views($file),true)) return [];
+function cms_theme_feature_slots(string $file,string $view,array $config,?array $type,?string $root=null): array {
+    if ($file!=='blocks/core-content.php'||!in_array($view,cms_theme_file_views($file,$root),true)) return [];
     $mode=$config['view']??'';$detail=$view!==$mode;$layout=cms_content_layout_config($config);
     if (cms_theme_content_view(['mode'=>$mode,'detail'=>$detail])!==$view) return [];
     $out=[];
@@ -143,7 +143,9 @@ function cms_theme_feature(array $m,string $view,array $block,string $key): stri
     $spec=cms_content_output_functions()[$key]??null;
     if ($spec===null||!cms_content_output_enabled(cms_content_layout_config($m['layout']??[]),$m['mode'],$key)) return '';
     if (!cms_content_output_context($key,!empty($m['detail']))) return '';
-    $file=cms_theme_source_file($block['theme_root']??cms_active_theme_root(),$spec[3]);if ($file===null) return '';
+    $root=$block['theme_root']??cms_active_theme_root();
+    $file=$key==='pagination'?cms_theme_variant_file($root,'pagination',$block['pagination_variant']??null,$spec[3]):cms_theme_source_file($root,$spec[3]);
+    if ($file===null) return '';
     $form=$m['form']??['allowed'=>false];
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }
@@ -173,7 +175,9 @@ function cms_theme_module_feature(array $block,string $key): string {
         if (empty($form['allowed'])||!is_array($chat)||($chat['state']??null)!=='active') return '';
         $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
     }
-    $file=cms_theme_source_file($block['theme_root']??cms_active_theme_root(),cms_presentation_partial($view,$target));
+    $root=$block['theme_root']??cms_active_theme_root();
+    $partial=cms_presentation_partial($view,$target);
+    $file=$target==='pagination'?cms_theme_variant_file($root,'pagination',$block['pagination_variant']??null,$partial):cms_theme_source_file($root,$partial);
     if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }

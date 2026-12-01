@@ -73,7 +73,7 @@ try {
                     break;
                 }
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
-                $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
+                $contentReturn=['structure'=>cms_site_builder_rows(cms_db(),$saved)[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
                 $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];
                 if (($_POST['return_to']??null)==='overview') {

@@ -13,7 +13,7 @@ $t=static fn(string $id)=>cms_h(cms_t($id));
 <p role="status"><?=$t('up_channel_behind')?> (<?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?>)</p>
 <?php elseif($offer): ?>
 <h2><?=$t('up_changes')?></h2>
-<p><?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?></p><p><?=nl2br(cms_h($offer['changes']))?></p>
+<p><?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?> · <?=cms_h(number_format($offer['bytes']/1048576,2,'.',' '))?> MiB</p><p><?=nl2br(cms_h($offer['changes']))?></p>
 <?php if($offer['build']===$build): ?>
 <p role="status"><?=$t('up_current')?></p>
 <?php else: ?>

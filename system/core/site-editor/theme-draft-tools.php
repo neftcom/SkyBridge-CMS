@@ -27,13 +27,13 @@ function cms_theme_preview_markup(string $source,array $samples): array {
     return ['html'=>$html,'omitted'=>$omitted];
 }
 // One projection for the sidebar, completion and synthetic preview.
-function cms_theme_editor_snippets(string $file,array $slots,array $features,array $general,array $labels): array {
+function cms_theme_editor_snippets(string $file,array $slots,array $features,array $general,array $labels,string $theme='base-minimal'): array {
     $out=[];
     foreach(['field'=>$slots,'output'=>$features] as $kind=>$values) foreach($values as $key=>$label) {
         $description=$kind==='output'?cms_mt('site-editor',cms_theme_contract()[cms_content_output_functions()[$key][3]][0]):'';
         $out[cms_presentation_example($kind,$key)]=[$label,$description];
     }
-    foreach($labels as $key=>$label) $out['<?= cms_h(cms_tt(\'base-minimal\', '.var_export($key,true).')) ?>']=[$label,''];
+    foreach($labels as $key=>$label) $out['<?= cms_h(cms_tt('.var_export($theme,true).', '.var_export($key,true).')) ?>']=[$label,''];
     foreach($general as $label=>$snippet) $out[$snippet]=[cms_theme_snippet_label($file,$label),''];
     return $out;
 }
@@ -47,23 +47,23 @@ function cms_theme_locale_labels(array $bundle,string $locale): array {
     }
     return $out;
 }
-function cms_theme_locale_draft_bundle(string $root,string $dir,array $override=[]): array {
+function cms_theme_locale_draft_bundle(string $root,string $dir,array $override=[],string $theme='base-minimal'): array {
     $sources=[];$contexts=[];$revisions=[];
-    foreach(cms_theme_locale_files(true) as $file) {
-        $path=cms_theme_editor_source($root,$file);
+    foreach(cms_theme_locale_files(true,$root.'/'.$theme) as $file) {
+        $path=cms_theme_editor_source($root,$file,$theme);
         if ($path===null) throw new RuntimeException(cms_mt('site-editor','draft_read_failed'));
         $active=cms_locale_read($path);
-        $context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>cms_theme_editor_id($file),'base'=>hash('sha256',$active)]);
+        $context=sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>cms_theme_editor_id($file,$theme),'base'=>hash('sha256',$active)]);
         $loaded=sps_editor_draft_read_at($dir.'/'.sps_editor_draft_key($context).'.json',$context);
         if ($loaded['draft']!==null&&$loaded['draft']['context']['base']!==$context['base']) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $sources[$file]=$override[$file]??$loaded['draft']['data']['source'][0]??$active;
         $contexts[$file]=$context;$revisions[$file]=$loaded['revision'];
     }
-    $original=cms_locale_index_decode(cms_locale_read($root.'/base-minimal/locales/ids.json'),$root.'/base-minimal/locales');
-    cms_theme_locale_validate_bundle($sources,$original);
-    $index=cms_locale_index_decode($sources['locales/ids.json'],$root.'/base-minimal/locales');
+    $original=cms_locale_index_decode(cms_locale_read($root.'/'.$theme.'/locales/ids.json'),$root.'/'.$theme.'/locales');
+    cms_theme_locale_validate_bundle($sources,$original,$root.'/'.$theme);
+    $index=cms_locale_index_decode($sources['locales/ids.json'],$root.'/'.$theme.'/locales');
     $stamp=hash('sha256',json_encode([$contexts,$revisions],JSON_THROW_ON_ERROR));
-    return compact('sources','contexts','revisions','original','index','stamp');
+    return ['theme_root'=>$root.'/'.$theme]+compact('sources','contexts','revisions','original','index','stamp');
 }
 function cms_theme_locale_row(array $bundle,string $key,?array $input=null): array {
     $id=$bundle['index']['ids'][$key]??0;
@@ -81,13 +81,13 @@ function cms_theme_locale_row(array $bundle,string $key,?array $input=null): arr
     }
     if ($input===null) return $values;
     if (array_diff_key($input,$values)||array_diff_key($values,$input)) throw new InvalidArgumentException(cms_mt('site-editor','draft_fields_missing'));
-    cms_theme_locale_validate_bundle($sources,$bundle['original']);
+    cms_theme_locale_validate_bundle($sources,$bundle['original'],$bundle['theme_root']??null);
     return $sources;
 }
-function cms_theme_locale_save_row(string $root,string $key,$values,$stamp): void {
+function cms_theme_locale_save_row(string $root,string $key,$values,$stamp,string $theme='base-minimal'): void {
     if (!is_array($values)||!is_string($stamp)) throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
-    sps_editor_draft_lock(true,static function($dir) use($root,$key,$values,$stamp) {
-        $bundle=cms_theme_locale_draft_bundle($root,$dir);
+    sps_editor_draft_lock(true,static function($dir) use($root,$key,$values,$stamp,$theme) {
+        $bundle=cms_theme_locale_draft_bundle($root,$dir,[],$theme);
         if (!hash_equals($bundle['stamp'],$stamp)) throw new SpsDraftConflictException(cms_mt('site-editor','draft_other_window'));
         $next=cms_theme_locale_row($bundle,$key,$values);$changes=[];
         foreach($next as $file=>$source) if ($source!==$bundle['sources'][$file])
@@ -97,13 +97,13 @@ function cms_theme_locale_save_row(string $root,string $key,$values,$stamp): voi
 }
 // Export a reviewed candidate, not executable or published source. Whole locale
 // bundles are required; before/after hashes are checked again by the CLI.
-function cms_theme_review_create(string $root,array $sources,array $bases): array {
+function cms_theme_review_create(string $root,array $sources,array $bases,string $theme='base-minimal'): array {
     $files=[];
     foreach($sources as $file=>$after) {
-        $path=cms_theme_editor_source($root,$file);if ($path===null) throw new InvalidArgumentException(cms_t('request_rejected'));
+        $path=cms_theme_editor_source($root,$file,$theme);if ($path===null) throw new InvalidArgumentException(cms_t('request_rejected'));
         $before=file_get_contents($path);if (!is_string($before)) throw new RuntimeException(cms_mt('site-editor','draft_read_failed'));
         if (!isset($bases[$file])||!hash_equals($bases[$file],hash('sha256',$before))) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $files[$file]=['base'=>$bases[$file],'next'=>hash('sha256',$after),'source'=>$after];
     }
-    return ['schema'=>'sps.theme.review','files'=>$files];
+    return ['schema'=>'sps.theme.review','files'=>$files]+($theme==='base-minimal'?[]:['theme'=>$theme]);
 }

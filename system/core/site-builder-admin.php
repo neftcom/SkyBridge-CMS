@@ -2,6 +2,7 @@
 // The install wizard uses the complete plan; administration edits one instance.
 require_once __DIR__.'/site-builder.php';
 require_once __DIR__.'/admin.php';
+require_once __DIR__.'/theme-fields.php';
 
 function cms_structure_url(string $tab,array $extra=[]): string {
     return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
@@ -50,8 +51,39 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     }
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;
-    if ($selected&&$tab==='forum') $editor['subforums']=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
+    if ($selected) {
+        require_once __DIR__.'/navigation.php';
+        $root=cms_active_theme_root();
+        $editor['navigation']=cms_nav_admin_model($selected['id'],$root);
+        $variant=cms_theme_choose_form(cms_theme_block_forms($root,'core-content'),$selected['display_variant']);
+        $wrapper=cms_theme_manifest($root)['variant_files']['core-content'][$variant??'']??null;
+        $editor['theme_links']=[];
+        foreach ([false,true] as $detail) {
+            $view=cms_theme_content_view(['mode'=>$selected['view'],'detail'=>$detail]);
+            $file=is_string($wrapper)?$wrapper:cms_theme_content_path($view,$root,$variant);
+            if ($file===null||isset($editor['theme_links'][$file])) continue;
+            $context=in_array($view,cms_theme_file_views($file,$root),true)?$selected['block_id'].':'.$view:null;
+            $editor['theme_links'][$file]=cms_theme_editor_url($root,$file,$context);
+        }
+        if ($tab==='forum') {
+            $groups=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
+            $editor['subforums']=cms_structure_forum_tree($groups,$selected['set_key']);
+        }
+    }
     return compact('tabs','tab','rows','draft','selected','editor');
+}
+function cms_structure_forum_tree(array $groups,string $root): array {
+    $children=[];
+    foreach ($groups as $key=>$node) $children[$node['parent']??''][]=$key;
+    $out=[];$stack=[[$root,'']];
+    while ($stack) {
+        [$key,$prefix]=array_pop($stack);
+        if (!isset($groups[$key])||isset($out[$key])) continue;
+        $path=$prefix===''?$groups[$key]['title']:$prefix.' / '.$groups[$key]['title'];
+        $out[$key]=$groups[$key]+['path'=>$path];
+        foreach (array_reverse($children[$key]??[]) as $child) $stack[]=[$child,$path];
+    }
+    return $out;
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
@@ -65,7 +97,7 @@ function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
-    $row=cms_site_builder_rows($db)[$uid]??null;
+    $row=cms_site_builder_rows($db,$uid)[$uid]??null;
     if (!$row||!hash_equals(cms_site_builder_token($row),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
@@ -102,11 +134,9 @@ function cms_structure_create(PDO $db,array $post,string $primary): string {
 }
 function cms_structure_save_inside(PDO $db,array $post,string $primary): string {
     $uid=$post['section_uid']??null;$items=$post['sections']??null;
-    if (!is_string($uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
+    if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
         throw new InvalidArgumentException('Select exactly one existing section.');
-    $item=$items[$uid];$old=cms_structure_row($db,$uid,$item['token']??null);
-    // Publishing is a separate action. Keep the current placement state.
-    $item['active']=(int)((int)$old['published']&&(int)$old['enabled']);
+    $item=$items[$uid];
     return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>[$uid=>$item]],$primary,true)[0];
 }
 function cms_structure_save(PDO $db,array $post,string $primary): string {

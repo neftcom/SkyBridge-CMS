@@ -1,19 +1,42 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/docs/downloads/';
-function sps_release_read(string $name,int $limit): string {
+function sps_release_fetch(string $name,int $limit,callable $write): void {
     $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
-    $bytes='';
+    $received=0;
     curl_setopt_array($request,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45,CURLOPT_USERAGENT=>'SkyBridge-CMS',
         CURLOPT_HTTPHEADER=>['Accept-Encoding: identity'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_WRITEFUNCTION=>static function($request,string $chunk) use (&$bytes,$limit): int {
-            if (strlen($chunk)>$limit-strlen($bytes)) return 0;
-            $bytes.=$chunk;return strlen($chunk);
+        CURLOPT_WRITEFUNCTION=>static function($request,string $chunk) use (&$received,$limit,$write): int {
+            $length=strlen($chunk);
+            if ($length>$limit-$received) return 0;
+            $write($chunk);
+            $received+=$length;
+            return $length;
         }]);
     if (curl_exec($request)!==true||curl_getinfo($request,CURLINFO_RESPONSE_CODE)!==200)
         throw new RuntimeException('up_offline');
+}
+function sps_release_read(string $name,int $limit): string {
+    $bytes='';
+    sps_release_fetch($name,$limit,static function(string $chunk) use (&$bytes) {$bytes.=$chunk;});
     return $bytes;
+}
+function sps_release_save_archive(string $path,array $offer,?callable $fetch=null): void {
+    $fetch??='sps_release_fetch';
+    $out=fopen($path,'xb');
+    if (!$out) throw new RuntimeException('up_storage');
+    $hash=hash_init('sha256');$bytes=0;
+    try {
+        $fetch($offer['file'],$offer['bytes'],static function(string $chunk) use ($out,$offer,$hash,&$bytes) {
+            $length=strlen($chunk);
+            if ($length>$offer['bytes']-$bytes) throw new RuntimeException('up_offline');
+            if (fwrite($out,$chunk)!==$length) throw new RuntimeException('up_storage');
+            hash_update($hash,$chunk);$bytes+=$length;
+        });
+        if (!fflush($out)) throw new RuntimeException('up_storage');
+        if ($bytes!==$offer['bytes']||!hash_equals($offer['sha256'],hash_final($hash))) throw new RuntimeException('up_offline');
+    } finally {fclose($out);}
 }
 function sps_release_offer(string $json): array {
     $r=json_decode($json,true,16,JSON_THROW_ON_ERROR);
@@ -33,6 +56,7 @@ function sps_release_unpack(string $site,string $archive,string $stage): void {
             $input=$zip->getStream($name);
             if (!$input) throw new RuntimeException('up_offline');
             $out=fopen($stage.'/'.$name,'xb');
+            if (!$out) {fclose($input);throw new RuntimeException('up_storage');}
             try {
                 $count=stream_copy_to_stream($input,$out);
                 if ($count===false||$count!==$zip->statName($name)['size']||!fflush($out)) throw new RuntimeException('up_storage');
@@ -64,10 +88,8 @@ function sps_release_download(string $site,array $offer): void {
     $stage=$private.'/install-'.bin2hex(random_bytes(12));$archive=$stage.'.zip';
     try {
         if (file_exists($site.'/install')||is_link($site.'/install')) throw new RuntimeException('up_existing');
-        $bytes=sps_release_read($offer['file'],$offer['bytes']);
-        if (strlen($bytes)!==$offer['bytes']||!hash_equals($offer['sha256'],hash('sha256',$bytes))) throw new RuntimeException('up_offline');
-        if (!mkdir($stage,0755)||file_put_contents($archive,$bytes)!==strlen($bytes)) throw new RuntimeException('up_storage');
-        unset($bytes);
+        if (!mkdir($stage,0755)) throw new RuntimeException('up_storage');
+        sps_release_save_archive($archive,$offer);
         sps_release_unpack($site,$archive,$stage);
     } finally {
         if (is_dir($stage)) {

@@ -11,14 +11,14 @@ function cms_site_builder_bool($value): int {
     if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid section flag.');
     return (int)$value;
 }
-function cms_site_builder_rows(PDO $db): array {
-    $rows=$db->query("SELECT s.*,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
+function cms_site_builder_rows(PDO $db,?string $uid=null): array {
+    $sql="SELECT s.*,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
         b.enabled,b.position,b.config_json,b.revision AS block_revision,
         t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
         h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id
-        JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin
-        ORDER BY p.position,p.uid")->fetchAll();
+        JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin ";
+    $rows=cms_query($db,$sql.($uid===null?'ORDER BY p.position,p.uid':'WHERE s.page_uid=?'),$uid===null?[]:[$uid])->fetchAll();
     return array_column($rows,null,'page_uid');
 }
 function cms_site_builder_token(array $row): string {
@@ -83,7 +83,10 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
     $rows=$input['sections']??[];
     if (($input['sections_complete']??null)!=='1'||!is_array($rows)) throw new InvalidArgumentException('Incomplete site builder form.');
-    $existing=cms_site_builder_rows($db);$presets=array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));$out=[];
+    $editing=$single&&count($rows)===1&&is_string(array_key_first($rows))&&!str_starts_with(array_key_first($rows),'new-');
+    $existing=cms_site_builder_rows($db,$editing?array_key_first($rows):null);
+    $presets=$editing?[]:array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));
+    $out=[];
     if ($single?count($rows)!==1:(bool)array_diff_key($existing,$rows)) throw new DomainException('Section list changed. Reload the builder.');
     foreach($rows as $id=>$item) {
         if (!is_array($item)||!is_string($id)) throw new InvalidArgumentException('Invalid section.');
@@ -91,7 +94,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $preset=$old?$old['preset']:substr($id,4);
         if (!$old&&(!str_starts_with($id,'new-')||!isset($presets[$preset]))) throw new InvalidArgumentException('Unknown section.');
         if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_site_builder_token($old),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
-        $active=cms_site_builder_bool($item['active']??null);
+        $active=$old&&$single?(int)($old['published']&&$old['enabled']):cms_site_builder_bool($item['active']??null);
         if (!$old&&!$active&&!$single) continue;
         $pageActive=$old&&$single?(int)$old['published']:$active;
         $blockActive=$old&&$single?(int)$old['enabled']:$active;

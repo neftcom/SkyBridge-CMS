@@ -7,7 +7,7 @@ function sps_module_connection_state(array $report,string $id,callable $read): s
     $row=$report['modules'][$id] ?? null;
     if (!$row || !$row['installed']) return 'Модуль недоступен';
     if ($row['requested']===false) return 'Модуль выключен';
-    if ($row['requested']!==true || $row['missing']) return 'Требуется проверка модуля';
+    if ($row['requested']!==true || $row['missing'] || ($row['state']??'ready')!=='ready') return 'Требуется проверка модуля';
     try {return $read();}
     catch (Throwable $e) {
         error_log('SPS: module connection overview unavailable: '.$id.' '.get_class($e));
@@ -33,7 +33,7 @@ function sps_module_connections(array $report): array {
     $rows=[];
     $add=static function(string $title,string $id,string $view,callable $read) use(&$rows,$report) {
         $row=$report['modules'][$id] ?? null;
-        $canOpen=$row && $row['installed'] && $row['requested']===true && !$row['missing'];
+        $canOpen=$row && $row['installed'] && $row['requested']===true && !$row['missing'] && ($row['state']??'ready')==='ready';
         $rows[]=['module'=>$id,'title'=>$title,'state'=>sps_module_connection_state($report,$id,$read),
             'url'=>!empty(Module::registry()[$id]['core'])?sps_admin_module_tab_url($id,$view):($canOpen?sps_admin_module_tab_url($id,$view):'modules.php?act=info&module='.rawurlencode($id))];
     };

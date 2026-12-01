@@ -68,27 +68,43 @@ function cms_content_feed_attachments(PDO $db,array $item,array $config,string $
     }
     return $out;
 }
-function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin): iterable {
-    foreach($page['items'] as $item) {
-        $key=$item['entry_id'];$chosen=null;
-        foreach($sources as $source) {
-            [$from,$args]=cms_content_from($db,$source['config'],true,$key,null,null);
-            if (cms_query($db,'SELECT 1'.$from,$args)->fetchColumn()!==false) {$chosen=$source;break;}
+// Keep the order of the page and the priority of its sources. Reuse the public
+// selection predicates, including rights, schedule and field conditions.
+function cms_content_feed_rows(PDO $db,array $items,array $sources,string $locale,bool $full): iterable {
+    foreach (array_chunk($items,32) as $batch) {
+        $remaining=array_fill_keys(array_column($batch,'entry_id'),true);
+        $matches=[];
+        foreach ($sources as $source) {
+            if (!$remaining) break;
+            [$from,$args]=cms_content_union_from($db,[$source['config']],true,null,$full?$locale:null,entryIds:array_keys($remaining));
+            $columns=$full?'e.entry_id,e.body,e.locale,tr.locale AS translation_locale,tr.body AS translation_body':'e.entry_id';
+            $rows=cms_query($db,'SELECT '.$columns.$from,$args);
+            foreach ($rows as $row) {
+                $id=$row['entry_id'];
+                $matches[$id]=[$source,$full?cms_content_localize_row($row):null];
+                unset($remaining[$id]);
+            }
         }
-        if (!$chosen) continue;
+        foreach ($batch as $item) {
+            $id=$item['entry_id'];
+            if (isset($matches[$id])) yield [$item,...$matches[$id]];
+        }
+    }
+}
+function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin): iterable {
+    $primary=cms_primary_origin();
+    foreach(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full') as [$item,$chosen,$content]) {
+        $key=$item['entry_id'];
         $c=$chosen['config'];$id=(int)$chosen['id'];$path=cms_content_placement_path($chosen);
         $url=$origin.$path.'?'.http_build_query(['pi_'.$id=>$key,'lang'=>$locale],'','&',PHP_QUERY_RFC3986).'#block-'.$id;
         $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true)?$item['summary']:'';
-        $r=['id'=>'urn:cms:'.hash('sha256',cms_primary_origin()."\0".$key),'url'=>$url,'title'=>$item['title'],
+        $r=['id'=>'urn:cms:'.hash('sha256',$primary."\0".$key),'url'=>$url,'title'=>$item['title'],
             'summary'=>$summary,'published'=>(int)($item['publish_at']?:$item['created_at']),'modified'=>(int)$item['updated_at']];
         $body=null;
-        if ($policy['feed_text']==='full') {
-            [$from,$args]=cms_content_from($db,$c,true,$key,$locale,null);
-            $row=cms_query($db,'SELECT e.body,e.locale'.cms_content_translation_columns(true).$from,$args)->fetch();
-            if (!$row) continue;
-            $row=cms_content_localize_row($row);$body=$row['body'];
+        if ($content!==null) {
+            $body=$content['body'];
             $r['text']=cms_content_feed_plain($body);
-            $r['language']=$row['body_locale'];
+            $r['language']=$content['body_locale'];
         } else $r['language']=$item['summary_locale']??$item['locale'];
         if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($db,$item,$c,$locale,$body,$origin);
         yield $r;

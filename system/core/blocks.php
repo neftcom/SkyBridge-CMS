@@ -5,7 +5,8 @@ require_once __DIR__.'/locale.php';
 
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
-function cms_block_available(string $id): bool {return $id==='@content'||Module::enabled($id);}
+const CMS_NAVIGATION_PLACEMENTS=['@navigation'=>'navigation','@breadcrumbs'=>'nav_trail'];
+function cms_block_available(string $id): bool {return $id==='@content'||isset(CMS_NAVIGATION_PLACEMENTS[$id])||Module::enabled($id);}
 function cms_block_permission(string $id): string {
     if ($id==='@content') throw new LogicException('Content permissions require a structure.');
     return 'module.'.$id.'.interact';
@@ -14,6 +15,10 @@ function cms_block_contract(string $module): array {
     if ($module==='@content') {
         require_once __DIR__.'/content-block.php';
         return cms_content_block_contract();
+    }
+    if (isset(CMS_NAVIGATION_PLACEMENTS[$module])) {
+        require_once __DIR__.'/navigation-view.php';
+        return cms_nav_placement_contract(substr($module,1));
     }
     static $cache=[];
     if (isset($cache[$module])) return $cache[$module];
@@ -40,6 +45,10 @@ function cms_block_contract(string $module): array {
 function cms_block_types(): array {
     $core=cms_block_contract('@content');
     $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
+    foreach (CMS_NAVIGATION_PLACEMENTS as $id=>$label) {
+        $p=cms_block_contract($id);
+        $out[$id]=['label'=>cms_t($label),'fields'=>($p['fields'])(($p['options'])())];
+    }
     foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id) && cms_theme_module_ready($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
         $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],

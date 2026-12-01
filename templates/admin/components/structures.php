@@ -16,6 +16,10 @@
 <div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button> <button type="submit" name="review" value="1"><?=$h($tr('structure_review'))?></button></div>
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
 </form>
+<?php foreach($s['editor']['navigation']['groups']??[] as $g): ?>
+<form method="post" id="nav-<?=$h($g['group_id'])?>" action="bloks.php?section_uid=<?=$h($s['selected']['id'])?>">
+<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_view','group_id'=>$g['group_id'],'revision'=>$g['revision'],'section_uid'=>$s['selected']['id'],'builder'=>'1'])?>
+</form><?php endforeach; ?>
 <?php if($s['tab']==='forum'): ?>
 <form id="subforum-create" method="post" action="<?=$h(cms_structure_url($s['tab'],['section_uid'=>$s['selected']['id']]))?>">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="create_subforum"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>"><input type="hidden" name="token" value="<?=$h($s['selected']['token'])?>"><input type="hidden" name="draft_key" value="sf_<?=bin2hex(random_bytes(16))?>">
@@ -37,7 +41,7 @@
 <button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>
 <button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 </div></form>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=6"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=7"></script>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_location'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>

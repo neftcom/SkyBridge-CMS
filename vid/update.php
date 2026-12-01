@@ -16,6 +16,7 @@ if ($method==='POST') {
             unset($_SESSION['release_offer']);$offer=null;
             $offer=sps_release_offer(sps_release_read('channel.json',65536));
             $_SESSION['release_offer']=$offer;
+            header('Location: /vid/update.php',true,303);exit;
         } elseif (($_POST['release']??null)==='cleanup') {
             sps_release_cleanup_pending(DR,true);
             header('Location: /vid/update.php',true,303);exit;

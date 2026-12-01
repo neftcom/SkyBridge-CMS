@@ -15,7 +15,8 @@ function sps_editor_draft_context($value): array {
     $kind=$value['kind'];$mode=$value['mode'];$id=$value['id'];$base=$value['base'];
     if ($kind==='template') {
         require_once __DIR__.'/core/theme-contract.php';
-        if ($mode!=='edit'||(!str_starts_with($id,'base-minimal/')||cms_theme_editor_id(substr($id,strlen('base-minimal/')))!==$id)||!preg_match('/^[a-f0-9]{64}$/D',$base))
+        [$theme,$file]=array_pad(explode('/',$id,2),2,null);
+        if ($mode!=='edit'||cms_theme_editor_id($file,$theme)!==$id||!preg_match('/^[a-f0-9]{64}$/D',$base))
             throw new InvalidArgumentException(cms_mt('site-editor','draft_kind'));
         return compact('kind','mode','id','base');
     }

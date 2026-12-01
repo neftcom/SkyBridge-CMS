@@ -82,7 +82,7 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
 function cms_content_from(PDO $db,array $selection,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
     return cms_content_union_from($db,[$selection],$public,$id,$locale,$actor);
 }
-function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,bool $moderating=false): array {
+function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,bool $moderating=false,?array $entryIds=null): array {
     $parts=[];$args=[];
     foreach($selections as $selection) {
         [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor,$moderating);
@@ -91,7 +91,15 @@ function cms_content_union_from(PDO $db,array $selections,bool $public=true,?str
     $where=$parts?'('.implode(' OR ',$parts).')':'0';
     $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
     if ($locale!==null) array_unshift($args,cms_language($locale));
-    return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
+    $entries='core_content_entries e';
+    if ($entryIds===[]) $where='0 AND ('.$where.')';
+    if ($entryIds) {
+        // Drive the join from the small page of IDs, including on very large public sections.
+        $values=implode(',',array_fill(0,count($entryIds),'(?)'));
+        $entries='(VALUES '.$values.') wanted CROSS JOIN core_content_entries e ON e.entry_id=wanted.column1';
+        $args=[...$entryIds,...$args];
+    }
+    return [' FROM '.$entries.' JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
 }
 // A public collection source is shared by feeds and distribution. Scope and
 // visibility are evaluated against the current placement, not a stored URL.

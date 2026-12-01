@@ -8,7 +8,7 @@ function sps_module_registry_errors(array $registry): array {
     foreach(cms_module_discovery()['errors'] as $id=>$error) $errors[]=$id.': '.$error;
     foreach ($registry as $id=>$def) {
         try {
-            cms_module_dependency_order($id);
+            cms_module_dependency_order($id,$registry);
             if (isset($def['capabilities']['search'])&&!isset($def['block'])) throw new RuntimeException('Search requires a block contract.');
         } catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
         foreach ($def['relations'] ?? [] as $target=>$label)

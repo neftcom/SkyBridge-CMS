@@ -1021,7 +1021,8 @@
     "forum_posts_count",
     "forum_no_posts",
     "forum_no_topics",
-    "forum_node_kind"
+    "forum_node_kind",
+    "nav_group_placed"
   ],
   "aliases": {
     "content_files": "files",

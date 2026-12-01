@@ -6,7 +6,7 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
   const storageKey=section?'cms-structure-pane:'+section:null;
   const toolbar=form?.querySelector(':scope > .structure-actions');
   function select(name,remember=false) {
-    if(toolbar)toolbar.hidden=name==='subforums';
+    if(toolbar)toolbar.hidden=name==='subforums'||name==='navigation';
     for(const tab of tabs) tab.setAttribute('aria-current',tab.dataset.builderTab===name?'page':'false');
     for(const pane of panes) pane.hidden=pane.dataset.builderPane!==name;
     if(remember&&storageKey)try{sessionStorage.setItem(storageKey,name);}catch{}
@@ -20,6 +20,7 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
     if(tabs.some(tab=>tab.dataset.builderTab===saved))initial=saved;
   }catch{}
   for(const tab of tabs) tab.addEventListener('click',()=>select(tab.dataset.builderTab,true));
+  if(location.hash==='#navigation'&&tabs.some(tab=>tab.dataset.builderTab==='navigation'))initial='navigation';
   select(initial);
   const groups=new Map();
   for(const row of root.querySelectorAll('[data-builder-row]')) {

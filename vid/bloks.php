@@ -22,7 +22,10 @@ if ($method==='POST') {
             'delete_group'=>cms_nav_delete_group($_POST),
             default=>cms_nav_link_action($act,$_POST)
         };
-        header('Location: bloks.php'.($scope!==''?'?section_uid='.$scope:''),true,303);exit;
+        $return=$section!==null&&($_POST['builder']??'')==='1'
+            ?cms_structure_url($section['preset'],['section_uid'=>$scope]).'#navigation'
+            :'bloks.php'.($scope!==''?'?section_uid='.$scope:'');
+        header('Location: '.$return,true,303);exit;
     } catch(Throwable $failure) {
         $error=true;
         $notice=$failure instanceof InvalidArgumentException||$failure instanceof DomainException?$failure->getMessage():cms_t('j0489');
@@ -31,7 +34,7 @@ if ($method==='POST') {
 } elseif ($act!=='index'||!in_array($method,['HEAD','GET'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);return;
 }
-try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'panel_section'=>$section,'views'=>sps_navigation_views($Config->template),'widget_forms'=>sps_site_widget_forms(sps_site_template_root($Config->template),$scope!=='')]+cms_nav_admin_model();}
+try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'panel_section'=>$section]+cms_nav_admin_model($scope);}
 catch(Throwable) {$vm=['notice'=>cms_t('j0397'),'error'=>true];http_response_code(503);}
 require DR.'/templates/admin/start.php';
 require DR.'/templates/admin/navigation.php';

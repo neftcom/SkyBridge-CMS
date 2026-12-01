@@ -1,18 +1,24 @@
 <?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';require_once DR.'/system/core/content-layout.php'; ?>
-<?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view','feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
+<?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view']+(isset($builder['navigation'])?['navigation'=>'navigation']:[])+['feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3><?php endif; ?>
 <nav hidden class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
 <?php if(empty($vm['builder_single'])): ?><p><?=$h($tr('site_builder_preserve'))?></p><?php endif; ?>
 <?php foreach($tabs as $tab=>$label): ?>
 <section data-builder-pane="<?=$h($tab)?>"><h4 class="workspace-fallback"><?=$h($tr($label))?></h4>
-<?php if($tab==='subforums'): ?>
+<?php if($tab==='navigation'): ?>
+<?php $nav=$builder['navigation'];foreach($nav['groups'] as $g): $scope=$s['selected']['id'];$options=$g['options'];$formId='nav-'.$g['group_id']; ?>
+<fieldset><legend><?=$h($g['group_id']==='gorizont'?$tr('menu'):($g['title']?:$g['group_id']))?></legend>
+<?php require __DIR__.'/navigation-forms.php'; ?>
+<button form="<?=$h($formId)?>" type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></fieldset>
+<?php endforeach; ?>
+<?php elseif($tab==='subforums'): ?>
 <?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
 <?php if(count($builder['subforums'])>1): ?><ul class="panel-list"><?php foreach($builder['subforums'] as $key=>$node): if($key===$s['selected']['set_key'])continue; ?>
-<li><?=$h($node['title'])?> <small><?=$h($builder['subforums'][$node['parent']]['title']??'')?> · <?=$h($tr($node['kind']==='category'?'forum_topic_group':'forum_subforum'))?></small></li><?php endforeach; ?></ul><?php endif; ?>
+<li><?=$h($node['path'])?> <small><?=$h($tr($node['kind']==='category'?'forum_topic_group':'forum_subforum'))?></small></li><?php endforeach; ?></ul><?php endif; ?>
 <div data-structure-create<?=$creating?' data-structure-open':''?>>
 <div id="subforum-draft" class="structure-draft" data-structure-draft>
-<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): if($group['kind']!=='catalog')continue; ?><option value="<?=$h($key)?>" <?=$key===($draft['parent_key']??$s['selected']['set_key'])?'selected':''?>><?=$h($group['title'])?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): if($group['kind']!=='catalog')continue; ?><option value="<?=$h($key)?>" <?=$key===($draft['parent_key']??$s['selected']['set_key'])?'selected':''?>><?=$h($group['path'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('forum_node_kind'))?><select form="subforum-create" name="node_kind"><option value="catalog"><?=$h($tr('forum_subforum'))?></option><option value="category" <?=($draft['node_kind']??'')==='category'?'selected':''?>><?=$h($tr('forum_topic_group'))?></option></select></label>
 <label><?=$h($tr('title'))?><input form="subforum-create" name="title" value="<?=$h(is_string($draft['title']??null)?$draft['title']:'')?>" required maxlength="4096"></label></div>
 <div class="structure-actions"><button type="button" data-structure-add hidden aria-controls="subforum-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('add'))?>><?=cms_admin_icon('plus')?></button>
@@ -44,6 +50,7 @@
 <?php foreach($builder['variant_fields']??[] as $field): $value=$r[$field['key']]??''; ?>
 <label><?=$h($field['label'])?><?=cms_field_select($n.'['.$field['key'].']',cms_block_variant_choices($field['options'],$value),$value)?></label>
 <?php endforeach; ?>
+<?php if(!empty($builder['theme_links'])): ?><div class="structure-theme-files"><span><?=$h($tr('theme_editor'))?></span><?php foreach($builder['theme_links'] as $file=>$link): ?> <a href="<?=$h($link)?>"><?=$h($file)?></a><?php endforeach; ?></div><?php endif; ?>
 <?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',array_map($tr,$choices),(string)$r[$setting])?></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>
@@ -75,5 +82,5 @@
 </section><?php endforeach; ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=6"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=7"></script>
 <?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
