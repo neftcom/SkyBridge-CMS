@@ -916,3 +916,5 @@ Titolo o sua traduzione
 Apri sul sito
 In evidenza
 Foto %d di %d
+Ultimo avvio del servizio
+Nessun avvio registrato. Verifica il servizio dello ZIP corrente e il comando run pianificato.

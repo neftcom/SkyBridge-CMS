@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise offline release migration/rollback and the pre-HTTPS request path on a disposable site."""
+import fcntl
 import hashlib
 import http.client
 import json
@@ -144,7 +145,16 @@ with tempfile.TemporaryDirectory() as work:
     assert value==hashlib.sha256(b'isolated-proof').hexdigest()
     proof.write_text(json.dumps(public_config))
     fake=private/'certbot'
-    fake.write_text("#!/usr/bin/env python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ['CERTBOT_TRACE']).write_text(json.dumps(sys.argv[1:]))\n")
+    fake.write_text("""#!/usr/bin/env python3
+import os,sys,json,time
+from pathlib import Path
+trace=Path(os.environ['CERTBOT_TRACE'])
+trace.write_text(json.dumps(sys.argv[1:]))
+for attempt in range(160):
+    if trace.with_suffix('.complete').is_file(): break
+    time.sleep(.05)
+else: sys.exit(1)
+""")
     fake.chmod(0o700)
     env['PATH']=str(private)+os.pathsep+env['PATH']
     env['CERTBOT_TRACE']=str(private/'trace')
@@ -177,7 +187,20 @@ with tempfile.TemporaryDirectory() as work:
         fields={'action':'certificate','ticket':ticket,'domain':'ignored.example.test'}
         assert web('POST',origin='http://alternative.example.test',fields=fields)[0]==403
         assert web('POST',fields=fields)[0]==303 and web('POST',fields=fields)[0]==409
-        command('run')
+        issuing=subprocess.Popen(worker+['run'],env=env)
+        try:
+            for i in range(120):
+                if (private/'trace').exists(): break
+                time.sleep(.04)
+            assert (private/'trace').exists() and row('tls')['phase']=='issuing'
+            assert 'http-equiv="refresh"' in web()[1]
+            with (state/'control.lock').open('rb') as free:
+                fcntl.flock(free,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                run(worker+['run'],timeout=3)  # duplicate tick returns before taking the queue lock
+            assert row('worker')['started_at']>0
+        finally:
+            (private/'trace.complete').touch()
+            assert issuing.wait(timeout=5)==0
         trace=json.loads((private/'trace').read_bytes())
         assert trace[-2:]==['-d','cms.example.test'] and trace[trace.index('--webroot-path')+1]==str(site)
         assert row('tls')['phase']=='issued' and 'Certbot' in web()[1] and web('POST',fields=fields)[0]==403

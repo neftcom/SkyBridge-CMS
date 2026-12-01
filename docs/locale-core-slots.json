@@ -917,7 +917,9 @@
     "editor_title_search",
     "editor_on_site",
     "forum_pinned",
-    "gallery_position"
+    "gallery_position",
+    "mt_worker_last",
+    "mt_worker_setup"
   ],
   "aliases": {
     "content_files": "files",

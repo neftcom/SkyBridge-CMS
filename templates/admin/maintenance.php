@@ -40,6 +40,7 @@ $watch=$method!=='POST'&&($pending||$phase==='issuing'||($screen==='update'&&$up
 <?php endif; ?>
 <?php if($screen==='update'&&!$pending): ?><form method="post" action="/install/"><?=sps_admin_csrf_input()?><button name="action" value="check"><?=$tr('mt_check')?></button></form>
 <?php if($checked): ?><p role="status"><?=$tr('mt_checked')?></p><?php endif; ?><?php endif; ?>
+<?php if($screen==='update'&&$dir&&($pending||$uploadQueued||$workerLast===null)): ?><p><small><?php if(is_int($workerLast)): ?><?=$tr('mt_worker_last')?> <time datetime="<?=gmdate('c',$workerLast)?>"><?=gmdate('Y-m-d H:i:s',$workerLast)?> UTC</time><?php else: ?><?=$tr('mt_worker_setup')?><?php endif; ?></small></p><?php endif; ?>
 <nav><a href="<?=$screen==='tls'?'/install/?https=1':'/install/'?>"><?=$tr('mt_refresh')?></a> ·
 <?php if($screen==='tls'): ?><a href="<?=cms_h($origin)?>/install/"><?=$tr('mt_continue')?></a>
 <?php else: ?><a href="/install/?https=1"><?=$tr('mt_tls')?></a><?php endif; ?></nav>

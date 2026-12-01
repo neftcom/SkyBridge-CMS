@@ -916,3 +916,5 @@ Title or translated title
 Open on site
 Pinned
 Photo %d of %d
+Last worker start
+No worker start recorded yet. Check the worker from the current ZIP and its scheduled run command.

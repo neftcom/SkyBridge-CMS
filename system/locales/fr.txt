@@ -916,3 +916,5 @@ Titre ou traduction du titre
 Ouvrir sur le site
 Épinglé
 Photo %d sur %d
+Dernier démarrage du service
+Aucun démarrage enregistré. Vérifiez le service du ZIP actuel et sa tâche run planifiée.

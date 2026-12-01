@@ -2,6 +2,7 @@
 """Process visual installer requests on a Linux host as the dedicated site account."""
 import argparse
 import ctypes
+from contextlib import ExitStack
 import errno
 import fcntl
 import hashlib
@@ -338,7 +339,7 @@ def process_update(site, state):
     (state / "update-request.json").unlink(missing_ok=True)
 
 
-def process_tls(site, state):
+def process_tls(site, state, control):
     tls = record(state, "tls")
     request = record(state, "tls-request")
     if not request:
@@ -346,6 +347,9 @@ def process_tls(site, state):
     if tls.get("phase") in {"ready", "issuing"} and request.get("ticket") == tls["ticket"] and request.get("action") == "certificate":
         tls.update(phase="issuing", first_until=0)
         save(state, "tls", tls)
+        # Keep the runner lock, but let the owner record a rollback or acceptance
+        # while Certbot waits for an external service. No second runner may switch the site.
+        fcntl.flock(control, fcntl.LOCK_UN)
         try:
             subprocess.run(["certbot", "certonly", "--webroot", "--webroot-path", str(site),
                             "--config-dir", str(state / "acme/config"), "--work-dir", str(state / "acme/work"),
@@ -360,6 +364,7 @@ def process_tls(site, state):
             tls.update(phase="failed", reason=reason)
             raise
         finally:
+            fcntl.flock(control, fcntl.LOCK_EX)
             save(state, "tls", tls)
             (state / "tls-request.json").unlink(missing_ok=True)
     (state / "tls-request.json").unlink(missing_ok=True)
@@ -388,7 +393,14 @@ def main():
     state.mkdir(mode=0o700, exist_ok=True)
     if state.stat().st_mode & 0o077:
         raise ValueError("Private state directory must have mode 0700")
-    with lock(state, "control"):
+    with ExitStack() as locks:
+        if args.command == "run":
+            runner = locks.enter_context((state / "worker.lock").open("a+b"))
+            try:
+                fcntl.flock(runner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return
+        control = locks.enter_context(lock(state, "control"))
         (state / "traffic.lock").touch(exist_ok=True)
         binding = record(state, "deployment")
         if binding and binding["site"] != str(site):
@@ -407,8 +419,9 @@ def main():
                                 "view_until": int(time.time()) + 3600 if args.first_http else 0,
                                 "first_until": int(time.time()) + 900 if args.first_http else 0})
         else:
+            save(state, "worker", {"started_at": int(time.time())})
             process_update(site, state)
-            process_tls(site, state)
+            process_tls(site, state, control)
             import_offer(site, state)
 
 

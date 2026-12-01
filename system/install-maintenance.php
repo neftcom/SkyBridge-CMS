@@ -66,6 +66,7 @@ function sps_install_update(): void {
     if ($opcache&&$phase==='ready') $notice='mt_opcache';
     $expected=$dir?sps_install_expected_zip($dir):null;
     $intake=$dir?sps_maintenance_read($dir,'intake'):[];
+    $workerLast=$dir?(sps_maintenance_read($dir,'worker')['started_at']??null):null;
     $canUpload=$dir&&$expected&&is_file($dir.'/baseline.json')&&!$pending&&!in_array($phase,['switching','trial','reverting','accepting'],true);
     $uploadQueued=$canUpload&&($_SESSION['cms_waiting_zip']??null)===$expected&&($intake['sha']??null)!==$expected;
     if ($expected===null) unset($_SESSION['cms_waiting_zip']);
