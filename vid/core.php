@@ -13,7 +13,7 @@ require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder-admin.php';
 $settingsScope=null;
-if (in_array($_GET['view']??null,['blocks','content_types','section_access'],true)&&array_key_exists('section_uid',$_GET)) {
+if (in_array($cmsSectionScope??null,['blocks','type'],true)&&array_key_exists('section_uid',$_GET)) {
     try {
         $settingsScope=cms_structure_settings_scope(cms_db(),$_GET['section_uid'],$_GET,$_POST);
         if (array_key_exists('locale_export',$_GET)||array_key_exists('reference_picker',$_GET))
@@ -76,6 +76,9 @@ if (isset($_GET['download'])&&$view==='backups'&&($_SERVER['REQUEST_METHOD']??''
 try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
+        if ($view==='site_builder'&&array_key_exists('section_uid',$_GET)&&
+            (!in_array($act,['save_functions','save_structure','create_subforum','toggle_structure','delete_structure'],true)||
+             !is_string($_GET['section_uid'])||$_GET['section_uid']!==($_POST['section_uid']??null))) throw new DomainException(cms_t('request_rejected'));
         switch($view.':'.$act) {
             case 'site_builder:create_subforum':
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');

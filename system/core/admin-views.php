@@ -15,6 +15,15 @@ function cms_core_admin_catalog(): array {
         'services'=>['editors'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true]]
     ];
 }
+// A structure address is meaningful only on a controller that consumes its identity.
+function cms_admin_section_scope(string $controller,$view): ?string {
+    if ($controller==='/vid/bloks.php') return 'navigation';
+    if ($controller!=='/vid/core.php'||!is_string($view)) return null;
+    return match ($view) {
+        'site_builder'=>'builder','blocks'=>'blocks','content_types','section_access'=>'type',
+        default=>null
+    };
+}
 function cms_core_admin_groups(): array {return array_map('array_keys',cms_core_admin_catalog());}
 function cms_core_admin_views(): array {return array_merge(...array_values(cms_core_admin_groups()));}
 function cms_core_admin_group(string $view): string {

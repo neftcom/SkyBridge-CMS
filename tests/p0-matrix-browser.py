@@ -101,6 +101,16 @@ with sync_playwright() as pw:
                                     form={'csrf': csrf, 'act': 'save_default', 'complete': '1'},
                                     max_redirects=0)
         assert response.status == 409
+    for route in ['core.php?view=search', 'core.php?view=sitemap', 'core.php?view=backups', 'modules.php', 'files.php', 'setting.php']:
+        separator = '&' if '?' in route else '?'
+        global_url = base + '/vid/' + route
+        assert ctx.request.get(global_url + separator + 'section_uid=' + ids[0]).status == 404
+        refused = ctx.request.post(global_url, headers={'Origin': base, 'Referer': scope(ids[0])},
+                                   form={'csrf': csrf, 'section_uid': ids[0]}, max_redirects=0)
+        assert refused.status == 409
+    create_in_section = ctx.request.post(scope(ids[0]), headers={'Origin': base, 'Referer': scope(ids[0])},
+                                         form={'csrf': csrf, 'section_uid': ids[0], 'act': 'create_structure'}, max_redirects=0)
+    assert create_in_section.status == 409
     blocks_href = page.locator('nav a[href*="view=blocks&section_uid="]').get_attribute('href')
     blocks_url = base + '/vid/' + blocks_href
     page.goto(blocks_url)

@@ -1141,8 +1141,8 @@
     },
     {
       "path": "system/core/admin-views.php",
-      "bytes": 3687,
-      "git_blob_sha1": "66a92e741217ede336ab191fa76fd1cb0354f79a"
+      "bytes": 4128,
+      "git_blob_sha1": "6eecdc7936241f9d4fff3ec83ddb39d92c727648"
     },
     {
       "path": "system/core/admin.php",
@@ -2056,8 +2056,8 @@
     },
     {
       "path": "system/global.dat",
-      "bytes": 6172,
-      "git_blob_sha1": "7ba41bcf37eb91ba967893c58d0bcaef4eb5fe07"
+      "bytes": 6687,
+      "git_blob_sha1": "d03eb153506e752d66c67da8016dd0d181ae9ef2"
     },
     {
       "path": "system/install-cleanup.php",
@@ -4001,8 +4001,8 @@
     },
     {
       "path": "tests/p0-matrix-browser.py",
-      "bytes": 8713,
-      "git_blob_sha1": "68d49954b7342bd509cb48df58f038cc4b851dc1"
+      "bytes": 9549,
+      "git_blob_sha1": "2a982c97b9833707f561aaf2a9a7ca7e38357591"
     },
     {
       "path": "tests/package-budget.py",
@@ -4201,8 +4201,8 @@
     },
     {
       "path": "vid/core.php",
-      "bytes": 19873,
-      "git_blob_sha1": "8c99646d632d3bfc5c7e7279dd855af72bb4b85c"
+      "bytes": 20210,
+      "git_blob_sha1": "0c7b6761484414201617c1c8e86dad1c366695a0"
     },
     {
       "path": "vid/editor-draft.php",
