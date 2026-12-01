@@ -64,6 +64,10 @@ try {
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
                 cms_structure_create_subforum(cms_db(),$_POST);
                 $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
+            case 'site_builder:save_policy':
+                if (($_GET['structure']??null)!=='@functions'||isset($_GET['section_uid'])||isset($_POST['section_uid']))
+                    throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_site_policy(cms_db(),$_POST);$contentReturn=['structure'=>'@functions'];break;
             case 'site_builder:save_functions':
                 if (($_GET['structure']??null)!=='@functions') throw new DomainException(cms_t('request_rejected'));
                 $scope=$_GET['section_uid']??null;

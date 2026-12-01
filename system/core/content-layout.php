@@ -150,7 +150,7 @@ function cms_content_layout_date(array $fields,string $key): string {
 }
 function cms_content_layout_flag(array $config,string $key,bool $default): bool {
     $value=$config[$key]??'auto';
-    return $value==='auto'?$default:$value==='1';
+    return cms_function_effective($key,(string)$value,$default);
 }
 
 // Creation and restoration share the same deployment-owned defaults.

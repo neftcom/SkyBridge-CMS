@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/function-policy.php';
 // Deployment-owned metadata; never evaluate examples or dispatch arbitrary PHP.
 function cms_presentation_catalog(): array {
     static $catalog=null;
@@ -106,5 +107,6 @@ function cms_section_output_modes(PDO $db,string $uid): array {
 }
 function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
 function cms_module_output_allowed(array $modes,string $module,string $slot): bool {
-    return ($modes[cms_module_output_key($module,$slot)]??'1')==='1';
+    $key=cms_module_output_key($module,$slot);
+    return cms_function_effective($key,$modes[$key]??'auto',true);
 }

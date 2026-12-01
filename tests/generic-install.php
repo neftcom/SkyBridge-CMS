@@ -140,6 +140,18 @@ foreach ([['catalog'=>'stale'],['complete'=>''],['features'=>['rss'=>'0','pagina
 cms_structure_save_functions($db,$matrixPost);
 $after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
 generic_check(!$after['states']['rss']&&$after['states']['json']&&$after['states']['input_summary']===2&&$after['display_neighbors']==='auto','explicit off, omitted keys survive, inheritance restored');
+$policyPost=['catalog'=>$matrix['catalog_token'],'complete'=>'1','policy'=>['json'=>'deny','display_neighbors'=>'1']];
+cms_structure_save_site_policy($db,$policyPost);
+$withPolicy=cms_structure_catalog($db,$primary,'@functions');
+generic_check(!$withPolicy['columns'][$uid]['states']['json']&&$withPolicy['columns'][$uid]['states']['display_neighbors'],'global prohibition and inherited layout applied');
+try {cms_structure_save_site_policy($db,$policyPost);throw new LogicException('Stale site policy accepted');} catch(DomainException) {}
+$blocked=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$withPolicy['catalog_token'],'complete'=>'1','features'=>['json'=>'1']];
+try {cms_structure_save_functions($db,$blocked);throw new LogicException('Blocked local change accepted');} catch(InvalidArgumentException) {}
+$blocked['features']=['input_title'=>'2'];
+cms_structure_save_functions($db,$blocked);
+cms_structure_save_site_policy($db,['catalog'=>$withPolicy['catalog_token'],'complete'=>'1','policy'=>['json'=>'auto','display_neighbors'=>'auto']]);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check($after['states']['json']&&!$after['states']['display_neighbors'],'removing global policy restores preserved local mode and profile');
 $scoped=cms_structure_catalog($db,$primary,'@functions',$uid);
 generic_check(array_keys($scoped['columns'])===[$uid]&&$scoped['selected']['preset']==='forum','context matrix bound to selected UID');
 $patch=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$scoped['catalog_token'],'complete'=>'1','features'=>['sitemap'=>'0']];

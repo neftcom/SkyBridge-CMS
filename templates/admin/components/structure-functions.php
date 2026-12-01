@@ -1,4 +1,13 @@
-<?php $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];if (!$s['columns']): ?><p><?=$h($tr('empty'))?></p><?php return; endif; ?>
+<?php $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];?>
+<?php if (!$scope): ?><details><summary><?=$h($tr('site').' · '.$tr('structure_functions'))?></summary>
+<form method="post" class="core-field-form" action="<?=$h(cms_structure_url('@functions'))?>"><?=sps_admin_csrf_input()?>
+<?php $labels=['auto'=>'structure_function_automatic','1'=>'yes','0'=>'no','deny'=>'blocked']; foreach($s['functions'] as $key=>$spec): if(!$spec['site_modes'])continue; ?>
+<label><?=$h($spec['name']??$tr($spec['label']))?><select name="policy[<?=$h($key)?>]">
+<?php foreach($spec['site_modes'] as $mode): ?><option value="<?=$h($mode)?>" <?=($s['policy'][$key]??'auto')===$mode?'selected':''?>><?=$h($tr($labels[$mode]))?></option><?php endforeach; ?>
+</select></label><?php endforeach; ?>
+<?=cms_field_hidden(['act'=>'save_policy','catalog'=>$s['catalog_token'],'complete'=>'1'])?><button><?=$h($tr('save'))?></button>
+</form></details><?php endif; ?>
+<?php if (!$s['columns']): ?><p><?=$h($tr('empty'))?></p><?php return; endif; ?>
 <div class="structure-table function-matrix" tabindex="0" aria-label="<?=$h($tr('structure_functions'))?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('structure_function'))?></th>
 <?php foreach($s['columns'] as $uid=>$column): ?><th scope="col" id="column-<?=$h($uid)?>"><a href="<?=$h(cms_structure_url($column['preset'],['section_uid'=>$uid]))?>"><?=$h($column['title'])?></a><small><?=$h($column['address'])?></small></th><?php endforeach; ?>
@@ -6,7 +15,8 @@
 <?php foreach($s['functions'] as $key=>$spec): $label=$spec['name']??$tr($spec['label']);if($spec['kind']==='input') $label=$tr('content_author_input').' · '.$label;$readOnly=in_array($spec['kind'],['required','field'],true); ?>
 <tr><th scope="row" id="feature-<?=$h($key)?>"><?=$h($label)?></th>
 <?php foreach($s['columns'] as $uid=>$column): $on=$column['states'][$key]; ?>
-<td><?php if($readOnly||($spec['ready']??true)===false): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
+<td><?php if(($s['policy'][$key]??'')==='deny'): ?><span><?=$h($tr('blocked'))?></span>
+<?php elseif($readOnly||($spec['ready']??true)===false): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
 <?php elseif(in_array($spec['kind'],['input','layout','module'],true)): ?>
 <?php $choices=$spec['kind']==='input'?['0'=>'no','1'=>'yes','2'=>'content_required']:['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes'];
 $value=$spec['kind']==='input'?(string)$on:($s['defaults_for']===$uid?'auto':(string)($spec['kind']==='module'?($column['module_output'][$key]??'auto'):($column[$key]??'auto'))); ?>

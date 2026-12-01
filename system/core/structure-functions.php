@@ -24,6 +24,12 @@ function cms_structure_function_catalog(): array {
                 'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
         }
     }
+    foreach ($out as &$spec) $spec['site_modes']=match($spec['kind']) {
+        'layout','module'=>['auto','0','1','deny'],
+        'feed'=>['auto','deny'],
+        default=>[]
+    };
+    unset($spec);
     return $out;
 }
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false): array {
@@ -47,10 +53,11 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
 // The section token covers persisted values. The catalog token also invalidates a
 // form when the provider or the allowed modes change between reading and saving.
 function cms_structure_catalog_token(array $catalog): string {
-    return hash('sha256',json_encode($catalog,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    return hash('sha256',json_encode([$catalog,cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_structure_save_functions(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
+        $policy=cms_function_policy($db,true);
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $catalog=cms_structure_function_catalog();
         if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog),$post['catalog']))
@@ -62,7 +69,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         $next=$config;$sitemap=(int)$row['sitemap'];
         $rules=array_map('intval',array_intersect_key($row,cms_structure_rule_defaults($row['preset'])));
         $inputs=cms_content_input_modes((int)$row['author_profile']);
-        $formats=array_fill_keys(cms_content_feed_formats($config),true);
+        $formats=array_fill_keys(cms_content_feed_selection($config),true);
         foreach ($changes as $key=>$value) {
             $spec=$catalog[$key];
             $modes=match($spec['kind']) {
@@ -73,7 +80,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
                 'rule','attributes','attachments','feed','placement'=>['0','1'],
                 default=>[]
             };
-            if (!in_array($value,$modes,true)) throw new InvalidArgumentException(cms_t('request_rejected'));
+            if (($policy[$key]??null)==='deny'||!in_array($value,$modes,true)) throw new InvalidArgumentException(cms_t('request_rejected'));
             switch ($spec['kind']) {
                 case 'input': $inputs[$spec['field']]=(int)$value;break;
                 case 'rule': $rules[$key]=(int)$value;break;
@@ -102,4 +109,27 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,revision=revision+1 WHERE type_key=?',
                 [$rules['comments'],$rules['moderated'],$rules['allow_create'],$rules['submit_moderated'],$profile,$row['type_key']]);
     });
+}
+
+function cms_structure_save_site_policy(PDO $db,array $post): void {
+    cms_transaction($db,static function(PDO $db) use ($post) {
+        $policy=cms_function_policy($db,true);
+        $catalog=cms_structure_function_catalog();
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog),$post['catalog']))
+            throw new DomainException(cms_t('mt_stale'));
+        $changes=$post['policy']??null;
+        if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
+            throw new InvalidArgumentException(cms_t('request_rejected'));
+        $next=$policy;
+        foreach ($changes as $key=>$value) {
+            if (!in_array($value,$catalog[$key]['site_modes'],true)) throw new InvalidArgumentException(cms_t('request_rejected'));
+            if ($value==='auto') unset($next[$key]);
+            else $next[$key]=$value;
+        }
+        if ($next===$policy) return;
+        ksort($next,SORT_STRING);
+        $address=cms_store_address(sps_data_path('config/structure-functions.json'));
+        cms_store_write_inside($db,$address,json_encode($next,JSON_THROW_ON_ERROR));
+    });
+    cms_function_policy($db,true);
 }

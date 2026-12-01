@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/function-policy.php';
 require_once __DIR__.'/plain-text.php';
 require_once __DIR__.'/dictionary.php';
 // The format has no knowledge of storage, sessions, or specialized content types.
@@ -38,6 +39,9 @@ function cms_content_feed_mode(bool $rss,bool $json): string {
     return $json?'json':'off';
 }
 function cms_content_feed_formats(array $config): array {
+    return array_values(array_filter(cms_content_feed_selection($config),static fn($key)=>cms_function_effective($key,'1',true)));
+}
+function cms_content_feed_selection(array $config): array {
     return match(cms_content_feed_config($config)['feed_format']) {
         'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json'],default=>[]
     };

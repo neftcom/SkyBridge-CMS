@@ -17,6 +17,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@functions') {
+        $policy=cms_function_policy($db,true);
         $functions=cms_structure_function_catalog();
         $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
         if ($edit!==null) {
@@ -27,7 +28,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
         foreach ($columns as $uid=>&$column) $column['states']=cms_structure_function_states($column,$functions,$uid===$defaultsFor);
         unset($column);
-        return compact('tabs','tab','rows','draft','selected','columns','functions')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions)];
+        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions)];
     }
     if ($tab==='@blocks') {
         $types=cms_block_types();

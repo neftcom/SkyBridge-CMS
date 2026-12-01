@@ -51,7 +51,7 @@ function cms_store_address(string $path): ?array {
         $space='pages';$key=$a[1];
     } elseif (preg_match('~^navigation/([a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
         $space='navigation';$key=$a[1];
-    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|file-policy\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|structure-functions\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
     } elseif (preg_match('~^history/((?:page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
