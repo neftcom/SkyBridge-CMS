@@ -963,3 +963,10 @@ Oberste Ebene
 Seitenpfad
 Websitebereiche
 Website-Einstellung verwenden
+Blockdarstellung
+Darstellung der Seitennavigation
+%s (diese Vorlage verwendet ihren Standard)
+Hervorgehobener Hinweis
+Einklappbarer Text
+Mehrspaltige Liste
+Seitennummern

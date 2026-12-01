@@ -42,6 +42,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
+                'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
                 'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
                 'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
         }
@@ -63,7 +64,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             'visibility'=>'public','default_role'=>'member','filter_text'=>'',
             'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
     }
-    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
+    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
 }
 function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $enabled): string {
     $uid=bin2hex(random_bytes(16));$name=cms_h($title);
@@ -137,7 +138,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
             'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$flags['allow_create'],
             'order'=>$config['order']??cms_content_typical_output($view)['order'],
             'filter_text'=>$item['filter_text']??($config['filter_text']??'')]);
-        $config=array_replace($config,array_intersect_key($item,cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));
+        $config=array_replace($config,array_intersect_key($item,['display_variant'=>'','pagination_variant'=>'']+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);

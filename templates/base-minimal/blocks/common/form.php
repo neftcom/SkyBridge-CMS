@@ -1,5 +1,5 @@
 <?php $input=$m['form_input']??null; ?>
-<section class="cms-block" id="block-<?=cms_h($block['id'])?>" data-content-view="form">
+<section class="cms-block<?=($block['display_variant']??null)==='compact'?' cms-density-compact':''?>" id="block-<?=cms_h($block['id'])?>" data-content-view="form">
 <h2><?=cms_h($m['title'])?></h2>
 <?php if(!empty($m['notice'])): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
 <?php if($input===null): ?>

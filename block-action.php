@@ -37,7 +37,11 @@ try {
         if (!$form['allowed']) throw new DomainException('Conversation unavailable.');
         header('Content-Type: text/html; charset=UTF-8');
         header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
-        require DR.'/templates/base-minimal/blocks/chat-search.php';
+        require_once DR.'/system/core/theme-contract.php';
+        $viewFile=cms_theme_source_file(cms_active_theme_root(),'blocks/chat-search.php');
+        if ($viewFile===null) throw new RuntimeException('Chat search view unavailable.');
+        $response['search']=cms_chat_search_links($response['search'],$ctx['path'],(int)$ctx['block']['id'],$response['chat'],cms_locale());
+        require $viewFile;
         exit;
     }
     $result=$response['result']??'saved';

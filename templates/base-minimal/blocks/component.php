@@ -1,5 +1,5 @@
 <?php $component=$m['component'];$icons=['none'=>'','arrow'=>'→','download'=>'↓','external'=>'↗','file'=>'▤','info'=>'ℹ']; ?>
-<section class="cms-block" id="block-<?=cms_h($block['id'])?>">
+<section class="cms-block<?=($block['display_variant']??null)==='compact'?' cms-density-compact':''?>" id="block-<?=cms_h($block['id'])?>">
 <?php if($m['title']!==''): ?><h2><?=cms_h($m['title'])?></h2><?php endif; ?>
 <div class="cms-component cms-component-<?=cms_h($component['direction'])?> cms-component-align-<?=cms_h($component['align'])?> cms-component-gap-<?=cms_h($component['gap'])?>">
 <?php $open=0;foreach($component['nodes'] as $node):

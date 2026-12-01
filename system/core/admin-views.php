@@ -32,7 +32,7 @@ function cms_core_admin_area(string $view): string {
 function cms_admin_block_field_groups(array $fields): array {
     $groups=[
         'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin'],
-        'content_view'=>['view','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','image_field','date_field','size',...array_keys(cms_content_layout_enums()),...array_keys(cms_content_field_flags())],
+        'content_view'=>['view','display_variant','pagination_variant','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','image_field','date_field','size',...array_keys(cms_content_layout_enums()),...array_keys(cms_content_field_flags())],
         'content_component'=>['component_direction','component_align','component_gap','component_variant','component_size','component_color'],
         'content_form'=>['form_fields','form_phone_fields','form_audience','form_action','form_channel','form_reply_field','accept_entries','comment_size'],
         'content_feed_formats'=>['feed_format','feed_title','feed_description','feed_size','feed_text','feed_attachments','feed_order','feed_sources']

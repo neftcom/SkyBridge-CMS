@@ -16,9 +16,9 @@ class Module {
 }
 $root=DR.'/templates/base-minimal';$n=0;
 function theme_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
-function theme_render(array $model,string $view='core-content'): string {
+function theme_render(array $model,string $view='core-content',array $placement=[]): string {
     global $root;ob_start();
-    try {cms_theme_render_block($root,['id'=>7,'view'=>$view,'data'=>$model]);return ob_get_contents();}
+    try {cms_theme_render_block($root,['id'=>7,'view'=>$view,'data'=>$model]+$placement);return ob_get_contents();}
     finally {ob_end_clean();}
 }
 $item=['id'=>'fixture','href'=>'/fixture?pi_7=fixture','title'=>'<Unsafe title>','locale'=>'en','summary'=>'Summary & text',
@@ -178,6 +178,15 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
 $pagerHtml=theme_render($model);
 theme_check(str_contains($pagerHtml,'aria-current="page">1</strong>')&&str_contains($pagerHtml,'href="/fixture?bp_7=2#block-7">2</a>'),'direct page links retain the block anchor');
 theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='a722e87a4e423d96d4b0f44900d758dc033342c0b9ef58b1e0eb2d79d6ec311c','88 reviewed collection and detail snapshots');
+$compact=theme_render(array_replace($model,['browse'=>$browse]),'core-content',['display_variant'=>'compact','pagination_variant'=>'compact']);
+theme_check(str_contains($compact,'cms-density-compact')&&str_contains($compact,'class="cms-filter-panel" open'),'compact collection exposes active filters');
+theme_check(str_contains($compact,'aria-current="page">1 / 2')&&!str_contains($compact,'>2</a>')&&str_contains($compact,'?bp_7=2#block-7'),'compact pager keeps next link and anchor');
+$chatModel=['title'=>'Chat','notice'=>'','audience'=>'registered','form'=>['allowed'=>true,'id'=>7,'revision'=>1,'csrf'=>'csrf','lang'=>'en'],'selected'=>null,'inbox'=>[],'kinds'=>[]];
+$chatHtml=theme_render($chatModel,'chat',['display_variant'=>'compact']);
+theme_check(str_contains($chatHtml,'cms-chat-compact')&&str_contains($chatHtml,'class="cms-chat-inbox" open')&&str_contains($chatHtml,'value="chat_open"'),'compact chat keeps picker and allowed forms');
+theme_check(!str_contains(theme_render(array_replace($chatModel,['form'=>['allowed'=>false]]),'chat',['display_variant'=>'compact']),'value="chat_open"'),'compact chat respects denial');
+theme_check(str_contains(theme_render(['title'=>'','body'=>'Body'],'text',['display_variant'=>'compact']),'<details><summary>'),'untitled text has an accessible toggle');
+theme_check(str_contains(theme_render(['title'=>'A','body'=>'<body>'],'text',['display_variant'=>'aside']),'&lt;body&gt;'),'callout escapes plain text');
 $schema=['number'=>['title'=>'Number','public'=>1,'archived'=>0,'parameter_key'=>'p-'.str_repeat('a',32)],
     'private'=>['title'=>'Private','public'=>0,'archived'=>0], 'retired'=>['title'=>'Retired','public'=>1,'archived'=>1]];
 $cfg=['view'=>'blog','show_fields'=>1,'preview_fields'=>'number','show_author'=>'0','show_summary'=>'0','display_filters'=>'0','display_neighbors'=>'1'];

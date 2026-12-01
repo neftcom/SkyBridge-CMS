@@ -21,7 +21,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=20261201-4"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=20261201-5"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page): void {
@@ -33,15 +33,7 @@ function base_minimal_header(object $config,object $page): void {
 </div></header><?php
 }
 function base_minimal_footer(object $config): void {
-    $links=base_minimal_branding()['feeds'];
-    if (function_exists('sps_module_data')) foreach (['telegram'=>'Telegram','max'=>'MAX'] as $service=>$label) {
-        try {
-            require_once DR.'/modules/contact-inbox/public.php';
-            $settings=sps_storage_json_read(sps_module_data($service).'/settings.dat');
-            $url=sps_contact_public_url($service,$settings['public_url'] ?? '');
-            if ($url!=='') $links[$service]=$url;
-        } catch (Throwable $e) {}
-    }
+    $links=cms_site_footer_links(base_minimal_branding()['feeds']);
     ?><footer class="base-footer"><div class="base-frame base-footer-inner"><span>© <?=date('Y')?> <?=cms_h(base_minimal_name($config))?></span>
 <nav aria-label="<?=cms_h(cms_t('links'))?>"><a href="<?=cms_h(cms_local_path('/search'))?>"><?=cms_h(cms_t('search'))?></a>
 <?php foreach (['rss'=>'RSS','json'=>'JSON','telegram'=>'Telegram','max'=>'MAX'] as $key=>$label): if (!isset($links[$key])) continue; ?><a href="<?=cms_h($links[$key])?>"><?=$label?></a><?php endforeach; ?>

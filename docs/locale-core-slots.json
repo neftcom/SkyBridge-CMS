@@ -964,7 +964,14 @@
     "nav_root",
     "nav_trail",
     "nav_sections",
-    "nav_inherit"
+    "nav_inherit",
+    "block_appearance",
+    "block_pager",
+    "block_variant_missing",
+    "block_callout",
+    "block_collapsible",
+    "block_columns",
+    "block_page_numbers"
   ],
   "aliases": {
     "content_files": "files",

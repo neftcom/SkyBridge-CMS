@@ -963,3 +963,10 @@ Premier niveau
 Fil d’Ariane
 Rubriques du site
 Utiliser le réglage du site
+Présentation du bloc
+Présentation de la pagination
+%s (ce thème utilise sa valeur par défaut)
+Encadré
+Texte repliable
+Liste en colonnes
+Numéros de page

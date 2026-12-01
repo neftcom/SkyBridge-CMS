@@ -1,5 +1,5 @@
 <?php if(!empty($m['browse']['invalid'])): ?><p role="alert"><?=cms_h(cms_t('material_filter_invalid'))?></p><?php endif; ?>
-<?php if(!$m['detail']&&!empty($m['browse'])): $b=$m['browse'];$id=(int)$block['id']; ?>
+<?php if(!$m['detail']&&(!empty($m['browse']['fields'])||!empty($m['browse']['categories']))): $b=$m['browse'];$id=(int)$block['id']; ?>
 <form method="get" action="<?=cms_h($b['path'].'#block-'.$id)?>" class="cms-content-filters">
 <?php foreach($b['keep'] as $name=>$value): ?><input type="hidden" name="<?=cms_h($name)?>" value="<?=cms_h($value)?>"><?php endforeach; ?>
 <?php foreach(['mc'=>['categories','category','material_category'],'mf'=>['fields','field','material_metadata']] as $prefix=>[$options,$key,$label]): if(!$b[$options]) continue; ?>

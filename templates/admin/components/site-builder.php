@@ -30,6 +30,9 @@
 <label><?=$h($tr('content_sort_field'))?><input name="<?=$h($n.'[sort_field]')?>" value="<?=$h($r['sort_field'])?>"></label>
 <label><?=$h($tr('content_pin'))?><input name="<?=$h($n.'[pin]')?>" value="<?=$h($r['pin'])?>"></label>
 </details><details class="settings-advanced"><summary><?=$h($tr('theme'))?></summary>
+<?php foreach($builder['variant_fields']??[] as $field): $value=$r[$field['key']]??''; ?>
+<label><?=$h($field['label'])?><?=cms_field_select($n.'['.$field['key'].']',cms_block_variant_choices($field['options'],$value),$value)?></label>
+<?php endforeach; ?>
 <?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',array_map($tr,$choices),(string)$r[$setting])?></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>

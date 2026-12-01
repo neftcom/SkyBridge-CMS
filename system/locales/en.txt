@@ -963,3 +963,10 @@ Top level
 Breadcrumbs
 Site sections
 Use site setting
+Block appearance
+Pagination style
+%s (this theme uses its default)
+Callout
+Collapsible text
+Multi-column list
+Page numbers

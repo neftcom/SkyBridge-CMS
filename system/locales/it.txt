@@ -963,3 +963,10 @@ Primo livello
 Percorso pagina
 Sezioni del sito
 Usa impostazione sito
+Aspetto del blocco
+Stile di paginazione
+%s (il tema usa la variante predefinita)
+Riquadro
+Testo comprimibile
+Elenco a colonne
+Numeri di pagina

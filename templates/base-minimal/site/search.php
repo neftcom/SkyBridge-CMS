@@ -16,7 +16,5 @@ base_minimal_head($Config,$tr('search'),'',null,true);base_minimal_header($Confi
 <ol class="base-results"><?php foreach($search['items'] as $item): ?>
 <li><small><?=$h($search['labels'][$item['kind']])?></small><h2><a href="<?=$h($item['url'])?>"><?=$h($item['title'])?></a></h2>
 <?php if($item['excerpt']!==''): ?><p><?=$h($item['excerpt'])?></p><?php endif; ?></li><?php endforeach; ?></ol>
-<?php if($search['pages']>1): ?><nav class="base-pager" aria-label="<?=$h($tr('pages'))?>">
-<?php if($search['previous']): ?><a href="<?=$h($search['previous'])?>">← <?=$h($tr('previous'))?></a><?php endif; ?><span><?=$h($search['number'])?> / <?=$h($search['pages'])?></span>
-<?php if($search['next']): ?><a href="<?=$h($search['next'])?>"><?=$h($tr('next'))?> →</a><?php endif; ?></nav><?php endif; ?>
+<?php require dirname(__DIR__).'/blocks/pagination.php'; ?>
 <?php else: ?><p><?=$h($tr('enter_query'))?></p><?php endif; ?></main><?php base_minimal_footer($Config); ?>

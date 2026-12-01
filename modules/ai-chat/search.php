@@ -22,6 +22,16 @@ function cms_chat_search(PDO $db,string $chat,int $actor,$term,int $page,int $si
     $items=cms_query($db,$sql['items'],[...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number','term');
 }
+function cms_chat_search_links(array $search,string $path,int $blockId,string $chat,string $language): array {
+    $query=['ch_'.$blockId=>$chat,'lang'=>$language];
+    $url=static fn(array $params)=>$path.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
+    $search['back_url']=$url($query).'#block-'.$blockId;
+    foreach ($search['items'] as $index=>$hit) {
+        $message=(int)$hit['id'];
+        $search['items'][$index]['href']=$url($query+['cm_'.$blockId=>$message]).'#chat-'.$blockId.'-'.$message;
+    }
+    return $search;
+}
 // Resolve the history page at read time: a search hit does not go stale merely
 // because another message arrives before the user follows its link.
 function cms_chat_history_target(PDO $db,string $chat,int $actor,int $target,int $size): ?int {

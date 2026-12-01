@@ -1,13 +1,15 @@
-<?php $m=$block['data'];$form=$m['form'];$tr=static fn($k)=>cms_mt('ai-chat',$k);
+<?php $compact=($block['display_variant']??'')==='compact';$m=$block['data'];$form=$m['form'];$tr=static fn($k)=>cms_mt('ai-chat',$k);
 $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$support=!$guest&&($chat['kind']??'')==='support'; ?>
 <section class="cms-block cms-chat" id="block-<?=cms_h($block['id'])?>">
 <h2><?=cms_theme_module_feature($block,'title')?></h2>
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_theme_module_feature($block,'notice')?></p><?php endif; ?>
 <?php if(!$form['allowed']): ?><?php if(!empty($m['login'])): ?><p><a href="<?=cms_h($m['login'])?>"><?=cms_h(cms_t('signin_required'))?></a></p><?php else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php else: ?>
-<div class="cms-chat-layout <?=$guest?'cms-chat-two':'cms-chat-three'?>" data-chat-audience="<?=$guest?'guest':'registered'?>" data-chat-latest="<?=($m['number']??1)===1?'1':'0'?>">
-<?php if(!$guest): ?><nav aria-label="<?=cms_h($tr('conversations'))?>" class="cms-chat-list">
-<h3><?=cms_h($tr('conversations'))?></h3>
+<div class="cms-chat-layout <?=$compact?'cms-chat-compact ':''?><?=$guest?'cms-chat-two':'cms-chat-three'?>" data-chat-audience="<?=$guest?'guest':'registered'?>" data-chat-latest="<?=($m['number']??1)===1?'1':'0'?>">
+<?php if(!$guest): ?>
+<?php if($compact): ?><details class="cms-chat-inbox"<?=$chat?'':' open'?>><summary><?=cms_h($tr('conversations'))?></summary><?php endif; ?>
+<nav aria-label="<?=cms_h($tr('conversations'))?>" class="cms-chat-list">
+<?php if(!$compact): ?><h3><?=cms_h($tr('conversations'))?></h3><?php endif; ?>
 <?php foreach($m['inbox'] as $row): ?>
 <a href="<?=cms_h($row['href'])?>" <?=$chat&&$chat['chat_id']===$row['chat_id']?'aria-current="true"':''?>><?=cms_h($row['title']!==''?$row['title']:($row['peer']??$tr($row['kind'])))?>
 <small><?=cms_h($tr($row['kind']))?><?=$row['state']==='invited'?' · '.cms_h($tr('invited')):''?><?=$row['unread']?' · '.cms_h($row['unread']):''?></small></a>
@@ -22,7 +24,7 @@ $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$supp
 <?php require __DIR__.'/action-fields.php'; ?><label><?=cms_h($tr('peer'))?><input name="peer" required autocomplete="off"></label>
 <button name="act" value="chat_block"><?=cms_h($tr('block'))?></button><button name="act" value="chat_unblock"><?=cms_h($tr('unblock'))?></button>
 </form></details>
-</nav><?php endif; ?>
+</nav><?php if($compact): ?></details><?php endif;endif; ?>
 <div class="cms-chat-history" role="region" aria-label="<?=cms_h($tr('history'))?>" tabindex="0">
 <?php if(!$chat): ?><p><?=cms_h($tr('choose'))?></p><?php else: ?>
 <header class="cms-chat-header"><div><h3><?=cms_h($chat['title']!==''?$chat['title']:$tr($chat['kind']))?></h3>

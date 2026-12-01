@@ -179,6 +179,8 @@ function cms_theme_render_block(string $root,array $block,?string $override=null
         $forms=cms_theme_block_forms($root,$block['view']??'unavailable');
         $form=cms_theme_choose_form($forms,$override,$block['display_variant']??null);
         $block['theme_root']=$root;
+        $block['display_variant']=$form;
+        $block['pagination_variant']=cms_theme_choose_form(cms_theme_block_forms($root,'pagination'),$block['pagination_variant']??null);
         require_once __DIR__.'/theme-fields.php';require $file;
     }
 }

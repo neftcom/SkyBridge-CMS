@@ -59,6 +59,20 @@ function cms_branding_public(): array {
     return $out;
 }
 
+function cms_site_footer_links(array $feeds): array {
+    if (!function_exists('sps_module_data')||!is_callable(['Module','enabled'])) return $feeds;
+    foreach (['telegram','max'] as $service) {
+        try {
+            if (!Module::enabled($service)) continue;
+            require_once dirname(__DIR__,2).'/modules/contact-inbox/public.php';
+            $settings=sps_storage_json_read(sps_module_data($service).'/settings.dat');
+            $url=sps_contact_public_url($service,$settings['public_url']??'');
+            if ($url!=='') $feeds[$service]=$url;
+        } catch (Throwable) {error_log('CMS: footer channel unavailable');}
+    }
+    return $feeds;
+}
+
 function cms_branding_feed_options(PDO $db): array {
     $out=['rss'=>[],'json'=>[]];
     foreach($db->query("SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid

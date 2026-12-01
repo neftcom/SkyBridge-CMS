@@ -129,9 +129,18 @@ cms_sitemap_save([],cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalo
 cms_query($db,'UPDATE core_pages SET sitemap=0 WHERE uid=?',[$uid]);
 mod_check(iterator_to_array(sps_sitemap_rows(),false)===[],'page sitemap flag excludes descendants');
 cms_query($db,'UPDATE core_pages SET sitemap=1 WHERE uid=?',[$uid]);
-$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1]]);
+$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1,'display_variant'=>'columns','pagination_variant'=>'compact']]);
+$stored=cms_query($db,'SELECT config_json,revision FROM core_page_blocks WHERE id=?',[$mapBlock])->fetch();
+$decoded=json_decode($stored['config_json'],true,32,JSON_THROW_ON_ERROR);
+mod_check($decoded['display_variant']==='columns'&&$decoded['pagination_variant']==='compact','sitemap stores both placement choices');
+$update=['page_uid'=>$uid,'module_id'=>'mod.sitemap','block_id'=>$mapBlock,'position'=>2,'revision'=>$stored['revision'],'enabled'=>1];
+try {cms_block_save($update+['config'=>['pagination_variant'=>'unknown']]);throw new LogicException('invalid pager accepted');} catch(InvalidArgumentException) {}
+cms_block_save($update+['config'=>['size'=>1,'display_variant'=>'']]);
+$decoded=json_decode(cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$mapBlock])->fetchColumn(),true);
+mod_check(!isset($decoded['display_variant'])&&$decoded['pagination_variant']==='compact','reset only submitted appearance');
+
 mod_check(cms_sitemap_page(2,1)['number']===2&&count(cms_sitemap_page(2,1)['items'])===1,'HTML sitemap pagination');
-cms_block_delete($uid,$mapBlock,1);
+cms_block_delete($uid,$mapBlock,(int)$stored['revision']+1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');
 mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'removed placement revokes public file');
