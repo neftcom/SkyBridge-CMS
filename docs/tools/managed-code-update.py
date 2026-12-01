@@ -274,13 +274,15 @@ def run(args):
 
 
 
-def folder_name(build):
+def folder_name(build, version):
     # The first development folder preceded numbered filenames.
     if build is None:
         return 'SkyBridge-CMS-schema38-folder.zip'
     if build == 2026120101:
         return 'SkyBridge-CMS-0.1b.9-dev-folder.zip'
-    return f'SkyBridge-CMS-0.1b.9-dev.{build}-folder.zip'
+    if not isinstance(version, str) or not re.fullmatch(r'[0-9][A-Za-z0-9.-]*', version):
+        raise ValueError('Invalid engine version in distribution name')
+    return f'SkyBridge-CMS-{version}.{build}-folder.zip'
 
 
 def installed_build(site):
@@ -368,10 +370,10 @@ def update_from_release(args):
             sums[name] = sha
         channel = json.loads(download('channel.json').read_bytes())
         target = channel['build']
-        if not isinstance(target,int) or channel['file'] != folder_name(target) or channel['sha256'] != args.bundle_sha:
+        if not isinstance(target,int) or channel['file'] != folder_name(target, channel['version']) or channel['sha256'] != args.bundle_sha:
             raise ValueError('Release channel does not match the requested archive')
-        def payload(build, label):
-            name = folder_name(build)
+        def payload(build, version, label):
+            name = folder_name(build, version)
             if name not in sums:
                 raise ValueError(f'No verified source distribution for {build}')
             outer = download(name)
@@ -382,10 +384,11 @@ def update_from_release(args):
             with zipfile.ZipFile(outer) as z, z.open('release.zip') as compressed, dest.open('xb') as out:
                 shutil.copyfileobj(compressed, out)
             return dest
-        args.payload = payload(target,'target')
+        args.payload = payload(target,channel['version'],'target')
         args.target_sha = digest(args.payload)
         with zipfile.ZipFile(args.payload) as z:
-            if z.read('system/build-id.txt').decode().strip() != str(target):
+            if (z.read('system/build-id.txt').decode().strip() != str(target)
+                    or z.read('VERSION').decode().strip() != channel['version']):
                 raise ValueError('Build identifier differs from the verified release channel')
         dirs = folder_deployments(site, locks)
         current = installed_build(site)
@@ -395,7 +398,7 @@ def update_from_release(args):
         if pending.exists() or current == target:
             args.original = args.payload
         else:
-            args.original = payload(current,'source')
+            args.original = payload(current,(site/'VERSION').read_text().strip() if current else None,'source')
         args.original_sha = digest(args.original)
         print(f'Установлено: {current or "схема 38 без номера сборки"}. Цель: {target}.', flush=True)
         if run(args) is False:

@@ -987,7 +987,8 @@
     "dash_add_page",
     "dash_maintenance",
     "dash_build",
-    "panel_navigation"
+    "panel_navigation",
+    "up_channel_behind"
   ],
   "aliases": {
     "content_files": "files",

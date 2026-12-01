@@ -11,6 +11,11 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 helper = runpy.run_path(str(root/'docs/tools/managed-code-update.py'))
+# A source and target can have different engine versions on the same DB schema.
+folder_name = helper['folder_name']
+assert folder_name(2026120106, '0.1b.9-dev') == 'SkyBridge-CMS-0.1b.9-dev.2026120106-folder.zip'
+assert folder_name(2026120107, '0.1b.10-dev') == 'SkyBridge-CMS-0.1b.10-dev.2026120107-folder.zip'
+assert folder_name(None, None) == 'SkyBridge-CMS-schema38-folder.zip'
 uid, gid = os.geteuid(), os.getegid()
 if uid == 0:
     target = pwd.getpwnam('nobody')

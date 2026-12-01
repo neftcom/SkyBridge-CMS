@@ -986,3 +986,4 @@ Créer une page
 Maintenance du site
 Compilation
 Navigation
+La version installée est plus récente que celle publiée dans main.
