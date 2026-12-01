@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "84a8aef55a1ae6cb8dba835112f2a53c5bccb076",
+  "base_code_commit": "1014e336615d69a7ad18437b65525c9639b8b41d",
   "files": [
     {
       "path": ".gitignore",
@@ -157,17 +157,22 @@
     {
       "path": "docs/development-plan.md",
       "bytes": 121432,
-      "git_blob_sha1": "b44c39b6bcae9f955e4b9f1b52a508407a3d0d46"
+      "git_blob_sha1": "bc3207634186745510d4a4c083500ab3c95ed246"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
-      "bytes": 505,
-      "git_blob_sha1": "0e8f0c5544bcf066ef6341c557f9acbfad627997"
+      "bytes": 618,
+      "git_blob_sha1": "227a9a84172a1baed1baebc628471334ee3d3cc4"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev-folder.zip",
       "bytes": 1035341,
       "git_blob_sha1": "6ddb961e7347606a295694308e9c8373014f048a"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120102-folder.zip",
+      "bytes": 1037532,
+      "git_blob_sha1": "9a7cabbc710286fedb4d91c5608ebe3a763dd869"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-5627cc2a-install.zip",
@@ -191,8 +196,8 @@
     },
     {
       "path": "docs/downloads/channel.json",
-      "bytes": 551,
-      "git_blob_sha1": "14557b1f5b8c35146e533679114b7965587d69af"
+      "bytes": 562,
+      "git_blob_sha1": "0963b547613ec9a18012eadb4da718aa6cd0cbc4"
     },
     {
       "path": "docs/license-audit.json",
@@ -216,8 +221,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 131822,
-      "git_blob_sha1": "467102ae494f6e4201cff9267e0ef84313842f09"
+      "bytes": 131833,
+      "git_blob_sha1": "d48c01616dbeea5088d1405db2ee9de6ff8c830c"
     },
     {
       "path": "docs/theme-structure.md",
@@ -236,8 +241,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 3868,
-      "git_blob_sha1": "538882a3669af5a0030bd69d26ed6da3fab07267"
+      "bytes": 3959,
+      "git_blob_sha1": "bc759022ad4541c539086dcf8be75cc390df8eea"
     },
     {
       "path": "docs/tools/managed-code-update.py",
@@ -906,8 +911,8 @@
     },
     {
       "path": "system/admin-release.php",
-      "bytes": 3460,
-      "git_blob_sha1": "9eb8e814600e5645e0e07294b671f8a986c2c77a"
+      "bytes": 3806,
+      "git_blob_sha1": "747ef1389b0d9ac17966640936cbc8e49a011245"
     },
     {
       "path": "system/admin-session.php",
@@ -1002,7 +1007,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "825f0e755269091b735037a0c1182069687f3d6d"
+      "git_blob_sha1": "305d8f026bbbd00614d5e2dc464b59123c07ee2a"
     },
     {
       "path": "system/classes/EngineStorage.dat",

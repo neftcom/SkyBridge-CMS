@@ -32,7 +32,9 @@ def build(destination, development=False):
     payload = pack(runtime)
     prior = {}
     downloads = ROOT / 'docs/downloads'
-    current_folder = 'SkyBridge-CMS-' + runtime['VERSION'].decode().strip() + '-folder.zip'
+    version = runtime['VERSION'].decode().strip()
+    build_id = runtime['system/build-id.txt'].decode().strip()
+    current_folder = f'SkyBridge-CMS-{version}.{build_id}-folder.zip'
     for line in (downloads / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split()
         if Path(name).name != name or name == current_folder or not name.endswith(('-install.zip','-folder.zip')):

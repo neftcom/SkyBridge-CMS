@@ -2,10 +2,17 @@
 // The owner selects a release from the project's published channel. No migration code lives here.
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/docs/downloads/';
 function sps_release_read(string $name,int $limit): string {
-    $ctx=stream_context_create(['http'=>['follow_location'=>0,'timeout'=>12,'header'=>"User-Agent: SkyBridge-CMS\r\nAccept-Encoding: identity\r\n"],
-        'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
-    $bytes=@file_get_contents(SPS_RELEASE_SOURCE.rawurlencode($name),false,$ctx,0,$limit+1);
-    if (!is_string($bytes)||strlen($bytes)>$limit) throw new RuntimeException('up_offline');
+    $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
+    $bytes='';
+    curl_setopt_array($request,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
+        CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45,CURLOPT_USERAGENT=>'SkyBridge-CMS',
+        CURLOPT_HTTPHEADER=>['Accept-Encoding: identity'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
+        CURLOPT_WRITEFUNCTION=>static function($request,string $chunk) use (&$bytes,$limit): int {
+            if (strlen($chunk)>$limit-strlen($bytes)) return 0;
+            $bytes.=$chunk;return strlen($chunk);
+        }]);
+    if (curl_exec($request)!==true||curl_getinfo($request,CURLINFO_RESPONSE_CODE)!==200)
+        throw new RuntimeException('up_offline');
     return $bytes;
 }
 function sps_release_offer(string $json): array {
