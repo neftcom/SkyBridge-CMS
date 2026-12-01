@@ -991,3 +991,10 @@ Unterforen
 Unterforum erstellen
 Installationsordner leeren
 Paket konnte nicht entfernt werden. Inhalt und Rechte prüfen.
+Eine neuere Version ist verfügbar.
+PHP kann die Website-Dateien nicht ersetzen. Installieren Sie das Update über Ihr Hosting-Konto.
+Archiv auf das Gerät herunterladen
+Paket im Ordner install
+Dieses Paket wurde bereits angewendet. Leeren Sie den Ordner install vor dem nächsten Paket.
+Im Ordner install liegt bereits ein Assistent. Öffnen Sie ihn, um den Paketstatus zu prüfen.
+Assistenten im Ordner install öffnen

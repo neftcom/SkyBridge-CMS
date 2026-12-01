@@ -991,3 +991,10 @@ Sottoforum
 Crea sottoforum
 Svuota la cartella install
 Pulizia del pacchetto non riuscita. Verifica contenuto e permessi.
+È disponibile una nuova build.
+PHP non può sostituire i file del sito. Installa l’aggiornamento tramite il tuo account di hosting.
+Scarica l’archivio sul dispositivo
+Pacchetto nella cartella install
+Questo pacchetto è già stato applicato. Libera la cartella install prima di inserirvi il prossimo pacchetto.
+La cartella install contiene già una procedura guidata. Aprila per verificare lo stato del pacchetto.
+Apri la procedura guidata della cartella install

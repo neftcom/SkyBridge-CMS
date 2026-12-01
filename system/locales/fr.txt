@@ -991,3 +991,10 @@ Sous-forums
 Créer un sous-forum
 Nettoyer le dossier install
 Le nettoyage du paquet a échoué. Vérifiez son contenu et les droits.
+Une nouvelle version est disponible.
+PHP ne peut pas remplacer les fichiers du site. Installez la mise à jour depuis votre compte d’hébergement.
+Télécharger l’archive sur l’appareil
+Paquet dans le dossier install
+Ce paquet a déjà été appliqué. Libérez le dossier install avant d’y placer le prochain paquet.
+Le dossier install contient déjà un assistant. Ouvrez-le pour vérifier l’état du paquet.
+Ouvrir l’assistant du dossier install

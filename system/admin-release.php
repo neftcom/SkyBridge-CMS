@@ -42,8 +42,23 @@ function sps_release_unpack(string $site,string $archive,string $stage): void {
     if (file_exists($site.'/install')||is_link($site.'/install')) throw new RuntimeException('up_existing');
     if (!rename($stage,$site.'/install')) throw new RuntimeException('up_storage');
 }
+function sps_release_can_install(string $site): bool {
+    return is_writable($site)&&is_writable($site.'/system');
+}
+
+function sps_release_folder_completed(string $site): bool {
+    $manifest=$site.'/install/release.json';
+    if (realpath($manifest)!==$manifest||!is_file($manifest)) return false;
+    $dir=sps_maintenance_dir($site);
+    if ($dir===null) return false;
+    $job=sps_maintenance_read($dir,'folder-job');
+    return ($job['phase']??null)==='done'
+        &&($job['package']??null)===hash_file('sha256',$manifest)
+        &&(sps_maintenance_read($dir,'update')['phase']??null)==='accepted';
+}
+
 function sps_release_download(string $site,array $offer): void {
-    if (!is_writable($site)) throw new RuntimeException('up_storage');
+    if (!sps_release_can_install($site)) throw new RuntimeException('up_storage');
     $private=sps_private_area('updates');
     $lock=sps_storage_lock($private.'/download.lock',true,false,true);
     $stage=$private.'/install-'.bin2hex(random_bytes(12));$archive=$stage.'.zip';

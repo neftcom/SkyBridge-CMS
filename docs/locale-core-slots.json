@@ -992,7 +992,14 @@
     "forum_subforums",
     "forum_add_subforum",
     "up_clean_folder",
-    "up_cleanup_failed"
+    "up_cleanup_failed",
+    "up_available",
+    "up_host_install",
+    "up_device_zip",
+    "up_install_folder",
+    "up_folder_done",
+    "up_folder_occupied",
+    "up_folder_open"
   ],
   "aliases": {
     "content_files": "files",
