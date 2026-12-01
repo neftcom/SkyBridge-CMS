@@ -52,17 +52,26 @@ $password='fixture-'.bin2hex(random_bytes(12));
 $primary='https://example.test';
 $plan=cms_site_builder_model(null,$primary);
 generic_check(array_keys($plan['rows'])===['new-news','new-forum','new-gallery','new-blog'],'installer offers exactly four directions');
+$quick=sps_install_profile_plan($plan,['profiles_complete'=>'1','profiles'=>['forum','blog']],'de');
+generic_check(array_keys($quick['sections'])===['new-forum','new-blog']&&$quick['sections']['new-forum']['order']==='activity'&&$quick['sections']['new-blog']['title']===cms_t('ctype_blog','de'),'quick setup resolves only checked localized presets');
+generic_check(sps_install_profile_plan($plan,['profiles_complete'=>'1'],'en')['sections']===[],'explicit empty site');
+foreach ([[],['profiles_complete'=>'1','profiles'=>['forum','forum']],['profiles_complete'=>'1','profiles'=>['page']]] as $bad) {
+    try {sps_install_profile_plan($plan,$bad,'en');throw new LogicException('Invalid short setup accepted');}
+    catch (InvalidArgumentException $expected) {generic_check(true,'invalid or truncated setup rejected');}
+}
 $rows=$plan['rows'];
 $rows['new-forum']['active']=1;
 $rows['new-forum']['visibility']='assigned';
 $rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'address'=>'gallery.example.test','locale'=>'de']);
 $rows['new-news']=array_replace($rows['new-news'],['active'=>1,'address'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
 $broken=$rows;$broken['new-news']['address']='/search';
-try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1']);throw new LogicException('Invalid section plan accepted');}
+try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1','site_language'=>'fr']);throw new LogicException('Invalid section plan accepted');}
 catch (InvalidArgumentException $expected) {
-    generic_check(cms_owner_row()===null&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
+    generic_check(cms_owner_row()===null&&cms_language_settings()['default']==='ru'&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
 }
-sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1']);
+sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1','site_language'=>'de']);
+generic_check(cms_db()->query("SELECT title FROM core_pages WHERE slug='index'")->fetchColumn()===cms_t('settings_homepage','de'),'starter homepage in chosen language');
+generic_check(cms_language_settings()===['default'=>'de','digest'=>'de'],'site language committed with owner');
 $db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
 // A chosen section is an empty definition and placement, never a seed record.
 $expectedRoutes=['index',...array_column($sections,'slug')];

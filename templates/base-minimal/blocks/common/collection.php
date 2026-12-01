@@ -12,9 +12,11 @@ $container.=' cms-content-width-'.cms_h($layout['card_width']);
 if ($plain||$view==='catalog') $container.=' cms-content-grid-'.cms_h($layout['grid_columns']);
 $kind=' data-content-view="'.cms_h($view).'"';$class=' class="'.$container.'"';
 echo '<div'.($plain?$class.$kind:$kind.$class).">\n";
+$lead=$view==='feed'&&($m['number']??1)===1;
 foreach($m['items'] as $item) {
     $title=cms_theme_field($m,$view,$item,'title');$href=cms_h($item['href']);$image=cms_theme_field($m,$view,$item,'image');
-    echo '<article class="cms-material '.($card===''?'':$card.' ').'cms-card-image-'.cms_h($image!==''?$layout['image_position']:'none').'"'.($plain?' lang="'.cms_h($item['locale'])."\">\n":'>');
+    echo '<article class="cms-material '.($card===''?'':$card.' ').($lead?'cms-news-lead ':'').'cms-card-image-'.cms_h($image!==''?$layout['image_position']:'none').'"'.($plain?' lang="'.cms_h($item['locale'])."\">\n":'>');
+    $lead=false;
     if ($image!=='') echo '<a class="cms-card-picture" href="'.$href.'">'.$image.'</a>';
     echo '<div class="cms-card-content">';
     if ($view==='feed') require __DIR__.'/meta.php';
@@ -26,7 +28,9 @@ foreach($m['items'] as $item) {
     if ($view==='catalog') require __DIR__.'/content-attributes.php';
     if ($flags['summary']&&$item['summary']!=='') echo '<p'.($plain?'':' class="cms-record-summary"').' lang="'.cms_h($item['summary_locale']??$item['locale']).'">'.cms_theme_field($m,$view,$item,'summary').'</p>';
     if ($view!=='catalog') require __DIR__.'/content-attributes.php';
-    if ($view==='blog') echo '<a href="'.$href.'" class="cms-read-link">'.cms_h(cms_t('content_read')).'</a>';
+    if ($view==='blog') echo '<a href="'.$href.'" class="cms-read-link" aria-label="'.cms_h(cms_t('content_read').' — '.$item['title']).'">'.cms_h(cms_t('content_read')).'</a>';
+    if ($view==='blog'&&isset($item['comments_href'])&&cms_content_output_enabled($layout,'blog','discussion'))
+        echo ' <a class="cms-blog-comments" href="'.cms_h($item['comments_href']).'">'.cms_h(cms_t('content_comments')).' ('.(int)$item['comment_count'].')</a>';
     echo '</div></article>'.($plain?"\n":'');
 }
 echo "</div>\n";

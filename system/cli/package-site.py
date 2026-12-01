@@ -12,7 +12,7 @@ import zipfile
 
 MANIFEST = 'docs/release-manifest.json'
 REQUIRED = {'vendor/.htaccess', '.htaccess', 'index.php', 'error.php', 'system/core/dictionary.php', 'system/core/presentation-functions.php', 'system/core/presentation-functions.json', 'system/locales/ids.json','system/locales/ru.txt','system/locales/en.txt','system/locales/de.txt','system/locales/fr.txt','system/locales/it.txt','system/locales/be.txt', 'data/layout.json', 'system/core/module-defaults.json',
-            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION'}
+            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'install/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION'}
 SOURCE_LIMIT = 2 * 1024**3
 INSTALL_LIMIT = 2 * 1024**2  # 2 MiB; both unpacked files and ZIP
 MANIFEST_LIMIT = 4 * 1024**2

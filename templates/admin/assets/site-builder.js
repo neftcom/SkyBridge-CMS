@@ -1,17 +1,32 @@
 for (const root of document.querySelectorAll('[data-site-builder]')) {
   const tabs=[...root.querySelectorAll('[data-builder-tab]')];
   const panes=[...root.querySelectorAll('[data-builder-pane]')];
-  function select(name) {
+  const form=root.closest('form');
+  const section=form?.elements.namedItem('section_uid')?.value;
+  const storageKey=section?'cms-structure-pane:'+section:null;
+  function select(name,remember=false) {
     for(const tab of tabs) tab.setAttribute('aria-current',tab.dataset.builderTab===name?'page':'false');
     for(const pane of panes) pane.hidden=pane.dataset.builderPane!==name;
+    if(remember&&storageKey)try{sessionStorage.setItem(storageKey,name);}catch{}
   }
-  for(const tab of tabs) tab.addEventListener('click',()=>select(tab.dataset.builderTab));
-  select(tabs[0].dataset.builderTab);
-  const source=root.querySelector('[data-builder-pane="sections"]');
-  for(const field of source.querySelectorAll('[data-builder-active]')) {
-    const row=field.closest('[data-builder-row]');
-    const peers=[...root.querySelectorAll('[data-builder-row]')].filter(peer=>peer!==row&&peer.dataset.builderRow===row.dataset.builderRow);
+  let initial=tabs[0].dataset.builderTab;
+  if(storageKey)try{
+    const saved=sessionStorage.getItem(storageKey);
+    if(tabs.some(tab=>tab.dataset.builderTab===saved))initial=saved;
+  }catch{}
+  for(const tab of tabs) tab.addEventListener('click',()=>select(tab.dataset.builderTab,true));
+  select(initial);
+  const groups=new Map();
+  for(const row of root.querySelectorAll('[data-builder-row]')) {
+    const id=row.dataset.builderRow;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(row);
+  }
+  for(const rows of groups.values()) {
+    const row=rows.find(element=>element.querySelector('[data-builder-active]'));
+    const field=row.querySelector('[data-builder-active]');
     const title=row.querySelector('[data-builder-title]');
+    const peers=rows.filter(element=>element!==row);
     const sync=()=>{
       const inactive=row.dataset.builderExisting==='0'&&field.value==='0';
       title.disabled=inactive;
@@ -20,13 +35,16 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
         for(const input of peer.querySelectorAll('input,select,textarea')) input.disabled=inactive;
       }
     };
-    const rename=()=>{for(const peer of [row,...peers]) peer.querySelector('[data-builder-name]').textContent=title.value;};
+    const rename=()=>{for(const element of rows) element.querySelector('[data-builder-name]').textContent=title.value;};
     field.addEventListener('change',sync);title.addEventListener('input',rename);sync();
   }
-  const form=root.closest('form');
+  let firstInvalid=false;
   form?.addEventListener('invalid',event=>{
     const pane=event.target.closest('[data-builder-pane]');
-    if(pane)select(pane.dataset.builderPane);
+    if(!pane||firstInvalid)return;
+    firstInvalid=true;select(pane.dataset.builderPane,true);
+    for(let p=event.target.parentElement;p&&p!==pane;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+    setTimeout(()=>{firstInvalid=false;},0);
   },true);
 }
 

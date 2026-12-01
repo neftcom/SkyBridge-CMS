@@ -46,7 +46,7 @@ foreach($output as $mode=>$profile) {
     $values=cms_content_typical_output($mode);
     ck(array_keys($profile['values'])===array_map(static fn($k)=>'config['.$k.']',array_keys($values)),'exact control map');
     ck(cms_content_layout_config($values)===cms_content_layout_config([]),'canonical initial layout');
-    ck(cms_content_order_config($values)['order']===($mode==='gallery'?'position':'newest'),'canonical order');
+    ck(cms_content_order_config($values)['order']===match($mode){'gallery'=>'position','forum'=>'activity',default=>'newest'},'canonical order');
     foreach($values as $key=>$value) {
         ck(isset($models[$key]),'actual field '.$key);
         if($models[$key]['type']==='select') ck(isset($models[$key]['options'][$value]),'valid select '.$key);

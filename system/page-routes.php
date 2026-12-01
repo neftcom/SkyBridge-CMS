@@ -67,7 +67,7 @@ function sps_page_reserved_address(string $slug,string $index='index'): bool {
     if (sps_page_protected_address($slug,$index)) return true;
     $slug=strtolower($slug);
     if (preg_match('/^login-[a-f0-9]{32}$/D',$slug)) return true;
-    return in_array($slug,['files','data','system','vid','modules','templates','docs','tests','bin','pages',
+    return in_array($slug,['files','data','system','install','vid','modules','templates','docs','tests','bin','pages',
         'search','feeds','version','account.php','block-action.php','index.php','error.php','robots.txt','ads.txt','sitemap.xml','favicon.svg'],true)
         || preg_match('/\.(?:php[0-9]?|phtml|phar|dat|ini|lock|html?|js|css|json|xml)$/D',$slug)===1;
 }

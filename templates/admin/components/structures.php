@@ -26,13 +26,13 @@
 <button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 <button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>
 </div></form>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=2"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=3"></script>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_location'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
-<?php foreach($s['rows'] as $r): $active=(bool)($blocks?$r['enabled']:$r['active']);$available=$blocks?$r['available']:(bool)$r['type_enabled'];$public=$active&&$available&&($blocks?((bool)$r['published']&&(int)$r['access']===1):$r['visibility']==='public');
+<?php foreach($s['rows'] as $r): $active=(bool)($blocks?$r['enabled']:$r['active']);$available=$blocks?$r['available']:(bool)$r['type_enabled'];$public=$active&&$available&&($blocks?((bool)$r['published']&&(int)$r['access']===1):((int)$r['page_access']===1&&$r['visibility']==='public'));
 $identity=$blocks?['block_id'=>$r['id'],'revision'=>$r['revision']]:['section_uid'=>$r['id'],'token'=>$r['token']]; ?>
-<tr><td><?=$h($r['title'])?></td><td><?=$h($r['location']??$tr('site'))?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
+<tr><td><?php if($blocks): ?><?=$h($r['title'])?><?php else: ?><a href="<?=$h($r['records_url'])?>"><?=$h($r['title'])?></a><?php endif; ?></td><td><?=$h($r['location']??$tr('site'))?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
 <td><?=$h($tr($active?'enabled':'structure_off'))?><?php if(!$available): ?><small> · <?=$h($tr($blocks?'structure_not_available':'structure_type_disabled'))?></small><?php endif; ?></td>
 <td><div class="structure-actions">
 <a<?=cms_admin_icon_control('setting',$tr('settings').' — '.$r['title'])?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a>

@@ -843,7 +843,19 @@
     "module_workspace",
     "module_diagnostics_local",
     "module_relations",
-    "module_relations_help"
+    "module_relations_help",
+    "setup_quick",
+    "setup_advanced",
+    "setup_language",
+    "setup_password_match",
+    "setup_input",
+    "setup_retry",
+    "setup_runtime",
+    "dashboard_ready_news",
+    "dashboard_backup_failed",
+    "dashboard_storage_write",
+    "dashboard_logging",
+    "setup_home_ready"
   ],
   "aliases": {
     "content_files": "files",

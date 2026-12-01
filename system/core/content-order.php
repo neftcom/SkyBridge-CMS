@@ -5,7 +5,7 @@ function cms_content_id($value): string {
     return $value;
 }
 function cms_content_order_modes(): array {
-    return ['newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title','position'=>'position',
+    return ['newest'=>'material_newest','oldest'=>'material_oldest','activity'=>'content_last_activity','title'=>'title','position'=>'position',
         'field_asc'=>'content_sort_asc','field_desc'=>'content_sort_desc'];
 }
 function cms_content_order_config(array $input): array {
@@ -33,11 +33,25 @@ function cms_content_sort_field(PDO $db,array $s): ?array {
     if ($s['type']!=='') {$sql.=' AND type_key=?';$args[]=$s['type'];}
     return cms_query($db,$sql.' LIMIT 1',$args)->fetch()?:null;
 }
+// Use the same recursive visibility rule as the topic itself. A reply beneath
+// a moderated parent must not move that topic up the public index.
+function cms_content_activity_order(): string {
+    require_once __DIR__.'/content-discussion.php';
+    $visible=cms_content_comment_tree(cms_content_comment_root('thread_id=e.entry_id'));
+    $opening='coalesce(nullif(e.publish_at,0),e.created_at)';
+    $reply="(WITH RECURSIVE $visible SELECT max(r.created_at) FROM visible v JOIN core_content_entries r ON r.reply_no=v.id)";
+    return "max($opening,coalesce(CASE WHEN t.comments=1 THEN $reply END,$opening)) DESC,e.created_at DESC,e.entry_id";
+}
 // Only fixed identifiers and SQL expressions; keys and pins are bound values.
 // A revoked/archived sort field falls back to publication order, never leaks a private value.
 function cms_content_order_clause(array $config,bool $localized,?array $field=null): array {
     $c=cms_content_order_config($config);$args=[];
+    if ($c['order']==='activity'&&isset($config['view'])) {
+        require_once __DIR__.'/content-layout.php';
+        if (!cms_content_output_enabled($config,$config['view'],'discussion')) $c['order']='newest';
+    }
     $base=match($c['order']) {
+        'activity'=>cms_content_activity_order(),
         'oldest'=>'e.publish_at,e.created_at,e.entry_id',
         'position'=>'e.position,e.entry_id',
         'title'=>($localized?"coalesce(nullif(tr.title,''),e.title)":'e.title').' COLLATE NOCASE,e.entry_id',

@@ -3,6 +3,34 @@ require_once __DIR__.'/site-origin.php';
 require_once __DIR__.'/core/owner.php';
 require_once __DIR__.'/core/site-builder.php';
 
+// The short web form uses the same server-owned defaults and transaction as the full builder.
+function sps_install_profile_plan(array $builder,array $input,string $language): array {
+    $profiles=$input['profiles']??[];
+    if (($input['profiles_complete']??null)!=='1'||!is_array($profiles)||!array_is_list($profiles))
+        throw new InvalidArgumentException('Incomplete installation form.');
+    $rows=[];
+    foreach ($profiles as $preset) {
+        if (!is_string($preset)||!isset($builder['presets'][$preset])||isset($rows['new-'.$preset]))
+            throw new InvalidArgumentException('Invalid installation profile.');
+        $key='new-'.$preset;
+        $rows[$key]=array_replace($builder['rows'][$key],['active'=>1,'locale'=>$language,'title'=>cms_t('ctype_'.$preset,$language)]);
+    }
+    return ['sections'=>$rows,'sections_complete'=>'1'];
+}
+
+// A preconfigured landing page may already contain editorial work.
+function sps_install_home_language(PDO $db,string $language): void {
+    if ($language==='ru') return;
+    $seed=cms_page_seed();
+    $title=cms_t('settings_homepage',$language);
+    $body=json_decode($seed['body_json'],true,32,JSON_THROW_ON_ERROR);
+    $body['source_html']='<p>'.cms_h(cms_t('setup_home_ready',$language)).'</p>';
+    cms_query($db,'UPDATE core_pages SET name=?,title=?,body_json=?,modified=?,revision=revision+1
+        WHERE uid=? AND slug=? AND revision=1 AND name=? AND title=? AND body_json=?',
+        [cms_h($title),cms_h($title),json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),time(),
+        $seed['uid'],$seed['slug'],$seed['name'],$seed['title'],$seed['body_json']]);
+}
+
 function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null): void {
     if ($site!==(defined('DR')?DR:dirname(__DIR__))||realpath($site)!==$site) throw new InvalidArgumentException('Invalid site root.');
     $title=trim($title);$email=cms_account_email(trim($email));
@@ -26,6 +54,11 @@ function sps_install_site(string $site,string $title,string $email,string $origi
             $config['adminEmail']=$owner['email'];$config['adminPassword']=$owner['password_hash'];
             $config['adminRecoveryHash']='';$config['salt']=bin2hex(random_bytes(32));
             $config['ticketSalt']=bin2hex(random_bytes(32));$config['protocol']='https';$config['httpsRule']=1;
+            if (array_key_exists('site_language',$sections??[])) {
+                $language=cms_ui_language($sections['site_language']);
+                sps_install_home_language($db,$language);
+                sps_storage_json_write(sps_data_path('config/languages.json'),['default'=>$language,'digest'=>$language]);
+            }
             if ($sections!==null) cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin));
             $profile=sps_site_profile_record();$profile['origin']=$origin;
             sps_storage_json_write(sps_data_path('config/site-profile.json'),$profile);

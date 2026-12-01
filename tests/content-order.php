@@ -10,6 +10,9 @@ foreach(['newest','oldest','title','position'] as $mode) {
     [$sql,$args]=cms_content_order_clause(['order'=>$mode],true);
     order_check(str_contains($sql,'e.entry_id')&&$args===[]);
 }
+[$enabled]=cms_content_order_clause(['order'=>'activity','view'=>'forum'],false);
+[$hidden]=cms_content_order_clause(['order'=>'activity','view'=>'forum','display_discussion'=>'0'],false);
+order_check(str_contains($enabled,'WITH RECURSIVE')&&!str_contains($hidden,'WITH RECURSIVE'));
 foreach([['order'=>'bad'],['order'=>[]],['order'=>'field_asc'],['sort_field'=>'x;DROP'],['pin'=>'legacy-id'],['pin'=>[]]] as $bad)order_reject(fn()=>cms_content_order_config($bad));
 $field=['public'=>1,'archived'=>0,'field_type'=>'date'];
 $c=['order'=>'field_asc','sort_field'=>'date','pin'=>$id];

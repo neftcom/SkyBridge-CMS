@@ -45,7 +45,7 @@ function cms_owner_login_status(string $result): int {
 function cms_private_login_view(object $config,string $status): void {
     if (!cms_login_owner_entry_allowed('private',$config)||cms_current_origin()!==cms_primary_origin()||
         !sps_admin_transport_allowed(HTTPS,$_SERVER)||cms_owner_row()===null) {http_response_code(404);return;}
-    header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: private, no-store');header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex, nofollow');
     $method=$_SERVER['REQUEST_METHOD']??'GET';
     if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);return;}
     if ($status==='admin') {header('Location: /vid/index.php',true,303);return;}

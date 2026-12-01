@@ -48,12 +48,13 @@ function cms_content_comment_page(PDO $db,string $entry,int $comment,int $size):
 // Only the view models expose public reply numbers and the moderation label.
 function cms_content_reply_stats_sql(string $bind): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root("thread_id IN ($bind)")).
-        ', ranked AS (SELECT v.entry_id,c.created_at,a.login AS author,
+        ', ranked AS (SELECT v.entry_id,c.reply_no,c.created_at,a.login AS author,
+        row_number() OVER(PARTITION BY v.entry_id ORDER BY c.reply_no) AS position,
         count(*) OVER(PARTITION BY v.entry_id) AS total,
         row_number() OVER(PARTITION BY v.entry_id ORDER BY c.created_at DESC,c.reply_no DESC) AS rank
         FROM visible v JOIN core_content_entries c ON c.thread_id=v.entry_id AND c.reply_no=v.id
         LEFT JOIN core_accounts a ON a.id=c.author_id)
-        SELECT entry_id,created_at,author,total FROM ranked WHERE rank=1';
+        SELECT entry_id,created_at,author,total,reply_no,position FROM ranked WHERE rank=1';
 }
 function cms_content_parent_visible_sql(): string {
     return "WITH RECURSIVE ancestors(reply_no,parent_reply,state) AS (

@@ -158,7 +158,7 @@ function cms_content_layout_flag(array $config,string $key,bool $default): bool 
 function cms_content_typical_output(string $mode): array {
     $views=cms_presentation_catalog()['collections'];
     if (!isset($views[$mode])) throw new InvalidArgumentException('Invalid content view.');
-    return ['view'=>$mode,'size'=>20,'order'=>$mode==='gallery'?'position':'newest','sort_field'=>'',
+    return ['view'=>$mode,'size'=>20,'order'=>match($mode){'gallery'=>'position','forum'=>'activity',default=>'newest'},'sort_field'=>'',
         'comment_size'=>30,'show_fields'=>in_array('fields',$views[$mode][2],true)?1:0]+cms_content_layout_config([]);
 }
 function cms_content_typical_forms(bool $output,string $prefix='config',array $fields=[]): array {

@@ -842,3 +842,15 @@ Espace de travail du module
 Le diagnostic local ne vérifie ni les API externes ni les jetons.
 Relations entre composants
 Les relations ne modifient pas à elles seules l’état des modules.
+Installation rapide
+Installation avancée
+Langue par défaut du site
+Les mots de passe diffèrent. Saisissez-les à nouveau.
+Vérifiez le nom du site, le courriel, le mot de passe et les rubriques choisies.
+Trop de tentatives. Réessayez plus tard.
+Installation indisponible. Vérifiez PHP, SQLite et les droits du répertoire de données.
+Actualités à relire
+La sauvegarde quotidienne a échoué.
+Vérifiez les droits en écriture des répertoires de données.
+La journalisation détaillée de PHP est activée.
+Votre site est prêt à accueillir du contenu.

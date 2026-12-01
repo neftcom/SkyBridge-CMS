@@ -165,7 +165,7 @@ $forum=cms_content_preset_create($db,$uid,['preset'=>'forum','title'=>'Questions
 $block=cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$forum['block_id']])->fetchColumn();
 $cfg=json_decode($block,true,32,JSON_THROW_ON_ERROR);
 content_check($cfg['view']==='forum'&&$cfg['accept_entries']===1,'forum preset config');
-$form=['title'=>'Question','summary'=>'','body'=>'<script>not executable</script>','ui_language'=>'en','complete'=>'1','type_revision'=>cms_content_type($db,'forum')['revision']];
+$form=['title'=>'Question','body'=>'<script>not executable</script>','ui_language'=>'en','complete'=>'1','type_revision'=>cms_content_type($db,'forum')['revision']];
 cms_query($db,"UPDATE core_content_access SET default_role='reader' WHERE type_key='forum'");
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfg,$actor,$form)));
 cms_query($db,"INSERT INTO core_content_account_roles(type_key,account_id,role_key) VALUES('forum',?,'member')",[$actor]);

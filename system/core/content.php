@@ -361,7 +361,11 @@ function cms_content_reply_stats(PDO $db,array $ids): array {
     return array_column(cms_query($db,cms_content_reply_stats_sql($bind),$ids)->fetchAll(),null,'entry_id');
 }
 function cms_content_reply_counts(PDO $db,array $ids): array {
-    return array_map(static fn(array $r)=>(int)$r['total'],cms_content_reply_stats($db,$ids));
+    if (!$ids) return [];
+    $ids=array_map('cms_content_id',array_values(array_unique($ids)));
+    $bind=implode(',',array_fill(0,count($ids),'?'));
+    $visible=cms_content_comment_tree(cms_content_comment_root("thread_id IN ($bind)"));
+    return cms_query($db,"WITH RECURSIVE $visible SELECT entry_id,count(*) FROM visible GROUP BY entry_id",$ids)->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size=30): array {
     return cms_content_discussion_page($db,$id,$number,$size,true);

@@ -1,0 +1,77 @@
+<?php
+require dirname(__DIR__).'/system/global.dat';
+require_once DR.'/system/install-site.php';
+header('Cache-Control: no-store, private');
+header('Referrer-Policy: strict-origin');
+if (!HTTPS || cms_current_origin()!==cms_primary_origin() || cms_owner_row()!==null) {
+    http_response_code(404);exit;
+}
+$origin=sps_site_origin_configured();
+$token=getenv('SKYBRIDGE_SETUP_TOKEN');
+$ready=is_string($token)&&strlen($token)>=32&&$origin!==''&&cms_origin_normalize($origin)===cms_current_origin();
+$method=$_SERVER['REQUEST_METHOD']??'GET';
+if (!in_array($method,['GET','HEAD','POST'],true)) {
+    header('Allow: GET, HEAD, POST');http_response_code(405);exit;
+}
+$advanced=($_GET['advanced']??'')==='1'||defined('SPS_SETUP_ADVANCED');
+$vm=['ready'=>$ready,'notice'=>'','origin'=>$origin,'advanced'=>$advanced,'title'=>'SkyBridge CMS','email'=>'',
+    'language'=>cms_ui_locale(),'profiles'=>[]];
+if ($ready) {
+    require_once DR.'/system/runtime-check.php';
+    $vm['runtime_ready']=sps_runtime_report()['ready'];
+    $vm['builder']=cms_site_builder_model(null,$origin);
+}
+if ($method==='POST') {
+    $authorized=false;
+    try {
+        if (!$ready||!sps_same_origin()) throw new DomainException();
+        sps_site_setup_primary($_POST['primary_origin']??null,$origin);
+        require_once DR.'/system/login-limit.php';
+        $rateDirectory=sps_data_path('temp/setup-rate');
+        $retry=sps_login_window($rateDirectory,IP,time());
+        if ($retry) {
+            header('Retry-After: '.$retry);http_response_code(429);
+            $vm['notice']=cms_t('setup_retry');
+        } else {
+            $given=$_POST['setup_token']??null;
+            if (!is_string($given)||!hash_equals($token,$given)) throw new DomainException();
+            $authorized=true;
+            sps_login_window($rateDirectory,IP,time(),true);
+            foreach (['title','email'] as $name) $vm[$name]=is_string($_POST[$name]??null)?$_POST[$name]:'';
+            $vm['language']=cms_ui_language($_POST['site_language']??$vm['language']);
+            if ($advanced) {
+                if (!is_array($_POST['sections']??null)||array_diff_key($_POST['sections'],$vm['builder']['rows']))
+                    throw new InvalidArgumentException('Unknown installation section.');
+                // Only editable scalar values are redisplayed. Model identity, choices and tokens stay server-owned.
+                foreach ($vm['builder']['rows'] as $key=>&$row) {
+                    $input=$_POST['sections'][$key]??null;
+                    if (is_array($input)) foreach (array_intersect_key($input,$row) as $field=>$value) {
+                        if (is_string($value)&&!in_array($field,['token','id','preset'],true)) $row[$field]=$value;
+                    }
+                }
+                unset($row);
+                $plan=['sections'=>$_POST['sections']??[],'sections_complete'=>$_POST['sections_complete']??null];
+            } else {
+                $plan=sps_install_profile_plan($vm['builder'],$_POST,$vm['language']);
+                $vm['profiles']=array_column($plan['sections'],'preset');
+            }
+            $password=$_POST['password']??null;
+            if (!$vm['runtime_ready']) {
+                http_response_code(503);$vm['notice']=cms_t('setup_runtime');
+            } elseif (!is_string($password)||$password!==($_POST['confirm']??null)) {
+                http_response_code(422);$vm['notice']=cms_t('setup_password_match');
+            } else {
+                $plan['site_language']=$vm['language'];
+                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan);
+                header('Location: /vid/',true,303);exit;
+            }
+        }
+    } catch (DomainException|InvalidArgumentException $failure) {
+        http_response_code($authorized?422:403);
+        $vm['notice']=cms_t($authorized?'setup_input':'j0489');
+    } catch (Throwable $failure) {
+        error_log('CMS setup: '.get_class($failure));
+        http_response_code(503);$vm['notice']=cms_t('setup_runtime');
+    }
+}
+require DR.'/templates/admin/setup.php';

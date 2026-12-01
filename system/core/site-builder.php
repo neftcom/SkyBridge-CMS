@@ -26,6 +26,7 @@ function cms_site_builder_token(array $row): string {
 }
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
     $rows=[];$used=[];$managed=[];
+    $defaultLocale=cms_language_settings()['default'];
     if ($db) {
         $used=array_fill_keys(array_map('strtolower',$db->query("SELECT p.slug FROM core_pages p WHERE NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)
             UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
@@ -35,8 +36,8 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r),
                 'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
                 'address'=>($r['host_origin']??$primary).$r['route_path'],
-                'locale'=>$r['host_locale']??cms_language_settings()['default'],'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
-                'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],
+                'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
+                'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
                 'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
@@ -58,7 +59,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
         if (sps_page_reserved_address($stem)) $stem='section-'.$stem;
         $slug=$stem;for($n=2;isset($used[strtolower($slug)]);$n++) $slug=$stem.'-'.$n;
         $rows['new-'.$preset]=['id'=>'new-'.$preset,'preset'=>$preset,'token'=>'','title'=>$choices[$preset],
-            'address'=>'/'.$slug,'locale'=>cms_language_settings()['default'],'active'=>0,
+            'address'=>'/'.$slug,'locale'=>$defaultLocale,'active'=>0,
             'visibility'=>'public','default_role'=>'member','filter_text'=>'',
             'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
     }
@@ -134,7 +135,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
             [...array_values($flags),$key]);
         $config=array_replace($config,['type'=>$key,'set'=>$set,'view'=>$view,'title'=>$title,
             'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$flags['allow_create'],
-            'order'=>$config['order']??($view==='gallery'?'position':'newest'),
+            'order'=>$config['order']??cms_content_typical_output($view)['order'],
             'filter_text'=>$item['filter_text']??($config['filter_text']??'')]);
         $config=array_replace($config,array_intersect_key($item,cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];

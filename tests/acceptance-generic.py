@@ -35,7 +35,7 @@ def check(command):
         group = "functional"
     gate.run(group, name, command)
 
-php_files = [root / "index.php", root / "account.php", root / "block-action.php", root / "error.php"]
+php_files = [root / "install/index.php", root / "index.php", root / "account.php", root / "block-action.php", root / "error.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
@@ -192,8 +192,10 @@ for test in ("backup-selection-format.php", "recovery-format.php", "backup-valid
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
 gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root / "tests/install-tree-package.py")] + (["--development"] if args.development else []))
+for test in ("admin-page-list.php", "admin-module-list.php", "admin-folder-tree.php", "admin-navigation-branches.php"):
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 if args.browser or not args.development:
-    for test in ("admin-form-controls-browser.py", "admin-responsive-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
+    for test in ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
         gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
 else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")

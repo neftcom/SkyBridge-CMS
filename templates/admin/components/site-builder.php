@@ -58,5 +58,5 @@
 </section><?php endforeach; ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=1"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=3"></script>
 <?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>

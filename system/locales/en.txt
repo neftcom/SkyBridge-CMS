@@ -842,3 +842,15 @@ Module workspace
 Local diagnostics do not verify external APIs or tokens.
 Component relationships
 Relationships do not change module states by themselves.
+Quick setup
+Advanced setup
+Default site language
+The passwords differ. Enter them again.
+Check the site name, email, password and selected sections.
+Too many attempts. Try again later.
+Setup is unavailable. Check PHP, SQLite and data directory permissions.
+News ready for review
+The daily backup failed.
+Check write permissions for the data directories.
+Verbose PHP logging is enabled.
+Your site is ready for content.

@@ -4,7 +4,7 @@ require_once DR.'/system/admin-entry.php';
 require_once DR.'/system/core/account-lifecycle.php';
 if (!cms_login_public_accounts($Config)) {http_response_code(404);header('Cache-Control: no-store');exit;}
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
-header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
+header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex, nofollow');
 if (!HTTPS) {http_response_code(403);exit(cms_t('https_required'));}
 require_once DR.'/templates/base-minimal/common/chrome.php';
 require_once DR.'/system/core/personal-files.php';

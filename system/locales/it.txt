@@ -842,3 +842,15 @@ Area di lavoro del modulo
 La diagnostica locale non verifica le API esterne o i token.
 Relazioni tra componenti
 Le relazioni non modificano da sole lo stato dei moduli.
+Installazione rapida
+Installazione avanzata
+Lingua predefinita del sito
+Le password non coincidono. Inseriscile di nuovo.
+Verifica nome del sito, email, password e sezioni selezionate.
+Troppi tentativi. Riprova più tardi.
+Installazione non disponibile. Verifica PHP, SQLite e i permessi della cartella dati.
+Notizie da verificare
+Il backup giornaliero non è riuscito.
+Verifica i permessi di scrittura delle cartelle dati.
+La registrazione dettagliata di PHP è attiva.
+Il sito è pronto per i contenuti.

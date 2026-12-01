@@ -118,7 +118,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $field=cms_content_sort_field($db,$s);
-    [$order,$orderArgs]=cms_content_order_clause($s,$locale!==null,$field);
+    [$order,$orderArgs]=cms_content_order_clause($selection,$locale!==null,$field);
     $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
     if ($id!==null) $cols.=',e.body';
     if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
@@ -132,7 +132,7 @@ function cms_content_neighbors(PDO $db,array $selection,string $id,string $local
     $id=cms_content_id($id);$s=cms_content_selection($selection);
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     $field=cms_content_sort_field($db,$s);
-    [$order,$orderArgs]=cms_content_order_clause($s,true,$field);
+    [$order,$orderArgs]=cms_content_order_clause($selection,true,$field);
     $sql='SELECT previous_id,next_id FROM (SELECT e.entry_id,lag(e.entry_id) OVER sequence AS previous_id,
         lead(e.entry_id) OVER sequence AS next_id'.$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
     return cms_query($db,$sql,[...$args,...$orderArgs,$id])->fetch()?:['previous_id'=>null,'next_id'=>null];

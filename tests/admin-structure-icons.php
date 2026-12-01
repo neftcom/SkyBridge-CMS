@@ -20,7 +20,7 @@ function icon_table(array $data): string {
     $vm=['structures'=>$data];ob_start();
     require dirname(__DIR__).'/templates/admin/components/structures.php';return ob_get_clean();
 }
-$one=['id'=>str_repeat('a',32),'title'=>'<Forum One>','location'=>'Site','address'=>'https://example.test/one','active'=>1,'type_enabled'=>1,'visibility'=>'public','token'=>'token-one'];
+$one=['id'=>str_repeat('a',32),'title'=>'<Forum One>','location'=>'Site','address'=>'https://example.test/one','active'=>1,'type_enabled'=>1,'page_access'=>1,'records_url'=>'core.php?view=content_records&ctype=fixture','visibility'=>'public','token'=>'token-one'];
 $two=array_replace($one,['id'=>str_repeat('b',32),'title'=>'Forum Two','address'=>'https://example.test/two','active'=>0,'token'=>'token-two']);
 $html=icon_table(['tabs'=>['@blocks'=>'Blocks','forum'=>'Forums'],'tab'=>'forum','rows'=>[$one,$two],'draft'=>['address'=>'/community/forum-3'],'selected'=>null]);
 icon_check(str_contains($html,'structure_location')&&str_contains($html,'<td>Site</td>'),'placement column');
@@ -37,4 +37,7 @@ icon_check(str_contains($html,'section_uid='.$one['id'])&&str_contains($html,'se
 icon_check(!str_contains($html,'href="https://example.test/two"'),'unpublished address not linked');
 icon_check(substr_count($html,'name="address"')===1&&str_contains($html,'value="/community/forum-3"'),'single address input');
 foreach(['name="mode"','name="slug"','name="host"'] as $retired) icon_check(!str_contains($html,$retired),'retired address input absent');
+$restricted=array_replace($one,['page_access'=>2]);
+$h=icon_table(['tabs'=>['forum'=>'Forum'],'tab'=>'forum','rows'=>[$restricted],'draft'=>null,'selected'=>null]);
+icon_check(!str_contains($h,'href="https://example.test/one"')&&str_contains($h,'view=content_records&amp;ctype=fixture'),'restricted page has only an administrative content link');
 echo "PASS: $n administration icon and structure rendering checks.\n";

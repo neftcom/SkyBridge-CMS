@@ -842,3 +842,15 @@ Modularbeitsbereich
 Die lokale Diagnose prüft keine externen APIs oder Token.
 Komponentenbeziehungen
 Beziehungen ändern den Modulstatus nicht von sich aus.
+Schnelleinrichtung
+Erweiterte Einrichtung
+Standardsprache der Website
+Die Passwörter stimmen nicht überein. Bitte erneut eingeben.
+Prüfen Sie Name, E-Mail, Passwort und ausgewählte Bereiche.
+Zu viele Versuche. Bitte später erneut versuchen.
+Die Installation ist nicht verfügbar. Prüfen Sie PHP, SQLite und die Rechte des Datenverzeichnisses.
+Nachrichten zur Prüfung
+Die tägliche Sicherung ist fehlgeschlagen.
+Prüfen Sie die Schreibrechte der Datenverzeichnisse.
+Die ausführliche PHP-Protokollierung ist aktiviert.
+Ihre Website ist bereit für Inhalte.

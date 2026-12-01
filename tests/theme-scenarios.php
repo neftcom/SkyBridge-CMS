@@ -66,6 +66,18 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     scenario(str_contains($html,'data-content-view="'.$detailView.'"')&&str_contains($html,'Published fixture body')&&!str_contains($html,'SECRET-FIXTURE'),'detail and public fields '.$mode);
     scenario(!str_contains($html,'value="content_comment"'),'guest cannot submit a reply '.$mode);
 }
+// A detail and its neighbor links remember the collection page, including other block parameters.
+$gallery=$ids['gallery'];
+cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.size',1) WHERE id=?",[$gallery]);
+$other=cms_content_save($db,array_replace($post,['title'=>'Second gallery item','position'=>2]));
+$_GET=['bp_'.$gallery=>'2','bp_999'=>'3'];
+$galleryModel=static fn()=>array_column(cms_block_models($page),'data','id')[$gallery];
+$m=$galleryModel();
+scenario($m['number']===2&&str_contains($m['items'][0]['href'],'bp_'.$gallery.'=2'),'second gallery page links to detail with context');
+$_GET['pi_'.$gallery]=$m['items'][0]['id'];$m=$galleryModel();
+scenario(str_contains($m['back'],'bp_'.$gallery.'=2')&&str_contains($m['back'],'bp_999=3')&&!str_contains($m['back'],'pi_'.$gallery.'='),'return to filtered page without selection');
+scenario(count($m['neighbors'])===1&&str_contains(reset($m['neighbors']),'bp_'.$gallery.'=2'),'adjacent photograph preserves return page');
+cms_content_save($db,array_replace($post,['entry_id'=>$other,'revision'=>1,'state'=>'archived']));
 $_GET=[];
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
 scenario(cms_block_models($page)===[],'guest cannot render restricted structure');

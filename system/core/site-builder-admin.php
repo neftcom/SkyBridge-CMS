@@ -7,7 +7,8 @@ function cms_structure_url(string $tab,array $extra=[]): string {
     return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
 }
 function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
-    $model=cms_site_builder_model($db,$primary);
+    $requested=is_string($tab)?$tab:'forum';
+    $model=cms_site_builder_model($db,$primary,$requested);
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
@@ -34,7 +35,9 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     foreach($model['rows'] as $id=>$row) if ($row['token']!==''&&$row['preset']===$tab) {
         $rows[$id]=$row;
     }
-    if (isset($model['presets'][$tab])) $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
+    $draft=$model['rows']['new-'.$tab]??null;
+    if ($draft===null&&$requested!==$tab&&isset($model['presets'][$tab]))
+        $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
     if ($edit!==null) {
         if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
         $selected=$rows[$edit];

@@ -48,7 +48,7 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     theme_check(str_contains($html,'bp_7=2#block-7'),'pagination '.$mode);
     if ($mode==='table') theme_check(str_contains($html,'<table>')&&str_contains($html,'42')&&!str_contains($html,'photo.png'),'table fields');
     if ($mode==='gallery'||$mode==='cards') theme_check(str_contains($html,'cms-content-cards')&&str_contains($html,'photo.png'),'image grid '.$mode);
-    if ($mode==='forum') theme_check(str_contains($html,'cms-forum-index')&&str_contains($html,'cms-topic-count">3</td>')&&str_contains($html,'Latest member')&&str_contains($html,'content_closed')&&!str_contains($html,'photo.png'),'forum table, visible activity and locked topic');
+    if ($mode==='forum') theme_check(str_contains($html,'cms-forum-index')&&str_contains($html,'class="cms-topic-count"')&&str_contains($html,'</span>3</td>')&&str_contains($html,'Latest member')&&str_contains($html,'content_closed')&&!str_contains($html,'photo.png'),'forum table, visible activity and locked topic');
     if ($mode==='blog') theme_check(str_contains($html,'cms-blog-preview')&&str_contains($html,'content_read'),'blog preview');
     if ($mode==='documents') theme_check(str_contains($html,'cms-document-fields')&&str_contains($html,'href="/files/document.pdf"'),'document metadata and file');
     if ($mode==='directory') theme_check(str_contains($html,'cms-directory-entry'),'directory');
@@ -71,6 +71,15 @@ $html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$choiceBrow
 theme_check(str_contains($html,'&lt;Ready&gt;')&&str_contains($html,'/fixture?mf_7=status&amp;mv_7=ready#block-7')&&str_contains($html,'aria-current="true"'),'localized choice link uses stable key and escaped label');
 $html=theme_render(array_replace($model,['mode'=>'list','browse'=>array_replace($browse,['invalid'=>true]),'items'=>[]]));
 theme_check(str_contains($html,'role="alert"')&&str_contains($html,'material_filter_invalid'),'invalid filter is visible');
+$news=array_replace($model,['mode'=>'feed','items'=>[$item,$item]]);
+theme_check(substr_count(theme_render($news),'cms-news-lead')===1&&!str_contains(theme_render(array_replace($news,['number'=>2])),'cms-news-lead'),'one lead story on the first page only');
+$photo=array_replace($item,['image_original'=>'','summary_locale'=>'de']);
+theme_check(str_contains(theme_render(array_replace($model,['mode'=>'gallery','detail'=>true,'items'=>[$photo]])),'href="/files/photo.png"'),'photo falls back to the displayed file');
+theme_check(str_contains(theme_render(array_replace($model,['mode'=>'gallery','items'=>[$photo]])),'<p lang="de">Summary &amp; text'),'translated photo caption keeps its language');
+$linked=array_replace($item,['last_reply_href'=>'/forum?ft_7=2#block-7-comment-11','comments_href'=>'/blog?pi_7=fixture#block-7-comments','comment_count'=>4]);
+theme_check(str_contains(theme_render(array_replace($model,['mode'=>'forum','items'=>[$linked]])), 'href="/forum?ft_7=2#block-7-comment-11"'),'topic activity links to the visible reply');
+$blog=array_replace($model,['mode'=>'blog','items'=>[$linked]]);
+theme_check(str_contains(theme_render($blog),'content_comments (4)')&&!str_contains(theme_render(array_replace($blog,['layout'=>array_replace($blog['layout'],['display_discussion'=>'0'])])),'cms-blog-comments'),'blog discussion link follows the display setting');
 $withoutDate=$item;unset($withoutDate['event_date']);
 $undated=theme_render(array_replace($model,['mode'=>'agenda','items'=>[$withoutDate],'flags'=>['type'=>false,'date'=>false,'author'=>false,'summary'=>true]]));
 theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'2026-11-28'),'publication date is not event date');
@@ -166,7 +175,7 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
         $flags=$model['flags'];$flags['summary']=$summary;
         $golden[]=hash('sha256',theme_render(array_replace($model,['mode'=>$mode,'detail'=>$detail,'items'=>[$fixture,$fixture],'flags'=>$flags])));
     }
-theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='2d30d5a1df9ce9320199e2a3933a96b732533250cf1a770b9929a6441f304baf','88 baseline HTML cases unchanged');
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='ef1b2cd102d780536fc78c5ffea11f07ed7f818bab2a96037fa905825c0f8bb7','88 reviewed collection and detail snapshots');
 $schema=['number'=>['title'=>'Number','public'=>1,'archived'=>0,'parameter_key'=>'p-'.str_repeat('a',32)],
     'private'=>['title'=>'Private','public'=>0,'archived'=>0], 'retired'=>['title'=>'Retired','public'=>1,'archived'=>1]];
 $cfg=['view'=>'blog','show_fields'=>1,'preview_fields'=>'number','show_author'=>'0','show_summary'=>'0','display_filters'=>'0','display_neighbors'=>'1'];

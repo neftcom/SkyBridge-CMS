@@ -112,7 +112,25 @@ for number,thread in [(hidden,ids['a']),(hidden+1,ids['a']),(pending+1,ids['a'])
     check(db.execute(q['parent'],(number,thread,thread)).fetchone()[0]==0,'hidden, pending, foreign or missing parent rejected')
 admin=db.execute(q['admin'],(ids['a'],30,0)).fetchall()
 check(len(admin)==6 and {x[0]:x[3] for x in admin}[hidden]=='hidden','admin sees all moderation states')
-check(db.execute(q['stats'],(ids['a'],ids['b'])).fetchall()==[(ids['a'],2,None,2),(ids['b'],2,None,1)],'batched counts stay thread-scoped')
+stats=db.execute(q['stats'],(ids['a'],ids['b'])).fetchall()
+check([r[:4] for r in stats]==[(ids['a'],2,None,2),(ids['b'],2,None,1)],'batched counts stay thread-scoped')
+check(stats[0][4:]==(b,2) and stats[1][5]==1,'latest reply includes its visible page position')
+# Latest visible activity determines the page boundary. An archived ancestor or a
+# disabled discussion can never reveal hidden activity through the order.
+db.execute("SAVEPOINT activity_fixture")
+topic_order="SELECT e.entry_id FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE e.entry_id IN (?,?) ORDER BY "+q['activity']+" LIMIT 1"
+def first_topic():
+    return db.execute(topic_order,(ids['a'],ids['b'])).fetchone()[0]
+db.execute("UPDATE core_content_entries SET created_at=100,publish_at=100 WHERE entry_id=?",(ids['b'],))
+db.execute("UPDATE core_content_entries SET created_at=200 WHERE reply_no=?",(b,))
+check(first_topic()==ids['a'],'visible nested reply raises topic')
+db.execute("UPDATE core_content_entries SET state='archived' WHERE reply_no=?",(a,))
+check(first_topic()==ids['b'],'reply below hidden ancestor cannot raise topic')
+db.execute("UPDATE core_content_entries SET state='published' WHERE reply_no=?",(a,))
+db.execute("UPDATE core_content_types SET comments=0 WHERE type_key='forum'")
+check(first_topic()==ids['b'],'disabled discussion falls back to publication time')
+db.execute("ROLLBACK TO activity_fixture")
+db.execute("RELEASE activity_fixture")
 rows = db.execute(q['search'],('de',50,'forum','board')).fetchall()
 check([(r[1],r[4],r[5]) for r in rows]==[(a,'Titel',1),(b,'Titel',2)],'search sees only live public board threads and localizes titles')
 check(db.execute(q['visible'],(ids['a'],)).fetchall()==[(a,),(b,)],'visible subtree')

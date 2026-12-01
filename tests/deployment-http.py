@@ -44,7 +44,7 @@ def probe(method, path, expected, *, data=None, headers=None):
 
 probe("GET", "/", {200})
 for method in ("GET", "HEAD"):
-    for path in ("/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
+    for path in ("/install/", "/vid/setup.php", "/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
                  "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php",
                  "/modules/ai-chat/locales/ru.txt", "/modules/ai-chat/locales/ru.txt.gz", "/modules/ai-chat/locales/ids.json.gz",
                  "/system/locales/ru.txt.gz", "/system/locales/ids.json.gz",
