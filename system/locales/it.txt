@@ -998,3 +998,17 @@ Pacchetto nella cartella install
 Questo pacchetto è già stato applicato. Libera la cartella install prima di inserirvi il prossimo pacchetto.
 La cartella install contiene già una procedura guidata. Aprila per verificare lo stato del pacchetto.
 Apri la procedura guidata della cartella install
+Statistiche
+Gruppi e permessi
+Utenti totali
+Con sessione attiva
+Registrati nel periodo
+Prossimi compleanni
+Periodo in giorni
+Data di nascita
+Verifica la data di nascita.
+Data di registrazione
+Direzione
+Nome utente o email
+Contatti pubblici
+In arrivo

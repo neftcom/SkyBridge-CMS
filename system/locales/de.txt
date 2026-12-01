@@ -998,3 +998,17 @@ Paket im Ordner install
 Dieses Paket wurde bereits angewendet. Leeren Sie den Ordner install vor dem nächsten Paket.
 Im Ordner install liegt bereits ein Assistent. Öffnen Sie ihn, um den Paketstatus zu prüfen.
 Assistenten im Ordner install öffnen
+Statistik
+Gruppen und Rechte
+Benutzer insgesamt
+Mit aktiver Sitzung
+Im Zeitraum registriert
+Nächste Geburtstage
+Zeitraum in Tagen
+Geburtsdatum
+Geburtsdatum prüfen.
+Registrierungsdatum
+Richtung
+Anmeldename oder E-Mail
+Öffentliche Kontakte
+Posteingang

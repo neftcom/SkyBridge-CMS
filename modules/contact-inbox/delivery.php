@@ -42,14 +42,38 @@ function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_ma
             }
         }
         $settings[$key]=['enabled'=>$enabled,'to'=>$to];
-        if ($key!=='mail') {
-            $url=trim($post['public_url'][$key] ?? '');
-            if ($url!=='' && !sps_contact_public_url($key,$url)) throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
-            $settings[$key]['public_url']=$url;
-        }
+
     }
     if (!array_filter(array_column($settings,'enabled'))) throw new RuntimeException(cms_mt('contact-inbox','choose_delivery'));
-    sps_storage_json_write(sps_contact_dir().'/settings.dat',$settings);
+    // Compatibility with a delivery form opened before the tabs were separated.
+    if (array_key_exists('public_url',$post)) {
+        foreach(sps_contact_validate_links($post['public_url']) as $key=>$url) $settings[$key]['public_url']=$url;
+    }
+    sps_contact_merge_settings($settings);
+}
+
+function sps_contact_validate_links($input): array {
+    $links=[];
+    foreach(['telegram','max'] as $key) {
+        if (!is_array($input)||!is_string($input[$key]??null)) throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
+        $url=trim($input[$key]);
+        if ($url!==''&&sps_contact_public_url($key,$url)==='') throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
+        $links[$key]=$url;
+    }
+    return $links;
+}
+
+function sps_contact_save_public_links($input): void {
+    $settings=[];
+    foreach(sps_contact_validate_links($input) as $key=>$url) $settings[$key]=['public_url'=>$url];
+    sps_contact_merge_settings($settings);
+}
+
+function sps_contact_merge_settings(array $changes): void {
+    cms_transaction(cms_db(),static function() use($changes) {
+        $settings=array_replace_recursive(sps_contact_settings(),$changes);
+        sps_storage_json_write(sps_contact_dir().'/settings.dat',$settings);
+    });
 }
 
 // Persist queue and canonical form entry in one SQLite transaction. The

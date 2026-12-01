@@ -107,14 +107,14 @@ try {
             case 'components:place_component':
                 $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
-            case 'accounts:save_account': cms_admin_account_save($_POST);break;
-            case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
-            case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'accounts:save_account': $contentReturn=['tab'=>'manage','account_open'=>cms_admin_account_save($_POST)];break;
+            case 'accounts:delete_account': cms_admin_account_delete($_POST);$contentReturn=['tab'=>'list'];break;
+            case 'accounts:assign_access': cms_access_assign($_POST);$contentReturn=['tab'=>'manage','account_open'=>(int)$_POST['account_id']];break;
             case 'accounts:individual_mode':
             case 'accounts:individual_global':
             case 'accounts:individual_scope':
                 $accountId=cms_access_individual_admin($_POST);
-                $contentReturn=['p'=>max(1,(int)($_POST['account_page']??1)),'account_open'=>$accountId];
+                $contentReturn=['tab'=>'manage','account_open'=>$accountId];
                 if ($act!=='individual_mode'||isset($_POST['enabled'])) $contentReturn['individual_account']=$accountId;
                 break;
             case 'section_access:save_default':
@@ -220,12 +220,21 @@ try {
             }
             break;
         case 'accounts':
-            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
-            $vm['access']=cms_access_model();$vm['individual_account']=0;$vm['individual_model']=null;
-            $vm['account_open']=filter_var($_GET['account_open']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
-            $individualId=filter_var($_GET['individual_account']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
-            foreach($vm['accounts']['items'] as $a) if ((int)$a['id']===$individualId&&$a['individual']) {
-                $vm['individual_account']=$individualId;$vm['individual_model']=cms_access_individual_model(cms_db(),$individualId);break;
+            $open=filter_var($_GET['account_open']??$_GET['individual_account']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+            $default=$open?'manage':(isset($_GET['p'])?'list':'stats');
+            $tab=$_GET['tab']??$default;
+            $vm['account_tab']=in_array($tab,['stats','search','manage','list'],true)?$tab:'stats';
+            if ($vm['account_tab']==='stats') {
+                $days=filter_var($_GET['days']??7,FILTER_VALIDATE_INT)?:7;
+                $vm['stats']=cms_directory_statistics(cms_db(),$days,time());
+            } elseif ($vm['account_tab']==='manage') {
+                $vm['editing']=$open?cms_directory_account(cms_db(),$open):null;
+                if ($open&&!$vm['editing']) {http_response_code(404);$vm['missing_account']=true;break;}
+                $vm['access']=cms_access_model();
+                $vm['individual_model']=$open&&!empty($vm['editing']['individual'])&&(string)($_GET['individual_account']??'')===(string)$open
+                    ?cms_access_individual_model(cms_db(),$open):null;
+            } else {
+                $vm['directory']=cms_directory_list(cms_db(),$_GET,$vm['account_tab']==='search');
             }
             break;
         case 'access': $vm['access']=cms_access_model();break;

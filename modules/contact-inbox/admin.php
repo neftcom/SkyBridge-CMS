@@ -13,6 +13,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         if ($act==='addcfg' && isset($_POST['settings'])) {
             sps_contact_configure($_POST,sps_contact_default_email($Config));
             $message=cms_mt('contact-inbox','delivery_saved');
+        } elseif ($act==='public-contacts') {
+            sps_contact_save_public_links($_POST['public_url']??null);
+            $message=cms_t('saved');
         } elseif ($act==='index') {
             $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
             $done=sps_contact_process($_POST['handled'] ?? $_POST['id'] ?? '',sps_contact_default_email($Config),$action,$_POST['channel'] ?? '',
@@ -30,18 +33,7 @@ $hints=['mail'=>sps_contact_default_email($Config),'telegram'=>cms_mt('contact-i
 ?>
 <div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
-<?php if ($view==='cfg'): ?>
-<h2><?=cms_h(cms_mt('contact-inbox','channels_heading'))?></h2>
-<form class="settings-fields" method="post" action="module.php?module=contact-inbox&amp;act=cfg"><?=$csrf?><input type="hidden" name="act" value="addcfg">
-<?php foreach ($labels as $key=>$name): ?><fieldset><legend><?=$h($name)?></legend>
-<label class="settings-checkbox"><span><input type="checkbox" name="enabled[<?=$key?>]" <?=$cfg[$key]['enabled']?'checked':''?>> <?=cms_h(cms_mt('contact-inbox','use_channel'))?></span></label><div class="settings-grid">
-<label><?=cms_h(cms_mt('contact-inbox','recipient'))?> <input name="to[<?=$key?>]" value="<?=$h($cfg[$key]['to'])?>" placeholder="<?=$h($hints[$key])?>"></label>
-<?php if ($key!=='mail'): ?><label><?=cms_h(cms_mt('contact-inbox','public_link'))?> <input type="url" name="public_url[<?=$key?>]" value="<?=$h($cfg[$key]['public_url'] ?? '')?>" placeholder="https://<?=$key==='max'?'max.ru':'t.me'?>/…"></label><?php endif; ?></div></fieldset>
-<?php endforeach; ?>
-<p><?=cms_h(cms_mt('contact-inbox','delivery_help'))?></p>
-<button name="settings"><?=cms_h(cms_mt('contact-inbox','verify_save'))?></button></form><p><a href="module.php?module=contact-inbox"><?=cms_h(cms_mt('contact-inbox','back_inbox'))?></a></p></div>
-<?php return; endif; ?>
-<p><a href="module.php?module=contact-inbox&amp;act=cfg"><?=cms_h(cms_mt('contact-inbox','delivery_settings'))?></a> · <a href="core.php?view=content_records"><?=cms_h(cms_mt('contact-inbox','public_contacts'))?></a></p>
+<?php if(in_array($view,['cfg','public-contacts'],true)): require DR.'/templates/admin/components/contact-inbox-settings.php'; ?></div><?php return;endif; ?>
 <?php
 $files=array_filter(cms_store_glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
 if (!$files) echo '<p>'.$h(cms_mt('contact-inbox','empty_inbox')).'</p>';

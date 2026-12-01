@@ -44,7 +44,12 @@ function cms_content_form_delivery(array $d): array {
     $fixed=$d['config']['form_channel'];
     if ($fixed!=='choose') $channels=array_intersect_key($channels,[$fixed=>true]);
     if (!$channels) throw new DomainException('No configured delivery channel.');
-    return ['channels'=>$channels,'settings'=>$settings];
+    $links=[];
+    foreach(['telegram','max'] as $key) {
+        $url=sps_contact_public_url($key,$settings[$key]['public_url']??'');
+        if (isset($channels[$key])&&$url!=='') $links[$key]=$url;
+    }
+    return ['channels'=>$channels,'settings'=>$settings,'public_links'=>$links];
 }
 function cms_content_form_model(PDO $db,array $block,?int $actor,string $locale): array {
     $d=cms_content_form_definition($db,$block['config'],$locale);
@@ -57,7 +62,7 @@ function cms_content_form_model(PDO $db,array $block,?int $actor,string $locale)
     $scope=cms_form_submission_scope((int)$block['id'],(int)$block['revision'],(int)$d['type']['revision']);
     $model['form_input']=['fields'=>$d['fields'],'checks'=>cms_content_condition_text($d['conditions']),
         'id'=>(int)$block['id'],'revision'=>(int)$block['revision'],'schema'=>(int)$d['type']['revision'],
-        'csrf'=>cms_form_csrf_issue($scope),'lang'=>$locale,'channels'=>$delivery['channels']??[]];
+        'csrf'=>cms_form_csrf_issue($scope),'lang'=>$locale,'channels'=>$delivery['channels']??[],'public_links'=>$delivery['public_links']??[]];
     return $model;
 }
 // Recheck the live placement, page/host and current user in the same

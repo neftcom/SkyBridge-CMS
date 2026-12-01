@@ -154,7 +154,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';
-    $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title">'.cms_h($context['title']).'</h1>';
+    $html='<div class="panel-context"><div class="panel-context-heading"><h1 class="panel-context-title'.(!empty($context['compact_title'])?' panel-sr-only':'').'">'.cms_h($context['title']).'</h1>';
     if (!empty($context['quick'])) {
         $html.='<div class="panel-context-quick">';
         foreach ($context['quick'] as [$label,$url]) $html.='<a href="'.cms_h($url).'">'.cms_h($label).'</a>';

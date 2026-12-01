@@ -3,7 +3,7 @@
 // independent of the current UI language.
 function sps_admin_module_group_key(string $id,string $group): string {
     return match($id) {
-        'ai-chat'=>'ai','news-digest'=>'publications','contact-inbox'=>'contacts','indexnow'=>'search',
+        'ai-chat','site-editor'=>'ai','news-digest'=>'publications','contact-inbox'=>'contacts','indexnow'=>'search',
         default=>['Ядро'=>'core','Материалы'=>'materials','Каналы и сервисы'=>'services','Устройство сайта'=>'structure'][$group]??'group-'.substr(hash('sha256',$group),0,16)
     };
 }

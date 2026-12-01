@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/accounts.php';
+require_once __DIR__.'/account-directory.php';
 require_once __DIR__.'/access-admin.php';
 require_once __DIR__.'/hosts.php';
 function cms_admin_pages(): array {
@@ -18,33 +19,30 @@ function cms_admin_pages(): array {
     }
     return $out;
 }
-function cms_admin_account_page(int $number,int $size=12): array {
-    if (!cms_db_exists()) return ['items'=>[],'pages'=>1,'number'=>1,'total'=>0];
-    $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner)')->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $rows=cms_query($db,'SELECT id,login,email,email_checked,banned_until,revision FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner) ORDER BY login LIMIT ? OFFSET ?',[$size,($number-1)*$size])->fetchAll();
-    foreach($rows as &$row) {
-        $row['blocked']=(int)$row['banned_until']>time();
-        $row['individual']=cms_access_individual_enabled($db,(int)$row['id']);
-        $row['roles']=cms_query($db,'SELECT role_id FROM core_account_roles WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
-        $row['groups']=cms_query($db,'SELECT group_id FROM core_account_groups WHERE account_id=?',[(int)$row['id']])->fetchAll(PDO::FETCH_COLUMN);
-    }
-    unset($row);return ['items'=>$rows,'pages'=>$pages,'number'=>$number,'total'=>$total];
-}
-function cms_admin_account_save(array $post): void {
+function cms_admin_account_save(array $post): int {
     $old=$post['old_login']??'';$login=cms_account_login($post['login']??null);$email=cms_account_email($post['email']??null);
     $password=$post['password']??null;if(!is_string($old)||!is_string($password))throw new InvalidArgumentException('Invalid account.');
+    $birthday=$post['birthday']??'';
+    if ($birthday!==''&&(!is_string($birthday)||!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$birthday,$parts)
+        ||!checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])||$birthday>gmdate('Y-m-d')))
+        throw new InvalidArgumentException(cms_t('account_birthday_invalid'));
     if ($old==='') {
-        cms_account_create($login,$email,$password,isset($post['verified']));
-        return;
+        $hash=cms_account_password($password);
+        return cms_transaction(cms_db(),static function(PDO $db) use($login,$email,$hash,$post,$birthday) {
+            $id=cms_account_create_inside($db,$login,$email,$hash,isset($post['verified']));
+            if ($birthday!=='') cms_query($db,"UPDATE core_accounts SET profile_json=json_set(profile_json,'$.birthday',?) WHERE id=?",[$birthday,$id]);
+            return $id;
+        });
     }
     $account=cms_account_get($old);
     if (!$account || $account->revision!==cms_block_int($post['revision']??0,1)) throw new DomainException('Account changed.');
+    if (isset($post['birthday'])) $account->birthday=$birthday;
     $account->login=$login;$account->email=$email;
     if($password!=='')$account->password=cms_account_password($password);
     $account->emailChecked=isset($post['verified'])?1:0;
     $account->timeBan=isset($post['blocked'])?253402300799:0;
     if (!cms_account_save($old,$account)) throw new DomainException('Account changed.');
+    return $account->id;
 }
 function cms_admin_account_delete(array $post): void {
     $login=cms_account_login($post['old_login']??null);$revision=cms_block_int($post['revision']??0,1);

@@ -1,4 +1,4 @@
-<?php $rights=$vm['individual_model'];$identity=['csrf'=>$vm['csrf'],'account_id'=>$a['id'],'revision'=>$a['revision'],'account_page'=>$vm['accounts']['number']]; ?>
+<?php $rights=$vm['individual_model'];$identity=['csrf'=>$vm['csrf'],'account_id'=>$a['id'],'revision'=>$a['revision']]; ?>
 <p><?=$h($tr('account_individual_help'))?></p>
 <h3><?=$h($tr('account_global_permissions'))?></h3>
 <form method="post" class="core-field-form" action="<?=$h($base)?>">

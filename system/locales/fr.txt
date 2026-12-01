@@ -998,3 +998,17 @@ Paquet dans le dossier install
 Ce paquet a déjà été appliqué. Libérez le dossier install avant d’y placer le prochain paquet.
 Le dossier install contient déjà un assistant. Ouvrez-le pour vérifier l’état du paquet.
 Ouvrir l’assistant du dossier install
+Statistiques
+Groupes et droits
+Nombre d’utilisateurs
+Avec une session active
+Inscrits sur la période
+Anniversaires à venir
+Période en jours
+Date de naissance
+Vérifiez la date de naissance.
+Date d’inscription
+Sens
+Identifiant ou courriel
+Contacts publics
+Boîte de réception

@@ -9,7 +9,7 @@ $registry=[
     'ai-chat'=>['group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
     'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'news-digest'=>['group'=>'Материалы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
-    'contact-inbox'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'contact-inbox'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
     'telegram'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'indexnow'=>['group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],

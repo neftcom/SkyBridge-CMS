@@ -2,10 +2,10 @@
 <?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view','feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3><?php endif; ?>
-<nav class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
+<nav hidden class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
 <?php if(empty($vm['builder_single'])): ?><p><?=$h($tr('site_builder_preserve'))?></p><?php endif; ?>
 <?php foreach($tabs as $tab=>$label): ?>
-<section data-builder-pane="<?=$h($tab)?>"><h4><?=$h($tr($label))?></h4>
+<section data-builder-pane="<?=$h($tab)?>"><h4 class="workspace-fallback"><?=$h($tr($label))?></h4>
 <?php if($tab==='subforums'): ?>
 <label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): ?><option value="<?=$h($key)?>" <?=$key===$s['selected']['set_key']?'selected':''?>><?=$h($group['title'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('title'))?><input form="subforum-create" name="title" required maxlength="4096"></label>
@@ -68,5 +68,5 @@
 </section><?php endforeach; ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=4"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=5"></script>
 <?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>

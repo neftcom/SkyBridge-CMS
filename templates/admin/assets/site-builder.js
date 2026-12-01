@@ -9,6 +9,9 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
     for(const pane of panes) pane.hidden=pane.dataset.builderPane!==name;
     if(remember&&storageKey)try{sessionStorage.setItem(storageKey,name);}catch{}
   }
+  if(!tabs.length||!panes.length)continue;
+  tabs[0].closest('nav').hidden=false;
+  root.classList.add('builder-tabs-active');
   let initial=tabs[0].dataset.builderTab;
   if(storageKey)try{
     const saved=sessionStorage.getItem(storageKey);

@@ -123,8 +123,10 @@ echo '</select></label>
 echo '<p><a href="'.tg_h(sps_admin_module_url($service)).'">'.tg_h(cms_mt('telegram','back_publish')).'</a></p></div>';
 return;
 }
-echo '<h2>'.tg_h(sprintf(cms_mt('telegram','items_heading'),$label)).'</h2>';
-echo '<p><a href="'.tg_h(sps_admin_module_url($service,'cfg')).'">'.tg_h(cms_mt('telegram','connection_settings')).'</a></p>';
+$cardTitle=sprintf(cms_mt('telegram','items_heading'),$label);
+$settingsLabel=cms_mt('telegram','connection_settings').' — '.$label;
+$settingsUrl=sps_admin_module_url($service,'cfg');
+require DR.'/templates/admin/components/card-settings.php';
 if ($cfg['channel']==='') echo '<p>'.tg_h(cms_mt('telegram','channel_not_connected')).'</p>';
 else {
 $sourceId=$_GET['source']??$_POST['source']??$cfg['source'];$locale=$_GET['delivery_locale']??$_POST['delivery_locale']??$cfg['locale'];

@@ -32,7 +32,8 @@ $fixtures['access-empty']=render_fixture('templates/admin/components/content-acc
 $navigation=$common+['groups'=>$navGroups,'pages'=>['one'=>'Home','two'=>'Other'],'views'=>['list'=>'list','nav_tree'=>'nav_tree','nav_dropdown'=>'nav_dropdown']];
 $fixtures['navigation']=render_fixture('templates/admin/navigation.php',$navigation);
 $fixtures['section-navigation']=render_fixture('templates/admin/navigation.php',$navigation+['scope'=>str_repeat('a',32),'section'=>['name'=>'Forum','preset'=>'forum']]);
-$fixtures['core-accounts']=render_fixture('templates/admin/core.php',$common+['view'=>'accounts','accounts'=>['items'=>[$account],'number'=>2,'pages'=>3],'access'=>['role_options'=>['member'=>'Member','other'=>'Other'],'group_options'=>['members'=>'Members']]]);
+$fixtures['core-accounts']=render_fixture('templates/admin/core.php',$common+['view'=>'accounts','account_tab'=>'manage','editing'=>$account,'access'=>['role_options'=>['member'=>'Member','other'=>'Other'],'group_options'=>['members'=>'Members']]]);
+$fixtures['core-account-create']=render_fixture('templates/admin/core.php',$common+['view'=>'accounts','account_tab'=>'manage','editing'=>null]);
 $fixtures['core-hosts']=render_fixture('templates/admin/core.php',$common+['view'=>'hosts','origin'=>'https://example.test','hosts'=>[['origin'=>'https://de.example.test','locale'=>'de','home_uid'=>'one','revision'=>3]],'languages'=>$languages,'pages'=>$pages]);
 $fixtures['core-translations']=render_fixture('templates/admin/core.php',$common+['view'=>'translations','page_uid'=>'one','pages'=>$pages,'languages'=>$languages,'language'=>'de','translation'=>['title'=>'<title>','description'=>'Desc','body'=>'Body','revision'=>4]]);
 $fixtures['core-backups']=render_fixture('templates/admin/core.php',$common+['view'=>'backups','snapshots'=>[['name'=>'archive.zip','bytes'=>512]]]);

@@ -999,7 +999,21 @@
     "up_install_folder",
     "up_folder_done",
     "up_folder_occupied",
-    "up_folder_open"
+    "up_folder_open",
+    "users_stats",
+    "users_rights",
+    "users_total",
+    "users_active_sessions",
+    "users_new_period",
+    "users_birthdays",
+    "users_days",
+    "account_birthday",
+    "account_birthday_invalid",
+    "users_created",
+    "users_direction",
+    "users_lookup",
+    "contact_public_tab",
+    "incoming_contacts"
   ],
   "aliases": {
     "content_files": "files",

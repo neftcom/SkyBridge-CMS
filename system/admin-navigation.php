@@ -24,6 +24,7 @@ function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
     $view=sps_admin_view_for_action($act);
+    if ($id==='contact-inbox'&&$view==='cfg'&&($_GET['workspace']??'')==='contacts') return 'contacts';
     if(isset($definition['technical'][$view]))return 'modules';
     $area=$definition['workspace'][0]??'modules';
     return in_array($area,['publications','contacts'],true)&&Module::isAdminPage($id)?$area:'modules';
@@ -92,6 +93,14 @@ function sps_admin_workspace_tabs(string $area): array {
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];
     $workspace=$def['workspace'] ?? null;
+    if ($id==='contact-inbox'&&sps_admin_module_area($id,$act)==='contacts') {
+        $tabs=[
+            'index'=>[cms_t('incoming_contacts'),sps_admin_module_url($id)],
+            'cfg'=>[cms_t('delivery'),sps_admin_module_url($id,'cfg').'&workspace=contacts'],
+            'public-contacts'=>[cms_t('contact_public_tab'),sps_admin_module_url($id,'public-contacts')]
+        ];
+        return ['title'=>cms_t('contacts'),'tabs'=>$tabs,'active'=>sps_admin_view_for_action($act),'quick'=>[]];
+    }
     if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
     $titles=['publications'=>cms_t('publications'),'contacts'=>cms_t('contacts')];
@@ -114,6 +123,6 @@ function sps_admin_workspace_context(string $id,string $act): array {
         }
     }
     $quick=[];
-    if ($settings=sps_admin_module_settings_url($id)) $quick[]=[cms_t('settings'),$settings];
+    // Workspace cards own the settings action for their selected service.
     return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('section_actions'),'quick'=>$quick];
 }

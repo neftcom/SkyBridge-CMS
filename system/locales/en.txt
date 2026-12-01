@@ -998,3 +998,17 @@ Package in the install folder
 This package was already applied. Clear the install folder before placing the next package.
 The install folder already contains a wizard. Open it to check the package status.
 Open wizard from install folder
+Statistics
+Groups and permissions
+Total users
+With an active session
+Registered during the period
+Upcoming birthdays
+Period in days
+Date of birth
+Check the date of birth.
+Registration date
+Direction
+Login or email
+Public contacts
+Inbox

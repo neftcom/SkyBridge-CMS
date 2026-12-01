@@ -27,7 +27,7 @@ if ($status==='admin') {
     echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-8">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-9">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
@@ -39,6 +39,14 @@ $panelContext=sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? nul
 $scopedNavigation=$activ==='bloks'&&isset($vm['panel_section']);
 $panelLayout=sps_panel_layout($panelActive,$panelContext,$activ==='core'?($vm['structures']??null):null,
     $activ==='core'||$scopedNavigation?($vm['panel_section']??null):null,$scopedNavigation?'navigation':($activ==='core'?($vm['view']??null):null));
+$panelAreas=sps_panel_links();
+$contextTitle=$panelLayout['context']['title']??null;
+$panelLayout['context']['compact_title']=$contextTitle!==null&&in_array($contextTitle,[
+    $panelAreas[$panelActive][0]??null,
+    $panelLayout['children'][$panelLayout['current']][0]??null,
+    $panelLayout['routes'][$panelLayout['routeActive']][0]??null,
+    $panelLayout['context']['tabs'][$panelLayout['context']['active']??''][0]??null
+],true);
 if ($activ==='core'&&isset($vm['structures'])) $vm['structure_tabs_in_chrome']=true;
 require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
