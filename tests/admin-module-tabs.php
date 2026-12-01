@@ -48,7 +48,7 @@ Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(array_keys($settings['tabs'])===['index','mt_update','search','sitemap','services','diagnostics'],'general settings, no access or theme duplicates');
+module_tabs_check(array_keys($settings['tabs'])===['index','mt_update','search','sitemap','editors','services','diagnostics'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 foreach(cms_core_admin_views() as $view) {
@@ -59,14 +59,14 @@ foreach(cms_core_admin_views() as $view) {
     module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===1,'unique current tab '.$view);
 }
 $_GET=[];
-foreach(['theme'=>'core','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
+foreach(['theme'=>'theme_editor','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
     module_tabs_check(sps_panel_active('setting',null,null,$action)===$area,'settings owner '.$action);
 module_tabs_check(sps_panel_context('setting','access')['active']==='login_settings','sign-in settings');
-module_tabs_check(sps_panel_active('pages',null,null)==='materials'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
+module_tabs_check(sps_panel_active('pages',null,null)==='publications'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
 module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='modules','technical settings stay in module branch');
 module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
 Module::$disabled=['news-digest','telegram','max','contact-inbox'];
-module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
+module_tabs_check(sps_panel_links()['publications'][1]==='core.php?view=content_records'&&!isset(sps_panel_links()['contacts']),'native publications available with modules disabled');
 
 foreach(cms_core_admin_views() as $view) {
     $_GET=['view'=>$view];$area=cms_core_admin_area($view);

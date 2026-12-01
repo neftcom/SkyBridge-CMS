@@ -12,7 +12,7 @@ function sps_admin_digest_url($value=null): string {
 }
 function sps_admin_news_tabs(bool $enabled,string $module,string $view,$filter=null): array {
     $tabs=['list'=>['Контент','core.php?view=content_records'],
-        'add'=>['Структуры','core.php?view=content_types']];
+        'add'=>['Структуры','core.php?view=site_builder']];
     if ($enabled) foreach (sps_admin_digest_filters() as $key=>$label)
         $tabs['digest-'.$key]=[$label,sps_admin_digest_url($key)];
     $active=$enabled && $module==='news-digest'?'digest-'.sps_admin_digest_filter($filter):($view==='add_block'?'add':'list');

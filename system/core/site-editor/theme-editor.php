@@ -134,7 +134,7 @@ $groups=[];foreach($files as $name=>$spec) $groups[dirname($name)][]=$name;
 $groups['.'][]='template.json'; // Deployment contract is intentionally not editable.
 ?>
 <div class="content cms-theme-workspace">
-<aside aria-label="<?=cms_h(cms_mt('site-editor','theme_files'))?>"><h3>base-minimal / components</h3>
+<aside aria-label="<?=cms_h(cms_mt('site-editor','theme_files'))?>"><h3>base-minimal</h3>
 <?php foreach($groups as $group=>$names): ?><details<?=$group===dirname($file)?' open':''?>><summary><?=$h($group==='.'?cms_mt('site-editor','theme_root'):($group==='components'?cms_mt('site-editor','theme_shared'):$group))?></summary><ul>
 <?php foreach($names as $name): ?><li><?php if($name==='template.json'): ?><span title="<?=cms_h(cms_mt('site-editor','theme_contract_readonly'))?>">template.json</span><?php else: ?><a href="core.php?view=theme_editor&amp;file=<?=rawurlencode($name)?>"<?=$name===$file?' aria-current="page"':''?>><?=$h(basename($name))?></a><?php endif; ?></li><?php endforeach; ?></ul></details><?php endforeach; ?>
 </aside>

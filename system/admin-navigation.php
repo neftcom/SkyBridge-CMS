@@ -75,20 +75,27 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
     $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups($registry),sps_admin_module_group_for($id,$registry));
     return ['title'=>$registry[$id]['title']??cms_t('modules'),'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick,'module_id'=>$id,'back'=>$back];
 }
-function sps_admin_workspace_context(string $id,string $act): array {
-    $def=Module::registry()[$id] ?? [];
-    $workspace=$def['workspace'] ?? null;
-    if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
-    [$area,$group]=$workspace;
-    $titles=['publications'=>cms_t('publications'),'materials'=>cms_t('core_content_group'),'contacts'=>cms_t('contacts')];
+function sps_admin_workspace_tabs(string $area): array {
     $labels=['imports'=>'Импорт материалов',
         'channels'=>'Рассылка','inbox'=>'Входящие'];
-    $tabs=[];$subtabs=[];$subactive=null;
+    $tabs=$area==='publications'?[
+        'content_records'=>[cms_t('content_records'),'core.php?view=content_records'],
+        'pages'=>[cms_t('pages'),'pages.php']
+    ]:[];
     foreach (Module::registry() as $module=>$entry) {
         $w=$entry['workspace'] ?? [];
         if (($w[0] ?? null)!==$area || !Module::isAdminPage($module)) continue;
         if (!isset($tabs[$w[1]])) $tabs[$w[1]]=[$labels[$w[1]],sps_admin_module_url($module)];
     }
+    return $tabs;
+}
+function sps_admin_workspace_context(string $id,string $act): array {
+    $def=Module::registry()[$id] ?? [];
+    $workspace=$def['workspace'] ?? null;
+    if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
+    [$area,$group]=$workspace;
+    $titles=['publications'=>cms_t('publications'),'contacts'=>cms_t('contacts')];
+    $tabs=sps_admin_workspace_tabs($area);$subtabs=[];$subactive=null;
     if ($area==='contacts') {
         $group='inbox';
     } elseif ($group==='imports') {

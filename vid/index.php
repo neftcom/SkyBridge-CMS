@@ -8,8 +8,8 @@ if ($status!=='admin'&&cms_owner_row()!==null) {
 $act='index';
 require DR.'/templates/admin/start.php'; // Guest requests end at the login view.
 require_once DR.'/system/core/admin-dashboard.php';
-$requested=filter_input(INPUT_GET,'p',FILTER_VALIDATE_INT);
-$catalog=cms_db_exists()?cms_admin_dashboard_sections(cms_db(),$requested?:1):['items'=>[],'total'=>0,'pages'=>1,'page'=>1];
+$sections=cms_db_exists()?cms_admin_dashboard_sections(cms_db()):[];
+$schema=cms_db_exists()?(int)cms_db()->query('PRAGMA user_version')->fetchColumn():null;
 if (($_SERVER['REQUEST_METHOD']??'GET')==='GET') {
     require_once DR.'/system/content-backup.php';
     if (sps_backup_enabled()) register_shutdown_function('sps_backup_dashboard');

@@ -75,7 +75,11 @@ try {
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
                 $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
-                $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];break;
+                $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];
+                if (($_POST['return_to']??null)==='overview') {
+                    header('Location: index.php#sections',true,303);exit;
+                }
+                break;
             case 'site_builder:delete_structure':
                 $contentReturn=['structure'=>cms_structure_delete(cms_db(),$_POST)];break;
             case 'site_builder:create_structure_block':
@@ -234,7 +238,7 @@ try {
             $vm['snapshots']=cms_admin_snapshots();break;
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
-    $resolvedType=match($view){'content_types','content_records'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
+    $resolvedType=match($view){'content_types'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
     if(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
         $vm['panel_section']=cms_structure_navigation(cms_db(),$requestedType);
 } catch(Throwable $e) {

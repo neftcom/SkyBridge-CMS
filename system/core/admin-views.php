@@ -3,16 +3,16 @@ require_once __DIR__.'/content-layout.php';
 // One fixed administration catalog. No request-derived include path.
 function cms_core_admin_catalog(): array {
     return [
-        'core_site_group'=>['site_builder'=>null,'content_types'=>null,'content_groups'=>null,'theme_editor'=>['site-editor/theme-editor.php',true],'blocks'=>null,'components'=>null,'branding'=>null,'hosts'=>null,'translations'=>null],
+        'core_site_group'=>['site_builder'=>null,'content_types'=>null,'content_groups'=>null,'blocks'=>null,'components'=>null,'hosts'=>null,'translations'=>null],
         'core_content_group'=>['content_records'=>null],
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
             'text_files'=>['file_manager/text-files.php',true],'backups'=>null,'backup_files'=>['file_manager/backup-settings.php',true]],
-        'core_editor_group'=>['editors'=>null],
+        'core_editor_group'=>['theme_editor'=>['site-editor/theme-editor.php',true],'branding'=>null],
         'core_ai_group'=>['ai_connections'=>['site-editor/settings.php',true],'ai_prompts'=>['site-editor/settings.php',true],
             'ai_research'=>['site-editor/research.php',true]],
         'core_index_group'=>['search'=>null,'sitemap'=>null],
-        'services'=>['services'=>null,'diagnostics'=>['diagnostics/admin.php',true]]
+        'services'=>['editors'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true]]
     ];
 }
 function cms_core_admin_groups(): array {return array_map('array_keys',cms_core_admin_catalog());}
@@ -24,7 +24,7 @@ function cms_core_admin_group(string $view): string {
 // A controller has one functional navigation owner, independent of how it was linked.
 function cms_core_admin_area(string $view): string {
     return match(cms_core_admin_group($view)) {
-        'core_site_group'=>'core','core_content_group','core_editor_group'=>'materials','core_access_group'=>'accounts',
+        'core_site_group'=>'core','core_content_group'=>'publications','core_editor_group'=>'theme_editor','core_access_group'=>'accounts',
         'core_storage_group'=>'files','core_ai_group'=>'ai',default=>'setting'
     };
 }

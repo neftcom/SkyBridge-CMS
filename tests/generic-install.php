@@ -4,6 +4,7 @@ $source=dirname(__DIR__);
 require $source.'/system/install-site.php';
 require_once $source.'/system/admin-credentials.php';
 require_once $source.'/system/core/site-builder-admin.php';
+require_once $source.'/system/core/admin-dashboard.php';
 $n=0;function generic_check($ok,$msg): void {global $n;if (!$ok) throw new LogicException($msg);++$n;}
 $root=sys_get_temp_dir().'/cms-init-test-'.bin2hex(random_bytes(8));mkdir($root,0700);
 define('DR',$root);
@@ -140,7 +141,11 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings,$forum['page_uid']=>$settings]],$primary);throw new LogicException('Multi-instance settings accepted');}
 catch(InvalidArgumentException $expected) {generic_check(true,'other instance rejected');}
 $token=cms_site_builder_token($row);
-cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'1']);
+$overview=array_column(cms_admin_dashboard_sections($db),null,'id');
+generic_check(array_keys($overview)===array_keys(cms_site_builder_rows($db)),'overview includes every connected structure in position order');
+generic_check($overview[$uid]['token']===$token&&!$overview[$uid]['active']&&$overview[$uid]['settings']===cms_structure_url('forum',['section_uid'=>$uid]),'overview controls address the selected structure');
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$overview[$uid]['token'],'active'=>'1']);
+generic_check(array_column(cms_admin_dashboard_sections($db),null,'id')[$uid]['active'],'overview reads the resulting visibility');
 $visible=cms_site_builder_rows($db)[$uid];
 generic_check((int)$visible['published']===1&&(int)$visible['enabled']===1&&$visible['type_revision']===$row['type_revision'],'toggle only display');
 try {cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'0']);throw new LogicException('Stale toggle accepted');}

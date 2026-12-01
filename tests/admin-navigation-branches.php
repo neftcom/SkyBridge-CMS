@@ -14,13 +14,17 @@ require DR.'/templates/admin/chrome.php';
 $n=0;function ck($ok,$msg): void {global $n;if(!$ok)throw new LogicException($msg);++$n;}
 $status='admin';$render=function($area,$ctx) use($status) {$panelActive=$area;$panelLayout=sps_panel_layout($area,$ctx);ob_start();require DR.'/templates/admin/components/panel-navigation.php';return ob_get_clean();};
 $out=[];
-foreach(['content_records','content_types','content_groups','accounts','access','section_access','editors'] as $view) {
+foreach(['content_types','content_groups','accounts','access','section_access','editors'] as $view) {
     $_GET=['view'=>$view,'lang'=>'en'];$area=cms_core_admin_area($view);$ctx=sps_panel_context('core','index');$layout=sps_panel_layout($area,$ctx);
     ck($layout['context']['tabs']===[]&&isset($layout['routes'][$view])&&$layout['routeActive']===$view,'local tab route '.$view);
     ck(count($layout['routes'])>=2&&$layout['current']!==null,'sibling routes remain available '.$view);
     $html=$render($area,$ctx);ck(str_contains($html,'panel-nav-route-group')&&str_contains($html,'core.php?view='.$view),'active nested branch '.$view);
     if($view==='content_types')$out['materials']=$html;
 }
+ck(sps_panel_links()['theme_editor'][1]==='core.php?view=theme_editor','editor entry opens template files');
+ck(array_keys(sps_panel_area_tabs('theme_editor'))===['theme_editor','branding','theme'],'editor contains only theme tools');
+ck(sps_panel_links()['core'][1]==='core.php?view=site_builder'&&isset(sps_panel_area_tabs('core')['content_types']),'constructor owns structure types');
+ck(isset(sps_panel_area_tabs('publications')['imports'])&&isset(sps_panel_area_tabs('publications')['content_records']),'publication modules and core authoring share a workspace');
 foreach(['index','access','pass'] as $act) {
     $_GET=['act'=>$act];$area=sps_panel_active('setting',null,null,$act);$ctx=sps_panel_context('setting',$act);$layout=sps_panel_layout($area,$ctx);
     ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
