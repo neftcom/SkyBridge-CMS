@@ -21,9 +21,15 @@ if (in_array($cmsSectionScope??null,['blocks','type'],true)&&array_key_exists('s
         if ($_GET['view']==='blocks') {
             foreach ([$_GET,$_POST] as $input)
                 if (array_key_exists('page_uid',$input)&&$input['page_uid']!==$settingsScope['id']) throw new DomainException(cms_t('request_rejected'));
-            if (isset($_GET['block_id'])&&(!is_string($_GET['block_id'])||!ctype_digit($_GET['block_id'])||
-                !cms_query(cms_db(),'SELECT 1 FROM core_page_blocks WHERE id=? AND page_uid=?',[$_GET['block_id'],$settingsScope['id']])->fetchColumn()))
-                throw new DomainException(cms_t('request_rejected'));
+            if (array_key_exists('block_id',$_GET)) {
+                $id=$_GET['block_id'];
+                if (!is_string($id)||!ctype_digit($id)) throw new DomainException(cms_t('request_rejected'));
+                $module=cms_query(cms_db(),'SELECT module_id FROM core_page_blocks WHERE id=? AND page_uid=?',[$id,$settingsScope['id']])->fetchColumn();
+                if ($module===false||(!str_starts_with($module,'@')&&!isset($settingsScope['settings_blocks'][(int)$id])))
+                    throw new DomainException(cms_t('request_rejected'));
+                if (($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&($act!=='save_block'||($_POST['block_id']??null)!==$id||($_POST['module_id']??null)!==$module))
+                    throw new DomainException(cms_t('request_rejected'));
+            }
         } else $_GET['ctype']=$settingsScope['type_key'];
     } catch (DomainException $failure) {
         http_response_code(($_SERVER['REQUEST_METHOD']??'GET')==='POST'?409:404);exit(cms_t('request_rejected'));

@@ -130,13 +130,9 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         $current='sub-'.($context['subactive']??'');$context['subtabs']=[];
     }
     if($section!==null) {
-        $tab=$section['preset'];$base='core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]);
-        $links=['site_builder'=>[cms_t('settings'),$base.'&section_uid='.rawurlencode($section['id'])],
-            'functions'=>[cms_t('structure_functions'),'core.php?'.http_build_query(['view'=>'site_builder','structure'=>'@functions','section_uid'=>$section['id']])],
-            'blocks'=>[cms_t('blocks'),'core.php?view=blocks&section_uid='.rawurlencode($section['id'])],
-            'navigation'=>[cms_t('navigation'),'bloks.php?section_uid='.rawurlencode($section['id'])]];
-        foreach(['public'=>['site_link','address'],'content_types'=>['admin_form_settings','type_url'],'section_access'=>['section_access','access_url']] as $id=>[$label,$key])
-            if(isset($section[$key]))$links[$id]=[cms_t($label),$section[$key]];
+        $links=cms_admin_structure_links($section);
+        if ($view==='blocks'&&isset($_GET['block_id'])&&is_string($_GET['block_id'])&&ctype_digit($_GET['block_id'])&&isset($links['block:'.$_GET['block_id']]))
+            $view='block:'.$_GET['block_id'];
         $selected=['title'=>$section['title'],'back'=>[cms_t('structure_back_home'),'index.php'],'links'=>$links,'active'=>$view];
         $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];
         $children=[];$current=null;

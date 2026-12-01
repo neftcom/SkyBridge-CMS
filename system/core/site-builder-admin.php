@@ -9,6 +9,7 @@ function cms_structure_url(string $tab,array $extra=[]): string {
 }
 function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
+    if ($requested==='@blocks'&&$edit!==null) throw new DomainException(cms_t('request_rejected'));
     if ($requested==='@functions'&&$edit!==null) {
         if (!is_string($edit)||!preg_match('/^[a-f0-9]{32}$/D',$edit)) throw new DomainException(cms_t('mt_stale'));
         $model=['presets'=>[],'rows'=>cms_site_builder_columns($db,$primary,cms_language_settings()['default'],$edit)];
@@ -25,8 +26,8 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
         if ($edit!==null) {
             if (!is_string($edit)||!isset($columns[$edit])) throw new DomainException(cms_t('mt_stale'));
-            $selected=$columns[$edit];
-            $columns=[$edit=>$selected];
+            $selected=cms_structure_admin_context($db,$columns[$edit],$policy,$functions);
+            $columns=[$edit=>$columns[$edit]];
         }
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
         foreach ($columns as $uid=>&$column) $column['states']=cms_structure_function_states($column,$functions,$uid===$defaultsFor);
@@ -41,7 +42,9 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
             $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
-            $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
+            $row['settings_url']=$row['route_path']!==null
+                ?cms_admin_structure_route_url('blocks',['id'=>$row['page_uid']]).'&block_id='.(int)$row['id']
+                :'core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
             $row['location']=html_entity_decode($row['page_title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
             $row['available']=isset($types[$row['module_id']])&&cms_module_placement_allowed($model['rows'][$row['page_uid']]['module_output']??[],$row['module_id']);
             $rows[]=$row;
@@ -58,7 +61,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
     if ($edit!==null) {
         if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
-        $selected=$rows[$edit];
+        $selected=cms_structure_admin_context($db,$rows[$edit]);
     }
     $editor=$model;
     $editor['layout_sources']=[];
@@ -102,12 +105,27 @@ function cms_structure_forum_tree(array $groups,string $root): array {
     }
     return $out;
 }
+// Build the sidebar from the effective matrix and the existing placements.
+// Unavailable providers keep their rows and data, but do not get a settings link.
+function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,?array $catalog=null): array {
+    $modes=$section['module_output']??cms_section_output_modes($db,$section['id']);
+    $providers=cms_structure_provider_choices($modes,$policy??cms_function_policy($db),$catalog);
+    $blocks=[];
+    if ($providers) foreach(cms_query($db,'SELECT id,module_id,config_json FROM core_page_blocks WHERE page_uid=? ORDER BY position,id',[$section['id']]) as $b) {
+        if (!isset($providers[$b['module_id']])) continue;
+        $config=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $title=$config['title']??'';
+        $blocks[(int)$b['id']]=['owner'=>$b['module_id'],'label'=>$providers[$b['module_id']].' · '.($title!==''?$title.' · ':'').'#'.$b['id']];
+    }
+    $section['settings_blocks']=$blocks;
+    return $section;
+}
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
     $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
-    return ['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r);
+    return cms_structure_admin_context($db,['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r));
 }
 function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): array {
     $section=is_string($uid)&&preg_match('/^[a-f0-9]{32}$/D',$uid)?cms_structure_navigation($db,$uid,true):null;

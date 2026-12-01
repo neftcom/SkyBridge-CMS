@@ -15,14 +15,48 @@ function cms_core_admin_catalog(): array {
         'services'=>['editors'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true]]
     ];
 }
-// A structure address is meaningful only on a controller that consumes its identity.
+// One deployment-owned declaration supplies scoped routing and navigation.
+// A module cannot register a request-derived controller or URL here.
+function cms_admin_structure_routes(): array {
+    return [
+        'site_builder'=>['core.php','site_builder','builder','settings',['structure'=>'@preset']],
+        'functions'=>['core.php','site_builder','builder','structure_functions',['structure'=>'@functions']],
+        'blocks'=>['core.php','blocks','blocks','blocks',[]],
+        'navigation'=>['bloks.php',null,'navigation','navigation',[]],
+        'public'=>[null,null,null,'site_link',[]],
+        'content_types'=>['core.php','content_types','type','admin_form_settings',['ctype'=>'@type']],
+        'section_access'=>['core.php','section_access','type','section_access',['ctype'=>'@type']]
+    ];
+}
 function cms_admin_section_scope(string $controller,$view): ?string {
-    if ($controller==='/vid/bloks.php') return 'navigation';
-    if ($controller!=='/vid/core.php'||!is_string($view)) return null;
-    return match ($view) {
-        'site_builder'=>'builder','blocks'=>'blocks','content_types','section_access'=>'type',
-        default=>null
-    };
+    foreach(cms_admin_structure_routes() as [$file,$route,$scope])
+        if ($file!==null&&$controller==='/vid/'.$file&&($route===null||$route===$view)) return $scope;
+    return null;
+}
+function cms_admin_structure_route_url(string $route,array $section): ?string {
+    $spec=cms_admin_structure_routes()[$route]??null;
+    if ($spec===null) throw new InvalidArgumentException('Unknown structure settings route.');
+    [$file,$view,,$label,$params]=$spec;
+    if ($file===null) return $section['address']??null;
+    $query=$view===null?[]:['view'=>$view];
+    foreach($params as $key=>$value) {
+        $value=match($value){'@preset'=>$section['preset']??null,'@type'=>$section['type_key']??null,default=>$value};
+        if (!is_string($value)||$value==='') return null;
+        $query[$key]=$value;
+    }
+    $query['section_uid']=$section['id'];
+    return $file.'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986);
+}
+function cms_admin_structure_links(array $section): array {
+    $links=[];
+    foreach(cms_admin_structure_routes() as $id=>$spec) {
+        $url=cms_admin_structure_route_url($id,$section);
+        if ($url!==null) $links[$id]=[cms_t($spec[3]),$url];
+    }
+    // These are already resolved, allowed placements, not site-wide module settings.
+    foreach($section['settings_blocks']??[] as $id=>$block)
+        $links['block:'.$id]=[$block['label'],cms_admin_structure_route_url('blocks',$section).'&block_id='.(int)$id];
+    return $links;
 }
 function cms_core_admin_groups(): array {return array_map('array_keys',cms_core_admin_catalog());}
 function cms_core_admin_views(): array {return array_merge(...array_values(cms_core_admin_groups()));}

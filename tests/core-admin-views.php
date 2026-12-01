@@ -39,4 +39,19 @@ core_view_check($flat===$keys,'all fields retained once');
 core_view_check(array_column($g['content_view'],'key')===['view','date_field'],'new agenda controls in view group');
 core_view_check(array_column($g['content_form'],'key')===['form_action','comment_size'],'form and discussion settings');
 core_view_check(array_column($g['content_feed_formats'],'key')===['feed_format'],'feeds independent');
+foreach(cms_admin_structure_routes() as $id=>[$controller,$view,$scope]) {
+    if ($controller===null) continue;
+    core_view_check(cms_admin_section_scope('/vid/'.$controller,$view)===$scope,'declared context dispatch '.$id);
+}
+foreach(['accounts','search','sitemap','theme_editor','content_records','../bad'] as $view)
+    core_view_check(cms_admin_section_scope('/vid/core.php',$view)===null,'site-only controller rejects section '.$view);
+$section=['id'=>str_repeat('a',32),'preset'=>'forum','type_key'=>'forum-a','address'=>'https://example.test/forum-a'];
+foreach(cms_admin_structure_routes() as $id=>[$controller,$view,$scope]) {
+    if ($controller===null) continue;
+    $url=cms_admin_structure_route_url($id,$section);parse_str(parse_url($url,PHP_URL_QUERY),$query);
+    core_view_check($query['section_uid']===$section['id']&&($query['view']??null)===$view,'declared link retains identity '.$id);
+    if ($scope==='type') core_view_check($query['ctype']===$section['type_key'],'type link retains exact type');
+}
+try {cms_admin_structure_route_url('../bad',$section);throw new LogicException('unknown scoped controller accepted');}
+catch(InvalidArgumentException $expected) {core_view_check(true,'unknown scoped controller rejected');}
 echo "PASS: $n core administration and ownership checks.\n";

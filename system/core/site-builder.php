@@ -6,6 +6,7 @@ require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/structure-address.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/pages.php';
+require_once __DIR__.'/admin-views.php';
 
 // The builder is a facade over pages, blocks, type definitions and hosts.
 function cms_site_builder_bool($value): int {
@@ -23,11 +24,11 @@ function cms_site_builder_rows(PDO $db,?string $uid=null): array {
     return array_column($rows,null,'page_uid');
 }
 function cms_structure_settings_links(array $row): array {
-    $scope=['section_uid'=>$row['page_uid'],'ctype'=>$row['type_key']];
+    $scope=['id'=>$row['page_uid'],'type_key'=>$row['type_key'],'preset'=>$row['preset']];
     return [
         'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'cset'=>$row['set_key']]),
-        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types']+$scope),
-        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access']+$scope)
+        'type_url'=>cms_admin_structure_route_url('content_types',$scope),
+        'access_url'=>cms_admin_structure_route_url('section_access',$scope)
     ];
 }
 function cms_site_builder_token(array $row,?array $policy=null): string {

@@ -65,6 +65,14 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
     };
     return $states;
 }
+// The function catalog is also the source of the context's provider choices.
+function cms_structure_provider_choices(array $modes,array $policy,?array $catalog=null): array {
+    $out=[];
+    foreach($catalog??cms_structure_function_catalog() as $spec)
+        if ($spec['kind']==='provider'&&$spec['ready']&&cms_module_placement_allowed($modes,$spec['owner'],$policy))
+            $out[$spec['owner']]=$spec['name'];
+    return $out;
+}
 // Return a stable reason for an unavailable choice. The native form and its
 // server-side write handler use the same rules, including the parent provider.
 function cms_structure_function_blocked(string $key,array $spec,array $settings,array $policy): ?string {
