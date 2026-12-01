@@ -37,7 +37,7 @@ db.execute("INSERT INTO core_content_translations(entry_id,locale,title,body) VA
 db.execute("INSERT INTO core_content_value_translations VALUES('gallery',?,'caption','de','Bildtext')",(a,))
 reject("INSERT INTO core_content_translations(entry_id,locale) VALUES(?,'en')",(a,))
 reject("UPDATE core_content_entries SET locale='de' WHERE entry_id=?",(a,))
-reject("INSERT INTO core_content_translations(entry_id,locale) VALUES(?,'xx')",(a,))
+reject("INSERT INTO core_content_translations(entry_id,locale) VALUES(?,'en_US')",(a,))
 reject("INSERT INTO core_content_translations(entry_id,locale) VALUES(?,'fr')",('c-'+'f'*32,))
 reject("UPDATE core_content_translations SET locale='en' WHERE entry_id=?",(a,))
 reject("INSERT INTO core_content_value_translations VALUES('gallery',?,'number','de','99')",(a,))

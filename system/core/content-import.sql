@@ -1,5 +1,3 @@
--- Durable import identity, independent of title, locale, placement and type.
--- A removed entry leaves a receipt; a retry cannot resurrect it.
 CREATE TABLE core_content_import_receipts (
  source_key TEXT NOT NULL CHECK(length(source_key) BETWEEN 1 AND 63 AND substr(source_key,1,1) GLOB '[a-z]' AND source_key NOT GLOB '*[^a-z0-9_-]*'),
  source_identity TEXT NOT NULL CHECK(length(source_identity)=64 AND source_identity NOT GLOB '*[^a-f0-9]*'),
@@ -10,7 +8,6 @@ CREATE TABLE core_content_import_receipts (
  PRIMARY KEY(source_key,source_identity)
 ) STRICT, WITHOUT ROWID;
 
--- Strong source aliases are kept with the receipt even after object removal.
 CREATE TABLE core_content_import_aliases (
  source_key TEXT NOT NULL,
  alias_hash TEXT NOT NULL CHECK(length(alias_hash)=64 AND alias_hash NOT GLOB '*[^a-f0-9]*'),
@@ -18,4 +15,13 @@ CREATE TABLE core_content_import_aliases (
  PRIMARY KEY(source_key,alias_hash),
  FOREIGN KEY(source_key,source_identity) REFERENCES core_content_import_receipts(source_key,source_identity) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
+
 CREATE INDEX core_content_import_alias_owner ON core_content_import_aliases(source_key,source_identity);
+
+CREATE TRIGGER core_content_reply_no_import BEFORE INSERT ON core_content_import_receipts
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
+BEGIN SELECT RAISE(ABORT,'Reply is not an imported root object'); END;
+
+CREATE TRIGGER core_content_reply_no_import_update BEFORE UPDATE OF entry_id ON core_content_import_receipts
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
+BEGIN SELECT RAISE(ABORT,'Reply is not an imported root object'); END;

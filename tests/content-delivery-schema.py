@@ -8,7 +8,7 @@ db.execute("PRAGMA foreign_keys=ON")
 db.execute("PRAGMA trusted_schema=OFF")
 db.execute("""CREATE TABLE core_content_entries(
     entry_id TEXT PRIMARY KEY, state TEXT NOT NULL, publish_at INTEGER NOT NULL,
-    title TEXT NOT NULL) STRICT""")
+    title TEXT NOT NULL,thread_id TEXT) STRICT""")
 db.executescript((root / "system/core/content-delivery.sql").read_text())
 n = 0
 def check(ok):
@@ -25,7 +25,7 @@ def reject(sql, args=()):
         raise AssertionError("Invalid delivery accepted")
 one, two = "c-" + "a"*32, "c-" + "b"*32
 seq = lambda key: db.execute("SELECT seq FROM core_content_publications WHERE entry_id=?", (key,)).fetchone()
-db.execute("INSERT INTO core_content_entries VALUES(?,?,?,?)",(one,"draft",0,"one"))
+db.execute("INSERT INTO core_content_entries(entry_id,state,publish_at,title) VALUES(?,?,?,?)",(one,"draft",0,"one"))
 check(seq(one) is None)
 db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",(one,))
 first = seq(one)[0]
@@ -36,7 +36,7 @@ db.execute("UPDATE core_content_entries SET state='published', publish_at=0 WHER
 check(seq(one)[0] == first)
 db.execute("UPDATE core_content_entries SET publish_at=2000000000 WHERE entry_id=?",(one,))
 check(seq(one)[0] > first)
-db.execute("INSERT INTO core_content_entries VALUES(?,?,?,?)",(two,"published",0,"two"))
+db.execute("INSERT INTO core_content_entries(entry_id,state,publish_at,title) VALUES(?,?,?,?)",(two,"published",0,"two"))
 check(seq(two)[0] > seq(one)[0])
 db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(one,))
 check(seq(one) is None)
@@ -49,7 +49,7 @@ reject(sql, receipt)
 db.execute(sql,("max",)+receipt[1:])
 db.execute(sql,(receipt[0],"-100456")+receipt[2:])
 check(db.execute("SELECT count(*) FROM core_content_delivery_receipts").fetchone()[0]==3)
-for index, value in [(0,"unknown"),(2,"invalid"),(4,"xx"),(5,0),(6,"x"*64),(7,"unknown"),(8,"g"*32)]:
+for index, value in [(0,"unknown"),(2,"invalid"),(4,"xx_YY"),(5,0),(6,"x"*64),(7,"unknown"),(8,"g"*32)]:
     bad=list(receipt)
     bad[1]="-100789"
     bad[index]=value

@@ -85,26 +85,33 @@ reject('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 2, '[]', 2))
 
 
 def comment(identity, parent, state):
-    return db.execute('INSERT INTO core_content_comments(entry_id,parent_id,body,state,created_at) VALUES(?,?,?,?,?)',
-                      (identity, parent, 'comment', state, 1)).lastrowid
-
+    number = db.execute('SELECT last_no+1 FROM core_content_reply_counter').fetchone()[0]
+    kind = db.execute('SELECT type_key FROM core_content_entries WHERE entry_id=?',(identity,)).fetchone()[0]
+    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,publish_at,state,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','comment','en',0,?,1,1,?,?,?)",
+               ('c-'+f'{number:032x}',kind,'archived' if state=='hidden' else state,identity,number,parent))
+    return number
 
 p = comment(a, None, 'published')
 child = comment(a, p, 'published')
 hidden = comment(a, None, 'hidden')
 comment(a, hidden, 'published')
 comment(a, None, 'pending')
-reject('INSERT INTO core_content_comments(entry_id,parent_id,body,state,created_at) VALUES(?,?,?,?,?)', (b, p, 'cross', 'published', 1))
-reject('UPDATE core_content_comments SET parent_id=? WHERE id=?', (child, p))
+try:
+    comment(b,p,'published')
+    raise AssertionError('cross-thread parent accepted')
+except sqlite3.IntegrityError:
+    pass
+reject('UPDATE core_content_entries SET parent_reply=? WHERE reply_no=?',(child,p))
 visible = """WITH RECURSIVE visible(id) AS (
- SELECT id FROM core_content_comments WHERE entry_id=? AND parent_id IS NULL AND state='published'
- UNION ALL SELECT c.id FROM core_content_comments c JOIN visible v ON c.parent_id=v.id WHERE c.entry_id=? AND c.state='published'
+ SELECT reply_no FROM core_content_entries WHERE thread_id=? AND parent_reply IS NULL AND state='published'
+ UNION ALL SELECT c.reply_no FROM core_content_entries c JOIN visible v ON c.parent_reply=v.id WHERE c.thread_id=? AND c.state='published'
 ) SELECT id FROM visible ORDER BY id"""
 check(db.execute(visible, (a, a)).fetchall() == [(p,), (child,)], 'hidden and pending subtrees excluded')
 db.execute('BEGIN')
 db.execute('DELETE FROM core_content_entries WHERE entry_id=?', (a,))
-for table in ('values', 'members', 'comments', 'history'):
+for table in ('values', 'members', 'history'):
     check(db.execute('SELECT count(*) FROM core_content_' + table + ' WHERE entry_id=?', (a,)).fetchone()[0] == 0, 'cascade ' + table)
+check(db.execute('SELECT count(*) FROM core_content_entries WHERE thread_id=?',(a,)).fetchone()==(0,), 'cascade replies')
 db.execute('ROLLBACK')
 check(find(public + ' AND ' + subtree, (50, 'other')) == [a], 'rollback preserves membership')
 check(db.execute('PRAGMA foreign_key_check').fetchall() == [], 'foreign keys')
@@ -112,7 +119,7 @@ check(db.execute('PRAGMA foreign_key_check').fetchall() == [], 'foreign keys')
 db.execute("INSERT INTO core_content_types(type_key,title,allow_create,submit_moderated) VALUES('gallery','Gallery',0,1)")
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('gallery','image','Image','image',1)")
 reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('gallery','bad','Bad','file',1,1)")
-reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,author_input) VALUES('gallery','bad','Bad','image',1,1)")
+reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,author_input) VALUES('gallery','bad','Bad','image',1,3)")
 reject("INSERT INTO core_content_fields(type_key,field_key,title,field_type,author_input) VALUES('gallery','bad','Bad','text',1)")
 reject("UPDATE core_content_types SET allow_create=2 WHERE type_key='gallery'")
 reject("UPDATE core_content_types SET submit_moderated=2 WHERE type_key='gallery'")
@@ -153,7 +160,7 @@ reject("UPDATE core_content_entries SET type_key='gallery' WHERE entry_id=?",(b,
 reject("DELETE FROM core_content_entries WHERE entry_id=?",(b,))
 reject("UPDATE core_content_fields SET field_type='text' WHERE type_key='article' AND field_key='related'")
 reject("UPDATE core_content_fields SET searchable=1 WHERE type_key='article' AND field_key='related-many'")
-reject("UPDATE core_content_fields SET author_input=1 WHERE type_key='article' AND field_key='related-many'")
+reject("UPDATE core_content_fields SET author_input=3 WHERE type_key='article' AND field_key='related-many'")
 db.execute('BEGIN')
 db.execute("DELETE FROM core_content_entries WHERE entry_id=?",(a,))
 check(db.execute("SELECT count(*) FROM core_content_links WHERE entry_id=?",(a,)).fetchone()[0]==0,'source removal cascades links')

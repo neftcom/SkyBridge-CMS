@@ -45,10 +45,11 @@ with tempfile.TemporaryDirectory() as work:
         with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 data = (source/name).read_bytes()
-                if legacy and name=='system/core/db.php':
-                    target_schema = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
-                    data, count = re.subn(rb'const CMS_DB_SCHEMA=\d+;', b'const CMS_DB_SCHEMA=37;', data)
-                    assert count == 1
+                if not legacy and name=='system/core/db.php':
+                    data,count=re.subn(rb'const CMS_DB_SCHEMA=38;', b'const CMS_DB_SCHEMA=39;', data)
+                    assert count==1
+                    target_schema=39
+                    z.writestr('system/core/migrations/000039.sql','CREATE INDEX core_test_future ON core_accounts(created_at);')
                 if legacy and name=='VERSION':
                     data = b'0.1b.7-dev\n'
                 z.writestr(name,data)
@@ -97,16 +98,16 @@ with tempfile.TemporaryDirectory() as work:
     assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
     review=row('offer-review')
     assert review['sha']==sha(packages[1]) and review['changes']['change']==['VERSION','system/core/db.php']
-    assert not any(review['changes'][kind] for kind in ('add','remove','conflict'))
+    assert review['changes']['add']==['system/core/migrations/000039.sql'] and not review['changes']['remove'] and not review['changes']['conflict']
     original=(site/'VERSION').read_bytes()
     (site/'VERSION').write_text('local edit')
     offer()
     assert row('offer-review')['changes']['conflict']==['VERSION']
     (site/'VERSION').write_bytes(original)
     offer()
-    # Initialize the previous schema from the authentic released migrations.
+    # Initialize the current baseline directly; only this fixture supplies the future migration.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
-    assert schema()==37
+    assert schema()==38
     media=site/'data/media/local.txt'
     media.write_text('local attachment')
     original=site.stat().st_ino
@@ -118,14 +119,14 @@ with tempfile.TemporaryDirectory() as work:
     update['deadline']=0
     (state/'update.json').write_text(json.dumps(update))
     command('run')
-    assert row('update')['reason']=='expired' and row('update')['phase']=='rolled_back' and schema()==37 and site.stat().st_ino==original
+    assert row('update')['reason']=='expired' and row('update')['phase']=='rolled_back' and schema()==38 and site.stat().st_ino==original
     offer()
     local=site/'VERSION'
     version=local.read_bytes()
     local.write_text('0.1b.77-dev\n')
     request('update','apply')
     assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
-    assert row('update')['phase']=='failed' and schema()==37 and site.stat().st_ino==original
+    assert row('update')['phase']=='failed' and schema()==38 and site.stat().st_ino==original
     assert row('update')['reason']=='conflict' and row('update')['conflict']=='VERSION'
     local.write_bytes(version)
     offer()
@@ -225,4 +226,4 @@ else: sys.exit(1)
     finally:
         server.terminate()
         server.wait(timeout=5)
-print('PASS: database 37 → 38, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')
+print('PASS: fixture database 38 → 39, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')

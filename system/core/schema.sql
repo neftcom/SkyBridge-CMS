@@ -9,7 +9,7 @@ CREATE TABLE core_accounts (
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  created_at INTEGER NOT NULL
 ) STRICT;
--- Email challenges are transient credentials; never include them in a backup.
+
 CREATE TABLE core_account_challenges (
  email TEXT NOT NULL COLLATE NOCASE,
  purpose TEXT NOT NULL CHECK(purpose IN ('register','reset')),
@@ -23,15 +23,14 @@ CREATE TABLE core_account_challenges (
        (purpose='reset' AND account_id IS NOT NULL AND account_revision IS NOT NULL AND account_revision>0)),
  PRIMARY KEY(email,purpose)
 ) STRICT, WITHOUT ROWID;
-CREATE INDEX core_account_challenges_expiry ON core_account_challenges(expires_at);
+
 CREATE TABLE core_user_sessions (
  token_hash TEXT PRIMARY KEY,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
  origin TEXT NOT NULL,
  expires_at INTEGER NOT NULL
 ) STRICT;
-CREATE INDEX core_user_sessions_expiry ON core_user_sessions(expires_at);
-CREATE INDEX core_user_sessions_account ON core_user_sessions(account_id);
+
 CREATE TABLE core_pages (
  uid TEXT PRIMARY KEY CHECK(length(uid)=32 AND uid NOT GLOB '*[^0-9a-f]*'),
  slug TEXT NOT NULL UNIQUE,
@@ -49,7 +48,7 @@ CREATE TABLE core_pages (
  body_json TEXT NOT NULL CHECK(json_valid(body_json)),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT;
-CREATE INDEX core_pages_order ON core_pages(position,uid);
+
 CREATE TABLE core_navigation_groups (
  group_id TEXT PRIMARY KEY,
  kind TEXT NOT NULL CHECK(kind IN ('links','html','module')),
@@ -59,6 +58,7 @@ CREATE TABLE core_navigation_groups (
  content TEXT NOT NULL DEFAULT '',
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT;
+
 CREATE TABLE core_navigation_links (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  group_id TEXT NOT NULL REFERENCES core_navigation_groups(group_id) ON DELETE CASCADE,
@@ -69,22 +69,7 @@ CREATE TABLE core_navigation_links (
  CHECK((page_uid IS NULL)<>(url IS NULL)),
  UNIQUE(group_id,position)
 ) STRICT;
-CREATE INDEX core_navigation_links_page ON core_navigation_links(page_uid);
-CREATE TABLE core_site_hosts (
- origin TEXT PRIMARY KEY,
- locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
- home_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE RESTRICT,
- revision INTEGER NOT NULL DEFAULT 1
-) STRICT;
-CREATE TABLE core_page_translations (
- page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
- locale TEXT NOT NULL CHECK(locale IN ('ru','en','de','fr','it','be')),
- title TEXT NOT NULL,
- description TEXT NOT NULL DEFAULT '',
- body TEXT NOT NULL DEFAULT '',
- revision INTEGER NOT NULL DEFAULT 1,
- PRIMARY KEY(page_uid,locale)
-) STRICT;
+
 CREATE TABLE core_page_blocks (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
@@ -96,7 +81,7 @@ CREATE TABLE core_page_blocks (
  revision INTEGER NOT NULL DEFAULT 1,
  UNIQUE(page_uid,position)
 ) STRICT;
-CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id);
+
 CREATE TABLE core_module_schema (
  module_id TEXT PRIMARY KEY,
  table_prefix TEXT NOT NULL UNIQUE,
@@ -104,6 +89,7 @@ CREATE TABLE core_module_schema (
  version INTEGER NOT NULL CHECK(version>0),
  updated_at INTEGER NOT NULL
 ) STRICT;
+
 CREATE TABLE core_module_migrations (
  module_id TEXT NOT NULL REFERENCES core_module_schema(module_id) ON DELETE CASCADE,
  version INTEGER NOT NULL CHECK(version>0),
@@ -111,13 +97,14 @@ CREATE TABLE core_module_migrations (
  applied_at INTEGER NOT NULL,
  PRIMARY KEY(module_id,version)
 ) STRICT, WITHOUT ROWID;
+
 CREATE TABLE core_module_objects (
  name TEXT PRIMARY KEY COLLATE NOCASE,
  module_id TEXT NOT NULL REFERENCES core_module_schema(module_id) ON DELETE CASCADE,
  object_type TEXT NOT NULL CHECK(object_type IN ('table','index')),
  sha256 TEXT NOT NULL CHECK(length(sha256)=64)
 ) STRICT;
-CREATE INDEX core_module_objects_owner ON core_module_objects(module_id);
+
 CREATE TABLE core_rate_events (
  scope TEXT NOT NULL,
  actor TEXT NOT NULL,
@@ -125,10 +112,11 @@ CREATE TABLE core_rate_events (
  count INTEGER NOT NULL CHECK(count>0),
  PRIMARY KEY(scope,actor,bucket)
 ) STRICT;
-CREATE INDEX core_rate_events_expiry ON core_rate_events(scope,bucket);
+
 CREATE TABLE core_media_claims (
  path TEXT PRIMARY KEY
 ) STRICT;
+
 CREATE TABLE core_media_references (
  module_id TEXT NOT NULL,
  scope_key TEXT NOT NULL,
@@ -138,5 +126,63 @@ CREATE TABLE core_media_references (
  public INTEGER NOT NULL CHECK(public IN (0,1)),
  PRIMARY KEY(module_id,scope_key,record_key,field_key)
 ) STRICT;
+
+CREATE TABLE core_schema_migrations (
+ version INTEGER PRIMARY KEY CHECK(version>=27),
+ sha256 TEXT NOT NULL CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+ applied_at INTEGER NOT NULL CHECK(applied_at>0),
+ checkpoint_id TEXT
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE core_database_updates (
+ checkpoint_id TEXT PRIMARY KEY,
+ plan_id TEXT NOT NULL CHECK(length(plan_id)=64 AND plan_id NOT GLOB '*[^0-9a-f]*'),
+ source_schema INTEGER NOT NULL CHECK(source_schema>=26),
+ target_schema INTEGER NOT NULL CHECK(target_schema>=source_schema),
+ completed_at INTEGER NOT NULL CHECK(completed_at>0)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE "core_page_translations" (
+ page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
+ locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),
+ title TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ body TEXT NOT NULL DEFAULT '',
+ revision INTEGER NOT NULL DEFAULT 1,
+ PRIMARY KEY(page_uid,locale)
+) STRICT;
+
+CREATE TABLE "core_site_hosts" (
+ origin TEXT PRIMARY KEY,
+ locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),
+ home_uid TEXT REFERENCES core_pages(uid) ON DELETE RESTRICT,
+ revision INTEGER NOT NULL DEFAULT 1
+) STRICT;
+
+CREATE INDEX core_account_challenges_expiry ON core_account_challenges(expires_at);
+
+CREATE INDEX core_user_sessions_expiry ON core_user_sessions(expires_at);
+
+CREATE INDEX core_user_sessions_account ON core_user_sessions(account_id);
+
+CREATE INDEX core_pages_order ON core_pages(position,uid);
+
+CREATE INDEX core_navigation_links_page ON core_navigation_links(page_uid);
+
+CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id);
+
+CREATE INDEX core_module_objects_owner ON core_module_objects(module_id);
+
+CREATE INDEX core_rate_events_expiry ON core_rate_events(scope,bucket);
+
 CREATE INDEX core_media_references_path ON core_media_references(path);
+
 CREATE INDEX core_page_blocks_scope ON core_page_blocks(module_id,scope_key,enabled);
+
+CREATE TRIGGER core_site_section_page_slug_insert BEFORE INSERT ON core_pages
+WHEN EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin IS NULL AND route_path='/'||NEW.slug COLLATE NOCASE)
+BEGIN SELECT RAISE(ABORT,'Public address already assigned to a section'); END;
+
+CREATE TRIGGER core_site_section_page_slug_update BEFORE UPDATE OF slug ON core_pages
+WHEN OLD.slug<>NEW.slug AND EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin IS NULL AND page_uid<>NEW.uid AND route_path='/'||NEW.slug COLLATE NOCASE)
+BEGIN SELECT RAISE(ABORT,'Public address already assigned to a section'); END;

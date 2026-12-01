@@ -10,7 +10,7 @@ q=json.loads(subprocess.check_output(['php',str(root/'tests/content-access-query
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 for name in ('schema.sql','access-schema.sql','content-schema.sql','content-language.sql',
-             'site-sections.sql','content-pages.sql','content-access.sql','migrations/000030.sql','migrations/000035.sql'):
+             'site-sections.sql','content-pages.sql','content-access.sql'):
     db.executescript((root/'system/core'/name).read_text())
 n=0
 
@@ -97,7 +97,7 @@ uid='9'*32
 db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'closed','Closed','Closed',1,1,1,0,0,'{}')",(uid,))
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('closed','Closed','catalog')")
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps({'type':'forum-c','set':'closed'})))
-db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key) VALUES(?,1,'forum','forum-c','closed')",(uid,))
+db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,1,'forum','forum-c','closed','/forum')",(uid,))
 check(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']+' ORDER BY slug').fetchall()==[('forum-a',)],'private landing page excluded')
 # Explicit individual allow/deny has precedence over role assignments.
 db.execute("INSERT INTO core_account_individual VALUES(2)")

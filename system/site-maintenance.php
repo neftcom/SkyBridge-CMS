@@ -5,10 +5,13 @@ function sps_maintenance_dir(): ?string {
     $site=dirname(__DIR__);
     if ($dir===false) {
         $dir=dirname($site).'/.skybridge-'.basename($site);
-        if (!is_file($dir.'/deployment.json')) return null;
+        if (!is_file($dir.'/deployment.json')) {
+            $dir=$site.'/data/private/folder-deployment';
+            if (!is_file($dir.'/deployment.json')) return null;
+        }
     }
     if ($dir==='') return null;
-    if (realpath($dir)!==$dir||!is_dir($dir)||($dir===$site||str_starts_with($dir,$site.'/')||str_starts_with($site,$dir.'/'))
+    if (realpath($dir)!==$dir||!is_dir($dir)||($dir===$site||($dir!==$site.'/data/private/folder-deployment'&&str_starts_with($dir,$site.'/'))||str_starts_with($site,$dir.'/'))
         ||(fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid maintenance directory.');
     if ((sps_maintenance_read($dir,'deployment')['site']??null)!==$site) throw new RuntimeException('Maintenance directory belongs to another site.');
     return $dir;
@@ -19,7 +22,17 @@ function sps_maintenance_read(string $dir,string $name): array {
     if (!is_file($path)||realpath($path)!==$path) throw new RuntimeException('Invalid maintenance record.');
     return json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
 }
+// Only the removable installer can hold the exclusive traffic lock in a web request.
+function sps_folder_offline(): bool {
+    $lock=$GLOBALS['sps_folder_traffic']??null;
+    if (!is_resource($lock)||($_SERVER['SCRIPT_FILENAME']??'')!==dirname(__DIR__).'/install/index.php') return false;
+    $dir=sps_maintenance_dir();
+    $entry=$dir?stat($dir.'/traffic.lock'):false;
+    $held=fstat($lock);
+    return $entry&&$held&&$held['dev']===$entry['dev']&&$held['ino']===$entry['ino']&&flock($lock,LOCK_EX|LOCK_NB);
+}
 function sps_maintenance_gate(): void {
+    if (sps_folder_offline()) return;
     static $traffic=null;
     if ($traffic!==null) return;
     $dir=sps_maintenance_dir();

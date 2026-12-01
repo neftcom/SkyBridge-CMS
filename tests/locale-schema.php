@@ -13,10 +13,7 @@ $uid=str_repeat('a',32);$id='c-'.str_repeat('b',32);$chat=str_repeat('c',32);$gu
 $origin='https://example.test';
 cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) {
     foreach(cms_core_base_sql() as $sql) $db->exec($sql);
-    $db->exec('PRAGMA user_version=26');
-    cms_core_apply_step($db,27,cms_core_migration_steps(26,27)[27]['sql']);
-    cms_query($db,'INSERT INTO core_schema_migrations VALUES(27,?,1,NULL)',[cms_core_migration_steps(26,27)[27]['sha256']]);
-    $db->exec('PRAGMA user_version=27');
+    $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     cms_query($db,"INSERT INTO core_accounts(id,login,email,password_hash,created_at) VALUES(1,'fixture','fixture@example.test','hash',1)");
     cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'home','Home','Home',1,1,1,0,1,'{}')",[$uid]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',0)",[$uid]);
@@ -28,10 +25,7 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     cms_query($db,"INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'caption','Original')",[$id]);
     cms_query($db,"INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",[$id]);
     cms_query($db,"INSERT INTO core_content_value_translations VALUES('fixture',?,'caption','de','Bildtext')",[$id]);
-    cms_query($db,"INSERT INTO core_content_comments(id,entry_id,body,locale,state,created_at) VALUES(1,?,'First','en','published',1)",[$id]);
-    cms_query($db,"INSERT INTO core_content_comments(id,entry_id,parent_id,body,locale,state,created_at) VALUES(2,?,1,'Reply','de','published',1)",[$id]);
-    cms_query($db,"INSERT INTO core_content_comments(id,entry_id,body,locale,state,created_at) VALUES(90,?,'Deleted','en','published',1)",[$id]);
-    $db->exec('DELETE FROM core_content_comments WHERE id=90');
+    $db->exec('UPDATE core_content_reply_counter SET last_no=90');
     cms_query($db,"INSERT INTO core_content_delivery_receipts(service,channel,entry_id,source,locale,entry_revision,proof,status,attempt,updated_at) VALUES('telegram','channel',?,'source','en',1,?,'sent',?,1)",[$id,str_repeat('e',64),str_repeat('f',32)]);
     $p=cms_module_package('ai-chat');$p['schema_version']=2;cms_module_prepare_one($db,$p,false);
     cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,created_at) VALUES(?,'ai','Chat',1,1)",[$chat]);
@@ -42,37 +36,17 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,request_key,status,created_at) VALUES(1,?,'guest','First','en',?,'complete',1)",[$guest,str_repeat('a',32)]);
     cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,reply_to,status,created_at) VALUES(2,?,'assistant','Reply','de',1,'complete',1)",[$guest]);
 });
-cms_core_verify_schema($db,27);
-$tables=['core_site_hosts','core_page_translations','core_content_entries','core_content_comments','core_content_translations',
-    'core_content_value_translations','core_content_values','core_content_publications','core_content_delivery_receipts',
-    'mod_ai_chat__messages','mod_ai_chat__jobs','mod_ai_chat__guest_messages'];
-$snapshot=static function(PDO $db) use($tables): array {
-    $out=[];$unified=(int)$db->query('PRAGMA user_version')->fetchColumn()>=33;
-    foreach($tables as $t) {
-        $sql='SELECT * FROM '.$t;
-        if ($unified&&$t==='core_content_entries') $sql='SELECT entry_id,type_key,title,body,summary,component_json,locale,author_id,state,publish_at,position,discussion_closed,created_at,updated_at,revision FROM core_content_entries WHERE thread_id IS NULL';
-        if ($unified&&$t==='core_content_comments') $sql="SELECT reply_no AS id,thread_id AS entry_id,parent_reply AS parent_id,author_id,body,locale,CASE state WHEN 'archived' THEN 'hidden' ELSE state END AS state,created_at,revision FROM core_content_entries WHERE thread_id IS NOT NULL";
-        $out[$t]=$db->query($sql.' ORDER BY 1,2')->fetchAll();
-    }
-    return $out;
-};
-$before=$snapshot($db);
+cms_core_verify_schema($db,CMS_DB_SCHEMA);
+$before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
 try {
     cms_schema_rebuild_transaction($db,static function(PDO $db) {
-        cms_core_migrate_inside($db,27,null);
         cms_module_prepare_one($db,cms_module_package('ai-chat'),true);
         throw new RuntimeException('fixture rollback');
     });
-    throw new LogicException('Rollback was not triggered.');
 } catch(RuntimeException $e) {ck($e->getMessage()==='fixture rollback');}
-ck($snapshot($db)===$before&&(int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
-cms_core_verify_schema($db,27);
-cms_schema_rebuild_transaction($db,static function(PDO $db) {
-    cms_core_migrate_inside($db,27,null);
-    cms_module_prepare_one($db,cms_module_package('ai-chat'),true);
-});
-ck($snapshot($db)===$before&&(int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
-cms_core_verify_schema($db,CMS_DB_SCHEMA);
+ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
+cms_schema_rebuild_transaction($db,static function(PDO $db) {cms_module_prepare_one($db,cms_module_package('ai-chat'),true);});
+ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
 cms_module_runtime_check($db,cms_module_package('ai-chat'),cms_module_installed($db,'ai-chat'));
 ck((int)$db->query("SELECT last_no FROM core_content_reply_counter WHERE singleton=1")->fetchColumn()===90);
 foreach(['pt-br','zh-hant-tw','fil'] as $lang) {

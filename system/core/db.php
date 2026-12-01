@@ -44,7 +44,8 @@ function cms_db_initialize(PDO $db): void {
     cms_transaction($db,static function(PDO $db) use ($schema) {
         foreach($schema as $sql) $db->exec($sql);
         $db->exec('PRAGMA user_version='.CMS_DB_BASE);
-        cms_core_migrate_inside($db,CMS_DB_BASE,null);
+        if (CMS_DB_SCHEMA>CMS_DB_BASE) cms_core_migrate_inside($db,CMS_DB_BASE,null);
+        else cms_core_verify_schema($db,CMS_DB_BASE);
         require_once __DIR__.'/access.php';
         cms_access_initialize($db);
         require_once __DIR__.'/pages.php';

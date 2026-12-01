@@ -1,12 +1,21 @@
 <?php
 $site=dirname(__DIR__);
 $secure=strcasecmp((string)($_SERVER['HTTPS']??''),'on')===0||(string)($_SERVER['SERVER_PORT']??'')==='443';
+if (defined('SPS_FOLDER_PACKAGE')&&!defined('SPS_SETUP_ADVANCED')) {
+    require_once __DIR__.'/folder.php';
+    if ($secure) {
+        folder_entry($site);
+    } elseif (!is_file($site.'/system/install-maintenance.php')) {
+        folder_page('https');
+        exit;
+    }
+}
 if (!$secure&&!defined('SPS_SETUP_ADVANCED')) {
     require $site.'/system/install-maintenance.php';
     sps_install_certificate(false);
     exit;
 }
-if ($secure) {
+if ($secure&&is_file($site.'/system/install-preflight.php')) {
     require_once $site.'/system/install-preflight.php';
     sps_install_preflight($site);
 }
@@ -24,6 +33,10 @@ if (!defined('SPS_SETUP_ADVANCED')&&($_GET['https']??'')==='1') {
     sps_install_certificate($owner!==null);exit;
 }
 if ($owner!==null) {
+    if (defined('SPS_FOLDER_PACKAGE')) {
+        folder_owner($site);
+        exit;
+    }
     require_once DR.'/system/install-maintenance.php';
     sps_install_update();exit;
 }
@@ -88,6 +101,7 @@ if ($method==='POST') {
             } else {
                 $plan['site_language']=$vm['language'];
                 sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan);
+                if (defined('SPS_FOLDER_PACKAGE')) {folder_page('installed');exit;}
                 header('Location: /vid/',true,303);exit;
             }
         }

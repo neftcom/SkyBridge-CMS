@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
-const CMS_DB_BASE=26;
+const CMS_DB_BASE=38;
 require_once __DIR__.'/schema-locale.php';
 function cms_core_read_sql(string $relative): string {
     $path=__DIR__.'/'.$relative;
@@ -26,8 +26,7 @@ function cms_core_migration_steps(int $from,int $to=CMS_DB_SCHEMA): array {
 }
 function cms_core_check_receipts(PDO $db,int $version): void {
     $steps=cms_core_migration_steps(CMS_DB_BASE,$version);
-    if (!$steps) return;
-    $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations ORDER BY version')->fetchAll();
+    $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations WHERE version>'.CMS_DB_BASE.' ORDER BY version')->fetchAll();
     if (count($rows)!==count($steps)) throw new RuntimeException('Incomplete core migration receipts.');
     foreach($rows as $row) {
         $step=$steps[(int)$row['version']]??null;
@@ -40,15 +39,6 @@ function cms_core_objects(PDO $db): array {
         $out[$row['name']]=[$row['type'],hash('sha256',$row['sql'])];
     return $out;
 }
-// Version 28 is a fixed list of trusted schema operations, not general SQL.
-// Receipts hash the deployed operation file just as ordinary SQL migrations.
-function cms_core_apply_step(PDO $db,int $version,string $sql): void {
-    if ($version!==28) {$db->exec($sql);return;}
-    $tables=['core_site_hosts','core_page_translations','core_content_entries','core_content_comments','core_content_translations','core_content_delivery_receipts'];
-    $expected=implode("\n",array_map(static fn($t)=>'ALTER TABLE '.$t.' EXPAND LOCALE;',$tables))."\n";
-    if ($sql!==$expected) throw new RuntimeException('Invalid locale migration plan.');
-    foreach($tables as $table) cms_schema_expand_locale($db,$table);
-}
 function cms_core_expected(int $version): array {
     // Derive expected objects using the same SQLite runtime, not fragile
     // whitespace normalization or a permissive version-only check.
@@ -57,7 +47,7 @@ function cms_core_expected(int $version): array {
     $reference->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF');
     foreach(cms_core_base_sql() as $sql) $reference->exec($sql);
     $reference->beginTransaction();
-    foreach($steps as $v=>$step) cms_core_apply_step($reference,$v,$step['sql']);
+    foreach($steps as $step) $reference->exec($step['sql']);
     $reference->commit();
     return cms_core_objects($reference);
 }
@@ -81,7 +71,7 @@ function cms_core_migrate_inside(PDO $db,int $from,?string $checkpoint): void {
     if (!$db->inTransaction()) throw new LogicException('Core migration transaction required.');
     cms_core_verify_schema($db,$from);
     foreach(cms_core_migration_steps($from) as $version=>$step) {
-        cms_core_apply_step($db,$version,$step['sql']);
+        $db->exec($step['sql']);
         cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,?)',
             [$version,$step['sha256'],time(),$checkpoint]);
         $db->exec('PRAGMA user_version='.$version);

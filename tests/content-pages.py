@@ -49,7 +49,7 @@ reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(q,b))
 db.execute("DELETE FROM core_page_translations WHERE page_uid=?",(q,))
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('profiles','Profiles','catalog')")
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,'{\"type\":\"profiles\",\"set\":\"profiles\"}')",(s,))
-db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key) VALUES(?,1,'profiles','profiles','profiles')",(s,))
+db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,1,'profiles','profiles','profiles','/profiles')",(s,))
 reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(s,d))
 db.execute("INSERT INTO core_content_pages VALUES(?,?,'standard')",(q,b))
 # Public catalog and page routes have independent gates with common object state.

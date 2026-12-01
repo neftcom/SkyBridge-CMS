@@ -4,15 +4,15 @@ require_once dirname(__DIR__).'/system/core/backup-restore-plan.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function publication_fixture(PDO $db): void {
     $db->exec('PRAGMA foreign_keys=ON');$db->exec('PRAGMA trusted_schema=OFF');
-    $db->exec('CREATE TABLE core_content_entries(entry_id TEXT PRIMARY KEY,state TEXT NOT NULL,publish_at INTEGER NOT NULL,title TEXT NOT NULL) STRICT');
+    $db->exec('CREATE TABLE core_content_entries(entry_id TEXT PRIMARY KEY,state TEXT NOT NULL,publish_at INTEGER NOT NULL,title TEXT NOT NULL,thread_id TEXT) STRICT');
     $db->exec(cms_core_read_sql('content-delivery.sql'));
-    $db->exec('PRAGMA user_version=28');
+    $db->exec('PRAGMA user_version=38');
     $old='c-'.str_repeat('a',32);$first='c-'.str_repeat('b',32);$second='c-'.str_repeat('c',32);$draft='c-'.str_repeat('d',32);
-    cms_query($db,"INSERT INTO core_content_entries VALUES(?,'published',0,'existing')",[$old]);
+    cms_query($db,"INSERT INTO core_content_entries(entry_id,state,publish_at,title) VALUES(?,'published',0,'existing')",[$old]);
     cms_query($db,'UPDATE core_content_publications SET opened_at=10 WHERE entry_id=?',[$old]);
     $db->exec("UPDATE sqlite_sequence SET seq=200 WHERE name='core_content_publications'");
     $initial=cms_query($db,'SELECT * FROM core_content_publications WHERE entry_id=?',[$old])->fetch();
-    $entry=static fn($id,$state)=>['entry_id'=>$id,'state'=>$state,'publish_at'=>0,'title'=>'fixture'];
+    $entry=static fn($id,$state)=>['entry_id'=>$id,'state'=>$state,'publish_at'=>0,'title'=>'fixture','thread_id'=>null];
     $publication=static fn($seq,$id,$at)=>['seq'=>$seq,'entry_id'=>$id,'opened_at'=>$at];
     $data=['core_content_entries'=>[$entry($first,'published'),$entry($second,'published'),$entry($draft,'draft')],
         'core_content_publications'=>[$publication(77,$first,1),$publication(120,$second,2)]];

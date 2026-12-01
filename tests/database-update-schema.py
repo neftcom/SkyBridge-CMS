@@ -7,7 +7,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
 base = ["schema.sql","module-store.sql","access-schema.sql","content-schema.sql","content-language.sql",
         "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql"]
-migration = (root / "migrations/000027.sql").read_text()
+# The future SQL exists only in this test fixture.
+migration = "CREATE INDEX core_fixture_future ON core_accounts(created_at);"
 digest = hashlib.sha256(migration.encode()).hexdigest()
 n = 0
 def check(ok):
@@ -20,7 +21,7 @@ def base_db(db):
     db.execute("PRAGMA foreign_keys=ON")
     for path in base:
         db.executescript((root/path).read_text())
-    db.execute("PRAGMA user_version=26")
+    db.execute("PRAGMA user_version=38")
     db.commit()
 def apply(db):
     # sqlite3.executescript commits an existing transaction; use individual
@@ -28,8 +29,8 @@ def apply(db):
     for stmt in migration.split(";"):
         if stmt.strip():
             db.execute(stmt)
-    db.execute("INSERT INTO core_schema_migrations VALUES(27,?,1,'checkpoint')",(digest,))
-    db.execute("PRAGMA user_version=27")
+    db.execute("INSERT INTO core_schema_migrations VALUES(39,?,1,'checkpoint')",(digest,))
+    db.execute("PRAGMA user_version=39")
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)/"site.sqlite3"
     db = sqlite3.connect(path)
@@ -48,25 +49,25 @@ with tempfile.TemporaryDirectory() as temp:
     copy.commit()
     copy.execute("VACUUM")
     check(objects(copy)==objects(expected))
-    check(copy.execute("PRAGMA user_version").fetchone()==(26,))
+    check(copy.execute("PRAGMA user_version").fetchone()==(38,))
     check(copy.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(0,))
     check(db.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(1,))
     check(copy.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
     db.execute("BEGIN IMMEDIATE")
     apply(db)
-    db.execute("INSERT INTO core_database_updates VALUES('checkpoint',?,26,27,1)",(digest,))
+    db.execute("INSERT INTO core_database_updates VALUES('checkpoint',?,38,39,1)",(digest,))
     db.rollback()
-    check(db.execute("PRAGMA user_version").fetchone()==(26,))
+    check(db.execute("PRAGMA user_version").fetchone()==(38,))
     check(objects(db)==objects(expected))
     db.execute("BEGIN IMMEDIATE")
     apply(db)
-    db.execute("INSERT INTO core_database_updates VALUES('checkpoint',?,26,27,1)",(digest,))
+    db.execute("INSERT INTO core_database_updates VALUES('checkpoint',?,38,39,1)",(digest,))
     db.commit()
     expected.execute("BEGIN")
     apply(expected)
     expected.commit()
     check(objects(db)==objects(expected))
-    check(db.execute("PRAGMA user_version").fetchone()==(27,))
+    check(db.execute("PRAGMA user_version").fetchone()==(39,))
     check(db.execute("SELECT sha256 FROM core_schema_migrations").fetchone()==(digest,))
     check(db.execute("SELECT login FROM core_accounts").fetchone()==("fixture",))
     check(db.execute("PRAGMA foreign_key_check").fetchall()==[])

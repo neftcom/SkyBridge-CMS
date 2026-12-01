@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys=ON")
 db.execute("PRAGMA trusted_schema=OFF")
-db.execute("CREATE TABLE core_content_entries(entry_id TEXT PRIMARY KEY) STRICT")
+db.execute("CREATE TABLE core_content_entries(entry_id TEXT PRIMARY KEY,thread_id TEXT) STRICT")
 db.executescript((root / "system/core/content-import.sql").read_text(encoding="utf-8"))
 n = 0
 
@@ -28,7 +28,7 @@ def reject(sql, args):
 one, two = "c-" + "a"*32, "c-" + "b"*32
 first, second, alias = "1"*64, "2"*64, "a"*64
 for key in (one, two):
-    db.execute("INSERT INTO core_content_entries VALUES(?)", (key,))
+    db.execute("INSERT INTO core_content_entries(entry_id) VALUES(?)", (key,))
 receipt = "INSERT INTO core_content_import_receipts(source_key,source_identity,evidence_sha256,entry_id,created_at) VALUES(?,?,?,?,?)"
 link = "INSERT INTO core_content_import_aliases(source_key,alias_hash,source_identity) VALUES(?,?,?)"
 db.execute(receipt, ("digest",first,"b"*64,one,1))

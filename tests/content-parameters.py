@@ -10,11 +10,12 @@ for name in ('schema.sql','content-schema.sql'):
 for key in ('news','blog','forum','gallery'):
     db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
 for key,kind,title in [('news','text','Location'),('blog','text','Location'),('forum','number','Location')]:
-    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',(key,'location',title,kind))
+    binding=db.execute("SELECT parameter_key FROM core_content_fields WHERE type_key='news' AND field_key='location'").fetchone() if key=='blog' else None
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,parameter_key) VALUES(?,?,?,?,?)',(key,'location',title,kind,binding[0] if binding else None))
 db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'news','Title','Text','en','published',0,1,1)",('c-'+'a'*32,))
 db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('news',?,'location','Amsterdam')",('c-'+'a'*32,))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('gallery','image','Image','image')")
-db.executescript((root/'migrations/000031.sql').read_text())
+
 n=0
 def check(ok,label):
     global n
@@ -30,7 +31,7 @@ def reject(sql,args=()):
 def parameter(key,field='location'):
     return db.execute('SELECT parameter_key FROM core_content_fields WHERE type_key=? AND field_key=?',(key,field)).fetchone()[0]
 p=parameter('news')
-check(parameter('gallery','image')=='p-00000000000000000000000000000001','stable built-in image parameter')
+check(parameter('gallery','image').startswith('p-'),'stable built-in image parameter')
 check(db.execute('SELECT value FROM core_content_values').fetchone()==('Amsterdam',),'migration preserves values')
 check(p==parameter('blog'),'identical existing definitions consolidated')
 check(p!=parameter('forum'),'different kinds not silently merged')

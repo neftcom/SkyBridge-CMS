@@ -11,7 +11,7 @@ echo json_encode(['gate'=>$gate,'public'=>cms_content_group_predicate(true),'adm
 q=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',php,str(core)],text=True))
 db=sqlite3.connect(':memory:',isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
-for file in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','migrations/000031.sql','migrations/000035.sql'):
+for file in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql'):
     db.executescript((core/file).read_text())
 n=0
 def ck(ok,label):
