@@ -989,3 +989,5 @@ Navigation
 La version installée est plus récente que celle publiée dans main.
 Sous-forums
 Créer un sous-forum
+Nettoyer le dossier install
+Le nettoyage du paquet a échoué. Vérifiez son contenu et les droits.

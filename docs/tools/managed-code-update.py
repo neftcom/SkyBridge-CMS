@@ -350,6 +350,89 @@ for name, record in entries.items():
         sync_dir(path)
 
 
+def offer_completed_cleanup(site, dirs, fetch, sums):
+    """Detach a verified completed launcher on a read-only host. PHP can purge only its private contents."""
+    owner = site.joinpath('data/private/core/site.sqlite3').stat().st_uid
+    if os.geteuid() != 0 or owner == 0:
+        return
+    spool = site.parent/('.cms-cleanup-' + site.name)
+    source = site/'install'
+    if not source.exists() and not spool.exists():
+        return
+    def protected(path):
+        st = path.lstat()
+        return (path.resolve() == path and st.st_uid == 0 and not st.st_mode & 0o022)
+    if not protected(site.parent) or not protected(site):
+        return
+    spool.mkdir(mode=0o711, exist_ok=True)
+    if not protected(spool) or not spool.is_dir():
+        raise ValueError('Unexpected cleanup directory')
+    spool.chmod(0o711)
+    pending = spool/'pending'
+    ticket = spool/'receipt.json'
+    if pending.exists():
+        # The spool parent is controlled by root. The prior directory can be resumed after a restart.
+        receipt = json.loads(ticket.read_bytes())
+        st = pending.lstat()
+        if not stat.S_ISDIR(st.st_mode) or [st.st_dev, st.st_ino] != receipt['identity']:
+            raise ValueError('Unexpected cleanup directory identity')
+        if any(pending.iterdir()):
+            if st.st_uid == 0:
+                pending.chmod(0o700)
+                os.chown(pending, owner, -1)
+            return
+        if not source.exists():
+            return
+        pending.rmdir()
+    if not source.is_dir() or not protected(source):
+        return
+    names = {p.name for p in source.iterdir()}
+    normal = {'.htaccess','folder.php','index.php','release.json','release.zip'}
+    if names - {'template.php','.unpack.lock'} != normal:
+        return
+    if any(not protected(source/n) or not stat.S_ISREG((source/n).lstat().st_mode) for n in names):
+        return
+    checksum = digest(source/'release.json')
+    def completed(path):
+        def read(name):
+            item = path/(name+'.json')
+            if not item.is_file() or item.resolve() != item:
+                return {}
+            return json.loads(item.read_bytes())
+        job = read('folder-job')
+        return (job.get('phase') == 'done' and job.get('package') == checksum
+                and read('update').get('phase') == 'accepted' and not (path/'update-request.json').exists())
+    if not any(completed(path) for path in dirs):
+        return
+    with zipfile.ZipFile(source/'release.zip') as archive:
+        version = archive.read('VERSION').decode().strip()
+        build = int(archive.read('system/build-id.txt')) if 'system/build-id.txt' in archive.namelist() else None
+    name = folder_name(build, version)
+    if name not in sums:
+        return
+    trusted = fetch(name)
+    verify(trusted, sums[name])
+    with zipfile.ZipFile(trusted) as archive:
+        expected = members(archive)
+    if '.unpack.lock' in names:
+        expected['.unpack.lock'] = hashlib.sha256(b'').hexdigest()
+    if set(expected) != names or any(digest(source/n) != sha for n,sha in expected.items()):
+        return
+    identity = source.stat()
+    with tempfile.NamedTemporaryFile(dir=spool, mode='w', delete=False) as out:
+        json.dump({'identity':[identity.st_dev, identity.st_ino],'files':expected}, out)
+        out.flush()
+        os.fchmod(out.fileno(),0o644)
+        os.fsync(out.fileno())
+    Path(out.name).replace(ticket)
+    source.rename(pending)
+    sync_dir(site)
+    sync_dir(spool)
+    pending.chmod(0o700)
+    os.chown(pending, owner, -1)
+    print('Проверенный комплект можно очистить кнопкой в разделе обновления сайта.')
+
+
 def update_from_release(args):
     if not re.fullmatch('[a-f0-9]{40}',args.release_revision) or not re.fullmatch('[a-f0-9]{64}',args.bundle_sha or ''):
         raise ValueError('Supply the full release commit and the folder ZIP SHA-256')
@@ -406,6 +489,10 @@ def update_from_release(args):
         if installed_build(site) != target:
             raise ValueError('Unexpected installed build after switching')
         refresh_folder_baselines(dirs,args.payload,args.target_sha,as_owner(site/'data/private/core/site.sqlite3'))
+        try:
+            offer_completed_cleanup(site, dirs, download, sums)
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+            print(f'Автоматическая очистка комплекта недоступна: {error}', file=sys.stderr)
         print(f'Готово. Установлена сборка {target}, схема БД 38.')
 
 

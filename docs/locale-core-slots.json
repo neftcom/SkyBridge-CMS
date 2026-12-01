@@ -990,7 +990,9 @@
     "panel_navigation",
     "up_channel_behind",
     "forum_subforums",
-    "forum_add_subforum"
+    "forum_add_subforum",
+    "up_clean_folder",
+    "up_cleanup_failed"
   ],
   "aliases": {
     "content_files": "files",

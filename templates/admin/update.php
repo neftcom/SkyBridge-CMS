@@ -15,6 +15,7 @@ $t=static fn(string $id)=>cms_h(cms_t($id));
 <?php if($offer['build']===$build): ?><p role="status"><?=$t('up_current')?></p>
 <?php elseif(!$hasInstall&&$writable): ?><form method="post"><?=sps_admin_csrf_input()?><input type="hidden" name="sha" value="<?=cms_h($offer['sha256'])?>"><button name="release" value="download"><?=$t('up_download')?></button></form>
 <?php elseif(!$hasInstall): ?><p role="status"><?=$t('up_storage')?></p><?php endif; endif; ?>
+<?php if(!empty($cleanupPending)): ?><form method="post"><?=sps_admin_csrf_input()?><button name="release" value="cleanup"><?=$t('up_clean_folder')?></button></form><?php endif; ?>
 <?php if($wizard): ?><section id="steps"><iframe class="update-frame" title="<?=$t('mt_update')?>" src="/install/?panel=1"></iframe></section>
 <?php elseif($hasInstall): ?><p role="alert"><?=$t('up_existing')?></p><?php endif; ?>
 <nav class="menu_page"><a class="button" href="/vid/"><?=$t('overview')?></a><a class="button" href="/"><?=$t('site_link')?></a></nav></section>

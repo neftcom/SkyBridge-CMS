@@ -989,3 +989,5 @@ Navigazione
 La build installata è più recente di quella pubblicata in main.
 Sottoforum
 Crea sottoforum
+Svuota la cartella install
+Pulizia del pacchetto non riuscita. Verifica contenuto e permessi.

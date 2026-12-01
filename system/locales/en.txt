@@ -989,3 +989,5 @@ Navigation
 The installed build is newer than the one published in main.
 Subforums
 Create subforum
+Clear the install folder
+Could not clear the package. Check its contents and permissions.

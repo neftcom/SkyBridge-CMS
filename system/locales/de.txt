@@ -989,3 +989,5 @@ Navigation
 Der installierte Build ist neuer als der in main veröffentlichte.
 Unterforen
 Unterforum erstellen
+Installationsordner leeren
+Paket konnte nicht entfernt werden. Inhalt und Rechte prüfen.

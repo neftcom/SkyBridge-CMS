@@ -26,6 +26,7 @@ function folder_text(string $key): string {
         'retry'=>['Обновить статус','Refresh status','Status aktualisieren','Actualiser l’état','Aggiorna stato','Абнавіць стан'],
         'cleanup'=>['Очистить папку install','Clear the install folder','Installationsordner leeren','Nettoyer le dossier install','Svuota la cartella install','Ачысціць папку install'],
         'cleared'=>['Обновление завершено. Папка install очищена.','Update complete. The install folder was cleared.','Aktualisierung abgeschlossen. Der Installationsordner wurde geleert.','Mise à jour terminée. Le dossier install a été nettoyé.','Aggiornamento completato. La cartella install è stata svuotata.','Абнаўленне завершана. Папка install ачышчана.'],
+        'cleanup_partial'=>['Папка install снята с сайта. Часть файлов осталась в закрытом каталоге обновлений.','The install folder is offline. Some files remain in the private update directory.','Der Installationsordner ist offline. Einige Dateien liegen noch im privaten Update-Verzeichnis.','Le dossier install a été retiré du site. Certains fichiers restent dans le répertoire privé.','La cartella install è stata rimossa dal sito. Alcuni file restano nella directory privata.','Папка install прыбрана з сайта. Частка файлаў засталася ў закрытым каталогу.'],
         'cleanup_blocked'=>['Обновление завершено. Проверьте содержимое папки install и удалите комплект через файловый менеджер хостинга.','Update complete. Review the install folder and remove the package with the hosting file manager.','Aktualisierung abgeschlossen. Prüfen und entfernen Sie das Paket im Dateimanager.','Mise à jour terminée. Vérifiez le dossier install et retirez le paquet avec le gestionnaire de fichiers.','Aggiornamento completato. Verifica e rimuovi il pacchetto dal gestore file.','Абнаўленне завершана. Праверце папку install і выдаліце камплект праз файлавы менеджар.'],
         'recover'=>['Код восстановления','Recovery code','Wiederherstellungscode','Code de récupération','Codice di recupero','Код аднаўлення'],
         'working'=>['Применяется обновление','Updating the site','Aktualisierung läuft','Mise à jour en cours','Aggiornamento in corso','Ідзе абнаўленне'],
@@ -436,7 +437,7 @@ function folder_completed(string $dir): void {
             if (function_exists('opcache_invalidate')) @opcache_invalidate(__DIR__.'/'.$n,true);
             if (!@unlink($dest.'/'.$n)) error_log('CMS folder installer: private package cleanup pending');
         }
-        @rmdir($dest);
+        if (!@rmdir($dest)) {http_response_code(409);folder_page('cleanup_partial');return;}
         folder_page('cleared');
     } finally {fclose($lock);}
 }
