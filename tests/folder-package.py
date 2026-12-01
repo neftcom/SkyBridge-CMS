@@ -51,4 +51,39 @@ with tempfile.TemporaryDirectory() as work:
     if (file_get_contents($site.'/data/config/custom.dat')!=='local') throw new Exception('Lost settings');
     """
     subprocess.run(['php','-r',program,str(site),str(private)],check=True)
+    if subprocess.run(['php','-r',"exit(extension_loaded('pdo_sqlite')?0:1);"]).returncode == 0:
+        # A schema-38 installation may expose only the older connection-based plan API.
+        # The removable master must validate it before deciding whether web writes are possible.
+        legacy = r"""
+        [$script,$site]=$argv;
+        define('SPS_FOLDER_PACKAGE',hash_file('sha256',$site.'/install/release.json'));
+        require $site.'/install/folder.php';
+        function sps_admin_post() {}
+        folder_write($site.'/system/core/db-update.php', '<?php
+            function cms_db_require_version(PDO $db): void {}
+            function cms_db_update_plan(PDO $db): array {
+                if (!$db->inTransaction() || (int)$db->query("PRAGMA query_only")->fetchColumn()!==1)
+                    throw new Exception("Expected a read-only snapshot");
+                return ["from"=>(int)$db->query("PRAGMA user_version")->fetchColumn()];
+            }');
+        mkdir($site.'/data/private/core',0700,true);
+        $file=$site.'/data/private/core/site.sqlite3';
+        (new PDO('sqlite:'.$file))->exec('PRAGMA user_version=38');chmod($file,0600);
+        $_SERVER['REQUEST_METHOD']='POST';$_POST['folder']='check';$_SESSION=['csrf'=>'test'];
+        ob_start();folder_owner($site);$html=ob_get_clean();
+        if (!str_contains($html,'SQLite 38 → 38')||str_contains($html,'name="password"'))
+            throw new Exception('Legacy preflight failed');
+        $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
+        folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE]);
+        folder_record($dir,'update',['phase'=>'accepted']);
+        $_POST['folder']='cleanup';
+        touch($site.'/install/foreign.txt');
+        ob_start();folder_completed($dir);ob_end_clean();
+        if (!is_file($site.'/install/index.php')||!is_file($site.'/install/foreign.txt')) throw new Exception('Lost foreign file');
+        unlink($site.'/install/foreign.txt');
+        ob_start();folder_completed($dir);$html=ob_get_clean();
+        if (is_dir($site.'/install')||!str_contains($html,'очищена')||!is_file($file))
+            throw new Exception('Cleanup did not preserve the site');
+        """
+        subprocess.run(['php','-r',legacy,str(site)],check=True)
 print('PASS: removable package, direct schema, unchanged user files, conflict, idempotent install and rollback.')

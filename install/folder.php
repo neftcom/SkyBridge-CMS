@@ -4,18 +4,22 @@ if (!defined('SPS_FOLDER_PACKAGE')) {http_response_code(404);exit;}
 
 function folder_text(string $key): string {
     static $messages=[
-        'ru'=>['Обновление сайта','Проверить БД','База данных проверена','Обновить','Продолжить','Обновление завершено. Удалите папку install через файловый менеджер хостинга.','Открыть сайт','Установить сайт','Откройте установщик по HTTPS.','Пароль владельца','Проверьте архив и права на запись.','Обнаружен измененный файл','База данных не прошла проверку.','Сайт обслуживает другой запрос. Повторите попытку.','Изменения отменены.','Для установки нужен пустой каталог сайта.','Операция прервана. Продолжите из этого окна.'],
-        'en'=>['Site update','Check database','Database checked','Update','Continue','Update complete. Delete the install folder in your hosting file manager.','Open site','Install site','Open the installer over HTTPS.','Owner password','Check the archive and write permissions.','Modified file found','Database check failed.','Another request is using the site. Retry.','Changes rolled back.','Installation requires an empty site directory.','Operation interrupted. Continue here.'],
-        'de'=>['Website aktualisieren','Datenbank prüfen','Datenbank geprüft','Aktualisieren','Weiter','Aktualisierung abgeschlossen. Löschen Sie den Ordner install im Dateimanager.','Website öffnen','Website installieren','Öffnen Sie das Installationsprogramm über HTTPS.','Inhaberpasswort','Prüfen Sie Archiv und Schreibrechte.','Geänderte Datei','Datenbankprüfung fehlgeschlagen.','Website beschäftigt. Bitte erneut versuchen.','Änderungen zurückgenommen.','Ein leeres Website-Verzeichnis ist erforderlich.','Vorgang unterbrochen. Hier fortsetzen.'],
-        'fr'=>['Mise à jour du site','Vérifier la base','Base vérifiée','Mettre à jour','Continuer','Mise à jour terminée. Supprimez le dossier install depuis votre hébergement.','Ouvrir le site','Installer le site','Ouvrez le programme en HTTPS.','Mot de passe du propriétaire','Vérifiez l’archive et les droits en écriture.','Fichier modifié','Échec de la vérification de la base.','Site occupé. Réessayez.','Modifications annulées.','Un répertoire de site vide est nécessaire.','Opération interrompue. Continuez ici.'],
-        'it'=>['Aggiornamento sito','Verifica database','Database verificato','Aggiorna','Continua','Aggiornamento completato. Elimina la cartella install dal gestore file.','Apri sito','Installa sito','Apri il programma tramite HTTPS.','Password del proprietario','Verifica archivio e permessi di scrittura.','File modificato','Verifica del database fallita.','Sito occupato. Riprova.','Modifiche annullate.','Serve una cartella del sito vuota.','Operazione interrotta. Continua qui.'],
-        'be'=>['Абнаўленне сайта','Праверыць базу','База праверана','Абнавіць','Працягнуць','Абнаўленне скончана. Выдаліце папку install праз файлавы менеджар хостынгу.','Адкрыць сайт','Усталяваць сайт','Адкрыйце ўсталёўшчык праз HTTPS.','Пароль уладальніка','Праверце архіў і правы на запіс.','Зменены файл','Праверка базы не пройдзена.','Сайт заняты. Паўтарыце спробу.','Змены адменены.','Патрэбны пусты каталог сайта.','Аперацыя перапынена. Працягніце тут.']
+        'ru'=>['Обновление сайта','Проверить БД','База данных проверена','Обновить','Продолжить','Обновление завершено.','Открыть сайт','Установить сайт','Откройте установщик по HTTPS.','Пароль владельца','Проверьте архив и права на запись.','Обнаружен измененный файл','База данных не прошла проверку.','Сайт обслуживает другой запрос. Повторите попытку.','Изменения отменены.','Для установки нужен пустой каталог сайта.','Операция прервана. Продолжите из этого окна.'],
+        'en'=>['Site update','Check database','Database checked','Update','Continue','Update complete.','Open site','Install site','Open the installer over HTTPS.','Owner password','Check the archive and write permissions.','Modified file found','Database check failed.','Another request is using the site. Retry.','Changes rolled back.','Installation requires an empty site directory.','Operation interrupted. Continue here.'],
+        'de'=>['Website aktualisieren','Datenbank prüfen','Datenbank geprüft','Aktualisieren','Weiter','Aktualisierung abgeschlossen.','Website öffnen','Website installieren','Öffnen Sie das Installationsprogramm über HTTPS.','Inhaberpasswort','Prüfen Sie Archiv und Schreibrechte.','Geänderte Datei','Datenbankprüfung fehlgeschlagen.','Website beschäftigt. Bitte erneut versuchen.','Änderungen zurückgenommen.','Ein leeres Website-Verzeichnis ist erforderlich.','Vorgang unterbrochen. Hier fortsetzen.'],
+        'fr'=>['Mise à jour du site','Vérifier la base','Base vérifiée','Mettre à jour','Continuer','Mise à jour terminée.','Ouvrir le site','Installer le site','Ouvrez le programme en HTTPS.','Mot de passe du propriétaire','Vérifiez l’archive et les droits en écriture.','Fichier modifié','Échec de la vérification de la base.','Site occupé. Réessayez.','Modifications annulées.','Un répertoire de site vide est nécessaire.','Opération interrompue. Continuez ici.'],
+        'it'=>['Aggiornamento sito','Verifica database','Database verificato','Aggiorna','Continua','Aggiornamento completato.','Apri sito','Installa sito','Apri il programma tramite HTTPS.','Password del proprietario','Verifica archivio e permessi di scrittura.','File modificato','Verifica del database fallita.','Sito occupato. Riprova.','Modifiche annullate.','Serve una cartella del sito vuota.','Operazione interrotta. Continua qui.'],
+        'be'=>['Абнаўленне сайта','Праверыць базу','База праверана','Абнавіць','Працягнуць','Абнаўленне скончана.','Адкрыць сайт','Усталяваць сайт','Адкрыйце ўсталёўшчык праз HTTPS.','Пароль уладальніка','Праверце архіў і правы на запіс.','Зменены файл','Праверка базы не пройдзена.','Сайт заняты. Паўтарыце спробу.','Змены адменены.','Патрэбны пусты каталог сайта.','Аперацыя перапынена. Працягніце тут.']
     ];
     $extra=[
+        'cleanup'=>['Очистить папку install','Clear the install folder','Installationsordner leeren','Nettoyer le dossier install','Svuota la cartella install','Ачысціць папку install'],
+        'cleared'=>['Обновление завершено. Папка install очищена.','Update complete. The install folder was cleared.','Aktualisierung abgeschlossen. Der Installationsordner wurde geleert.','Mise à jour terminée. Le dossier install a été nettoyé.','Aggiornamento completato. La cartella install è stata svuotata.','Абнаўленне завершана. Папка install ачышчана.'],
+        'cleanup_blocked'=>['Обновление завершено. Проверьте содержимое папки install и удалите комплект через файловый менеджер хостинга.','Update complete. Review the install folder and remove the package with the hosting file manager.','Aktualisierung abgeschlossen. Prüfen und entfernen Sie das Paket im Dateimanager.','Mise à jour terminée. Vérifiez le dossier install et retirez le paquet avec le gestionnaire de fichiers.','Aggiornamento completato. Verifica e rimuovi il pacchetto dal gestore file.','Абнаўленне завершана. Праверце папку install і выдаліце камплект праз файлавы менеджар.'],
         'recover'=>['Код восстановления','Recovery code','Wiederherstellungscode','Code de récupération','Codice di recupero','Код аднаўлення'],
         'working'=>['Применяется обновление','Updating the site','Aktualisierung läuft','Mise à jour en cours','Aggiornamento in corso','Ідзе абнаўленне'],
         'installed'=>['Установка завершена. Удалите папку install через файловый менеджер хостинга.','Installation complete. Delete the install folder.','Installation abgeschlossen. Löschen Sie den Ordner install.','Installation terminée. Supprimez le dossier install.','Installazione completata. Elimina la cartella install.','Усталяванне скончана. Выдаліце папку install.'],
-        'unsupported'=>['Версия базы вне диапазона обновления.','Database version outside the supported range.','Datenbankversion außerhalb des unterstützten Bereichs.','Version de base de données non prise en charge.','Versione del database non supportata.','Версія базы не падтрымліваецца.']
+        'unsupported'=>['Версия базы вне диапазона обновления.','Database version outside the supported range.','Datenbankversion außerhalb des unterstützten Bereichs.','Version de base de données non prise en charge.','Versione del database non supportata.','Версія базы не падтрымліваецца.'],
+        'managed'=>['База проверена. Этой установке требуется обновление файлов через учетную запись развертывания сервера.','Database checked. This installation requires the server deployment account to update files.','Datenbank geprüft. Die Dateien müssen über das Bereitstellungskonto aktualisiert werden.','Base vérifiée. Le compte de déploiement du serveur doit mettre à jour les fichiers.','Database verificato. Aggiornare i file con l’account di distribuzione del server.','База праверана. Для абнаўлення файлаў патрэбны ўліковы запіс разгортвання сервера.']
     ];
     $keys=['title','check','checked','apply','continue','done','home','install','https','password','files','conflict','db','busy','reverted','empty','resume'];
     $lang=$_COOKIE['cms_lang']??'ru';
@@ -281,7 +285,7 @@ function folder_work(string $site,string $dir): void {
                 $job['phase']='finish';folder_record($dir,'folder-job',$job);
             }
             if ($job['phase']==='finish') folder_open_site($dir,$job,true,$m);
-            folder_page('done');
+            header('Location: /install/',true,303);
         } catch (Throwable $e) {
             $databaseFailure=in_array($job['phase'],['database','migrate'],true);
             if ($job['phase']==='migrate'&&isset($job['plan'])) {
@@ -327,6 +331,13 @@ function folder_recovery(string $site,string $dir): void {
     } finally {fclose($control);}
 }
 
+function folder_readonly(string $file): PDO {
+    $db=new PDO('sqlite:'.$file,null,null,[PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY,
+        PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+    $db->exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000');
+    return $db;
+}
+
 function folder_entry(string $site): void {
     try {
         if (is_file(__DIR__.'/.unpacking')||!is_file($site.'/system/global.dat')) {folder_clean($site);exit;}
@@ -335,11 +346,11 @@ function folder_entry(string $site): void {
         if ($job&&($job['package']??'')===SPS_FOLDER_PACKAGE&&!in_array($job['phase'],['done','reverted'],true)&&($_GET['recover']??'')==='1') {
             folder_recovery($site,$dir);exit;
         }
-        if ($job&&$job['phase']!=='reverted'&&($job['package']??'')===SPS_FOLDER_PACKAGE&&folder_authorized($job)) {folder_work($site,$dir);exit;}
+        if ($job&&!in_array($job['phase'],['done','reverted'],true)&&($job['package']??'')===SPS_FOLDER_PACKAGE&&folder_authorized($job)) {folder_work($site,$dir);exit;}
         // Read a populated database without running the live application's initialization.
         $file=folder_path($site,'data/private/core/site.sqlite3');
         if (is_file($file)) {
-            $db=new PDO('sqlite:'.$file,null,null,[PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY]);
+            $db=folder_readonly($file);
             $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
             if ($version<SPS_FOLDER_BASE||$version>SPS_FOLDER_TARGET) {
                 http_response_code(422);folder_page('unsupported','','SQLite '.$version.' → '.SPS_FOLDER_TARGET);exit;
@@ -348,27 +359,68 @@ function folder_entry(string $site): void {
     } catch (Throwable $e) {folder_error($e);exit;}
 }
 
+// Called only after primary-origin owner authentication. Detach the finished package
+// in one rename before removing it, so a failed precondition leaves the wizard usable.
+function folder_completed(string $dir): void {
+    if ($_SERVER['REQUEST_METHOD']!=='POST'||($_POST['folder']??'')!=='cleanup') {
+        folder_page('done',folder_form('cleanup',$_SESSION['csrf']));return;
+    }
+    sps_admin_post();
+    $lock=folder_lock($dir,'control');
+    try {
+        $job=folder_read($dir,'folder-job');
+        if (($job['package']??null)!==SPS_FOLDER_PACKAGE||($job['phase']??null)!=='done'
+            ||(folder_read($dir,'update')['phase']??null)!=='accepted'||is_file($dir.'/update-request.json')) {
+            http_response_code(409);folder_page('busy');return;
+        }
+        $names=['.htaccess','folder.php','index.php','release.json','release.zip'];
+        $found=array_values(array_diff(scandir(__DIR__),['.','..']));
+        $dest=$dir.'/removed-install-'.bin2hex(random_bytes(12));
+        if ($found!==$names) {http_response_code(409);folder_page('cleanup_blocked');return;}
+        foreach($names as $n) if (realpath(__DIR__.'/'.$n)!==__DIR__.'/'.$n||!is_file(__DIR__.'/'.$n)) {
+            http_response_code(409);folder_page('cleanup_blocked');return;
+        }
+        folder_files();
+        if (!@rename(__DIR__,$dest)) {http_response_code(409);folder_page('cleanup_blocked');return;}
+        foreach($names as $n) {
+            if (function_exists('opcache_invalidate')) @opcache_invalidate(__DIR__.'/'.$n,true);
+            if (!@unlink($dest.'/'.$n)) error_log('CMS folder installer: private package cleanup pending');
+        }
+        @rmdir($dest);
+        folder_page('cleared');
+    } finally {fclose($lock);}
+}
+
 function folder_owner(string $site): void {
     try {
         $m=folder_files();$dir=folder_dir($site);$job=$dir?folder_read($dir,'folder-job'):[];
-        if (($job['package']??'')===SPS_FOLDER_PACKAGE&&($job['phase']??'')==='done') {folder_page('done');return;}
+        if (($job['package']??'')===SPS_FOLDER_PACKAGE&&($job['phase']??'')==='done') {folder_completed($dir);return;}
         $post=($_SERVER['REQUEST_METHOD']??'GET')==='POST';
         if ($post) sps_admin_post();
         $checked=false;
         if ($post&&in_array($_POST['folder']??'',['check','apply'],true)) {
             require_once $site.'/system/core/db-update.php';
-            $version=(int)cms_db_open_readonly()->query('PRAGMA user_version')->fetchColumn();
+            $file=folder_path($site,'data/private/core/site.sqlite3');
+            if (!is_file($file)||(fileperms($file)&0077)!==0) throw new RuntimeException('db');
+            $db=folder_readonly($file);
+            $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
             if ($version<$m['base']||$version>$m['target']) {
                 http_response_code(422);folder_page('unsupported','','SQLite '.$version.' → '.$m['target']);return;
             }
-            try {$plan=cms_db_update_preflight();} catch (Throwable $e) {throw new RuntimeException('db',0,$e);}
+            try {
+                cms_db_require_version($db);$db->beginTransaction();
+                try {$plan=cms_db_update_plan($db);} finally {$db->rollBack();}
+            } catch (Throwable $e) {throw new RuntimeException('db',0,$e);}
+            if (!function_exists('sps_maintenance_gate')||!is_writable($site.'/system')) {
+                unset($_SESSION['folder_check']);
+                folder_page('managed','','SQLite '.$version.' → '.$m['target']);return;
+            }
             if (!$job||in_array($job['phase'],['done','reverted'],true))
                 folder_plan($site,$m,$dir?(folder_read($dir,'folder-baseline')['files']??folder_read($dir,'baseline')['files']??[]):[]);
             $checked=true;
             if ($_POST['folder']==='check') $_SESSION['folder_check']=SPS_FOLDER_PACKAGE;
             if ($_POST['folder']==='apply') {
                 if (($_SESSION['folder_check']??'')!==SPS_FOLDER_PACKAGE||!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) {http_response_code(403);return;}
-                if (!function_exists('sps_maintenance_gate')) throw new RuntimeException('files');
                 $dir=folder_dir($site,true);$control=folder_lock($dir,'control');
                 try {
                     $job=folder_read($dir,'folder-job');$previous=folder_read($dir,'update');
