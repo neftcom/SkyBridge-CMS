@@ -110,8 +110,18 @@ function cms_module_placement_allowed(array $modes,string $module,?array $policy
     $key='provider:'.$module;
     return cms_function_effective($key,$modes[$key]??'auto',true,$policy);
 }
+// The same deployed provider must be usable in the matrix, constructor,
+// editor and server-side placement/action checks. A selected flag is not
+// evidence of an installed or complete provider.
+function cms_presentation_provider_ready(string $id): bool {
+    if (!is_callable(['Module','registry'])||!isset(Module::registry()[$id]['block'])||
+        !is_callable(['Module','enabled'])||!Module::enabled($id)) return false;
+    require_once __DIR__.'/theme-contract.php';
+    return cms_theme_module_ready($id);
+}
 function cms_module_placement_current(PDO $db,string $uid,string $module,?string $action=null): bool {
     if (str_starts_with($module,'@')) return true;
+    if (!cms_presentation_provider_ready($module)) return false;
     $modes=cms_section_output_modes($db,$uid);
     $policy=cms_function_policy($db,$db->inTransaction());
     $slot=$action===null?null:(Module::registry()[$module]['function_actions'][$action]??null);

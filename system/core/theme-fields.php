@@ -135,7 +135,7 @@ function cms_theme_context_notices(string $source,array $slots,array $features,a
 }
 function cms_theme_module_slots(string $file,?callable $enabled=null,array $modes=[]): array {
     $module=cms_presentation_module_files()[$file]??null;
-    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id)&&cms_theme_module_ready($id);
+    $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
     return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
         array_filter(cms_presentation_module_blocks()[$module][2],static fn($slot)=>cms_module_output_allowed($modes,$module,$slot),ARRAY_FILTER_USE_KEY):[];
 }
@@ -146,7 +146,7 @@ function cms_theme_snippet_label(string $file,string $label): string {
 // Non-material examples use only the variables and helpers provided by their own file.
 function cms_theme_general_snippets(string $file,?callable $enabled=null,array $modes=[]): array {
     $module=cms_presentation_module_files()[$file]??null;
-    $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id)&&cms_theme_module_ready($id);
+    $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
     if ($module!==null&&(!$enabled($module)||!cms_module_placement_allowed($modes,$module))) return [];
     $out=cms_presentation_catalog()['examples'][$file]??[];
     foreach(cms_theme_module_slots($file,static fn()=>true,$modes) as $key=>[$label])
@@ -171,7 +171,7 @@ function cms_theme_module_feature(array $block,string $key): string {
     $view=$block['view']??'';if (!is_string($view)) return '';
     $module=cms_presentation_module_files()['blocks/'.$view.'.php']??null;
     if ($module===null||cms_presentation_module_view($module)!==$view) return '';
-    if (str_starts_with($view,'ext-')&&(!class_exists('Module')||!Module::enabled($module)||!cms_theme_module_ready($module))) return '';
+    if (str_starts_with($view,'ext-')&&!cms_presentation_provider_ready($module)) return '';
     $spec=cms_presentation_module_blocks()[$module][2][$key]??null;
     if ($spec===null||!cms_module_output_allowed($block['module_output']??[],$module,$key)) return '';
     [$label,$kind,$target]=$spec;$m=$block['data']??[];

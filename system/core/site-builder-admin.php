@@ -247,8 +247,10 @@ function cms_structure_delete(PDO $db,array $post): string {
 function cms_structure_block_action(PDO $db,string $action,array $post): void {
     cms_transaction($db,static function(PDO $db) use($action,$post) {
         if ($action==='create_structure_block') {
-            $uid=$post['page_uid']??null;$module=$post['module_id']??null;$types=cms_block_types();
-            if (!is_string($uid)||!is_string($module)||!isset($types[$module])) throw new InvalidArgumentException('Select a page and a block type.');
+            $uid=$post['page_uid']??null;$module=$post['module_id']??null;
+            if (!is_string($uid)||!is_string($module)) throw new InvalidArgumentException('Select a page and a block type.');
+            $types=cms_block_types(cms_section_output_modes($db,$uid),cms_function_policy($db,true));
+            if (!isset($types[$module])) throw new InvalidArgumentException('Select a page and a block type.');
             $config=['title'=>cms_plain_text($post['title']??null,4096)];
             foreach($types[$module]['fields'] as $field) if (array_key_exists('default',$field)) $config[$field['key']]=$field['default'];
             $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
@@ -260,7 +262,8 @@ function cms_structure_block_action(PDO $db,string $action,array $post): void {
         if (!$row) throw new DomainException('Block changed or is a managed section.');
         if ($action==='toggle_structure_block') {
             $active=cms_site_builder_bool($post['active']??null);
-            if ($active&&!cms_block_available($row['module_id'])) throw new DomainException('Block provider unavailable.');
+            if ($active&&(!cms_block_available($row['module_id'])||!cms_module_placement_current($db,$row['page_uid'],$row['module_id'])))
+                throw new DomainException('Block provider unavailable.');
             $q=cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',[$active,$id,$rev]);
         } elseif ($action==='delete_structure_block'&&($post['confirm']??null)==='1') {
             cms_structure_check_block_dependencies($db,$id);

@@ -67,8 +67,9 @@ ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($
 $scopeDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $scopeDb->exec("CREATE TABLE core_records(space TEXT,record_key TEXT,payload TEXT);
     CREATE TABLE core_site_sections(page_uid TEXT,block_id INTEGER);
-    CREATE TABLE core_page_blocks(id INTEGER,config_json TEXT);
-    INSERT INTO core_site_sections VALUES('left',1),('right',2); INSERT INTO core_page_blocks VALUES(1,'{}'),(2,'{}')");
+    CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY,config_json TEXT,page_uid TEXT,module_id TEXT,enabled INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1);
+    INSERT INTO core_site_sections VALUES('left',1),('right',2); INSERT INTO core_page_blocks(id,config_json) VALUES(1,'{}'),(2,'{}');
+    INSERT INTO core_page_blocks(id,config_json,page_uid,module_id) VALUES(3,'{}','left','fixture-display'),(4,'{}','right','fixture-display')");
 $cardKey=cms_module_output_key('fixture-display','card');
 cms_query($scopeDb,'UPDATE core_page_blocks SET config_json=? WHERE id=1',[json_encode(['module_output'=>[$cardKey=>'0']])]);
 ck(!cms_module_placement_current($scopeDb,'left','fixture-display','save_card')&&cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'same registered action follows its owner and selected structure');
@@ -85,16 +86,40 @@ ck(!cms_module_output_allowed($providerOff+[cms_module_output_key('fixture-displ
 ck(!isset(cms_block_types($disabled)['fixture-display']['functions']['headline'])&&isset(cms_block_types($disabled)['fixture-display']['functions']['links']),'constructor respects independent enabled slots');
 ck(!isset(cms_theme_module_slots('blocks/ext-fixture-display.php',static fn()=>true,$disabled)['headline']),'disabled output excluded from placement suggestions');
 require_once DR.'/system/core/site-builder-admin.php';
+// The constructor's global block list must not allow a forged toggle to
+// re-enable a placement whose provider the matrix denies. Disabling remains
+// possible so existing data can be retained during policy/module changes.
+cms_query($scopeDb,'UPDATE core_page_blocks SET config_json=? WHERE id=1',[json_encode(['module_output'=>$providerOff])]);
+$toggle=static fn(int $id,int $revision,int $on)=>cms_structure_block_action($scopeDb,'toggle_structure_block',['block_id'=>$id,'revision'=>$revision,'active'=>(string)$on]);
+$blockState=static fn(int $id)=>array_map('intval',cms_query($scopeDb,'SELECT enabled,revision FROM core_page_blocks WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC));
+reject(fn()=>$toggle(3,1,1));
+ck($blockState(3)===['enabled'=>0,'revision'=>1],'denied placement is unchanged by a direct enable request');
+$toggle(4,1,1);
+ck($blockState(4)===['enabled'=>1,'revision'=>2],'peer placement can be enabled independently');
+cms_query($scopeDb,'INSERT INTO core_records VALUES(?,?,?)',['core','structure-functions.json',json_encode(['provider:fixture-display'=>'deny'])]);
+ck(!isset(cms_block_types([],cms_function_policy($scopeDb,true))['fixture-display']),'constructor uses explicitly supplied site policy');
+$toggle(4,2,0);
+reject(fn()=>$toggle(4,3,1));
+ck($blockState(4)===['enabled'=>0,'revision'=>3],'site prohibition permits disabling but not re-enabling');
+cms_query($scopeDb,"DELETE FROM core_records WHERE space='core' AND record_key='structure-functions.json'");
+$toggle(4,3,1);
+ck($blockState(4)===['enabled'=>1,'revision'=>4],'lifting policy restores original placement without replacement');
 $catalog=cms_structure_function_catalog();
 ck($catalog['output:fixture-display:headline']['ready']===true,'newly registered provider available in matrix');
 ck(cms_theme_module_feature($block+['module_output'=>$disabled],'headline')===''&&cms_theme_module_feature($block,'headline')!=='','same template respects the selected structure');
 ck(!isset(cms_theme_general_snippets($relative,null,$disabled)['heading'])&&isset(cms_theme_general_snippets($relative)['heading']),'scoped editor and shared editor');
 Module::$active=false;
+ck(!cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'direct action cannot use deactivated provider');
+$toggle(4,4,0);reject(fn()=>$toggle(4,5,1));
+ck($blockState(4)===['enabled'=>0,'revision'=>5],'deactivated provider cannot be re-enabled by direct placement toggle');
 ck(cms_theme_general_snippets($relative)===[]&&cms_theme_module_slots($relative)===[],'disabled insertion rejected');
 ck(cms_theme_module_feature($block,'headline')===''&&cms_theme_module_feature($block,'card')==='','disabled direct output rejected');
 ck(cms_theme_source_file($theme,$partial)===null&&cms_theme_block_file($theme,'ext-fixture-display')===null,'disabled runtime path rejected');
 ck(!isset(cms_block_types()['fixture-display']),'disabled constructor block absent');
 Module::$active=true;unlink($theme.'/'.$partial);symlink($theme.'/'.$relative,$theme.'/'.$partial);
+ck(!cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'incomplete provider cannot execute a direct action');
+reject(fn()=>$toggle(4,5,1));
+ck($blockState(4)===['enabled'=>0,'revision'=>5],'incomplete provider cannot re-enable a placement');
 ck(cms_theme_editor_source(DR.'/templates',$partial)===null&&cms_theme_module_feature($block,'card')==='','symlink partial rejected');
 ck(!isset(cms_block_types()['fixture-display'])&&cms_theme_general_snippets($relative)===[]&&cms_theme_block_file($theme,'ext-fixture-display')===null,'incomplete extension unavailable in all three consumers');
 echo "PASS: $n extension presentation, declaration, rendering, editor and constructor checks.\n";

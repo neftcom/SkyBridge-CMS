@@ -19,7 +19,7 @@ function cms_structure_function_catalog(): array {
     $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
     $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
     foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
-        $ready=is_callable(['Module','enabled'])&&Module::enabled($id)&&cms_theme_module_ready($id);
+        $ready=cms_presentation_provider_ready($id);
         $out['provider:'.$id]=['kind'=>'provider','owner'=>$id,'name'=>is_callable(['Module','registry'])?(Module::registry()[$id]['title']??$id):$id,'ready'=>$ready];
         foreach ($slots as $slot=>[$label,$kind,$target]) {
             $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],
