@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / "docs/release-manifest.json").read_text(encoding="utf-8"))
 paths = [Path(row["path"]) for row in manifest["files"]
-         if row["path"] != ".gitignore" and row["path"].split("/", 1)[0] not in ("docs", "tests")]
+         if row["path"] != ".gitignore" and row["path"].split("/", 1)[0] not in ("docs", "tests", "downloads")]
 raster = {".png", ".apng", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".webp", ".ico",
           ".cur", ".bmp", ".avif", ".tif", ".tiff", ".heic", ".heif", ".jxl"}
 assert not [p for p in paths if p.suffix.lower() in raster], "Raster file in distribution"

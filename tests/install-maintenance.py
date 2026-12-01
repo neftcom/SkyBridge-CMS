@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as work:
     site.mkdir()
     manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
     # The current source is verified by the independent inventory gate.
-    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests'}}
+    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests', 'downloads'}}
     packages = []
     for legacy in (True, False):
         pkg = private/('baseline.zip' if legacy else 'candidate.zip')

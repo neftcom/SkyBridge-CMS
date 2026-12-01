@@ -1,7 +1,7 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
 require_once __DIR__.'/install-cleanup.php';
-const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/docs/downloads/';
+const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
 function sps_release_fetch(string $name,int $limit,callable $write): void {
     $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
     $received=0;

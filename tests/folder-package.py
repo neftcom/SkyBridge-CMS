@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as work:
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
-        assert not any(n.startswith(('docs/','tests/','install/')) for n in archive.namelist())
+        assert not any(n.startswith(('docs/','tests/','downloads/','install/')) for n in archive.namelist())
         assert not any(f'system/core/migrations/{v:06d}.sql' in meta['files'] for v in range(27,39))
         for name, digest in meta['files'].items():
             assert hashlib.sha256(archive.read(name)).hexdigest() == digest

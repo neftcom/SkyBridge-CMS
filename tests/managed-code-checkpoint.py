@@ -53,6 +53,7 @@ print('PASS: layout and database are private and readable by the rehearsal accou
 
 # A protected deployment performs the handoff as its owner, then PHP deletes as the site account.
 if os.geteuid() == 0:
+    import io
     import json
     import shutil
     import zipfile
@@ -66,8 +67,16 @@ if os.geteuid() == 0:
         os.chown(db, uid, gid)
         install = site/'install'
         install.mkdir(mode=0o755)
-        dl = root/'docs/downloads'
+        dl = top
         name = 'SkyBridge-CMS-schema38-folder.zip'
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, 'w') as archive:
+            archive.writestr('VERSION', '0.1b.9-dev')
+        with zipfile.ZipFile(dl/name, 'w') as archive:
+            for file in ('.htaccess', 'index.php', 'folder.php'):
+                archive.write(root/'install'/file, file)
+            archive.writestr('release.json', '{}')
+            archive.writestr('release.zip', payload.getvalue())
         with zipfile.ZipFile(dl/name) as archive:
             archive.extractall(install)
         state = top/'state'

@@ -11,7 +11,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CHANNEL = "docs/downloads/channel.json"
+CHANNEL = "downloads/channel.json"
 
 
 def git(*args):
@@ -33,8 +33,9 @@ def version_key(version):
 
 def check(previous):
     base = git("rev-parse", "--verify", "--end-of-options", previous + "^{commit}").decode().strip()
-    old = json.loads(git("show", f"{base}:{CHANNEL}"))
-    downloads = ROOT / "docs/downloads"
+    previous_channel = CHANNEL if git("ls-tree", "--name-only", base, CHANNEL).strip() else "docs/" + CHANNEL
+    old = json.loads(git("show", f"{base}:{previous_channel}"))
+    downloads = ROOT / "downloads"
     offer = json.loads((ROOT / CHANNEL).read_bytes())
     version = (ROOT / "VERSION").read_text().strip()
     build = int((ROOT / "system/build-id.txt").read_text())

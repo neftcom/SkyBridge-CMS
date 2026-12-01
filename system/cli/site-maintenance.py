@@ -65,7 +65,7 @@ def inventory(package):
         members = packaging.archive_members(archive)
         if not packaging.REQUIRED - {packaging.MANIFEST} <= set(packaging.logical_inventory(members)):
             raise ValueError("Incomplete flat installation ZIP")
-        if any(name.split("/")[0] in {"tests", "docs", ".git", ".well-known"} for name in members):
+        if any(name.split("/")[0] in {"tests", "docs", "downloads", ".git", ".well-known"} for name in members):
             raise ValueError("Expected a flat installation ZIP")
         result = {}
         for name, info in members.items():

@@ -19,7 +19,7 @@ except ValueError as exc:
 else:
     raise AssertionError("Retired shared catalog layout accepted")
 assert package.install_records({"system/core/diagnostics/locales/ru.txt": (1, fake)}) == {"system/core/diagnostics/locales/ru.txt": (1, fake)}
-assert package.install_records({"index.php": (2_097_152, fake), "tests/test.php": (99, fake), "docs/readme.md": (1, fake)}) == {"index.php": (2_097_152, fake)}
+assert package.install_records({"index.php": (2_097_152, fake), "tests/test.php": (99, fake), "docs/readme.md": (1, fake), "downloads/release.zip": (2_097_152, fake)}) == {"index.php": (2_097_152, fake)}
 try:
     package.install_records({"index.php": (2_097_152, fake), "modules/example/module.json": (1, fake)})
 except ValueError as exc:

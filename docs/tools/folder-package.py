@@ -30,25 +30,10 @@ def build(destination, development=False):
     files = pkg['install_records'](records, enforce_budget=not development)
     runtime = {name: (ROOT / name).read_bytes() for name in files if not name.startswith('install/')}
     payload = pack(runtime)
-    prior = {}
-    downloads = ROOT / 'docs/downloads'
-    version = runtime['VERSION'].decode().strip()
-    build_id = runtime['system/build-id.txt'].decode().strip()
-    current_folder = f'SkyBridge-CMS-{version}.{build_id}-folder.zip'
-    for line in (downloads / 'SHA256SUMS').read_text().splitlines():
-        digest, name = line.split()
-        if Path(name).name != name or name == current_folder or not name.endswith(('-install.zip','-folder.zip')):
-            continue
-        data = (downloads / name).read_bytes()
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError('Previous distribution checksum differs: ' + name)
-        if name.endswith('-folder.zip'):
-            with zipfile.ZipFile(io.BytesIO(data)) as previous:
-                data = previous.read('release.zip')
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            for path in pkg['archive_members'](archive):
-                if not path.startswith('install/'):
-                    prior.setdefault(path, set()).add(hashlib.sha256(archive.read(path)).hexdigest())
+    published = json.loads((ROOT / 'docs/published-folder.json').read_bytes())
+    prior = {path: set(digests) for path, digests in published['prior'].items()}
+    for path, digest in published['files'].items():
+        prior.setdefault(path, set()).add(digest)
     base = int(re.search(rb'const CMS_DB_BASE=(\d+);', runtime['system/core/db-migrations.php'])[1])
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);', runtime['system/core/db.php'])[1])
     meta = json.dumps({'base': base, 'target': target, 'version': runtime['VERSION'].decode().strip(),

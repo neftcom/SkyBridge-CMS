@@ -21,7 +21,7 @@ function cms_diag_source_records(array $manifest): array {
             throw new RuntimeException('Invalid source record.');
         $seen[$p]=true;
         if (cms_diag_source_path($p)) $records[$p]=[$n,$sha];
-        elseif (!preg_match('~^(?:data|docs|tests)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
+        elseif (!preg_match('~^(?:data|docs|tests|downloads)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
             throw new RuntimeException('Unknown source inventory path.');
     }
     $logical=[];
