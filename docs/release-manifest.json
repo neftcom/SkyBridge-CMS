@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "bdf9bad301e07f7457a7497f0119fdbc74b2d4c9",
+  "base_code_commit": "ad794c5af13e0d51b098316494cec1a0356423c5",
   "files": [
     {
       "path": ".gitignore",
@@ -151,18 +151,18 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 176844,
-      "git_blob_sha1": "3a8764825cb60b3228b82cb751a9b0250375bf8b"
+      "bytes": 177329,
+      "git_blob_sha1": "229fb708f8bc955fe46e2330ad3e561d79c7e692"
     },
     {
       "path": "docs/development-plan.md",
       "bytes": 121432,
-      "git_blob_sha1": "0efb0c458b920c8851660584c1d0916d74d3e25a"
+      "git_blob_sha1": "5c87df70b4eeef3be13e07c2d36a3de05f120aaa"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
-      "bytes": 731,
-      "git_blob_sha1": "bedbe5264ed23e378af0a8271e577649a169feab"
+      "bytes": 844,
+      "git_blob_sha1": "44034376949efa5d42bf235720d77e8b85753e6e"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev-folder.zip",
@@ -178,6 +178,11 @@
       "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120103-folder.zip",
       "bytes": 1039614,
       "git_blob_sha1": "5e06dcb3edcb8dfebac50d0abcf74d430c276f5e"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120104-folder.zip",
+      "bytes": 1040855,
+      "git_blob_sha1": "8310f6ceae9e75803a62bb7701a3382ac3112e75"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-5627cc2a-install.zip",
@@ -201,8 +206,8 @@
     },
     {
       "path": "docs/downloads/channel.json",
-      "bytes": 541,
-      "git_blob_sha1": "cc0504e35b33bedaaeda99f55444aff46901fde3"
+      "bytes": 652,
+      "git_blob_sha1": "fb4e4447c100e6a318c387b3e1f7eb1291e824ea"
     },
     {
       "path": "docs/license-audit.json",
@@ -227,12 +232,12 @@
     {
       "path": "docs/settings.md",
       "bytes": 131833,
-      "git_blob_sha1": "adbb35a96ed2ec9fccccfda7cb91869e7d4ff7c0"
+      "git_blob_sha1": "f28b0fec9025ad70a01fa54ceb0bfc3c67621895"
     },
     {
       "path": "docs/theme-structure.md",
-      "bytes": 60002,
-      "git_blob_sha1": "c69f4acc36cafd4c27ec5cd49f31c90fff244831"
+      "bytes": 60355,
+      "git_blob_sha1": "abb1657e9a0bd7a2a9b2ae45713e0ee62a803124"
     },
     {
       "path": "docs/tools/compare-storage.py",
@@ -1012,7 +1017,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "1f5a01c6664d39185329b33243c2d7d7fb0b4e34"
+      "git_blob_sha1": "e20889880657c73dade9d47f8cff2cc84b97b717"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -1846,8 +1851,8 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 13865,
-      "git_blob_sha1": "3fc79a09d6a8fcfaf4f3ea3bce09dcc4e7f2dc11"
+      "bytes": 14106,
+      "git_blob_sha1": "cdaf7b4bcb73e8b4e0439d5e7521c3dd3f41d5a8"
     },
     {
       "path": "system/core/site-builder.php",
@@ -3766,8 +3771,8 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 21831,
-      "git_blob_sha1": "28c81f37161e001399fa5b84e32987fe28113625"
+      "bytes": 22176,
+      "git_blob_sha1": "9ca0cf681e6603c1b81c83d46c2ab4cdba4787db"
     },
     {
       "path": "tests/guest-chat-schema.py",

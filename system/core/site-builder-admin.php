@@ -102,6 +102,11 @@ function cms_structure_review(PDO $db,array $post,string $primary): array {
             $peer=cms_site_builder_model($db,$primary)['rows'][$match[1]]??null;
             if (!$peer||!hash_equals($peer['token'],$match[2])) throw new DomainException(cms_t('mt_stale'));
             $appearance=cms_content_layout_enums()+cms_content_field_flags()+array_flip(['view','size','show_fields']);
+            foreach (cms_block_variant_fields('core-content') as $field) {
+                $key=$field['key'];
+                $appearance[$key]=true;
+                if (!isset($field['options'][$peer[$key]])) $peer[$key]='';
+            }
             $post['sections'][$target]=array_replace($post['sections'][$target],array_intersect_key($peer,$appearance));
         }
         $uid=cms_structure_save_inside($db,$post,$primary);

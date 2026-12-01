@@ -102,7 +102,8 @@ cms_site_builder_save($db,['sections'=>$disabled,'sections_complete'=>'1'],$prim
 generic_check(!cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'disable preserves data and revokes public placement');
 try {cms_site_builder_save($db,['sections'=>$plan,'sections_complete'=>'1'],$primary);throw new LogicException('Stale plan accepted');}
 catch (DomainException $expected) {generic_check(true,'stale builder token rejected');}
-$next=cms_site_builder_model($db,$primary)['rows'];$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';$next[$forum['page_uid']]['grid_columns']='2';$next[$forum['page_uid']]['image_position']='right';$next[$forum['page_uid']]['feed_format']='both';$next[$forum['page_uid']]['feed_size']='17';
+$next=cms_site_builder_model($db,$primary)['rows'];$next[$gallery['page_uid']]['display_variant']='compact';$next[$gallery['page_uid']]['pagination_variant']='compact';
+$next[$forum['page_uid']]['active']=1;$next[$forum['page_uid']]['view']='feed';$next[$forum['page_uid']]['navigation']='horizontal';$next[$forum['page_uid']]['card_width']='compact';$next[$forum['page_uid']]['preview_fields']='-';$next[$forum['page_uid']]['grid_columns']='2';$next[$forum['page_uid']]['image_position']='right';$next[$forum['page_uid']]['feed_format']='both';$next[$forum['page_uid']]['feed_size']='17';
 cms_site_builder_save($db,['sections'=>$next,'sections_complete'=>'1'],$primary);
 generic_check(cms_site_section_page_allowed($db,$forum['page_uid'],'')&&cms_content_entry($db,$entry)!==null&&!cms_content_public_entry($db,['type'=>$forum['type_key']],$entry),'reenable retains identity and private visibility');
 $layoutRow=cms_site_builder_model($db,$primary)['rows'][$forum['page_uid']];
@@ -122,6 +123,7 @@ $settings=$catalog['selected'];$settings['title']='Third forum renamed';$setting
 $peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];
 $copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$peerId.':'.$peer['token']];
 $prior=cms_site_builder_rows($db);$borrowed=cms_structure_review($db,$copy,$primary);
+generic_check($borrowed['display_variant']==='compact'&&$borrowed['pagination_variant']==='compact'&&$settings['display_variant']===''&&$settings['pagination_variant']==='','copy block and pager appearance into preview only');
 generic_check($borrowed['view']===$peer['view']&&$borrowed['title']===$settings['title']&&$borrowed['visibility']===$settings['visibility']&&$borrowed['type_key']===$settings['type_key']&&cms_site_builder_rows($db)===$prior,'borrow presentation across sections without modifying identity, content or publication');
 try {cms_structure_review($db,array_replace($copy,['layout_source'=>$peerId.':'.str_repeat('0',64)]),$primary);throw new LogicException('Stale source accepted');}
 catch(DomainException $expected) {generic_check(!$db->inTransaction()&&cms_site_builder_rows($db)===$prior,'stale layout source aborts review');}
