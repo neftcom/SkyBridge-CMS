@@ -2,8 +2,12 @@
 // The deployment account creates this private directory outside the site.
 function sps_maintenance_dir(): ?string {
     $dir=getenv('SKYBRIDGE_MAINTENANCE_DIR');
-    if ($dir===false||$dir==='') return null;
     $site=dirname(__DIR__);
+    if ($dir===false) {
+        $dir=dirname($site).'/.skybridge-'.basename($site);
+        if (!is_file($dir.'/deployment.json')) return null;
+    }
+    if ($dir==='') return null;
     if (realpath($dir)!==$dir||!is_dir($dir)||($dir===$site||str_starts_with($dir,$site.'/')||str_starts_with($site,$dir.'/'))
         ||(fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid maintenance directory.');
     if ((sps_maintenance_read($dir,'deployment')['site']??null)!==$site) throw new RuntimeException('Maintenance directory belongs to another site.');

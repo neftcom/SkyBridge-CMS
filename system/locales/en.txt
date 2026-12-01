@@ -883,3 +883,4 @@ Accept and open site
 Restore previous version
 Refresh status
 Open wizard over HTTPS
+Save this key. In the hosting file manager create the named file with the contents below. Refresh this page and enter the saved key in the installation form.

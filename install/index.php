@@ -24,8 +24,8 @@ if ($owner!==null) {
     sps_install_update();exit;
 }
 $origin=sps_site_origin_configured();
-$token=getenv('SKYBRIDGE_SETUP_TOKEN');
-$ready=is_string($token)&&strlen($token)>=32&&$origin!==''&&cms_origin_normalize($origin)===cms_current_origin();
+$tokenHash=sps_setup_key_hash();
+$ready=$tokenHash!==''&&$origin!==''&&cms_origin_normalize($origin)===cms_current_origin();
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 if (!in_array($method,['GET','HEAD','POST'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);exit;
@@ -33,6 +33,10 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {
 $advanced=($_GET['advanced']??'')==='1'||defined('SPS_SETUP_ADVANCED');
 $vm=['ready'=>$ready,'notice'=>'','origin'=>$origin,'advanced'=>$advanced,'title'=>'SkyBridge CMS','email'=>'',
     'language'=>cms_ui_locale(),'profiles'=>[]];
+if (!$ready) {
+    $vm['new_key']=bin2hex(random_bytes(24));
+    $vm['proof']=json_encode(['origin'=>cms_current_origin(),'token_sha256'=>hash('sha256',$vm['new_key'])],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
+}
 if ($ready) {
     require_once DR.'/system/runtime-check.php';
     $vm['runtime_ready']=sps_runtime_report()['ready'];
@@ -51,7 +55,7 @@ if ($method==='POST') {
             $vm['notice']=cms_t('setup_retry');
         } else {
             $given=$_POST['setup_token']??null;
-            if (!is_string($given)||!hash_equals($token,$given)) throw new DomainException();
+            if (!is_string($given)||!hash_equals($tokenHash,hash('sha256',$given))) throw new DomainException();
             $authorized=true;
             sps_login_window($rateDirectory,IP,time(),true);
             foreach (['title','email'] as $name) $vm[$name]=is_string($_POST[$name]??null)?$_POST[$name]:'';

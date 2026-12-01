@@ -3,7 +3,10 @@
 <body class="sps-panel"><main class="login-screen"><section class="login-card site-builder-setup"><h1>SkyBridge CMS</h1><h2><?=cms_h(cms_t('j0534'))?></h2>
 <p><a href="/install/?https=1"><?=cms_h(cms_t('mt_tls'))?></a></p>
 <?php if($vm['notice']!==''): ?><p role="alert"><?=cms_h($vm['notice'])?></p><?php endif; ?>
-<?php if(!$vm['ready']): ?><p><?=cms_h(cms_t('j0536'))?></p><p><code>SPS_SITE_URL</code> · <code>SKYBRIDGE_SETUP_TOKEN</code></p>
+<?php if(!$vm['ready']): ?><p><?=cms_h(cms_t('mt_first_file'))?></p>
+<label><code>data/config/installer.json</code><textarea readonly rows="5"><?=cms_h($vm['proof'])?></textarea></label>
+<label><?=cms_h(cms_t('j0535'))?><input type="text" readonly autocomplete="off" value="<?=cms_h($vm['new_key'])?>"></label>
+<p><a href="/install/"><?=cms_h(cms_t('mt_refresh'))?></a></p>
 <?php elseif(!$vm['runtime_ready']): ?><?php if($vm['notice']===''): ?><p role="alert"><?=cms_h(cms_t('setup_runtime'))?></p><?php endif; ?>
 <?php else: ?>
 <nav class="panel-tabs" aria-label="<?=cms_h(cms_t('j0534'))?>"><?php foreach([0=>'setup_quick',1=>'setup_advanced'] as $mode=>$label): ?><a href="/install/<?=$mode?'?advanced=1':''?>" <?=$mode===(int)$vm['advanced']?'aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?></nav>

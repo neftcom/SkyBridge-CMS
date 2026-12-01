@@ -884,7 +884,8 @@
     "mt_accept",
     "mt_rollback",
     "mt_refresh",
-    "mt_continue"
+    "mt_continue",
+    "mt_first_file"
   ],
   "aliases": {
     "content_files": "files",

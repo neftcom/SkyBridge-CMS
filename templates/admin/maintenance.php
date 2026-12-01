@@ -3,7 +3,7 @@ $title=$screen==='tls'?'mt_tls':'mt_update';
 $tr=static fn(string $id)=>cms_h(cms_t($id));
 $phases=['ready','issuing','issued','failed','switching','trial','reverting','accepted','rolled_back','accepting'];
 ?>
-<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?=$tr($title)?> · SkyBridge CMS</title>
+<!doctype html><html lang="<?=cms_h(cms_ui_locale())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><?php if($pending): ?><meta http-equiv="refresh" content="5"><?php endif; ?><title><?=$tr($title)?> · SkyBridge CMS</title>
 <link rel="stylesheet" href="/templates/admin/assets/style.min.css"><link rel="stylesheet" href="/templates/admin/assets/panel.css"></head>
 <body class="sps-panel"><main class="login-screen"><section class="login-card site-builder-setup"><h1><?=$tr($title)?></h1>
 <?php if($notice!==''): ?><p role="alert"><?=$tr($notice)?></p><?php endif; ?>

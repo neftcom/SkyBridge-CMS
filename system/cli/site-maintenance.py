@@ -72,7 +72,7 @@ def inventory(package):
 
 def cli(site, *args):
     env = os.environ.copy()
-    env.pop("SKYBRIDGE_MAINTENANCE_DIR", None)
+    env["SKYBRIDGE_MAINTENANCE_DIR"] = ""  # child runs under the worker’s exclusive site lock
     result = subprocess.run(["php", str(site / "system/cli/database-update.php"), *args],
                             cwd=site, env=env, check=True, stdout=subprocess.PIPE)
     return json.loads(result.stdout)
@@ -143,17 +143,17 @@ def overlay(stage, archive, old, target):
                 raise ValueError("Candidate bytes differ: " + name)
 
 
-def publish_package(args, site, state):
-    if not re.fullmatch("[a-f0-9]{64}", args.sha256) or file_hash(args.zip) != args.sha256:
+def publish_package(command, package, checksum, site, state):
+    if not re.fullmatch("[a-f0-9]{64}", checksum) or file_hash(package) != checksum:
         raise ValueError("Wrong package SHA-256")
-    with tempfile.NamedTemporaryFile(dir=state, delete=False) as temp, args.zip.open("rb") as source:
+    with tempfile.NamedTemporaryFile(dir=state, delete=False) as temp, package.open("rb") as source:
         shutil.copyfileobj(source, temp)
     try:
         archive = Path(temp.name)
-        if file_hash(archive) != args.sha256:
+        if file_hash(archive) != checksum:
             raise ValueError("Package changed during staging")
         files, version, schema = inventory(archive)
-        if args.command == "register":
+        if command == "register":
             if record(state, "baseline"):
                 raise ValueError("Deployment already registered")
             for name, expected in files.items():
@@ -162,17 +162,37 @@ def publish_package(args, site, state):
                 path = site / name
                 if not path.is_file() or path.resolve() != path or file_hash(path) != expected:
                     raise ValueError("Installed code differs from baseline: " + name)
-            save(state, "baseline", {"sha": args.sha256, "files": files})
+            save(state, "baseline", {"sha": checksum, "files": files})
         else:
             current = record(state, "baseline")
             phase = record(state, "update").get("phase")
-            if not current or current["sha"] == args.sha256 or phase in {"switching", "reverting", "trial", "accepting"} or (state / "update-request.json").exists():
+            if not current or current["sha"] == checksum or phase in {"switching", "reverting", "trial", "accepting"} or (state / "update-request.json").exists():
                 raise ValueError("No matching update slot")
             os.replace(archive, state / "candidate.zip")
             save(state, "update", {"phase": "ready", "ticket": secrets.token_hex(16),
-                                    "sha": args.sha256, "version": version, "schema": schema})
+                                    "sha": checksum, "version": version, "schema": schema})
     finally:
         Path(temp.name).unlink(missing_ok=True)
+
+
+def import_offer(site, state):
+    # The operator uploads the ZIP first and publishes its checksum last.
+    # Browser requests cannot write these fixed paths or supply a digest.
+    inbox = state / "incoming"
+    marker = inbox / "release.sha256"
+    package = inbox / "release.zip"
+    if not marker.exists() or (state / "update-request.json").exists():
+        return
+    if record(state, "update").get("phase") in {"switching", "trial", "reverting", "accepting"}:
+        return
+    if marker.resolve() != marker or package.resolve() != package or not marker.is_file() or marker.stat().st_size > 128:
+        raise ValueError("Invalid incoming release")
+    checksum = marker.read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"[a-f0-9]{64}", checksum):
+        raise ValueError("Expected the independently verified SHA-256")
+    if record(state, "update").get("sha") != checksum or record(state, "update").get("phase") in {"failed","rolled_back"}:
+        publish_package("offer", package, checksum, site, state)
+    marker.unlink()
 
 
 def trial(site, state, update):
@@ -323,7 +343,7 @@ def main():
         if not binding:
             save(state, "deployment", {"site": str(site)})
         if args.command in {"register", "offer"}:
-            publish_package(args, site, state)
+            publish_package(args.command, args.zip, args.sha256, site, state)
         elif args.command == "enable-tls":
             domain = args.domain.lower()
             if not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", domain):
@@ -336,6 +356,7 @@ def main():
         else:
             process_update(site, state)
             process_tls(site, state)
+            import_offer(site, state)
 
 
 if __name__ == "__main__":

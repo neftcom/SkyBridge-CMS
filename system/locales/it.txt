@@ -883,3 +883,4 @@ Conferma e apri il sito
 Ripristina versione precedente
 Aggiorna stato
 Apri la procedura tramite HTTPS
+Conserva la chiave. Nel gestore file del provider crea il file indicato con il contenuto seguente. Aggiorna la pagina e inserisci la chiave nel modulo di installazione.

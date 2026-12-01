@@ -33,12 +33,11 @@ def sha(path):
 
 with tempfile.TemporaryDirectory() as work:
     private = Path(work)
-    site, state = private/'site', private/'state'
+    site, state = private/'site', private/'.skybridge-site'
     site.mkdir()
     manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
     # The current source is verified by the independent inventory gate.
     names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests'}}
-    names.update({'system/install-maintenance.php','system/site-maintenance.php','templates/admin/maintenance.php','system/cli/site-maintenance.py'})
     packages = []
     for legacy in (True, False):
         pkg = private/('baseline.zip' if legacy else 'candidate.zip')
@@ -46,7 +45,8 @@ with tempfile.TemporaryDirectory() as work:
             for name in sorted(names):
                 data = (source/name).read_bytes()
                 if legacy and name=='system/core/db.php':
-                    data, count = re.subn(rb'const CMS_DB_SCHEMA=38;', b'const CMS_DB_SCHEMA=37;', data)
+                    target_schema = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
+                    data, count = re.subn(rb'const CMS_DB_SCHEMA=\d+;', b'const CMS_DB_SCHEMA=37;', data)
                     assert count == 1
                 if legacy and name=='VERSION':
                     data = b'0.1b.7-dev\n'
@@ -75,7 +75,12 @@ with tempfile.TemporaryDirectory() as work:
     command('register',packages[0],sha(packages[0]))
     def offer():
         command('offer',packages[1],sha(packages[1]))
-    offer()
+    inbox = state/'incoming'
+    inbox.mkdir()
+    (inbox/'release.zip').write_bytes(packages[1].read_bytes())
+    (inbox/'release.sha256').write_text(sha(packages[1]))
+    command('run')
+    assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
     # Initialize the previous schema from the authentic released migrations.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
     assert schema()==37
@@ -84,7 +89,7 @@ with tempfile.TemporaryDirectory() as work:
     original=site.stat().st_ino
     request('update','apply')
     command('run')
-    assert schema()==38 and row('update')['phase']=='trial' and row('update')['checkpoint']
+    assert schema()==target_schema and row('update')['phase']=='trial' and row('update')['checkpoint']
     assert media.read_text()=='local attachment' and site.stat().st_ino != original
     update=row('update')
     update['deadline']=0
@@ -104,9 +109,17 @@ with tempfile.TemporaryDirectory() as work:
     command('run')
     request('update','accept')
     command('run')
-    assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==38
+    assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==target_schema
 
-    env['SKYBRIDGE_MAINTENANCE_DIR']=str(state)
+    env.pop('SPS_SITE_URL')
+    panel_url=env.pop('SKYBRIDGE_TLS_PANEL_URL')
+    (site/'data/config/installer.json').write_text(json.dumps({'origin':'https://cms.example.test','tls_panel_url':panel_url}))
+    proof=site/'data/config/installer.json'
+    public_config=json.loads(proof.read_bytes())
+    proof.write_text(json.dumps({**public_config,'token_sha256':hashlib.sha256(b'isolated-proof').hexdigest()}))
+    value=run(['php','-r',"define('DR',$argv[1]);require DR.'/system/site-origin.php';echo sps_setup_key_hash();",str(site)]).stdout.decode()
+    assert value==hashlib.sha256(b'isolated-proof').hexdigest()
+    proof.write_text(json.dumps(public_config))
     fake=private/'certbot'
     fake.write_text("#!/usr/bin/env python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ['CERTBOT_TRACE']).write_text(json.dumps(sys.argv[1:]))\n")
     fake.chmod(0o700)
@@ -135,7 +148,7 @@ with tempfile.TemporaryDirectory() as work:
                 time.sleep(.05)
         else:
             raise RuntimeError('Test HTTP server unavailable')
-        assert status==200 and 'name="password"' not in body and 'name="setup_token"' not in body and env['SKYBRIDGE_TLS_PANEL_URL'] in body
+        assert status==200 and 'name="password"' not in body and 'name="setup_token"' not in body and panel_url in body
         assert web(host='alternative.example.test')[0]==404
         ticket=re.search(r'name="ticket" value="([a-f0-9]+)"',body)[1]
         fields={'action':'certificate','ticket':ticket,'domain':'ignored.example.test'}

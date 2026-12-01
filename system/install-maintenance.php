@@ -13,7 +13,7 @@ function sps_install_method(): string {
     return $method;
 }
 function sps_install_panel(): ?string {
-    $panel=getenv('SKYBRIDGE_TLS_PANEL_URL');
+    $panel=getenv('SKYBRIDGE_TLS_PANEL_URL')?:sps_installer_file()['tls_panel_url']??null;
     if (!is_string($panel)||!filter_var($panel,FILTER_VALIDATE_URL)) return null;
     $parts=parse_url($panel);
     return ($parts['scheme']??'')==='https'&&!isset($parts['user'])&&!isset($parts['pass'])?$panel:null;
@@ -22,14 +22,18 @@ function sps_install_certificate(bool $owner): void {
     $method=sps_install_method();
     $secure=defined('HTTPS')&&HTTPS;
     $origin=sps_site_origin_configured();
+    $dir=sps_maintenance_dir();
+    $record=$dir?sps_maintenance_read($dir,'tls'):[];
+    if ($origin==='') {
+        $host=$record['domain']??parse_url(sps_site_origin_from_server($_SERVER,''),PHP_URL_HOST);
+        $origin='https://'.$host;
+    }
     $hostname=strtolower((string)parse_url($origin,PHP_URL_HOST));
     $expected=$secure?$origin:'http://'.$hostname;
     $actual=cms_security_origin(($secure?'https://':'http://').($_SERVER['HTTP_HOST']??''));
     if (!str_starts_with($origin,'https://')||$actual===null||$actual!==cms_security_origin($expected)) {
         http_response_code(404);return;
     }
-    $dir=sps_maintenance_dir();
-    $record=$dir?sps_maintenance_read($dir,'tls'):[];
     $domainMatches=($record['domain']??null)===$hostname;
     $first=$domainMatches&&($record['first_until']??0)>time();
     $eligible=$domainMatches&&($owner||$first);

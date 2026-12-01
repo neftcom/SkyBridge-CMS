@@ -883,3 +883,4 @@ Confirmer et ouvrir le site
 Rétablir la version précédente
 Actualiser l’état
 Ouvrir l’assistant en HTTPS
+Conservez cette clé. Dans le gestionnaire de fichiers de l’hébergeur, créez le fichier indiqué avec le contenu ci-dessous. Actualisez la page et saisissez la clé dans le formulaire.

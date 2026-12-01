@@ -883,3 +883,4 @@ Bestätigen und Website öffnen
 Vorherige Version wiederherstellen
 Status aktualisieren
 Assistent über HTTPS öffnen
+Schlüssel speichern. Im Dateimanager des Hosters die angegebene Datei mit dem folgenden Inhalt anlegen. Seite aktualisieren und den Schlüssel im Installationsformular eingeben.

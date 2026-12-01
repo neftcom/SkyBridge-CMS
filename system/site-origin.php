@@ -36,8 +36,31 @@ function sps_site_primary_choice(string $stored,string $deployment): string {
         throw new RuntimeException('Deployment origin does not match the installed primary origin.');
     return $stored!==''?$stored:$deployment;
 }
+// A hosting file manager can place this proof outside every public route.
+// Only a digest of the one-time setup key belongs in this file.
+function sps_installer_file(?string $site=null): array {
+    $path=sps_data_path('config/installer.json',$site);
+    if (!file_exists($path)) return [];
+    if (!is_file($path)||realpath($path)!==$path||filesize($path)>4096) throw new RuntimeException('Invalid installer configuration.');
+    $record=json_decode(file_get_contents($path),true,8,JSON_THROW_ON_ERROR);
+    if (!is_array($record)) throw new RuntimeException('Invalid installer configuration.');
+    return $record;
+}
+function sps_setup_key_hash(): string {
+    $configured=getenv('SKYBRIDGE_SETUP_TOKEN');
+    if ($configured!==false&&$configured!=='') return strlen($configured)>=32?hash('sha256',$configured):'';
+    $hash=sps_installer_file()['token_sha256']??null;
+    return is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash)?$hash:'';
+}
 function sps_site_origin_configured(?string $site=null): string {
-    return sps_site_primary_choice(sps_site_profile_record($site)['origin'],(string)getenv('SPS_SITE_URL'));
+    $stored=sps_site_profile_record($site)['origin'];
+    $configured=(string)getenv('SPS_SITE_URL');
+    if ($stored===''&&$configured==='') {
+        $origin=sps_installer_file($site)['origin']??'';
+        if (!is_string($origin)) throw new RuntimeException('Invalid installer origin.');
+        $configured=$origin;
+    }
+    return sps_site_primary_choice($stored,$configured);
 }
 function sps_site_setup_primary($submitted,string $expected): string {
     if (!is_string($submitted)||$expected===''||!str_starts_with($expected,'https://')||$submitted!==$expected)
