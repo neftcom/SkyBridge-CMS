@@ -24,6 +24,8 @@ foreach([['api'=>2],['partials'=>['../card']],['partials'=>['card','card']],['fu
     $m=$manifest;$m['capabilities']['presentation']=array_replace($spec,$bad);reject(fn()=>cms_module_manifest_validate($m,'fixture-display'));
 }
 reject(fn()=>cms_module_manifest_validate(array_replace($manifest,['block'=>false]),'fixture-display'));
+$manifest['function_actions']=['save_card'=>'card'];
+reject(fn()=>cms_module_manifest_validate(array_replace($manifest,['function_actions'=>['save_card'=>'unregistered']]),'fixture-display'));
 $package=DR.'/modules/fixture-display';mkdir($package,0700);mkdir($package.'/locales',0700);
 file_put_contents($package.'/module.json',json_encode($manifest,JSON_THROW_ON_ERROR));
 file_put_contents($package.'/locales/ids.json','{"heading":1,"resources":2,"card_label":3}');
@@ -44,6 +46,7 @@ class Module {
     public static function enabled($id): bool {return self::$active&&$id==='fixture-display';}
 }
 $_GET=['lang'=>'en'];require DR.'/system/core/blocks.php';require DR.'/system/core/theme-fields.php';
+ck(Module::registry()['fixture-display']['function_actions']===['save_card'=>'card'],'deployed package owns action-to-function bindings');
 $types=cms_block_types();ck(($types['fixture-display']['functions']??null)===['headline'=>'Local heading','links'=>'Local resources','card'=>'Local card'],'constructor exposes localized declaration');
 ck(cms_presentation_module_view('fixture-display')==='ext-fixture-display','canonical root');
 ck(cms_presentation_module_files()[$partial]==='fixture-display','namespaced partial');
@@ -61,6 +64,19 @@ ck(cms_theme_module_feature($block,'secret')==='','undeclared field not exposed'
 ck(cms_theme_module_feature($block,'card')==='&lt;unsafe&gt;','declared partial executes on authorized model');
 $html=cms_theme_module_feature($block,'links');ck(substr_count($html,'<li>')===2&&str_contains($html,'A &amp; B')&&str_contains($html,'https://example.org'),'safe local and HTTP links only');
 ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($relative))===[],'same editor diagnostic');
+$scopeDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$scopeDb->exec("CREATE TABLE core_records(space TEXT,record_key TEXT,payload TEXT);
+    CREATE TABLE core_site_sections(page_uid TEXT,block_id INTEGER);
+    CREATE TABLE core_page_blocks(id INTEGER,config_json TEXT);
+    INSERT INTO core_site_sections VALUES('left',1),('right',2); INSERT INTO core_page_blocks VALUES(1,'{}'),(2,'{}')");
+$cardKey=cms_module_output_key('fixture-display','card');
+cms_query($scopeDb,'UPDATE core_page_blocks SET config_json=? WHERE id=1',[json_encode(['module_output'=>[$cardKey=>'0']])]);
+ck(!cms_module_placement_current($scopeDb,'left','fixture-display','save_card')&&cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'same registered action follows its owner and selected structure');
+ck(cms_module_placement_current($scopeDb,'left','fixture-display','read_card'),'unbound provider action retains its normal permission checks');
+$scopeDb->beginTransaction();
+cms_query($scopeDb,'INSERT INTO core_records VALUES(?,?,?)',['core','structure-functions.json',json_encode([$cardKey=>'deny'])]);
+ck(!cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'transaction refreshes site prohibition for bound actions');
+$scopeDb->rollBack();
 $disabled=[cms_module_output_key('fixture-display','headline')=>'0'];
 ck(!cms_module_output_allowed($disabled,'fixture-display','headline')&&cms_module_output_allowed($disabled,'other','headline'),'owner-qualified selection');
 $providerOff=['provider:fixture-display'=>'0'];

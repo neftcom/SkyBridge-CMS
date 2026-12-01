@@ -110,12 +110,15 @@ function cms_module_placement_allowed(array $modes,string $module,?array $policy
     $key='provider:'.$module;
     return cms_function_effective($key,$modes[$key]??'auto',true,$policy);
 }
-function cms_module_placement_current(PDO $db,string $uid,string $module): bool {
+function cms_module_placement_current(PDO $db,string $uid,string $module,?string $action=null): bool {
     if (str_starts_with($module,'@')) return true;
-    return cms_module_placement_allowed(cms_section_output_modes($db,$uid),$module,cms_function_policy($db,$db->inTransaction()));
+    $modes=cms_section_output_modes($db,$uid);
+    $policy=cms_function_policy($db,$db->inTransaction());
+    $slot=$action===null?null:(Module::registry()[$module]['function_actions'][$action]??null);
+    return $slot===null?cms_module_placement_allowed($modes,$module,$policy):cms_module_output_allowed($modes,$module,$slot,$policy);
 }
 function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
-function cms_module_output_allowed(array $modes,string $module,string $slot): bool {
+function cms_module_output_allowed(array $modes,string $module,string $slot,?array $policy=null): bool {
     $key=cms_module_output_key($module,$slot);
-    return cms_module_placement_allowed($modes,$module)&&cms_function_effective($key,$modes[$key]??'auto',true);
+    return cms_module_placement_allowed($modes,$module,$policy)&&cms_function_effective($key,$modes[$key]??'auto',true,$policy);
 }
