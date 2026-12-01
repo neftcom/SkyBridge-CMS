@@ -160,66 +160,6 @@
       "git_blob_sha1": "6978a18b9081b63abcb6cc11cc509a6757920c30"
     },
     {
-      "path": "docs/downloads/SHA256SUMS",
-      "bytes": 1184,
-      "git_blob_sha1": "2a111189d1d321867e1dfa0cc7d495ff483f54d5"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.10-dev.2026120107-folder.zip",
-      "bytes": 1051929,
-      "git_blob_sha1": "a1d0f7b5f4a1cfdea3a2e1848ebeafe703abdb10"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev-folder.zip",
-      "bytes": 1035341,
-      "git_blob_sha1": "6ddb961e7347606a295694308e9c8373014f048a"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120102-folder.zip",
-      "bytes": 1037532,
-      "git_blob_sha1": "9a7cabbc710286fedb4d91c5608ebe3a763dd869"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120103-folder.zip",
-      "bytes": 1039614,
-      "git_blob_sha1": "5e06dcb3edcb8dfebac50d0abcf74d430c276f5e"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120104-folder.zip",
-      "bytes": 1040855,
-      "git_blob_sha1": "8310f6ceae9e75803a62bb7701a3382ac3112e75"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120105-folder.zip",
-      "bytes": 1045076,
-      "git_blob_sha1": "0f7b407d95b6359abb13ae14add9f1e78c4e424b"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev.2026120106-folder.zip",
-      "bytes": 1048824,
-      "git_blob_sha1": "44a968f395d8093fd656cae28561a54ba0663fdd"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-5627cc2a-install.zip",
-      "bytes": 1007773,
-      "git_blob_sha1": "33cf6e760cda5ab157ed69586f079b68e1094c5c"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-6ec216f1-install.zip",
-      "bytes": 1013787,
-      "git_blob_sha1": "994d91b1842213b3402d5767dbc6214871704a9b"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-8c6a4e22-install.zip",
-      "bytes": 1002482,
-      "git_blob_sha1": "7bc2065101ca9b2e614ab0e78bee3eb1e85eb26f"
-    },
-    {
-      "path": "docs/downloads/SkyBridge-CMS-schema38-folder.zip",
-      "bytes": 1020986,
-      "git_blob_sha1": "7fbe37e4072dcc52b5778bf29de4e1b915f467f8"
-    },
-    {
       "path": "docs/license-audit.json",
       "bytes": 51164,
       "git_blob_sha1": "2e0e04f943738aedba72307ced382053742646c4"
@@ -296,8 +236,8 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 24850,
-      "git_blob_sha1": "3fc85456e12b398afc495a19442cb155a3a66b61"
+      "bytes": 25159,
+      "git_blob_sha1": "1a2307ea6b04a3743d097716c6c87370a7b296f0"
     },
     {
       "path": "docs/tools/production-build.py",
