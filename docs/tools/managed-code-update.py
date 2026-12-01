@@ -89,7 +89,13 @@ def checkpoint(site, stage, db, owner):
     core.chmod(0o700)
     if os.geteuid() == 0:
         os.chown(core, db.stat().st_uid, db.stat().st_gid)
-    shutil.copy2(site/'data/layout.json', stage/'data/layout.json')
+    # copy2 preserves permission bits but leaves a new file owned by the deployer.
+    # The PHP user must be able to read a private (0600) layout on the rehearsal site.
+    with (stage/'data/layout.json').open('xb') as layout:
+        os.fchmod(layout.fileno(), 0o600)
+        if os.geteuid() == 0:
+            os.fchown(layout.fileno(), db.stat().st_uid, db.stat().st_gid)
+        subprocess.run(['cat', '--', site/'data/layout.json'], check=True, stdout=layout, **owner)
     # The SQLite backup API reads a consistent snapshot, including committed WAL pages.
     subprocess.run([sys.executable, '-I', '-c', """
 import pathlib, sqlite3, sys
