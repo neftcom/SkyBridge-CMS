@@ -970,3 +970,14 @@ Callout
 Collapsible text
 Multi-column list
 Page numbers
+Menu by level
+Current section and subsections
+Page tabs
+Header search
+Menu link
+Search field
+Vertical list
+Homepage directory
+When there are no blocks or tabs
+Show alongside content
+Hide directory

@@ -970,3 +970,14 @@ Riquadro
 Testo comprimibile
 Elenco a colonne
 Numeri di pagina
+Menu per livello
+Sezione e sottosezioni
+Schede della pagina
+Ricerca nell’intestazione
+Link nel menu
+Campo di ricerca
+Elenco verticale
+Indice nella pagina iniziale
+In assenza di blocchi e schede
+Mostra anche con il contenuto
+Nascondi indice

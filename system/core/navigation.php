@@ -136,7 +136,9 @@ function cms_nav_link_action(string $action,array $post): void {
         $options=cms_nav_options($g['content']);
         if ($action==='save_view') {
             $view=$post['view']??null;$scope=$post['section_uid']??'';
-            if (!is_string($view)||!is_string($scope)||($view!==''&&!isset(sps_navigation_views($GLOBALS['Config']->template)[$view])))
+            if (!is_string($scope)) throw new InvalidArgumentException('Invalid navigation scope.');
+            $previous=$scope===''?$options['view']:($options['sections'][$scope]??'');
+            if (!is_string($view)||($view!==''&&$view!==$previous&&!isset(sps_navigation_views($GLOBALS['Config']->template)[$view])))
                 throw new InvalidArgumentException('Invalid display format.');
             if ($scope==='') {
                 if ($view==='') throw new InvalidArgumentException('Choose a display format.');
@@ -145,6 +147,27 @@ function cms_nav_link_action(string $action,array $post): void {
                 if (!cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$scope])->fetchColumn()) throw new DomainException(cms_t('structure_not_available'));
                 if ($view==='') unset($options['sections'][$scope]);
                 else $options['sections'][$scope]=$view;
+            }
+            if (isset($post['widgets'])||isset($post['directory_policy'])) {
+                if ($group!=='gorizont') throw new InvalidArgumentException('Invalid widget group.');
+                $root=sps_site_template_root($GLOBALS['Config']->template);
+                $available=sps_site_widget_forms($root,$scope!=='');
+                $choices=$post['widgets']??[];
+                if (!is_array($choices)||array_diff_key($choices,$available)) throw new InvalidArgumentException('Unknown widget.');
+                $saved=$scope===''?$options['widgets']:($options['section_widgets'][$scope]??[]);
+                foreach ($choices as $key=>$choice) {
+                    if ($choice==='') unset($saved[$key]);
+                    elseif (is_string($choice)&&(isset($available[$key]['forms'][$choice])||$choice===($saved[$key]??null))) $saved[$key]=$choice;
+                    else throw new InvalidArgumentException('Unknown widget layout.');
+                }
+                if ($scope==='') $options['widgets']=$saved;
+                elseif ($saved) $options['section_widgets'][$scope]=$saved;
+                else unset($options['section_widgets'][$scope]);
+                if (isset($post['directory_policy'])) {
+                    if ($scope!==''||!isset($available['section-directory'])||!in_array($post['directory_policy'],['auto','show','hide'],true))
+                        throw new InvalidArgumentException('Invalid directory setting.');
+                    $options['directory_policy']=$post['directory_policy'];
+                }
             }
         } elseif ($action==='save_link') {
             $label=cms_nav_text($post['label']??null);
@@ -200,7 +223,10 @@ function cms_nav_options(string $raw): array {
     $options=$raw!==''?json_decode($raw,true):[];
     return ['view'=>is_string($options['view']??null)?$options['view']:'list',
         'parents'=>is_array($options['parents']??null)?$options['parents']:[],
-        'sections'=>is_array($options['sections']??null)?$options['sections']:[]];
+        'sections'=>is_array($options['sections']??null)?$options['sections']:[],
+        'widgets'=>is_array($options['widgets']??null)?$options['widgets']:[],
+        'section_widgets'=>is_array($options['section_widgets']??null)?$options['section_widgets']:[],
+        'directory_policy'=>in_array($options['directory_policy']??null,['show','hide'],true)?$options['directory_policy']:'auto'];
 }
 function cms_nav_save_options(PDO $db,string $group,array $options): void {
     cms_query($db,'UPDATE core_navigation_groups SET content=? WHERE group_id=?',[json_encode($options,JSON_THROW_ON_ERROR),$group]);

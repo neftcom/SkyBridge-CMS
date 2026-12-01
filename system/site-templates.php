@@ -32,7 +32,8 @@ function sps_external_themes(): array {
         $directory='templates/'.$id;$root=$site.'/'.$directory;
         if (realpath($root)!==$root||!is_dir($root)) continue;
         try {$manifest=cms_theme_manifest($root);} catch (Throwable) {continue;}
-        $required=array_unique([...array_keys(cms_theme_contract()),...array_keys($manifest['files']),
+        $optional=array_map(static fn($key)=>'blocks/'.$key.'.php',array_keys(sps_site_widget_labels()));
+        $required=array_unique([...array_diff(array_keys(cms_theme_contract()),$optional),...array_keys($manifest['files']),
             ...array_map(static fn($v)=>'components/'.$v,array_keys(cms_theme_components())),
             ...cms_theme_locale_files(),'components/icons/site.svg','components/icons/play.svg']);
         foreach ($required as $name) {
@@ -44,12 +45,27 @@ function sps_external_themes(): array {
     return $catalog=$out;
 }
 function sps_site_template_root($stored): string {
+    static $roots=[];
+    $key=is_string($stored)?$stored:'';
+    if (isset($roots[$key])) return $roots[$key];
     $catalog=sps_site_template_catalog();
-    $id=isset($catalog[$stored??''])?$stored:sps_site_template_current($stored);
+    $id=isset($catalog[$key])?$key:sps_site_template_current($key);
     $directory=$catalog[$id]['directory']??'';
     $root=(defined('DR')?DR:dirname(__DIR__)).'/'.$directory;
     if (!preg_match('~^templates/[a-z][a-z0-9_-]*$~D',$directory)||realpath($root)!==$root) throw new RuntimeException('Theme unavailable.');
-    return $root;
+    return $roots[$key]=$root;
+}
+function sps_site_widget_labels(): array {
+    return ['header-search'=>'nav_header_search','section-directory'=>'nav_sections','page-tabs'=>'nav_page_tabs'];
+}
+function sps_site_widget_forms(string $root,bool $scoped): array {
+    $out=[];
+    foreach (sps_site_widget_labels() as $key=>$label) {
+        if ($scoped&&$key==='section-directory') continue;
+        $forms=cms_theme_block_forms($root,$key);
+        if ($forms) $out[$key]=['label'=>$label,'forms'=>$forms];
+    }
+    return $out;
 }
 // Display variants belong to the registered theme. Breadcrumbs are a separate placement.
 function sps_navigation_views($stored): array {

@@ -22,4 +22,9 @@ $render=static function(array $ids) use (&$render,$items,$children,$trail,$form,
     }
     return $out.'</ul>';
 };
+if ($form==='levels'||$form==='children') {
+    $rows=$form==='levels'?$model['levels']:$model['branch'];
+    if ($rows): ?><nav class="base-nav base-nav-<?=cms_h($form)?>" aria-label="<?=cms_h(cms_t('menu'))?>">
+    <?php foreach ($rows as $ids) echo $render($ids); ?></nav><?php endif;return;
+}
 echo $items?'<nav class="base-nav" aria-label="'.cms_h(cms_t('menu')).'">'.$render($form==='list'?array_keys($items):($children[0]??[])).'</nav>':'';

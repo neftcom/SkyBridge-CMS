@@ -970,3 +970,14 @@ Encadré
 Texte repliable
 Liste en colonnes
 Numéros de page
+Menu par niveau
+Rubrique et sous-rubriques
+Onglets de page
+Recherche dans l’en-tête
+Lien du menu
+Champ de recherche
+Liste verticale
+Répertoire en page d’accueil
+En l’absence de blocs et d’onglets
+Afficher aussi avec le contenu
+Masquer le répertoire

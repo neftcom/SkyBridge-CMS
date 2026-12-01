@@ -971,7 +971,18 @@
     "block_callout",
     "block_collapsible",
     "block_columns",
-    "block_page_numbers"
+    "block_page_numbers",
+    "nav_levels",
+    "nav_children",
+    "nav_page_tabs",
+    "nav_header_search",
+    "nav_search_menu",
+    "nav_search_field",
+    "nav_vertical",
+    "nav_directory_home",
+    "nav_directory_auto",
+    "nav_directory_show",
+    "nav_directory_hide"
   ],
   "aliases": {
     "content_files": "files",

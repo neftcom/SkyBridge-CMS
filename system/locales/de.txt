@@ -970,3 +970,14 @@ Hervorgehobener Hinweis
 Einklappbarer Text
 Mehrspaltige Liste
 Seitennummern
+Menü nach Ebenen
+Aktueller Bereich und Unterbereiche
+Seitenreiter
+Suche im Kopfbereich
+Menülink
+Suchfeld
+Vertikale Liste
+Verzeichnis auf der Startseite
+Ohne platzierte Blöcke und Reiter
+Auch neben Inhalten anzeigen
+Verzeichnis ausblenden

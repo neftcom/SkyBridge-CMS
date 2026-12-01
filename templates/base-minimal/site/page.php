@@ -19,7 +19,6 @@ base_minimal_header($Config,$page);
 <div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['moduleContent']?>
 <?php else: ?><?=$vm['moduleContent']?><?php endif; ?>
 <?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(dirname(__DIR__),$block); ?>
-<?php if(!empty($vm['sections'])): ?><section aria-label="<?=cms_h(cms_t('nav_sections'))?>"><h2><?=cms_h(cms_t('nav_sections'))?></h2><ul class="base-sections">
-<?php foreach($vm['sections'] as $section): ?><li><a href="<?=cms_h($section['href'])?>"><?=cms_h($section['label'])?></a><?php if($section['description']!==''): ?><p><?=cms_h($section['description'])?></p><?php endif; ?></li><?php endforeach; ?></ul></section><?php endif; ?>
+<?php if(!empty($vm['sections'])) echo cms_site_widget_render(dirname(__DIR__),'section-directory',$vm['directory_form']??'cards',['items'=>$vm['sections']]); ?>
 </main>
 <?php base_minimal_footer($Config); ?>

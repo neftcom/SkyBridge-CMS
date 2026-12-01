@@ -53,16 +53,21 @@ function sps_site_page_form_record($record,$post,$pageId='') {
     return $record;
 }
 
-function sps_site_tab_nav($id,$tabs,$active) {
-    $html='<nav class="sps-tabs" aria-label="'.cms_h(cms_t('pages')).'">';
-    foreach ($tabs as $tab) {
-        $html.='<a data-page-tab="'.cms_h($tab['id']).'" href="'.cms_h(cms_local_path(sps_site_page_path($id).'?tab='.rawurlencode($tab['id']))).'"'
-            .($tab['id']===$active?' aria-current="page"':'').'>'.cms_h($tab['title']).'</a>';
-    }
-    return $html.'</nav>';
+function sps_site_tab_nav($id,$tabs,$active,?string $form=null): string {
+    $links=[];$path=sps_site_page_path($id);
+    foreach ($tabs as $tab) $links[]=['id'=>$tab['id'],'label'=>$tab['title'],
+        'href'=>cms_local_path($path.'?tab='.rawurlencode($tab['id'])),'current'=>$tab['id']===$active];
+    return sps_site_tab_fragment(['links'=>$links],$form);
 }
-// Common content renderer for the live tab and the read-only editorial preview.
+function sps_site_tab_fragment(array $model,?string $form=null): string {
+    require_once __DIR__.'/navigation-view.php';
+    $root=cms_active_theme_root();
+    // Themes written before the tab fragment received this HTML in the page model.
+    if (!cms_theme_block_forms($root,'page-tabs')) $root=dirname(__DIR__,2).'/templates/base-minimal';
+    $form=cms_theme_choose_form(cms_theme_block_forms($root,'page-tabs'),$form);
+    return cms_site_widget_render($root,'page-tabs',$form,$model);
+}
 function sps_site_tab_body($id,array $active): string {
     sps_page_blocks_validate($active['blocks']??[]);
-    return '<div class="sps-prose">'.sps_publication_local_media_html($active['html']).'</div>';
+    return sps_site_tab_fragment(['html'=>sps_publication_local_media_html($active['html'])]);
 }

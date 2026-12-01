@@ -3,13 +3,47 @@ require_once __DIR__.'/navigation.php';
 require_once __DIR__.'/theme-contract.php';
 require_once dirname(__DIR__).'/site-templates.php';
 
-// Each node in the model is already visible to this visitor. An inaccessible ancestor is never rendered.
-function cms_nav_model(object $page,object $config,string $group): array {
+// Navigation and widgets share the same structure override and read group settings once per request.
+function cms_nav_context(object $page,string $group='gorizont'): array {
+    static $cache=null;
+    $cache??=new WeakMap();
+    if (!isset($cache[$page])) $cache[$page]=[];
+    if (isset($cache[$page][$group])) return $cache[$page][$group];
     $db=cms_page_db();
     $raw=$db?cms_query($db,'SELECT content FROM core_navigation_groups WHERE group_id=? AND kind=?',[$group,'links'])->fetchColumn():'';
     $options=cms_nav_options((string)$raw);
+    $scope=$page->uid??'';
+    $overrides=$options['sections']+$options['section_widgets'];
+    if ($scope!==''&&$db&&$overrides&&!isset($overrides[$scope])) {
+        $scope=cms_query($db,'SELECT s.page_uid FROM core_content_pages p JOIN core_content_entries e ON e.entry_id=p.entry_id
+            JOIN core_site_sections s ON s.type_key=e.type_key WHERE p.page_uid=?',[$scope])->fetchColumn()?:'';
+    }
+    return $cache[$page][$group]=['options'=>$options,'scope'=>$scope];
+}
+function cms_site_widget_form(array $context,string $root,string $widget,?string $override=null): ?string {
+    $options=$context['options'];
+    return cms_theme_choose_form(cms_theme_block_forms($root,$widget),$override,
+        $options['section_widgets'][$context['scope']][$widget]??null,$options['widgets'][$widget]??null);
+}
+function cms_site_widget_render(string $root,string $widget,?string $form,array $model): string {
+    if ($form===null||!isset(sps_site_widget_labels()[$widget])) return '';
+    $file=cms_theme_source_file($root,'blocks/'.$widget.'.php');
+    if ($file===null) return '';
+    ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
+}
+function cms_header_search(object $page,object $config,?string $override=null): string {
+    $root=sps_site_template_root($config->template??'');
+    $form=cms_site_widget_form(cms_nav_context($page),$root,'header-search',$override);
+    if ($form===null||$form==='menu'||($page->id??'')==='search') return '';
+    return cms_site_widget_render($root,'header-search',$form,['action'=>'/search','language'=>cms_locale()]);
+}
+// Every link and parent used below was already checked for this visitor.
+function cms_nav_model(object $page,object $config,string $group,?string $root=null): array {
+    $context=cms_nav_context($page,$group);$options=$context['options'];
     $links=$group==='gorizont'?$page->menuModel($config):cms_nav_public_menu($page,$config,$group);
-    if ($group==='gorizont'&&!Page::exists('search')) $links[]=['id'=>-1,'label'=>cms_t('search'),'href'=>cms_local_path('/search'),'current'=>$page->id==='search'];
+    $root??=sps_site_template_root($config->template??'');
+    if ($group==='gorizont'&&!Page::exists('search')&&
+        (in_array(cms_site_widget_form($context,$root,'header-search'),[null,'menu'],true)||$page->id==='search')) $links[]=['id'=>-1,'label'=>cms_t('search'),'href'=>cms_local_path('/search'),'current'=>$page->id==='search'];
     $items=[];$children=[];$current=null;
     foreach ($links as $i=>$link) {
         $id=$link['id']??(-2-$i);$items[$id]=$link;
@@ -23,14 +57,13 @@ function cms_nav_model(object $page,object $config,string $group): array {
     while ($id!==null&&isset($items[$id])&&!isset($trail[$id])) {
         $trail[$id]=true;$id=$options['parents'][$id]??null;
     }
-    $uid=$page->uid??'';
-    $scope=$uid;
-    if ($uid!==''&&$db&&$options['sections']&&!isset($options['sections'][$scope])) {
-        $scope=cms_query($db,'SELECT s.page_uid FROM core_content_pages p JOIN core_content_entries e ON e.entry_id=p.entry_id
-            JOIN core_site_sections s ON s.type_key=e.type_key WHERE p.page_uid=?',[$uid])->fetchColumn()?:'';
-    }
+    $roots=$children[0]??[];$path=array_reverse(array_keys($trail));
+    $levels=$roots?[$roots]:[];
+    foreach ($path as $ancestor) if (!empty($children[$ancestor])) $levels[]=$children[$ancestor];
+    $branch=count($path)>1?[array_slice($path,-2)]:($roots?[$roots]:[]);
+    if ($current!==null&&!empty($children[$current])) $branch[]=$children[$current];
     return ['items'=>$items,'children'=>$children,'trail'=>$trail,'view'=>$options['view'],
-        'sectionView'=>$options['sections'][$scope]??null];
+        'levels'=>$levels,'branch'=>$branch,'sectionView'=>$options['sections'][$context['scope']]??null];
 }
 
 // Only a registered theme and its declared navigation file can supply executable markup.
@@ -38,8 +71,8 @@ function cms_nav_block(object $page,object $config,string $group='gorizont',?str
     static $cache=null;
     $cache??=new WeakMap();
     if (!isset($cache[$page])) $cache[$page]=[];
-    $model=$cache[$page][$group]??=cms_nav_model($page,$config,$group);
     $root=sps_site_template_root($config->template??'');
+    $model=$cache[$page][$group.'|'.$root]??=cms_nav_model($page,$config,$group,$root);
     if ($form!=='breadcrumbs') {
         $variants=cms_theme_block_forms($root,'navigation');
         $form=cms_theme_choose_form($variants,$form,$model['sectionView'],$model['view']);

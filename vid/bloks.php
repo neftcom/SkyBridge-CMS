@@ -14,6 +14,8 @@ if ($method==='POST') {
     sps_admin_post();
     try {
         if (!in_array($act,$commands,true)) throw new InvalidArgumentException('Неизвестная операция навигации.');
+        if (($act==='save_view'&&($_POST['section_uid']??'')!==$scope)||($scope!==''&&$act!=='save_view'))
+            throw new DomainException(cms_t('structure_not_available'));
         match($act) {
             'save_group'=>cms_nav_save_group($_POST),
             'delete_group'=>cms_nav_delete_group($_POST),
@@ -28,7 +30,7 @@ if ($method==='POST') {
 } elseif ($act!=='index'||!in_array($method,['HEAD','GET'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);return;
 }
-try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'section'=>$section,'views'=>sps_navigation_views($Config->template)]+cms_nav_admin_model();}
+try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'section'=>$section,'views'=>sps_navigation_views($Config->template),'widget_forms'=>sps_site_widget_forms(sps_site_template_root($Config->template),$scope!=='')]+cms_nav_admin_model();}
 catch(Throwable) {$vm=['notice'=>cms_t('j0397'),'error'=>true];http_response_code(503);}
 require DR.'/templates/admin/start.php';
 require DR.'/templates/admin/navigation.php';

@@ -4,6 +4,14 @@ require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-pages.php';
 require_once __DIR__.'/content-media.php';
+require_once __DIR__.'/navigation-view.php';
+function cms_page_directory(object $page,object $config,bool $automatic): array {
+    $context=cms_nav_context($page);$policy=$context['options']['directory_policy'];
+    if ($policy==='hide'||($policy==='auto'&&!$automatic)) return [];
+    $root=sps_site_template_root($config->template??'');
+    return ['sections'=>cms_site_home_sections(cms_db(),$page->uid),
+        'directory_form'=>cms_site_widget_form($context,$root,'section-directory')];
+}
 function cms_page_view(object $page,object $Config,string $MODULE_URI): ?array {
 $id=$page->id;
 $actor=cms_content_access_actor($GLOBALS['User']??null);
@@ -15,7 +23,8 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     if (!$entry) return null;
     $private=$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
-    return ['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
+    $directory=$id===$Config->indexPage&&!isset($_GET['tab'])&&!$page->clear?cms_page_directory($page,$Config,false):[];
+    return $directory+['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),
@@ -46,7 +55,8 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
             $bodyHtml='';
         } else $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
     }
-    $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id']):'';
+    $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id'],
+        cms_site_widget_form(cms_nav_context($page),cms_active_theme_root(),'page-tabs')):'';
     $tabBody=$tabs&&$active?sps_site_tab_body($id,$active):'';
     $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];
     $details=[];$requestedDetails=0;
@@ -59,10 +69,11 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
         $params=['pi_'.$detail['block']=>$item['id']]+$params;
         $url=cms_current_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
     } elseif ($requestedDetails>0) $private=true;
-    return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
+    $directory=$id===$Config->indexPage&&!$page->clear&&$MODULE_URI==='/'&&!$requestedDetails&&!isset($_GET['tab'])&&cms_db_exists()
+        ?cms_page_directory($page,$Config,!$tabs&&!$models):[];
+    return $directory+['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',
         'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models,
-        'sections'=>$id===$Config->indexPage&&!$page->clear&&!$tabs&&!$models&&$MODULE_URI==='/'&&cms_db_exists()
-            ?cms_site_home_sections(cms_db(),$page->uid):[]];
+        'sections'=>[]];
 }
