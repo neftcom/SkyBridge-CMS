@@ -18,6 +18,12 @@ with sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,w,'horizontal overflow')
             assert page.locator('.panel-main .panel-tabs').count()==1
             assert page.locator('.panel-frame > .panel-nav').count()==1
+            menu=page.locator('.panel-nav').bounding_box()
+            main=page.locator('.panel-main').bounding_box()
+            if w>=700:
+                assert menu['x']+menu['width']<=main['x']+1,(name,w,'left sidebar')
+            else:
+                assert menu['y']+menu['height']<=main['y']+1,(name,w,'stacked navigation')
             if name=='folders':
                 assert page.locator('.media-folder-tree .panel-nav-children > a').count()==8
                 assert page.locator('.media-folder-tree a[aria-current=page]').count()==1
@@ -31,6 +37,10 @@ with sync_playwright() as pw:
             if name=='settings':
                 drawer=page.locator('.panel-drawer')
                 summary=drawer.locator('summary').first
+                style="e=>[getComputedStyle(e).fontSize,getComputedStyle(e).color]"
+                domain=page.locator('.panel-domains a:not([aria-current])').first.evaluate(style)
+                branch=page.locator('.panel-nav-route-group a:not([aria-current])').first.evaluate(style)
+                assert domain==branch and domain[0]==page.locator('.panel-main input').evaluate(style)[0]
                 assert drawer.evaluate('d=>d.open')  # Server-rendered fallback.
                 page.add_script_tag(content=(root/'templates/admin/assets/workspace.js').read_text())
                 assert drawer.evaluate('d=>d.open')==(w>=700)

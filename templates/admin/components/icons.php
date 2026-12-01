@@ -4,7 +4,7 @@
 // belong to the native interactive element, never to the decorative SVG.
 function cms_admin_icon_catalog(): array {
     return [
-        'menu'=>'<path d="M3 5h18v14H3zM15 5v14M17.5 9h1M17.5 12h1"/>',
+        'menu'=>'<path d="M3 5h18v14H3zM10 5v14M5.5 9h2M5.5 12h2"/>',
         'home'=>'<path d="m3 11 9-8 9 8M6 10v11h12V10M10 21v-7h4v7"/>',
         'pages'=>'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M9 8v13"/>',
         'public'=>'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
