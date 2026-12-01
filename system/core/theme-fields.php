@@ -106,8 +106,8 @@ function cms_theme_feature_slots(string $file,string $view,array $config,?array 
     $out=[];
     foreach(cms_content_output_functions() as $key=>[$setting,$label,$context,$path,$auto,$gate]) {
         if (!cms_content_output_context($key,$detail)||!cms_content_output_enabled($layout,$mode,$key,$policy)) continue;
-        if ($gate==='submit'&&(empty($config['accept_entries'])||empty($type['allow_create']))) continue;
-        if ($gate==='comments'&&$type!==null&&empty($type['comments'])) continue;
+        if ($gate==='submit'&&(!cms_content_author_action_available($config,'content_submit',$policy)||empty($type['allow_create']))) continue;
+        if ($gate==='comments'&&(!cms_content_author_action_available($config,'content_comment',$policy)||($type!==null&&empty($type['comments'])))) continue;
         if ($gate==='feed'&&!cms_content_feed_formats($config,$policy)) continue;
         $out[$key]=cms_t($label);
     }

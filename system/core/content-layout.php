@@ -14,6 +14,17 @@ function cms_content_output_enabled(array $layout,string $mode,string $function,
     $spec=cms_content_output_functions()[$function]??throw new InvalidArgumentException('Unknown output function.');
     return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode),$policy);
 }
+// Resolve public author operations from the same layout policy as presentation.
+// A trusted selection-only caller uses the ordinary collection defaults.
+function cms_content_author_action_available(array $config,string $action,?array $policy=null): bool {
+    $mode=$config['view']??'list';
+    if (!is_string($mode)||!isset(cms_presentation_catalog()['collections'][$mode])) return false;
+    return match($action) {
+        'content_submit'=>($config['accept_entries']??0)===1&&empty($config['entry'])&&cms_content_output_enabled($config,$mode,'submission',$policy),
+        'content_comment'=>cms_content_output_enabled($config,$mode,'discussion',$policy),
+        default=>false
+    };
+}
 function cms_content_output_context(string $function,bool $detail): bool {
     $scope=cms_content_output_functions()[$function][2]??null;
     return $scope==='both'||$scope===($detail?'detail':'collection');

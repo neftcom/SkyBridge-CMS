@@ -68,7 +68,7 @@ function cms_inline_http(array $post,object $user,object $config): never {
                 [$where,$args]=cms_content_predicate($db,$c,true,$id,$actor,$c['type']!==''&&$access['moderate']);
                 if (!cms_query($db,'SELECT 1 FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE '.$where,$args)->fetchColumn())
                     throw new DomainException('Object unavailable.');
-                if ($comment&&!cms_content_output_enabled(cms_content_layout_config($c),$c['view'],'discussion')) throw new DomainException('Discussion unavailable.');
+                if ($comment&&!cms_content_author_action_available($c,'content_comment',cms_function_policy($db,true))) throw new DomainException('Discussion unavailable.');
                 if ($comment&&!$access['moderate']&&!cms_query($db,'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).' SELECT 1 FROM visible WHERE id=?',[$id,cms_content_revision($post['comment_id']??null,1)])->fetchColumn()) throw new DomainException('Reply unavailable.');
                 $params=['pi_'.$row['id']=>$id];
                 if ($comment) {

@@ -8,14 +8,14 @@ require_once dirname(__DIR__).'/public-search.php';
 
 // A lookup uses the same placement and field projection as the write action.
 function cms_content_author_picker_field(PDO $db,array $c,int $actor,array $post): array {
-    $act=$post['act']??null;$mode=$c['view']??'';$layout=cms_content_layout_config($c);
-    if (!isset(cms_theme_collection_contracts()[$mode])) throw new DomainException('Placement unavailable.');
-    if ($act==='content_submit'&&cms_content_output_enabled($layout,$mode,'submission')) {
-        $m=cms_content_submission_model($db,$c);
+    $act=$post['act']??null;$policy=cms_function_policy($db,$db->inTransaction());
+    if (!is_string($act)||!cms_content_author_action_available($c,$act,$policy)) throw new DomainException('Author picker unavailable.');
+    if ($act==='content_submit') {
+        $m=cms_content_submission_model($db,$c,$policy);
         if (!$m) throw new DomainException('Submission unavailable.');
         $type=$m['type'];$fields=$m['fields'];
         cms_content_access_require($db,$actor,$type['type_key'],'submit');
-    } elseif ($act==='content_comment'&&cms_content_output_enabled($layout,$mode,'discussion')) {
+    } elseif ($act==='content_comment') {
         $id=cms_content_id($post['entry_id']??null);
         $entry=cms_content_public_entry($db,$c,$id,$actor);
         if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');

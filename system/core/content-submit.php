@@ -1,10 +1,13 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/access.php';
+require_once __DIR__.'/content-layout.php';
 
 // The placement determines the type, group and fixed criteria. A contributor
 // cannot supply an author, publication state, private field, file or other scope.
-function cms_content_submission_model(PDO $db,array $c): ?array {
+// Validate the stored submission definition without consuming the effective
+// display policy: temporary prohibitions must not erase saved preferences.
+function cms_content_submission_definition(PDO $db,array $c): ?array {
     if (($c['accept_entries']??0)!==1||!empty($c['entry'])||in_array($c['view']??'',['component','form'],true)) return null;
     $s=cms_content_selection($c);
     if ($s['type']==='') return null;
@@ -40,9 +43,13 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     $system=cms_content_input_fields((int)$type['author_profile']);
     return ['type'=>$type,'selection'=>$s,'fields'=>$form,'system'=>$system,'all_fields'=>$fields,'fixed'=>$fixed,'pending'=>$pending,'conditions'=>$conditions];
 }
+function cms_content_submission_model(PDO $db,array $c,?array $policy=null): ?array {
+    if (!cms_content_author_action_available($c,'content_submit',$policy??cms_function_policy($db))) return null;
+    return cms_content_submission_definition($db,$c);
+}
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array $additionalSets=[]): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
-    $m=cms_content_submission_model($db,$c);
+    $m=cms_content_submission_model($db,$c,cms_function_policy($db,true));
     if ($m) cms_content_access_require($db,$actor,$m['type']['type_key'],'submit');
     if (!$m||cms_content_revision($post['type_revision']??null,1)!==(int)$m['type']['revision'])
         throw new DomainException('Submission form changed.');

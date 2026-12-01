@@ -374,6 +374,8 @@ function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null,array $input=[],?int $schema=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
+    require_once __DIR__.'/content-layout.php';
+    if (!cms_content_author_action_available($selection,'content_comment',cms_function_policy($db,true))) throw new DomainException('Discussion unavailable.');
     $body=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$body])['body'];
     $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');

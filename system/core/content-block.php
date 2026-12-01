@@ -141,7 +141,7 @@ function cms_content_block_contract(): array {
                 if ($source===false||in_array(json_decode($source,true,32,JSON_THROW_ON_ERROR)['view']??'',['component','form'],true))
                     throw new DomainException('Choose existing collection placements for the feed.');
             }
-            if ($accept&&!cms_content_submission_model($db,$config)) throw new DomainException('Select a type that permits user submissions.');
+            if ($accept&&!cms_content_submission_definition($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
         'scope'=>static fn(array $c): string=>cms_content_selection_scope($c),
@@ -230,7 +230,7 @@ function cms_content_block_contract(): array {
                     cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor,null,$review);
                 if (!$detail) $collectionPage=$slice['number'];
                 $discussionIds=[];
-                $discussionList=!$detail&&in_array($c['view'],['forum','blog'],true)&&cms_content_output_enabled($layout,$c['view'],'discussion');
+                $discussionList=!$detail&&in_array($c['view'],['forum','blog'],true)&&cms_content_author_action_available($c,'content_comment');
                 if ($discussionList) {
                     foreach ($slice['items'] as $entry) if ($entry['comments']) $discussionIds[]=$entry['entry_id'];
                 }
@@ -282,7 +282,7 @@ function cms_content_block_contract(): array {
                     $scope=cms_inline_access($db,$slice['items'][0]['type_key'],$actor);
                     if ($scope['edit']||$scope['moderate']) $inline=cms_inline_model($db,['block_id'=>$id,'block_revision'=>$block['revision']],$slice['items'][0],$scope,$locale);
                 }
-                $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments']&&cms_content_output_enabled($layout,$c['view'],'discussion');
+                $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments']&&cms_content_author_action_available($c,'content_comment');
                 $comments=$discussion?cms_content_discussion_page($db,$selected,cms_block_number($id,'ft_'),$commentSize,empty($inline['moderate'])):['items'=>[],'pages'=>1,'number'=>1];
                 $commentUrl=static fn(int $n)=>cms_block_url($path,$id,$collectionPage,['ft_'.$id=>$n,'pi_'.$id=>$selected]);
                 $links=[];
@@ -292,7 +292,7 @@ function cms_content_block_contract(): array {
                     'page_links'=>cms_block_page_links($comments['number'],$comments['pages'],$commentUrl),
                     'previous'=>$comments['number']>1?$commentUrl($comments['number']-1):null,
                     'next'=>$comments['number']<$comments['pages']?$commentUrl($comments['number']+1):null];
-                $submission=!$invalid&&!$detail&&cms_content_output_enabled($layout,$c['view'],'submission')?cms_content_submission_model($db,$c):null;
+                $submission=!$invalid&&!$detail?cms_content_submission_model($db,$c):null;
                 $canSubmit=$submission!==null;
                 $form=$discussion?cms_block_form($block,'comment',$selected):($canSubmit?cms_block_form($block,'submit'):['allowed'=>false]);
                 if (!$form['allowed']) $submission=null;
@@ -363,7 +363,7 @@ function cms_content_block_contract(): array {
                 foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
                 yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
             }
-            if (!$component&&$kind!=='core-content'&&cms_content_output_enabled(cms_content_layout_config($block['config']),$block['config']['view'],'discussion')) {
+            if (!$component&&$kind!=='core-content'&&cms_content_author_action_available($block['config'],'content_comment',cms_function_policy($db))) {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
                 foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment) {
                     $values=cms_content_values($db,$comment['type_key'],$comment['object_id'],true,true,$locale);
@@ -375,7 +375,7 @@ function cms_content_block_contract(): array {
         'action'=>static function(array $block,object $user,string $action,array $post): array {
             if (in_array($block['config']['view']??'',['component','form'],true)) throw new DomainException('Use the declared placement action.');
             if ($action==='content_submit') {
-                if (!cms_content_output_enabled(cms_content_layout_config($block['config']),$block['config']['view'],'submission')) throw new DomainException('Submission unavailable.');
+                if (!cms_content_author_action_available($block['config'],'content_submit')) throw new DomainException('Submission unavailable.');
                 if (!cms_rate_reserve('content-submit',(string)$user->id,5,60)) return ['result'=>'limit'];
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {
                     if (!cms_block_actor_current($db,$block,$user,'submit')||cms_content_selection_scope($block['config'])!==$block['scope_key'])
@@ -395,7 +395,7 @@ function cms_content_block_contract(): array {
                 });
             }
             if ($action!=='content_comment') throw new InvalidArgumentException('Unknown content action.');
-            if (!cms_content_output_enabled(cms_content_layout_config($block['config']),$block['config']['view'],'discussion')) throw new DomainException('Discussion unavailable.');
+            if (!cms_content_author_action_available($block['config'],'content_comment')) throw new DomainException('Discussion unavailable.');
             $id=cms_content_id($post['entry_id']??null);
             $parent=($post['parent_id']??'')===''?null:cms_content_revision($post['parent_id'],1);
             if (!cms_rate_reserve('content-comment',(string)$user->id,20,60)) return ['result'=>'limit','params'=>['pi_'.$block['id']=>$id]];
