@@ -6,7 +6,7 @@ $n=0;
 function core_view_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $groups=cms_core_admin_groups();$views=cms_core_admin_views();
 core_view_check(count($groups)===8,'eight functional groups');
-core_view_check(count($views)===27&&count(array_unique($views))===count($views),'single owner of every view');
+core_view_check(count($views)===26&&!in_array('content_moderation',$views,true)&&count(array_unique($views))===count($views),'single owner of every view');
 foreach($groups as $group=>$items) foreach($items as $view) core_view_check(cms_core_admin_group($view)===$group,'group '.$view);
 foreach(['file_settings','file_upload','text_files','backup_files','ai_connections','ai_prompts','ai_research','diagnostics','theme_editor'] as $view) {
     $s=cms_core_admin_service($view);

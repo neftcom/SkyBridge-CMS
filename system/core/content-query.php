@@ -24,11 +24,13 @@ function cms_content_selection_scope(array $input): string {
     $s=cms_content_selection($input);unset($s['order'],$s['sort_field'],$s['pin']);
     return hash('sha256',json_encode($s,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
-function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null): array {
+function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null,bool $moderating=false): array {
     if ($public&&($selection['view']??'')==='form') return ['0',[]];
     $s=cms_content_selection($selection);$args=[];$where=['e.thread_id IS NULL'];
     if ($public) {
-        $where[]="t.enabled=1 AND e.state='published' AND e.publish_at<=?";$args[]=time();
+        $publication="(e.state='published' AND e.publish_at<=?)";$args[]=time();
+        if ($moderating) $publication="(".$publication." OR e.state IN ('pending','archived'))";
+        $where[]="t.enabled=1 AND ".$publication;
         $where[]=cms_content_page_public_gate($db,$actor);$where[]=cms_content_group_gate_sql();
         [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
         $where[]=$read;$args=[...$args,...$readArgs];
@@ -73,10 +75,10 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
 function cms_content_from(PDO $db,array $selection,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
     return cms_content_union_from($db,[$selection],$public,$id,$locale,$actor);
 }
-function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
+function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,bool $moderating=false): array {
     $parts=[];$args=[];
     foreach($selections as $selection) {
-        [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor);
+        [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor,$moderating);
         $parts[]='('.$where.')';array_push($args,...$bind);
     }
     $where=$parts?'('.implode(' OR ',$parts).')':'0';
@@ -112,9 +114,9 @@ function cms_content_public_entry(PDO $db,array $selection,string $id,?int $acto
     [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
     return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;
 }
-function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null): array {
+function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null,bool $moderating=false): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
-    $s=cms_content_selection($selection);[$from,$args]=cms_content_union_from($db,$selections??[$selection],$public,$id,$locale,$actor);
+    $s=cms_content_selection($selection);[$from,$args]=cms_content_union_from($db,$selections??[$selection],$public,$id,$locale,$actor,$moderating);
     $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
     $field=cms_content_sort_field($db,$s);

@@ -8,6 +8,7 @@ require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/content-feeds.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/content-submit.php';
+require_once __DIR__.'/content-inline.php';
 require_once __DIR__.'/content-presets.php';
 require_once dirname(__DIR__).'/storage/image-variants.php';
 require_once __DIR__.'/block-actions.php';
@@ -195,9 +196,11 @@ function cms_content_block_contract(): array {
                     parse_str(parse_url($reset,PHP_URL_QUERY)??'',$keep);
                     if ($categories||$fields||$invalid) $browse=compact('categories','fields','choices','input','invalid','reset','keep','path');
                 }
+                $tools=cms_inline_access($db,$c['type'],$actor);
+                $review=$tools['moderate'];
                 $collectionPage=cms_block_number($id);
                 $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
-                    cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor);
+                    cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor,null,$review);
                 if (!$detail) $collectionPage=$slice['number'];
                 $discussionIds=[];
                 $discussionList=!$detail&&in_array($c['view'],['forum','blog'],true)&&cms_content_output_enabled($layout,$c['view'],'discussion');
@@ -212,7 +215,7 @@ function cms_content_block_contract(): array {
                     cms_content_display_fields_many($db,$slice['items'],$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];
-                    $item['href']=$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_content_location_href(['slug'=>$item['page_slug'],'block'=>null],$item['id'],$locale):
+                    $item['href']=!$tools['edit']&&!$review&&$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_content_location_href(['slug'=>$item['page_slug'],'block'=>null],$item['id'],$locale):
                         cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
                     if ($discussionList&&$c['view']==='blog'&&$item['comments']) {
                         $item['comment_count']=(int)($counts[$item['id']]??0);
@@ -248,8 +251,13 @@ function cms_content_block_contract(): array {
                     unset($item['author_id']);
                 }
                 unset($item);
+                $inline=null;
+                if ($detail&&$slice['items']) {
+                    $scope=cms_inline_access($db,$slice['items'][0]['type_key'],$actor);
+                    if ($scope['edit']||$scope['moderate']) $inline=cms_inline_model($db,['block_id'=>$id,'block_revision'=>$block['revision']],$slice['items'][0],$scope,$locale);
+                }
                 $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments']&&cms_content_output_enabled($layout,$c['view'],'discussion');
-                $comments=$discussion?cms_content_visible_comments($db,$selected,cms_block_number($id,'ft_'),$commentSize):['items'=>[],'pages'=>1,'number'=>1];
+                $comments=$discussion?cms_content_discussion_page($db,$selected,cms_block_number($id,'ft_'),$commentSize,empty($inline['moderate'])):['items'=>[],'pages'=>1,'number'=>1];
                 $commentUrl=static fn(int $n)=>cms_block_url($path,$id,$collectionPage,['ft_'.$id=>$n,'pi_'.$id=>$selected]);
                 $links=[];
                 foreach(['previous'=>$comments['number']-1,'next'=>$comments['number']+1] as $k=>$n)
@@ -309,7 +317,7 @@ function cms_content_block_contract(): array {
                 $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
                     cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
                 if ($subforum!=='') $title=$forumGroups[$subforum]['title'];
-                return ['subforums'=>$subforums,'title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
+                return ['inline'=>$inline,'reviewing'=>$review,'subforums'=>$subforums,'title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'neighbor_titles'=>$neighborTitles,'photo_position'=>$photoPosition,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>($invalid?$reset:cms_block_url($path,$id,$collectionPage,['pi_'.$id=>null,'ft_'.$id=>null])).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'reply'=>$reply,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'comment_pager'=>$commentPager,'form'=>$form,'selected'=>$selected]

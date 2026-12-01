@@ -39,7 +39,6 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
                 'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
                 'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
-                'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
                 'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',

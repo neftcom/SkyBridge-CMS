@@ -23,7 +23,7 @@ function cms_content_locale_export(PDO $db,string $locale): array {
     foreach(['parameters','groups','types'] as $key) $out[$key]=(object)$out[$key];
     return $out;
 }
-function cms_content_admin_view(string $view): bool {return in_array($view,['content_types','content_groups','content_records','content_moderation'],true);}
+function cms_content_admin_view(string $view): bool {return in_array($view,['content_types','content_groups','content_records'],true);}
 function cms_content_admin_publish_time($value): int {
     if ($value==='') return 0;
     if (!is_string($value)) throw new InvalidArgumentException('Invalid publication date.');
@@ -100,19 +100,6 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             $entry=cms_content_entry($db,$id);
             return ['ctype'=>$entry['type_key'],'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'',
                 'translation_locale'=>cms_language($post['translation_locale'])];
-        case 'content_moderation:moderate_entry':
-        case 'content_moderation:moderate_comment':
-            $state=cms_content_moderation_state($post['queue_state']??'pending');
-            $filter=$post['queue_type']??'';
-            if ($filter!=='') cms_content_key($filter);
-            cms_content_moderate($db,$act==='moderate_entry'?'entry':'comment',$post);
-            return ['state'=>$state,'ctype'=>$filter,'p'=>cms_content_revision($post['queue_page']??1,1)];
-        case 'content_records:moderate_comment':
-            $id=cms_content_id($post['entry_id']??null);
-            $entry=cms_content_entry($db,$id);
-            if (!$entry) throw new DomainException('Content unavailable.');
-            cms_content_moderate($db,'comment',$post);
-            return ['ctype'=>$entry['type_key'],'entry_id'=>$id];
         default: throw new InvalidArgumentException('Unknown content action.');
     }
 }
@@ -206,18 +193,7 @@ function cms_editor_record_page(PDO $db,string $type,string $group,array $contex
 }
 function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $types=cms_content_types($db);
-    if ($view==='content_moderation') {
-        $state=$query['state']??'pending';
-        if (!in_array($state,['pending','published','hidden'],true)) $state='pending';
-        $filter=$query['ctype']??'';$filter=is_string($filter)&&isset($types[$filter])?$filter:'';
-        $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-        $queue=cms_content_moderation_page($db,$state,$filter,$number,8);
-        foreach($queue['items'] as &$row) {
-            $row['href']='core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'entry_id'=>$row['entry_id']],'','&',PHP_QUERY_RFC3986);
-        }
-        unset($row);
-        return ['types'=>$types,'queue'=>$queue];
-    }
+
     $sets=cms_content_sets($db);
     $key=$query['ctype']??$query['type_key']??'';
     $key=is_string($key)&&isset($types[$key])?$key:(array_key_first($types)??'');
@@ -256,7 +232,6 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_fields($db,$entry);
-        $out['comments']=cms_content_discussion_page($db,$id,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1,8,false);
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;

@@ -79,13 +79,13 @@ foreach(cms_core_admin_views() as $view) {
 $_GET=['view'=>'site_builder','structure'=>'forum'];$structure=['tabs'=>['@blocks'=>'Blocks','forum'=>'Forum'],'tab'=>'forum','selected'=>null];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
-$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','moderation_url'=>'core.php?view=content_moderation&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
+$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','address'=>'/forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
-module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[]&&count($layout['selected']['links'])===6,'selected structure has its own workspace and links');
-$section=['id'=>str_repeat('a',32),'preset'=>'forum','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a','moderation_url'=>'core.php?view=content_moderation&ctype=forum-a'];
-foreach(['content_records','content_types','section_access','content_moderation'] as $view) {
+module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[]&&count($layout['selected']['links'])===5&&$layout['selected']['links']['public'][1]==='/forum-a','selected structure has its own workspace and links');
+$section=['id'=>str_repeat('a',32),'preset'=>'forum','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a','address'=>'/forum-a'];
+foreach(['content_types','section_access'] as $view) {
     $_GET=['view'=>$view];$layout=sps_panel_layout(cms_core_admin_area($view),sps_panel_context('core','index'),null,$section,$view);
-    module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['selected']['active']===$view&&count($layout['selected']['links'])===6,'retained structure branch '.$view);
+    module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['selected']['active']===$view&&count($layout['selected']['links'])===5&&$layout['selected']['links']['public'][1]==='/forum-a','retained structure branch '.$view);
     module_tabs_check($layout['children']===[]&&$layout['context']['tabs']===[],'no unrelated tabs '.$view);
 }
 $_GET=[];

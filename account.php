@@ -54,7 +54,7 @@ try {
             cms_user_require_post();
             sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
             setcookie('__Host-cms_user','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-        } elseif ($User->authorized&&in_array($act,['scope_settings','scope_edit_entry','scope_moderate_entry','scope_moderate_comment'],true)) {
+        } elseif ($User->authorized&&$act==='scope_settings') {
             $type=cms_content_key($_POST['manage_type']??null);
             require_once DR.'/system/content-backup.php';
             $lock=sps_backup_lock(false);

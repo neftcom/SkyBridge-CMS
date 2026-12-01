@@ -28,7 +28,7 @@ function cms_content_comment_list_sql(): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
         ', ranked AS (SELECT entry_id,id,row_number() OVER (PARTITION BY entry_id ORDER BY id) AS ordinal FROM visible)
         SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
-            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position
+            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
         FROM visible v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
@@ -64,7 +64,7 @@ function cms_content_parent_visible_sql(): string {
         ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors";
 }
 function cms_content_admin_replies_sql(): string {
-    return "SELECT c.reply_no AS id,c.body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author
+    return "SELECT c.reply_no AS id,c.body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
         FROM core_content_entries c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.thread_id=? ORDER BY c.reply_no DESC LIMIT ? OFFSET ?";
 }
 function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bool $public): array {

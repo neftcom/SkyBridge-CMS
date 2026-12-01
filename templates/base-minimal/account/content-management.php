@@ -10,21 +10,4 @@ $url=static fn(array $p)=>cms_local_path('/account.php?'.http_build_query($p+['m
 <?php if($type=$m['settings']): ?><details><summary><?=$h($tr('settings'))?></summary><form method="post" action="<?=$h($url([]))?>" class="base-form">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'scope_settings','manage_type'=>$m['key'],'type_revision'=>$type['revision'],'complete'=>'1'])?>
 <?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label><?=$h($tr($label))?><?=cms_field_control($key,['type'=>'boolean','empty'=>false,'options'=>['0'=>$tr('no'),'1'=>$tr('yes')]],$type[$key]?'1':'0')?></label><?php endforeach; ?><button><?=$h($tr('save'))?></button></form></details><?php endif; ?>
-<?php if($q=$m['queue']): ?>
-<h3><?=$h($tr('content_moderation'))?> · <?=$h($q['total'])?></h3>
-<nav class="base-pager"><?php foreach(['pending','published','hidden'] as $state): ?><a href="<?=$h($url(['state'=>$state]))?>"><?=$h($tr('content_'.$state))?></a><?php endforeach; ?></nav>
-<?php foreach($q['items'] as $r): ?><article class="cms-forum-post"><h4><?=$h($r['title'])?></h4><small><?=$h($r['author']??'—')?> · <?=$h($tr($r['kind']==='entry'?'content_records':'content_comments'))?></small><p class="cms-preserve"><?=$h($r['preview'])?></p>
-<form class="base-form" method="post" action="<?=$h($url(['state'=>$q['state']]))?>">
-<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>$r['kind']==='entry'?'scope_moderate_entry':'scope_moderate_comment','manage_type'=>$m['key'],'entry_id'=>$r['entry_id'],'comment_id'=>$r['comment_id'],'revision'=>$r['revision'],'queue_state'=>$q['state'],'complete'=>'1'])?>
-<?=cms_content_moderation_controls($r)?><button><?=$h($tr('save'))?></button></form></article><?php endforeach; ?>
-<nav class="base-pager"><?php foreach(['previous'=>$q['number']-1,'next'=>$q['number']+1] as $label=>$n): if($n>=1&&$n<=$q['pages']): ?><a href="<?=$h($url(['state'=>$q['state'],'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
-<?php endif; ?>
-<?php if($entries=$m['entries']): ?><h3><?=$h($tr('content_records'))?> · <?=$h($entries['total'])?></h3>
-<ul><?php foreach($entries['items'] as $r): ?><li><a href="<?=$h($url(['entry_id'=>$r['entry_id']]))?>"><?=$h($r['title'])?></a> · <?=$h($tr('content_'.$r['state']))?></li><?php endforeach; ?></ul>
-<nav class="base-pager"><?php foreach(['previous'=>$entries['number']-1,'next'=>$entries['number']+1] as $label=>$n): if($n>=1&&$n<=$entries['pages']): ?><a href="<?=$h($url(['p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
-<?php if($e=$m['entry']): ?><form action="<?=$h($url(['entry_id'=>$e['entry_id']]))?>" method="post" class="base-form">
-<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'scope_edit_entry','manage_type'=>$m['key'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'type_revision'=>$m['type_revision'],'complete'=>'1'])?>
-<?=cms_content_input_controls(cms_content_editor_fields(false),$e)?>
-<?php foreach($m['fields'] as $key=>$f): ?><label><?=$h($f['title'])?><?=cms_material_control($f,$key,$m['values'][$key]??'',cms_content_locale(),['rows'=>2])?></label><?php endforeach; ?>
-<button><?=$h($tr('save'))?></button></form><?php endif; endif; ?>
 <?php endif; ?></section>

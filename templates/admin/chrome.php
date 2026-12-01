@@ -102,7 +102,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
     $children=[];$current=null;$selected=null;$routes=[];$routeActive=null;
     $groups=match($area) {
         'core'=>['site_builder'=>['site_builder','blocks'],'content_types'=>['content_types','content_groups'],'navigation'=>['navigation'],'theme'=>['theme','branding','theme_editor','components'],'hosts'=>['hosts','translations']],
-        'materials'=>['content_records'=>['content_records','content_moderation','editors'],'pages'=>['pages']],
+        'materials'=>['content_records'=>['content_records','editors'],'pages'=>['pages']],
         'accounts'=>['accounts'=>['accounts','access','section_access'],'admin_login_settings'=>['login_settings','factor','pass']],
         'files'=>['files'=>['index','audit','trash'],'storage'=>['file_settings','file_upload','text_files'],'backups'=>['backups','backup_files']],
         'setting'=>['settings'=>['index','mt_update'],'core_index_group'=>['search','sitemap'],'services'=>['services','diagnostics']],
@@ -132,7 +132,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         $tab=$section['preset'];$base='core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]);
         $links=['site_builder'=>[cms_t('settings'),$base.'&section_uid='.rawurlencode($section['id'])],
             'navigation'=>[cms_t('navigation'),'bloks.php?section_uid='.rawurlencode($section['id'])]];
-        foreach(['content_records'=>['catalog_records','records_url'],'content_types'=>['admin_form_settings','type_url'],'section_access'=>['section_access','access_url'],'content_moderation'=>['content_moderation','moderation_url']] as $id=>[$label,$key])
+        foreach(['public'=>['site_link','address'],'content_types'=>['admin_form_settings','type_url'],'section_access'=>['section_access','access_url']] as $id=>[$label,$key])
             if(isset($section[$key]))$links[$id]=[cms_t($label),$section[$key]];
         $selected=['title'=>$section['title'],'back'=>[cms_t('structure_back'),$base],'links'=>$links,'active'=>$view];
         $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];

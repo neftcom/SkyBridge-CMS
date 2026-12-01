@@ -21,14 +21,20 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     if ($MODULE_URI!=='/'||isset($_GET['tab'])) return null;
     $locale=cms_content_locale();$entry=cms_content_page_entry(cms_db(),$page->uid,$locale,$actor);
     if (!$entry) return null;
-    $private=$scopedPrivate||($page->show??'0')!=='1';
+    require_once __DIR__.'/content-inline.php';
+    $access=cms_inline_access(cms_db(),$entry['type_key'],$actor);$inline=null;
+    if ($access['edit']||$access['moderate']) {
+        $binding=cms_content_page_binding(cms_db(),$entry['entry_id']);
+        if ($binding) $inline=cms_inline_model(cms_db(),['page_uid'=>$page->uid,'page_revision'=>$binding['revision']],$entry,$access,$locale);
+    }
+    $private=$inline!==null||$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
     $directory=$id===$Config->indexPage&&!isset($_GET['tab'])&&!$page->clear?cms_page_directory($page,$Config,false):[];
     return $directory+['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),
-        'typed'=>['presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
+        'typed'=>['inline'=>$inline,'subject'=>['kind'=>'entry','revision'=>$entry['revision'],'state'=>$entry['state'],'discussion_closed'=>$entry['discussion_closed']],'presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
 $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));

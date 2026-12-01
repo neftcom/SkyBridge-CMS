@@ -183,9 +183,8 @@ try {
         case 'content_groups':
             require_once DR.'/system/ai/policy.php';
             $vm['label_ai']=sps_admin_transport_allowed(HTTPS,$_SERVER)&&cms_ai_allowed('site-editor','translate-label');
-            // Same content read model as records and moderation.
+            // Type definitions and authoring share the content read model.
         case 'content_records':
-        case 'content_moderation':
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'services':
             $vm['services']=cms_core_services();
@@ -235,7 +234,7 @@ try {
             $vm['snapshots']=cms_admin_snapshots();break;
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
-    $resolvedType=match($view){'content_types','content_records'=>$vm['content_model']['key']??null,'content_moderation'=>$vm['content_model']['queue']['type']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
+    $resolvedType=match($view){'content_types','content_records'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
     if(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
         $vm['panel_section']=cms_structure_navigation(cms_db(),$requestedType);
 } catch(Throwable $e) {

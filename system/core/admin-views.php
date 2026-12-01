@@ -4,7 +4,7 @@ require_once __DIR__.'/content-layout.php';
 function cms_core_admin_catalog(): array {
     return [
         'core_site_group'=>['site_builder'=>null,'content_types'=>null,'content_groups'=>null,'theme_editor'=>['site-editor/theme-editor.php',true],'blocks'=>null,'components'=>null,'branding'=>null,'hosts'=>null,'translations'=>null],
-        'core_content_group'=>['content_records'=>null,'content_moderation'=>null],
+        'core_content_group'=>['content_records'=>null],
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
             'text_files'=>['file_manager/text-files.php',true],'backups'=>null,'backup_files'=>['file_manager/backup-settings.php',true]],

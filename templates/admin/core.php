@@ -37,7 +37,6 @@ endif; ?>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
 <?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
-<?php elseif($v==='content_moderation'): require __DIR__.'/components/content-moderation.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
 <?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
 <?php elseif($v==='services'): ?>

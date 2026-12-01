@@ -11,6 +11,7 @@ base_minimal_header($Config,$page);
 <?php if($typed['summary']!==''): ?><p class="cms-preserve"><?=cms_h($typed['summary'])?></p><?php endif; ?>
 <div class="base-prose" lang="<?=cms_h($typed['locale'])?>"><?=$vm['bodyHtml']?></div>
 <?php $item=['attributes'=>$typed['attributes']];require dirname(__DIR__).'/blocks/common/content-attributes.php'; ?>
+<?php if(!empty($typed['inline'])): $m=['inline'=>$typed['inline']];$subject=$typed['subject'];require dirname(__DIR__).'/blocks/common/moderation.php';endif; ?>
 </article>
 <?php elseif ($vm['tabNav']!==''): ?>
 <?=$vm['tabNav']?>

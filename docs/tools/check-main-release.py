@@ -74,7 +74,7 @@ def check(previous):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--previous", required=True, help="published main commit or origin/main after git fetch")
+    parser.add_argument("--previous", required=True, help="published main commit or FETCH_HEAD immediately after git fetch origin main")
     try:
         check(parser.parse_args().previous)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:

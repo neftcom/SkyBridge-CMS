@@ -55,7 +55,23 @@ function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string
     if (!in_array($action,['scope_moderate_entry','scope_moderate_comment','scope_edit_entry'],true))
         throw new InvalidArgumentException('Unknown management action.');
     cms_content_access_require($db,$actor,$key,$action==='scope_edit_entry'?'edit':'moderate');
+    return cms_content_manage_object_inside($db,$key,$action,$post);
+}
+// Both entry points authorize the actor before changing the same revision.
+function cms_content_manage_object_inside(PDO $db,string $key,string $action,array $post): array {
+    if (!$db->inTransaction()) throw new LogicException('Content transaction required.');
     $entry=cms_content_manage_entry($db,$key,$post['entry_id']??null);$id=$entry['entry_id'];
+    if ($action==='scope_edit_comment') {
+        $number=cms_content_revision($post['comment_id']??null,1);
+        $revision=cms_content_revision($post['revision']??null,1);
+        $reply=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE thread_id=? AND reply_no=? AND revision=?',[$id,$number,$revision])->fetchColumn();
+        $value=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$post['body']??null]);
+        if (!$reply||cms_query($db,'UPDATE core_content_entries SET body=?,updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?',
+            [$value['body'],time(),$reply,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
+        cms_content_history_append($db,$reply);
+        return [];
+    }
+    if (!in_array($action,['scope_moderate_entry','scope_moderate_comment','scope_edit_entry'],true)) throw new DomainException('Unknown command.');
     if ($action!=='scope_edit_entry') cms_content_moderate($db,$action==='scope_moderate_entry'?'entry':'comment',$post);
     else {
         $revision=cms_content_revision($post['revision']??null,1);
@@ -97,28 +113,13 @@ function cms_content_manage_action(PDO $db,int $actor,string $type,string $actio
     });
 }
 function cms_content_manage_model(PDO $db,int $actor,array $query): array {
-    $types=cms_content_manage_types($db,$actor);
+    $types=array_filter(cms_content_manage_types($db,$actor),static fn(array $t): bool=>(bool)($t['mask']&16));
     $key=$query['manage_type']??'';
     $out=['types'=>$types,'key'=>'','entry'=>null,'queue'=>null,'entries'=>null,'settings'=>null,'fields'=>[]];
     if ($key==='') return $out;
     if (!is_string($key)||!isset($types[$key])) throw new DomainException('Access denied.');
     $out['key']=$key;$mask=$types[$key]['mask'];
     $out['title']=$types[$key]['title'];
-    $type=cms_content_type($db,$key);
-    $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-    if ($mask&8) {
-        $state=cms_content_moderation_state($query['state']??'pending');
-        $out['queue']=cms_content_moderation_page($db,$state,$key,$number);
-    }
-    if ($mask&4) {
-        $out['entries']=cms_content_page($db,['type'=>$key],$number,30,false);
-        if (isset($query['entry_id'])&&$query['entry_id']!=='') {
-            $entry=cms_content_manage_entry($db,$key,$query['entry_id']);
-            $out['entry']=$entry;$out['type_revision']=$type['revision'];
-            $out['fields']=cms_content_scoped_fields(cms_content_fields($db,$key));
-            $out['values']=array_intersect_key(array_column(cms_content_values($db,$key,$entry['entry_id']),'value','field_key'),$out['fields']);
-        }
-    }
-    if ($mask&16) $out['settings']=$type;
+    if ($mask&16) $out['settings']=cms_content_type($db,$key);
     return $out;
 }

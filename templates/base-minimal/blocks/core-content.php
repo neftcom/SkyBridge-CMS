@@ -22,7 +22,8 @@ if (trim($filters)!==''&&($block['display_variant']??null)==='compact'):
 <?php $flags=$m['flags'];$layout=$m['layout'];$scroll=$m['detail']?'pages':$layout['navigation']; ?>
 <div class="cms-content-window cms-content-window-<?=cms_h($scroll)?> cms-content-height-<?=cms_h($layout['scroll_height'])?>"<?php if($scroll!=='pages'): ?> tabindex="0" role="region" aria-label="<?=cms_h($m['title'])?>"<?php endif; ?>>
 <?=cms_theme_feature($m,$view,$block,'neighbors')?>
-<?php require $part; ?></div>
+<?php require $part; ?>
+<?php if(!empty($m['inline'])&&$m['detail']): $subject=$m['items'][0]+['kind'=>'entry'];require __DIR__.'/common/moderation.php';endif; ?></div>
 <?=cms_theme_feature($m,$view,$block,'pagination')?>
 <?=cms_theme_feature($m,$view,$block,'submission')?>
 <?=cms_theme_feature($m,$view,$block,'discussion')?>

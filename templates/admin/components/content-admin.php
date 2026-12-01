@@ -160,8 +160,4 @@ foreach($typeForms as $t): ?>
 <?php if(array_diff_assoc($c['revision_text'],$e)): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$c['revision_number'],'edit_version'=>(string)$e['revision']]))?>"><?=$h($tr('editor_revision_text'))?></a><?php endif; ?>
 <?php endif; ?>
 <details><summary>JSON · #<?=$h($c['revision_number'])?></summary><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre></details><?php endif; ?></details>
-</section><section data-admin-pane="comments" data-label="<?=$h($tr('content_comments'))?>"><h3 class="workspace-fallback"><?=$h($tr('content_comments'))?></h3>
-<?php foreach($c['comments']['items'] as $comment): ?><article class="cms-forum-post"><p>#<?=$h($comment['id'])?> · <?=$h($comment['author']??'—')?></p><p class="cms-preserve"><?=$h($comment['body'])?></p>
-<form method="post" action="<?=$h($actionUrl)?>" class="core-inline"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'moderate_comment','entry_id'=>$e['entry_id'],'comment_id'=>$comment['id'],'revision'=>$comment['revision']])?><?=cms_content_moderation_controls($comment+['kind'=>'comment'],false)?><input type="hidden" name="complete" value="1"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></form></article><?php endforeach; ?>
-<nav class="core-inline"><?php foreach(['previous'=>$c['comments']['number']-1,'next'=>$c['comments']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['comments']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'cp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php endif; ?></section></div><?php endif; ?>

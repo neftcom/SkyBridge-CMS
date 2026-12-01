@@ -14,7 +14,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;function ck($ok,$msg): void {global $n;if(!$ok)throw new LogicException($msg);++$n;}
 $status='admin';$render=function($area,$ctx) use($status) {$panelActive=$area;$panelLayout=sps_panel_layout($area,$ctx);ob_start();require DR.'/templates/admin/components/panel-navigation.php';return ob_get_clean();};
 $out=[];
-foreach(['content_records','content_types','content_groups','content_moderation','accounts','access','section_access','editors'] as $view) {
+foreach(['content_records','content_types','content_groups','accounts','access','section_access','editors'] as $view) {
     $_GET=['view'=>$view,'lang'=>'en'];$area=cms_core_admin_area($view);$ctx=sps_panel_context('core','index');$layout=sps_panel_layout($area,$ctx);
     ck($layout['context']['tabs']===[]&&isset($layout['routes'][$view])&&$layout['routeActive']===$view,'local tab route '.$view);
     ck(count($layout['routes'])>=2&&$layout['current']!==null,'sibling routes remain available '.$view);
@@ -26,6 +26,7 @@ foreach(['index','access','pass'] as $act) {
     ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
     if($act==='index')$out['settings']=$render($area,$ctx);
 }
+ck(!in_array('content_moderation',cms_core_admin_views(),true),'moderation is available on the public object');
 $_GET=['module'=>'telegram','return_group'=>'services','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'];$_POST=[];
 $ctx=sps_admin_module_tabs('telegram','cfg');$layout=sps_panel_layout('modules',$ctx);
 ck($layout['moduleContext']['title']==='Telegram'&&$layout['context']['quick']===[],'selected module in lower sidebar');

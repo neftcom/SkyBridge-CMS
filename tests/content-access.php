@@ -104,5 +104,12 @@ cms_query($db,"DELETE FROM core_content_account_roles WHERE type_key=? AND accou
 scope_check(!cms_content_access_can_read($db,$a['type'],$alice)&&cms_content_manage_types($db,$alice)===[],'revocation immediate');
 scope_check(scope_search('TypedNeedle','all')===[]&&scope_search('NestedNeedle','all')===[],'search revocation immediate');
 scope_reject(fn()=>cms_content_access_admin_save(['complete'=>'1','act'=>'assign_account','ctype'=>$a['type'],'login'=>'alice','role_key'=>'administrator','revision'=>1]));
+// Inline moderation follows the same scope as the object and has a distinct text-only role.
+if (!defined('HTTPS')) define('HTTPS',true);
+require_once $source.'/system/core/content-inline.php';
+cms_query($db,"INSERT OR REPLACE INTO core_content_account_roles VALUES(?,?,'moderator')",[$a['type'],$bob]);
+$inline=cms_inline_access($db,$a['type'],$bob);
+scope_check($inline['moderate']&&$inline['edit']&&!$inline['fields_editable'],'moderator can correct text without a field editing grant');
+scope_check(!cms_inline_access($db,$b['type'],$bob)['moderate']&&!cms_inline_access($db,$a['type'],null)['edit'],'other scopes and anonymous visits receive no inline actions');
 scope_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: delegated section roles, visibility, management, session-bound files and revocation.\n";

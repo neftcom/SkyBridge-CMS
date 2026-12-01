@@ -39,5 +39,5 @@ icon_check(substr_count($html,'name="address"')===1&&str_contains($html,'value="
 foreach(['name="mode"','name="slug"','name="host"'] as $retired) icon_check(!str_contains($html,$retired),'retired address input absent');
 $restricted=array_replace($one,['page_access'=>2]);
 $h=icon_table(['tabs'=>['forum'=>'Forum'],'tab'=>'forum','rows'=>[$restricted],'draft'=>null,'selected'=>null]);
-icon_check(!str_contains($h,'href="https://example.test/one"')&&str_contains($h,'view=content_records&amp;ctype=fixture'),'restricted page has only an administrative content link');
+icon_check(!str_contains($h,'href="https://example.test/one"')&&str_contains($h,'view=site_builder&amp;structure=forum&amp;section_uid='),'restricted page has a structural settings link');
 echo "PASS: $n administration icon and structure rendering checks.\n";

@@ -1,4 +1,5 @@
 <?php
+if(!empty($m['reviewing'])&&($item['state']??'published')!=='published'): ?><small class="cms-topic-state"><?=cms_h(cms_t('content_'.$item['state']))?></small><?php endif;
 $showAuthor=$flags['author']&&($item['author']??'')!=='';
 $plainMeta=in_array($view,['list','cards'],true)&&empty($m['detail']);
 if($plainMeta&&$flags['type']) echo '<p><small>'.cms_theme_field($m,$view,$item,'type').'</small></p>';
