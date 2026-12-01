@@ -1,4 +1,5 @@
-<?php $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];?>
+<?php $uiLocale=cms_ui_locale();$tr=static fn($key)=>cms_t($key,$uiLocale);
+$scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];?>
 <?php if (!$scope): ?><details><summary><?=$h($tr('site').' · '.$tr('structure_functions'))?></summary>
 <form method="post" class="core-field-form" action="<?=$h(cms_structure_url('@functions'))?>"><?=sps_admin_csrf_input()?>
 <?php $labels=['auto'=>'structure_function_automatic','1'=>'yes','0'=>'no','deny'=>'blocked']; foreach($s['functions'] as $key=>$spec): if(!$spec['site_modes'])continue; ?>

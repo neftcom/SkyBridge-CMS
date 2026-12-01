@@ -5,7 +5,7 @@ $url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+$r
 $actionUrl=$base.($recordParams?'&'.http_build_query($recordParams,'','&',PHP_QUERY_RFC3986):''); ?>
 <?php if($v!=='content_groups'): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>"><?php if($v==='content_records'&&($_GET['create_page']??null)==='1'): ?><input type="hidden" name="create_page" value="1"><?php endif; ?>
-<?php if(!empty($vm['panel_section'])): ?><input type="hidden" name="ctype" value="<?=$h($key)?>"><?php else: ?><label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($c['types'] as $k=>$row): ?><option value="<?=$h($k)?>" <?=$key===$k?'selected':''?>><?=$h(cms_content_type_title($row))?> (<?=$h($k)?>)</option><?php endforeach; ?></select></label><?php endif; ?>
+<?php if(!empty($vm['panel_section'])): ?><input type="hidden" name="ctype" value="<?=$h($key)?>"><?php if(isset($settingsScope)): ?><input type="hidden" name="section_uid" value="<?=$h($settingsScope['id'])?>"><?php endif; ?><?php else: ?><label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($c['types'] as $k=>$row): ?><option value="<?=$h($k)?>" <?=$key===$k?'selected':''?>><?=$h(cms_content_type_title($row))?> (<?=$h($k)?>)</option><?php endforeach; ?></select></label><?php endif; ?>
 <?php if($v==='content_records'): ?><label><?=$h($tr('content_groups'))?><select name="cset"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['sets'] as $k=>$set): ?><option value="<?=$h($k)?>" <?=$k===($c['group']??'')?'selected':''?>><?=$h($set['title'])?></option><?php endforeach; ?></select></label><?php endif; ?>
 <?php if($v==='content_records'): ?><label><?=$h($tr('status'))?><select name="record_status"><option value=""><?=$h($tr('all'))?></option><?php foreach(['draft','pending','scheduled','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=($listContext['record_status']??'')===$state?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('editor_title_search'))?><input type="search" name="record_q" value="<?=$h($listContext['record_q']??'')?>"></label><?php endif; ?>
@@ -18,7 +18,7 @@ $actionUrl=$base.($recordParams?'&'.http_build_query($recordParams,'','&',PHP_QU
 <?php if($v==='content_types'): ?>
 <div data-admin-workspace="content-type" data-admin-label="<?=$h($tr('section_tabs'))?>"><section data-admin-pane="settings" data-label="<?=$h($tr('settings'))?>">
 <?php $typeForms=$type?[$type]:[];
-$typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_profile'=>CMS_CONTENT_AUTHOR_PROFILE,'catalog_required'=>0];
+if(!isset($settingsScope)) $typeForms[]=['type_key'=>'','title'=>'','title_i18n'=>'{}','revision'=>0,'enabled'=>1,'comments'=>0,'moderated'=>1,'allow_create'=>0,'submit_moderated'=>1,'author_profile'=>CMS_CONTENT_AUTHOR_PROFILE,'catalog_required'=>0];
 foreach($typeForms as $t): ?>
 <details name="content-types" <?=$t['revision']?'open':''?>><summary><?=$h($t['revision']?cms_content_type_title($t):$tr('content_new_type'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>

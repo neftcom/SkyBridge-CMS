@@ -77,6 +77,18 @@ with sync_playwright() as pw:
     reject(ids[0], current.locator('[name=token]').input_value(), 'invalid')
     page.reload()
     assert jsfeed.is_checked()
+    for view in ('content_types', 'section_access'):
+        first = page.locator(f'nav a[href*="view={view}"]').first.get_attribute('href')
+        assert parse_qs(urlparse(first).query)['section_uid'] == [ids[0]]
+        target = base + '/vid/' + first
+        good = ctx.request.get(target)
+        assert good.status == 200
+        other = target.replace(ids[0], ids[1])
+        assert ctx.request.get(other).status == 404
+        response = ctx.request.post(other, headers={'Origin': base, 'Referer': target},
+                                    form={'csrf': csrf, 'act': 'save_default', 'complete': '1'},
+                                    max_redirects=0)
+        assert response.status == 409
     anon = browser.new_context(ignore_https_errors=True)
     resp = anon.request.get(base + '/' + names[0].replace(' ', '-').lower())
     assert resp.status == 200, resp.status

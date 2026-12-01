@@ -1,5 +1,6 @@
 <?php require_once dirname(__DIR__).'/base-minimal/components/field-control.php'; ?>
 <?php $h='cms_h';$tr='cms_t';$v=$vm['view'];$base='core.php?view='.$v;
+if(isset($settingsScope)) $base.='&section_uid='.rawurlencode($settingsScope['id']);
 if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['page_uid'=>$vm['page_uid'],'block_id'=>$vm['selected_block']]); ?>
 <section class="content">
 <?php if($v!=='site_builder'): $view=$v;require __DIR__.'/components/core-navigation.php'; endif; ?>
@@ -12,7 +13,8 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php if($v==='translations'): ?><label><?=$h($tr('language'))?><select name="language"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$vm['language']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label><?php endif; ?>
 <button><?=$h($tr('find'))?></button></form>
 <?php endif; ?>
-<?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
+<?php if(isset($settingsScope)) $base.='&section_uid='.rawurlencode($settingsScope['id']);
+if($v==='blocks'&&$vm['page_uid']!==''): ?>
 <?php if(!empty($vm['selected_block'])): ?><p><a href="<?=$h(cms_structure_url('@blocks'))?>">← <?=$h($tr('blocks'))?></a></p><?php else: ?><p><?=$h($tr('block_help'))?></p><?php endif; ?>
 <?php if($vm['presets']): require __DIR__.'/components/content-presets.php'; endif; ?>
 <?php foreach($vm['block_forms'] as $b): ?>

@@ -22,8 +22,31 @@ function cms_site_builder_rows(PDO $db,?string $uid=null): array {
     $rows=cms_query($db,$sql.($uid===null?'ORDER BY p.position,p.uid':'WHERE s.page_uid=?'),$uid===null?[]:[$uid])->fetchAll();
     return array_column($rows,null,'page_uid');
 }
+function cms_structure_settings_links(array $row): array {
+    $scope=['section_uid'=>$row['page_uid'],'ctype'=>$row['type_key']];
+    return [
+        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'cset'=>$row['set_key']]),
+        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types']+$scope),
+        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access']+$scope)
+    ];
+}
 function cms_site_builder_token(array $row): string {
     return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,?string $uid=null): array {
+    $rows=[];$siteLabel=cms_t('site');
+    foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
+        $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r),
+            'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'address'=>($r['host_origin']??$primary).$r['route_path'],
+            'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
+            'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
+            'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
+            'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
+            'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_structure_settings_links($r)+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
+    }
+    return $rows;
 }
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
     $rows=[];$used=[];$managed=[];
@@ -31,21 +54,8 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
     if ($db) {
         $used=array_fill_keys(array_map('strtolower',$db->query("SELECT p.slug FROM core_pages p WHERE NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)
             UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
-        foreach(cms_site_builder_rows($db) as $key=>$r) {
-            $managed[$r['type_key']]=true;
-            $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
-            $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r),
-                'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-                'address'=>($r['host_origin']??$primary).$r['route_path'],
-                'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
-                'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
-                'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
-                'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
-                'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
-                'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
-                'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
-                'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
-        }
+        $rows=cms_site_builder_columns($db,$primary,$defaultLocale);
+        $managed=array_fill_keys(array_column($rows,'type_key'),true);
     }
     $presets=cms_content_presets();$choices=[];$offerAll=!$rows;
     $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];

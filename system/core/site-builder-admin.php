@@ -9,7 +9,10 @@ function cms_structure_url(string $tab,array $extra=[]): string {
 }
 function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
-    $model=cms_site_builder_model($db,$primary,$requested);
+    if ($requested==='@functions'&&$edit!==null) {
+        if (!is_string($edit)||!preg_match('/^[a-f0-9]{32}$/D',$edit)) throw new DomainException(cms_t('mt_stale'));
+        $model=['presets'=>[],'rows'=>cms_site_builder_columns($db,$primary,cms_language_settings()['default'],$edit)];
+    } else $model=cms_site_builder_model($db,$primary,$requested);
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
@@ -104,10 +107,18 @@ function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array
     $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
     return ['id'=>$r['page_uid'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
-        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
-        'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path'],
-        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']])];
+        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r);
+}
+function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): array {
+    $section=is_string($uid)&&preg_match('/^[a-f0-9]{32}$/D',$uid)?cms_structure_navigation($db,$uid,true):null;
+    if (!$section) throw new DomainException(cms_t('request_rejected'));
+    foreach ([$query,$post] as $input) {
+        foreach (['ctype','type_key'] as $name) {
+            if (array_key_exists($name,$input)&&$input[$name]!==$section['type_key']) throw new DomainException(cms_t('request_rejected'));
+        }
+        if (array_key_exists('section_uid',$input)&&$input['section_uid']!==$uid) throw new DomainException(cms_t('request_rejected'));
+    }
+    return $section;
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');

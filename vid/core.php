@@ -12,6 +12,17 @@ require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder-admin.php';
+$settingsScope=null;
+if (in_array($_GET['view']??null,['content_types','section_access'],true)&&array_key_exists('section_uid',$_GET)) {
+    try {
+        $settingsScope=cms_structure_settings_scope(cms_db(),$_GET['section_uid'],$_GET,$_POST);
+        if (array_key_exists('locale_export',$_GET)||array_key_exists('reference_picker',$_GET))
+            throw new DomainException(cms_t('request_rejected'));
+        $_GET['ctype']=$settingsScope['type_key'];
+    } catch (DomainException $failure) {
+        http_response_code(($_SERVER['REQUEST_METHOD']??'GET')==='POST'?409:404);exit(cms_t('request_rejected'));
+    }
+}
 if (array_key_exists('locale_export',$_GET)) {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
     if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
@@ -157,6 +168,7 @@ try {
             $contentReturn+=cms_editor_list_context($_GET);
             if (!isset($contentReturn['cset'])&&is_string($_GET['cset']??null)) $contentReturn['cset']=$_GET['cset'];
         }
+        if ($settingsScope!==null) $contentReturn+=['section_uid'=>$settingsScope['id'],'ctype'=>$settingsScope['type_key']];
         if ($review===null) {header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;}
     }
 } catch(Throwable $e) {
@@ -260,7 +272,8 @@ try {
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
     $resolvedType=match($view){'content_types'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
-    if(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
+    if ($settingsScope!==null) $vm['panel_section']=$settingsScope;
+    elseif(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
         $vm['panel_section']=cms_structure_navigation(cms_db(),$requestedType);
 } catch(Throwable $e) {
     $vm['ready']=false;$vm['error']=true;

@@ -1856,13 +1856,13 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 18147,
-      "git_blob_sha1": "c40d023a19067eddfcd0b43c054dc55c8cf6390d"
+      "bytes": 18847,
+      "git_blob_sha1": "7231c8233f2edbc71aaddad3da42080ec8a581d2"
     },
     {
       "path": "system/core/site-builder.php",
-      "bytes": 14188,
-      "git_blob_sha1": "b6ce057e7db7d98039294fef58c5ea8347d98a92"
+      "bytes": 14541,
+      "git_blob_sha1": "3e7f58d08fc75c5e8879d4ac104800ca5e3c753c"
     },
     {
       "path": "system/core/site-editor/article-form.php",
@@ -2636,8 +2636,8 @@
     },
     {
       "path": "templates/admin/components/content-admin.php",
-      "bytes": 24549,
-      "git_blob_sha1": "bc4c961c21de293683e46f33fdbb21f4f348d6e4"
+      "bytes": 24704,
+      "git_blob_sha1": "f59e440f176176f3f4b0dd81603a40612218cc61"
     },
     {
       "path": "templates/admin/components/content-page-fields.php",
@@ -2721,8 +2721,8 @@
     },
     {
       "path": "templates/admin/components/structure-functions.php",
-      "bytes": 3894,
-      "git_blob_sha1": "31ce136a5de9db9964588a768f1cbe79dca3a037"
+      "bytes": 3964,
+      "git_blob_sha1": "c3e9d962c71ad8d4835f3e9c690cf52113663e07"
     },
     {
       "path": "templates/admin/components/structures.php",
@@ -2731,8 +2731,8 @@
     },
     {
       "path": "templates/admin/core.php",
-      "bytes": 9127,
-      "git_blob_sha1": "98c35c364f9eee462a8f8c7e8aed7a38ed6b9d2c"
+      "bytes": 9297,
+      "git_blob_sha1": "918bb9c531c4301f39e3e80d296ad96048b46ad6"
     },
     {
       "path": "templates/admin/dashboard.php",
@@ -4001,8 +4001,8 @@
     },
     {
       "path": "tests/p0-matrix-browser.py",
-      "bytes": 5680,
-      "git_blob_sha1": "7944adeedcc948b70ef207463e0fb11c55a9d44c"
+      "bytes": 6383,
+      "git_blob_sha1": "13d0c1ac7db99ecae52000fb5458c236be5a0f01"
     },
     {
       "path": "tests/package-budget.py",
@@ -4201,8 +4201,8 @@
     },
     {
       "path": "vid/core.php",
-      "bytes": 18201,
-      "git_blob_sha1": "fb800da61a46385c25cb2c6ad854d6eb98072d40"
+      "bytes": 19020,
+      "git_blob_sha1": "66fac25ceca0d2769218a91119653f2dc7a66047"
     },
     {
       "path": "vid/editor-draft.php",
