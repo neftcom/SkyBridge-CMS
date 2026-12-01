@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "6ec216f16ceeadad1e56b33f00556f7c1ced08f4",
+  "base_code_commit": "7a23b84f9bd0c68247de9aa4b1c1ee9745bbe769",
   "files": [
     {
       "path": ".gitignore",
@@ -131,18 +131,38 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 30430,
-      "git_blob_sha1": "27a9ebfa12a3b9e0b86145ebe8e0fa82e89c3711"
+      "bytes": 31077,
+      "git_blob_sha1": "c9e9c6661cb888ba6a69d598538ce1cd11489394"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 168323,
-      "git_blob_sha1": "46066971e8528da2dae212bf99f87ffbe6885d1e"
+      "bytes": 171565,
+      "git_blob_sha1": "1758a6b07f7013a5edaef7e08b23525f9a6359d7"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 111865,
-      "git_blob_sha1": "04ca45a9db3bfaba778af002801700593b6717df"
+      "bytes": 113460,
+      "git_blob_sha1": "9aa41be114b578a4cad979dc9431a78b82a11fdc"
+    },
+    {
+      "path": "docs/downloads/SHA256SUMS",
+      "bytes": 303,
+      "git_blob_sha1": "a0b4d29bf0b61d07f91cc1cbf0cc9e556fac95d2"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-5627cc2a-install.zip",
+      "bytes": 1007773,
+      "git_blob_sha1": "33cf6e760cda5ab157ed69586f079b68e1094c5c"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-6ec216f1-install.zip",
+      "bytes": 1013787,
+      "git_blob_sha1": "994d91b1842213b3402d5767dbc6214871704a9b"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-8c6a4e22-install.zip",
+      "bytes": 1002482,
+      "git_blob_sha1": "7bc2065101ca9b2e614ab0e78bee3eb1e85eb26f"
     },
     {
       "path": "docs/license-audit.json",
@@ -166,8 +186,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 120866,
-      "git_blob_sha1": "6ff56caa005e1484f06f605c2279cc3aa9c22903"
+      "bytes": 126090,
+      "git_blob_sha1": "71d0304409ebcdc81dc98c53abd7592ef43444f1"
     },
     {
       "path": "docs/theme-structure.md",
@@ -197,7 +217,7 @@
     {
       "path": "docs/unified-development-roadmap.md",
       "bytes": 67363,
-      "git_blob_sha1": "ce75ca6404ab7edeffad00ac50e86c4fc9d8d1d6"
+      "git_blob_sha1": "835a894789563df13e9a2286925f37212e8e5ff0"
     },
     {
       "path": "error.php",
