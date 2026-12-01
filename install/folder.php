@@ -216,8 +216,6 @@ function folder_clean(string $site): void {
         folder_overlay($site,'',$changes);
         require_once $site.'/system/site-maintenance.php';
         $dir=folder_dir($site,true);
-        foreach (['.htaccess','folder.php','index.php','template.php'] as $name)
-            $job['launchers'][$name]=folder_hash(__DIR__.'/'.$name);
         folder_record($dir,'folder-baseline',['files'=>$m['files']]);
         folder_overlay($site,'',['.htaccess'=>['old'=>hash('sha256',$barrier),'new'=>$m['files']['.htaccess'],'mode'=>0644]]);
         unlink($flag);

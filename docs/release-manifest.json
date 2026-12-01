@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "632063e45d4f034fff697ca1a3406eef978c5d8d",
+  "base_code_commit": "a86c16162b14f82c507dfc31d487f0417cf95b24",
   "files": [
     {
       "path": ".gitignore",
@@ -336,8 +336,8 @@
     },
     {
       "path": "index.php",
-      "bytes": 6597,
-      "git_blob_sha1": "c4392f502e49e2af9c5dbe9bb750dbbedea28b0f"
+      "bytes": 6801,
+      "git_blob_sha1": "c71767040889b747628b634b912b2ad685cee7a3"
     },
     {
       "path": "install/.htaccess",
@@ -346,8 +346,8 @@
     },
     {
       "path": "install/folder.php",
-      "bytes": 37125,
-      "git_blob_sha1": "244da555786c44ba0fc9acb5ac356ac283a2be8e"
+      "bytes": 36975,
+      "git_blob_sha1": "42cb78c08cbc4cdc9da74092933e75f33490e830"
     },
     {
       "path": "install/index.php",
@@ -3736,8 +3736,8 @@
     },
     {
       "path": "tests/deployment-http.py",
-      "bytes": 3332,
-      "git_blob_sha1": "6036b2c11790426388b733b43eba394abf633d6f"
+      "bytes": 3366,
+      "git_blob_sha1": "5169b20c2b56898bab0fad8f58e36d2b2c9f9a08"
     },
     {
       "path": "tests/diagnostics-format.php",
