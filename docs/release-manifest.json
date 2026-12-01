@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "a86c16162b14f82c507dfc31d487f0417cf95b24",
+  "base_code_commit": "ca587ca80bb819f64bb188f99cce7122fc369114",
   "files": [
     {
       "path": ".gitignore",
@@ -151,13 +151,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 194718,
-      "git_blob_sha1": "47d5df265192d383685df5ddbc5deebfe30080b6"
+      "bytes": 196572,
+      "git_blob_sha1": "5d0580dbf12e9a53fbc9fe33af3c65e739a42c8f"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 128429,
-      "git_blob_sha1": "1c670dc4950b6d36567309077bb5bbc8ad303355"
+      "bytes": 141121,
+      "git_blob_sha1": "f06bc72f5eeb92a8de155ced981aa03fe77fe30f"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
@@ -326,8 +326,8 @@
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 68793,
-      "git_blob_sha1": "9ee2870ac3f6fcd9d02a390e7ac240db0936fe20"
+      "bytes": 77193,
+      "git_blob_sha1": "9740e73d5da76dd77cba1869bad895073cff3757"
     },
     {
       "path": "error.php",
