@@ -31,7 +31,7 @@ $model=['title'=>'Collection','mode'=>'list','detail'=>false,'items'=>[$item],'n
     'layout'=>['navigation'=>'pages','card_width'=>'normal','image_position'=>'top','image_field'=>'photo','grid_columns'=>'auto','scroll_height'=>'normal'],
     'columns'=>['number'=>'Number'],'group_attributes'=>false,'submission'=>null,'discussion'=>false,'closed'=>false,
     'login_submit'=>false,'login'=>null,'comments'=>[],'comment_links'=>[],'form'=>$form,'selected'=>'fixture',
-    'pages'=>2,'number'=>1,'previous'=>null,'next'=>'/fixture?bp_7=2'];
+    'pages'=>2,'number'=>1,'page_links'=>[1=>'/fixture',2=>'/fixture?bp_7=2'],'previous'=>null,'next'=>'/fixture?bp_7=2'];
 if (!in_array('--models-only',$argv,true)) foreach(cms_theme_required_files() as $file) theme_check(is_file(DR.'/'.$file)&&realpath(DR.'/'.$file)===DR.'/'.$file,'required '.$file);
 foreach(['list','cards','blog','directory','catalog','feed'] as $key)
     theme_check(cms_theme_content_path($key)==='blocks/common/collection.php','shared collection renderer '.$key);
@@ -175,7 +175,9 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
         $flags=$model['flags'];$flags['summary']=$summary;
         $golden[]=hash('sha256',theme_render(array_replace($model,['mode'=>$mode,'detail'=>$detail,'items'=>[$fixture,$fixture],'flags'=>$flags])));
     }
-theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='47ee8e155be5a3f0ae49aa79f6fddc1671b2bc1464d0e5c82f02b478d3939036','88 reviewed collection and detail snapshots');
+$pagerHtml=theme_render($model);
+theme_check(str_contains($pagerHtml,'aria-current="page">1</strong>')&&str_contains($pagerHtml,'href="/fixture?bp_7=2#block-7">2</a>'),'direct page links retain the block anchor');
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='a722e87a4e423d96d4b0f44900d758dc033342c0b9ef58b1e0eb2d79d6ec311c','88 reviewed collection and detail snapshots');
 $schema=['number'=>['title'=>'Number','public'=>1,'archived'=>0,'parameter_key'=>'p-'.str_repeat('a',32)],
     'private'=>['title'=>'Private','public'=>0,'archived'=>0], 'retired'=>['title'=>'Retired','public'=>1,'archived'=>1]];
 $cfg=['view'=>'blog','show_fields'=>1,'preview_fields'=>'number','show_author'=>'0','show_summary'=>'0','display_filters'=>'0','display_neighbors'=>'1'];

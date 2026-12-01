@@ -71,10 +71,19 @@ function cms_block_slug($value): string {
 function cms_block_number(int $id,string $prefix='bp_'): int {
     return filter_var($_GET[$prefix.$id]??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
 }
+// Keep first/last and the neighborhood of the current page even in very long threads.
+function cms_block_page_links(int $number,int $pages,callable $url): array {
+    if ($pages<=1) return [];
+    $numbers=array_unique([1,...range(max(1,$number-2),min($pages,$number+2)),$pages]);
+    sort($numbers,SORT_NUMERIC);
+    $links=[];
+    foreach($numbers as $n) $links[$n]=$url($n);
+    return $links;
+}
 function cms_block_pagination(string $path,int $id,int $number,int $pages,array $params=[]): array {
-    return ['number'=>$number,'pages'=>$pages,
-        'previous'=>$number>1?cms_block_url($path,$id,$number-1,$params):null,
-        'next'=>$number<$pages?cms_block_url($path,$id,$number+1,$params):null];
+    $url=static fn(int $n)=>cms_block_url($path,$id,$n,$params);
+    return ['number'=>$number,'pages'=>$pages,'page_links'=>cms_block_page_links($number,$pages,$url),
+        'previous'=>$number>1?$url($number-1):null,'next'=>$number<$pages?$url($number+1):null];
 }
 function cms_block_rows(string $uid,bool $onlyEnabled=false): array {
     if (!preg_match('/^[a-f0-9]{32}$/D',$uid) || !cms_db_exists()) return [];
