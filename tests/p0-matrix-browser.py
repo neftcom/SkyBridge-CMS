@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Exercise the matrix on a disposable installed HTTPS site; creates two forum instances."""
+import argparse
+import ipaddress
+import re
+import shutil
+import sys
+import uuid
+from urllib.parse import parse_qs, urlparse
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("origin", help="Loopback HTTPS origin of a disposable CMS, password on stdin")
+args = parser.parse_args()
+origin = urlparse(args.origin)
+if origin.scheme != "https" or origin.path not in ("", "/") or origin.username or origin.password or origin.query or origin.fragment:
+    parser.error("Use a loopback HTTPS origin.")
+if origin.hostname != "localhost" and not ipaddress.ip_address(origin.hostname).is_loopback:
+    parser.error("This test creates data and requires a loopback site.")
+base = args.origin.rstrip("/")
+password = sys.stdin.readline().rstrip("\r\n")
+if not password:
+    parser.error("Supply the local test owner's password on stdin.")
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox', '--disable-dev-shm-usage'])
+    ctx = browser.new_context(ignore_https_errors=True, java_script_enabled=False)
+    page = ctx.new_page()
+    page.goto(base + '/vid/')
+    form = page.locator('form').filter(has=page.locator('[name=password]'))
+    form.locator('[name=login]').fill('owner')
+    form.locator('[name=password]').fill(password)
+    form.locator('button').click()
+    names = []
+    ids = []
+    for k in range(2):
+        name = 'P0 ' + uuid.uuid4().hex[:10]
+        names.append(name)
+        page.goto(base + '/vid/core.php?view=site_builder&structure=forum')
+        form = page.locator('form').filter(has=page.locator('[value=create_structure]'))
+        form.locator('[name=title]').fill(name)
+        form.locator('[name=address]').fill('/' + name.replace(' ', '-').lower())
+        form.locator('button[type=submit],button:not([type])').first.click()
+        page.goto(base + '/vid/core.php?view=site_builder&structure=%40functions')
+        link = page.get_by_role('columnheader').get_by_role('link', name=name, exact=True)
+        ids.append(parse_qs(urlparse(link.get_attribute('href', timeout=2000)).query)['section_uid'][0])
+
+    def scope(uid):
+        return base + '/vid/core.php?view=site_builder&structure=%40functions&section_uid=' + uid
+    for uid in ids:
+        page.goto(base + '/vid/index.php')
+        toggle = page.locator('form').filter(has=page.locator('[value=toggle_structure]')).filter(has=page.locator('[name=section_uid][value="' + uid + '"]'))
+        toggle.locator('button').click()
+    page.goto(scope(ids[0]))
+    current = page.locator('form[id^=features-]')
+    rss = page.locator('[type=checkbox][name="features[rss]"]')
+    jsfeed = page.locator('[type=checkbox][name="features[json]"]')
+    page.goto(scope(ids[1]))
+    peer = (rss.is_checked(), jsfeed.is_checked())
+    page.goto(scope(ids[0]))
+    rss.uncheck()
+    jsfeed.check()
+    oldtoken = current.locator('[name=token]').input_value()
+    current.locator('button[type=submit]').click()
+    assert 'section_uid=' + ids[0] in page.url and (not rss.is_checked()) and jsfeed.is_checked()
+    page.goto(scope(ids[1]))
+    assert (rss.is_checked(), jsfeed.is_checked()) == peer
+    page.goto(scope(ids[0]))
+    csrf = current.locator('[name=csrf]').input_value()
+    cat = current.locator('[name=catalog]').input_value()
+
+    def reject(uid, token, csrf_value):
+        resp = ctx.request.post(scope(ids[0]), headers={'Origin': base, 'Referer': scope(ids[0])}, form={'act': 'save_functions', 'complete': '1', 'section_uid': uid, 'token': token, 'catalog': cat, 'csrf': csrf_value, 'features[json]': '0'}, max_redirects=0)
+        assert resp.status in (400, 403, 409, 422), (resp.status, uid)
+    reject(ids[0], oldtoken, csrf)
+    reject(ids[1], current.locator('[name=token]').input_value(), csrf)
+    reject(ids[0], current.locator('[name=token]').input_value(), 'invalid')
+    page.reload()
+    assert jsfeed.is_checked()
+    anon = browser.new_context(ignore_https_errors=True)
+    resp = anon.request.get(base + '/' + names[0].replace(' ', '-').lower())
+    assert resp.status == 200, resp.status
+    url = re.search('/feeds/block-([1-9][0-9]*)/feed\\.json', resp.text())
+    assert url, 'public template exposes the enabled JSON feed'
+    path = base + '/feeds/block-' + url.group(1)
+    assert anon.request.get(path + '/rss.xml').status == 404
+    json_feed = anon.request.get(path + '/feed.json')
+    assert json_feed.status == 200 and isinstance(json_feed.json()['items'], list)
+    assert anon.request.head(path + '/feed.json').status == 200
+    assert anon.request.post(path + '/feed.json').status == 405
+    anon.close()
+    for size in [(800, 480), (1024, 600), (1280, 800), (360, 800)]:
+        page.set_viewport_size(dict(width=size[0], height=size[1]))
+        for lang in ('ru', 'en', 'be', 'de', 'fr', 'it'):
+            page.goto(scope(ids[0]) + '&lang=' + lang)
+            assert page.locator('html').get_attribute('lang') == lang
+            assert page.locator('form[id^=features-]').count() == 1
+            assert page.locator('nav a[href="index.php"]').first.is_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (lang, size)
+    page.locator('nav a[href="index.php"]').first.click()
+    assert page.url.endswith('/vid/index.php')
+    print('PASS: authenticated HTTPS, two new forum instances, isolated RSS/JSON POSTs, stale form, wrong scope, CSRF, six locales x four viewports without JavaScript, return to dashboard.', flush=True)
+    browser.close()

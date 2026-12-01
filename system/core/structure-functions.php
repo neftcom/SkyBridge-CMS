@@ -26,11 +26,20 @@ function cms_structure_function_catalog(): array {
                 'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
         }
     }
-    foreach ($out as &$spec) $spec['site_modes']=match($spec['kind']) {
-        'layout','module','provider','discovery'=>['auto','0','1','deny'],
-        'feed'=>['auto','deny'],
-        default=>[]
-    };
+    foreach ($out as &$spec) {
+        $spec['owner']??='@core';
+        $spec['section_modes']=match($spec['kind']) {
+            'input'=>['0','1','2'],
+            'layout','discovery','module','provider'=>['auto','0','1'],
+            'rule','attributes','attachments','feed','placement','page'=>['0','1'],
+            default=>[]
+        };
+        $spec['site_modes']=match($spec['kind']) {
+            'layout','module','provider','discovery'=>['auto','0','1','deny'],
+            'feed'=>['auto','deny'],
+            default=>[]
+        };
+    }
     unset($spec);
     return $out;
 }
@@ -54,6 +63,14 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
     };
     return $states;
 }
+// Return a stable reason for an unavailable choice. The native form and its
+// server-side write handler use the same rules, including the parent provider.
+function cms_structure_function_blocked(string $key,array $spec,array $settings,array $policy): ?string {
+    if (($policy[$key]??null)==='deny') return 'blocked';
+    if (($spec['ready']??true)===false) return 'unavailable';
+    if ($spec['kind']==='module'&&!cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy)) return 'module_off';
+    return null;
+}
 // The section token covers persisted values. The catalog token also invalidates a
 // form when the provider or the allowed modes change between reading and saving.
 function cms_structure_catalog_token(array $catalog,?array $policy=null): string {
@@ -76,15 +93,8 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         $formats=array_fill_keys(cms_content_feed_selection($config),true);
         foreach ($changes as $key=>$value) {
             $spec=$catalog[$key];
-            $modes=match($spec['kind']) {
-                'input'=>['0','1','2'],
-                'layout','discovery'=>['auto','0','1'],
-                'module','provider'=>$spec['ready']?['auto','0','1']:[],
-                'page'=>['0','1'],
-                'rule','attributes','attachments','feed','placement'=>['0','1'],
-                default=>[]
-            };
-            if (($policy[$key]??null)==='deny'||!in_array($value,$modes,true)) throw new InvalidArgumentException(cms_t('request_rejected'));
+            if (cms_structure_function_blocked($key,$spec,$config,$policy)!==null||!in_array($value,$spec['section_modes'],true))
+                throw new InvalidArgumentException(cms_t('request_rejected'));
             switch ($spec['kind']) {
                 case 'input': $inputs[$spec['field']]=(int)$value;break;
                 case 'rule': $rules[$key]=(int)$value;break;

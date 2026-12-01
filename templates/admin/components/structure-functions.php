@@ -12,16 +12,16 @@
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('structure_function'))?></th>
 <?php foreach($s['columns'] as $uid=>$column): ?><th scope="col" id="column-<?=$h($uid)?>"><a href="<?=$h(cms_structure_url($column['preset'],['section_uid'=>$uid]))?>"><?=$h($column['title'])?></a><small><?=$h($column['address'])?></small></th><?php endforeach; ?>
 </tr></thead><tbody>
-<?php foreach($s['functions'] as $key=>$spec): $label=$spec['name']??$tr($spec['label']);if($spec['kind']==='input') $label=$tr('content_author_input').' · '.$label;$readOnly=in_array($spec['kind'],['required','field'],true); ?>
+<?php foreach($s['functions'] as $key=>$spec): $label=$spec['name']??$tr($spec['label']);if($spec['kind']==='input') $label=$tr('content_author_input').' · '.$label; ?>
 <tr><th scope="row" id="feature-<?=$h($key)?>"><?=$h($label)?></th>
-<?php foreach($s['columns'] as $uid=>$column): $on=$column['states'][$key]; ?>
-<td><?php if(($s['policy'][$key]??'')==='deny'): ?><span><?=$h($tr('blocked'))?></span>
-<?php elseif($readOnly||($spec['ready']??true)===false): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
-<?php elseif(in_array($spec['kind'],['input','layout','module','provider','discovery'],true)): ?>
-<?php $choices=$spec['kind']==='input'?['0'=>'no','1'=>'yes','2'=>'content_required']:['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes'];
+<?php foreach($s['columns'] as $uid=>$column): $on=$column['states'][$key];$blocked=cms_structure_function_blocked($key,$spec,$column,$s['policy']); ?>
+<td><?php if($blocked!==null): ?><span><?=$h($tr($blocked))?></span>
+<?php elseif(!$spec['section_modes']): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
+<?php elseif(count($spec['section_modes'])>2): ?>
+<?php $labels=['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes','2'=>'content_required'];
 $value=$spec['kind']==='input'?(string)$on:($s['defaults_for']===$uid?'auto':(string)(in_array($spec['kind'],['module','provider'],true)?($column['module_output'][$key]??'auto'):($column[$key]??'auto'))); ?>
 <select form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>">
-<?php foreach($choices as $mode=>$text): ?><option value="<?=$h($mode)?>" <?=(string)$mode===$value?'selected':''?>><?=$h($tr($text))?></option><?php endforeach; ?></select>
+<?php foreach($spec['section_modes'] as $mode): ?><option value="<?=$h($mode)?>" <?=(string)$mode===$value?'selected':''?>><?=$h($tr($labels[$mode]))?></option><?php endforeach; ?></select>
 <?php else: ?><input type="hidden" form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="0">
 <input type="checkbox" form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="1" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>"<?=$on?' checked':''?>><?php endif; ?></td>
 <?php endforeach; ?></tr><?php endforeach; ?>
