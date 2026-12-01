@@ -1,8 +1,8 @@
 <?php
 require_once dirname(__DIR__).'/ai/policy-format.php';
 // Deployed manifests are descriptive JSON, never executable installer code.
-// A web request cannot upload, register or evaluate PHP. Deployment owner
-// places a reviewed module bundle in modules/<id> and its presentation in templates.
+// Executable packages are deployment-owned. The admin installer can attach
+// only a reviewed archive pinned independently by the deployment owner.
 const CMS_MODULE_API=1;
 const CMS_MODULE_CAPABILITIES=['search','sitemap','media','backup','ai','presentation'];
 function cms_module_id_valid($id): bool {

@@ -1033,3 +1033,8 @@ Libraries
 Components
 Standalone modules
 Back to dashboard
+Confirm ZIP installation
+Package installed
+Select the reviewed ZIP again
+The server owner must approve this package’s SHA-256.
+Use the maintenance updater with a backup for this schema upgrade.

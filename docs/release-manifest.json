@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 24507,
-      "git_blob_sha1": "09e39f01ca451ce6398af37da97f9e186440d9bf"
+      "bytes": 24644,
+      "git_blob_sha1": "374954beb72e5391c2302289a85ec3947edff196"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "docs/module-structure.md",
-      "bytes": 45832,
-      "git_blob_sha1": "7cf7d48af8950664bf0bccfc579adb22d82c50d1"
+      "bytes": 47517,
+      "git_blob_sha1": "570438d95c9600f2e99cfc3138516789d50235ec"
     },
     {
       "path": "docs/published-folder.json",
@@ -1715,9 +1715,14 @@
       "git_blob_sha1": "33c2dc5e621a7661f2932c99c09c28668d9ddfc4"
     },
     {
+      "path": "system/core/module-attach.php",
+      "bytes": 7981,
+      "git_blob_sha1": "a575191cd99f2a687135bb6a0f759f4a9bf00a22"
+    },
+    {
       "path": "system/core/module-catalog.php",
-      "bytes": 18245,
-      "git_blob_sha1": "8e08b8063d9687ac18eba9ee84ef202f4756a8f2"
+      "bytes": 18233,
+      "git_blob_sha1": "efd750f12a83519c196a9447ff2102f031b0cce8"
     },
     {
       "path": "system/core/module-defaults.json",
@@ -2076,38 +2081,38 @@
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 49336,
-      "git_blob_sha1": "0c3b0fc95851227350477ef63fbe4087fe68ca9b"
+      "bytes": 49693,
+      "git_blob_sha1": "68ec7d6e1b4c6563403d8bb0f7786ab3278001ec"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 30003,
-      "git_blob_sha1": "ccb09f4c14fd31991f9b61f8fe653638f97d05c1"
+      "bytes": 30228,
+      "git_blob_sha1": "4ee38cf1e40f09346c476ba03a1f1a8c36147d43"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 26028,
-      "git_blob_sha1": "df9bb94a75bf39b70bb419d924c5922a3d30c429"
+      "bytes": 26224,
+      "git_blob_sha1": "4e05249dde56fbda6b14643fd40e406ead8f5fe8"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 31483,
-      "git_blob_sha1": "39fa4a42e287087018523af77f0f1766f14ae844"
+      "bytes": 31716,
+      "git_blob_sha1": "32267321f44e8e49851d2220887d78fb87b5690e"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 23151,
-      "git_blob_sha1": "b6ac215a9062c746934b3a5c843cd03a425b1c8e"
+      "bytes": 23288,
+      "git_blob_sha1": "a72fe86f78f3d6c1a076ce399796a9f1ddf5c87e"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 29714,
-      "git_blob_sha1": "9c65c1db615bbbb56031cd1c01b94c129c96059e"
+      "bytes": 29925,
+      "git_blob_sha1": "d2c42b742af256ba5eef10623456041469323b29"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 51733,
-      "git_blob_sha1": "c26f40b9c359517c0c81c083b70cc679de39630e"
+      "bytes": 52088,
+      "git_blob_sha1": "f1cc1556ae7766f4b1a3dff37a550cef0fe8b202"
     },
     {
       "path": "system/login-limit.php",
@@ -3181,8 +3186,8 @@
     },
     {
       "path": "tests/admin-module-list.php",
-      "bytes": 2129,
-      "git_blob_sha1": "cfa135c50ff04ad6fb208ccf2486e55220977706"
+      "bytes": 2219,
+      "git_blob_sha1": "518146478bd6ec949da28d1e5b8e14db4b81a235"
     },
     {
       "path": "tests/admin-module-tabs.php",
@@ -3221,8 +3226,8 @@
     },
     {
       "path": "tests/admin-responsive-browser.py",
-      "bytes": 5072,
-      "git_blob_sha1": "34cba2e76faef6eee763a07c4a0b118f4fd3ddba"
+      "bytes": 5201,
+      "git_blob_sha1": "9e9942abce767c8c1805006358fc4c2bd4bca49d"
     },
     {
       "path": "tests/admin-settings-scope.php",
@@ -3981,8 +3986,8 @@
     },
     {
       "path": "tests/module-lifecycle.php",
-      "bytes": 11931,
-      "git_blob_sha1": "42e28032d313856431166cdeccdd72aa567b490e"
+      "bytes": 14515,
+      "git_blob_sha1": "d4a9407fe6cbe8b14ef14f7a07a1d10740e02556"
     },
     {
       "path": "tests/module-migration-plan.php",
@@ -4271,8 +4276,8 @@
     },
     {
       "path": "vid/modules.php",
-      "bytes": 12160,
-      "git_blob_sha1": "d7bae52878c9488533c815e23a2ff114003851b1"
+      "bytes": 13659,
+      "git_blob_sha1": "326216ee84f3dceb76862cc1dee2e9dc0b8e93b1"
     },
     {
       "path": "vid/newpassword.php",

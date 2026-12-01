@@ -1033,3 +1033,8 @@ Bibliotheken
 Komponenten
 Eigenständige Module
 Zur Übersicht
+ZIP-Installation bestätigen
+Paket installiert
+Geprüfte ZIP-Datei erneut auswählen
+Der Serverbetreiber muss den SHA-256-Wert dieses Pakets bestätigen.
+Dieses Schema-Upgrade erfordert den Wartungsassistenten mit Sicherung.

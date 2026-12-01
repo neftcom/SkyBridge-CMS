@@ -7,14 +7,26 @@ require_once DR.'/system/admin-module-list.php';
 $registry=Module::registry();
 $notice='';$zipReview=null;
 $method=$_SERVER['REQUEST_METHOD']??'GET';
-if ($method==='POST'&&$act==='inspect_zip') {
+if ($method==='POST'&&in_array($act,['inspect_zip','attach_zip'],true)) {
     sps_admin_post();
     try {
         $file=$_FILES['package']??null;
         if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
             throw new InvalidArgumentException(cms_t('mt_upload_error'));
-        require_once DR.'/system/core/module-zip.php';
-        $zipReview=cms_module_zip_review(cms_db(),$file['tmp_name'],$registry);
+        require_once DR.'/system/core/module-attach.php';
+        if ($act==='inspect_zip') {
+            unset($_SESSION['module_zip_offer']);
+            $zipReview=cms_module_zip_review(cms_db(),$file['tmp_name'],$registry);
+            if (cms_module_zip_trusted($zipReview)) $_SESSION['module_zip_offer']=cms_module_zip_offer($zipReview);
+        } else {
+            if (!HTTPS||cms_primary_origin()!==cms_current_origin()) {http_response_code(403);exit;}
+            $offer=$_SESSION['module_zip_offer']??null;
+            if (!is_array($offer)||($offer['sha256']??null)!==($_POST['sha256']??'')) throw new DomainException(cms_t('mt_stale'));
+            $receipt=cms_module_zip_attach(cms_db(),$file['tmp_name'],$offer);
+            unset($_SESSION['module_zip_offer']);
+            System::notification(cms_t('module_zip_attached').' '.$receipt['id'].' '.$receipt['version'].' · '.$receipt['transaction']);
+            header('Location: modules.php?act=info&module='.rawurlencode($receipt['id']),true,303);exit;
+        }
     } catch (DomainException|InvalidArgumentException $failure) {
         http_response_code(422);$notice=$failure->getMessage();
     } catch (Throwable $failure) {
@@ -133,7 +145,12 @@ require DR.'/templates/admin/start.php';
     cms_t('module_needs')=>implode(', ',$zipReview['requires'])?:'—','SHA-256'=>$zipReview['sha256']] as $label=>$value): ?>
 <dt><?=cms_h($label)?></dt><dd style="overflow-wrap:anywhere"><?=cms_h($value)?></dd><?php endforeach; ?></dl>
 <details><summary><?=cms_h(cms_t('files'))?> (<?=count($zipReview['files'])?>)</summary><ul><?php foreach($zipReview['files'] as $name=>$size): ?>
-<li><code><?=cms_h($name)?></code> · <?=cms_h($size)?> B</li><?php endforeach; ?></ul></details><?php endif; ?>
+<li><code><?=cms_h($name)?></code> · <?=cms_h($size)?> B</li><?php endforeach; ?></ul></details>
+<?php if (!empty($_SESSION['module_zip_offer'])): ?><form method="post" enctype="multipart/form-data" action="modules.php?group=diagnostics">
+<?=sps_admin_csrf_input()?><input type="hidden" name="act" value="attach_zip"><input type="hidden" name="sha256" value="<?=cms_h($zipReview['sha256'])?>">
+<label><?=cms_h(cms_t('module_zip_reselect'))?> <input type="file" name="package" accept=".zip,application/zip" required></label>
+<button><?=cms_h(cms_t('module_zip_attach'))?></button></form>
+<?php else: ?><p role="status"><?=cms_h(cms_t('module_zip_untrusted'))?></p><?php endif; endif; ?>
 <?php else: require DR.'/templates/admin/components/module-list.php'; ?>
 <?php endif; ?>
 </section>

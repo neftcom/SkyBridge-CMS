@@ -1033,3 +1033,8 @@ Librerie
 Componenti
 Moduli autonomi
 Torna alla panoramica
+Conferma installazione ZIP
+Pacchetto installato
+Seleziona di nuovo lo ZIP verificato
+Il proprietario del server deve approvare lo SHA-256 di questo pacchetto.
+Aggiorna lo schema tramite manutenzione con backup.

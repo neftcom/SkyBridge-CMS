@@ -1034,7 +1034,12 @@
     "module_purpose_library",
     "module_purpose_component",
     "module_purpose_standalone",
-    "structure_back_home"
+    "structure_back_home",
+    "module_zip_attach",
+    "module_zip_attached",
+    "module_zip_reselect",
+    "module_zip_untrusted",
+    "module_zip_maintenance"
   ],
   "aliases": {
     "content_files": "files",

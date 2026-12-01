@@ -1033,3 +1033,8 @@ Bibliothèques
 Composants
 Modules autonomes
 Retour au tableau de bord
+Confirmer l’installation du ZIP
+Paquet installé
+Sélectionnez à nouveau le ZIP vérifié
+Le propriétaire du serveur doit approuver le SHA-256 de ce paquet.
+Utilisez la maintenance avec sauvegarde pour mettre à jour ce schéma.
