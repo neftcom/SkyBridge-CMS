@@ -76,7 +76,7 @@
 <?php if(isset($r['access_url'])&&empty($vm['structure_tabs_in_chrome'])): ?><a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a><?php endif; ?>
 <?php else: ?>
 <label><?=$h($tr('content_comment_page_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[comment_size]')?>" value="<?=$h($r['comment_size'])?>" required></label>
-<?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
+<?php foreach(cms_content_rule_labels() as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
 <?php endif; ?>
 </fieldset><?php endforeach; endif; ?>
 </section><?php endforeach; ?>

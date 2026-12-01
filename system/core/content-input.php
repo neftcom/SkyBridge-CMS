@@ -7,6 +7,22 @@ require_once __DIR__.'/presentation-functions.php';
 // author profile; privileged editors retain access to all existing content.
 const CMS_CONTENT_AUTHOR_PROFILE=23;
 const CMS_CONTENT_REPLY_PROFILE=18;
+// The matrix, constructor and specialized forms own the same type rules.
+function cms_content_rule_labels(): array {
+    return ['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'];
+}
+function cms_content_rule_values(array $input,bool $checkbox=false): array {
+    $rules=[];
+    foreach(cms_content_rule_labels() as $key=>$label) {
+        if ($checkbox) $rules[$key]=(int)isset($input[$key]);
+        else {
+            $value=$input[$key]??null;
+            if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid content rule.');
+            $rules[$key]=(int)$value;
+        }
+    }
+    return $rules;
+}
 function cms_structure_rule_defaults(string $preset): array {
     return ['comments'=>(int)in_array($preset,['forum','blog'],true),'moderated'=>1,
         'allow_create'=>(int)($preset==='forum'),'submit_moderated'=>1];

@@ -8,12 +8,12 @@ require_once __DIR__.'/content-layout.php';
 // Validate the stored submission definition without consuming the effective
 // display policy: temporary prohibitions must not erase saved preferences.
 function cms_content_submission_definition(PDO $db,array $c): ?array {
-    if (($c['accept_entries']??0)!==1||!empty($c['entry'])||in_array($c['view']??'',['component','form'],true)) return null;
+    $view=$c['view']??'list';
+    if (($c['accept_entries']??0)!==1||!empty($c['entry'])||!is_string($view)||!isset(cms_presentation_catalog()['collections'][$view])) return null;
     $s=cms_content_selection($c);
     if ($s['type']==='') return null;
     $type=cms_content_type($db,$s['type']);
-    if (!$type||!(int)$type['enabled']||!(int)$type['allow_create']) return null;
-    if (!cms_content_group_available($db,$s['set'],(bool)$type['catalog_required'])) return null;
+    if (!$type||!cms_content_group_defined($db,$s['set'],(bool)$type['catalog_required'])) return null;
     $fields=cms_content_active_fields($db,$s['type']);
     $fixed=[];$pending=(bool)$type['submit_moderated'];
     $conditions=[];
@@ -45,7 +45,16 @@ function cms_content_submission_definition(PDO $db,array $c): ?array {
 }
 function cms_content_submission_model(PDO $db,array $c,?array $policy=null): ?array {
     if (!cms_content_author_action_available($c,'content_submit',$policy??cms_function_policy($db))) return null;
-    return cms_content_submission_definition($db,$c);
+    $m=cms_content_submission_definition($db,$c);
+    if (!$m||!(int)$m['type']['enabled']||!(int)$m['type']['allow_create']||
+        !cms_content_group_available($db,$m['selection']['set'],(bool)$m['type']['catalog_required'])) return null;
+    return $m;
+}
+// Do not accept an invalid newly enabled placement; disabling a type or
+// hiding a group is temporary and must not overwrite the placement choice.
+function cms_content_submission_change(PDO $db,array $before,array $after): void {
+    if (($after['accept_entries']??0)===1&&($before['accept_entries']??0)!==1&&!cms_content_submission_definition($db,$after))
+        throw new DomainException('Submission definition unavailable.');
 }
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array $additionalSets=[]): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');

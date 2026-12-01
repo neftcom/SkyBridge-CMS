@@ -214,6 +214,44 @@ $applyFeatures=static function(array $changes) use($db,$uid,$primary): void {
     $matrix=cms_structure_catalog($db,$primary,'@functions',$uid);
     cms_structure_save_functions($db,['section_uid'=>$uid,'catalog'=>$matrix['catalog_token'],'token'=>$matrix['selected']['token'],'features'=>$changes,'complete'=>'1']);
 };
+// Type permission and placement acceptance remain separate after a matrix
+// write and after saving the ordinary structure settings.
+$applyFeatures(['allow_create'=>'0','accept_entries'=>'1']);
+$readConfig=static fn()=>json_decode(cms_site_builder_rows($db,$uid)[$uid]['config_json'],true,32,JSON_THROW_ON_ERROR);
+$local=$readConfig();
+generic_check($local['accept_entries']===1&&cms_content_submission_definition($db,$local)!==null&&cms_content_submission_model($db,$local)===null,'stored submission definition survives type permission denial');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+generic_check($readConfig()['accept_entries']===1,'ordinary settings do not reset independent placement preference');
+$applyFeatures(['allow_create'=>'1']);
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'restored type permission reuses saved placement');
+require_once $source.'/system/core/content-management.php';
+$delegated=cms_account_create('p0-rule-admin','p0-rule-admin@example.test','fixture-password-rules',true);
+$typeKey=$visible['type_key'];
+cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$typeKey,$delegated]);
+$settingsPost=static function() use($db,$typeKey,$delegated): array {
+    $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);$p=$m['submission_placement'];
+    return array_map('strval',cms_content_rule_values($m['settings']))+['complete'=>'1','type_revision'=>$m['settings']['revision'],
+        'block_id'=>$p['id'],'block_revision'=>$p['revision'],'accept_entries'=>(string)$p['accept_entries']];
+};
+$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$delegated,$typeKey,'scope_settings',$p));
+$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'0']));
+generic_check($readConfig()['accept_entries']===1&&cms_content_submission_model($db,$readConfig())===null,'delegated type denial preserves placement');
+$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'1','accept_entries'=>'0']));
+generic_check((int)cms_content_type($db,$typeKey)['allow_create']===1&&$readConfig()['accept_entries']===0,'delegated placement denial preserves type permission');
+$stale=$post;$post=$settingsPost();
+foreach([array_replace($post,['block_id'=>$forum['block_id']]),array_replace($post,['block_revision'=>$stale['block_revision']]),array_diff_key($post,['accept_entries'=>true])] as $bad) {
+    $before=cms_site_builder_rows($db,$uid)[$uid];
+    try {$saveRules($bad);throw new LogicException('Invalid delegated placement accepted');}
+    catch(DomainException|InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'invalid delegated write is atomic');}
+}
+$saveRules(array_replace($post,['accept_entries'=>'1']));
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'delegated placement restored');
+// A hidden group keeps its configuration but never becomes an author target.
+cms_query($db,'UPDATE core_content_sets SET public=0,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
+generic_check(cms_content_submission_definition($db,$readConfig())!==null&&cms_content_submission_model($db,$readConfig())===null,'hidden group preserves definition but denies submission');
+cms_query($db,'UPDATE core_content_sets SET public=1,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'restored group uses original definition');
 $applyFeatures(['search_index'=>'0','rss'=>'0','json'=>'1']);
 $blockId=(int)$visible['block_id'];
 generic_check(!in_array($uid,$publicPages(),true)&&cms_site_section_page_allowed($db,$uid,''),'search exclusion preserves the public page');

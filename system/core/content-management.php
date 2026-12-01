@@ -2,6 +2,7 @@
 require_once __DIR__.'/content-admin.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-media.php';
+require_once __DIR__.'/content-submit.php';
 
 // Management is separate from the owner panel. Only scoped actions are
 // accepted here; arbitrary owner operations, account grants, and page
@@ -24,6 +25,24 @@ function cms_content_manage_entry(PDO $db,string $type,$id): array {
     if (!$entry||$entry['type_key']!==$type) throw new DomainException('Access denied.');
     return $entry;
 }
+// Delegated settings can edit only the canonical enabled placement of the
+// authorized type, never another occurrence of the same type or a peer.
+function cms_content_managed_submission(PDO $db,string $key): ?array {
+    $row=cms_query($db,"SELECT b.id,b.revision,b.page_uid,b.config_json FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id
+        WHERE s.type_key=? AND b.enabled=1 AND b.module_id='@content'",[$key])->fetch();
+    if (!$row) return null;
+    $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+    return ['id'=>(int)$row['id'],'revision'=>(int)$row['revision'],'page_uid'=>$row['page_uid'],'accept_entries'=>(int)($config['accept_entries']??0),'config'=>$config];
+}
+function cms_content_managed_submission_choice(?array $placement,array $post): ?int {
+    if ($placement===null) {
+        if (array_intersect_key($post,array_flip(['block_id','block_revision','accept_entries']))) throw new DomainException('Placement changed.');
+        return null;
+    }
+    if (cms_content_revision($post['block_id']??null,1)!==$placement['id']||cms_content_revision($post['block_revision']??null,1)!==$placement['revision'])
+        throw new DomainException('Placement changed.');
+    return cms_content_policy_flag($post['accept_entries']??null);
+}
 function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string $action,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
@@ -31,24 +50,17 @@ function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string
     if ($action==='scope_settings') {
         cms_content_access_require($db,$actor,$key,'settings');
         $rev=cms_content_revision($post['type_revision']??null,1);
-        $flags=[];
-        foreach(['comments','moderated','allow_create','submit_moderated'] as $name) {
-            $v=$post[$name]??null;
-            if (!in_array($v,['0','1',0,1],true)) throw new InvalidArgumentException('Invalid setting.');
-            $flags[]=(int)$v;
-        }
-        // Type policy alone is not permission to change placement routes,
-        // grants, global configuration, or disabled status.
-        if (cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
-            [...$flags,$key,$rev])->rowCount()!==1) throw new DomainException('Structure changed.');
-        // Only the canonical section placement follows the section's posting
-        // rule. Other curated placements retain their owner-selected settings.
-        $block=cms_query($db,'SELECT b.* FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id WHERE s.type_key=?',[$key])->fetch();
-        if ($block&&(int)$block['enabled']&&$flags[2]!== (int)(json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR)['accept_entries']??0)) {
-            $config=json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR);
-            $config['accept_entries']=$flags[2];
-            cms_block_save_inside($db,['page_uid'=>$block['page_uid'],'module_id'=>'@content','block_id'=>$block['id'],'revision'=>$block['revision'],
-                'position'=>$block['position'],'enabled'=>1,'config'=>$config]);
+        $rules=cms_content_rule_values($post);
+        $block=cms_content_managed_submission($db,$key);
+        $accept=cms_content_managed_submission_choice($block,$post);
+        // Type permission and placement opt-in are independent matrix values.
+        cms_content_type_rules_write_inside($db,$key,$rev,$rules);
+        if ($block!==null&&$accept!==$block['accept_entries']) {
+            $config=$block['config'];$config['accept_entries']=$accept;
+            cms_content_submission_change($db,$block['config'],$config);
+            if (cms_query($db,"UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND module_id='@content'",
+                [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$block['id'],$block['page_uid'],$block['revision']])->rowCount()!==1)
+                throw new DomainException('Placement changed.');
         }
         return [];
     }
@@ -120,6 +132,10 @@ function cms_content_manage_model(PDO $db,int $actor,array $query): array {
     if (!is_string($key)||!isset($types[$key])) throw new DomainException('Access denied.');
     $out['key']=$key;$mask=$types[$key]['mask'];
     $out['title']=$types[$key]['title'];
-    if ($mask&16) $out['settings']=cms_content_type($db,$key);
+    if ($mask&16) {
+        $out['settings']=cms_content_type($db,$key);
+        $placement=cms_content_managed_submission($db,$key);
+        $out['submission_placement']=$placement===null?null:array_intersect_key($placement,array_flip(['id','revision','accept_entries']));
+    }
     return $out;
 }

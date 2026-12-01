@@ -26,7 +26,7 @@ foreach($typeForms as $t): ?>
 <label><?=$h($tr('content_type_key'))?><input name="type_key" value="<?=$h($t['type_key'])?>" <?=$t['revision']?'readonly':'required'?>></label>
 <label><?=$h($tr('content_source_title'))?><input name="title" value="<?=$h($t['title'])?>" required></label>
 <details><summary><?=$h($tr('translations'))?></summary><?=cms_field_translations($vm['languages'],cms_text_versions_read($t['title_i18n'],4096),(bool)($vm['label_ai']??false))?></details>
-<?=cms_field_flags(['enabled'=>'enabled','comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'],$t)?>
+<?=cms_field_flags(['enabled'=>'enabled']+cms_content_rule_labels(),$t)?>
 <label><?=$h($tr('content_catalog_required'))?><?=cms_field_select('catalog_required',[0=>$tr('no'),1=>$tr('yes')],(string)($t['catalog_required']??0))?></label>
 <details class="settings-advanced"><summary><?=$h($tr('content_author_input'))?></summary><fieldset>
 <?=cms_content_system_profile_controls((int)$t['author_profile'])?>

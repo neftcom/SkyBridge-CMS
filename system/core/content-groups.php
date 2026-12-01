@@ -24,6 +24,11 @@ function cms_content_group_predicate(bool $public): string {
         UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.key=g.parent_key'.$gate.'
         ) SELECT 1 FROM core_content_members m JOIN tree t ON t.key=m.set_key WHERE m.entry_id=e.entry_id)';
 }
+// Definition validation is independent of the current public visibility.
+function cms_content_group_defined(PDO $db,string $key,bool $catalog=false): bool {
+    if ($key==='') return !$catalog;
+    return cms_query($db,'SELECT 1 FROM core_content_sets WHERE set_key=?'.($catalog?" AND kind='catalog'":''),[$key])->fetchColumn()!==false;
+}
 function cms_content_group_available(PDO $db,string $key,bool $catalog=false): bool {
     if ($key==='') return !$catalog;
     return cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT 1 FROM visible_groups v

@@ -126,7 +126,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $visibility=cms_content_access_visibility($item['visibility']??null);
         $defaultRole=$item['default_role']??null;
         if (!in_array($defaultRole,['reader','member','blocked'],true)) throw new InvalidArgumentException('Invalid default role.');
-        $flags=[];foreach(['comments','moderated','allow_create','submit_moderated'] as $f) $flags[$f]=cms_site_builder_bool($item[$f]??null);
+        $flags=cms_content_rule_values($item);
         if (cms_query($db,"SELECT 1 FROM core_site_sections WHERE coalesce(host_origin,'')=? AND route_path=? AND page_uid<>?",[$origin??'',$path,$old['page_uid']??''])->fetchColumn()!==false)
             throw new DomainException('Section address already used.');
         if ($origin===null&&cms_query($db,"SELECT 1 FROM core_pages p WHERE '/'||p.slug=? COLLATE NOCASE AND p.uid<>? AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)",[$path,$old['page_uid']??''])->fetchColumn()!==false)
@@ -147,8 +147,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         }
         // Type policies are shared by all placements of this section's type.
         cms_query($db,'UPDATE core_content_access SET visibility=?,default_role=?,revision=revision+1 WHERE type_key=?',[$visibility,$defaultRole,$key]);
-        cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=?',
-            [...array_values($flags),$key]);
+        cms_content_type_rules_write_inside($db,$key,$old?(int)$old['type_revision']:1,$flags);
         $config=array_replace($config,['type'=>$key,'set'=>$set,'view'=>$view,'title'=>$title,
             'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$old?(int)($config['accept_entries']??0):$flags['allow_create'],
             'order'=>$config['order']??cms_content_typical_output($view)['order'],

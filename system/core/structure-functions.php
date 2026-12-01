@@ -11,8 +11,7 @@ function cms_structure_function_catalog(): array {
         $out[$flag??$name]=['label'=>$label,'kind'=>$flag===null?'required':'layout','default'=>$default];
     foreach (cms_content_system_fields() as $key=>$field)
         $out['input_'.$key]=['label'=>$field['label'],'kind'=>'input','field'=>$key];
-    foreach (['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create',
-        'submit_moderated'=>'content_submit_moderated'] as $key=>$label) $out[$key]=['label'=>$label,'kind'=>'rule'];
+    foreach (cms_content_rule_labels() as $key=>$label) $out[$key]=['label'=>$label,'kind'=>'rule'];
     $out['accept_entries']=['label'=>'content_submit_here','kind'=>'placement'];
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
@@ -101,7 +100,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             throw new InvalidArgumentException(cms_t('request_rejected'));
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
         $next=$config;$sitemap=(int)$row['sitemap'];
-        $rules=array_map('intval',array_intersect_key($row,cms_structure_rule_defaults($row['preset'])));
+        $rules=cms_content_rule_values($row);
         $inputs=cms_content_input_modes((int)$row['author_profile']);
         $formats=array_fill_keys(cms_content_feed_selection($config),true);
         $inherit=array_fill_keys($config['feed_inherit']??[],true);
@@ -135,13 +134,14 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         if ($inherit) $next['feed_inherit']=array_keys($inherit); else unset($next['feed_inherit']);
         $format=cms_content_feed_mode(!empty($formats['rss']),!empty($formats['json']));
         if ($format!==($config['feed_format']??'off')) $next['feed_format']=$format;
+        require_once __DIR__.'/content-submit.php';
+        cms_content_submission_change($db,$config,$next);
         if ($next!==$config) cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=?',
             [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id']]);
         if ($sitemap!==(int)$row['sitemap']) cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=?',[$sitemap,$row['page_uid']]);
         $profile=cms_content_input_profile($inputs);
         if ($profile!==(int)$row['author_profile']||array_filter($rules,static fn($value,$key)=>$value!==(int)$row[$key],ARRAY_FILTER_USE_BOTH))
-            cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,revision=revision+1 WHERE type_key=?',
-                [$rules['comments'],$rules['moderated'],$rules['allow_create'],$rules['submit_moderated'],$profile,$row['type_key']]);
+            cms_content_type_rules_write_inside($db,$row['type_key'],(int)$row['type_revision'],$rules,$profile);
     });
 }
 
