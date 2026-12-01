@@ -8,9 +8,13 @@ function cms_content_public_sets_sql(): string {
         UNION SELECT g.set_key FROM core_content_sets g JOIN visible_groups v ON v.set_key=g.parent_key WHERE g.public=1)';
 }
 function cms_content_group_gate_sql(): string {
-    return '(t.catalog_required=0 OR EXISTS(WITH RECURSIVE '.cms_content_public_sets_sql().'
+    // A forum topic group has a companion catalog membership. Only a visible group may expose its topics.
+    $placed="SELECT m.set_key FROM core_content_members m JOIN core_content_sets g USING(set_key)
+        WHERE m.entry_id=e.entry_id AND g.kind='category' AND m.set_key GLOB 'sf_*'";
+    return '((NOT EXISTS('.$placed.') OR EXISTS(WITH RECURSIVE '.cms_content_public_sets_sql().'
+        '.$placed.' AND m.set_key IN (SELECT set_key FROM visible_groups))) AND (t.catalog_required=0 OR EXISTS(WITH RECURSIVE '.cms_content_public_sets_sql().'
         SELECT 1 FROM core_content_members m JOIN visible_groups v USING(set_key) JOIN core_content_sets g USING(set_key)
-        WHERE m.entry_id=e.entry_id AND g.kind=\'catalog\'))';
+        WHERE m.entry_id=e.entry_id AND g.kind=\'catalog\')))';
 }
 function cms_content_group_predicate(bool $public): string {
     $visible=$public?cms_content_public_sets_sql().',':'';
@@ -32,13 +36,36 @@ function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array
     $sql="WITH RECURSIVE ".$visible." tree(set_key) AS (
         SELECT s.set_key FROM core_site_sections s WHERE s.block_id=? AND s.preset='forum'
         UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
-        WHERE g.kind='catalog' AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
-    ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
+        WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+    ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
     $groups=[];
     foreach(cms_query($db,$sql,[$block]) as $r) {
-        $groups[$r['set_key']]=['parent'=>$r['parent_key'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
+        $groups[$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
     }
     return $groups;
+}
+// Summarize visible topics and visible reply chains for all immediate children in one query.
+function cms_forum_branch_activity(PDO $db,array $config,string $current,string $locale,?int $actor): array {
+    [$from,$args]=cms_content_from($db,$config,true,null,$locale,$actor);
+    $replyTree=cms_content_comment_tree(cms_content_comment_root('thread_id IN (SELECT entry_id FROM owned WHERE comments=1)'));
+    $sql="WITH RECURSIVE ".cms_content_public_sets_sql().",
+        children(branch,key) AS (
+            SELECT g.set_key,g.set_key FROM core_content_sets g JOIN visible_groups USING(set_key)
+            WHERE g.parent_key=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+            UNION ALL SELECT c.branch,g.set_key FROM children c JOIN core_content_sets g ON g.parent_key=c.key
+            JOIN visible_groups USING(set_key) WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+        ), topics AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,
+            coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,t.comments,e.author_id".$from."),
+        owned AS (SELECT DISTINCT c.branch,t.* FROM children c JOIN core_content_members m ON m.set_key=c.key
+            JOIN topics t USING(entry_id)), ".$replyTree.",
+        replies AS (SELECT entry_id,id,row_number() OVER(PARTITION BY entry_id ORDER BY id) AS position FROM visible),
+        events AS (SELECT branch,entry_id,title,stamp,author_id,0 AS reply_no,0 AS position FROM owned
+            UNION ALL SELECT o.branch,o.entry_id,o.title,r.created_at,r.author_id,r.reply_no,v.position FROM owned o
+            JOIN replies v ON v.entry_id=o.entry_id JOIN core_content_entries r ON r.reply_no=v.id AND r.thread_id=v.entry_id),
+        ranked AS (SELECT *,sum(reply_no=0) OVER(PARTITION BY branch) AS topics,count(*) OVER(PARTITION BY branch) AS posts,
+            row_number() OVER(PARTITION BY branch ORDER BY stamp DESC,reply_no DESC,entry_id) AS ordinal FROM events)
+        SELECT r.*,a.login AS author FROM ranked r LEFT JOIN core_accounts a ON a.id=r.author_id WHERE ordinal=1";
+    return array_column(cms_query($db,$sql,[$current,...$args])->fetchAll(),null,'branch');
 }
 // Return only classifications of entries already selected by the normal ACL.
 // Never reveal labels from inaccessible records or closed ancestors.

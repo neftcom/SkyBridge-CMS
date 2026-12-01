@@ -1,7 +1,10 @@
 <?php
 if (!defined('DR')||!isset($model,$form)) return;
 ['items'=>$items,'children'=>$children,'trail'=>$trail]=$model;
-$anchor=static fn(array $item)=>'<a href="'.cms_h($item['href']).'"'.($item['current']?' class="active" aria-current="page"':'').'>'.cms_h($item['label']).'</a>';
+$anchor=static function(array $item) use(&$currentLabel): string {
+    if($item['current']) $currentLabel=$item['label'];
+    return '<a href="'.cms_h($item['href']).'"'.($item['current']?' class="active" aria-current="page"':'').'>'.cms_h($item['label']).'</a>';
+};
 if ($form==='breadcrumbs') {
     if (count($trail)<2) return;
     $out='';

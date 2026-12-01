@@ -40,7 +40,7 @@ function cms_content_submission_model(PDO $db,array $c): ?array {
     $system=cms_content_input_fields((int)$type['author_profile']);
     return ['type'=>$type,'selection'=>$s,'fields'=>$form,'system'=>$system,'all_fields'=>$fields,'fixed'=>$fixed,'pending'=>$pending,'conditions'=>$conditions];
 }
-function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): array {
+function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array $additionalSets=[]): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
     $m=cms_content_submission_model($db,$c);
     if ($m) cms_content_access_require($db,$actor,$m['type']['type_key'],'submit');
@@ -55,7 +55,7 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post): arr
     $state=$m['pending']?'pending':'published';
     $id=cms_content_create($db,$m['type'],$system+[
         'locale'=>$locale,'state'=>$state,'publish_at'=>time(),'values'=>$values,
-        'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set']]
+        'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set'],...$additionalSets]
     ],$actor);
     return ['id'=>$id,'state'=>$state];
 }

@@ -50,5 +50,5 @@ assert scoped and all(dict(f['data'])['act']=='save_view' and dict(f['data'])['s
 assert all(next(c for c in f['controls'] if ['name','view'] in c['attrs'])['options'][0]['value']=='' for f in scoped)
 assert any(dict(f['data']).get('act')=='save_view' and dict(f['data']).get('section_uid')=='' for f in out['navigation']['data'])
 assert (len(out),forms,controls)==(13,45,531)
-assert digest=='04d3803875f9a806e38cfa7ff255f20f3e129b26e3636c202a4412eb1e16bdde',digest
+assert digest=='ab6068c545a4bf7e7eaf57714d108c50ee36ca467d42f2a95fb1a4917053e047',digest
 print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')

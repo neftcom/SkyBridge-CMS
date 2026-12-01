@@ -1012,3 +1012,11 @@ Sens
 Identifiant ou courriel
 Contacts publics
 Boîte de réception
+Sous-forum
+Groupe de sujets
+Groupes de sujets
+Sujets
+Messages
+Aucun message
+Aucun sujet
+Élément à ajouter

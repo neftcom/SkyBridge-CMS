@@ -1013,7 +1013,15 @@
     "users_direction",
     "users_lookup",
     "contact_public_tab",
-    "incoming_contacts"
+    "incoming_contacts",
+    "forum_subforum",
+    "forum_topic_group",
+    "forum_topic_groups",
+    "forum_topics_count",
+    "forum_posts_count",
+    "forum_no_posts",
+    "forum_no_topics",
+    "forum_node_kind"
   ],
   "aliases": {
     "content_files": "files",

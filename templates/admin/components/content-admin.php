@@ -50,7 +50,7 @@ foreach($typeForms as $t): ?>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('parameter_attach'))?></button></form>
 <?php else: ?><p><?=$h($tr('empty'))?></p><?php endif; ?></details>
 <div data-admin-list="8" data-previous="<?=$h($tr('previous'))?>" data-next="<?=$h($tr('next'))?>"><?php $fieldForms=array_values($c['fields']);$fieldForms[]=['field_key'=>'','title'=>'','field_type'=>'text','position'=>0,'required'=>0,'public'=>0,'searchable'=>0,'archived'=>0,'author_input'=>0,'reply_input'=>0,'target_type'=>null,'title_i18n'=>'{}'];foreach($fieldForms as $f): ?>
-<details name="material-fields"><summary><?=$h($f['field_key']!==''?$f['title']:$tr('material_new_field'))?></summary>
+<details name="material-fields"><summary<?php if($f['field_key']==='') echo cms_admin_icon_control('plus',$tr('material_new_field')); ?>><?=$f['field_key']!==''?$h($f['title']):cms_admin_icon('plus')?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['act'=>'save_field','type_key'=>$key,'type_revision'=>$type['revision']])?>
 <?php if(isset($f['parameter_key'],$c['parameters'][$f['parameter_key']])): $p=$c['parameters'][$f['parameter_key']]; ?><p><strong><?=$h($tr('parameter_catalog'))?>:</strong> <?=$h(cms_text_version($p['title'],$p['title_i18n'],cms_locale(),4096))?> · <?=cms_h($p['uses'])?> <code>@<?=$h($p['parameter_key'])?></code></p><?php endif; ?>

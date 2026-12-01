@@ -34,10 +34,10 @@
 <?php else: ?><input type="hidden" name="preset" value="<?=$h($tab)?>">
 <label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($creating&&is_string($_POST['address']??null)?$_POST['address']:$s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
 <?php endif; ?></div><div class="structure-actions">
-<button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 <button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>
+<button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 </div></form>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=4"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=6"></script>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_location'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>

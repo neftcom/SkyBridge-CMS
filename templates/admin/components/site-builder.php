@@ -7,9 +7,16 @@
 <?php foreach($tabs as $tab=>$label): ?>
 <section data-builder-pane="<?=$h($tab)?>"><h4 class="workspace-fallback"><?=$h($tr($label))?></h4>
 <?php if($tab==='subforums'): ?>
-<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): ?><option value="<?=$h($key)?>" <?=$key===$s['selected']['set_key']?'selected':''?>><?=$h($group['title'])?></option><?php endforeach; ?></select></label>
-<label><?=$h($tr('title'))?><input form="subforum-create" name="title" required maxlength="4096"></label>
-<button form="subforum-create" type="submit"><?=$h($tr('forum_add_subforum'))?></button>
+<?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
+<?php if(count($builder['subforums'])>1): ?><ul class="panel-list"><?php foreach($builder['subforums'] as $key=>$node): if($key===$s['selected']['set_key'])continue; ?>
+<li><?=$h($node['title'])?> <small><?=$h($builder['subforums'][$node['parent']]['title']??'')?> · <?=$h($tr($node['kind']==='category'?'forum_topic_group':'forum_subforum'))?></small></li><?php endforeach; ?></ul><?php endif; ?>
+<div data-structure-create<?=$creating?' data-structure-open':''?>>
+<div id="subforum-draft" class="structure-draft" data-structure-draft>
+<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): if($group['kind']!=='catalog')continue; ?><option value="<?=$h($key)?>" <?=$key===($draft['parent_key']??$s['selected']['set_key'])?'selected':''?>><?=$h($group['title'])?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('forum_node_kind'))?><select form="subforum-create" name="node_kind"><option value="catalog"><?=$h($tr('forum_subforum'))?></option><option value="category" <?=($draft['node_kind']??'')==='category'?'selected':''?>><?=$h($tr('forum_topic_group'))?></option></select></label>
+<label><?=$h($tr('title'))?><input form="subforum-create" name="title" value="<?=$h(is_string($draft['title']??null)?$draft['title']:'')?>" required maxlength="4096"></label></div>
+<div class="structure-actions"><button type="button" data-structure-add hidden aria-controls="subforum-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('add'))?>><?=cms_admin_icon('plus')?></button>
+<button form="subforum-create" type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div></div>
 <?php else: ?>
 <?php foreach($builder['rows'] as $r): $n='sections['.$r['id'].']'; ?>
 <fieldset class="site-builder-row" data-builder-row="<?=$h($r['id'])?>" data-builder-existing="<?=$r['token']!==''?1:0?>"><legend><span data-builder-name><?=$h($r['title'])?></span><?php if(empty($vm['builder_single'])): ?> · <?=$h($builder['presets'][$r['preset']]??$r['preset'])?><?php endif; ?></legend>
@@ -68,5 +75,5 @@
 </section><?php endforeach; ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=5"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=6"></script>
 <?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>

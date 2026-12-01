@@ -1012,3 +1012,11 @@ Direzione
 Nome utente o email
 Contatti pubblici
 In arrivo
+Sottoforum
+Gruppo di discussioni
+Gruppi di discussioni
+Discussioni
+Messaggi
+Ancora nessun messaggio
+Ancora nessuna discussione
+Elemento da aggiungere

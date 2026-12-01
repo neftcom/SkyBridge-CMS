@@ -44,6 +44,13 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     if (($selection['browse_category']??'')!=='') {
         $where[]=cms_content_group_predicate($public);$args[]=cms_content_key($selection['browse_category']);
     }
+    if (isset($selection['forum_node'])) {
+        $node=cms_content_key($selection['forum_node']);
+        $where[]='EXISTS(SELECT 1 FROM core_content_members m WHERE m.entry_id=e.entry_id AND m.set_key=?)';$args[]=$node;
+        // A grouped topic can also belong to its parent catalog for access and publication.
+        $where[]="NOT EXISTS(SELECT 1 FROM core_content_members m JOIN core_content_sets g USING(set_key)
+            WHERE m.entry_id=e.entry_id AND g.parent_key=? AND g.kind='category')";$args[]=$node;
+    }
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
     if ($s['conditions']) {

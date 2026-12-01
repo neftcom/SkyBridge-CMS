@@ -20,7 +20,7 @@ foreach($declared as $name) {
     template_check(cms_theme_editor_source($root,'components/'.$name)===$root.'/base-minimal/components/'.$name,'component source resolves inside theme');
 }
 $icons=array_map('basename',glob($root.'/base-minimal/components/icons/*.svg'));sort($icons,SORT_STRING);
-template_check($icons===['play.svg','site.svg'],'theme owns both component icons');
+template_check($icons===['channels.svg','play.svg','site.svg'],'theme owns site, playback and channel icons');
 template_check(sps_site_layout_handler('base-minimal','def/template')==='base-minimal','ordinary neutral page');
 template_check(!sps_site_layout_valid('base-minimal.contacts','base-minimal')&&!isset(Module::registry()['base-minimal.contacts']),'dedicated contact layout retired');
 template_check(sps_site_layout_handler('missing','../bad')==='base-minimal','unknown layout not executed');

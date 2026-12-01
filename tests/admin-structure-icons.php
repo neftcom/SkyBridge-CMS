@@ -29,7 +29,7 @@ icon_check(substr_count($html,'data-icon="setting"')===2&&substr_count($html,'da
 icon_check(substr_count($html,'data-icon="eye-off"')===1&&substr_count($html,'data-icon="eye"')===1,'different display actions');
 icon_check(substr_count($html,'data-icon="plus"')===1&&substr_count($html,'data-icon="save"')===1&&substr_count($html,'data-icon="check"')===2,'separate add, save and confirmed deletion');
 icon_check(str_contains($html,'type="button" data-structure-add')&&str_contains($html,'type="submit" data-structure-save'),'add cannot submit; save is native POST');
-icon_check(strpos($html,'data-structure-save')<strpos($html,'data-structure-add'),'save before add');
+icon_check(strpos($html,'data-structure-add')<strpos($html,'data-structure-save'),'add before save');
 icon_check(str_contains($html,'aria-label="settings — &lt;Forum One&gt;"')&&str_contains($html,'aria-label="settings — Forum Two"'),'unique accessible labels');
 icon_check(substr_count($html,'name="confirm" value="1" required')===2,'destructive action confirmation retained');
 icon_check(substr_count($html,'name="act" value="toggle_structure"')===2&&substr_count($html,'name="csrf"')===5,'native POST and CSRF');

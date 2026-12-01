@@ -4,7 +4,9 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
   const form=root.closest('form');
   const section=form?.elements.namedItem('section_uid')?.value;
   const storageKey=section?'cms-structure-pane:'+section:null;
+  const toolbar=form?.querySelector(':scope > .structure-actions');
   function select(name,remember=false) {
+    if(toolbar)toolbar.hidden=name==='subforums';
     for(const tab of tabs) tab.setAttribute('aria-current',tab.dataset.builderTab===name?'page':'false');
     for(const pane of panes) pane.hidden=pane.dataset.builderPane!==name;
     if(remember&&storageKey)try{sessionStorage.setItem(storageKey,name);}catch{}

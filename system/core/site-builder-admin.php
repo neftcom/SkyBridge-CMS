@@ -75,15 +75,17 @@ function cms_structure_create_subforum(PDO $db,array $post): void {
         $parent=cms_content_key($post['parent_key']??null);
         $title=cms_plain_text($post['title']??null,4096);
         $key=cms_content_key($post['draft_key']??null);
-        if (!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum'
-            ||!isset(cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false)[$parent]))
+        $kind=$post['node_kind']??'catalog';
+        $groups=cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false);
+        if (!in_array($kind,['catalog','category'],true)||($groups[$parent]['kind']??null)!=='catalog'||$title===''
+            ||!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum')
             throw new DomainException(cms_t('mt_stale'));
-        $old=cms_query($db,'SELECT parent_key,title FROM core_content_sets WHERE set_key=?',[$key])->fetch();
+        $old=cms_query($db,'SELECT parent_key,title,kind FROM core_content_sets WHERE set_key=?',[$key])->fetch();
         if ($old) {
-            if ($old['parent_key']!==$parent||$old['title']!==$title) throw new DomainException(cms_t('mt_stale'));
+            if ($old['parent_key']!==$parent||$old['title']!==$title||$old['kind']!==$kind) throw new DomainException(cms_t('mt_stale'));
             return;
         }
-        cms_query($db,"INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'catalog')",[$key,$parent,$title]);
+        cms_query($db,"INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,?)",[$key,$parent,$title,$kind]);
     });
 }
 function cms_structure_create(PDO $db,array $post,string $primary): string {

@@ -1012,3 +1012,11 @@ Richtung
 Anmeldename oder E-Mail
 Öffentliche Kontakte
 Posteingang
+Unterforum
+Themengruppe
+Themengruppen
+Themen
+Beiträge
+Noch keine Beiträge
+Noch keine Themen
+Eintrag hinzufügen

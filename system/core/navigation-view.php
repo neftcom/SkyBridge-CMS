@@ -67,7 +67,7 @@ function cms_nav_model(object $page,object $config,string $group,?string $root=n
 }
 
 // Only a registered theme and its declared navigation file can supply executable markup.
-function cms_nav_block(object $page,object $config,string $group='gorizont',?string $form=null): string {
+function cms_nav_block(object $page,object $config,string $group='gorizont',?string $form=null,?string &$currentLabel=null): string {
     static $cache=null;
     $cache??=new WeakMap();
     if (!isset($cache[$page])) $cache[$page]=[];

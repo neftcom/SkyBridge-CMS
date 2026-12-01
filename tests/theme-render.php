@@ -59,6 +59,16 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     theme_check(!str_contains($d,'bp_7=2#block-7'),'detail does not show collection pagination '.$mode);
     if ($mode==='gallery') theme_check(str_contains($d,'href="/files/original.png"')&&str_contains($d,'pi_7=prev')&&str_contains($d,'pi_7=next'),'original and authorized gallery links');
 }
+$board=['title'=>'Support','kind'=>'catalog','parent'=>false,'href'=>'/forum/support','children'=>[],
+    'topics'=>1,'posts'=>2,'last'=>['title'=>'Question','href'=>'/forum/thread#reply','author'=>'Author','date'=>'2026-12-01']];
+$group=array_replace($board,['title'=>'Questions','kind'=>'category','href'=>'/forum/questions','last'=>null]);
+$index=theme_render(array_replace($model,['mode'=>'forum','items'=>[],'subforums'=>[$board,$group]]),'core-content',['heading_visible'=>false]);
+theme_check(str_contains($index,'forum_subforums')&&str_contains($index,'forum_topic_groups')&&str_contains($index,'href="/forum/thread#reply"'),'independent subforums and groups with a link to the latest post');
+theme_check(!str_contains($index,'<h2>')&&!str_contains($index,'<table>')&&!str_contains($index,'forum_no_topics'),'no repeated heading or empty topic table above populated branches');
+$emptyForum=theme_render(array_replace($model,['mode'=>'forum','items'=>[]]));
+theme_check(str_contains($emptyForum,'forum_no_topics')&&!str_contains($emptyForum,'<table>'),'empty leaf offers a forum-specific empty state');
+$oneFeed=theme_render(array_replace($model,['feeds'=>['json'=>'/feeds/test.json']]));
+theme_check(str_contains($oneFeed,'channels.svg#json')&&str_contains($oneFeed,'aria-label="JSON Feed"')&&!str_contains($oneFeed,'channels.svg#rss'),'only the selected feed has a theme icon');
 $browse=['categories'=>['parent'=>'<Category>'],'fields'=>['number'=>'Number'],'input'=>['category'=>'parent','field'=>'number','value'=>'42"&'],
     'invalid'=>false,'reset'=>'/fixture?bp_8=2','keep'=>['bp_8'=>'2'],'path'=>'/fixture'];
 $html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$browse]));
@@ -177,7 +187,7 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
     }
 $pagerHtml=theme_render($model);
 theme_check(str_contains($pagerHtml,'aria-current="page">1</strong>')&&str_contains($pagerHtml,'href="/fixture?bp_7=2#block-7">2</a>'),'direct page links retain the block anchor');
-theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='a722e87a4e423d96d4b0f44900d758dc033342c0b9ef58b1e0eb2d79d6ec311c','88 reviewed collection and detail snapshots');
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='65309fc0de869a9ea4d09fa82ec475b3b30da1cf1d813f2e30fa740b7ae9d758','88 reviewed collection and detail snapshots');
 $compact=theme_render(array_replace($model,['browse'=>$browse]),'core-content',['display_variant'=>'compact','pagination_variant'=>'compact']);
 theme_check(str_contains($compact,'cms-density-compact')&&str_contains($compact,'class="cms-filter-panel" open'),'compact collection exposes active filters');
 theme_check(str_contains($compact,'aria-current="page">1 / 2')&&!str_contains($compact,'>2</a>')&&str_contains($compact,'?bp_7=2#block-7'),'compact pager keeps next link and anchor');

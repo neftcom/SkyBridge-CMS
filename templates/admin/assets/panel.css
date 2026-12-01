@@ -425,3 +425,5 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 @media(max-width:600px){.sps-panel .module-catalog th:last-child:not(:first-child){width:4.7rem}.sps-panel .module-catalog .module-state{gap:.15rem}}
 
 .sps-panel .panel-frame:has(.panel-drawer:not([open])) .panel-sr-only{position:static;width:auto;height:auto;margin:0;overflow:visible;clip-path:none;white-space:normal}
+
+.sps-panel .structure-actions[hidden]{display:none}
