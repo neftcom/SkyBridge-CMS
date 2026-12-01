@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "9afd52e136f2c35e2e66cf8e16ad7519c4e9a71d",
+  "base_code_commit": "6ec216f16ceeadad1e56b33f00556f7c1ced08f4",
   "files": [
     {
       "path": ".gitignore",
@@ -2971,8 +2971,8 @@
     },
     {
       "path": "tests/access-contract.py",
-      "bytes": 1726,
-      "git_blob_sha1": "49368caa544c752fb75fd73d72b676619652f3a1"
+      "bytes": 1921,
+      "git_blob_sha1": "aed32c3897eede41f600024aa07ce822258d7f50"
     },
     {
       "path": "tests/access-policy.php",
