@@ -20,13 +20,14 @@ function cms_structure_function_catalog(): array {
     $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
     foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
         $ready=is_callable(['Module','enabled'])&&Module::enabled($id)&&cms_theme_module_ready($id);
+        $out['provider:'.$id]=['kind'=>'provider','owner'=>$id,'name'=>is_callable(['Module','registry'])?(Module::registry()[$id]['title']??$id):$id,'ready'=>$ready];
         foreach ($slots as $slot=>[$label,$kind,$target]) {
             $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],
                 'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
         }
     }
     foreach ($out as &$spec) $spec['site_modes']=match($spec['kind']) {
-        'layout','module','discovery'=>['auto','0','1','deny'],
+        'layout','module','provider','discovery'=>['auto','0','1','deny'],
         'feed'=>['auto','deny'],
         default=>[]
     };
@@ -45,6 +46,7 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
         'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode)),
         'feed'=>in_array($key,cms_content_feed_formats($settings),true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings),
+        'provider'=>$spec['ready']&&cms_module_placement_allowed($settings['module_output']??[],$spec['owner']),
         'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot']),
         'discovery'=>cms_function_effective($key,$settings[$key]??'auto',true),
         'page'=>$typical||!empty($row[$key]),
@@ -77,7 +79,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             $modes=match($spec['kind']) {
                 'input'=>['0','1','2'],
                 'layout','discovery'=>['auto','0','1'],
-                'module'=>$spec['ready']?['auto','0','1']:[],
+                'module','provider'=>$spec['ready']?['auto','0','1']:[],
                 'page'=>['0','1'],
                 'rule','attributes','attachments','feed','placement'=>['0','1'],
                 default=>[]
@@ -91,6 +93,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
                     if (($config[$key]??'auto')!==$value) $next[$key]=$value;
                     break;
                 case 'page': $sitemap=(int)$value;break;
+                case 'provider':
                 case 'module':
                     if ($value==='auto') {
                         unset($next['module_output'][$key]);

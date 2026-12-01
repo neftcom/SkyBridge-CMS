@@ -42,17 +42,17 @@ function cms_block_contract(string $module): array {
         throw new RuntimeException('Declared media capability has no scope resolver.');
     return $cache[$module]=['view'=>$contract['view']]+$provider;
 }
-function cms_block_types(): array {
+function cms_block_types(array $modes=[]): array {
     $core=cms_block_contract('@content');
     $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
     foreach (CMS_NAVIGATION_PLACEMENTS as $id=>$label) {
         $p=cms_block_contract($id);
         $out[$id]=['label'=>cms_t($label),'fields'=>($p['fields'])(($p['options'])())];
     }
-    foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id) && cms_theme_module_ready($id)) {
+    foreach (Module::registry() as $id=>$def) if (isset($def['block'])&&cms_module_placement_allowed($modes,$id)&&Module::enabled($id)&&cms_theme_module_ready($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
         $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],
-            'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),cms_presentation_module_blocks()[$id][2]??[])];
+            'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),array_filter(cms_presentation_module_blocks()[$id][2]??[],static fn($slot)=>cms_module_output_allowed($modes,$id,$slot),ARRAY_FILTER_USE_KEY))];
     }
     foreach ($out as $id=>&$type) {
         array_push($type['fields'],...cms_block_variant_fields(cms_block_contract($id)['view']));
@@ -143,6 +143,7 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
+    if (!cms_module_placement_current($db,$uid,$module)) throw new DomainException(cms_t('request_rejected'));
     $id=cms_block_int($post['block_id']??0);$revision=cms_block_int($post['revision']??0);
     $position=cms_block_int($post['position']??0);
     $enabled=isset($post['enabled'])?1:0;
@@ -205,7 +206,7 @@ function cms_block_models(object $page): array {
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
-        if (!cms_block_available($block['module_id'])) continue;
+        if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])) continue;
         try {
             $provider=cms_block_contract($block['module_id']);
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])

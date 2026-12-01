@@ -147,7 +147,7 @@ function cms_theme_snippet_label(string $file,string $label): string {
 function cms_theme_general_snippets(string $file,?callable $enabled=null,array $modes=[]): array {
     $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>class_exists('Module')&&Module::enabled($id)&&cms_theme_module_ready($id);
-    if ($module!==null&&!$enabled($module)) return [];
+    if ($module!==null&&(!$enabled($module)||!cms_module_placement_allowed($modes,$module))) return [];
     $out=cms_presentation_catalog()['examples'][$file]??[];
     foreach(cms_theme_module_slots($file,static fn()=>true,$modes) as $key=>[$label])
         $out[$label]='<?= cms_theme_module_feature($block, '.var_export($key,true).') ?>';

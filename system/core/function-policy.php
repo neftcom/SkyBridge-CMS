@@ -17,8 +17,8 @@ function cms_function_policy(?PDO $db=null,bool $refresh=false): array {
     }
     return $policies[$db];
 }
-function cms_function_effective(string $key,string $local,bool $default): bool {
-    $site=cms_function_policy()[$key]??'auto';
+function cms_function_effective(string $key,string $local,bool $default,?array $policy=null): bool {
+    $site=($policy??cms_function_policy())[$key]??'auto';
     if ($site==='deny') return false;
     if ($local!=='auto') return $local==='1';
     return $site==='auto'?$default:$site==='1';

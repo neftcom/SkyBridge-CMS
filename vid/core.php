@@ -215,7 +215,7 @@ try {
         case 'editors':
             $vm['editors']=cms_wysiwyg_model();break;
         case 'blocks':
-            $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
+            $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];
             $vm['block_forms']=cms_admin_block_forms($blocks,$types);
             $vm['presets']=cms_content_preset_model(cms_db());
             $vm['selected_block']=null;

@@ -63,6 +63,10 @@ $html=cms_theme_module_feature($block,'links');ck(substr_count($html,'<li>')===2
 ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($relative))===[],'same editor diagnostic');
 $disabled=[cms_module_output_key('fixture-display','headline')=>'0'];
 ck(!cms_module_output_allowed($disabled,'fixture-display','headline')&&cms_module_output_allowed($disabled,'other','headline'),'owner-qualified selection');
+$providerOff=['provider:fixture-display'=>'0'];
+ck(!isset(cms_block_types($providerOff)['fixture-display'])&&cms_theme_general_snippets($relative,null,$providerOff)===[],'provider disabled in constructor and placement editor');
+ck(!cms_module_output_allowed($providerOff+[cms_module_output_key('fixture-display','headline')=>'1'],'fixture-display','headline')&&cms_module_placement_allowed($providerOff,'@content'),'disabled provider takes precedence over individual slots without hiding core content');
+ck(!isset(cms_block_types($disabled)['fixture-display']['functions']['headline'])&&isset(cms_block_types($disabled)['fixture-display']['functions']['links']),'constructor respects independent enabled slots');
 ck(!isset(cms_theme_module_slots('blocks/ext-fixture-display.php',static fn()=>true,$disabled)['headline']),'disabled output excluded from placement suggestions');
 require_once DR.'/system/core/site-builder-admin.php';
 $catalog=cms_structure_function_catalog();

@@ -40,7 +40,7 @@ function cms_chat_guest_binding(array $block,string $token,string $purpose): str
 function cms_chat_guest_live(PDO $db,int $id,int $revision): array {
     if (!defined('HTTPS')||!HTTPS||!cms_ai_module_active('ai-chat')) throw new DomainException('Guest chat unavailable.');
     $b=cms_query($db,"SELECT * FROM core_page_blocks WHERE id=? AND revision=? AND enabled=1 AND module_id='ai-chat'",[$id,$revision])->fetch();
-    if (!$b) throw new DomainException('Chat placement changed.');
+    if (!$b||!cms_module_placement_current($db,$b['page_uid'],'ai-chat')) throw new DomainException('Chat placement changed.');
     $b['config']=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
     $mode=$b['config']['guest_mode']??'off';
     if (!in_array($mode,['ai','duty'],true)) throw new DomainException('Guest chat unavailable.');

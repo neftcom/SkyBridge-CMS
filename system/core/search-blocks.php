@@ -54,7 +54,7 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
     $db=cms_db();
     $registry=$providers??cms_search_registry($sitemap);
     require_once __DIR__.'/site-section-routes.php';
-    $sql="SELECT b.*,p.slug,p.name,p.sitemap,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
+    $sql="SELECT b.*,p.slug,p.name,p.sitemap,json_extract(primary_block.config_json,'$.module_output') AS section_modules,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
           WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];$pageAllowed=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
@@ -64,7 +64,9 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);
             if (!$pageAllowed[$uid]) continue;
         }
-        $module=$block['module_id'];$cap=$registry[$module]??null;
+        $module=$block['module_id'];
+        if (!str_starts_with($module,'@')&&!cms_module_placement_allowed(json_decode($block['section_modules']??'{}',true,32,JSON_THROW_ON_ERROR),$module)) continue;
+        $cap=$registry[$module]??null;
         if (!$cap||!cms_block_available($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
         $files=!$sitemap&&$fileSink!==null&&$cap['files'];

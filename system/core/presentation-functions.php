@@ -105,8 +105,17 @@ function cms_section_output_modes(PDO $db,string $uid): array {
     $raw=cms_query($db,'SELECT b.config_json FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id WHERE s.page_uid=?',[$uid])->fetchColumn();
     return $raw===false?[]:(json_decode($raw,true,32,JSON_THROW_ON_ERROR)['module_output']??[]);
 }
+function cms_module_placement_allowed(array $modes,string $module,?array $policy=null): bool {
+    if (str_starts_with($module,'@')) return true;
+    $key='provider:'.$module;
+    return cms_function_effective($key,$modes[$key]??'auto',true,$policy);
+}
+function cms_module_placement_current(PDO $db,string $uid,string $module): bool {
+    if (str_starts_with($module,'@')) return true;
+    return cms_module_placement_allowed(cms_section_output_modes($db,$uid),$module,cms_function_policy($db,$db->inTransaction()));
+}
 function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
 function cms_module_output_allowed(array $modes,string $module,string $slot): bool {
     $key=cms_module_output_key($module,$slot);
-    return cms_function_effective($key,$modes[$key]??'auto',true);
+    return cms_module_placement_allowed($modes,$module)&&cms_function_effective($key,$modes[$key]??'auto',true);
 }

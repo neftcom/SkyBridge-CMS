@@ -40,7 +40,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
             $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
             $row['location']=html_entity_decode($row['page_title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
-            $row['available']=isset($types[$row['module_id']]);
+            $row['available']=isset($types[$row['module_id']])&&cms_module_placement_allowed($model['rows'][$row['page_uid']]['module_output']??[],$row['module_id']);
             $rows[]=$row;
         }
         $pages=cms_admin_pages();
