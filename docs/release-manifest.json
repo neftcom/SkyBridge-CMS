@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "7d270b889087a9411df5c4f31664ea7f3a914c87",
+  "base_code_commit": "552e4ba2264126c1256c660e0f20e3e6837a74fe",
   "files": [
     {
       "path": ".gitignore",
@@ -131,8 +131,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 30846,
-      "git_blob_sha1": "855c4923522c4826a0ef2cd51a762912a0232d87"
+      "bytes": 30979,
+      "git_blob_sha1": "59b115ec372b8993938fe9876a665d720699c876"
     },
     {
       "path": "docs/blocks-and-widgets.md",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 123058,
-      "git_blob_sha1": "717553b62c4ee934baa519147abad88420310173"
+      "bytes": 125312,
+      "git_blob_sha1": "693e4b0cf36fc450cd2c31f54aa6c3aad1c15c99"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
@@ -268,6 +268,11 @@
       "path": "docs/theme-structure.md",
       "bytes": 61903,
       "git_blob_sha1": "46839cb675baec20c221bf8a995ad9dd7039ee8a"
+    },
+    {
+      "path": "docs/tools/check-main-release.py",
+      "bytes": 4075,
+      "git_blob_sha1": "0971e71dbc0041a752588480f159c2a66944af1d"
     },
     {
       "path": "docs/tools/compare-storage.py",
