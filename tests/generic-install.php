@@ -125,6 +125,7 @@ generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display
 generic_check(cms_content_feed_local_modes($matrix['columns'][$uid])===['rss'=>'auto','json'=>'auto'],'new structure inherits independent site feed defaults');
 cms_structure_save_site_policy($db,['catalog'=>$matrix['catalog_token'],'complete'=>'1','policy'=>['rss'=>'1']]);
 $feedPolicy=cms_structure_catalog($db,$primary,'@functions');
+generic_check(cms_structure_catalog($db,$primary,'@functions',$uid,$uid)['columns'][$uid]['states']['rss'],'typical preview inherits site feed default');
 generic_check($feedPolicy['columns'][$uid]['states']['rss']&&!$feedPolicy['columns'][$uid]['states']['json'],'site default supplies only the inherited public format');
 cms_structure_save_site_policy($db,['catalog'=>$feedPolicy['catalog_token'],'complete'=>'1','policy'=>['rss'=>'auto']]);
 $column=$matrix['columns'][$uid];
@@ -150,7 +151,14 @@ cms_structure_save_site_policy($db,$policyPost);
 $withPolicy=cms_structure_catalog($db,$primary,'@functions');
 generic_check(!$withPolicy['columns'][$uid]['states']['json']&&$withPolicy['columns'][$uid]['states']['display_neighbors'],'global prohibition and inherited layout applied');
 try {cms_structure_save_site_policy($db,$policyPost);throw new LogicException('Stale site policy accepted');} catch(DomainException) {}
-$blocked=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$withPolicy['catalog_token'],'complete'=>'1','features'=>['json'=>'1']];
+try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$after]],$primary);throw new LogicException('Stale structure form accepted');}
+catch(DomainException $expected) {generic_check(true,'ordinary structure form invalidated by site policy change');}
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+$ordinary['feed_format']='off';
+$beforeRejected=cms_site_builder_rows($db,$uid)[$uid];
+try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);throw new LogicException('Disallowed ordinary structure update accepted');}
+catch(InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$beforeRejected,'denied feed change rolls back the full ordinary form');}
+$blocked=['section_uid'=>$uid,'token'=>$withPolicy['columns'][$uid]['token'],'catalog'=>$withPolicy['catalog_token'],'complete'=>'1','features'=>['json'=>'1']];
 try {cms_structure_save_functions($db,$blocked);throw new LogicException('Blocked local change accepted');} catch(InvalidArgumentException) {}
 $blocked['features']=['input_title'=>'2'];
 cms_structure_save_functions($db,$blocked);

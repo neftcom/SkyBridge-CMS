@@ -168,8 +168,14 @@ function cms_block_save_inside(PDO $db,array $post): int {
         // Matrix overrides belong to the section. A block settings POST has no authority over them.
         if ($managed) {
             $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
+            $before=cms_content_feed_selection($saved);$after=cms_content_feed_selection($config);
+            foreach (cms_function_policy($db,true) as $key=>$mode) {
+                if ($mode!=='deny') continue;
+                if (in_array($key,['rss','json'],true)) $changed=in_array($key,$before,true)!==in_array($key,$after,true);
+                else $changed=array_key_exists($key,$config)&&(string)$config[$key]!== (string)($saved[$key]??'auto');
+                if ($changed) throw new InvalidArgumentException(cms_t('request_rejected'));
+            }
             if (!empty($saved['feed_inherit'])) {
-                $before=cms_content_feed_selection($saved);$after=cms_content_feed_selection($config);
                 $inherit=array_values(array_filter($saved['feed_inherit'],static fn($key)=>in_array($key,$before,true)===in_array($key,$after,true)));
                 if ($inherit) $config['feed_inherit']=$inherit;
             }

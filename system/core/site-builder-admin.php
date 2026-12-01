@@ -123,7 +123,7 @@ function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): ar
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
     $row=cms_site_builder_rows($db,$uid)[$uid]??null;
-    if (!$row||!hash_equals(cms_site_builder_token($row),$token)) throw new DomainException('Section changed. Reload.');
+    if (!$row||!hash_equals(cms_site_builder_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
 function cms_structure_create_subforum(PDO $db,array $post): void {

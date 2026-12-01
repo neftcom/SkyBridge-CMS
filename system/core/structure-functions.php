@@ -45,7 +45,10 @@ function cms_structure_function_catalog(): array {
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false): array {
     $mode=$typical?(cms_content_presets()[$row['preset']]??$row['view']):$row['view'];
     $settings=$typical?cms_content_typical_output($mode)+cms_structure_rule_defaults($row['preset'])+cms_content_feed_config([]):$row;
-    if ($typical) $settings['accept_entries']=$settings['allow_create'];
+    if ($typical) {
+        $settings['accept_entries']=$settings['allow_create'];
+        $settings['feed_inherit']=['rss','json'];
+    }
     $inputs=cms_content_input_modes($typical?cms_content_typical_input($row['preset']):(int)$row['author_profile']);
     $detail=cms_theme_content_view(['mode'=>$mode,'detail'=>true]);$states=[];
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
