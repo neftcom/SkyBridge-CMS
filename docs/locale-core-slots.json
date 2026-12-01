@@ -839,7 +839,11 @@
     "db_optimization_last",
     "db_optimize_load",
     "db_optimize_interval",
-    "db_optimize_help"
+    "db_optimize_help",
+    "module_workspace",
+    "module_diagnostics_local",
+    "module_relations",
+    "module_relations_help"
   ],
   "aliases": {
     "content_files": "files",

@@ -98,6 +98,13 @@ try {
 if ($notice==='') $notice=(string)($_SESSION['media_notice']??'');
 unset($_SESSION['media_notice']);
 $h='cms_h';
+if(in_array($act,['index','editor'],true)) {
+    try {
+        $treeQuery=array_replace($_GET,['act'=>$act]);
+        if($act==='editor'&&$file!==null)$treeQuery['file']=sps_media_relative($file);
+        $folderTree=sps_admin_media_tree($dir,$treeQuery);
+    } catch(Throwable $e) {error_log('CMS folder tree: '.get_class($e));}
+}
 require DR.'/templates/admin/start.php';
 if ($notice!=='') echo '<p role="'.($failed?'alert':'status').'" class="media-notice">'.$h($notice).'</p>';
 foreach($resultLinks as [$label,$href]) echo '<p><a href="'.$h($href).'">'.$h($label).'</a></p>';

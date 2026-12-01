@@ -838,3 +838,7 @@ Letzte Optimierung der Datenbankstatistik
 Lastgrenze für Optimierung (0 = aus)
 Optimierungsintervall, Minuten
 Die Optimierung läuft nur über den Hosting-Zeitplaner. Legen Sie die zulässige durchschnittliche Last einer Minute fest. Bei Überschreitung oder fehlendem Messwert wird der Vorgang verschoben.
+Modularbeitsbereich
+Die lokale Diagnose prüft keine externen APIs oder Token.
+Komponentenbeziehungen
+Beziehungen ändern den Modulstatus nicht von sich aus.

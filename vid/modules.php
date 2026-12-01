@@ -76,17 +76,18 @@ require DR.'/templates/admin/start.php';
 <p><a href="<?=cms_h($returnUrl)?>"<?=cms_admin_icon_control('back',cms_t('previous'))?>><?=cms_admin_icon('back')?></a></p>
 <?php else: ?>
 <dl class="module-info"><?php foreach($facts as $label=>$value): ?><dt><?=cms_h($label)?></dt><dd><?=cms_h($value)?></dd><?php endforeach; ?></dl>
-<?php require DR.'/templates/admin/components/module-schema.php';require DR.'/templates/admin/components/module-capabilities.php'; ?>
-<h2><?=cms_h(cms_t('settings_check'))?></h2>
+<details class="module-nav-details"><summary><?=cms_h(cms_t('module_db_schema'))?></summary><?php require DR.'/templates/admin/components/module-schema.php'; ?></details>
+<?php if(!empty($capabilityModel)||!empty($def['uses'])): ?><details class="module-nav-details"><summary><?=cms_h(cms_t('module_capabilities'))?></summary><?php require DR.'/templates/admin/components/module-capabilities.php'; ?></details><?php endif; ?>
+<details class="module-nav-details" <?=sps_module_health_problem($row)?'open':''?>><summary><?=cms_h(cms_t('settings_check'))?></summary>
 <?php if(!$row['installed']): ?><p><?=cms_h(cms_t('module_missing'))?></p><?php endif; ?>
 <?php if($row['missing']): ?><details open><summary><?=cms_h(cms_t('module_incomplete'))?>: <?=count($row['missing'])?></summary><ul><?php foreach($row['missing'] as $path): ?><li><code><?=cms_h($path)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>
 <?php if($row['extensions']): ?><p role="alert"><?=cms_h(cms_t('module_degraded'))?>: <?=cms_h(implode(', ',$row['extensions']))?></p><?php endif; ?>
-<p class="comment">Это локальная диагностика. Она не проверяет внешние API и токены.</p>
+<p class="comment"><?=cms_h(cms_t('module_diagnostics_local'))?></p></details>
 <?php if($theme=$def['theme']??null): ?><p>Шаблон: <code><?=cms_h($theme['directory'])?></code></p><p>Макеты: обычная страница<?=empty($theme['layouts'])?'':', '.cms_h(implode(', ',$theme['layouts']))?>.</p><?php endif; ?>
-<?php if(!empty($def['relations'])): ?><h2>Связи</h2><table class="tables"><thead><tr><th>Компонент</th><th>Назначение</th><th>Состояние</th></tr></thead><tbody>
+<?php if(!empty($def['relations'])): ?><details class="module-nav-details"><summary><?=cms_h(cms_t('module_relations'))?></summary><table class="tables"><thead><tr><th><?=cms_h(cms_t('name'))?></th><th><?=cms_h(cms_t('description'))?></th><th><?=cms_h(cms_t('status'))?></th></tr></thead><tbody>
 <?php foreach($def['relations'] as $peer=>$purpose): if(!isset($report['modules'][$peer])) continue;$related=$report['modules'][$peer];$href=!empty($registry[$peer]['core'])?'core.php?view=services':'modules.php?act=info&module='.rawurlencode($peer); ?>
 <tr><td><a href="<?=cms_h($href)?>"><?=cms_h($related['title'])?></a></td><td><?=cms_h($purpose)?></td><td><?=cms_h($labels[$related['state']])?></td></tr>
-<?php endforeach; ?></tbody></table><p>Связи сами по себе не изменяют состояние модулей.</p><?php endif; ?>
+<?php endforeach; ?></tbody></table><p><?=cms_h(cms_t('module_relations_help'))?></p></details><?php endif; ?>
 <?php if(!$row['optional']): ?><p><?=cms_h(cms_t('module_required'))?></p><?php endif; ?>
 <?php endif; elseif($group==='diagnostics'): ?>
 <?php if($report['registry_errors']): ?><details open><summary><?=cms_h(cms_t('module_registry_errors'))?>: <?=count($report['registry_errors'])?></summary><ul><?php foreach($report['registry_errors'] as $problem): ?><li><?=cms_h($problem)?></li><?php endforeach; ?></ul></details><?php endif; ?>

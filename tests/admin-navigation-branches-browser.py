@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Real server-rendered sidebar and folder tree, shared stylesheet; no live CMS."""
+from pathlib import Path
+import json, shutil, subprocess
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+nav=json.loads(subprocess.check_output(['php',str(root/'tests/admin-navigation-branches.php'),'render'],text=True))
+tree=subprocess.check_output(['php',str(root/'tests/admin-folder-tree.php'),'render'],text=True)
+nav['folders']=nav['settings'].replace('</nav>',tree+'</nav>')
+css=(root/'templates/admin/assets/style.min.css').read_text()+(root/'templates/admin/assets/panel.css').read_text()
+count=0
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    for w,h in [(800,480),(1024,600),(1280,800),(360,800)]:
+        page=browser.new_page(viewport={'width':w,'height':h},has_touch=True)
+        for name,fragment in nav.items():
+            page.set_content('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><body class="sps-panel"><header class="panel-top">SkyBridge CMS</header><div class="panel-frame">'+fragment+'<main class="panel-main"><h1>Settings</h1><nav class="panel-tabs"><a aria-current="page">General</a><a>Fields</a></nav><section class="content"><label>Name <input value="Example"></label></section></main></div></body>')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,w,'horizontal overflow')
+            assert page.locator('.panel-main .panel-tabs').count()==1
+            assert page.locator('.panel-frame > .panel-nav').count()==1
+            if name=='folders':
+                assert page.locator('.media-folder-tree .panel-nav-children > a').count()==8
+                assert page.locator('.media-folder-tree a[aria-current=page]').count()==1
+                assert page.locator('.media-tree-pager a[data-icon=right]').get_attribute('href').find('tree_p=3')>=0
+            elif name=='module':
+                back=page.locator('.panel-nav-group').last.locator('a').first
+                assert 'group=services' in back.get_attribute('href') and 'p=2' in back.get_attribute('href')
+            else:
+                assert page.locator('.panel-nav-route-group a[aria-current=page]').count()==1
+            count+=1
+        page.close()
+    browser.close()
+print(f'PASS: {count} sidebar/branch viewport scenarios (Chromium).')

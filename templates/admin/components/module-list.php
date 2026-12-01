@@ -10,8 +10,11 @@
     $active=$row['requested']===true;$label=$labels[$row['state']];
     $toggle=$row['optional']&&$row['installed']&&$row['requested']!==null&&($active||(!$row['missing']&&!$row['extensions']));
     $info='modules.php?act=info&module='.rawurlencode($key);
+    $return=['return_group'=>$group,'return_state'=>$filter,'return_q'=>$query,'return_p'=>$modulePage['page']];
     $settings=$active?(sps_admin_module_settings_url($key)??$info):$info;
-    $removeUrl=$info.'&'.http_build_query(['remove'=>'1','return_group'=>$group,'return_state'=>$filter,'return_q'=>$query,'return_p'=>$modulePage['page']]);
+    $removeUrl=sps_admin_module_context_href($info.'&remove=1',$return);
+    $info=sps_admin_module_context_href($info,$return);
+    $settings=sps_admin_module_context_href($settings,$return);
 ?>
 <li><div><a href="<?=$h($info)?>"><?=$h($row['title'])?></a> <small class="module-state-label"><?=$h($label)?></small></div>
 <div class="module-state">

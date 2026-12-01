@@ -838,3 +838,7 @@ Last database statistics optimization
 Optimization load ceiling (0 = off)
 Optimization interval, minutes
 Optimization runs only through the hosting scheduler. Set an acceptable one-minute load average. If the threshold is exceeded or the measurement is unavailable, the operation is deferred.
+Module workspace
+Local diagnostics do not verify external APIs or tokens.
+Component relationships
+Relationships do not change module states by themselves.

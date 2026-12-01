@@ -71,8 +71,8 @@ module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['co
 foreach(cms_core_admin_views() as $view) {
     $_GET=['view'=>$view];$area=cms_core_admin_area($view);
     $layout=sps_panel_layout($area,sps_panel_context('core','index'));
-    module_tabs_check(isset($layout['context']['tabs'][$view]),'reachable layout view '.$view);
-    module_tabs_check($layout['context']['active']===$view,'active layout view '.$view);
+    module_tabs_check(isset(($layout['routes']+$layout['context']['tabs'])[$view]),'reachable layout view '.$view);
+    module_tabs_check(($layout['routeActive']??$layout['context']['active'])===$view,'active layout view '.$view);
     if(in_array($area,['core','accounts','files','setting'],true))
         module_tabs_check(count($layout['context']['tabs'])<=4&&isset($layout['children'][$layout['current']]),'only active branch tabs '.$view);
 }

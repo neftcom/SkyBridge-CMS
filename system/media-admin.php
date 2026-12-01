@@ -14,7 +14,7 @@ function sps_admin_media_name($value,bool $directory): string {
         throw new InvalidArgumentException(cms_mt('file_manager','check_name'));
     return $value;
 }
-function sps_admin_media_children(string $directory,string $query=''): array {
+function sps_admin_media_children(string $directory,string $query='',bool $foldersOnly=false): array {
     $directory=sps_media_resolve_path($directory,'dir');
     if (!preg_match('//u',$query)) throw new InvalidArgumentException(cms_mt('file_manager','check_search'));
     $query=trim($query);$items=[];
@@ -22,6 +22,7 @@ function sps_admin_media_children(string $directory,string $query=''): array {
         $name=$entry->getFilename();
         if (!preg_match('//u',$name) || !sps_media_listable('/'.$name) || $name==='Thumbs.db'
             || str_ends_with(strtolower($name),'.lock') || $entry->isLink() || (!$entry->isDir() && !$entry->isFile())) continue;
+        if ($foldersOnly&&!$entry->isDir()) continue;
         if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$name)!==1) continue;
         $path=$entry->getPathname();
         $items[]=['name'=>$name,'path'=>$path,'directory'=>$entry->isDir(),'size'=>$entry->isDir()?0:$entry->getSize(),
@@ -30,6 +31,36 @@ function sps_admin_media_children(string $directory,string $query=''): array {
     }
     usort($items,static fn($a,$b)=>($b['directory']<=>$a['directory']) ?: strnatcasecmp($a['name'],$b['name']) ?: strcmp($a['name'],$b['name']));
     return $items;
+}
+// Only the active branch is expanded: no recursive scan, and no new path policy.
+function sps_admin_media_tree(string $dir,array $query=[]): array {
+    $dir=sps_media_resolve_path($dir,'dir');$root=sps_media_root();
+    $options=sps_media_view_options($query);
+    // Folder navigation preserves display preferences, but a search is local to its folder.
+    $trail=[];$path=$root;$parts=sps_media_relative($dir)===''?[]:explode('/',sps_media_relative($dir));
+    foreach(['',...$parts] as $part) {
+        if($part!=='')$path.='/'.$part;
+        $trail[]=['title'=>$part===''?cms_t('files'):$part,'href'=>sps_admin_media_href($path,$options),'current'=>$path===$dir];
+    }
+    $folders=sps_admin_media_children($dir,'',true);
+    $size=8;$pages=max(1,(int)ceil(count($folders)/$size));
+    $page=min($pages,filter_var($query['tree_p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+    $children=[];
+    foreach(array_slice($folders,($page-1)*$size,$size) as $row) {
+        $children[]=['title'=>$row['name'],'href'=>sps_admin_media_href($row['path'],$options)];
+    }
+    // Preserve the main table when paging folders independently.
+    $search=is_string($query['q']??null)&&preg_match('//u',$query['q'])?$query['q']:'';
+    $listPage=filter_var($query['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+    $pager=['q'=>$search,'page'=>$listPage]+$options;
+    if(($query['act']??null)==='editor'&&is_string($query['file']??null)) {
+        try {$file=sps_media_resolve_ref($query['file'],'file',false);
+            if(dirname($file)===$dir)$pager+=['act'=>'editor','file'=>sps_media_relative($file)];
+        } catch(RuntimeException|InvalidArgumentException $e) {}
+    }
+    return ['trail'=>$trail,'children'=>$children,'page'=>$page,'pages'=>$pages,
+        'previous'=>$page>1?sps_admin_media_href($dir,['tree_p'=>$page-1]+$pager):null,
+        'next'=>$page<$pages?sps_admin_media_href($dir,['tree_p'=>$page+1]+$pager):null];
 }
 function sps_admin_media_text(string $path): array {
     $path=sps_media_resolve_path($path,'file',false);

@@ -96,7 +96,7 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
 }
 // Render a single expanded navigation branch. Canonical controllers remain unchanged.
 function sps_panel_layout(string $area,array $context,?array $structures=null,?array $section=null,?string $view=null): array {
-    $children=[];$current=null;$selected=null;
+    $children=[];$current=null;$selected=null;$routes=[];$routeActive=null;
     $groups=match($area) {
         'core'=>['site_builder'=>['site_builder','blocks'],'pages'=>['pages','navigation'],'theme'=>['theme','branding','theme_editor','components'],'hosts'=>['hosts','translations']],
         'materials'=>['content_records'=>['content_records','content_moderation'],'content_types'=>['content_types','content_groups']],
@@ -134,7 +134,18 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];
         $children=[];$current=null;
     }
-    return compact('children','current','selected','context');
+    // These screens contain their own workspace tabs. Keep the route choices
+    // in the expanded sidebar branch instead of a second row over the forms.
+    if($section===null&&$structures===null&&in_array($current,['content_records','content_types','accounts','admin_login_settings','settings'],true)&&count($context['tabs']??[])>1) {
+        $routes=$context['tabs'];$routeActive=$context['active'];
+        $context['title']=$routes[$routeActive][0];$context['tabs']=[];
+    }
+    $moduleContext=null;
+    if($area==='modules'&&isset($context['module_id'],$context['back'])) {
+        $moduleContext=['title'=>$context['title'],'back'=>$context['back'],'links'=>$context['quick']??[]];
+        $context['quick']=[];
+    }
+    return compact('children','current','selected','context','routes','routeActive','moduleContext');
 }
 function sps_panel_context_html(array $context): string {
     if (!$context) return '';

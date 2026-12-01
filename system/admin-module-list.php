@@ -54,12 +54,23 @@ function sps_admin_module_list_page(array $rows,array $groups,string $group,stri
 }
 
 // Keep filters and page after a native POST; no request-provided redirect URL.
-function sps_admin_module_return_url(array $input,array $groups,string $fallback='all'): string {
+function sps_admin_module_return_params(array $input,array $groups,string $fallback='all'): array {
     $group=sps_admin_module_list_group($input['return_group']??$fallback,$groups);
     if($group==='diagnostics')$group='all';
     $filter=$input['return_state']??'all';
     if(!in_array($filter,['all','ready','off','problem'],true))$filter='all';
     $query=is_string($input['return_q']??null)?$input['return_q']:'';
     $page=max(1,filter_var($input['return_p']??1,FILTER_VALIDATE_INT)?:1);
-    return 'modules.php?'.http_build_query(['group'=>$group,'state'=>$filter,'q'=>$query,'p'=>$page]);
+    return ['return_group'=>$group,'return_state'=>$filter,'return_q'=>$query,'return_p'=>$page];
+}
+function sps_admin_module_return_url(array $input,array $groups,string $fallback='all'): string {
+    $p=sps_admin_module_return_params($input,$groups,$fallback);
+    return 'modules.php?'.http_build_query(['group'=>$p['return_group'],'state'=>$p['return_state'],'q'=>$p['return_q'],'p'=>$p['return_p']]);
+}
+// Only callers supplying deployment-owned controller URLs may use this helper.
+function sps_admin_module_context_href(string $url,array $params): string {
+    if(!$params)return $url;
+    // Avoid duplicating return keys already carried by a generated URL.
+    $parts=explode('?',$url,2);parse_str($parts[1]??'',$query);
+    return $parts[0].'?'.http_build_query(array_replace($query,$params),'','&',PHP_QUERY_RFC3986);
 }

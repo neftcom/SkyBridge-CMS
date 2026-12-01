@@ -5,7 +5,14 @@ require_once __DIR__.'/admin-news-tabs.php';
 require_once __DIR__.'/site-profile.php';
 require_once __DIR__.'/admin-module-list.php';
 function sps_admin_module_url(string $id,string $view='index'): string {
-    return 'module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.rawurlencode($view));
+    $url='module.php?module='.rawurlencode($id).($view==='index'?'':'&act='.rawurlencode($view));
+    return sps_admin_module_context_href($url,sps_admin_module_request_context($id));
+}
+// Preserve only explicit, validated list context for the current module.
+function sps_admin_module_request_context(string $id): array {
+    $input=$_GET+$_POST;
+    if(($input['module']??null)!==$id||!isset($input['return_group']))return [];
+    return sps_admin_module_return_params($input,sps_admin_module_groups(Module::registry()));
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
@@ -60,17 +67,20 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
     }
     $quick=[];
     if ($id!==null && Module::exists($id) && isset(Module::registry()[$id]['work_url']))
-        $quick[]=['К рабочему разделу',Module::registry()[$id]['work_url']];
+        $quick[]=[cms_t('module_workspace'),Module::registry()[$id]['work_url']];
     elseif ($id!==null && !empty(Module::registry()[$id]['workspace']) && Module::isAdminPage($id))
-        $quick[]=['К материалам раздела',sps_admin_module_url($id)];
-    return ['title'=>$id!==null && isset(Module::registry()[$id])?Module::registry()[$id]['title']:'Модули','tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick];
+        $quick[]=[cms_t('module_workspace'),sps_admin_module_url($id)];
+    $params=sps_admin_module_request_context($id);
+    foreach($tabs as &$tab)$tab[1]=sps_admin_module_context_href($tab[1],$params);unset($tab);
+    $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups($registry),sps_admin_module_group_for($id,$registry));
+    return ['title'=>$registry[$id]['title']??cms_t('modules'),'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick,'module_id'=>$id,'back'=>$back];
 }
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];
     $workspace=$def['workspace'] ?? null;
     if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
-    $titles=['publications'=>'Публикации','materials'=>'Материалы сайта','contacts'=>'Обращения'];
+    $titles=['publications'=>cms_t('publications'),'materials'=>cms_t('core_content_group'),'contacts'=>cms_t('contacts')];
     $labels=['imports'=>'Импорт материалов',
         'channels'=>'Рассылка','inbox'=>'Входящие'];
     $tabs=[];$subtabs=[];$subactive=null;
@@ -97,6 +107,6 @@ function sps_admin_workspace_context(string $id,string $act): array {
         }
     }
     $quick=[];
-    if ($settings=sps_admin_module_settings_url($id)) $quick[]=['Настройки раздела',$settings];
-    return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>'Действия рабочего раздела','quick'=>$quick];
+    if ($settings=sps_admin_module_settings_url($id)) $quick[]=[cms_t('settings'),$settings];
+    return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('section_actions'),'quick'=>$quick];
 }

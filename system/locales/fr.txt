@@ -838,3 +838,7 @@ Dernière optimisation des statistiques de la base
 Limite de charge pour l’optimisation (0 = arrêt)
 Intervalle d’optimisation, minutes
 L’optimisation s’exécute uniquement via le planificateur de l’hébergement. Indiquez la charge moyenne admissible sur une minute. Si le seuil est dépassé ou la mesure indisponible, l’opération est reportée.
+Espace de travail du module
+Le diagnostic local ne vérifie ni les API externes ni les jetons.
+Relations entre composants
+Les relations ne modifient pas à elles seules l’état des modules.
