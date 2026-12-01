@@ -12,7 +12,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 function sps_admin_module_request_context(string $id): array {
     $input=$_GET+$_POST;
     if(($input['module']??null)!==$id||!isset($input['return_group']))return [];
-    return sps_admin_module_return_params($input,sps_admin_module_groups(Module::registry()));
+    return sps_admin_module_return_params($input,sps_admin_module_groups());
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
@@ -55,7 +55,7 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
     // Group tabs exist only at the list level, never inside a module.
-    if ($id===null) return sps_admin_module_list_context(Module::registry(),$_GET['group'] ?? null);
+    if ($id===null) return sps_admin_module_list_context($_GET['group'] ?? null);
     $tabs=[];$active=null;
     if ($id!==null && isset(Module::registry()[$id])) {
         $tabs['details']=[cms_t('details'),'modules.php?act=info&module='.rawurlencode($id)];
@@ -73,7 +73,7 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         $quick[]=[cms_t('module_workspace'),sps_admin_module_url($id)];
     $params=sps_admin_module_request_context($id);
     foreach($tabs as &$tab)$tab[1]=sps_admin_module_context_href($tab[1],$params);unset($tab);
-    $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups($registry),sps_admin_module_group_for($id,$registry));
+    $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups(),sps_admin_module_group_for($id,$registry));
     return ['title'=>$registry[$id]['title']??cms_t('modules'),'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick,'module_id'=>$id,'back'=>$back];
 }
 function sps_admin_workspace_tabs(string $area): array {

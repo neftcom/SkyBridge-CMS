@@ -1028,7 +1028,13 @@
     "structure_function_automatic",
     "structure_defaults_preview",
     "up_folder_cleared",
-    "up_cleanup_host"
+    "up_cleanup_host",
+    "module_purpose_output",
+    "module_purpose_input",
+    "module_purpose_library",
+    "module_purpose_component",
+    "module_purpose_standalone",
+    "structure_back_home"
   ],
   "aliases": {
     "content_files": "files",

@@ -1027,3 +1027,9 @@ Déterminé par la vue
 Les fonctions par défaut sont affichées. Enregistrez pour les appliquer à cette structure.
 Le dossier install a été nettoyé.
 Le paquet a été appliqué. Le compte hébergeur doit confier le dossier protégé au panneau de mise à jour pour son nettoyage.
+Modules de sortie
+Modules d’entrée
+Bibliothèques
+Composants
+Modules autonomes
+Retour au tableau de bord

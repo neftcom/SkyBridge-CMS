@@ -43,7 +43,7 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
         'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
-        'capabilities'=>$def['capabilities']??[]];
+        'purpose'=>$def['purpose']??null,'capabilities'=>$def['capabilities']??[]];
 }
 function sps_module_dependency_health(array $registry,array $rows): array {
     foreach ($rows as &$row) {$row['needs']=[];$row['used_by']=[];}

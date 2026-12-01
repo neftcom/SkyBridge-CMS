@@ -1027,3 +1027,9 @@ Dipende dalla vista selezionata
 Sono mostrate le funzioni predefinite. Salva per applicarle a questa struttura.
 La cartella install è stata svuotata.
 Il pacchetto è stato applicato. L’account di hosting deve affidare la cartella protetta al pannello aggiornamenti per la pulizia.
+Moduli di uscita
+Moduli di ingresso
+Librerie
+Componenti
+Moduli autonomi
+Torna alla panoramica

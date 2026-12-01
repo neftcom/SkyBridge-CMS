@@ -4,27 +4,27 @@ require_once dirname(__DIR__).'/system/admin-module-list.php';
 require_once dirname(__DIR__).'/system/admin-module-connections.php';
 $n=0;function group_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $registry=require dirname(__DIR__).'/system/module-registry.php';
-$groups=sps_admin_module_groups($registry);
-group_check(array_keys($groups)===['ai','publications','contacts','search','services'],'purpose groups');
-$context=sps_admin_module_list_context($registry);
-group_check(array_keys($context['tabs'])===['all',...array_keys($groups),'diagnostics']&&$context['active']==='all','direct list default');
-group_check(sps_admin_module_list_context($registry,'services')['active']==='services','services active');
-group_check(sps_admin_module_list_context($registry,['bad'])['active']==='all','invalid group');
-group_check(sps_admin_module_group_for('indexnow',$registry)==='search','switch returns to purpose');
-group_check(sps_admin_module_group_url('services')==='modules.php?group=services','canonical group URL');
-$extended=$registry;$extended['fixture']=['group'=>'Новая группа'];
-group_check(count(sps_admin_module_groups($extended))===6,'new groups automatic');
+$groups=sps_admin_module_groups();
+group_check(array_keys($groups)===['output','input','library','component','standalone'],'purpose groups');
+$context=sps_admin_module_list_context();
+group_check(array_keys($context['tabs'])===[...array_keys($groups),'diagnostics']&&$context['active']==='output','direct list default');
+group_check(sps_admin_module_list_context('output')['active']==='output','services active');
+group_check(sps_admin_module_list_context(['bad'])['active']==='output','invalid group');
+group_check(sps_admin_module_group_for('indexnow',$registry)==='output','switch returns to purpose');
+group_check(sps_admin_module_group_url('output')==='modules.php?group=output','canonical group URL');
+$extended=$registry;$extended['fixture']=['purpose'=>'library'];
+group_check(sps_admin_module_group_for('fixture',$extended)==='library','external package selects its declared purpose');
 $rows=[];
-foreach($registry as $id=>$def)$rows[$id]=['id'=>$id,'title'=>$def['title'],'group'=>$def['group'],'internal'=>!empty($def['internal']),'state'=>$id==='indexnow'?'off':($id==='telegram'?'degraded':'ready')];
+foreach($registry as $id=>$def)$rows[$id]=['id'=>$id,'title'=>$def['title'],'purpose'=>$def['purpose']??null,'internal'=>!empty($def['internal']),'state'=>$id==='indexnow'?'off':($id==='telegram'?'degraded':'ready')];
 foreach($groups as $key=>$label) {
     $selected=sps_admin_module_list_rows($rows,$key);
-    group_check($selected!==[]&&count(array_filter($selected,fn($r)=>sps_admin_module_group_key($r['id'],$r['group'])!==$key||$r['internal']))===0,'group isolation '.$key);
+    group_check(count(array_filter($selected,fn($r)=>$r['purpose']!==$key||$r['internal']))===0,'group isolation '.$key);
 }
-group_check(array_keys(sps_admin_module_list_rows($rows,'all','off'))===['indexnow'],'state filter');
-group_check(array_keys(sps_admin_module_list_rows($rows,'services','problem'))===['telegram'],'diagnostic filter');
-group_check(array_keys(sps_admin_module_list_rows($rows,'all','all','news-digest'))===['news-digest'],'query scoped');
-$page=sps_admin_module_list_page($rows,$groups,'all','all','',1);
-group_check($page['total']===6&&count($page['items'])===6,'all six installed modules immediately visible');
+group_check(array_keys(sps_admin_module_list_rows($rows,'output','off'))===['indexnow'],'state filter');
+group_check(array_keys(sps_admin_module_list_rows($rows,'output','problem'))===['telegram'],'diagnostic filter');
+group_check(array_keys(sps_admin_module_list_rows($rows,'input','all','news-digest'))===['news-digest'],'query scoped');
+$page=sps_admin_module_list_page($rows,'output','all','',1);
+group_check($page['total']===3&&count($page['items'])===3,'three outputs in their tab');
 $fixture=sys_get_temp_dir().'/cms-removal-'.bin2hex(random_bytes(8));mkdir($fixture);mkdir($fixture.'/fixture');
 try {
     $r=['fixture'=>['optional'=>true,'extension_package'=>true,'requires'=>[]]];$off=['installed'=>true,'requested'=>false];
@@ -45,12 +45,12 @@ foreach(['news-digest','contact-inbox','telegram','max','ai-chat','indexnow'] as
 }
 group_check(cms_module_requested_state($registry['telegram'],[],'telegram')&&!cms_module_requested_state($registry['ai-chat'],[],'ai-chat'),'initial states preserved');
 $missing=$rows;$missing['telegram']['installed']=false;$missing['telegram']['state']='missing';
-group_check(!isset(sps_admin_module_list_page($missing,$groups,'all','all','',1)['items']['telegram']),'removed packages hidden from ordinary list');
-group_check(isset(sps_admin_module_list_page($missing,$groups,'all','problem','',1)['items']['telegram']),'missing packages visible to diagnostics');
-$return=sps_admin_module_return_url(['return_group'=>'services','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'],$groups);
-parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'services','state'=>'off','q'=>'a & b','p'=>'2'],'return preserves filters and page');
+group_check(!isset(sps_admin_module_list_page($missing,'output','all','',1)['items']['telegram']),'removed packages hidden from ordinary list');
+group_check(isset(sps_admin_module_list_page($missing,'output','problem','',1)['items']['telegram']),'missing packages visible to diagnostics');
+$return=sps_admin_module_return_url(['return_group'=>'output','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'],$groups);
+parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'output','state'=>'off','q'=>'a & b','p'=>'2'],'return preserves filters and page');
 $return=sps_admin_module_return_url(['return_group'=>'https://invalid.test','return_state'=>[],'return_q'=>[],'return_p'=>'-7'],$groups);
-parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'all','state'=>'all','q'=>'','p'=>'1'],'return rejects invalid context');
+parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'output','state'=>'all','q'=>'','p'=>'1'],'return rejects invalid context');
 $registered=array_keys($registry);sort($registered,SORT_STRING);
 group_check($registered===['ai-chat','base-minimal','contact-inbox','content-blocks','diagnostics','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];

@@ -36,7 +36,7 @@ if ($method==='POST'&&$act==='inspect_zip') {
             if(($_POST['confirm']??null)!=='1')throw new DomainException(cms_t('module_remove_confirm'));
             if(!Module::removePackage($target))throw new DomainException(cms_t('module_remove_host').' modules/'.$target.'/');
             System::notification(cms_t('module_removed').' '.$target);
-            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups($registry),sps_admin_module_group_for($target,$registry));
+            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups(),sps_admin_module_group_for($target,$registry));
         } elseif ($act==='schema') {
             Module::prepareSchema($target);
             System::notification('Подготовлена схема '.$target);
@@ -44,7 +44,7 @@ if ($method==='POST'&&$act==='inspect_zip') {
         } else {
             Module::setEnabled($target,$next==='1',$next==='0');
             System::notification(cms_t($next==='1'?'module_ready':'module_off').' '.$target);
-            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups($registry),sps_admin_module_group_for($target,$registry));
+            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups(),sps_admin_module_group_for($target,$registry));
         }
         header('Location: '.$href,true,303);exit;
     } catch(Throwable $failure) {
@@ -60,7 +60,7 @@ if ($method==='POST'&&$act==='inspect_zip') {
 } elseif (!in_array($act,['index','info'],true)||!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
 $id=$_GET['module']??null;
 if ($act==='info'&&(!is_string($id)||!isset($registry[$id])||!empty($registry[$id]['core']))) {http_response_code(404);exit;}
-$groups=sps_admin_module_groups($registry);
+$groups=sps_admin_module_groups();
 $group=sps_admin_module_list_group($_GET['group']??null,$groups);
 $checkingZip=$act==='index'&&$group==='diagnostics';
 $report=$checkingZip?['registry_errors'=>sps_module_registry_errors($registry)]:sps_module_health_report();
@@ -72,15 +72,10 @@ $page=max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1);
 $connections=[];
 if ($act==='index'&&$group!=='diagnostics') {
     $rows=$report['modules'];
-    if ($group==='all') {
-        require_once DR.'/system/admin-module-connections.php';
-        foreach(sps_module_connections($report) as $service) $connections[$service['module']][]=$service;
-        if(isset($rows['site-editor'])) {
-            $rows['site-editor']['internal']=false;
-            $groups=['ai'=>cms_t('core_ai_group')]+$groups;
-        }
-    }
-    $modulePage=sps_admin_module_list_page($rows,$groups,$group,$filter,$query,$page);
+    require_once DR.'/system/admin-module-connections.php';
+    foreach(sps_module_connections($report) as $service) $connections[$service['module']][]=$service;
+    if(isset($rows['site-editor'])) $rows['site-editor']['internal']=false;
+    $modulePage=sps_admin_module_list_page($rows,$group,$filter,$query,$page);
 }
 require DR.'/templates/admin/start.php';
 ?>

@@ -5,9 +5,8 @@
 <button type="submit"<?=cms_admin_icon_control('search',$tr('find'))?>><?=cms_admin_icon('search')?></button></form>
 <?php if(!$modulePage['items']): ?><p><?=$h($tr('empty'))?></p><?php endif; ?>
 <?php if($modulePage['items']): ?><div class="table-scroll"><table class="tables module-catalog"><thead><tr><th scope="col"><?=$h($tr('name'))?></th><th scope="col"><?=$h($tr('status'))?></th><th scope="col"><?=$h($tr('actions'))?></th></tr></thead>
-<?php foreach($groups as $purpose=>$caption): $items=sps_admin_module_list_rows($modulePage['items'],$purpose);if(!$items)continue; ?>
-<tbody class="module-group"><?php if($group==='all'): ?><tr class="module-group-heading"><th scope="rowgroup" colspan="3"><?=$h($caption)?></th></tr><?php endif; ?>
-<?php foreach($items as $key=>$row):
+<tbody class="module-group">
+<?php foreach($modulePage['items'] as $key=>$row):
     $active=$row['requested']===true;$label=$labels[$row['state']];
     $toggle=$row['optional']&&$row['installed']&&$row['requested']!==null&&($active?empty($row['used_by']):(!$row['missing']&&!$row['extensions']&&empty($row['needs'])&&empty($row['dependency_error'])&&!in_array($row['schema']['status']??'',['update','error'],true)));
     $core=!empty($registry[$key]['core']);
@@ -28,6 +27,6 @@
 <?php elseif(!$core): ?><button type="button" disabled<?=cms_admin_icon_control('power',$row['optional']?$label:$tr('module_required'))?> aria-pressed="<?=$active?'true':'false'?>"><?=cms_admin_icon('power')?></button><?php endif; ?>
 <a href="<?=$h($settings)?>"<?=cms_admin_icon_control('setting',$tr('settings').' — '.$row['title'])?>><?=cms_admin_icon('setting')?></a>
 <?php if(!$core): ?><a href="<?=$h($removeUrl)?>"<?=cms_admin_icon_control('trash',$tr('module_remove_package').' — '.$row['title'])?>><?=cms_admin_icon('trash')?></a>
-<?php endif; ?></div></td></tr><?php endforeach; ?></tbody><?php endforeach; ?></table></div><?php endif; ?>
+<?php endif; ?></div></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 <?php if($modulePage['pages']>1): ?><nav class="core-inline" aria-label="<?=$h($tr('pages'))?>"><?php foreach(['previous'=>$modulePage['page']-1,'next'=>$modulePage['page']+1] as $label=>$p): if($p<1||$p>$modulePage['pages'])continue; ?><a href="<?=$h('modules.php?'.http_build_query(['group'=>$group,'state'=>$filter,'q'=>$query,'p'=>$p]))?>"<?=cms_admin_icon_control($label==='previous'?'back':'right',$tr($label))?>><?=cms_admin_icon($label==='previous'?'back':'right')?></a><?php endforeach; ?> <small><?=$modulePage['page']?> / <?=$modulePage['pages']?></small></nav><?php endif; ?>
 <p class="comment"><?=$h($tr('module_package_hint'))?></p>

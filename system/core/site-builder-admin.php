@@ -28,7 +28,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
         foreach ($columns as $uid=>&$column) $column['states']=cms_structure_function_states($column,$functions,$uid===$defaultsFor);
         unset($column);
-        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions)];
+        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions,$policy)];
     }
     if ($tab==='@blocks') {
         $types=cms_block_types();

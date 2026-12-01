@@ -31,16 +31,16 @@ foreach(['index','access','pass'] as $act) {
     if($act==='index')$out['settings']=$render($area,$ctx);
 }
 ck(!in_array('content_moderation',cms_core_admin_views(),true),'moderation is available on the public object');
-$_GET=['module'=>'telegram','return_group'=>'services','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'];$_POST=[];
+$_GET=['module'=>'telegram','return_group'=>'output','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'];$_POST=[];
 $ctx=sps_admin_module_tabs('telegram','cfg');$layout=sps_panel_layout('modules',$ctx);
 ck($layout['moduleContext']['title']==='Telegram'&&$layout['context']['quick']===[],'selected module in lower sidebar');
-parse_str(parse_url($layout['moduleContext']['back'],PHP_URL_QUERY),$p);ck($p===['group'=>'services','state'=>'off','q'=>'a & b','p'=>'2'],'back preserves list');
-foreach($ctx['tabs'] as [$label,$url]){parse_str(parse_url($url,PHP_URL_QUERY),$p);ck($p['return_group']==='services'&&$p['return_q']==='a & b'&&$p['module']==='telegram','same module tab carries context');}
+parse_str(parse_url($layout['moduleContext']['back'],PHP_URL_QUERY),$p);ck($p===['group'=>'output','state'=>'off','q'=>'a & b','p'=>'2'],'back preserves list');
+foreach($ctx['tabs'] as [$label,$url]){parse_str(parse_url($url,PHP_URL_QUERY),$p);ck($p['return_group']==='output'&&$p['return_q']==='a & b'&&$p['module']==='telegram','same module tab carries context');}
 parse_str(parse_url(sps_admin_module_url('telegram','cfg'),PHP_URL_QUERY),$p);ck($p['return_p']==='2','generated native form action carries context');
 ck(sps_admin_module_url('news-digest','cfg')==='module.php?module=news-digest&act=cfg','no context leaks to another module');
 $out['module']=$render('modules',$ctx);
-$_GET=['module'=>'telegram','return_group'=>'https://bad.test','return_state'=>[],'return_p'=>'-1','return_q'=>[]];$ctx=sps_admin_module_tabs('telegram','cfg');parse_str(parse_url($ctx['back'],PHP_URL_QUERY),$p);ck($p===['group'=>'all','state'=>'all','q'=>'','p'=>'1'],'invalid context normalized');
-$_GET=[];$ctx=sps_admin_module_tabs('telegram','cfg');parse_str(parse_url($ctx['back'],PHP_URL_QUERY),$p);ck($p['group']==='services','direct entry returns to module purpose');
+$_GET=['module'=>'telegram','return_group'=>'https://bad.test','return_state'=>[],'return_p'=>'-1','return_q'=>[]];$ctx=sps_admin_module_tabs('telegram','cfg');parse_str(parse_url($ctx['back'],PHP_URL_QUERY),$p);ck($p===['group'=>'output','state'=>'all','q'=>'','p'=>'1'],'invalid context normalized');
+$_GET=[];$ctx=sps_admin_module_tabs('telegram','cfg');parse_str(parse_url($ctx['back'],PHP_URL_QUERY),$p);ck($p['group']==='output','direct entry returns to module purpose');
 $_GET=['view'=>'site_builder','structure'=>'forum'];$row=['id'=>str_repeat('a',32),'preset'=>'forum','title'=>'Forum','records_url'=>'core.php?view=content_records&ctype=forum','type_url'=>'core.php?view=content_types&ctype=forum','access_url'=>'core.php?view=section_access&ctype=forum'];
 $l=sps_panel_layout('core',sps_panel_context('core','index'),['tab'=>'forum','tabs'=>['forum'=>'Forum'],'selected'=>$row]);ck($l['selected']['title']==='Forum'&&$l['routes']===[]&&$l['children']===[],'selected structure retains its own branch');
 if(($argv[1]??'')==='render')echo json_encode($out,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);else echo "PASS: $n administration branch and module context checks.\n";

@@ -6,16 +6,16 @@ require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
-    'ai-chat'=>['group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
+    'ai-chat'=>['purpose'=>'standalone','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
     'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
-    'news-digest'=>['group'=>'Материалы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
-    'contact-inbox'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
-    'telegram'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
-    'max'=>['group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'indexnow'=>['group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
+    'news-digest'=>['purpose'=>'input','group'=>'Материалы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
+    'contact-inbox'=>['purpose'=>'input','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
+    'telegram'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
+    'max'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'indexnow'=>['purpose'=>'output','group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
     'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
-    'site-editor'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
+    'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'diagnostics'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];

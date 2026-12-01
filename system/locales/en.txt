@@ -1027,3 +1027,9 @@ Determined by the selected view
 Standard functions are shown. Save to apply them to this structure.
 The install folder has been cleared.
 The package was applied. The hosting account must hand the protected folder to the update panel for cleanup.
+Output modules
+Input modules
+Libraries
+Components
+Standalone modules
+Back to dashboard

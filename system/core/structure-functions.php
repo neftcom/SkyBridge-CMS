@@ -52,15 +52,15 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
 }
 // The section token covers persisted values. The catalog token also invalidates a
 // form when the provider or the allowed modes change between reading and saving.
-function cms_structure_catalog_token(array $catalog): string {
-    return hash('sha256',json_encode([$catalog,cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+function cms_structure_catalog_token(array $catalog,?array $policy=null): string {
+    return hash('sha256',json_encode([$catalog,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_structure_save_functions(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
         $policy=cms_function_policy($db,true);
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $catalog=cms_structure_function_catalog();
-        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog),$post['catalog']))
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog,$policy),$post['catalog']))
             throw new DomainException(cms_t('mt_stale'));
         $changes=$post['features']??null;
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
@@ -115,7 +115,7 @@ function cms_structure_save_site_policy(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
         $policy=cms_function_policy($db,true);
         $catalog=cms_structure_function_catalog();
-        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog),$post['catalog']))
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog,$policy),$post['catalog']))
             throw new DomainException(cms_t('mt_stale'));
         $changes=$post['policy']??null;
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))

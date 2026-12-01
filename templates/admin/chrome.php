@@ -136,7 +136,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
             'navigation'=>[cms_t('navigation'),'bloks.php?section_uid='.rawurlencode($section['id'])]];
         foreach(['public'=>['site_link','address'],'content_types'=>['admin_form_settings','type_url'],'section_access'=>['section_access','access_url']] as $id=>[$label,$key])
             if(isset($section[$key]))$links[$id]=[cms_t($label),$section[$key]];
-        $selected=['title'=>$section['title'],'back'=>[cms_t('overview'),'index.php'],'links'=>$links,'active'=>$view];
+        $selected=['title'=>$section['title'],'back'=>[cms_t('structure_back_home'),'index.php'],'links'=>$links,'active'=>$view];
         $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];
         $children=[];$current=null;
     }
