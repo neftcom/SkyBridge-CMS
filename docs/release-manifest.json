@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "3b192ccfe0de7070e7f9f8bdc03f997fa8877bc3",
+  "base_code_commit": "1e42fe74d1fe6f3a69eb3a7d3bad0c2e2cee0d6e",
   "files": [
     {
       "path": ".gitignore",
@@ -131,8 +131,18 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 30442,
-      "git_blob_sha1": "318da11e1d11d298471881048ef4580ca3190f27"
+      "bytes": 30545,
+      "git_blob_sha1": "11308a3ebad4daefb11c6b48af1fc5bddabf00aa"
+    },
+    {
+      "path": "docs/database-design-audit.md",
+      "bytes": 25299,
+      "git_blob_sha1": "f4423092ec7172281810975dfc158f0b8a489213"
+    },
+    {
+      "path": "docs/database-scaling.md",
+      "bytes": 20242,
+      "git_blob_sha1": "804b5cfad1a6cbb44e3dab6104d6712c76aafff0"
     },
     {
       "path": "docs/development-history.md",
@@ -141,8 +151,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 114333,
-      "git_blob_sha1": "f423974768db064415c2aa3d6976d1141a938a63"
+      "bytes": 115275,
+      "git_blob_sha1": "54a174e4fceb1eea791fecf5d61e1bbe9b8f8df7"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
@@ -200,6 +210,11 @@
       "git_blob_sha1": "3731bdf37efc6b1e19152c492645af0c01a86275"
     },
     {
+      "path": "docs/tools/compare-storage.py",
+      "bytes": 11587,
+      "git_blob_sha1": "cef6e185420e1c5a780e2051463984413f30026d"
+    },
+    {
       "path": "docs/tools/folder-package.py",
       "bytes": 3496,
       "git_blob_sha1": "01ed5de8744436b430bea5ec6e73c8b7c05eaaa0"
@@ -226,8 +241,8 @@
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 67839,
-      "git_blob_sha1": "ffc398f2149b3b050a7c8cfe51372cf1ad513ec8"
+      "bytes": 68277,
+      "git_blob_sha1": "eb747ab620959f81329629db63b84893273b5cf5"
     },
     {
       "path": "error.php",
