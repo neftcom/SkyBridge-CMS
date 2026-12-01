@@ -64,7 +64,7 @@ try {
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
-                if (($_POST['review']??null)==='1') {
+                if (in_array($_POST['review']??null,['1','layout'],true)) {
                     $review=cms_structure_review(cms_db(),$_POST,cms_primary_origin());
                     break;
                 }

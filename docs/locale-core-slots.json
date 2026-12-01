@@ -933,7 +933,10 @@
     "mt_file_add",
     "mt_file_change",
     "mt_file_remove",
-    "mt_file_conflict"
+    "mt_file_conflict",
+    "structure_layout_from",
+    "structure_layout_copy",
+    "structure_layout_help"
   ],
   "aliases": {
     "content_files": "files",

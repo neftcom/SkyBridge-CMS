@@ -932,3 +932,6 @@ Neue Dateien
 Zu aktualisierende Dateien
 Zu entfernende Dateien
 Konflikte bei der Paketvorbereitung
+Darstellung aus Bereich
+Darstellung übernehmen
+Ansicht, Raster, Navigation, Seitengröße und Sichtbarkeit werden übernommen. Ergebnis prüfen und Bereich speichern.

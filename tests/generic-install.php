@@ -119,6 +119,12 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
+$peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];
+$copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$peerId.':'.$peer['token']];
+$prior=cms_site_builder_rows($db);$borrowed=cms_structure_review($db,$copy,$primary);
+generic_check($borrowed['view']===$peer['view']&&$borrowed['title']===$settings['title']&&$borrowed['visibility']===$settings['visibility']&&$borrowed['type_key']===$settings['type_key']&&cms_site_builder_rows($db)===$prior,'borrow presentation across sections without modifying identity, content or publication');
+try {cms_structure_review($db,array_replace($copy,['layout_source'=>$peerId.':'.str_repeat('0',64)]),$primary);throw new LogicException('Stale source accepted');}
+catch(DomainException $expected) {generic_check(!$db->inTransaction()&&cms_site_builder_rows($db)===$prior,'stale layout source aborts review');}
 $beforeReview=cms_site_builder_rows($db);
 $review=cms_structure_review($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings]],$primary);
 generic_check($review['title']===$settings['title']&&$review['view']==='table'&&$review['address']===$primary.$settings['address']&&$review['token']===$settings['token'],'review returns canonical proposed settings and original token');

@@ -43,6 +43,11 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
         $selected=$rows[$edit];
     }
     $editor=$model;
+    $editor['layout_sources']=[];
+    if ($selected) foreach($model['rows'] as $peer) {
+        if ($peer['id']!==$selected['id']&&$peer['token']!=='')
+            $editor['layout_sources'][$peer['id'].':'.$peer['token']]=$peer['title'].' · '.$peer['address'];
+    }
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;
     return compact('tabs','tab','rows','draft','selected','editor');
@@ -89,6 +94,16 @@ function cms_structure_save(PDO $db,array $post,string $primary): string {
 function cms_structure_review(PDO $db,array $post,string $primary): array {
     $db->beginTransaction();
     try {
+        if (($post['review']??null)==='layout') {
+            $source=$post['layout_source']??null;$target=$post['section_uid']??null;
+            if (!is_string($source)||!preg_match('/^([a-f0-9]{32}):([a-f0-9]{64})$/D',$source,$match)||
+                !is_string($target)||$match[1]===$target||!is_array($post['sections'][$target]??null))
+                throw new InvalidArgumentException(cms_t('structure_layout_from'));
+            $peer=cms_site_builder_model($db,$primary)['rows'][$match[1]]??null;
+            if (!$peer||!hash_equals($peer['token'],$match[2])) throw new DomainException(cms_t('mt_stale'));
+            $appearance=cms_content_layout_enums()+cms_content_field_flags()+array_flip(['view','size','show_fields']);
+            $post['sections'][$target]=array_replace($post['sections'][$target],array_intersect_key($peer,$appearance));
+        }
         $uid=cms_structure_save_inside($db,$post,$primary);
         $row=cms_site_builder_model($db,$primary)['rows'][$uid];
         // The form still belongs to the revision against which the review ran.

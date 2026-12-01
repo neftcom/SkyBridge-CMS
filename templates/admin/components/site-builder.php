@@ -19,6 +19,9 @@
 <label><?=$h($tr('structure_address'))?><input name="<?=$h($n.'[address]')?>" value="<?=$h($r['address'])?>" placeholder="/community/forum · https://forum.example.test" required></label>
 <label ><?=$h($tr('site_builder_host_language'))?><?=cms_field_select($n.'[locale]',$builder['languages'],(string)$r['locale'])?></label>
 <?php elseif($tab==='views'): ?>
+<?php if(!empty($builder['layout_sources'])): ?><details class="settings-advanced"><summary><?=$h($tr('structure_layout_from'))?></summary>
+<label><?=$h($tr('site_builder_sections'))?><?=cms_field_select('layout_source',[''=>'—']+$builder['layout_sources'],'')?></label>
+<p><?=$h($tr('structure_layout_help'))?></p><button type="submit" name="review" value="layout"><?=$h($tr('structure_layout_copy'))?></button></details><?php endif; ?>
 <?php if(!empty($vm['builder_single'])) echo cms_typical_settings_controls(cms_content_typical_forms(true,$n),cms_content_presets()[$r['preset']]??$r['view'],'typical_output_help'); ?>
 <label><?=$h($tr('content_view'))?><?=cms_field_select($n.'[view]',$builder['views'],(string)$r['view'])?></label>
 <details class="settings-advanced"><summary><?=$h($tr('admin_selection'))?></summary>

@@ -932,3 +932,6 @@ Files to add
 Files to update
 Files to remove
 Conflicts found during package preparation
+Layout from section
+Use selected layout
+Copies the view, grid, navigation, page size and element visibility. Review the result and save the section.
