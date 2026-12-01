@@ -119,6 +119,10 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
+$beforeReview=cms_site_builder_rows($db);
+$review=cms_structure_review($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings]],$primary);
+generic_check($review['title']===$settings['title']&&$review['view']==='table'&&$review['address']===$primary.$settings['address']&&$review['token']===$settings['token'],'review returns canonical proposed settings and original token');
+generic_check(cms_site_builder_rows($db)===$beforeReview&&!$db->inTransaction(),'review leaves all revisions and routes intact');
 cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings]],$primary);
 $row=cms_site_builder_rows($db)[$uid];
 generic_check(!(int)$row['published']&&!(int)$row['enabled']&&json_decode($row['config_json'],true)['view']==='table','settings do not publish');

@@ -918,3 +918,5 @@ Ouvrir sur le site
 Photo %d sur %d
 Dernier démarrage du service
 Aucun démarrage enregistré. Vérifiez le service du ZIP actuel et sa tâche run planifiée.
+Vérifier les modifications
+Paramètres vérifiés. Sélectionnez Enregistrer pour les appliquer.

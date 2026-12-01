@@ -919,7 +919,9 @@
     "forum_pinned",
     "gallery_position",
     "mt_worker_last",
-    "mt_worker_setup"
+    "mt_worker_setup",
+    "structure_review",
+    "structure_review_ready"
   ],
   "aliases": {
     "content_files": "files",

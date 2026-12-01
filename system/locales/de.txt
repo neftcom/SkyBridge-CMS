@@ -918,3 +918,5 @@ Angeheftet
 Foto %d von %d
 Letzter Dienststart
 Noch kein Dienststart erfasst. Dienst aus dem aktuellen ZIP und geplanten run-Aufruf prüfen.
+Änderungen prüfen
+Einstellungen geprüft. Zum Übernehmen auf Speichern klicken.

@@ -50,7 +50,7 @@ if ($service=cms_core_admin_service($view)) {
     require DR.'/templates/admin/end.php';
     exit;
 }
-$notice='';$error=false;$contentReturn=[];
+$notice='';$error=false;$contentReturn=[];$review=null;
 $uid=$_GET['page_uid']??$_POST['page_uid']??'';
 $uid=is_string($uid)?$uid:'';
 $language=$_GET['language']??$_POST['language']??cms_locale();
@@ -64,6 +64,10 @@ try {
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
+                if (($_POST['review']??null)==='1') {
+                    $review=cms_structure_review(cms_db(),$_POST,cms_primary_origin());
+                    break;
+                }
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
                 $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
@@ -133,7 +137,7 @@ try {
             $contentReturn+=cms_editor_list_context($_GET);
             if (!isset($contentReturn['cset'])&&is_string($_GET['cset']??null)) $contentReturn['cset']=$_GET['cset'];
         }
-        header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;
+        if ($review===null) {header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;}
     }
 } catch(Throwable $e) {
     $error=true;$notice=$e instanceof PDOException?cms_t('db_save_failed'):$e->getMessage();
@@ -153,6 +157,18 @@ try {
     switch($view) {
         case 'site_builder':
             $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null);
+            $current=$vm['structures']['selected'];
+            if ($review!==null&&$current&&$current['id']===$review['id']) {
+                $vm['structure_review']=$review;
+                $vm['structures']['editor']['rows'][$review['id']]=$review;
+            } elseif ($error&&$current&&($_POST['act']??null)==='save_structure') {
+                $posted=$_POST['sections'][$current['id']]??[];
+                if (is_array($posted)&&($posted['token']??null)===$current['token']) {
+                    $editable=array_diff_key($current,array_flip(['id','preset','token','active','location','type_key','page_access','type_enabled','records_url','moderation_url','type_url','access_url']));
+                    $fields=array_filter(array_intersect_key($posted,$editable),'is_string');
+                    $vm['structures']['editor']['rows'][$current['id']]=array_replace($current,$fields);
+                }
+            }
             break;
         case 'branding':
             $vm['branding']=cms_branding_model(cms_db());break;

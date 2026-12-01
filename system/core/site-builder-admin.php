@@ -74,16 +74,29 @@ function cms_structure_create(PDO $db,array $post,string $primary): string {
         return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-'.$preset=>$draft]],$primary,true)[0];
     });
 }
-function cms_structure_save(PDO $db,array $post,string $primary): string {
+function cms_structure_save_inside(PDO $db,array $post,string $primary): string {
     $uid=$post['section_uid']??null;$items=$post['sections']??null;
     if (!is_string($uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
         throw new InvalidArgumentException('Select exactly one existing section.');
-    return cms_transaction($db,static function(PDO $db) use($uid,$items,$primary) {
-        $item=$items[$uid];$old=cms_structure_row($db,$uid,$item['token']??null);
-        // Publishing is a separate action. Keep the current placement state.
-        $item['active']=(int)((int)$old['published']&&(int)$old['enabled']);
-        return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>[$uid=>$item]],$primary,true)[0];
-    });
+    $item=$items[$uid];$old=cms_structure_row($db,$uid,$item['token']??null);
+    // Publishing is a separate action. Keep the current placement state.
+    $item['active']=(int)((int)$old['published']&&(int)$old['enabled']);
+    return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>[$uid=>$item]],$primary,true)[0];
+}
+function cms_structure_save(PDO $db,array $post,string $primary): string {
+    return cms_transaction($db,static fn(PDO $db)=>cms_structure_save_inside($db,$post,$primary));
+}
+function cms_structure_review(PDO $db,array $post,string $primary): array {
+    $db->beginTransaction();
+    try {
+        $uid=cms_structure_save_inside($db,$post,$primary);
+        $row=cms_site_builder_model($db,$primary)['rows'][$uid];
+        // The form still belongs to the revision against which the review ran.
+        $row['token']=$post['sections'][$uid]['token'];
+        return $row;
+    } finally {
+        $db->rollBack();
+    }
 }
 function cms_structure_toggle(PDO $db,array $post): string {
     return cms_transaction($db,static function(PDO $db) use($post) {

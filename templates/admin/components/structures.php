@@ -4,9 +4,16 @@
 </nav><?php endif; ?>
 <?php if($s['selected']!==null): ?>
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p><?php endif; ?>
+<?php if(isset($vm['structure_review'])): $review=$vm['structure_review']; ?>
+<section aria-live="polite"><p><?=$h($tr('structure_review_ready'))?></p>
+<dl><dt><?=$h($tr('title'))?></dt><dd><?=$h($review['title'])?></dd>
+<dt><?=$h($tr('structure_address'))?></dt><dd><code><?=$h($review['address'])?></code></dd>
+<dt><?=$h($tr('content_view'))?></dt><dd><?=$h($s['editor']['views'][$review['view']])?></dd>
+<dt><?=$h($tr('section_access'))?></dt><dd><?=$h($tr('scope_visibility_'.$review['visibility']))?></dd></dl></section>
+<?php endif; ?>
 <form method="post" action="<?=$h(cms_structure_url($tab,['section_uid'=>$s['selected']['id']]))?>" class="core-field-form">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="save_structure"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>">
-<div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div>
+<div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button> <button type="submit" name="review" value="1"><?=$h($tr('structure_review'))?></button></div>
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
 </form>
 <?php return; endif; ?>

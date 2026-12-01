@@ -918,3 +918,5 @@ Pinned
 Photo %d of %d
 Last worker start
 No worker start recorded yet. Check the worker from the current ZIP and its scheduled run command.
+Review changes
+Settings checked. Select Save to apply them.
