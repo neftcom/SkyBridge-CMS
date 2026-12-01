@@ -830,3 +830,11 @@ Schema del modulo da verificare
 Errori del registro moduli
 Estrai un modulo verificato nella cartella modules e attivalo quando viene rilevato.
 Pacchetto del modulo spostato nell’archivio privato.
+Verifica completa del database
+Verifica delle chiavi esterne
+Dimensione totale delle pagine del database, byte
+Pagine riutilizzabili del database, byte
+Ultima ottimizzazione delle statistiche del database
+Limite di carico per l’ottimizzazione (0 = disattivata)
+Intervallo di ottimizzazione, minuti
+L’ottimizzazione viene eseguita solo dal pianificatore dell’hosting. Indica il carico medio consentito in un minuto. Se la soglia è superata o la misura non è disponibile, l’operazione viene rinviata.

@@ -101,7 +101,12 @@ ck(cms_content_browse_request([],7)===['category'=>'','field'=>'','value'=>''],'
 foreach([['mc_7'=>[]],['mf_7'=>'name'],['mv_7'=>'42'],['mc_7'=>'../a'],['mf_7'=>'name','mv_7'=>"a\nb"],['mc_7'=>null]] as $bad) {
     try {cms_content_browse_request($bad,7);throw new LogicException('invalid browse accepted');} catch(InvalidArgumentException $e){ck(true,'reject instead of widening');}
 }
-ck(str_contains(cms_language_switch(),'hreflang="es"'),'new language selectable');
+$_GET=['lang'=>'es','view'=>'content_records','ctype'=>'forum','cset'=>'group-a','language'=>'de','q'=>'<test>','token'=>'secret','snapshot'=>'20261130000000-0000000000000000'];
+$switch=cms_language_switch();
+ck(str_contains($switch,'<select name="lang"')&&str_contains($switch,'value="es" selected'),'native dropdown with current language');
+ck(str_contains($switch,'name="ctype" value="forum"')&&str_contains($switch,'name="cset" value="group-a"')&&str_contains($switch,'name="language" value="de"'),'structure and editing locale retained');
+ck(str_contains($switch,'name="q" value="&lt;test&gt;"')&&str_contains($switch,'name="snapshot"')&&!str_contains($switch,'secret'),'safe query fields only');
+$_GET=[];
 $GLOBALS['settings_value']=['default'=>'../bad','digest'=>'ru'];
 ck(cms_ui_locale()==='ru'&&cms_t('save')==='Сохранить','UI remains available when language settings are invalid');
 try {cms_language_settings();throw new LogicException('invalid saved language accepted');} catch(InvalidArgumentException $e){ck(true,'settings validation remains strict');}

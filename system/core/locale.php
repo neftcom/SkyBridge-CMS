@@ -143,8 +143,8 @@ function cms_content_browse_request(array $query,int $id): array {
     if (($out['field']==='')!==($out['value']==='')) throw new InvalidArgumentException('Incomplete browse filter.');
     return $out;
 }
-function cms_language_query(array $query,string $locale): string {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id'];
+function cms_language_query_params(array $query,string $locale): array {
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     if (($query['view']??null)==='theme_editor') {
@@ -156,14 +156,20 @@ function cms_language_query(array $query,string $locale): string {
     }
     $out+=cms_block_query($query);
     $out['lang']=cms_ui_language($locale);
-    return '?'.http_build_query($out,'','&',PHP_QUERY_RFC3986);
+    return $out;
+}
+function cms_language_query(array $query,string $locale): string {
+    return '?'.http_build_query(cms_language_query_params($query,$locale),'','&',PHP_QUERY_RFC3986);
 }
 function cms_language_switch(): string {
     $current=cms_ui_locale();
-    $html='<details class="cms-language"><summary>'.cms_h(CMS_UI_LANGUAGES[$current]??$current).'</summary><nav aria-label="'.cms_h(cms_t('language')).'">';
-    foreach (CMS_UI_LANGUAGES as $id=>$name)
-        $html.='<a lang="'.$id.'" hreflang="'.$id.'" href="'.cms_h(cms_language_query($_GET,$id)).'"'.($id===$current?' aria-current="true"':'').'>'.cms_h($name).'</a> ';
-    return $html.'</nav></details>';
+    $query=cms_language_query_params($_GET,$current);unset($query['lang']);
+    $html='<form class="cms-language" method="get" aria-label="'.cms_h(cms_t('language')).'">';
+    foreach($query as $key=>$value) $html.='<input type="hidden" name="'.cms_h($key).'" value="'.cms_h($value).'">';
+    $html.='<select name="lang" aria-label="'.cms_h(cms_t('language')).'">';
+    foreach(CMS_UI_LANGUAGES as $id=>$name)
+        $html.='<option lang="'.cms_h($id).'" value="'.cms_h($id).'"'.($id===$current?' selected':'').'>'.cms_h($name).'</option>';
+    return $html.'</select><button type="submit">'.cms_h(cms_t('material_filter_apply')).'</button></form>';
 }
 function cms_local_path(string $path,?string $language=null): string {
     if (!str_starts_with($path,'/') || str_starts_with($path,'//') || preg_match('/[\x00-\x20\x7f\\\\]/',$path)) return $path;

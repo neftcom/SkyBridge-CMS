@@ -830,3 +830,11 @@ Modulschema muss geprüft werden
 Fehler im Modulregister
 Entpacken Sie ein geprüftes Modul in den Ordner modules und aktivieren Sie es nach der Erkennung.
 Modulpaket wurde ins private Archiv verschoben.
+Vollständige Datenbankprüfung
+Fremdschlüsselprüfung
+Gesamtgröße der Datenbankseiten, Byte
+Wiederverwendbare Datenbankseiten, Byte
+Letzte Optimierung der Datenbankstatistik
+Lastgrenze für Optimierung (0 = aus)
+Optimierungsintervall, Minuten
+Die Optimierung läuft nur über den Hosting-Zeitplaner. Legen Sie die zulässige durchschnittliche Last einer Minute fest. Bei Überschreitung oder fehlendem Messwert wird der Vorgang verschoben.

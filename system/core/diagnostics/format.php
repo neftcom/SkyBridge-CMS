@@ -2,16 +2,22 @@
 // Operational diagnostics: a closed vocabulary of measured facts. No raw
 // request, log, exception, credential, hostname or filesystem path is sent.
 function cms_diag_settings_format(array $raw): array {
-    $v=$raw+['enabled'=>false,'ai'=>false,'nvd'=>false,'source'=>false,'backup'=>false,'interval'=>60,'revision'=>''];
-    if (array_diff(array_keys($v),['enabled','ai','nvd','source','backup','interval','revision'])
+    $v=$raw+['enabled'=>false,'ai'=>false,'nvd'=>false,'source'=>false,'backup'=>false,'interval'=>60,'db_optimize_load'=>0.0,'db_optimize_interval'=>1440,'revision'=>''];
+    if (array_diff(array_keys($v),['enabled','ai','nvd','source','backup','interval','db_optimize_load','db_optimize_interval','revision'])
         ||!is_bool($v['enabled'])||!is_bool($v['ai'])||!is_bool($v['nvd'])||!is_bool($v['source'])||!is_bool($v['backup'])||!is_int($v['interval'])
         ||$v['interval']<1||$v['interval']>intdiv(PHP_INT_MAX,60)
+        ||(!is_float($v['db_optimize_load'])&&!is_int($v['db_optimize_load']))||!is_finite((float)$v['db_optimize_load'])||$v['db_optimize_load']<0
+        ||!is_int($v['db_optimize_interval'])||$v['db_optimize_interval']<1||$v['db_optimize_interval']>intdiv(PHP_INT_MAX,60)
         ||!is_string($v['revision'])||($v['revision']!==''&&!preg_match('/^[a-f0-9]{32}$/D',$v['revision'])))
         throw new RuntimeException('Invalid diagnostic settings.');
-    return $v;
+    $v['db_optimize_load']=(float)$v['db_optimize_load'];return $v;
 }
 function cms_diag_due(array $settings,?int $last,int $now): bool {
     return $settings['enabled']&&($last===null||$now<$last||$now-$last>=$settings['interval']*60);
+}
+function cms_diag_optimize_due(array $settings,?int $last,int $now): bool {
+    return $settings['enabled']&&$settings['db_optimize_load']>0&&
+        ($last===null||$now<$last||$now-$last>=$settings['db_optimize_interval']*60);
 }
 // IDs order observations by publication, including multiple checks in one
 // second and a backwards wall-clock adjustment. checked_at remains the actual time.
@@ -59,9 +65,9 @@ function cms_diag_issue_signature(array $facts): string {
 function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'): array {
     if (!in_array($language,['ru','en','de','fr','it','be'],true)) $language='ru';
     $out=[];
-    $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors'];
+    $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors','db_bytes','db_reusable_bytes'];
     $versions=['php_version','sqlite_version'];
-    $boolean=['db_quick_check','db_private_mode','data_guard_present','php_display_errors','backup_integrity'];
+    $boolean=['db_quick_check','db_full_check','db_foreign_keys','db_schema','db_private_mode','data_guard_present','php_display_errors','backup_integrity'];
     foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','source_integrity','previous_snapshot'] as $id) {
         $r=$facts[$id]??null;
         if (!is_array($r)||!in_array($r['status']??null,['ok','warning','error','unavailable'],true)) continue;

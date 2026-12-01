@@ -831,7 +831,15 @@
     "module_schema_error",
     "module_registry_errors",
     "module_package_hint",
-    "module_removed"
+    "module_removed",
+    "db_check_full",
+    "db_check_relations",
+    "db_size_bytes",
+    "db_reusable_bytes",
+    "db_optimization_last",
+    "db_optimize_load",
+    "db_optimize_interval",
+    "db_optimize_help"
   ],
   "aliases": {
     "content_files": "files",

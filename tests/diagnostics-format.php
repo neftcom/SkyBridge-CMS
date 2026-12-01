@@ -5,11 +5,14 @@ $n=0;function ck($v) {global $n;if (!$v) throw new LogicException('Diagnostics t
 function rejected(callable $fn) {try {$fn();}catch(RuntimeException|InvalidArgumentException|JsonException $e){ck(true);return;}throw new LogicException('Expected rejection');}
 $s=cms_diag_settings_format([]);
 ck(!$s['enabled']&&!$s['ai']&&!$s['nvd']&&$s['interval']===60);
+ck($s['db_optimize_load']===0.0&&!cms_diag_optimize_due($s,null,100));
 ck(!cms_diag_due($s,null,100));
 $s['enabled']=true;ck(cms_diag_due($s,null,100));
 ck(!cms_diag_due($s,100,3699)&&cms_diag_due($s,100,3700));
 ck(cms_diag_due($s,101,100));
-foreach([['enabled'=>'1'],['ai'=>1],['interval'=>0],['interval'=>PHP_INT_MAX],['revision'=>'bad'],['path'=>'/tmp']] as $bad)
+$s['db_optimize_load']=0.5;$s['db_optimize_interval']=10;
+ck(cms_diag_optimize_due($s,null,100)&&!cms_diag_optimize_due($s,100,699)&&cms_diag_optimize_due($s,100,700));
+foreach([['enabled'=>'1'],['ai'=>1],['interval'=>0],['interval'=>PHP_INT_MAX],['revision'=>'bad'],['path'=>'/tmp'],['db_optimize_load'=>-1],['db_optimize_load'=>'0.5'],['db_optimize_interval'=>0],['db_optimize_load'=>INF]] as $bad)
     rejected(fn()=>cms_diag_settings_format($bad));
 ck(cms_diag_log_counts("PHP Fatal error: secret\nPHP Warning: password\nPHP Notice: email\nPHP Deprecated: secret")===
     ['fatal'=>1,'warning'=>1,'notice'=>1,'deprecated'=>1]);

@@ -830,3 +830,11 @@ Schéma du module à vérifier
 Erreurs du registre des modules
 Décompressez un module vérifié dans le dossier modules, puis activez-le une fois détecté.
 Le paquet du module a été déplacé vers l’archive privée.
+Vérification complète de la base
+Vérification des clés étrangères
+Taille totale des pages de la base, octets
+Pages réutilisables de la base, octets
+Dernière optimisation des statistiques de la base
+Limite de charge pour l’optimisation (0 = arrêt)
+Intervalle d’optimisation, minutes
+L’optimisation s’exécute uniquement via le planificateur de l’hébergement. Indiquez la charge moyenne admissible sur une minute. Si le seuil est dépassé ou la mesure indisponible, l’opération est reportée.

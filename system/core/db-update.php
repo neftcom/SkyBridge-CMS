@@ -1,6 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
-require_once __DIR__.'/db.php';
+require_once __DIR__.'/db-maintenance.php';
 
 // Plan every installed module in dependency order. A missing package or
 // dependency is a blocker, never a request to drop data or install a module.
@@ -33,6 +33,13 @@ function cms_db_update_plan(PDO $db): array {
     $plan=['from'=>$from,'target'=>CMS_DB_SCHEMA,'core'=>$core,'modules'=>$modules,'changed'=>$changed];
     $plan['id']=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
     return $plan;
+}
+// The browser installer can use this read-only operation before an update;
+// it cannot use it to authorize a write or bypass the offline apply gate.
+function cms_db_update_preflight(): array {
+    $db=cms_db_open_readonly();cms_db_require_version($db);$db->beginTransaction();
+    try {cms_db_integrity($db,true);return cms_db_update_plan($db);}
+    finally {if ($db->inTransaction()) $db->rollBack();}
 }
 function cms_db_checkpoint_id($id): string {
     if (!is_string($id)||!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid checkpoint ID.');
@@ -100,6 +107,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
     $checkpoint=null;
     try {
         $dataVersion=(int)$db->query('PRAGMA data_version')->fetchColumn();
+        cms_db_integrity($db,true);
         $plan=cms_db_update_plan($db);
         if (!hash_equals($plan['id'],$expected)) throw new DomainException('Update plan changed. Inspect a new plan.');
         if (!$plan['changed']) return ['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null];

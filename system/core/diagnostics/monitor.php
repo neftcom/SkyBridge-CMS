@@ -2,7 +2,7 @@
 require_once __DIR__.'/format.php';
 require_once __DIR__.'/advisories.php';
 require_once __DIR__.'/integrity.php';
-require_once dirname(__DIR__).'/db.php';
+require_once dirname(__DIR__).'/db-maintenance.php';
 require_once dirname(__DIR__,2).'/ai/client.php';
 
 // Health data is operational evidence, deliberately independent of the
@@ -19,7 +19,9 @@ function cms_diag_lock() {
 }
 function cms_diag_save(array $post): void {
     $interval=filter_var($post['interval']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>intdiv(PHP_INT_MAX,60)]]);
-    if ($interval===false||!is_string($post['revision']??null)
+    $optInterval=filter_var($post['db_optimize_interval']??1440,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>intdiv(PHP_INT_MAX,60)]]);
+    $optLoad=$post['db_optimize_load']??'0';
+    if ($interval===false||$optInterval===false||!is_string($optLoad)||!is_numeric($optLoad)||!is_finite((float)$optLoad)||(float)$optLoad<0||!is_string($post['revision']??null)
         ||!in_array($post['enabled']??'0',['0','1'],true)||!in_array($post['ai']??'0',['0','1'],true)
         ||!in_array($post['nvd']??'0',['0','1'],true)||!in_array($post['source']??'0',['0','1'],true)||!in_array($post['backup']??'0',['0','1'],true))
         throw new InvalidArgumentException('Invalid diagnostic settings.');
@@ -29,7 +31,7 @@ function cms_diag_save(array $post): void {
         if (!hash_equals($old['revision'],$post['revision'])) throw new DomainException('Diagnostic settings changed; refresh the page.');
         sps_storage_json_write(cms_diag_path('settings.json'),cms_diag_settings_format([
             'enabled'=>($post['enabled']??'0')==='1','ai'=>($post['ai']??'0')==='1',
-            'nvd'=>($post['nvd']??'0')==='1','source'=>($post['source']??'0')==='1','backup'=>($post['backup']??'0')==='1','interval'=>$interval,'revision'=>bin2hex(random_bytes(16))]));
+            'nvd'=>($post['nvd']??'0')==='1','source'=>($post['source']??'0')==='1','backup'=>($post['backup']??'0')==='1','interval'=>$interval,'db_optimize_load'=>(float)$optLoad,'db_optimize_interval'=>$optInterval,'revision'=>bin2hex(random_bytes(16))]));
     } finally {fclose($lock);}
 }
 function cms_diag_history_iter(): iterable {
@@ -60,7 +62,7 @@ function cms_diag_snapshot(string $id): array {
         throw new RuntimeException('Invalid diagnostic fact.');
     return $r;
 }
-function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false): array {
+function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false,bool $fullDatabase=false): array {
     $facts=[];$unknown=cms_diag_fact('unavailable');
     $php=cms_diag_version(PHP_VERSION);
     $facts['php_version']=$php===null?$unknown:cms_diag_fact(version_compare($php,'8.4.0','>=')?'ok':'warning',$php);
@@ -90,20 +92,22 @@ function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false): ar
             $facts['host_memory_used_percent']=cms_diag_fact($pct>95?'warning':'ok',$pct);
         }
     }
-    $facts['db_private_mode']=$unknown;$facts['db_quick_check']=$unknown;
+    $facts+=array_fill_keys(['db_private_mode','db_quick_check','db_full_check','db_foreign_keys','db_schema','db_version','db_bytes','db_reusable_bytes'],$unknown);
     try {
         if (cms_db_exists()) {
             $path=cms_db_path();$mode=fileperms($path);
             if ($mode!==false) $facts['db_private_mode']=cms_diag_fact(($mode&0077)===0?'ok':'error',($mode&0077)===0);
-            if (extension_loaded('pdo_sqlite')&&defined('PDO::SQLITE_ATTR_OPEN_FLAGS')&&defined('PDO::SQLITE_OPEN_READONLY')) {
-                $db=new PDO('sqlite:'.$path,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
-                    PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY]);
-                $db->exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000');
-                $ok=$db->query('PRAGMA quick_check(1)')->fetchColumn()==='ok';
-                $facts['db_quick_check']=cms_diag_fact($ok?'ok':'error',$ok);
+            if ($mode!==false&&($mode&0077)===0&&extension_loaded('pdo_sqlite')) {
+                $r=cms_db_maintenance_read($fullDatabase);
+                $facts[$fullDatabase?'db_full_check':'db_quick_check']=cms_diag_fact($r['integrity']?'ok':'error',$r['integrity']);
+                $facts['db_foreign_keys']=cms_diag_fact($r['foreign_keys']?'ok':'error',$r['foreign_keys']);
+                if ($r['schema']!==null) $facts['db_schema']=cms_diag_fact($r['schema']?'ok':'error',$r['schema']);
+                $facts['db_version']=cms_diag_fact($r['version']===CMS_DB_SCHEMA?'ok':'warning',$r['version']);
+                $facts['db_bytes']=cms_diag_fact('ok',$r['bytes']);
+                $facts['db_reusable_bytes']=cms_diag_fact('ok',$r['reusable_bytes']);
             }
-        } else $facts['db_quick_check']=cms_diag_fact('warning',false);
-    } catch(Throwable $e) {$facts['db_quick_check']=$unknown;}
+        } else $facts[$fullDatabase?'db_full_check':'db_quick_check']=cms_diag_fact('warning',false);
+    } catch(Throwable $e) {if(cms_db_maintenance_corrupt($e))$facts[$fullDatabase?'db_full_check':'db_quick_check']=cms_diag_fact('error',false);}
     try {
         $guard=sps_data_path('.htaccess');$present=is_file($guard)&&!is_link($guard);
         $facts['data_guard_present']=cms_diag_fact($present?'ok':'warning',$present);
@@ -143,7 +147,7 @@ function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false): ar
     $facts['source_integrity']=$verifySource?cms_diag_source_fact():$unknown;
     return $facts;
 }
-function cms_diag_run(bool $manual=false): ?array {
+function cms_diag_run(bool $manual=false,bool $fullDatabase=false): ?array {
     if (!$manual&&!cms_diag_settings()['enabled']) return null;
     $lock=cms_diag_lock();
     try {
@@ -151,7 +155,19 @@ function cms_diag_run(bool $manual=false): ?array {
         if ($latest!==null) try {$last=cms_diag_snapshot($latest);}catch(Throwable $e) {$previousBad=true;}
         $now=time();
         if (!$manual&&!cms_diag_due($cfg,$last['checked_at']??null,$now)) return null;
-        $facts=cms_diag_collect($cfg['source'],$cfg['backup']);
+        $optimization=$last['facts']['db_optimization']??cms_diag_fact('unavailable');
+        $optimizedAt=$optimization['value']??null;
+        if (!is_int($optimizedAt)||$optimizedAt<1) $optimizedAt=null;
+        $optimization=cms_diag_fact($optimization['status'],$optimizedAt);
+        if ($cfg['db_optimize_load']<=0) $optimization=cms_diag_fact('unavailable',$optimizedAt);
+        elseif (!$manual&&PHP_SAPI==='cli'&&cms_diag_optimize_due($cfg,$optimizedAt,$now)) {
+            try {
+                $result=cms_db_maintenance_optimize($cfg['db_optimize_load']);
+                $optimization=$result['status']==='COMPLETED'?cms_diag_fact('ok',time()):cms_diag_fact('warning',$optimizedAt);
+            } catch(Throwable $e) {$optimization=cms_diag_fact('error',$optimizedAt);}
+        }
+        $facts=cms_diag_collect($cfg['source'],$cfg['backup'],$fullDatabase);
+        $facts['db_optimization']=$optimization;
         $facts['previous_snapshot']=cms_diag_fact($previousBad?'warning':($last?'ok':'unavailable'));
         $scope=PHP_SAPI==='cli'?'cli':'web';
         if ($cfg['enabled']&&$cfg['nvd']) $facts['advisory_feed']=cms_diag_nvd_check($facts);

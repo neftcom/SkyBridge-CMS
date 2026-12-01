@@ -8,6 +8,7 @@ try {
         if (!$secure) throw new DomainException('Откройте панель управления по HTTPS.');
         if (($_POST['action']??null)==='save') cms_diag_save($_POST);
         elseif (($_POST['action']??null)==='run') cms_diag_run(true);
+        elseif (($_POST['action']??null)==='full') cms_diag_run(true,true);
         else throw new InvalidArgumentException('Unknown diagnostic action.');
         header('Location: core.php?view=diagnostics&saved=1',true,303);exit;
     }
@@ -28,6 +29,8 @@ $labels=[
     'php_version'=>'Версия PHP','sqlite_version'=>'Версия SQLite','disk_free_percent'=>'Свободное место на разделе данных, %',
     'host_load_1m'=>'Нагрузка окружения за 1 минуту (load average)','host_memory_used_percent'=>'Память окружения, использовано, %',
     'db_private_mode'=>'Закрытые права файла БД','db_quick_check'=>'Быстрая проверка SQLite (quick_check)',
+    'db_full_check'=>cms_t('db_check_full'),'db_foreign_keys'=>cms_t('db_check_relations'),'db_schema'=>cms_t('schema_status'),'db_version'=>cms_t('schema_installed'),'db_optimization'=>cms_t('db_optimization_last'),
+    'db_bytes'=>cms_t('db_size_bytes'),'db_reusable_bytes'=>cms_t('db_reusable_bytes'),
     'data_guard_present'=>'Наличие файла защиты data/.htaccess (не HTTP-проверка)',
     'php_display_errors'=>'Вывод ошибок PHP в веб-ответ','php_error_sample'=>'Категории в последних 64 КиБ доступного журнала PHP (не счетчик за период)',
     'backup_age_hours'=>'Возраст последнего архива по времени файла, часы (не проверка содержимого)',
@@ -38,7 +41,8 @@ $labels=[
 $states=['ok'=>'Проверено / показатель получен','warning'=>'Внимание','error'=>'Ошибка','unavailable'=>'Не проверено / недоступно'];
 $valueText=static function(string $key,$v): string {
     if ($v===null) return '—';
-    if (is_bool($v)) return $v?'Да':'Нет';
+    if (is_bool($v)) return cms_t($v?'yes':'no');
+    if ($key==='db_optimization'&&is_int($v)) return gmdate('Y-m-d H:i:s',$v).' UTC';
     if ($key==='source_integrity'&&($counts=cms_diag_source_counts($v))!==null)
         return 'Проверено: '.$counts['checked'].'; изменено: '.$counts['changed'].'; отсутствует: '.$counts['missing'].'; лишних: '.$counts['unexpected'].'; не прочитано: '.$counts['unreadable'];
     if ($key==='php_error_sample'&&is_array($v)) {
@@ -59,6 +63,9 @@ $valueText=static function(string $key,$v): string {
 <?=sps_admin_csrf_input()?><input type="hidden" name="revision" value="<?=$h($cfg['revision'])?>">
 <label><input type="checkbox" name="enabled" value="1" <?=$cfg['enabled']?'checked':''?>> Автоматический мониторинг (требуется планировщик хостинга)</label>
 <label>Интервал, минут <input type="number" name="interval" min="1" required value="<?=$h($cfg['interval'])?>"></label>
+<label><?=cms_h(cms_t('db_optimize_load'))?><input type="number" name="db_optimize_load" min="0" step="any" required value="<?=$h($cfg['db_optimize_load'])?>"></label>
+<label><?=cms_h(cms_t('db_optimize_interval'))?><input type="number" name="db_optimize_interval" min="1" required value="<?=$h($cfg['db_optimize_interval'])?>"></label>
+<p><?=cms_h(cms_t('db_optimize_help'))?></p>
 <label><input type="checkbox" name="ai" value="1" <?=$cfg['ai']?'checked':''?>> Анализировать изменения с помощью подключенного ИИ</label>
 <label><input type="checkbox" name="nvd" value="1" <?=$cfg['nvd']?'checked':''?>> Сверять версии PHP и SQLite с базой CVE NIST NVD</label>
 <label><input type="checkbox" name="source" value="1" <?=$cfg['source']?'checked':''?>> Сверять файлы программы с доверенной описью</label>
@@ -68,7 +75,7 @@ $valueText=static function(string $key,$v): string {
 <p>ИИ получает только сводные показатели. Для передачи необходимо разрешение diagnostics/health-analysis в разделе ИИ. Исходные журналы, ключи и данные пользователей не передаются. Анализ не выполняет исправления.</p>
 <button name="action" value="save"<?=$secure?'':' disabled'?>>Сохранить</button>
 </form></details>
-<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>>Проверить сейчас</button></form>
+<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button> <button name="action" value="full"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('db_check_full'))?></button></form>
 <?php endif; ?>
 <p>Для автоматической проверки настройте на хостинге запуск <code>php system/cli/diagnostics.php</code> от пользователя сайта, например каждую минуту. Интервал и отключение учитывает сама CMS; переключатель не устанавливает cron.</p>
 <?php if($report!==null): ?>

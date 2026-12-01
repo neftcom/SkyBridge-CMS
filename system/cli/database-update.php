@@ -6,8 +6,14 @@ try {
     sps_storage_assert_layout();
     $cmd=$argv[1]??'plan';$n=count($argv);
     if ($cmd==='plan'&&$n<=2) {
-        $db=cms_db_open_existing();$db->exec('PRAGMA query_only=ON');
-        $result=cms_db_update_plan($db);
+        $result=cms_db_update_preflight();
+    } elseif ($cmd==='check'&&$n<=2) {
+        $result=cms_db_maintenance_read(true);
+        if (!$result['integrity']||!$result['foreign_keys']||$result['schema']!==true) {
+            echo json_encode($result,JSON_THROW_ON_ERROR),PHP_EOL;exit(2);
+        }
+    } elseif ($cmd==='optimize'&&$n===3&&is_numeric($argv[2])) {
+        $result=cms_db_maintenance_optimize((float)$argv[2]);
     } elseif ($cmd==='apply'&&$n===4&&$argv[3]==='--offline') {
         // Operator must stop web requests, cron jobs and external writers.
         $result=cms_db_apply_update(cms_db_open_existing(),$argv[2]);
@@ -15,6 +21,6 @@ try {
         $result=cms_db_checkpoint_verify($argv[2]);
     } elseif ($cmd==='stage'&&$n===4) {
         $result=['status'=>'STAGED_DATABASE_ONLY','path'=>cms_db_checkpoint_stage($argv[2],$argv[3])];
-    } else throw new InvalidArgumentException('database-update.php plan | apply PLAN_ID --offline | verify CHECKPOINT_ID | stage CHECKPOINT_ID NEW_DIRECTORY');
+    } else throw new InvalidArgumentException('database-update.php check | optimize MAX_LOAD_1M | plan | apply PLAN_ID --offline | verify CHECKPOINT_ID | stage CHECKPOINT_ID NEW_DIRECTORY');
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),PHP_EOL;
 } catch(Throwable $e) {fwrite(STDERR,$e->getMessage().PHP_EOL);exit(1);}

@@ -66,9 +66,16 @@ function cms_core_verify_schema(PDO $db,int $version): void {
         cms_core_objects($db)!==cms_core_expected($version)) throw new RuntimeException('Core schema does not match the deployed migration chain.');
     cms_core_check_receipts($db,$version);
 }
+// Shared by diagnostics, maintenance, backups and migrations. Do not retain
+// error rows, which can contain database object names and other private details.
+function cms_db_checks(PDO $db,bool $full=false): array {
+    $q=$db->query($full?'PRAGMA integrity_check':'PRAGMA quick_check');
+    $integrity=$q->fetchColumn()==='ok'&&$q->fetchColumn()===false;$q->closeCursor();
+    $q=$db->query('PRAGMA foreign_key_check');$foreign=$q->fetch()===false;$q->closeCursor();
+    return ['integrity'=>$integrity,'foreign_keys'=>$foreign];
+}
 function cms_db_integrity(PDO $db,bool $full=false): void {
-    $result=$db->query($full?'PRAGMA integrity_check':'PRAGMA quick_check')->fetchAll(PDO::FETCH_COLUMN);
-    if ($result!==['ok']||$db->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('SQLite integrity or foreign key check failed.');
+    if (in_array(false,cms_db_checks($db,$full),true)) throw new RuntimeException('SQLite integrity or foreign key check failed.');
 }
 function cms_core_migrate_inside(PDO $db,int $from,?string $checkpoint): void {
     if (!$db->inTransaction()) throw new LogicException('Core migration transaction required.');

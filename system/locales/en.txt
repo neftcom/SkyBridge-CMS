@@ -830,3 +830,11 @@ Module schema needs checking
 Module registry errors
 Extract a reviewed module into the modules folder, then enable it once detected.
 Module package moved to the private archive.
+Full database check
+Foreign key check
+Database page size total, bytes
+Reusable database pages, bytes
+Last database statistics optimization
+Optimization load ceiling (0 = off)
+Optimization interval, minutes
+Optimization runs only through the hosting scheduler. Set an acceptable one-minute load average. If the threshold is exceeded or the measurement is unavailable, the operation is deferred.
