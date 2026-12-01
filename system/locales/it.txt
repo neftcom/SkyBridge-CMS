@@ -944,3 +944,4 @@ Seleziona uno ZIP con module.json alla radice per verificare versione, compatibi
 Versione del pacchetto
 Controlla struttura dello ZIP, versione e manifesto del modulo.
 Archiviazione o versione dello schema incompatibile con il database installato.
+Estrai l’archivio di aggiornamento nella cartella install alla radice del sito e apri /install/.

@@ -944,3 +944,4 @@ ZIP mit module.json im Stammverzeichnis wählen, um Version, Kompatibilität und
 Paketversion
 ZIP-Struktur, Version und Modulmanifest prüfen.
 Speicher oder Schemaversion sind mit der installierten Datenbank inkompatibel.
+Entpacken Sie das Update in den Ordner install im Website-Stammverzeichnis und öffnen Sie /install/.

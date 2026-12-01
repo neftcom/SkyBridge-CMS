@@ -90,6 +90,7 @@ function folder_plan(string $site,array $m,array $previous): array {
         $mutable=str_starts_with($name,'data/')&&!in_array($name,['data/.htaccess','data/layout.json'],true);
         if ($old===$new||($mutable&&($old!==null||$new===null))) continue;
         $allowed=(array)($known[$name]??[]);
+        if ($old!==null&&$new!==null&&$allowed===[$new]) continue; // This release does not change the supplied file.
         if ($old!==null&&!in_array($old,$allowed,true)) throw new DomainException($name);
         $changes[$name]=['old'=>$old,'new'=>$new,'mode'=>$old===null?0644:fileperms($path)&0777];
     }
@@ -200,6 +201,9 @@ function folder_clean(string $site): void {
         foreach ($m['files'] as $name=>$digest) $changes[$name]=['old'=>null,'new'=>$digest,'mode'=>0644];
         unset($changes['.htaccess']);
         folder_overlay($site,'',$changes);
+        require_once $site.'/system/site-maintenance.php';
+        $dir=folder_dir($site,true);
+        folder_record($dir,'folder-baseline',['files'=>$m['files']]);
         folder_overlay($site,'',['.htaccess'=>['old'=>hash('sha256',$barrier),'new'=>$m['files']['.htaccess'],'mode'=>0644]]);
         unlink($flag);
     } finally {fclose($lock);}
@@ -279,6 +283,7 @@ function folder_work(string $site,string $dir): void {
             if ($job['phase']==='finish') folder_open_site($dir,$job,true,$m);
             folder_page('done');
         } catch (Throwable $e) {
+            $databaseFailure=in_array($job['phase'],['database','migrate'],true);
             if ($job['phase']==='migrate'&&isset($job['plan'])) {
                 // A failed transaction with the original plan intact may return to the old files.
                 try {
@@ -290,6 +295,10 @@ function folder_work(string $site,string $dir): void {
                 $job['phase']='undo';folder_record($dir,'folder-job',$job);
                 folder_overlay($site,$dir.'/folder-'.$job['id'],$job['changes']??[],true);
                 folder_open_site($dir,$job,false,[]);
+                if ($databaseFailure) {
+                    error_log('CMS folder installer: '.$e->getMessage());
+                    http_response_code(422);folder_page('db','<p>'.folder_h(folder_text('reverted')).'</p>');return;
+                }
             }
             throw $e;
         } finally {unset($GLOBALS['sps_folder_traffic']);fclose($traffic);}

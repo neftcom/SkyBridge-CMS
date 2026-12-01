@@ -945,7 +945,8 @@
     "module_zip_help",
     "module_version",
     "module_zip_invalid",
-    "module_zip_storage"
+    "module_zip_storage",
+    "mt_folder_unpack"
   ],
   "aliases": {
     "content_files": "files",

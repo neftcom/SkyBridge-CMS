@@ -944,3 +944,4 @@ Choose a ZIP with module.json at its root to inspect its version, compatibility 
 Package version
 Check the ZIP structure, version and module manifest.
 Storage or schema version is incompatible with the installed database.
+To update, unpack the update archive into the install folder at the site root and open /install/.

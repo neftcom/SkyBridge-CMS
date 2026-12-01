@@ -944,3 +944,4 @@ Choisissez un ZIP contenant module.json à la racine pour vérifier la version, 
 Version du paquet
 Vérifiez la structure du ZIP, la version et le manifeste du module.
 Le stockage ou la version du schéma est incompatible avec la base installée.
+Décompressez l’archive de mise à jour dans le dossier install à la racine du site, puis ouvrez /install/.
