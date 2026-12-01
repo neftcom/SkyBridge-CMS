@@ -77,8 +77,14 @@ with tempfile.TemporaryDirectory() as work:
         command('offer',packages[1],sha(packages[1]))
     inbox = state/'incoming'
     inbox.mkdir()
-    (inbox/'release.zip').write_bytes(packages[1].read_bytes())
     (inbox/'release.sha256').write_text(sha(packages[1]))
+    command('run')
+    assert (inbox/'release.sha256').is_file() and not (state/'update.json').exists()
+    (inbox/'release.zip').write_bytes(b'incomplete transfer')
+    assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
+    assert row('intake')['reason']=='intake' and not (state/'update.json').exists()
+    command('run')  # an unchanged rejected upload is not hashed on every tick
+    (inbox/'release.zip').write_bytes(packages[1].read_bytes())
     command('run')
     assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
     # Initialize the previous schema from the authentic released migrations.
@@ -95,7 +101,7 @@ with tempfile.TemporaryDirectory() as work:
     update['deadline']=0
     (state/'update.json').write_text(json.dumps(update))
     command('run')
-    assert row('update')['phase']=='rolled_back' and schema()==37 and site.stat().st_ino==original
+    assert row('update')['reason']=='expired' and row('update')['phase']=='rolled_back' and schema()==37 and site.stat().st_ino==original
     offer()
     local=site/'VERSION'
     version=local.read_bytes()
@@ -103,11 +109,17 @@ with tempfile.TemporaryDirectory() as work:
     request('update','apply')
     assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
     assert row('update')['phase']=='failed' and schema()==37 and site.stat().st_ino==original
+    assert row('update')['reason']=='conflict' and row('update')['conflict']=='VERSION'
     local.write_bytes(version)
     offer()
     request('update','apply')
     command('run')
-    request('update','accept')
+    # The owner confirms on time, but the scheduler starts after the deadline.
+    moment=int(time.time())
+    u=row('update')
+    u['deadline']=moment-1
+    (state/'update.json').write_text(json.dumps(u))
+    (state/'update-request.json').write_text(json.dumps({'ticket':u['ticket'],'action':'accept','submitted_at':moment-2}))
     command('run')
     assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==target_schema
 

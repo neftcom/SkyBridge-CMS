@@ -884,3 +884,30 @@ Restore previous version
 Refresh status
 Open wizard over HTTPS
 Save this key. In the hosting file manager create the named file with the contents below. Refresh this page and enter the saved key in the installation form.
+Updating the site. The wizard will reopen when verification finishes.
+database schema
+Upload ZIP
+Select the installation ZIP matching the checksum approved by the operator.
+File received. The server will verify the package before updating.
+Check release.sha256 in the hosting file manager. Enter the 64 hexadecimal digits of the SHA-256 checksum.
+The operator must register the original installation package for this site.
+This package is already installed.
+The checksum differs. Select the ZIP for the indicated version.
+The upload was incomplete. Retry or place release.zip using the hosting file manager.
+Check installed database
+Database integrity, schema and installed module migrations verified.
+Confirmation deadline
+Verify the checksum and contents of the staged ZIP.
+The server rejected the archive. Check the SHA-256 and use a flat installation ZIP.
+The installed database failed verification. Open database diagnostics in administration.
+Site copy interrupted. Check file access and the worker log.
+A local change conflicts with the package. Review the file before retrying.
+Trial database or module migration failed. Check the worker log.
+Insufficient space for the package and a full site copy.
+Could not switch release directories. Check the worker log.
+Database verification failed after switching. Rollback was initiated.
+The confirmation period expired.
+The site owner requested rollback.
+The worker could not find Certbot. Check its installation for the service account.
+Certbot could not complete the request. The operator can inspect the Certbot log.
+Certbot timed out. Ask the operator to check the result before retrying.

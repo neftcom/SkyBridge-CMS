@@ -2,6 +2,7 @@
 """Process visual installer requests on a Linux host as the dedicated site account."""
 import argparse
 import ctypes
+import errno
 import fcntl
 import hashlib
 import importlib.util
@@ -17,6 +18,12 @@ import sys
 import tempfile
 import time
 import zipfile
+
+
+class LocalConflict(ValueError):
+    def __init__(self, path):
+        super().__init__("Local file conflicts with release: " + path)
+        self.path = path
 
 
 def digest(stream):
@@ -120,9 +127,9 @@ def overlay(stage, archive, old, target):
                 continue
             if path.exists():
                 if not path.is_file() or file_hash(path) not in {old.get(name), target.get(name)}:
-                    raise ValueError("Local file conflicts with release: " + name)
+                    raise LocalConflict(name)
             elif name in old and name in target:
-                raise ValueError("Locally removed file conflicts with release: " + name)
+                raise LocalConflict(name)
             if name not in target:
                 path.unlink(missing_ok=True)
                 continue
@@ -168,9 +175,16 @@ def publish_package(command, package, checksum, site, state):
             phase = record(state, "update").get("phase")
             if not current or current["sha"] == checksum or phase in {"switching", "reverting", "trial", "accepting"} or (state / "update-request.json").exists():
                 raise ValueError("No matching update slot")
-            os.replace(archive, state / "candidate.zip")
+            # Install the bytes before publishing the offer. Keep the prior offer usable
+            # even if metadata publication fails or the worker is interrupted.
+            target = state / ("candidate-" + checksum + ".zip")
+            os.replace(archive, target)
+            previous = record(state, "update")
             save(state, "update", {"phase": "ready", "ticket": secrets.token_hex(16),
                                     "sha": checksum, "version": version, "schema": schema})
+            old_sha = previous.get("sha", "")
+            if re.fullmatch(r"[a-f0-9]{64}", old_sha) and old_sha != checksum:
+                (state / ("candidate-" + old_sha + ".zip")).unlink(missing_ok=True)
     finally:
         Path(temp.name).unlink(missing_ok=True)
 
@@ -185,32 +199,62 @@ def import_offer(site, state):
         return
     if record(state, "update").get("phase") in {"switching", "trial", "reverting", "accepting"}:
         return
-    if marker.resolve() != marker or package.resolve() != package or not marker.is_file() or marker.stat().st_size > 128:
-        raise ValueError("Invalid incoming release")
+    if marker.resolve() != marker or not marker.is_file() or marker.stat().st_size > 128:
+        raise ValueError("Invalid incoming checksum file")
     checksum = marker.read_text(encoding="ascii").strip()
     if not re.fullmatch(r"[a-f0-9]{64}", checksum):
         raise ValueError("Expected the independently verified SHA-256")
-    if record(state, "update").get("sha") != checksum or record(state, "update").get("phase") in {"failed","rolled_back"}:
-        publish_package("offer", package, checksum, site, state)
-    marker.unlink()
+    if not package.exists():
+        return  # The owner may supply the approved ZIP through the visual wizard.
+    if package.resolve() != package or not package.is_file():
+        raise ValueError("Invalid incoming release")
+    stamp = package.stat()
+    identity = [stamp.st_dev, stamp.st_ino, stamp.st_size, stamp.st_mtime_ns, stamp.st_ctime_ns, marker.stat().st_mtime_ns]
+    previous_error = record(state, "intake")
+    if previous_error.get("sha") == checksum and previous_error.get("file") == identity:
+        return
+    try:
+        if record(state, "baseline").get("sha") == checksum:
+            save(state, "intake", {"sha": checksum, "reason": "current"})
+        else:
+            update = record(state, "update")
+            if update.get("sha") != checksum or update.get("phase") in {"failed", "rolled_back"}:
+                publish_package("offer", package, checksum, site, state)
+            (state / "intake.json").unlink(missing_ok=True)
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, EOFError) as error:
+        # Keep the prior offer and authorization for a corrected upload.
+        reason = "space" if isinstance(error, OSError) and error.errno == errno.ENOSPC else "intake"
+        save(state, "intake", {"sha": checksum, "reason": reason, "file": identity if reason == "intake" else None})
+        raise
+    # Consume only the pair that was just examined.
+    if marker.read_text(encoding="ascii").strip() == checksum:
+        marker.unlink()
+
 
 
 def trial(site, state, update):
-    archive = state / "candidate.zip"
+    update["operation"] = "package"
+    archive = state / ("candidate-" + update["sha"] + ".zip")
+    if not archive.exists():
+        archive = state / "candidate.zip"  # Pending offer from an earlier worker.
     if file_hash(archive) != update["sha"]:
         raise ValueError("Candidate changed")
     files, _, _ = inventory(archive)
     if site.stat().st_dev != state.stat().st_dev:
         raise ValueError("Live site and private staging must use the same filesystem")
+    update["operation"] = "source_db"
     cli(site, "check")
+    update["operation"] = "copy"
     stage = Path(tempfile.mkdtemp(prefix="revision-", dir=state))
     try:
         shutil.copytree(site, stage, dirs_exist_ok=True, copy_function=copy_verified, ignore=validate_dirs)
         overlay(stage, archive, record(state, "baseline")["files"], files)
+        update["operation"] = "migration"
         plan = cli(stage, "plan")
         result = cli(stage, "apply", plan["id"], "--offline")
         cli(stage, "check")
         save(state, "candidate-inventory", {"sha": update["sha"], "files": files})
+        update["operation"] = "switch"
         update.update(phase="switching", backup=stage.name, old_inode=site.stat().st_ino,
                       new_inode=stage.stat().st_ino, deadline=int(time.time()) + 900,
                       checkpoint=result.get("checkpoint"))
@@ -226,13 +270,13 @@ def finish_transition(site, state, update):
     stage = state / update["backup"]
     if update["phase"] == "switching":
         if site.stat().st_ino == update["old_inode"]:
-            update["phase"] = "failed"
+            update.update(phase="failed", reason="switch")
         elif site.stat().st_ino == update["new_inode"] and stage.stat().st_ino == update["old_inode"]:
             try:
                 cli(site, "check")
-                update["phase"] = "trial"
+                update.update(phase="trial", deadline=int(time.time()) + 900)
             except Exception:
-                update["phase"] = "reverting"
+                update.update(phase="reverting", reason="active_db")
         else:
             raise ValueError("Unexpected live directory identity")
         save(state, "update", update)
@@ -262,8 +306,13 @@ def process_update(site, state):
         if req.get("ticket") == u.get("ticket") and phase == "ready" and req.get("action") == "apply":
             try:
                 trial(site, state, u)
-            except Exception:
+            except Exception as error:
                 persisted = record(state, "update")
+                u["reason"] = u.get("operation", "package")
+                if isinstance(error, LocalConflict):
+                    u.update(reason="conflict", conflict=error.path)
+                if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+                    u["reason"] = "space"
                 if persisted["phase"] == "switching":
                     finish_transition(site, state, persisted)
                 else:
@@ -273,16 +322,17 @@ def process_update(site, state):
                 raise
             finish_transition(site, state, u)
         elif phase == "trial":
-            timely = time.time() < u["deadline"]
+            now = int(time.time())
+            submitted = req.get("submitted_at", now)
             action = req.get("action") if req.get("ticket") == u["ticket"] else None
-            if timely and action == "accept":
+            if action == "accept" and type(submitted) is int and 0 < submitted <= now and submitted < u["deadline"]:
                 u["phase"] = "accepting"
                 save(state, "update", u)
                 save(state, "baseline", record(state, "candidate-inventory"))
                 u["phase"] = "accepted"
                 save(state, "update", u)
-            elif not timely or action == "rollback":
-                u["phase"] = "reverting"
+            elif now >= u["deadline"] or action == "rollback":
+                u.update(phase="reverting", reason="manual" if action=="rollback" else "expired")
                 save(state, "update", u)
                 finish_transition(site, state, u)
     (state / "update-request.json").unlink(missing_ok=True)
@@ -303,8 +353,11 @@ def process_tls(site, state):
                             "--keep-until-expiring", "--cert-name", tls["domain"],
                             "-d", tls["domain"]], check=True, timeout=300)
             tls["phase"] = "issued"
-        except (OSError, subprocess.SubprocessError):
-            tls["phase"] = "failed"
+        except (OSError, subprocess.SubprocessError) as error:
+            reason = "certbot" if isinstance(error, FileNotFoundError) else "acme"
+            if isinstance(error, subprocess.TimeoutExpired):
+                reason = "timeout"
+            tls.update(phase="failed", reason=reason)
             raise
         finally:
             save(state, "tls", tls)

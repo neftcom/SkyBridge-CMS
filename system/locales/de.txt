@@ -884,3 +884,30 @@ Vorherige Version wiederherstellen
 Status aktualisieren
 Assistent über HTTPS öffnen
 Schlüssel speichern. Im Dateimanager des Hosters die angegebene Datei mit dem folgenden Inhalt anlegen. Seite aktualisieren und den Schlüssel im Installationsformular eingeben.
+Die Website wird aktualisiert. Der Assistent öffnet sich nach der Prüfung automatisch.
+Datenbankschema
+ZIP hochladen
+Installations-ZIP mit der vom Betreiber bestätigten Prüfsumme auswählen.
+Datei empfangen. Der Server prüft das Paket vor dem Update.
+release.sha256 im Hosting-Dateimanager prüfen. Die 64 Hexadezimalstellen der SHA-256-Prüfsumme eintragen.
+Der Betreiber muss das ursprüngliche Installationspaket registrieren.
+Dieses Paket ist bereits installiert.
+Prüfsumme abweichend. Das ZIP der angegebenen Version wählen.
+Upload unvollständig. Erneut versuchen oder release.zip über den Hosting-Dateimanager ablegen.
+Installierte Datenbank prüfen
+Integrität, Schema und Migrationen der installierten Module geprüft.
+Bestätigung bis
+Prüfsumme und Inhalt des bereitgestellten ZIP prüfen.
+Archiv abgelehnt. SHA-256 prüfen und ein flaches Installations-ZIP verwenden.
+Die installierte Datenbank hat die Prüfung nicht bestanden. Datenbankdiagnose öffnen.
+Kopieren unterbrochen. Dateizugriff und Dienstprotokoll prüfen.
+Lokale Änderung im Konflikt mit dem Paket. Datei vor einem neuen Versuch prüfen.
+Testmigration der Datenbank oder Module fehlgeschlagen. Dienstprotokoll prüfen.
+Nicht genug Platz für Paket und vollständige Kopie.
+Versionsverzeichnisse konnten nicht gewechselt werden. Dienstprotokoll prüfen.
+Datenbankprüfung nach dem Wechsel fehlgeschlagen. Rückkehr eingeleitet.
+Die Bestätigungsfrist ist abgelaufen.
+Der Eigentümer hat die Rückkehr angefordert.
+Certbot nicht gefunden. Installation für das Dienstkonto prüfen.
+Certbot konnte die Anfrage nicht abschließen. Certbot-Protokoll prüfen.
+Zeitüberschreitung bei Certbot. Ergebnis vor einem neuen Versuch prüfen lassen.

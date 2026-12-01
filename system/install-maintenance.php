@@ -60,22 +60,78 @@ function sps_install_update(): void {
     $dir=sps_maintenance_dir();$record=$dir?sps_maintenance_read($dir,'update'):[];
     $phase=$record['phase']??'';$ticket=$record['ticket']??'';
     $pending=$dir&&is_file($dir.'/update-request.json')&&in_array($phase,['ready','trial'],true);
-    $notice='';
-    require_once __DIR__.'/core/db-update.php';
-    try {$plan=cms_db_update_preflight();}
-    catch(Throwable $e) {$plan=null;$notice='mt_bad_db';}
+    $notice='';$checked=false;
+    $schema=(int)cms_db()->query('PRAGMA user_version')->fetchColumn();
     $opcache=extension_loaded('Zend OPcache')&&filter_var(ini_get('opcache.enable'),FILTER_VALIDATE_BOOLEAN);
     if ($opcache&&$phase==='ready') $notice='mt_opcache';
+    $expected=$dir?sps_install_expected_zip($dir):null;
+    $intake=$dir?sps_maintenance_read($dir,'intake'):[];
+    $canUpload=$dir&&$expected&&is_file($dir.'/baseline.json')&&!$pending&&!in_array($phase,['switching','trial','reverting','accepting'],true);
+    $uploadQueued=$canUpload&&($_SESSION['cms_waiting_zip']??null)===$expected&&($intake['sha']??null)!==$expected;
+    if ($expected===null) unset($_SESSION['cms_waiting_zip']);
     if ($method==='POST') {
-        sps_admin_post();
-        $action=$_POST['action']??null;
-        $valid=is_string($action)&&in_array($action,['apply','accept','rollback'],true);
-        if (!$valid||!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) {
-            http_response_code(403);$notice='mt_denied';
-        } elseif (!$dir||($action!=='rollback'&&$plan===null)||($opcache&&$action==='apply')||!is_string($_POST['ticket']??null)
-            ||!sps_maintenance_request($dir,'update',$action,$_POST['ticket'])) {
-            http_response_code(409);$notice='mt_stale';
-        } else {header('Location: /install/',true,303);return;}
+        require_once __DIR__.'/core/db-update.php';
+        // PHP discards both the file and CSRF field when post_max_size is exceeded.
+        // Report the transport error only to the signed-in owner. No action runs.
+        if (($_GET['upload']??'')==='1'&&!$_POST&&!$_FILES&&sps_same_origin()) {
+            http_response_code(413);$notice='mt_upload_error';
+        } else {
+            sps_admin_post();
+            $action=$_POST['action']??null;
+            if ($action==='upload') {
+                $notice=$canUpload&&($_POST['approved']??null)===$expected?sps_install_receive_zip($dir,$expected):'mt_stale';
+                if ($notice==='') {
+                    $_SESSION['cms_waiting_zip']=$expected;
+                    header('Location: /install/',true,303);return;
+                }
+                http_response_code($notice==='mt_stale'?409:422);
+            } elseif ($action==='check') {
+                try {cms_db_update_preflight();$checked=true;}
+                catch (Throwable $e) {http_response_code(422);$notice='mt_bad_db';}
+            } elseif (!in_array($action,['apply','accept','rollback'],true)||!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) {
+                http_response_code(403);$notice='mt_denied';
+            } else {
+                if ($action!=='rollback') {
+                    try {cms_db_update_preflight();}
+                    catch (Throwable $e) {http_response_code(422);$notice='mt_bad_db';}
+                }
+                if ($notice!=='mt_bad_db') {
+                    if (!$dir||($opcache&&$action==='apply')||!is_string($_POST['ticket']??null)||!sps_maintenance_request($dir,'update',$action,$_POST['ticket'])) {
+                        http_response_code(409);$notice='mt_stale';
+                    } else {header('Location: /install/',true,303);return;}
+                }
+            }
+        }
     }
     $screen='update';require dirname(__DIR__).'/templates/admin/maintenance.php';
+}
+
+function sps_install_expected_zip(string $dir): ?string {
+    $marker=$dir.'/incoming/release.sha256';
+    if (!file_exists($marker)&&!is_link($marker)) return null;
+    if (realpath($marker)!==$marker||!is_file($marker)||filesize($marker)>128) return '';
+    $contents=file_get_contents($marker);
+    return is_string($contents)&&preg_match('/\A([a-f0-9]{64})[ \t\r\n]*\z/',$contents,$m)?$m[1]:'';
+}
+function sps_install_receive_zip(string $dir,string $expected): string {
+    $file=$_FILES['package']??null;
+    if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
+        return 'mt_upload_error';
+    if (!hash_equals($expected,hash_file('sha256',$file['tmp_name']))) return 'mt_wrong_sha';
+    $path=$dir.'/control.lock';
+    $lock=realpath($path)===$path?fopen($path,'rb'):false;
+    if (!$lock) return 'mt_stale';
+    $temp=null;
+    try {
+        if (!flock($lock,LOCK_EX|LOCK_NB)||sps_install_expected_zip($dir)!==$expected||
+            is_file($dir.'/update-request.json')||!is_file($dir.'/baseline.json')||
+            in_array(sps_maintenance_read($dir,'update')['phase']??'', ['switching','trial','reverting','accepting'],true)) return 'mt_stale';
+        $inbox=$dir.'/incoming';
+        $temp=tempnam($inbox,'.upload-');
+        if (!$temp||dirname($temp)!==$inbox||!move_uploaded_file($file['tmp_name'],$temp)||!chmod($temp,0600)) return 'mt_upload_error';
+        if (!rename($temp,$inbox.'/release.zip')) return 'mt_upload_error';
+        $old=$dir.'/intake.json';
+        if (is_file($old)) unlink($old);
+        return '';
+    } finally {if ($temp&&is_file($temp)) unlink($temp);fclose($lock);}
 }

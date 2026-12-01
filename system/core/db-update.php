@@ -38,7 +38,7 @@ function cms_db_update_plan(PDO $db): array {
 // it cannot use it to authorize a write or bypass the offline apply gate.
 function cms_db_update_preflight(): array {
     $db=cms_db_open_readonly();cms_db_require_version($db);$db->beginTransaction();
-    try {cms_db_integrity($db,true);return cms_db_update_plan($db);}
+    try {return cms_db_update_plan($db);}
     finally {if ($db->inTransaction()) $db->rollBack();}
 }
 function cms_db_checkpoint_id($id): string {

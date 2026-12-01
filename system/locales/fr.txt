@@ -884,3 +884,30 @@ Rétablir la version précédente
 Actualiser l’état
 Ouvrir l’assistant en HTTPS
 Conservez cette clé. Dans le gestionnaire de fichiers de l’hébergeur, créez le fichier indiqué avec le contenu ci-dessous. Actualisez la page et saisissez la clé dans le formulaire.
+Mise à jour du site. L’assistant se rouvrira à la fin de la vérification.
+schéma de la base
+Téléverser le ZIP
+Choisissez le ZIP correspondant à l’empreinte approuvée par l’opérateur.
+Fichier reçu. Le serveur vérifiera le paquet avant la mise à jour.
+Vérifiez release.sha256 dans le gestionnaire de fichiers. Saisissez les 64 chiffres hexadécimaux de l’empreinte SHA-256.
+L’opérateur doit enregistrer le paquet installé à l’origine.
+Ce paquet est déjà installé.
+L’empreinte diffère. Choisissez le ZIP de la version indiquée.
+Envoi incomplet. Réessayez ou déposez release.zip avec le gestionnaire de fichiers.
+Vérifier la base installée
+Intégrité, schéma et migrations des modules installés vérifiés.
+Date limite de confirmation
+Vérifiez l’empreinte et le contenu du ZIP préparé.
+Archive refusée. Vérifiez le SHA-256 et utilisez le ZIP d’installation sans dossier parent.
+La base installée a échoué au contrôle. Ouvrez son diagnostic dans l’administration.
+Copie interrompue. Vérifiez les accès aux fichiers et le journal.
+Une modification locale est en conflit avec le paquet. Vérifiez le fichier avant de réessayer.
+Échec de la migration d’essai de la base ou des modules. Consultez le journal.
+Espace insuffisant pour le paquet et la copie complète du site.
+Échec de la bascule des répertoires. Consultez le journal.
+Échec du contrôle après la bascule. Le retour a été lancé.
+Le délai de confirmation a expiré.
+Le propriétaire a demandé le retour.
+Certbot introuvable. Vérifiez son installation pour le compte de service.
+Certbot n’a pas pu terminer. L’opérateur peut consulter son journal.
+Délai Certbot dépassé. Faites vérifier le résultat avant de réessayer.

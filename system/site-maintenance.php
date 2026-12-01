@@ -31,6 +31,15 @@ function sps_maintenance_gate(): void {
         &&($install||!in_array(sps_maintenance_read($dir,'update')['phase']??'', ['switching','trial','reverting','accepting'],true))) return;
     if (PHP_SAPI==='cli') throw new RuntimeException('Site maintenance in progress.');
     http_response_code(503);header('Retry-After: 5');header('Cache-Control: no-store');
+    if ($install&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
+        // This screen runs while the worker holds the database and site tree offline.
+        require_once __DIR__.'/core/dictionary.php';
+        $locale=$_COOKIE['cms_lang']??'ru';
+        $message=cms_core_text('mt_wait',cms_locale_code($locale)?$locale:'ru');
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="5"><title>SkyBridge CMS</title><p role="status">'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+        exit;
+    }
     exit('Site maintenance / Обновление сайта');
 }
 function sps_maintenance_request(string $dir,string $channel,string $action,string $ticket): bool {
@@ -43,11 +52,13 @@ function sps_maintenance_request(string $dir,string $channel,string $action,stri
         $phase=$record['phase']??'';
         $allowed=$channel==='tls'?['ready'=>['certificate']]:['ready'=>['apply'],'trial'=>['accept','rollback']];
         if (!in_array($action,$allowed[$phase]??[],true)||$ticket===''||!hash_equals($record['ticket']??'',$ticket)) return false;
+        $now=time();
+        if ($action==='accept'&&$now>=($record['deadline']??0)) return false;
         $dest=$dir.'/'.$channel.'-request.json';
         if (is_file($dest)) return false;
         $temp=tempnam($dir,'.request-');
         try {
-            if (!$temp||dirname($temp)!==$dir||file_put_contents($temp,json_encode(['action'=>$action,'ticket'=>$ticket],JSON_THROW_ON_ERROR))===false)
+            if (!$temp||dirname($temp)!==$dir||file_put_contents($temp,json_encode(['action'=>$action,'ticket'=>$ticket,'submitted_at'=>$now],JSON_THROW_ON_ERROR))===false)
                 throw new RuntimeException('Cannot write request.');
             return rename($temp,$dest);
         } finally {if ($temp&&is_file($temp)) unlink($temp);}

@@ -884,3 +884,30 @@ Ripristina versione precedente
 Aggiorna stato
 Apri la procedura tramite HTTPS
 Conserva la chiave. Nel gestore file del provider crea il file indicato con il contenuto seguente. Aggiorna la pagina e inserisci la chiave nel modulo di installazione.
+Aggiornamento in corso. La procedura si riaprirà al termine della verifica.
+schema database
+Carica ZIP
+Seleziona lo ZIP con la somma di controllo approvata dal gestore.
+File ricevuto. Il server verificherà il pacchetto prima dell’aggiornamento.
+Controlla release.sha256 nel gestore file. Inserisci le 64 cifre esadecimali della somma SHA-256.
+Il gestore deve registrare il pacchetto di installazione originale.
+Questo pacchetto è già installato.
+La somma non corrisponde. Scegli lo ZIP della versione indicata.
+Caricamento incompleto. Riprova o carica release.zip tramite il gestore file.
+Verifica database installato
+Integrità, schema e migrazioni dei moduli installati verificati.
+Termine per la conferma
+Controlla somma e contenuto dello ZIP preparato.
+Archivio rifiutato. Verifica SHA-256 e usa lo ZIP di installazione senza cartella principale.
+Verifica del database installato fallita. Apri la diagnostica nel pannello.
+Copia interrotta. Verifica accesso ai file e registro del servizio.
+Una modifica locale è in conflitto con il pacchetto. Verifica il file prima di riprovare.
+Migrazione di prova del database o dei moduli fallita. Controlla il registro.
+Spazio insufficiente per il pacchetto e la copia completa del sito.
+Cambio delle directory di versione fallito. Controlla il registro.
+Verifica del database fallita dopo il cambio. Ripristino avviato.
+Il termine per la conferma è scaduto.
+Il proprietario ha richiesto il ripristino.
+Certbot non trovato. Verifica l’installazione per l’account del servizio.
+Certbot non ha completato la richiesta. Il gestore può consultarne il registro.
+Tempo di attesa Certbot scaduto. Verifica l’esito prima di riprovare.
