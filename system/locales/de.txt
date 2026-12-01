@@ -927,3 +927,8 @@ Zum Aktivieren benötigte Module
 Von aktiven Modulen verwendet
 Ausstehende Schemaänderungen
 PHP benötigt Schreibzugriff auf dieses Verzeichnis
+Änderungen an Programmdateien
+Neue Dateien
+Zu aktualisierende Dateien
+Zu entfernende Dateien
+Konflikte bei der Paketvorbereitung

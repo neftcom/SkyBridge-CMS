@@ -95,6 +95,15 @@ with tempfile.TemporaryDirectory() as work:
     (inbox/'release.zip').write_bytes(packages[1].read_bytes())
     command('run')
     assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
+    review=row('offer-review')
+    assert review['sha']==sha(packages[1]) and review['changes']['change']==['VERSION','system/core/db.php']
+    assert not any(review['changes'][kind] for kind in ('add','remove','conflict'))
+    original=(site/'VERSION').read_bytes()
+    (site/'VERSION').write_text('local edit')
+    offer()
+    assert row('offer-review')['changes']['conflict']==['VERSION']
+    (site/'VERSION').write_bytes(original)
+    offer()
     # Initialize the previous schema from the authentic released migrations.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
     assert schema()==37

@@ -927,3 +927,8 @@ Modules nécessaires à l’activation
 Utilisé par les modules actifs
 Modifications de schéma prévues
 PHP doit pouvoir écrire dans ce dossier
+Modifications des fichiers du programme
+Fichiers à ajouter
+Fichiers à mettre à jour
+Fichiers à supprimer
+Conflits détectés à la préparation du paquet

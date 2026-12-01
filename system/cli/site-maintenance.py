@@ -151,6 +151,30 @@ def overlay(stage, archive, old, target):
                 raise ValueError("Candidate bytes differ: " + name)
 
 
+def review_package(site, old, target):
+    changes = {key: [] for key in ("add", "change", "remove", "conflict")}
+    for name in sorted(old.keys() | target.keys()):
+        if name.startswith("data/") and name not in {"data/.htaccess", "data/layout.json"}:
+            continue
+        if old.get(name) == target.get(name):
+            continue
+        kind = "add" if name not in old else "remove" if name not in target else "change"
+        changes[kind].append(name)
+        path = site / name
+        try:
+            if path.resolve() != path:
+                conflict = True
+            elif path.exists():
+                conflict = not path.is_file() or file_hash(path) not in {old.get(name), target.get(name)}
+            else:
+                conflict = kind == "change"
+        except (OSError, RuntimeError):
+            conflict = True
+        if conflict:
+            changes["conflict"].append(name)
+    return changes
+
+
 def publish_package(command, package, checksum, site, state):
     if not re.fullmatch("[a-f0-9]{64}", checksum) or file_hash(package) != checksum:
         raise ValueError("Wrong package SHA-256")
@@ -181,6 +205,7 @@ def publish_package(command, package, checksum, site, state):
             target = state / ("candidate-" + checksum + ".zip")
             os.replace(archive, target)
             previous = record(state, "update")
+            save(state, "offer-review", {"sha": checksum, "changes": review_package(site, current["files"], files)})
             save(state, "update", {"phase": "ready", "ticket": secrets.token_hex(16),
                                     "sha": checksum, "version": version, "schema": schema})
             old_sha = previous.get("sha", "")

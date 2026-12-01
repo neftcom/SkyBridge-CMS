@@ -61,6 +61,11 @@ function sps_install_update(): void {
     $phase=$record['phase']??'';$ticket=$record['ticket']??'';
     $pending=$dir&&is_file($dir.'/update-request.json')&&in_array($phase,['ready','trial'],true);
     $notice='';$checked=null;
+    $filePlan=[];
+    if ($dir&&isset($record['sha'])&&in_array($phase,['ready','trial','failed'],true)) {
+        $review=sps_maintenance_read($dir,'offer-review');
+        if (($review['sha']??null)===$record['sha']) $filePlan=$review['changes']??[];
+    }
     $schema=(int)cms_db()->query('PRAGMA user_version')->fetchColumn();
     $opcache=extension_loaded('Zend OPcache')&&filter_var(ini_get('opcache.enable'),FILTER_VALIDATE_BOOLEAN);
     if ($opcache&&$phase==='ready') $notice='mt_opcache';

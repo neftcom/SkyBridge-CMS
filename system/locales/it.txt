@@ -927,3 +927,8 @@ Moduli necessari per attivare
 Usato dai moduli attivi
 Modifiche previste allo schema
 PHP deve poter scrivere in questa cartella
+Modifiche ai file del programma
+File da aggiungere
+File da aggiornare
+File da rimuovere
+Conflitti rilevati durante la preparazione

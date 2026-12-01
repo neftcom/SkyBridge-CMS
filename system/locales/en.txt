@@ -927,3 +927,8 @@ Modules required to enable
 Used by enabled modules
 Pending schema changes
 PHP needs write access to this directory
+Program file changes
+Files to add
+Files to update
+Files to remove
+Conflicts found during package preparation

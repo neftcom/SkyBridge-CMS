@@ -928,7 +928,12 @@
     "module_needs",
     "module_used_by",
     "module_steps",
-    "setup_data_writable"
+    "setup_data_writable",
+    "mt_file_plan",
+    "mt_file_add",
+    "mt_file_change",
+    "mt_file_remove",
+    "mt_file_conflict"
   ],
   "aliases": {
     "content_files": "files",

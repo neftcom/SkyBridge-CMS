@@ -15,6 +15,12 @@ $watch=$method!=='POST'&&($pending||$phase==='issuing'||($screen==='update'&&$up
 <?php if(!$eligible&&$phase===''): ?><p><?=$tr('mt_tls_setup')?></p><?php endif; ?>
 <?php else: ?><p><?=$tr('mt_current')?> <strong><?=cms_h(VERSION)?></strong> · <?=$tr('mt_schema')?> <?=cms_h($schema)?></p>
 <?php if(isset($record['sha'])): ?><p><?=$tr('mt_candidate')?> <strong><?=cms_h($record['version'])?></strong> · <?=$tr('mt_schema')?> <?=cms_h($record['schema'])?><br><small>SHA-256 <code style="overflow-wrap:anywhere"><?=cms_h($record['sha'])?></code></small></p><?php endif; ?>
+<?php if($filePlan): ?><details><summary><?=$tr('mt_file_plan')?></summary>
+<?php foreach(['add','change','remove','conflict'] as $kind): $names=$filePlan[$kind]??[]; ?>
+<?php if($names): ?><details><summary><?=$tr('mt_file_'.$kind)?> (<?=count($names)?>)</summary><ul>
+<?php foreach($names as $name): ?><li><code><?=cms_h($name)?></code></li><?php endforeach; ?></ul></details>
+<?php else: ?><p><?=$tr('mt_file_'.$kind)?> (0)</p><?php endif; endforeach; ?></details>
+<?php if(!empty($filePlan['conflict'])): ?><p role="status"><?=$tr('mt_file_conflict')?> (<?=count($filePlan['conflict'])?>)</p><?php endif; endif; ?>
 <?php if($expected===''): ?><p role="alert"><?=$tr('mt_marker')?></p>
 <?php elseif($canUpload): ?><fieldset><legend><?=$tr('mt_upload')?></legend><p><?=$tr('mt_approved_zip')?><br><small>SHA-256 <code style="overflow-wrap:anywhere"><?=cms_h($expected)?></code></small></p>
 <?php if(($intake['sha']??null)===$expected&&in_array($intake['reason']??'',['intake','space'],true)): ?><p role="alert"><?=$tr('mt_reason_'.$intake['reason'])?></p><?php endif; ?>
