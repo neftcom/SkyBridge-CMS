@@ -144,7 +144,7 @@ function cms_content_browse_request(array $query,int $id): array {
     return $out;
 }
 function cms_language_query_params(array $query): array {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p'];
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p','new_entry','folder','type','order','ext','size'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     if (($query['view']??null)==='theme_editor') {
@@ -154,6 +154,7 @@ function cms_language_query_params(array $query): array {
         if (is_string($file)&&str_starts_with($file,'locales/')&&is_string($query['locale_key']??null)&&preg_match('/^[a-z][a-z0-9_.-]*$/D',$query['locale_key'])) $out['locale_key']=$query['locale_key'];
         if (is_string($query['placement']??null)&&preg_match('/^[1-9]\d*:[a-z][a-z-]*$/D',$query['placement'])) $out['placement']=$query['placement'];
     }
+    if(($query['act']??null)==='editor'&&isset($out['folder'])&&is_string($query['file']??null)&&strlen($query['file'])<=1024)$out['file']=$query['file'];
     $out+=cms_block_query($query);
     return $out;
 }

@@ -1,8 +1,9 @@
 <p><?=$h($tr('access_help'))?></p>
+<div data-admin-workspace="global-access" data-admin-label="<?=$h($tr('section_tabs'))?>">
 <?php foreach(['role'=>'roles','group'=>'groups'] as $kind=>$plural): ?>
-<h3><?=$h($tr($plural))?></h3>
+<section data-admin-pane="<?=$h($plural)?>" data-label="<?=$h($tr($plural))?>"><h3 class="workspace-fallback"><?=$h($tr($plural))?></h3><div data-admin-list="8" data-previous="<?=$h($tr('previous'))?>" data-next="<?=$h($tr('next'))?>">
 <?php foreach([...$vm['access'][$plural],[$kind.'_id'=>'','title'=>'','revision'=>0,'permissions'=>[],'roles'=>[],'quota_bytes'=>0]] as $item): ?>
-<details <?=$item['revision']?'':'open'?>><summary><?=$h($item['title']?:$tr('add'))?></summary>
+<details name="access-<?=$h($kind)?>"><summary><?=$h($item['title']?:$tr('add'))?></summary>
 <form method="post" action="<?=$h($base)?>" class="core-field-form">
 <input type="hidden" name="csrf" value="<?=$h($vm['csrf'])?>"><input type="hidden" name="revision" value="<?=$h($item['revision'])?>">
 <label>ID<input name="<?=$h($kind)?>_id" value="<?=$h($item[$kind.'_id'])?>" required <?=$item['revision']?'readonly':''?>></label>
@@ -13,6 +14,6 @@
 <?php foreach($vm['access']['role_options'] as $id=>$label): ?><label class="core-inline"><input type="checkbox" name="roles[]" value="<?=$h($id)?>" <?=in_array($id,$item['roles'],true)?'checked':''?>><?=$h($label)?></label><?php endforeach; ?></fieldset>
 <label><?=$h($tr('quota_bytes'))?><input type="number" min="0" name="quota_bytes" value="<?=$h($item['quota_bytes'])?>" required></label>
 <?php endif; ?>
-<div class="core-inline"><button name="act" value="save_<?=$h($kind)?>"><?=$h($tr('save'))?></button><?php if($item['revision']&&!in_array($item[$kind.'_id'],['member','members'],true)): ?><button name="act" value="delete_<?=$h($kind)?>" formnovalidate><?=$h($tr('delete'))?></button><?php endif; ?></div>
+<div class="core-inline"><button name="act" value="save_<?=$h($kind)?>"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button><?php if($item['revision']&&!in_array($item[$kind.'_id'],['member','members'],true)): ?><button name="act" value="delete_<?=$h($kind)?>" formnovalidate><?=$h($tr('delete'))?></button><?php endif; ?></div>
 </form></details>
-<?php endforeach; endforeach; ?>
+<?php endforeach; ?></div></section><?php endforeach; ?></div>

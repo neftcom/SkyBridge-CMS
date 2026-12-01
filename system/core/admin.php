@@ -18,7 +18,7 @@ function cms_admin_pages(): array {
     }
     return $out;
 }
-function cms_admin_account_page(int $number,int $size=50): array {
+function cms_admin_account_page(int $number,int $size=12): array {
     if (!cms_db_exists()) return ['items'=>[],'pages'=>1,'number'=>1,'total'=>0];
     $db=cms_db();$total=(int)$db->query('SELECT count(*) FROM core_accounts WHERE id NOT IN (SELECT account_id FROM core_site_owner)')->fetchColumn();
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));

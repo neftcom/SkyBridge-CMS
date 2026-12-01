@@ -52,7 +52,7 @@ try {
             $name=$args[$folder?'new_name_dir':'new_name_file']??null;
             if ($name!==basename($path)) sps_usage_assert_movable(DR,[$path]);
             $result=sps_admin_media_rename($path,$name,$folder);
-            $back(sps_admin_media_href($folder?$result:$dir),cms_mt('file_manager','renamed'));
+            $back(sps_admin_media_href($folder?$result:$dir,$folder?[]:sps_media_view_return($args)),cms_mt('file_manager','renamed'));
         case 'upload':
             $messages=[];$ok=true;
             foreach(sps_media_store_batch($dir,$_FILES['userfile']??[]) as $item) {
@@ -69,6 +69,9 @@ try {
             $paths=[];
             foreach($selected as $reference) $paths[sps_media_resolve_ref($reference,'any',false)]=true;
             $paths=array_keys($paths);
+            $row=($args['row_action']??null)==='1';
+            if($row&&($act!=='dell'||($args['confirm']??null)!=='1'||count($paths)!==1||dirname($paths[0])!==$dir))
+                throw new InvalidArgumentException(cms_mt('file_manager','select_items'));
             if ($act==='chmod') {
                 $errors=0;
                 foreach($paths as $path) if (!@chmod($path,is_dir($path)?0755:0644)) ++$errors;
@@ -78,7 +81,7 @@ try {
             $result=sps_trash_move($paths);
             foreach($result['moved'] as $id) System::notification(sprintf(cms_mt('file_manager','event_trash'),sps_trash_read($id)['relative']));
             $notice=sprintf(cms_mt('file_manager','moved_count'),count($result['moved']));
-            if ($result['error']==='') $back('files.php?act=trash',$notice);
+            if ($result['error']==='') $back($row?sps_admin_media_href($dir,sps_media_view_return($args)):'files.php?act=trash',$notice);
             $notice.=' '.$result['error'];$failed=true;http_response_code(409);
             $resultLinks[]=[cms_t('trash'),'files.php?act=trash'];$act='index';break;
     }
@@ -89,6 +92,7 @@ try {
     $notice=$expected?$failure->getMessage():cms_t('block_error');
     if (!$expected) error_log('CMS files: '.get_class($failure));
     $failed=true;
+    if(($args['row_action']??null)==='1'||$act==='renamefile')$_GET=sps_media_view_return($args)+$_GET;
     $act=$act==='trash_restore'?'trash':(in_array($act,['editor','save_file'],true)&&$file!==null?'editor':'index');
 }
 if ($notice==='') $notice=(string)($_SESSION['media_notice']??'');

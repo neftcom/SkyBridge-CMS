@@ -109,6 +109,8 @@ ck(str_contains($switch,'name="q" value="&lt;test&gt;"')&&str_contains($switch,'
 $_GET=[];$GLOBALS['cms_host']=['locale'=>'zz-zz'];
 ck(str_contains(cms_language_switch(),'<option value="" disabled selected>zz-zz</option>'),'missing host language cannot block dropdown');
 $GLOBALS['cms_host']=[];
+ck(cms_language_query_params(['act'=>'editor','folder'=>'docs','file'=>'docs/a.txt','size'=>'8','type'=>'documents','order'=>'name','token'=>'private'])===['act'=>'editor','folder'=>'docs','type'=>'documents','order'=>'name','size'=>'8','file'=>'docs/a.txt'],'file manager context retained');
+ck(cms_language_query_params(['view'=>'content_records','new_entry'=>'1','token'=>'private'])===['view'=>'content_records','new_entry'=>'1'],'new material context retained');
 $GLOBALS['settings_value']=['default'=>'../bad','digest'=>'ru'];
 ck(cms_ui_locale()==='ru'&&cms_t('save')==='Сохранить','UI remains available when language settings are invalid');
 try {cms_language_settings();throw new LogicException('invalid saved language accepted');} catch(InvalidArgumentException $e){ck(true,'settings validation remains strict');}

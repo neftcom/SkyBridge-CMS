@@ -28,5 +28,5 @@ raw=json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encod
 # The single-section editor now includes the restore selector and button.
 assert 'data-typical-settings' in fixtures['builder-1'] and 'data-typical-settings' not in fixtures['builder-0']
 assert (len(out),forms,controls)==(11,41,504)
-assert digest=='3ac0c56bcf56b6814ff00ba1bbaeb959390e80747cd7f87f0da8218914d6ce0e',digest
+assert digest=='bd109c08521f45c223251345585d3343753ba94346824146ea535a42bb82fe5d',digest
 print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')

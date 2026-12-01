@@ -24,10 +24,10 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <?php
 if ($status==='admin') {
     echo $ADMIN_HEAD_HTML;
-    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script>';
+    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=1"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-1">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-2">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {

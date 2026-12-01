@@ -127,7 +127,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         if (!in_array($state,['pending','published','hidden'],true)) $state='pending';
         $filter=$query['ctype']??'';$filter=is_string($filter)&&isset($types[$filter])?$filter:'';
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-        $queue=cms_content_moderation_page($db,$state,$filter,$number);
+        $queue=cms_content_moderation_page($db,$state,$filter,$number,8);
         foreach($queue['items'] as &$row) {
             $row['href']='core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'entry_id'=>$row['entry_id']],'','&',PHP_QUERY_RFC3986);
         }
@@ -153,7 +153,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
     $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
     $group=$query['cset']??'';$group=is_string($group)&&isset($sets[$group])?$group:'';
     $out['group']=$group;
-    $out['entries']=cms_content_page($db,['type'=>$key,'set'=>$group],$number,30,false);
+    $out['entries']=cms_content_page($db,['type'=>$key,'set'=>$group],$number,12,false);
     $out['fields']=array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
     $id=$query['entry_id']??'';$entry=null;
     if (is_string($id)&&preg_match('/^c-[a-f0-9]{32}$/D',$id)) $entry=cms_content_entry($db,$id);
@@ -171,7 +171,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_fields($db,$entry);
-        $out['comments']=cms_content_discussion_page($db,$id,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1,30,false);
+        $out['comments']=cms_content_discussion_page($db,$id,filter_var($query['cp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1,8,false);
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;

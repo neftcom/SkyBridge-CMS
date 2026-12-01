@@ -12,8 +12,8 @@ function sps_media_view_options(array $query): array {
     if (!is_string($type) || !isset(sps_media_view_types('ru')[$type])) $type='all';
     if (!is_string($order) || !isset(sps_media_view_orders('ru')[$order])) $order='name';
     if (!is_string($extension) || !preg_match('/^[a-zA-Z0-9]{0,32}$/D',$extension)) $extension='';
-    $size=filter_var($query['size'] ?? 100,FILTER_VALIDATE_INT);
-    if (!in_array($size,[25,50,100,200],true)) $size=100;
+    $size=filter_var($query['size'] ?? 8,FILTER_VALIDATE_INT);
+    if (!in_array($size,[8,12,25,50,100,200],true)) $size=8;
     return ['type'=>$type,'order'=>$order,'ext'=>strtolower($extension),'size'=>$size];
 }
 function sps_media_view_category(array $row): string {
@@ -56,4 +56,11 @@ function sps_media_view_summary(array $items): array {
     }
     ksort($out['extensions'],SORT_NATURAL);
     return $out;
+}
+
+// Reconstruct only allowed view parameters after a row operation, never a URL.
+function sps_media_view_return(array $post): array {
+    $view=[];foreach(['q','page','size','type','order','ext'] as $key) if(is_string($post['return_'.$key]??null))$view[$key]=$post['return_'.$key];
+    $q=$view['q']??'';if(!preg_match('//u',$q))$q='';
+    return ['q'=>$q,'page'=>filter_var($view['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1]+sps_media_view_options($view);
 }

@@ -44,10 +44,10 @@ $folderUrl=sps_admin_media_href($dir);
 <form method="get" action="files.php" class="module-list-filter"><?=cms_field_hidden(['folder'=>$relative])?>
 <label><?=cms_h(cms_t('search'))?><input type="search" name="q" value="<?=$h($q)?>" placeholder="<?=cms_h(cms_mt('file_manager','find_folder'))?>"></label>
 <label><?=cms_h(cms_mt('file_manager','type'))?><select name="type"><?php foreach (sps_media_view_types() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['type']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<label><?=cms_h(cms_mt('file_manager','extension'))?><select name="ext"><option value=""><?=cms_h(cms_t('all'))?></option><?php $extensions=$available['extensions'];if ($options['ext']!=='') $extensions+=[$options['ext']=>0];foreach ($extensions as $ext=>$n): ?><option value="<?=$h($ext)?>" <?=$options['ext']===$ext?'selected':''?>><?=$h('.'.$ext)?> (<?=$n?>)</option><?php endforeach; ?></select></label>
+<details class="media-filter-extra"><summary><?=cms_h(cms_t('filters'))?></summary><div class="core-inline"><label><?=cms_h(cms_mt('file_manager','extension'))?><select name="ext"><option value=""><?=cms_h(cms_t('all'))?></option><?php $extensions=$available['extensions'];if ($options['ext']!=='') $extensions+=[$options['ext']=>0];foreach ($extensions as $ext=>$n): ?><option value="<?=$h($ext)?>" <?=$options['ext']===$ext?'selected':''?>><?=$h('.'.$ext)?> (<?=$n?>)</option><?php endforeach; ?></select></label>
 <label><?=cms_h(cms_t('position'))?><select name="order"><?php foreach (sps_media_view_orders() as $key=>$label): ?><option value="<?=$h($key)?>" <?=$options['order']===$key?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<label><?=cms_h(cms_mt('file_manager','per_page'))?><select name="size"><?php foreach ([25,50,100,200] as $n): ?><option value="<?=$n?>" <?=$options['size']===$n?'selected':''?>><?=$n?></option><?php endforeach; ?></select></label>
-<button><?=cms_h(cms_mt('file_manager','show'))?></button><a href="<?=$h($folderUrl)?>"><?=cms_h(cms_t('material_filter_reset'))?></a></form>
+<label><?=cms_h(cms_mt('file_manager','per_page'))?><select name="size"><?php foreach ([8,12,25,50,100,200] as $n): ?><option value="<?=$n?>" <?=$options['size']===$n?'selected':''?>><?=$n?></option><?php endforeach; ?></select></label>
+</div></details><button type="submit"<?=cms_admin_icon_control('search',cms_mt('file_manager','show'))?>><?=cms_admin_icon('search')?></button><a href="<?=$h($folderUrl)?>"<?=cms_admin_icon_control('refresh',cms_t('material_filter_reset'))?>><?=cms_admin_icon('refresh')?></a></form>
 <form id="media-batch" method="post" action="files.php"><?=$folderFields?>
 <div class="page-editor-toolbar"><button name="act" value="dell" type="submit" data-confirm-trash><?=cms_h(cms_mt('file_manager','move_trash'))?></button><button name="act" value="chmod" type="submit"><?=cms_h(cms_mt('file_manager','restore_permissions'))?></button></div></form>
 <p><?=cms_h(sprintf(cms_mt('file_manager','listing_summary'),$summary['folders'],$summary['files'],convert_size($summary['bytes']),$page,$pages))?></p>
@@ -55,7 +55,7 @@ $folderUrl=sps_admin_media_href($dir);
 <?php foreach ($list as $item):
     $path=$item['path'];$name=$item['name'];$isDir=$item['directory'];
     $ref=sps_media_relative($path);$url=$isDir?'':sps_media_public_url($path);
-    $preview='/vid/media-preview.php?path='.rawurlencode($url);
+    $preview='/vid/media-preview.php?path='.rawurlencode($url);$returnFields=cms_field_hidden(['return_q'=>$q,'return_page'=>$page]+array_combine(array_map(static fn($k)=>'return_'.$k,array_keys($options)),array_values($options)));
     ?>
 <tr><td><input type="checkbox" form="media-batch" name="obj[]" value="<?=$h($ref)?>" aria-label="<?=$h($name)?>"></td>
 <td><div class="sps-catalog-list-entry">
@@ -64,10 +64,10 @@ $folderUrl=sps_admin_media_href($dir);
 <div><a href="<?=$h($isDir?sps_admin_media_href($path):$preview)?>"<?=$isDir?'':' target="_blank" rel="noopener"'?>><?=$h($name)?></a></div></div></td>
 <td><?=$isDir?'—':$h(convert_size($item['size']))?></td>
 <td><?=$h(date('d.m.Y H:i',$item['modified']))?><br><small><?=sprintf('%04o',$item['mode'])?></small></td>
-<td><?php if (!$isDir): ?><div class="media-row-tools"><button type="button" data-copy-media="<?=$h($url)?>"><?=cms_h(cms_mt('file_manager','copy_link'))?></button>
-<?php if (strtolower(pathinfo($name,PATHINFO_EXTENSION))==='txt'): ?><a href="<?=$h(sps_admin_media_href($dir,['act'=>'editor','file'=>$ref]))?>"><?=cms_h(cms_t('edit'))?></a><?php endif; ?></div>
-<details><summary><?=cms_h(cms_mt('file_manager','rename'))?></summary><form method="post" action="files.php"><?=$folderFields.cms_field_hidden(['act'=>'renamefile','file'=>$ref])?><input name="new_name_file" aria-label="<?=cms_h(cms_mt('file_manager','new_file_name'))?>" required value="<?=$h($name)?>"><button><?=cms_h(cms_t('material_filter_apply'))?></button></form></details>
-<?php else: ?><a href="<?=$h(sps_admin_media_href($path))?>"><?=cms_h(cms_t('component_value_open'))?></a><?php endif; ?></td></tr>
+<td><div class="media-row-tools"><?php if (!$isDir): ?><a href="<?=$h($preview)?>" target="_blank" rel="noopener"<?=cms_admin_icon_control('preview',cms_t('admin_icon_preview'))?>><?=cms_admin_icon('preview')?></a><button type="button" data-copy-media="<?=$h($url)?>"<?=cms_admin_icon_control('copy',cms_mt('file_manager','copy_link'))?>><?=cms_admin_icon('copy')?></button>
+<?php if (strtolower(pathinfo($name,PATHINFO_EXTENSION))==='txt'): ?><a href="<?=$h(sps_admin_media_href($dir,['act'=>'editor','file'=>$ref]))?>"<?=cms_admin_icon_control('edit',cms_t('edit'))?>><?=cms_admin_icon('edit')?></a><?php endif; ?>
+<details><summary<?=cms_admin_icon_control('setting',cms_mt('file_manager','rename'))?>><?=cms_admin_icon('setting')?></summary><form method="post" action="files.php"><?=$folderFields.$returnFields.cms_field_hidden(['act'=>'renamefile','file'=>$ref])?><input name="new_name_file" aria-label="<?=cms_h(cms_mt('file_manager','new_file_name'))?>" required value="<?=$h($name)?>"><button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button></form></details>
+<?php else: ?><a href="<?=$h(sps_admin_media_href($path))?>"<?=cms_admin_icon_control('files',cms_t('component_value_open'))?>><?=cms_admin_icon('files')?></a><?php endif; ?><details class="cms-icon-delete"><summary<?=cms_admin_icon_control('trash',cms_mt('file_manager','move_trash'))?>><?=cms_admin_icon('trash')?></summary><form method="post" action="files.php"><?=$folderFields.$returnFields.cms_field_hidden(['act'=>'dell','row_action'=>'1'])?><input type="hidden" name="obj[]" value="<?=$h($ref)?>"><label><input type="checkbox" name="confirm" value="1" required> <?=cms_h(cms_mt('file_manager','trash_confirm'))?></label><button type="submit"<?=cms_admin_icon_control('check',cms_mt('file_manager','move_trash'))?>><?=cms_admin_icon('check')?></button></form></details></div></td></tr>
 <?php endforeach; if (!$list): ?><tr><td colspan="5"><?=cms_h(cms_mt('file_manager','empty_folder'))?></td></tr><?php endif; ?>
 </tbody></table>
 <nav class="page-editor-toolbar" aria-label="<?=cms_h(cms_mt('file_manager','pagination'))?>"><?php if ($page>1): ?><a href="<?=$h(sps_admin_media_href($dir,['q'=>$q,'page'=>$page-1]+$options))?>"><?=cms_h(cms_t('previous'))?></a><?php endif; ?>

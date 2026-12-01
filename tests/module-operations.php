@@ -37,6 +37,8 @@ check_ops(array_column($list,'name')===['docs','b.PDF','a.pdf'],'folders stay na
 check_ops(sps_media_view_summary($list)===['files'=>2,'folders'=>1,'bytes'=>150,'extensions'=>['pdf'=>2]],'filtered size totals');
 check_ops(array_column(sps_media_view_apply($rows,sps_media_view_options(['type'=>'archives'])),'name')===['docs','backup.zip'],'archive filter');
 check_ops(array_column(sps_media_view_apply($rows,sps_media_view_options(['type'=>'folders'])),'name')===['docs'],'folder filter');
-check_ops(sps_media_view_options(['type'=>[],'order'=>'bad','ext'=>'../pdf','size'=>0])===['type'=>'all','order'=>'name','ext'=>'','size'=>100],'invalid view controls normalized');
+check_ops(sps_media_view_options(['type'=>[],'order'=>'bad','ext'=>'../pdf','size'=>0])===['type'=>'all','order'=>'name','ext'=>'','size'=>8],'invalid view controls normalized');
+check_ops(sps_media_view_return(['return_q'=>'a & b','return_type'=>'images','return_order'=>'size-desc','return_ext'=>'PNG','return_page'=>'3','return_size'=>'25','return_url'=>'https://example.test'])===['q'=>'a & b','page'=>3,'type'=>'images','order'=>'size-desc','ext'=>'png','size'=>25],'row action preserves allowed view state');
+check_ops(sps_media_view_return(['return_q'=>[],'return_page'=>'-1','return_size'=>'999','return_type'=>'invalid'])===['q'=>'','page'=>1,'type'=>'all','order'=>'name','ext'=>'','size'=>8],'invalid row view state rejected');
 check_ops(count($rows)===5,'view does not mutate rows');
 echo "PASS: $n registry, module health, backup retention and file view checks.\n";
