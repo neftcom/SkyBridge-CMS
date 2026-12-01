@@ -8,6 +8,7 @@ $form=$m['form'];
 ?>
 <section class="cms-block cms-view-<?=cms_h($view)?><?=($block['display_variant']??null)==='compact'?' cms-density-compact':''?>" id="block-<?=cms_h($block['id'])?>">
 <h2><?=cms_h($m['title'])?></h2>
+<?php if(!empty($m['subforums'])): ?><nav aria-label="<?=cms_h(cms_t('forum_subforums'))?>"><ul><?php foreach($m['subforums'] as $group): ?><li><a href="<?=cms_h($group['href'])?>"><?=$group['parent']?'↑ ':''?><?=cms_h($group['title'])?></a></li><?php endforeach; ?></ul></nav><?php endif; ?>
 <?=cms_theme_feature($m,$view,$block,'feed_links')?>
 <?php if($m['notice']!==''): ?><p role="status"><?=cms_h($m['notice'])?></p><?php endif; ?>
 <?php if($m['detail']): ?><p><a href="<?=cms_h($m['back'])?>">← <?=cms_h($m['title'])?></a></p><?php endif; ?>

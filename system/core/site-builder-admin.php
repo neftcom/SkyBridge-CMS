@@ -50,6 +50,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     }
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;
+    if ($selected&&$tab==='forum') $editor['subforums']=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
     return compact('tabs','tab','rows','draft','selected','editor');
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
@@ -67,6 +68,23 @@ function cms_structure_row(PDO $db,$uid,$token): array {
     $row=cms_site_builder_rows($db)[$uid]??null;
     if (!$row||!hash_equals(cms_site_builder_token($row),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
+}
+function cms_structure_create_subforum(PDO $db,array $post): void {
+    cms_transaction($db,static function(PDO $db) use($post) {
+        $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
+        $parent=cms_content_key($post['parent_key']??null);
+        $title=cms_plain_text($post['title']??null,4096);
+        $key=cms_content_key($post['draft_key']??null);
+        if (!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum'
+            ||!isset(cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false)[$parent]))
+            throw new DomainException(cms_t('mt_stale'));
+        $old=cms_query($db,'SELECT parent_key,title FROM core_content_sets WHERE set_key=?',[$key])->fetch();
+        if ($old) {
+            if ($old['parent_key']!==$parent||$old['title']!==$title) throw new DomainException(cms_t('mt_stale'));
+            return;
+        }
+        cms_query($db,"INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'catalog')",[$key,$parent,$title]);
+    });
 }
 function cms_structure_create(PDO $db,array $post,string $primary): string {
     $preset=cms_content_key($post['preset']??null);

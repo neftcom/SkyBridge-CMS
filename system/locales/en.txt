@@ -170,7 +170,7 @@ Address
 
 
 Site builder
-Site sections
+Structure
 Section addresses
 Behavior
 Add an independent section
@@ -987,3 +987,5 @@ Site maintenance
 Build
 Navigation
 The installed build is newer than the one published in main.
+Subforums
+Create subforum

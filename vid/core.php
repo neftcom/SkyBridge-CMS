@@ -60,6 +60,10 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         switch($view.':'.$act) {
+            case 'site_builder:create_subforum':
+                if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
+                cms_structure_create_subforum(cms_db(),$_POST);
+                $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
             case 'site_builder:create_structure':
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
@@ -164,7 +168,7 @@ try {
             } elseif ($error&&$current&&($_POST['act']??null)==='save_structure') {
                 $posted=$_POST['sections'][$current['id']]??[];
                 if (is_array($posted)&&($posted['token']??null)===$current['token']) {
-                    $editable=array_diff_key($current,array_flip(['id','preset','token','active','location','type_key','page_access','type_enabled','records_url','moderation_url','type_url','access_url']));
+                    $editable=array_diff_key($current,array_flip(['id','preset','token','active','location','type_key','block_id','set_key','page_access','type_enabled','records_url','moderation_url','type_url','access_url']));
                     $fields=array_filter(array_intersect_key($posted,$editable),'is_string');
                     $vm['structures']['editor']['rows'][$current['id']]=array_replace($current,$fields);
                 }

@@ -170,7 +170,7 @@ Adresse
 
 
 Constructeur de site
-Sections du site
+Composition
 Adresses des sections
 Règles de fonctionnement
 Ajouter une section indépendante
@@ -987,3 +987,5 @@ Maintenance du site
 Compilation
 Navigation
 La version installée est plus récente que celle publiée dans main.
+Sous-forums
+Créer un sous-forum

@@ -170,7 +170,7 @@ Adresse
 
 
 Website-Konfigurator
-Website-Bereiche
+Aufbau
 Bereichsadressen
 Verhalten
 Eigenen Bereich hinzufügen
@@ -987,3 +987,5 @@ Website-Wartung
 Build
 Navigation
 Der installierte Build ist neuer als der in main veröffentlichte.
+Unterforen
+Unterforum erstellen

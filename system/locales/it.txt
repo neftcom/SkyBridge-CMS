@@ -170,7 +170,7 @@ Indirizzo
 
 
 Configuratore del sito
-Sezioni del sito
+Struttura
 Indirizzi delle sezioni
 Regole di funzionamento
 Aggiungi una sezione indipendente
@@ -987,3 +987,5 @@ Manutenzione del sito
 Build
 Navigazione
 La build installata è più recente di quella pubblicata in main.
+Sottoforum
+Crea sottoforum

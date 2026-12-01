@@ -157,13 +157,30 @@ function cms_content_block_contract(): array {
                 $reset=cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null,'mc_'.$id=>null,'mf_'.$id=>null,'mv_'.$id=>null]);
                 $input=['category'=>'','field'=>'','value'=>''];
                 $filters=cms_content_output_enabled($layout,$c['view'],'filters');
-                if ($filters) try {
+                $forumGroups=cms_forum_groups($db,$id,$locale,true);
+                $subforum='';
+                $subforums=[];
+                if ($filters||$forumGroups) try {
                     $input=cms_content_browse_request($_GET,$id);
-                    $selection=cms_content_browse_selection($db,$c,$input,$locale,$actor);
+                    $criteria=$input;
+                    if ($input['category']!==''&&isset($forumGroups[$input['category']])&&$input['category']!==$c['set']) {
+                        $subforum=$input['category'];
+                        $criteria['category']='';
+                        $selection['browse_category']=$subforum;
+                    }
+                    if (!$filters&&($criteria['category']!==''||$criteria['field']!=='')) throw new InvalidArgumentException('Filter unavailable.');
+                    $selection=cms_content_browse_selection($db,$selection,$criteria,$locale,$actor);
                 } catch(InvalidArgumentException $e) {$invalid=true;$input=['category'=>'','field'=>'','value'=>''];}
+                if (!$detail&&!$invalid&&$forumGroups) {
+                    $current=$subforum!==''?$subforum:$c['set'];
+                    foreach($forumGroups as $key=>$group) if ($group['parent']===$current||($subforum!==''&&$key===$forumGroups[$current]['parent'])) {
+                        $subforums[]=['title'=>$group['title'],'parent'=>$key===$forumGroups[$current]['parent'],
+                            'href'=>cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null,'mc_'.$id=>$key===$c['set']?null:$key,'mf_'.$id=>null,'mv_'.$id=>null]).'#block-'.$id];
+                    }
+                }
                 if ($detail&&$invalid) $browse=['invalid'=>true];
                 if (!$detail&&$filters) {
-                    $categories=[];
+                    $categories=$subforum!==''?[$subforum=>$forumGroups[$subforum]['title']]:[];
                     foreach(cms_content_browse_groups($db,$c,$locale,$actor) as $key=>$group) if ($group['kind']==='category') $categories[$key]=$group['title'];
                     $base=$c;
                     if ($input['category']!=='') $base['browse_category']=$input['category'];
@@ -241,7 +258,7 @@ function cms_content_block_contract(): array {
                     'page_links'=>cms_block_page_links($comments['number'],$comments['pages'],$commentUrl),
                     'previous'=>$comments['number']>1?$commentUrl($comments['number']-1):null,
                     'next'=>$comments['number']<$comments['pages']?$commentUrl($comments['number']+1):null];
-                $submission=!$detail&&cms_content_output_enabled($layout,$c['view'],'submission')?cms_content_submission_model($db,$c):null;
+                $submission=!$invalid&&!$detail&&cms_content_output_enabled($layout,$c['view'],'submission')?cms_content_submission_model($db,$c):null;
                 $canSubmit=$submission!==null;
                 $form=$discussion?cms_block_form($block,'comment',$selected):($canSubmit?cms_block_form($block,'submit'):['allowed'=>false]);
                 if (!$form['allowed']) $submission=null;
@@ -249,7 +266,7 @@ function cms_content_block_contract(): array {
                     $fields=$submission['fields'];
                     foreach($fields as &$f) $f['title']=cms_text_version($f['title'],$f['title_i18n'],$locale,4096);
                     unset($f);
-                    $submission=['fields'=>$fields,'system'=>$submission['system'],'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
+                    $submission=['subforum'=>$subforum,'fields'=>$fields,'system'=>$submission['system'],'revision'=>(int)$submission['type']['revision'],'pending'=>$submission['pending']];
                 }
                 $closed=$discussion&&(int)$slice['items'][0]['discussion_closed'];$reply=null;
                 if ($discussion) {
@@ -291,7 +308,8 @@ function cms_content_block_contract(): array {
                 }
                 $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
                     cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
-                return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
+                if ($subforum!=='') $title=$forumGroups[$subforum]['title'];
+                return ['subforums'=>$subforums,'title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
                     'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'neighbor_titles'=>$neighborTitles,'photo_position'=>$photoPosition,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>($invalid?$reset:cms_block_url($path,$id,$collectionPage,['pi_'.$id=>null,'ft_'.$id=>null])).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'reply'=>$reply,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'comment_pager'=>$commentPager,'form'=>$form,'selected'=>$selected]
@@ -328,8 +346,17 @@ function cms_content_block_contract(): array {
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {
                     if (!cms_block_actor_current($db,$block,$user,'submit')||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                         throw new DomainException('Placement changed.');
-                    $r=cms_content_submit_inside($db,$block['config'],$user->id,$post);
-                    return $r['state']==='published'?['result'=>'saved','params'=>['pi_'.$block['id']=>$r['id']]]:['result'=>'pending'];
+                    $config=$block['config'];
+                    if (($post['subforum']??'')!=='') {
+                        $target=cms_content_key($post['subforum']);
+                        $groups=cms_forum_groups($db,(int)$block['id'],cms_content_locale(),true);
+                        if (!isset($groups[$target])||$target===$config['set']) throw new DomainException('Subforum unavailable.');
+                        $config['set']=$target;
+                    }
+                    $r=cms_content_submit_inside($db,$config,$user->id,$post);
+                    $params=isset($target)?['mc_'.$block['id']=>$target]:[];
+                    if ($r['state']==='published') $params['pi_'.$block['id']]=$r['id'];
+                    return ['result'=>$r['state']==='published'?'saved':'pending','params'=>$params];
                 });
             }
             if ($action!=='content_comment') throw new InvalidArgumentException('Unknown content action.');

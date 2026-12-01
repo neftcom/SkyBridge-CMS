@@ -25,6 +25,21 @@ function cms_content_group_available(PDO $db,string $key,bool $catalog=false): b
     return cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT 1 FROM visible_groups v
         JOIN core_content_sets g USING(set_key) WHERE g.set_key=?'.($catalog?" AND g.kind='catalog'":''),[$key])->fetchColumn()!==false;
 }
+// Only the catalog owned by the selected forum can supply subforums to its block.
+function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array {
+    $visible=$public?cms_content_public_sets_sql().',':'';
+    $gate=$public?' JOIN visible_groups v ON v.set_key=g.set_key':'';
+    $sql="WITH RECURSIVE ".$visible." tree(set_key) AS (
+        SELECT s.set_key FROM core_site_sections s WHERE s.block_id=? AND s.preset='forum'
+        UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
+        WHERE g.kind='catalog' AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+    ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
+    $groups=[];
+    foreach(cms_query($db,$sql,[$block]) as $r) {
+        $groups[$r['set_key']]=['parent'=>$r['parent_key'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
+    }
+    return $groups;
+}
 // Return only classifications of entries already selected by the normal ACL.
 // Never reveal labels from inaccessible records or closed ancestors.
 function cms_content_browse_groups_sql(string $from): string {

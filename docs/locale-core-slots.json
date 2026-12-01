@@ -988,7 +988,9 @@
     "dash_maintenance",
     "dash_build",
     "panel_navigation",
-    "up_channel_behind"
+    "up_channel_behind",
+    "forum_subforums",
+    "forum_add_subforum"
   ],
   "aliases": {
     "content_files": "files",

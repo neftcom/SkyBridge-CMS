@@ -29,7 +29,7 @@ for (const root of document.querySelectorAll('[data-site-builder]')) {
     const peers=rows.filter(element=>element!==row);
     const sync=()=>{
       const inactive=row.dataset.builderExisting==='0'&&field.value==='0';
-      title.disabled=inactive;
+      for(const input of row.querySelectorAll('input:not([type=hidden]),select:not([data-builder-active])')) input.disabled=inactive;
       for(const peer of peers) {
         peer.hidden=inactive;
         for(const input of peer.querySelectorAll('input,select,textarea')) input.disabled=inactive;
