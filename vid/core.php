@@ -66,7 +66,12 @@ try {
                 $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
             case 'site_builder:save_functions':
                 if (($_GET['structure']??null)!=='@functions') throw new DomainException(cms_t('request_rejected'));
-                cms_structure_save_functions(cms_db(),$_POST);$contentReturn=['structure'=>'@functions'];break;
+                $scope=$_GET['section_uid']??null;
+                if ($scope!==null&&$scope!==($_POST['section_uid']??null)) throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_functions(cms_db(),$_POST);
+                $contentReturn=['structure'=>'@functions'];
+                if ($scope!==null) $contentReturn['section_uid']=$scope;
+                break;
             case 'site_builder:create_structure':
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':

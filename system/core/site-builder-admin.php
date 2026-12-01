@@ -19,6 +19,11 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     if ($tab==='@functions') {
         $functions=cms_structure_function_catalog();
         $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
+        if ($edit!==null) {
+            if (!is_string($edit)||!isset($columns[$edit])) throw new DomainException(cms_t('mt_stale'));
+            $selected=$columns[$edit];
+            $columns=[$edit=>$selected];
+        }
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
         foreach ($columns as $uid=>&$column) $column['states']=cms_structure_function_states($column,$functions,$uid===$defaultsFor);
         unset($column);

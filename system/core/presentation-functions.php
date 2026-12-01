@@ -97,3 +97,14 @@ function cms_presentation_module_label(string $id,string $key): string {
 }
 function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}
 function cms_content_preset_keys(): array {return array_keys(cms_content_presets());}
+
+// Module output slots are scoped to the page's managed structure. Ordinary
+// pages inherit the registered output of their enabled providers.
+function cms_section_output_modes(PDO $db,string $uid): array {
+    $raw=cms_query($db,'SELECT b.config_json FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id WHERE s.page_uid=?',[$uid])->fetchColumn();
+    return $raw===false?[]:(json_decode($raw,true,32,JSON_THROW_ON_ERROR)['module_output']??[]);
+}
+function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
+function cms_module_output_allowed(array $modes,string $module,string $slot): bool {
+    return ($modes[cms_module_output_key($module,$slot)]??'1')==='1';
+}

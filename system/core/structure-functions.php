@@ -16,6 +16,14 @@ function cms_structure_function_catalog(): array {
     $out['accept_entries']=['label'=>'content_submit_here','kind'=>'placement'];
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
+    $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
+    foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
+        $ready=is_callable(['Module','enabled'])&&Module::enabled($id)&&cms_theme_module_ready($id);
+        foreach ($slots as $slot=>[$label,$kind,$target]) {
+            $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],
+                'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
+        }
+    }
     return $out;
 }
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false): array {
@@ -30,6 +38,8 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
         'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode)),
         'feed'=>in_array($key,cms_content_feed_formats($settings),true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings),
+        'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot']),
+        'page'=>$typical||!empty($row[$key]),
         'required'=>true
     };
     return $states;
@@ -49,7 +59,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
             throw new InvalidArgumentException(cms_t('request_rejected'));
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        $next=$config;
+        $next=$config;$sitemap=(int)$row['sitemap'];
         $rules=array_map('intval',array_intersect_key($row,cms_structure_rule_defaults($row['preset'])));
         $inputs=cms_content_input_modes((int)$row['author_profile']);
         $formats=array_fill_keys(cms_content_feed_formats($config),true);
@@ -58,6 +68,8 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             $modes=match($spec['kind']) {
                 'input'=>['0','1','2'],
                 'layout'=>['auto','0','1'],
+                'module'=>$spec['ready']?['auto','0','1']:[],
+                'page'=>['0','1'],
                 'rule','attributes','attachments','feed','placement'=>['0','1'],
                 default=>[]
             };
@@ -68,6 +80,13 @@ function cms_structure_save_functions(PDO $db,array $post): void {
                 case 'layout':
                     if (($config[$key]??'auto')!==$value) $next[$key]=$value;
                     break;
+                case 'page': $sitemap=(int)$value;break;
+                case 'module':
+                    if ($value==='auto') {
+                        unset($next['module_output'][$key]);
+                        if (empty($next['module_output'])) unset($next['module_output']);
+                    } else $next['module_output'][$key]=$value;
+                    break;
                 case 'feed': $formats[$key]=$value==='1';break;
                 default:
                     if ((int)($config[$key]??0)!==(int)$value) $next[$key]=(int)$value;
@@ -77,6 +96,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         if ($format!==($config['feed_format']??'off')) $next['feed_format']=$format;
         if ($next!==$config) cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=?',
             [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id']]);
+        if ($sitemap!==(int)$row['sitemap']) cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=?',[$sitemap,$row['page_uid']]);
         $profile=cms_content_input_profile($inputs);
         if ($profile!==(int)$row['author_profile']||array_filter($rules,static fn($value,$key)=>$value!==(int)$row[$key],ARRAY_FILTER_USE_BOTH))
             cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,revision=revision+1 WHERE type_key=?',

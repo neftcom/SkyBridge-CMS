@@ -23,13 +23,29 @@ $localeFile=in_array($file,cms_theme_locale_files(true,$themeRoot),true);
 $draft=$loaded['draft'];$source=$draft['data']['source'][0]??$active;$history=[];$inspected=null;
 try {if ($secure) $history=sps_editor_template_history($context);} catch(Throwable $e) {$secure=false;$error=true;$notice=cms_mt('site-editor','draft_storage_unavailable');}
 $stale=$draft!==null&&!hash_equals($draft['context']['base'],$base);
-$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeLabels=[];
+$outputModes=[];$placements=[];$choices=[];$config=null;$selected=null;$slots=[];$features=[];$general=cms_theme_general_snippets($file);$schema=[];$placementError=false;$localeLabels=[];
 if (isset(cms_theme_manifest($themeRoot)['files'][$file])&&str_ends_with($file,'.php')) {
     try {if ($dir=cms_theme_locale_dir($theme)) foreach(cms_locale_index($dir)['ids'] as $key=>$id) $localeLabels[$key]=cms_tt($theme,$key);} catch(Throwable $e) {}
     if ($secure) try {$localeLabels=cms_theme_locale_labels(sps_editor_draft_lock(false,static fn($dir)=>cms_theme_locale_draft_bundle($root,$dir,[],$theme)),cms_ui_locale());} catch(Throwable $e) {}
 }
 try {
-    if (cms_theme_file_views($file,$themeRoot)&&cms_db_exists()) {
+    $module=cms_presentation_module_files()[$file]??null;
+    if ($module!==null&&cms_db_exists()) {
+        $choices['']=cms_t('site');
+        foreach (cms_query(cms_db(),'SELECT b.id,b.page_uid,p.title FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? ORDER BY p.position,b.position,b.id',[$module]) as $row) {
+            $view=cms_presentation_module_view($module);
+            $key=$row['id'].':'.$view;
+            $choices[$key]=$row['title'].' · #'.$row['id'];
+            $placements[$key]=['row'=>$row,'view'=>$view];
+        }
+        $requested=$_GET['placement']??'';
+        if (!is_string($requested)||!array_key_exists($requested,$choices)) throw new InvalidArgumentException(cms_mt('site-editor','theme_placement_error'));
+        if ($requested!=='') {
+            $selected=$placements[$requested];
+            $outputModes=cms_section_output_modes(cms_db(),$selected['row']['page_uid']);
+            $general=cms_theme_general_snippets($file,null,$outputModes);
+        }
+    } elseif (cms_theme_file_views($file,$themeRoot)&&cms_db_exists()) {
         $db=cms_db();
         foreach($db->query("SELECT b.id,b.page_uid,b.enabled,b.config_json,p.title,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='@content' ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);$mode=$c['view']??'';
@@ -55,7 +71,8 @@ try {
             $features=cms_theme_feature_slots($file,$selected['view'],$config,$type!==''?cms_content_type($db,$type):null,$themeRoot);
         }
     }
-} catch(Throwable $e) {$placementError=true;$selected=null;$slots=[];$features=[];}
+} catch(Throwable $e) {$placementError=true;$selected=null;$slots=[];$features=[];$general=[];}
+$placementRevision=hash('sha256',json_encode([$selected['row']['id']??null,$slots,$features,$general,$outputModes],JSON_THROW_ON_ERROR));
 $snippets=cms_theme_editor_snippets($file,$slots,$features,$general,$localeLabels,$theme);
 $url='core.php?'.http_build_query(['view'=>'theme_editor','theme'=>$theme,'file'=>$file]+($selected?['placement'=>$selected['row']['id'].':'.$selected['view']]:[]),'','&',PHP_QUERY_RFC3986);
 if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
@@ -64,6 +81,8 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         if (!$secure) throw new DomainException(cms_t('request_rejected'));
         if (!is_string($_POST['base']??null)||!hash_equals($base,$_POST['base'])) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         $action=$_POST['action']??null;
+        if ($placementError||($selected!==null&&(!is_string($_POST['placement_revision']??null)||!hash_equals($placementRevision,$_POST['placement_revision']))))
+            throw new SpsDraftConflictException(cms_t('mt_stale'));
         if ($action==='save_locale_row') $rowSubmitted=$_POST['translations']??null;
         if ($stale&&in_array($action,['preview','review','save_locale_row'],true)) throw new SpsDraftConflictException(cms_mt('site-editor','draft_source_changed'));
         sps_editor_draft_require_revision($loaded,$_POST['revision']??null);
@@ -103,7 +122,7 @@ if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
                     $notice=cms_t('theme_locale_checked');
                 } elseif (str_ends_with($file,'.php')) {
                     token_get_all($source,TOKEN_PARSE);
-                    if ($selected||!cms_theme_file_views($file,$themeRoot)) $contextNotices=cms_theme_context_notices($source,$slots,$features,cms_theme_module_slots($file));
+                    if ($selected||!cms_theme_file_views($file,$themeRoot)) $contextNotices=cms_theme_context_notices($source,$slots,$features,cms_theme_module_slots($file,null,$outputModes));
                     if ($action==='preview') {
                         $projection=cms_theme_preview_markup($source,array_map(static fn($v)=>$v[0],$snippets));
                     }
@@ -154,7 +173,7 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if($stale): ?><p role="alert"><?=cms_h(cms_mt('site-editor','draft_source_changed'))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_draft_help'))?></p>
 <form method="post" action="<?=$h($url)?>" data-sps-editor data-theme-editor data-theme-dirty="<?=$source===($draft['data']['source'][0]??$active)?'0':'1'?>"><?=sps_admin_csrf_input()?>
-<input type="hidden" name="base" value="<?=$h($base)?>"><input type="hidden" name="revision" value="<?=$h($loaded['revision'])?>">
+<input type="hidden" name="placement_revision" value="<?=$h($placementRevision)?>"><input type="hidden" name="base" value="<?=$h($base)?>"><input type="hidden" name="revision" value="<?=$h($loaded['revision'])?>">
 <div class="core-inline"><label><?=cms_h(cms_t('search'))?><input type="search" data-theme-code-query></label><button type="button" data-theme-code-next><?=cms_h(cms_t('next'))?></button><output data-theme-code-position aria-live="polite"></output></div>
 <label for="theme-source"><?=cms_h(cms_mt('site-editor','theme_source'))?></label>
 <div class="core-inline"><label><input type="checkbox" data-theme-highlight checked> <?=cms_h(cms_mt('site-editor','theme_highlight'))?></label><button type="button" data-theme-complete<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_complete'))?></button></div>

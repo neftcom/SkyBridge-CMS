@@ -164,6 +164,8 @@ function cms_block_save_inside(PDO $db,array $post): int {
     }
     if ($id&&$module==='@content') {
         $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
+        // Matrix overrides belong to the section. A block settings POST has no authority over them.
+        if ($managed&&isset($saved['module_output'])) $config['module_output']=$saved['module_output'];
         if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
@@ -199,6 +201,8 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
+    require_once __DIR__.'/presentation-functions.php';
+    $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
         if (!cms_block_available($block['module_id'])) continue;
@@ -216,7 +220,7 @@ function cms_block_models(object $page): array {
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';
             $model['notice']=is_string($code)&&in_array($code,['saved','pending','error','limit','busy','unavailable'],true)?cms_t('block_'.$code):'';
-            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'display_variant'=>$block['config']['display_variant']??null,
+            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'module_output'=>$modes,'display_variant'=>$block['config']['display_variant']??null,
                 'pagination_variant'=>$block['config']['pagination_variant']??null,'data'=>$model];
         }
     }

@@ -140,6 +140,11 @@ foreach ([['catalog'=>'stale'],['complete'=>''],['features'=>['rss'=>'0','pagina
 cms_structure_save_functions($db,$matrixPost);
 $after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
 generic_check(!$after['states']['rss']&&$after['states']['json']&&$after['states']['input_summary']===2&&$after['display_neighbors']==='auto','explicit off, omitted keys survive, inheritance restored');
+$scoped=cms_structure_catalog($db,$primary,'@functions',$uid);
+generic_check(array_keys($scoped['columns'])===[$uid]&&$scoped['selected']['preset']==='forum','context matrix bound to selected UID');
+$patch=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$scoped['catalog_token'],'complete'=>'1','features'=>['sitemap'=>'0']];
+cms_structure_save_functions($db,$patch);
+generic_check(!(int)cms_site_builder_rows($db,$uid)[$uid]['sitemap']&&(int)cms_site_builder_rows($db,$forum['page_uid'])[$forum['page_uid']]['sitemap'],'page sitemap preference isolated');
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
 $peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];

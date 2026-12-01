@@ -122,7 +122,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         $context['tabs']=$tabUrls;$context['active']=$tab;$context['subtabs']=[];
         $context['title']=cms_t('site_builder');
         if ($row!==null) {
-            $section=$row+['preset'=>$tab];$view='site_builder';
+            $section=$row+['preset'=>$tab];$view=$tab==='@functions'?'functions':'site_builder';
         }
     } elseif (!empty($context['subtabs'])) {
         // Child navigation stays in the tree; only the selected branch's tabs stay above the workspace.
@@ -132,10 +132,11 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
     if($section!==null) {
         $tab=$section['preset'];$base='core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]);
         $links=['site_builder'=>[cms_t('settings'),$base.'&section_uid='.rawurlencode($section['id'])],
+            'functions'=>[cms_t('structure_functions'),'core.php?'.http_build_query(['view'=>'site_builder','structure'=>'@functions','section_uid'=>$section['id']])],
             'navigation'=>[cms_t('navigation'),'bloks.php?section_uid='.rawurlencode($section['id'])]];
         foreach(['public'=>['site_link','address'],'content_types'=>['admin_form_settings','type_url'],'section_access'=>['section_access','access_url']] as $id=>[$label,$key])
             if(isset($section[$key]))$links[$id]=[cms_t($label),$section[$key]];
-        $selected=['title'=>$section['title'],'back'=>[cms_t('structure_back'),$base],'links'=>$links,'active'=>$view];
+        $selected=['title'=>$section['title'],'back'=>[cms_t('overview'),'index.php'],'links'=>$links,'active'=>$view];
         $context['title']=$section['title'];$context['tabs']=[];$context['subtabs']=[];$context['quick']=[];
         $children=[];$current=null;
     }

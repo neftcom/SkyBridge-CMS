@@ -61,6 +61,14 @@ ck(cms_theme_module_feature($block,'secret')==='','undeclared field not exposed'
 ck(cms_theme_module_feature($block,'card')==='&lt;unsafe&gt;','declared partial executes on authorized model');
 $html=cms_theme_module_feature($block,'links');ck(substr_count($html,'<li>')===2&&str_contains($html,'A &amp; B')&&str_contains($html,'https://example.org'),'safe local and HTTP links only');
 ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($relative))===[],'same editor diagnostic');
+$disabled=[cms_module_output_key('fixture-display','headline')=>'0'];
+ck(!cms_module_output_allowed($disabled,'fixture-display','headline')&&cms_module_output_allowed($disabled,'other','headline'),'owner-qualified selection');
+ck(!isset(cms_theme_module_slots('blocks/ext-fixture-display.php',static fn()=>true,$disabled)['headline']),'disabled output excluded from placement suggestions');
+require_once DR.'/system/core/site-builder-admin.php';
+$catalog=cms_structure_function_catalog();
+ck($catalog['output:fixture-display:headline']['ready']===true,'newly registered provider available in matrix');
+ck(cms_theme_module_feature($block+['module_output'=>$disabled],'headline')===''&&cms_theme_module_feature($block,'headline')!=='','same template respects the selected structure');
+ck(!isset(cms_theme_general_snippets($relative,null,$disabled)['heading'])&&isset(cms_theme_general_snippets($relative)['heading']),'scoped editor and shared editor');
 Module::$active=false;
 ck(cms_theme_general_snippets($relative)===[]&&cms_theme_module_slots($relative)===[],'disabled insertion rejected');
 ck(cms_theme_module_feature($block,'headline')===''&&cms_theme_module_feature($block,'card')==='','disabled direct output rejected');

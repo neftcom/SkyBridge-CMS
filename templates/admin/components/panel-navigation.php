@@ -3,10 +3,10 @@
 <nav class="panel-nav" aria-label="<?=cms_h(cms_t('panel'))?>">
 <details open class="panel-drawer" data-panel-drawer>
 <summary aria-label="<?=cms_h(cms_t('panel_navigation'))?>" title="<?=cms_h(cms_t('panel_navigation'))?>"><?=cms_admin_icon('menu')?><span><?=cms_h(cms_t('panel_navigation'))?></span><?=cms_admin_icon('down')?></summary>
-<div class="panel-nav-group panel-domains">
+<?php if(!$panelLayout['selected']): ?><div class="panel-nav-group panel-domains">
 <?php foreach($panelAreas as $key=>[$title,$href,$icon]): ?>
 <a href="<?=cms_h($href)?>" <?=$panelActive===$key?'aria-current="location"':''?>><?=cms_admin_icon($icon)?><span><?=cms_h($title)?></span></a>
-<?php endforeach; ?></div>
+<?php endforeach; ?></div><?php endif; ?>
 <?php if($panelLayout['children']): ?><div class="panel-nav-group panel-branch">
 <div class="panel-nav-children">
 <?php foreach($panelLayout['children'] as $child=>[$label,$url]): ?>
