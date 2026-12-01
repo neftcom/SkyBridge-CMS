@@ -106,7 +106,9 @@ $switch=cms_language_switch();
 ck(str_contains($switch,'<select name="lang"')&&str_contains($switch,'value="es" selected'),'native dropdown with current language');
 ck(str_contains($switch,'name="ctype" value="forum"')&&str_contains($switch,'name="cset" value="group-a"')&&str_contains($switch,'name="language" value="de"'),'structure and editing locale retained');
 ck(str_contains($switch,'name="q" value="&lt;test&gt;"')&&str_contains($switch,'name="snapshot"')&&!str_contains($switch,'secret'),'safe query fields only');
-$_GET=[];
+$_GET=[];$GLOBALS['cms_host']=['locale'=>'zz-zz'];
+ck(str_contains(cms_language_switch(),'<option value="" disabled selected>zz-zz</option>'),'missing host language cannot block dropdown');
+$GLOBALS['cms_host']=[];
 $GLOBALS['settings_value']=['default'=>'../bad','digest'=>'ru'];
 ck(cms_ui_locale()==='ru'&&cms_t('save')==='Сохранить','UI remains available when language settings are invalid');
 try {cms_language_settings();throw new LogicException('invalid saved language accepted');} catch(InvalidArgumentException $e){ck(true,'settings validation remains strict');}
