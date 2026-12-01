@@ -911,3 +911,8 @@ Le propriétaire a demandé le retour.
 Certbot introuvable. Vérifiez son installation pour le compte de service.
 Certbot n’a pas pu terminer. L’opérateur peut consulter son journal.
 Délai Certbot dépassé. Faites vérifier le résultat avant de réessayer.
+Programmée
+Titre ou traduction du titre
+Ouvrir sur le site
+Épinglé
+Photo %d sur %d

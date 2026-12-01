@@ -115,11 +115,22 @@ with tempfile.TemporaryDirectory() as work:
     request('update','apply')
     command('run')
     # The owner confirms on time, but the scheduler starts after the deadline.
-    moment=int(time.time())
+    queue_php="require $argv[1].'/system/site-maintenance.php';echo (int)sps_maintenance_request($argv[2],'update','accept',$argv[3]);"
+    args=['php','-r',queue_php,str(site),str(state),row('update')['ticket']]
     u=row('update')
-    u['deadline']=moment-1
+    u['deadline']=int(time.time())-1
     (state/'update.json').write_text(json.dumps(u))
-    (state/'update-request.json').write_text(json.dumps({'ticket':u['ticket'],'action':'accept','submitted_at':moment-2}))
+    assert run(args).stdout==b'0' and not (state/'update-request.json').exists()
+    u['deadline']=int(time.time())+60
+    (state/'update.json').write_text(json.dumps(u))
+    assert run(args).stdout==b'1'
+    queued=row('update-request')
+    assert queued['action']=='accept' and type(queued['submitted_at']) is int
+    # Compress the clock gap of a delayed cron tick into this isolation fixture.
+    queued['submitted_at']-=3
+    u['deadline']=queued['submitted_at']+1
+    (state/'update-request.json').write_text(json.dumps(queued))
+    (state/'update.json').write_text(json.dumps(u))
     command('run')
     assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==target_schema
 

@@ -1,9 +1,14 @@
 <?php $c=$vm['content_model'];$type=$c['type'];$key=$c['key'];
-$url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+($v==='content_records'?['cset'=>$c['group']??'']+(($_GET['create_page']??null)==='1'?['create_page'=>'1']:[]):[]),'','&',PHP_QUERY_RFC3986):''); ?>
+$listContext=$c['list_context']??[];
+$recordParams=$v==='content_records'?$listContext+['cset'=>$c['group']??'']+(($_GET['create_page']??null)==='1'?['create_page'=>'1']:[]):[];
+$url=static fn(array $params=[])=>$base.($params?'&'.http_build_query($params+$recordParams,'','&',PHP_QUERY_RFC3986):'');
+$actionUrl=$base.($recordParams?'&'.http_build_query($recordParams,'','&',PHP_QUERY_RFC3986):''); ?>
 <?php if($v!=='content_groups'): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>"><?php if($v==='content_records'&&($_GET['create_page']??null)==='1'): ?><input type="hidden" name="create_page" value="1"><?php endif; ?>
 <?php if(!empty($vm['panel_section'])): ?><input type="hidden" name="ctype" value="<?=$h($key)?>"><?php else: ?><label><?=$h($tr('content_types'))?><select name="ctype"><?php foreach($c['types'] as $k=>$row): ?><option value="<?=$h($k)?>" <?=$key===$k?'selected':''?>><?=$h(cms_content_type_title($row))?> (<?=$h($k)?>)</option><?php endforeach; ?></select></label><?php endif; ?>
 <?php if($v==='content_records'): ?><label><?=$h($tr('content_groups'))?><select name="cset"><option value=""><?=$h($tr('all'))?></option><?php foreach($c['sets'] as $k=>$set): ?><option value="<?=$h($k)?>" <?=$k===($c['group']??'')?'selected':''?>><?=$h($set['title'])?></option><?php endforeach; ?></select></label><?php endif; ?>
+<?php if($v==='content_records'): ?><label><?=$h($tr('status'))?><select name="record_status"><option value=""><?=$h($tr('all'))?></option><?php foreach(['draft','pending','scheduled','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=($listContext['record_status']??'')===$state?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('editor_title_search'))?><input type="search" name="record_q" value="<?=$h($listContext['record_q']??'')?>"></label><?php endif; ?>
 <button><?=$h($tr('find'))?></button></form>
 <?php endif; ?>
 <?php if(in_array($v,['content_types','content_groups'],true)): ?>
@@ -79,8 +84,14 @@ foreach($typeForms as $t): ?>
 <div data-admin-workspace="content-records" data-admin-label="<?=$h($tr('section_tabs'))?>" data-admin-initial="<?=$c['entry']?(isset($_GET['cp'])?'comments':(isset($_GET['hr'])||isset($_GET['rp'])?'history':'edit')):((isset($_GET['new_entry'])||($_GET['create_page']??null)==='1'||!empty($vm['error']))?'edit':'list')?>">
 <section data-admin-pane="list" data-label="<?=$h($tr('catalog_records'))?>">
 <div class="page-editor-toolbar"><a href="<?=$h($url(['ctype'=>$key,'new_entry'=>'1']))?>"<?=cms_admin_icon_control('plus',$tr('content_new_entry'))?>><?=cms_admin_icon('plus')?></a><?php if(empty($vm['panel_section'])): ?><a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"<?=cms_admin_icon_control('setting',$tr('material_fields'))?>><?=cms_admin_icon('setting')?></a><?php endif; ?></div>
-<table class="tables"><thead><tr><th><?=$h($tr('title'))?></th><th><?=$h($tr('status'))?></th><th><?=$h($tr('structure_actions'))?></th></tr></thead><tbody><?php foreach($c['entries']['items'] as $row): $editUrl=$url(['ctype'=>$key,'entry_id'=>$row['entry_id']]); ?><tr><td><a href="<?=$h($editUrl)?>" title="<?=$h($row['entry_id'])?>"><?=$h($row['title'])?></a></td><td><?=$h($tr('content_'.$row['state']))?></td><td><a href="<?=$h($editUrl)?>"<?=cms_admin_icon_control('edit',$tr('edit').' — '.$row['title'])?>><?=cms_admin_icon('edit')?></a></td></tr><?php endforeach; if(!$c['entries']['items']): ?><tr><td colspan="3"><?=$h($tr('empty'))?></td></tr><?php endif; ?></tbody></table>
-<nav class="core-inline"><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
+<table class="tables"><thead><tr><th><?=$h($tr('title'))?></th><th><?=$h($tr('status'))?></th><th><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
+<?php foreach($c['entries']['items'] as $row): $editUrl=$url(['ctype'=>$key,'entry_id'=>$row['entry_id']]); ?><tr>
+<td><a href="<?=$h($editUrl)?>" title="<?=$h($row['entry_id'])?>"><?=$h($row['title'])?></a></td><td><?=$h($tr('content_'.$row['state']))?>
+<?php if($row['state']==='scheduled'): ?><br><time datetime="<?=gmdate('c',$row['publish_at'])?>"><?=gmdate('Y-m-d H:i',$row['publish_at'])?> UTC</time><?php endif; ?></td>
+<td><a href="<?=$h($editUrl)?>"<?=cms_admin_icon_control('edit',$tr('edit').' — '.$row['title'])?>><?=cms_admin_icon('edit')?></a>
+<?php if(isset($row['public_href'])): ?><a href="<?=$h($row['public_href'])?>"<?=cms_admin_icon_control('eye',$tr('editor_on_site').' — '.$row['title'])?>><?=cms_admin_icon('eye')?></a><?php endif; ?></td></tr>
+<?php endforeach; if(!$c['entries']['items']): ?><tr><td colspan="3"><?=$h($tr('empty'))?></td></tr><?php endif; ?></tbody></table>
+<nav class="core-inline"><?php if($c['entries']['pages']>1): ?><span><?=$h($c['entries']['number'])?> / <?=$h($c['entries']['pages'])?></span> <?php endif; ?><?php foreach(['previous'=>$c['entries']['number']-1,'next'=>$c['entries']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['entries']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'p'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 </section><section data-admin-pane="edit" data-label="<?=$h($tr($c['entry']?'edit':'content_new_entry'))?>">
 <?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0,'position'=>0]; ?>
 <h3><?=$h($e['revision']?$tr('edit'):$tr('content_new_entry'))?></h3>
@@ -89,12 +100,12 @@ foreach($typeForms as $t): ?>
 <p><?=$h($receipt['source_url'])?></p><p><code><?=$h($receipt['source_identity'])?></code></p>
 <p><code><?=$h($receipt['evidence_sha256'])?></code> · <?=$h(gmdate('Y-m-d H:i',(int)$receipt['created_at']))?> UTC</p>
 </details><?php endif; ?>
-<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<form method="post" action="<?=$h($actionUrl)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['cset'=>$c['group'],'act'=>'save_entry','type_key'=>$key,'type_revision'=>$type['revision'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision']])?>
 <?=cms_content_input_controls(cms_content_editor_fields(true),$e)?>
-<details class="settings-advanced"><summary><?=$h($tr('settings'))?></summary><label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_publish_at'))?><input type="datetime-local" name="publish_time" value="<?=$h($e['publish_at']?gmdate('Y-m-d\TH:i',(int)$e['publish_at']):'')?>"></label>
+<details class="settings-advanced"><summary><?=$h($tr('settings'))?></summary><label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($e['position'])?>"></label>
 <label class="core-inline"><input type="checkbox" name="discussion_closed" <?=$e['discussion_closed']?'checked':''?>><?=$h($tr('content_closed'))?></label></details>
 <?php if($c['fields']): ?><details class="settings-advanced"><summary><?=$h($tr('material_fields'))?></summary><fieldset>
@@ -118,12 +129,12 @@ foreach($typeForms as $t): ?>
 <?php if($c['entry']): ?>
 <?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>
-<form method="post" class="core-inline" action="<?=$h($base)?>"><?=sps_admin_csrf_input()?>
+<form method="post" class="core-inline" action="<?=$h($actionUrl)?>"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['act'=>'remove_page','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'page_revision'=>$c['page']['revision'],'cset'=>$c['group']])?>
 <label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_page_remove_help'))?></label>
 <input type="hidden" name="complete" value="1"><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
 <?php if($e['state']==='archived'&&!$c['page']['revision']): ?><details><summary><?=$h($tr('delete'))?></summary>
-<form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_entry','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'complete'=>'1'])?>
+<form method="post" action="<?=$h($actionUrl)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_entry','entry_id'=>$e['entry_id'],'revision'=>$e['revision'],'complete'=>'1'])?>
 <label><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('content_delete_permanent'))?></label><button><?=$h($tr('delete'))?></button></form></details><?php endif; ?>
 <?php require __DIR__.'/content-translation.php'; ?>
 </section><section data-admin-pane="history" data-label="<?=$h($tr('history'))?>">
@@ -132,6 +143,6 @@ foreach($typeForms as $t): ?>
 <details><summary><?=$h($tr('history'))?></summary><ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul><?php if($c['snapshot']!==false): ?><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre><?php endif; ?></details>
 </section><section data-admin-pane="comments" data-label="<?=$h($tr('content_comments'))?>"><h3 class="workspace-fallback"><?=$h($tr('content_comments'))?></h3>
 <?php foreach($c['comments']['items'] as $comment): ?><article class="cms-forum-post"><p>#<?=$h($comment['id'])?> · <?=$h($comment['author']??'—')?></p><p class="cms-preserve"><?=$h($comment['body'])?></p>
-<form method="post" action="<?=$h($base)?>" class="core-inline"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'moderate_comment','entry_id'=>$e['entry_id'],'comment_id'=>$comment['id'],'revision'=>$comment['revision']])?><?=cms_content_moderation_controls($comment+['kind'=>'comment'],false)?><input type="hidden" name="complete" value="1"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></form></article><?php endforeach; ?>
+<form method="post" action="<?=$h($actionUrl)?>" class="core-inline"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'moderate_comment','entry_id'=>$e['entry_id'],'comment_id'=>$comment['id'],'revision'=>$comment['revision']])?><?=cms_content_moderation_controls($comment+['kind'=>'comment'],false)?><input type="hidden" name="complete" value="1"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></form></article><?php endforeach; ?>
 <nav class="core-inline"><?php foreach(['previous'=>$c['comments']['number']-1,'next'=>$c['comments']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['comments']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'cp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
 <?php endif; ?></section></div><?php endif; ?>

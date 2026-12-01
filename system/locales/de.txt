@@ -911,3 +911,8 @@ Der Eigentümer hat die Rückkehr angefordert.
 Certbot nicht gefunden. Installation für das Dienstkonto prüfen.
 Certbot konnte die Anfrage nicht abschließen. Certbot-Protokoll prüfen.
 Zeitüberschreitung bei Certbot. Ergebnis vor einem neuen Versuch prüfen lassen.
+Geplant
+Titel oder übersetzter Titel
+Auf der Website öffnen
+Angeheftet
+Foto %d von %d

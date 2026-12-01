@@ -78,6 +78,14 @@ content_check(cms_content_page($db,['filter_text'=>'@'.$cost.'=12.5'],1,20,true)
 content_check(cms_content_display_fields($db,cms_content_entry($db,$sharedEntry),'en',null,$selector)===[],'shared display does not revive private local assignment');
 cms_query($db,"UPDATE core_content_entries SET state='draft' WHERE entry_id=?",[$sharedEntry]);
 $scheduled=cms_content_save($db,array_replace($post,['title'=>'Scheduled','publish_at'=>time()+3600]));
+$editorPage=cms_editor_record_page($db,$key,'',['record_status'=>'scheduled','record_q'=>'scheDULed']);
+content_check($editorPage['total']===1&&$editorPage['items'][0]['entry_id']===$scheduled&&$editorPage['items'][0]['state']==='scheduled'&&!isset($editorPage['items'][0]['public_href']),'scheduled listing is distinct from visible publications');
+cms_query($db,"INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?, 'be', 'ВЯСНОВЫ КРАЯВІД')",[$scheduled]);
+content_check(cms_editor_record_page($db,$key,'',['record_q'=>'краявід'])['total']===1,'Unicode translated title search');
+content_check(cms_editor_record_page($db,$key,'',['record_q'=>'краявід','record_status'=>'published'])['total']===0,'future publication excluded by current status');
+cms_query($db,"INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?, 'de', 'Straße')",[$scheduled]);
+content_check(cms_editor_record_page($db,$key,'',['record_q'=>'STRASSE'])['total']===1,'German folded title search');
+content_check(cms_editor_record_page($db,$key,'',['record_q'=>'%_'])['total']===0,'literal wildcard characters');
 $content=['type'=>$key,'set'=>'root','filter_text'=>"phase=one\ncost=9007199254740993",'order'=>'newest'];
 content_check(cms_content_page($db,$content,1,20)['total']===1,'combined field and subtree filter, no draft or future');
 content_check(cms_content_page($db,['set'=>'other'],1,20)['items'][0]['entry_id']===$id,'same identity in second grouping');

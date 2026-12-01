@@ -128,12 +128,13 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     return compact('items','total','pages','number');
 }
 // Neighbors use exactly the same authorization, conditions and SQL ordering as the collection.
-function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null): array {
+function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null,bool $withPosition=false): array {
     $id=cms_content_id($id);$s=cms_content_selection($selection);
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     $field=cms_content_sort_field($db,$s);
     [$order,$orderArgs]=cms_content_order_clause($selection,true,$field);
-    $sql='SELECT previous_id,next_id FROM (SELECT e.entry_id,lag(e.entry_id) OVER sequence AS previous_id,
+    $counts=$withPosition?',row_number() OVER sequence AS ordinal,count(*) OVER () AS total':'';
+    $sql='SELECT previous_id,next_id'.($withPosition?',ordinal,total':'').' FROM (SELECT e.entry_id'.$counts.',lag(e.entry_id) OVER sequence AS previous_id,
         lead(e.entry_id) OVER sequence AS next_id'.$from.' WINDOW sequence AS (ORDER BY '.$order.')) WHERE entry_id=?';
     return cms_query($db,$sql,[...$args,...$orderArgs,$id])->fetch()?:['previous_id'=>null,'next_id'=>null];
 }

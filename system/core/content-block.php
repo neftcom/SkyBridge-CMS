@@ -217,6 +217,7 @@ function cms_content_block_contract(): array {
                     $item['field_labels']=$layout['field_labels'];
                     if (!$detail&&$c['view']==='forum') {
                         $stat=(int)$item['comments']?($stats[$item['id']]??null):null;
+                        $item['pinned']=($c['pin']??'')===$item['id'];
                         $item['replies']=(int)($stat['total']??0);
                         $item['last_activity']=gmdate('Y-m-d H:i',(int)($stat['created_at']??($item['publish_at']?:$item['created_at']))).' UTC';
                         $item['last_author']=$stat===null?$item['author']:$stat['author'];
@@ -269,15 +270,17 @@ function cms_content_block_contract(): array {
                     $title=$set?cms_text_version($set['title'],$set['title_i18n'],$locale,4096):($type?cms_content_type_title($type,$locale):cms_t('content_records',$locale));
                 }
                 $flags=cms_theme_material_flags($layout,$c['view']);
-                $neighbors=[];
+                $neighbors=[];$photoPosition=null;
                 if ($detail&&$slice['items']&&cms_content_output_enabled($layout,$c['view'],'neighbors')) {
-                    foreach(cms_content_neighbors($db,$selection,$selected,$locale,$actor) as $key=>$target)
-                        if ($target!==null) $neighbors[$key==='previous_id'?'previous':'next']=cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$target,'ft_'.$id=>null]).'#block-'.$id;
+                    $sequence=cms_content_neighbors($db,$selection,$selected,$locale,$actor,$c['view']==='gallery');
+                    if (isset($sequence['ordinal'],$sequence['total'])) $photoPosition=[(int)$sequence['ordinal'],(int)$sequence['total']];
+                    foreach(['previous_id'=>'previous','next_id'=>'next'] as $key=>$label)
+                        if ($sequence[$key]!==null) $neighbors[$label]=cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$sequence[$key],'ft_'.$id=>null]).'#block-'.$id;
                 }
                 $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
                     cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
                 return ['title'=>$title,'mode'=>$c['view'],'show_fields'=>(bool)($c['show_fields']??0),'items'=>$slice['items'],'detail'=>$detail,
-                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
+                    'layout'=>$layout,'flags'=>$flags,'columns'=>$columns,'neighbors'=>$neighbors,'photo_position'=>$photoPosition,'browse'=>$browse,'feeds'=>!$detail&&cms_content_output_enabled($layout,$c['view'],'feed_links')?cms_content_feed_links($db,$id,$locale):[],'group_attributes'=>($c['show_fields']??0)&&$c['type']===''&&$layout['preview_fields']!=='-',
                     'back'=>($invalid?$reset:cms_block_url($path,$id,$collectionPage,['pi_'.$id=>null,'ft_'.$id=>null])).'#block-'.$id,
                     'discussion'=>$discussion,'closed'=>$closed,'submission'=>$submission,'reply'=>$reply,'login'=>cms_login_public_accounts()&&!(($GLOBALS['User']->authorized??false))&&($canSubmit||$discussion&&!$closed)?cms_local_path('/account.php',cms_locale()):null,'login_submit'=>$canSubmit&&!$detail,'comments'=>$comments['items'],'comment_links'=>$links,'form'=>$form,'selected'=>$selected]
                     +cms_block_pagination($path,$id,$slice['number'],$slice['pages']);

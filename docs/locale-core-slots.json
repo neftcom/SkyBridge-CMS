@@ -912,7 +912,12 @@
     "mt_reason_manual",
     "mt_reason_certbot",
     "mt_reason_acme",
-    "mt_reason_timeout"
+    "mt_reason_timeout",
+    "content_scheduled",
+    "editor_title_search",
+    "editor_on_site",
+    "forum_pinned",
+    "gallery_position"
   ],
   "aliases": {
     "content_files": "files",

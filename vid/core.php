@@ -129,6 +129,10 @@ try {
                 $contentReturn=cms_content_admin_action(cms_db(),$view,$act,$_POST);
                 break;
         }
+        if ($view==='content_records') {
+            $contentReturn+=cms_editor_list_context($_GET);
+            if (!isset($contentReturn['cset'])&&is_string($_GET['cset']??null)) $contentReturn['cset']=$_GET['cset'];
+        }
         header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;
     }
 } catch(Throwable $e) {

@@ -68,12 +68,13 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
 }
 // Follow the discussion links from two collection views of the same material.
 $forum=$ids['forum'];$blog=$ids['blog'];
-cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.comment_size',1) WHERE id=?",[$forum]);
+cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.comment_size',1,'$.pin',?) WHERE id=?",[$id,$forum]);
 foreach ([1=>null,2=>1] as $no=>$parent) {
     cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply)
         VALUES(?,?, '', 'Visible reply','en','published',0,?,?, ?,?,?)",['c-'.bin2hex(random_bytes(16)),$type,$no,$no,$id,$no,$parent]);
 }
-$_GET=[];$lists=array_column(cms_block_models($page),'data','id');
+$_GET=[];$indices=array_column(cms_block_models($page),null,'id');$lists=array_column($indices,'data','id');
+scenario($lists[$forum]['items'][0]['pinned']&&str_contains(render_models([$indices[$forum]],$theme),cms_t('forum_pinned')),'pinned forum topic marked in the collection');
 $link=parse_url($lists[$forum]['items'][0]['last_reply_href']);
 parse_str($link['query'],$_GET);
 scenario((string)$_GET['ft_'.$forum]==='2','latest reply opens the second page');
@@ -96,6 +97,9 @@ scenario($m['number']===2&&str_contains($m['items'][0]['href'],'bp_'.$gallery.'=
 $_GET['pi_'.$gallery]=$m['items'][0]['id'];$m=$galleryModel();
 scenario(str_contains($m['back'],'bp_'.$gallery.'=2')&&str_contains($m['back'],'bp_999=3')&&!str_contains($m['back'],'pi_'.$gallery.'='),'return to filtered page without selection');
 scenario(count($m['neighbors'])===1&&str_contains(reset($m['neighbors']),'bp_'.$gallery.'=2'),'adjacent photograph preserves return page');
+scenario($m['photo_position']===[2,2],'gallery ordinal across collection pages excludes drafts and outside items');
+$galleryBlock=array_column(cms_block_models($page),null,'id')[$gallery];
+scenario(str_contains(render_models([$galleryBlock],$theme),sprintf(cms_t('gallery_position'),2,2)),'photo position rendered in the gallery navigation');
 cms_content_save($db,array_replace($post,['entry_id'=>$other,'revision'=>1,'state'=>'archived']));
 $_GET=[];
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
