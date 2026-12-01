@@ -69,4 +69,4 @@ $guest=($m['audience']??'registered')==='guest';$chat=$m['selected']??null;$supp
 <?php if($chat&&$chat['state']==='active'): ?><?=cms_theme_module_feature($block,'compose')?><?php else: ?><small><?=cms_h($tr('choose'))?></small><?php endif; ?>
 </div></div>
 <?php endif; ?></section>
-<?php if($form['allowed']): ?><script type="module" src="/templates/base-minimal/chat.js?v=1"></script><?php endif; ?>
+<?php if($form['allowed']): ?><script type="module" src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/chat.js?v=1"></script><?php endif; ?>

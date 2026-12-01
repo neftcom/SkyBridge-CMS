@@ -9,7 +9,7 @@ $link=static function(?int $message=null) use($ctx,$chat,$id): string {
         ($message===null?'#block-'.$id:'#chat-'.$id.'-'.$message);
 };
 ?><!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?=cms_h($tr('search_messages'))?></title><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=2"></head><body class="base-minimal">
+<title><?=cms_h($tr('search_messages'))?></title><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=2"></head><body class="base-minimal">
 <main class="base-frame base-main"><h1><?=cms_h($tr('search_messages'))?></h1>
 <p><a href="<?=cms_h($link())?>"><?=cms_h($tr('search_back'))?></a></p>
 <form action="/block-action.php" method="post" class="base-form">

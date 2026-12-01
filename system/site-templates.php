@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/site-profile.php';
+require_once __DIR__.'/core/theme-contract.php';
 // Registry-owned theme choices. No filesystem discovery, user paths or
 // layout-specific modules are admitted as global templates.
 function sps_site_template_catalog(): array {
@@ -14,7 +15,33 @@ function sps_site_template_catalog(): array {
         }
         $out[$id]=$theme;
     }
-    return $out;
+    return $out+sps_external_themes();
+}
+// Only a deployment-owned catalog may register a directory as a theme.
+function sps_external_themes(): array {
+    static $catalog=null;
+    if ($catalog!==null) return $catalog;
+    $site=defined('DR')?DR:dirname(__DIR__);
+    $file=$site.'/templates/themes.json';
+    if (!is_file($file)||realpath($file)!==$file) return $catalog=[];
+    $names=json_decode(file_get_contents($file),true);
+    $out=[];
+    foreach (is_array($names)?$names:[] as $id=>$label) {
+        if (!is_string($id)||!preg_match('/^[a-z][a-z0-9-]*$/D',$id)||in_array($id,['admin','base-minimal'],true)
+            ||!is_string($label)||trim($label)==='') continue;
+        $directory='templates/'.$id;$root=$site.'/'.$directory;
+        if (realpath($root)!==$root||!is_dir($root)) continue;
+        try {$manifest=cms_theme_manifest($root);} catch (Throwable) {continue;}
+        $required=array_unique([...array_keys(cms_theme_contract()),...array_keys($manifest['files']),
+            ...array_map(static fn($v)=>'components/'.$v,array_keys(cms_theme_components())),
+            ...cms_theme_locale_files(),'components/icons/site.svg','components/icons/play.svg']);
+        foreach ($required as $name) {
+            $path=$root.'/'.$name;
+            if (realpath($path)!==$path||!is_file($path)||!is_readable($path)) continue 2;
+        }
+        $out[$id]=['label'=>$label,'directory'=>$directory,'minimal'=>true,'layouts'=>[]];
+    }
+    return $catalog=$out;
 }
 function sps_site_template_root($stored): string {
     $catalog=sps_site_template_catalog();

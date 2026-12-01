@@ -123,7 +123,9 @@ try {
     }
     header('Content-Type: text/html; charset=utf-8');
     $layout=sps_site_layout_handler($Config->template,$page->template);
-    require $layout===''?DR.'/templates/template_not_found.php':Module::pathRun($layout,'template');
+    if ($layout==='') require DR.'/templates/template_not_found.php';
+    elseif (isset(sps_external_themes()[$layout])) require DR.'/modules/base-minimal/template.php';
+    else require Module::pathRun($layout,'template');
     foreach($RunModules->end as $value)
         if (Module::isIntegrationEnd($value)) require Module::pathRun($value,'integration_end');
 } catch(Throwable $failure) {

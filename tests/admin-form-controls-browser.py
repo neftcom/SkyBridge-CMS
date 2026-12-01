@@ -27,6 +27,10 @@ with sync_playwright() as pw:
 raw=json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode();digest=hashlib.sha256(raw).hexdigest()
 # The single-section editor now includes the restore selector and button.
 assert 'data-typical-settings' in fixtures['builder-1'] and 'data-typical-settings' not in fixtures['builder-0']
-assert (len(out),forms,controls)==(11,41,504)
-assert digest=='c15666fb46ec37315c5b2d3108727e32726854ac011313f6b8ebc40f99345708',digest
+scoped=out['section-navigation']['data']
+assert scoped and all(dict(f['data'])['act']=='save_view' and dict(f['data'])['section_uid']=='a'*32 for f in scoped)
+assert all(next(c for c in f['controls'] if ['name','view'] in c['attrs'])['options'][0]['value']=='' for f in scoped)
+assert any(dict(f['data']).get('act')=='save_view' and dict(f['data']).get('section_uid')=='' for f in out['navigation']['data'])
+assert (len(out),forms,controls)==(12,45,536)
+assert digest=='87c10cac44ca385d91e5570ef9ecbc609800556d8a25471e6d0c072f2290dd5d',digest
 print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')

@@ -58,15 +58,10 @@ function sps_maintenance_gate(): void {
             exit;
         }
     }
-    if ($install&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
-        // This screen runs while the worker holds the database and site tree offline.
-        require_once __DIR__.'/core/dictionary.php';
-        $locale=$_COOKIE['cms_lang']??'ru';
-        $message=cms_core_text('mt_wait',cms_locale_code($locale)?$locale:'ru');
-        header('Content-Type: text/html; charset=utf-8');
-        require dirname(__DIR__).'/templates/admin/maintenance-wait.php';
-        exit;
-    }
+    require_once __DIR__.'/core/dictionary.php';
+    $locale=$_COOKIE['cms_lang']??'ru';
+    $message=cms_core_text('mt_wait',cms_locale_code($locale)?$locale:'ru');
+    header('Content-Type: text/html; charset=utf-8');
     require dirname(__DIR__).'/templates/admin/maintenance-wait.php';exit;
 }
 function sps_maintenance_request(string $dir,string $channel,string $action,string $ticket): bool {

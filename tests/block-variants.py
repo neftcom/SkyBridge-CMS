@@ -12,6 +12,7 @@ with tempfile.TemporaryDirectory() as work:
                     'https://example.test'], input='development-fixture-password-123\n', text=True, check=True)
     theme = site / 'templates/second'
     shutil.copytree(site / 'templates/base-minimal', theme)
+    (site / 'templates/themes.json').write_text('{"second":"Alternative","missing":"Incomplete"}')
     (theme / 'blocks/navigation.php').write_text('<?php echo "second-nav ".$form;')
     (theme / 'blocks/text.php').write_text('<?php echo "second-text ".$form;')
     subprocess.run(['php', '-d', 'error_reporting=-1', '-r', r"""
@@ -20,8 +21,7 @@ require DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/db.php';
 class Module {
     static function registry(): array {
-        return ['base-minimal'=>['theme'=>['minimal'=>true,'directory'=>'templates/base-minimal']],
-                'second'=>['theme'=>['minimal'=>true,'directory'=>'templates/second']]];
+        return ['base-minimal'=>['theme'=>['minimal'=>true,'directory'=>'templates/base-minimal']]];
     }
     static function isTemlate($id): bool {return true;}
 }
@@ -35,6 +35,7 @@ class Page {
 }
 function ck($ok,$name) {if (!$ok) throw new LogicException($name);}
 $home=new Page(str_repeat('a',32));$forum=new Page(str_repeat('b',32));$config=(object)['template'=>'base-minimal'];
+ck(array_keys(sps_external_themes())===['second'],'only complete declared theme');
 $options=['view'=>'list','parents'=>[22=>21],'sections'=>[$forum->uid=>'nav_dropdown']];
 cms_nav_save_options(cms_db(),'gorizont',$options);
 ck(!str_contains(cms_nav_block($home,$config),'<details'),'site inherits list');
