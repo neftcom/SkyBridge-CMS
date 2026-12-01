@@ -34,6 +34,22 @@ function cms_theme_slot_context(string $key,string $view,string $mode,bool $deta
         default=>false
     };
 }
+// Shared source may serve several structures. List the file's registered
+// vocabulary until the editor explicitly selects a particular placement.
+function cms_theme_shared_slots(string $file,string $root): array {
+    $spec=cms_theme_manifest($root)['files'][$file]??null;
+    $fields=[];$features=[];
+    if ($spec===null) return [$fields,$features];
+    $policy=cms_function_policy();
+    foreach(cms_theme_slot_labels() as $key=>$label) {
+        $flag=cms_presentation_catalog()['fields'][$key][1];
+        if (in_array($key,$spec[2],true)&&($policy[$flag]??null)!=='deny') $fields[$key]=cms_t($label);
+    }
+    if ($file==='blocks/core-content.php') foreach(cms_content_output_functions() as $key=>[$flag,$label]) {
+        if (($policy[$flag??$key]??null)!=='deny') $features[$key]=cms_t($label);
+    }
+    return [$fields,$features];
+}
 // Availability is about the selected placement, not about all functions in PHP.
 function cms_theme_slots(string $file,string $view,array $config,array $fields,?string $root=null): array {
     if (!in_array($view,cms_theme_file_views($file,$root),true)) return [];

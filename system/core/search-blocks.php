@@ -4,6 +4,14 @@ require_once dirname(__DIR__).'/public-search.php';
 require_once __DIR__.'/search-policy.php';
 require_once __DIR__.'/site-section-routes.php';
 
+// The primary placement owns discovery for every block on its structure's page.
+// A single indexed join serves listings, including pages with multiple providers.
+const CMS_SEARCH_SECTION_JOIN=' LEFT JOIN core_site_sections ss ON ss.page_uid=p.uid LEFT JOIN core_page_blocks primary_block ON primary_block.id=ss.block_id ';
+const CMS_SEARCH_SECTION_MODE="CASE WHEN ss.page_uid IS NOT NULL THEN coalesce(json_extract(primary_block.config_json,'$.search_index'),'auto') END AS section_search";
+function cms_search_section_allowed(array $row): bool {
+    return $row['section_search']===null||cms_function_effective('search_index',$row['section_search'],true);
+}
+
 // Page permission and the structure grant are independent. Only fixed SQL
 // fragments are produced; actor IDs never become SQL text.
 function cms_search_page_access_sql(PDO $db,?int $actor=null): string {
@@ -46,10 +54,11 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
     $db=cms_db();
     $registry=$providers??cms_search_registry($sitemap);
     require_once __DIR__.'/site-section-routes.php';
-    $sql="SELECT b.*,p.slug,p.name,p.sitemap FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+    $sql="SELECT b.*,p.slug,p.name,p.sitemap,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
           WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];$pageAllowed=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
+        if (!$sitemap&&!cms_search_section_allowed($block)) continue;
         if ($actor!==null) {
             $uid=$block['page_uid'];
             $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);

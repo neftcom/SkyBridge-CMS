@@ -9,7 +9,7 @@ register_shutdown_function(static function()use($root){
 });
 mkdir($root.'/templates/base-minimal/blocks',0700,true);
 copy($source.'/templates/base-minimal/blocks/language.php',$root.'/templates/base-minimal/blocks/language.php');
-foreach(['theme-contract.php','presentation-functions.php','dictionary.php','locale.php','services.php'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
+foreach(['theme-contract.php','presentation-functions.php','function-policy.php','dictionary.php','locale.php','services.php'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
 file_put_contents($root.'/system/storage/paths.php',<<<'STUB'
 <?php
 function sps_data_path($path,$site=null): string {return ($site??'fixture').'/'.$path;}

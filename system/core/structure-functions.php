@@ -16,6 +16,7 @@ function cms_structure_function_catalog(): array {
     $out['accept_entries']=['label'=>'content_submit_here','kind'=>'placement'];
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
+    $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
     $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
     foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
         $ready=is_callable(['Module','enabled'])&&Module::enabled($id)&&cms_theme_module_ready($id);
@@ -25,7 +26,7 @@ function cms_structure_function_catalog(): array {
         }
     }
     foreach ($out as &$spec) $spec['site_modes']=match($spec['kind']) {
-        'layout','module'=>['auto','0','1','deny'],
+        'layout','module','discovery'=>['auto','0','1','deny'],
         'feed'=>['auto','deny'],
         default=>[]
     };
@@ -45,6 +46,7 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
         'feed'=>in_array($key,cms_content_feed_formats($settings),true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings),
         'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot']),
+        'discovery'=>cms_function_effective($key,$settings[$key]??'auto',true),
         'page'=>$typical||!empty($row[$key]),
         'required'=>true
     };
@@ -74,7 +76,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             $spec=$catalog[$key];
             $modes=match($spec['kind']) {
                 'input'=>['0','1','2'],
-                'layout'=>['auto','0','1'],
+                'layout','discovery'=>['auto','0','1'],
                 'module'=>$spec['ready']?['auto','0','1']:[],
                 'page'=>['0','1'],
                 'rule','attributes','attachments','feed','placement'=>['0','1'],
@@ -84,6 +86,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             switch ($spec['kind']) {
                 case 'input': $inputs[$spec['field']]=(int)$value;break;
                 case 'rule': $rules[$key]=(int)$value;break;
+                case 'discovery':
                 case 'layout':
                     if (($config[$key]??'auto')!==$value) $next[$key]=$value;
                     break;

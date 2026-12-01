@@ -189,6 +189,21 @@ generic_check((int)$visible['published']===1&&(int)$visible['enabled']===1&&$vis
 try {cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'0']);throw new LogicException('Stale toggle accepted');}
 catch(DomainException $expected) {generic_check(true,'stale toggle rejected');}
 $thirdEntry=cms_content_save($db,['type_key'=>$visible['type_key'],'type_revision'=>$visible['type_revision'],'entry_id'=>'','revision'=>0,'title'=>'Retained topic','body'=>'<p>Text</p>','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$visible['set_key']]]);
+require_once $source.'/system/core/search.php';
+require_once $source.'/system/core/content-feeds.php';
+$publicPages=static fn()=>array_column(iterator_to_array(cms_search_page_rows(),false),'uid');
+generic_check(in_array($uid,$publicPages(),true),'published structure indexed before override');
+$applyFeatures=static function(array $changes) use($db,$uid,$primary): void {
+    $matrix=cms_structure_catalog($db,$primary,'@functions',$uid);
+    cms_structure_save_functions($db,['section_uid'=>$uid,'catalog'=>$matrix['catalog_token'],'token'=>$matrix['selected']['token'],'features'=>$changes,'complete'=>'1']);
+};
+$applyFeatures(['search_index'=>'0','rss'=>'0','json'=>'1']);
+$blockId=(int)$visible['block_id'];
+generic_check(!in_array($uid,$publicPages(),true)&&cms_site_section_page_allowed($db,$uid,''),'search exclusion preserves the public page');
+generic_check(cms_content_feed_model($db,$blockId,'rss','en')===null&&cms_content_feed_model($db,$blockId,'json','en')!==null,'matrix controls the two public feed formats independently');
+$applyFeatures(['search_index'=>'auto','rss'=>'1']);
+generic_check(in_array($uid,$publicPages(),true)&&cms_content_feed_model($db,$blockId,'rss','en')!==null,'restored search inheritance and RSS reappear');
+$visible=cms_site_builder_rows($db)[$uid];
 cms_structure_toggle($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($visible),'active'=>'0']);
 $hidden=cms_site_builder_rows($db)[$uid];
 generic_check(!cms_site_section_page_allowed($db,$uid,'')&&(int)$hidden['type_enabled']===1&&cms_content_entry($db,$thirdEntry)!==null,'hide preserves records and type');

@@ -46,7 +46,7 @@ try {
             $general=cms_theme_general_snippets($file,null,$outputModes);
         }
     } elseif (cms_theme_file_views($file,$themeRoot)&&cms_db_exists()) {
-        $db=cms_db();
+        $db=cms_db();$choices['']=cms_t('site');
         foreach($db->query("SELECT b.id,b.page_uid,b.enabled,b.config_json,p.title,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='@content' ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);$mode=$c['view']??'';
             if (!is_string($mode)) continue;
@@ -58,9 +58,10 @@ try {
                 $placements[$key]=['row'=>$row,'config'=>$c,'view'=>$v];
             }
         }
-        $requested=$_GET['placement']??null;
-        if ($requested!==null&&(!is_string($requested)||!isset($placements[$requested]))) throw new InvalidArgumentException(cms_mt('site-editor','theme_placement_error'));
-        $selected=$placements[$requested??array_key_first($placements)]??null;
+        $requested=$_GET['placement']??'';
+        if (!is_string($requested)||!array_key_exists($requested,$choices)) throw new InvalidArgumentException(cms_mt('site-editor','theme_placement_error'));
+        $selected=$placements[$requested]??null;
+        if ($selected===null) [$slots,$features]=cms_theme_shared_slots($file,$themeRoot);
         if ($selected!==null) {
             $config=$selected['config'];$type=$config['type']??'';
             if ($type!=='') $schema=cms_content_fields($db,$type);

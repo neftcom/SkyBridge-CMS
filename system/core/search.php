@@ -37,9 +37,10 @@ function cms_search_page_rows(?int $actor=null): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
-    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
+    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE." FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN."
         WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,p.uid";
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $page) {
+        if (!cms_search_section_allowed($page)) continue;
         if ($actor!==null&&!cms_content_page_scope_allowed($db,$page['uid'],$actor)) continue;
         yield $page;
     }

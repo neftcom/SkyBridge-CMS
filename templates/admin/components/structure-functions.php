@@ -17,7 +17,7 @@
 <?php foreach($s['columns'] as $uid=>$column): $on=$column['states'][$key]; ?>
 <td><?php if(($s['policy'][$key]??'')==='deny'): ?><span><?=$h($tr('blocked'))?></span>
 <?php elseif($readOnly||($spec['ready']??true)===false): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
-<?php elseif(in_array($spec['kind'],['input','layout','module'],true)): ?>
+<?php elseif(in_array($spec['kind'],['input','layout','module','discovery'],true)): ?>
 <?php $choices=$spec['kind']==='input'?['0'=>'no','1'=>'yes','2'=>'content_required']:['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes'];
 $value=$spec['kind']==='input'?(string)$on:($s['defaults_for']===$uid?'auto':(string)($spec['kind']==='module'?($column['module_output'][$key]??'auto'):($column[$key]??'auto'))); ?>
 <select form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>">
