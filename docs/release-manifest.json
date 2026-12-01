@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "36d551568fe22373bb92f2544e32db1d7ecee0f2",
+  "base_code_commit": "5d9398fa322e30a99e5c4c782e0b5b61f3a5ed85",
   "files": [
     {
       "path": ".gitignore",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 185154,
-      "git_blob_sha1": "e542a57c004b0eb46d0a8852730e99292540f271"
+      "bytes": 186848,
+      "git_blob_sha1": "97c4964b2a3bdd4a6f7b97c3a0b066fb0bbb2141"
     },
     {
       "path": "docs/development-plan.md",
@@ -3156,8 +3156,8 @@
     },
     {
       "path": "tests/admin-form-controls-browser.py",
-      "bytes": 3288,
-      "git_blob_sha1": "3b4d8a20d72e1981e94d8ad0f5573d994672455f"
+      "bytes": 3717,
+      "git_blob_sha1": "4598a54efa85c259b0b8e2f45fd599b1fc554881"
     },
     {
       "path": "tests/admin-form-controls.php",

@@ -22,6 +22,13 @@ with sync_playwright() as pw:
     for name,html in fixtures.items():
         page.set_content(html,wait_until='domcontentloaded');a=page.evaluate(SCRIPT)
         assert a['bad']==0,name
+        if name.startswith('builder-'):
+            composition=page.locator('[data-builder-pane="sections"]')
+            rows=composition.locator('[data-builder-row]')
+            assert rows.count()==2
+            for row in rows.all():
+                assert row.locator('[name$="[title]"]').count()==row.locator('[name$="[address]"]').count()==1
+            assert not page.locator('[data-builder-tab="addresses"]').count()
         out[name]=a;forms+=len(a['data']);controls+=sum(len(f['controls']) for f in a['data'])
     browser.close()
 raw=json.dumps(out,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode();digest=hashlib.sha256(raw).hexdigest()
@@ -31,6 +38,6 @@ scoped=out['section-navigation']['data']
 assert scoped and all(dict(f['data'])['act']=='save_view' and dict(f['data'])['section_uid']=='a'*32 for f in scoped)
 assert all(next(c for c in f['controls'] if ['name','view'] in c['attrs'])['options'][0]['value']=='' for f in scoped)
 assert any(dict(f['data']).get('act')=='save_view' and dict(f['data']).get('section_uid')=='' for f in out['navigation']['data'])
-assert (len(out),forms,controls)==(12,45,536)
-assert digest=='87c10cac44ca385d91e5570ef9ecbc609800556d8a25471e6d0c072f2290dd5d',digest
+assert (len(out),forms,controls)==(12,45,530)
+assert digest=='f1d9eabef824cbadf6ac6b8a2a4c49756b1b585e5b06b24e8dfbbb47a222e192',digest
 print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')
