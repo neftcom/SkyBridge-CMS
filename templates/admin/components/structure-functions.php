@@ -7,13 +7,17 @@
 <tr><th scope="row" id="feature-<?=$h($key)?>"><?=$h($label)?></th>
 <?php foreach($s['columns'] as $uid=>$column): $on=$column['states'][$key]; ?>
 <td><?php if($readOnly): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
-<?php elseif($spec['kind']==='input'): ?><select form="features-<?=$h($uid)?>" name="inputs[<?=$h($spec['field'])?>]" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>">
-<?php foreach(['no','yes','content_required'] as $value=>$text): ?><option value="<?=$value?>" <?=$on===$value?'selected':''?>><?=$h($tr($text))?></option><?php endforeach; ?></select>
-<?php else: ?><input type="checkbox"  form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="1" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>"<?=$on?' checked':''?>><?php endif; ?></td>
+<?php elseif(in_array($spec['kind'],['input','layout'],true)): ?>
+<?php $choices=$spec['kind']==='input'?['0'=>'no','1'=>'yes','2'=>'content_required']:['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes'];
+$value=$spec['kind']==='input'?(string)$on:($s['defaults_for']===$uid?'auto':(string)($column[$key]??'auto')); ?>
+<select form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>">
+<?php foreach($choices as $mode=>$text): ?><option value="<?=$h($mode)?>" <?=(string)$mode===$value?'selected':''?>><?=$h($tr($text))?></option><?php endforeach; ?></select>
+<?php else: ?><input type="hidden" form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="0">
+<input type="checkbox" form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="1" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>"<?=$on?' checked':''?>><?php endif; ?></td>
 <?php endforeach; ?></tr><?php endforeach; ?>
 </tbody><tfoot><tr><th scope="row"><?=$h($tr('structure_actions'))?></th>
 <?php foreach ($s['columns'] as $uid=>$column): ?><td><form method="post" id="features-<?=$h($uid)?>" action="<?=$h(cms_structure_url('@functions'))?>">
-<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_functions','section_uid'=>$uid,'token'=>$column['token'],'typical'=>$s['defaults_for']===$uid?'1':'0','complete'=>'1'])?>
+<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_functions','section_uid'=>$uid,'token'=>$column['token'],'catalog'=>$s['catalog_token'],'complete'=>'1'])?>
 <?php if($s['defaults_for']===$uid): ?><p role="status"><?=$h($tr('structure_defaults_preview'))?></p><?php endif; ?>
 <button type="submit"><?=$h($tr('save'))?></button></form>
 <a href="<?=$h(cms_structure_url('@functions',['defaults_for'=>$uid]))?>"><?=$h($tr('typical_restore'))?></a></td><?php endforeach; ?>

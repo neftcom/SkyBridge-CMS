@@ -13,6 +13,7 @@ function cms_structure_function_catalog(): array {
         $out['input_'.$key]=['label'=>$field['label'],'kind'=>'input','field'=>$key];
     foreach (['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create',
         'submit_moderated'=>'content_submit_moderated'] as $key=>$label) $out[$key]=['label'=>$label,'kind'=>'rule'];
+    $out['accept_entries']=['label'=>'content_submit_here','kind'=>'placement'];
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
     return $out;
@@ -20,51 +21,63 @@ function cms_structure_function_catalog(): array {
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false): array {
     $mode=$typical?(cms_content_presets()[$row['preset']]??$row['view']):$row['view'];
     $settings=$typical?cms_content_typical_output($mode)+cms_structure_rule_defaults($row['preset'])+cms_content_feed_config([]):$row;
+    if ($typical) $settings['accept_entries']=$settings['allow_create'];
     $inputs=cms_content_input_modes($typical?cms_content_typical_input($row['preset']):(int)$row['author_profile']);
     $detail=cms_theme_content_view(['mode'=>$mode,'detail'=>true]);$states=[];
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
         'input'=>$inputs[$spec['field']],
-        'rule','attributes','attachments'=>(bool)($settings[$key]??0),
+        'rule','attributes','attachments','placement'=>(bool)($settings[$key]??0),
         'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode)),
-        'feed'=>in_array($settings['feed_format']??'off',[$key,'both'],true),
+        'feed'=>in_array($key,cms_content_feed_formats($settings),true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings),
         'required'=>true
     };
     return $states;
 }
+// The section token covers persisted values. The catalog token also invalidates a
+// form when the provider or the allowed modes change between reading and saving.
+function cms_structure_catalog_token(array $catalog): string {
+    return hash('sha256',json_encode($catalog,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
 function cms_structure_save_functions(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $catalog=cms_structure_function_catalog();
-        $editable=array_filter($catalog,static fn($s)=>!in_array($s['kind'],['required','field','input'],true));
-        $checked=$post['features']??[];
-        if (($post['complete']??'')!=='1'||!is_array($checked)||array_diff_key($checked,$editable)
-            ||array_filter($checked,static fn($v)=>$v!=='1')) throw new InvalidArgumentException(cms_t('request_rejected'));
-        $profile=cms_content_input_profile($post['inputs']??null);
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog),$post['catalog']))
+            throw new DomainException(cms_t('mt_stale'));
+        $changes=$post['features']??null;
+        if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
+            throw new InvalidArgumentException(cms_t('request_rejected'));
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        $current=cms_structure_function_states($row+$config,$catalog);
-        $reset=($post['typical']??'')==='1';
-        $next=$config;$rules=[];
-        foreach ($editable as $key=>$spec) {
-            $on=isset($checked[$key]);
+        $next=$config;
+        $rules=array_map('intval',array_intersect_key($row,cms_structure_rule_defaults($row['preset'])));
+        $inputs=cms_content_input_modes((int)$row['author_profile']);
+        $formats=array_fill_keys(cms_content_feed_formats($config),true);
+        foreach ($changes as $key=>$value) {
+            $spec=$catalog[$key];
+            $modes=match($spec['kind']) {
+                'input'=>['0','1','2'],
+                'layout'=>['auto','0','1'],
+                'rule','attributes','attachments','feed','placement'=>['0','1'],
+                default=>[]
+            };
+            if (!in_array($value,$modes,true)) throw new InvalidArgumentException(cms_t('request_rejected'));
             switch ($spec['kind']) {
+                case 'input': $inputs[$spec['field']]=(int)$value;break;
+                case 'rule': $rules[$key]=(int)$value;break;
                 case 'layout':
-                    if ($reset||$on!==$current[$key]) {
-                        $default=cms_presentation_default($spec['default'],$config['view']);
-                        $next[$key]=$reset&&$on===$default?'auto':($on?'1':'0');
-                    }
+                    if (($config[$key]??'auto')!==$value) $next[$key]=$value;
                     break;
-                case 'rule': $rules[$key]=(int)$on;break;
-                case 'attributes': case 'attachments':
-                    if ($on!==$current[$key]) $next[$key]=(int)$on;
-                    break;
+                case 'feed': $formats[$key]=$value==='1';break;
+                default:
+                    if ((int)($config[$key]??0)!==(int)$value) $next[$key]=(int)$value;
             }
         }
-        if ($rules['allow_create']!==(int)$row['allow_create']) $next['accept_entries']=$rules['allow_create'];
-        $format=isset($checked['rss'],$checked['json'])?'both':(isset($checked['rss'])?'rss':(isset($checked['json'])?'json':'off'));
+        $format=cms_content_feed_mode(!empty($formats['rss']),!empty($formats['json']));
         if ($format!==($config['feed_format']??'off')) $next['feed_format']=$format;
         if ($next!==$config) cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=?',
             [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id']]);
+        $profile=cms_content_input_profile($inputs);
         if ($profile!==(int)$row['author_profile']||array_filter($rules,static fn($value,$key)=>$value!==(int)$row[$key],ARRAY_FILTER_USE_BOTH))
             cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,revision=revision+1 WHERE type_key=?',
                 [$rules['comments'],$rules['moderated'],$rules['allow_create'],$rules['submit_moderated'],$profile,$row['type_key']]);

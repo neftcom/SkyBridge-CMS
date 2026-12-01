@@ -43,7 +43,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
                 'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
                 'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
                 'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
-                'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
+                'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
                 'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
         }
     }
@@ -138,7 +138,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=?',
             [...array_values($flags),$key]);
         $config=array_replace($config,['type'=>$key,'set'=>$set,'view'=>$view,'title'=>$title,
-            'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$flags['allow_create'],
+            'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$old?(int)($config['accept_entries']??0):$flags['allow_create'],
             'order'=>$config['order']??cms_content_typical_output($view)['order'],
             'filter_text'=>$item['filter_text']??($config['filter_text']??'')]);
         $config=array_replace($config,array_intersect_key($item,['display_variant'=>'','pagination_variant'=>'']+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));

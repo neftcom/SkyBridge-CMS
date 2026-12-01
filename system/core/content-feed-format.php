@@ -33,6 +33,10 @@ function cms_content_feed_config(array $config): array {
         'feed_title'=>cms_plain_text($config['feed_title']??'',4096,true),'feed_description'=>cms_plain_text($config['feed_description']??'',16384,true),
         'feed_order'=>$order,'feed_sources'=>implode("\n",cms_content_feed_source_ids($config['feed_sources']??''))];
 }
+function cms_content_feed_mode(bool $rss,bool $json): string {
+    if ($rss) return $json?'both':'rss';
+    return $json?'json':'off';
+}
 function cms_content_feed_formats(array $config): array {
     return match(cms_content_feed_config($config)['feed_format']) {
         'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json'],default=>[]

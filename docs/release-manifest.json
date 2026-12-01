@@ -1316,8 +1316,8 @@
     },
     {
       "path": "system/core/content-feed-format.php",
-      "bytes": 8473,
-      "git_blob_sha1": "bb0e5d90244d3b9d2324a16aaf18c2f6784408c6"
+      "bytes": 8610,
+      "git_blob_sha1": "aefaac358dffc39b879295c18e6c1ad06c9feaec"
     },
     {
       "path": "system/core/content-feeds.php",
@@ -1846,13 +1846,13 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 17699,
-      "git_blob_sha1": "d18dba0d77abbd9bf17b7e420cfcd68f4d6fe1e3"
+      "bytes": 17756,
+      "git_blob_sha1": "dc4c9038694902c1a925f5dd1fa2572be7d75e1a"
     },
     {
       "path": "system/core/site-builder.php",
-      "bytes": 13974,
-      "git_blob_sha1": "10c008eeb80a2e849dc9e05b8776befa4d4c8690"
+      "bytes": 14064,
+      "git_blob_sha1": "9ea939e499506aed0249e33d6389303171f29887"
     },
     {
       "path": "system/core/site-editor/article-form.php",
@@ -1996,8 +1996,8 @@
     },
     {
       "path": "system/core/structure-functions.php",
-      "bytes": 5001,
-      "git_blob_sha1": "bc5dfdb61612ab7270c3ae2ead0ef5c2db3ffcef"
+      "bytes": 5749,
+      "git_blob_sha1": "7c04bf05f6f2b072d32e4b7b5f5217bf35a520ee"
     },
     {
       "path": "system/core/theme-contract.php",
@@ -2006,8 +2006,8 @@
     },
     {
       "path": "system/core/theme-fields.php",
-      "bytes": 11916,
-      "git_blob_sha1": "3589457a3e916f4643130ec8bb48fbd57fcd5877"
+      "bytes": 11960,
+      "git_blob_sha1": "965be3daf5768c5ee837b827b07fd726d2a142e8"
     },
     {
       "path": "system/core/translations.php",
@@ -2711,8 +2711,8 @@
     },
     {
       "path": "templates/admin/components/structure-functions.php",
-      "bytes": 2438,
-      "git_blob_sha1": "c8215abb421c4dbbeff5fed13408ec6d05787180"
+      "bytes": 2785,
+      "git_blob_sha1": "a5e9c4d78eabc090fb591cfc81aa55c6cb6600a2"
     },
     {
       "path": "templates/admin/components/structures.php",
@@ -3851,8 +3851,8 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 24521,
-      "git_blob_sha1": "987bc18972b7bf4b41019fba6023b400ca7764fd"
+      "bytes": 24940,
+      "git_blob_sha1": "5b9cee6e388079c5465c497700781a69ab673265"
     },
     {
       "path": "tests/guest-chat-schema.py",

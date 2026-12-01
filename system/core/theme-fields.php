@@ -1,6 +1,7 @@
 <?php
 // The runtime renderer and template help share the same presentation contract.
 require_once __DIR__.'/theme-contract.php';
+require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/content-layout.php';
 function cms_theme_material_flags(array $layout,string $mode): array {
     $out=[];
@@ -89,7 +90,7 @@ function cms_theme_feature_slots(string $file,string $view,array $config,?array 
         if (!cms_content_output_context($key,$detail)||!cms_content_output_enabled($layout,$mode,$key)) continue;
         if ($gate==='submit'&&(empty($config['accept_entries'])||empty($type['allow_create']))) continue;
         if ($gate==='comments'&&$type!==null&&empty($type['comments'])) continue;
-        if ($gate==='feed'&&($config['feed_format']??'off')==='off') continue;
+        if ($gate==='feed'&&!cms_content_feed_formats($config)) continue;
         $out[$key]=cms_t($label);
     }
     return $out;
