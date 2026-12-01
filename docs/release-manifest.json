@@ -236,8 +236,8 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 26247,
-      "git_blob_sha1": "45a1a6146d9cbc493ddba5aaec9476a00a1eebfe"
+      "bytes": 26556,
+      "git_blob_sha1": "cb56e6ff1cc38d3981608dd4d64354cf2cd83952"
     },
     {
       "path": "docs/tools/production-build.py",

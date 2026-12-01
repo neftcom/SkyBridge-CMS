@@ -443,7 +443,7 @@ def update_from_release(args):
     site = args.site
     if site.resolve(strict=True) != site:
         raise ValueError('Use the canonical site directory')
-    origin = f'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/{args.release_revision}/'
+    origin = 'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/'
     with tempfile.TemporaryDirectory(prefix='cms-release-') as tmp, ExitStack() as locks:
         folder = Path(tmp)
         def fetch(directory, name, optional=False):
@@ -459,13 +459,14 @@ def update_from_release(args):
 
         sums = {}
         locations = {}
-        channel_dir = None
-        for directory in ('downloads', 'docs/downloads'):
-            index = fetch(directory, 'SHA256SUMS', optional=True)
-            if index is None:
-                continue
-            if channel_dir is None:
-                channel_dir = directory
+        channel_dir = f'{args.release_revision}/downloads'
+        index = fetch(channel_dir, 'SHA256SUMS', optional=True)
+        if index is None:
+            # Previously published revisions have their channel under docs.
+            channel_dir = f'{args.release_revision}/docs/downloads'
+            index = fetch(channel_dir, 'SHA256SUMS')
+
+        def read_index(directory, index):
             for line in index.read_text().splitlines():
                 sha, name = line.split()
                 if not re.fullmatch(r'SkyBridge-CMS-[a-zA-Z0-9._-]+\.zip', name) or not re.fullmatch('[a-f0-9]{64}', sha):
@@ -474,8 +475,11 @@ def update_from_release(args):
                     raise ValueError('Conflicting distribution checksums: ' + name)
                 sums[name] = sha
                 locations.setdefault(name, directory)
-        if channel_dir is None:
-            raise ValueError('No published checksums at this release revision')
+        read_index(channel_dir, index)
+        if channel_dir == f'{args.release_revision}/downloads':
+            # Pre-move packages are used only to verify an older installed build.
+            archive_dir = 'b05cb610871803ca37318af526936ab10644a0cc/docs/downloads'
+            read_index(archive_dir, fetch(archive_dir, 'SHA256SUMS'))
 
         def download(name):
             return fetch(locations[name], name)
