@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-fields = {"id", "api", "schema_version", "storage", "requires", "permissions",
+fields = {"id", "api", "version", "schema_version", "storage", "requires", "permissions",
           "title", "description", "group", "admin", "block", "views", "writes", "uses", "capabilities"}
 protected = re.compile(r"\b(?:core_account_challenges|core_account_individual(?:_permissions|_scopes)?|core_roles|core_groups|core_role_permissions|core_group_roles|core_account_roles|core_account_groups|core_site_owner|core_content_(?:access|roles|role_templates|account_roles|group_roles)|cms_content_access_admin_save|cms_content_manage_action(?:_inside)?|cms_access_(?:assign|delete|role_save|group_save|individual_admin|individual_mode_inside)|cms_owner_create_inside)\b", re.I)
 for path in (root / "modules").rglob("*"):
@@ -13,6 +13,7 @@ for path in (root / "modules").rglob("*"):
     if path.name == "module.json":
         manifest = json.loads(path.read_text(encoding="utf-8"))
         assert set(manifest) <= fields, f"Unauthorized manifest fields: {path}"
+        assert re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?", manifest["version"]), f"Invalid package version: {path}"
         assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}, f"Unauthorized core storage: {path}"
         assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "backup", "ai"}, f"Unauthorized capability: {path}"
     elif path.suffix in {".php", ".dat", ".sql"}:
