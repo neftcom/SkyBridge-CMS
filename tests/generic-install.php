@@ -154,6 +154,10 @@ try {cms_structure_save_site_policy($db,$policyPost);throw new LogicException('S
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$after]],$primary);throw new LogicException('Stale structure form accepted');}
 catch(DomainException $expected) {generic_check(true,'ordinary structure form invalidated by site policy change');}
 $ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+$feedChoices=cms_function_local_options('feed_format',$ordinary['feed_format'],cms_content_feed_modes(),$withPolicy['policy']);
+generic_check(str_starts_with($feedChoices['json'],'content_feed_off')&&str_starts_with($feedChoices['both'],'RSS'),'denied formats show only the remaining effective format');
+generic_check(array_keys($feedChoices)===['json','both'],'structure form keeps denied JSON selection and still permits changing RSS');
+generic_check(array_keys(cms_function_local_options('display_neighbors','auto',['auto'=>1,0=>2,1=>3],['display_neighbors'=>'deny']))===['auto'],'layout form offers only the preserved local mode under site denial');
 $ordinary['feed_format']='off';
 $beforeRejected=cms_site_builder_rows($db,$uid)[$uid];
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);throw new LogicException('Disallowed ordinary structure update accepted');}

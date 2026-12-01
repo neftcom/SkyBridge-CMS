@@ -24,7 +24,7 @@
 <div class="structure-actions"><button type="button" data-structure-add hidden aria-controls="subforum-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('add'))?>><?=cms_admin_icon('plus')?></button>
 <button form="subforum-create" type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div></div>
 <?php else: ?>
-<?php foreach($builder['rows'] as $r): $n='sections['.$r['id'].']'; ?>
+<?php foreach($builder['rows'] as $r): $policy=($r['token']??'')!==''?($builder['policy']??[]):[];$n='sections['.$r['id'].']'; ?>
 <fieldset class="site-builder-row" data-builder-row="<?=$h($r['id'])?>" data-builder-existing="<?=$r['token']!==''?1:0?>"><legend><span data-builder-name><?=$h($r['title'])?></span><?php if(empty($vm['builder_single'])): ?> · <?=$h($builder['presets'][$r['preset']]??$r['preset'])?><?php endif; ?></legend>
 <?php if($tab==='sections'): ?>
 <input type="hidden" name="<?=$h($n.'[token]')?>" value="<?=$h($r['token'])?>">
@@ -51,18 +51,18 @@
 <label><?=$h($field['label'])?><?=cms_field_select($n.'['.$field['key'].']',cms_block_variant_choices($field['options'],$value),$value)?></label>
 <?php endforeach; ?>
 <?php if(!empty($builder['theme_links'])): ?><div class="structure-theme-files"><span><?=$h($tr('theme_editor'))?></span><?php foreach($builder['theme_links'] as $file=>$link): ?> <a href="<?=$h($link)?>"><?=$h($file)?></a><?php endforeach; ?></div><?php endif; ?>
-<?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',array_map($tr,$choices),(string)$r[$setting])?></label><?php endforeach; ?>
+<?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',cms_function_local_options($setting,(string)$r[$setting],array_map($tr,$choices),$policy),(string)$r[$setting])?></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>
 </details><details class="settings-advanced"><summary><?=$h($tr('material_fields'))?></summary>
 <?php foreach(['preview_groups'=>'content_preview_groups','detail_groups'=>'content_detail_groups'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="3"><?=$h($r[$setting])?></textarea></label><?php endforeach; ?>
 <?php foreach(['preview_fields'=>'content_preview_fields','detail_fields'=>'content_detail_fields'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="2"><?=$h($r[$setting])?></textarea><small><?=$h($tr('content_order_help'))?></small></label><?php endforeach; ?>
-<?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',$autoYesNo,(string)$r[$setting])?></label><?php endforeach; ?>
+<?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',cms_function_local_options($setting,(string)$r[$setting],$autoYesNo,$policy),(string)$r[$setting])?></label><?php endforeach; ?>
 <label class="core-inline"><?=$h($tr('material_show_fields'))?><?=cms_field_select($n.'[show_fields]',$yesNo,$r['show_fields']?'1':'0')?></label>
 </details>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
-<label><?=$h($tr('content_feed_formats'))?><?=cms_field_select($n.'[feed_format]',['off'=>$tr('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>$tr('content_feed_both')],(string)$r['feed_format'])?></label>
+<label><?=$h($tr('content_feed_formats'))?><?=cms_field_select($n.'[feed_format]',cms_function_local_options('feed_format',(string)$r['feed_format'],['off'=>$tr('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>$tr('content_feed_both')],$policy),(string)$r['feed_format'])?></label>
 <label><?=$h($tr('content_feed_title'))?><input type="text" name="<?=$h($n.'[feed_title]')?>" value="<?=$h($r['feed_title'])?>"></label>
 <label><?=$h($tr('content_feed_description'))?><textarea name="<?=$h($n.'[feed_description]')?>" rows="2"><?=$h($r['feed_description'])?></textarea></label>
 <label><?=$h($tr('content_feed_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[feed_size]')?>" value="<?=$h($r['feed_size'])?>" required></label>

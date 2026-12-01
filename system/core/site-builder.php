@@ -74,7 +74,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             'address'=>'/'.$slug,'locale'=>$defaultLocale,'active'=>0,
             'visibility'=>'public','default_role'=>'member','filter_text'=>'']+array_intersect_key($definition??[],$rules)+$rules+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
     }
-    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
+    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'policy'=>$db?cms_function_policy($db):[],'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
 }
 function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $enabled): string {
     $uid=bin2hex(random_bytes(16));$name=cms_h($title);

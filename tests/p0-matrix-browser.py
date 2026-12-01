@@ -143,6 +143,28 @@ with sync_playwright() as pw:
     assert anon.request.head(path + '/feed.json').status == 200
     assert anon.request.post(path + '/feed.json').status == 405
     anon.close()
+    global_matrix = base + '/vid/core.php?view=site_builder&structure=%40functions'
+    site_form = page.locator('form').filter(has=page.locator('input[value=save_policy]'))
+    def select_site_json(value):
+        page.goto(global_matrix)
+        site_form.locator('xpath=ancestor::details[1]/summary').click()
+        selector = site_form.locator('select[name="policy[json]"]')
+        previous = selector.input_value()
+        selector.select_option(value)
+        site_form.locator('button').click()
+        assert 'saved=1' in page.url
+        return previous
+
+    previous = select_site_json('deny')
+    try:
+        page.goto(base + '/vid/core.php?view=site_builder&structure=forum&section_uid=' + ids[0])
+        formats = page.locator('select[name="sections[' + ids[0] + '][feed_format]"] option')
+        assert formats.evaluate_all('(xs) => xs.map(x => x.value)') == ['json', 'both']
+        page.goto(blocks_url + '&block_id=' + block_id)
+        formats = page.locator('select[name="config[feed_format]"] option')
+        assert formats.evaluate_all('(xs) => xs.map(x => x.value)') == ['json', 'both']
+    finally:
+        select_site_json(previous)
     # Exercise representative writes on the specialized screens through their own HTML forms.
     suffix = uuid.uuid4().hex[:12]
     page.goto(base + '/vid/core.php?view=accounts&tab=manage')
