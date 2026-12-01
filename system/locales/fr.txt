@@ -945,3 +945,21 @@ Version du paquet
 Vérifiez la structure du ZIP, la version et le manifeste du module.
 Le stockage ou la version du schéma est incompatible avec la base installée.
 Décompressez l’archive de mise à jour dans le dossier install à la racine du site, puis ouvrez /install/.
+Rechercher des mises à jour
+Télécharger la mise à jour
+Modifications de la version
+Cette version est à jour.
+GitHub ou vérification du paquet indisponible. Réessayez.
+Le site nécessite un accès en écriture. Déposez install avec le gestionnaire de fichiers.
+Ouvrir les étapes
+Vérifiez le dossier install existant.
+Constructeur
+Éditeur
+Présentation
+Liste imbriquée
+Menu déroulant
+Élément parent
+Premier niveau
+Fil d’Ariane
+Rubriques du site
+Utiliser le réglage du site

@@ -13,7 +13,7 @@ styles = {
     'public': (root/'templates/base-minimal/style.css').read_text()
 }
 html = {
-    'admin': '<body class="sps-panel"><header class="panel-top"><div><a class="panel-brand" href="/">Website</a> <small>SkyBridge CMS 0.1b.8-dev</small></div><div class="panel-actions">'+form+'<form><button type="button" class="cms-icon-action" aria-label="Logout">×</button></form></div></header>',
+    'admin': '<body class="sps-panel"><header class="panel-top"><div><a class="panel-brand" href="/">Website</a> <small>SkyBridge CMS</small></div><div class="panel-actions">'+form+'<form><button type="button" class="cms-icon-action" aria-label="Logout">×</button></form></div></header>',
     'public': '<body class="base-minimal"><header class="base-header"><div class="base-frame base-header-inner"><a class="base-brand" href="/">SkyBridge CMS</a><nav class="base-nav"><ul><li><a href="/">Home</a></li><li><a href="/forum">Forum</a></li></ul></nav>'+form+'</div></header>'
 }
 count=0
@@ -29,7 +29,7 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(kind,width,'page overflow')
             page.evaluate("document.querySelector('.cms-language').addEventListener('submit',e=>{e.preventDefault();window.values=Object.fromEntries(new FormData(e.target));})")
             selector.select_option('fr')
-            page.locator('.cms-language button').click()
+            assert page.locator('.cms-language button').count()==0
             assert page.evaluate('window.values')=={'lang':'fr','view':'content_records','ctype':'forum','cset':'group-a','language':'de'}
             count+=1
             page.close()

@@ -1071,7 +1071,8 @@
       "overview": -400,
       "heading": -118,
       "file": -205,
-      "list": -412
+      "list": -412,
+      "navigation": -406
     }
   }
 }

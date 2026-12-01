@@ -45,6 +45,12 @@ function cms_block_types(): array {
         $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],
             'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),cms_presentation_module_blocks()[$id][2]??[])];
     }
+    foreach ($out as $id=>&$type) {
+        $forms=cms_theme_block_forms(cms_active_theme_root(),cms_block_contract($id)['view']);
+        if (count($forms)>1) $type['fields'][]=['key'=>'display_variant','label'=>cms_t('content_view'),'type'=>'select',
+            'options'=>[''=>cms_t('content_auto')]+array_map('cms_t',$forms),'default'=>''];
+    }
+    unset($type);
     return $out;
 }
 function cms_block_field_models(array $type,array $config): array {
@@ -112,7 +118,19 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $position=cms_block_int($post['position']??0);
     $enabled=isset($post['enabled'])?1:0;
     $provider=cms_block_contract($module);
-    $config=($provider['validate'])($post['config']??[]);
+    $input=$post['config']??[];
+    if (!is_array($input)) throw new InvalidArgumentException('Invalid block configuration.');
+    $variant=$input['display_variant']??null;
+    unset($input['display_variant']);
+    $config=($provider['validate'])($input);
+    $forms=cms_theme_block_forms(cms_active_theme_root(),$provider['view']);
+    $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
+    $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR)['display_variant']??null:null;
+    if ($variant===null) $variant=$saved;
+    if ($variant!==null&&$variant!=='') {
+        if (!is_string($variant)||(!isset($forms[$variant])&&$variant!==$saved)) throw new InvalidArgumentException('Unknown display variant.');
+        $config['display_variant']=$variant;
+    }
     if ($id&&$module==='@content') {
         $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
         if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
@@ -167,7 +185,7 @@ function cms_block_models(object $page): array {
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';
             $model['notice']=is_string($code)&&in_array($code,['saved','pending','error','limit','busy','unavailable'],true)?cms_t('block_'.$code):'';
-            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'data'=>$model];
+            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'display_variant'=>$block['config']['display_variant']??null,'data'=>$model];
         }
     }
     return $out;

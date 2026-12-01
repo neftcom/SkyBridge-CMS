@@ -1,0 +1,30 @@
+<?php
+require dirname(__DIR__).'/system/global.dat';
+if (!HTTPS||$status!=='admin'||cms_current_origin()!==cms_primary_origin()) {http_response_code(404);exit;}
+require_once DR.'/system/admin-release.php';
+$method=$_SERVER['REQUEST_METHOD'];
+if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
+$hasInstall=file_exists(DR.'/install')||is_link(DR.'/install');
+$wizard=$hasInstall&&realpath(DR.'/install/index.php')===DR.'/install/index.php'&&is_file(DR.'/install/index.php');
+$build=(int)trim(file_get_contents(DR.'/system/build-id.txt'));
+$offer=$_SESSION['release_offer']??null;$error='';
+if ($method==='POST') {
+    sps_admin_post();
+    try {
+        if (($_POST['release']??null)==='check') {
+            unset($_SESSION['release_offer']);$offer=null;
+            $offer=sps_release_offer(sps_release_read('channel.json',65536));
+            $_SESSION['release_offer']=$offer;
+        } elseif (($_POST['release']??null)==='download'&&$offer&&$offer['build']>$build&&($_POST['sha']??null)===$offer['sha256']) {
+            sps_release_download(DR,$offer);
+            header('Location: /vid/update.php#steps',true,303);exit;
+        } else {http_response_code(409);$error='up_existing';}
+    } catch (Throwable $e) {
+        $error=in_array($e->getMessage(),['up_storage','up_existing'],true)?$e->getMessage():'up_offline';
+    }
+}
+$schema=(int)cms_db()->query('PRAGMA user_version')->fetchColumn();
+$writable=is_writable(DR);
+require DR.'/templates/admin/start.php';
+require DR.'/templates/admin/update.php';
+require DR.'/templates/admin/end.php';

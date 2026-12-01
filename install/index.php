@@ -109,7 +109,14 @@ if ($method==='POST') {
             } else {
                 $plan['site_language']=$vm['language'];
                 sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan);
-                if (defined('SPS_FOLDER_PACKAGE')) {folder_page('installed');exit;}
+                if (defined('SPS_FOLDER_PACKAGE')) {
+                    $dir=folder_dir(DR,true);
+                    $control=folder_lock($dir,'control');
+                    try {
+                        folder_open_site($dir,['kind'=>'install','package'=>SPS_FOLDER_PACKAGE],true,folder_files());
+                    } finally {fclose($control);}
+                    folder_page('installed');exit;
+                }
                 header('Location: /vid/',true,303);exit;
             }
         }

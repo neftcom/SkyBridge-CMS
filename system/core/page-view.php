@@ -62,5 +62,7 @@ $private=$scopedPrivate||($page->show ?? '0')!=='1';
     return ['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',
-        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models];
+        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models,
+        'sections'=>$id===$Config->indexPage&&!$page->clear&&!$tabs&&!$models&&$MODULE_URI==='/'&&cms_db_exists()
+            ?cms_site_home_sections(cms_db(),$page->uid):[]];
 }

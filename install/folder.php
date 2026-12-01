@@ -2,6 +2,8 @@
 // The launcher and payload are placed by the owner through the hosting file manager.
 if (!defined('SPS_FOLDER_PACKAGE')) {http_response_code(404);exit;}
 
+require_once __DIR__.'/template.php';
+
 function folder_text(string $key): string {
     static $messages=[
         'ru'=>['Обновление сайта','Проверить БД','База данных проверена','Обновить','Продолжить','Обновление завершено.','Открыть сайт','Установить сайт','Откройте установщик по HTTPS.','Пароль владельца','Проверьте архив и права на запись.','Обнаружен измененный файл','База данных не прошла проверку.','Сайт обслуживает другой запрос. Повторите попытку.','Изменения отменены.','Для установки нужен пустой каталог сайта.','Операция прервана. Продолжите из этого окна.'],
@@ -12,12 +14,22 @@ function folder_text(string $key): string {
         'be'=>['Абнаўленне сайта','Праверыць базу','База праверана','Абнавіць','Працягнуць','Абнаўленне скончана.','Адкрыць сайт','Усталяваць сайт','Адкрыйце ўсталёўшчык праз HTTPS.','Пароль уладальніка','Праверце архіў і правы на запіс.','Зменены файл','Праверка базы не пройдзена.','Сайт заняты. Паўтарыце спробу.','Змены адменены.','Патрэбны пусты каталог сайта.','Аперацыя перапынена. Працягніце тут.']
     ];
     $extra=[
+        'queued'=>['Проверка комплекта','Check package','Paket prüfen','Vérification du paquet','Verifica pacchetto','Праверка камплекта'],
+        'backup'=>['Создание и проверка копии БД','Create and verify database backup','Sicherung erstellen und prüfen','Créer et vérifier la sauvegarde','Crea e verifica il backup','Стварэнне і праверка копіі БД'],
+        'migrate'=>['Обновление БД','Update database','Datenbank aktualisieren','Mise à jour de la base','Aggiornamento database','Абнаўленне БД'],
+        'files_step'=>['Замена файлов','Replace files','Dateien ersetzen','Remplacement des fichiers','Sostituzione file','Замена файлаў'],
+        'finish'=>['Проверка результата','Verify result','Ergebnis prüfen','Vérification du résultat','Verifica risultato','Праверка выніку'],
+        'undo'=>['Восстановление предыдущей версии','Restore previous version','Vorherige Version wiederherstellen','Restauration de la version précédente','Ripristino versione precedente','Аднаўленне папярэдняй версіі'],
+        'no_migrations'=>['Миграция БД не требуется.','No migration required.','Keine Migration erforderlich.','Aucune migration requise.','Nessuna migrazione richiesta.','Міграцыя БД не патрабуецца.'],
+        'sqlite_backup'=>['Для восстановления БД при ошибке миграции требуется расширение SQLite3.','Migration recovery requires the SQLite3 extension.','SQLite3 für die Wiederherstellung erforderlich.','La restauration nécessite SQLite3.','Il ripristino richiede SQLite3.','Аднаўленне патрабуе SQLite3.'],
+        'panel'=>['Обновление в админке','Admin update panel','Updateverwaltung','Mise à jour dans l’administration','Aggiornamento in amministrazione','Абнаўленне ў панэлі'],
+        'retry'=>['Обновить статус','Refresh status','Status aktualisieren','Actualiser l’état','Aggiorna stato','Абнавіць стан'],
         'cleanup'=>['Очистить папку install','Clear the install folder','Installationsordner leeren','Nettoyer le dossier install','Svuota la cartella install','Ачысціць папку install'],
         'cleared'=>['Обновление завершено. Папка install очищена.','Update complete. The install folder was cleared.','Aktualisierung abgeschlossen. Der Installationsordner wurde geleert.','Mise à jour terminée. Le dossier install a été nettoyé.','Aggiornamento completato. La cartella install è stata svuotata.','Абнаўленне завершана. Папка install ачышчана.'],
         'cleanup_blocked'=>['Обновление завершено. Проверьте содержимое папки install и удалите комплект через файловый менеджер хостинга.','Update complete. Review the install folder and remove the package with the hosting file manager.','Aktualisierung abgeschlossen. Prüfen und entfernen Sie das Paket im Dateimanager.','Mise à jour terminée. Vérifiez le dossier install et retirez le paquet avec le gestionnaire de fichiers.','Aggiornamento completato. Verifica e rimuovi il pacchetto dal gestore file.','Абнаўленне завершана. Праверце папку install і выдаліце камплект праз файлавы менеджар.'],
         'recover'=>['Код восстановления','Recovery code','Wiederherstellungscode','Code de récupération','Codice di recupero','Код аднаўлення'],
         'working'=>['Применяется обновление','Updating the site','Aktualisierung läuft','Mise à jour en cours','Aggiornamento in corso','Ідзе абнаўленне'],
-        'installed'=>['Установка завершена. Удалите папку install через файловый менеджер хостинга.','Installation complete. Delete the install folder.','Installation abgeschlossen. Löschen Sie den Ordner install.','Installation terminée. Supprimez le dossier install.','Installazione completata. Elimina la cartella install.','Усталяванне скончана. Выдаліце папку install.'],
+        'installed'=>['Установка завершена. Войдите в панель и очистите папку install.','Installation complete. Sign in to clear the install folder.','Installation abgeschlossen. Melden Sie sich an und leeren Sie den Installationsordner.','Installation terminée. Connectez-vous pour nettoyer le dossier install.','Installazione completata. Accedi per svuotare la cartella install.','Усталяванне скончана. Увайдзіце ў панэль і ачысціце папку install.'],
         'unsupported'=>['Версия базы вне диапазона обновления.','Database version outside the supported range.','Datenbankversion außerhalb des unterstützten Bereichs.','Version de base de données non prise en charge.','Versione del database non supportata.','Версія базы не падтрымліваецца.'],
         'managed'=>['База проверена. Этой установке требуется обновление файлов через учетную запись развертывания сервера.','Database checked. This installation requires the server deployment account to update files.','Datenbank geprüft. Die Dateien müssen über das Bereitstellungskonto aktualisiert werden.','Base vérifiée. Le compte de déploiement du serveur doit mettre à jour les fichiers.','Database verificato. Aggiornare i file con l’account di distribuzione del server.','База праверана. Для абнаўлення файлаў патрэбны ўліковы запіс разгортвання сервера.']
     ];
@@ -31,11 +43,11 @@ function folder_text(string $key): string {
 function folder_h(string $text): string {return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 
 function folder_page(string $message,string $form='',string $detail=''): void {
-    header('Content-Type: text/html; charset=utf-8');header('Cache-Control: no-store');
+    header('Content-Type: text/html; charset=utf-8');header('Cache-Control: no-store');header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex');
-    echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SkyBridge CMS</title><style>body{font:1.05rem/1.5 system-ui;color:#172734;background:#f5f7f8;margin:0}main{max-width:36rem;margin:10vh auto;background:white;padding:2rem;border-radius:12px}button,input{font:inherit;padding:.45rem;margin:.4rem 0}label{display:block}button{cursor:pointer}</style><main><h1>'.folder_h(folder_text('title')).'</h1><p role="status">'.folder_h(folder_text($message)).'</p>';
-    if ($detail!=='') echo '<p><code>'.folder_h($detail).'</code></p>';
-    echo $form.'<p><a href="/">'.folder_h(folder_text('home')).'</a></p></main>';
+    $hasPanel=is_file(dirname(__DIR__).'/vid/update.php');
+    $panel=$hasPanel&&is_file(dirname(__DIR__).'/data/private/core/site.sqlite3');
+    folder_view_page($message,$form,$detail,$hasPanel,$panel);
 }
 
 function folder_files(): array {
@@ -166,11 +178,7 @@ function folder_cookie(string $name,string $token): void {
     setcookie('__Host-cms_folder_'.$name,$token,['expires'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 }
 
-function folder_form(string $action,string $token,bool $password=false,bool $automatic=false): string {
-    $input=$password?'<label>'.folder_h(folder_text('password')).' <input type="password" name="password" autocomplete="current-password" required></label>':'';
-    return '<form method="post" action="/install/" id="next"><input type="hidden" name="folder" value="'.$action.'"><input type="hidden" name="csrf" value="'.folder_h($token).'">'.$input.'<button>'.folder_h(folder_text($action)).'</button></form>'.
-        ($automatic?'<script>document.getElementById("next").requestSubmit()</script>':'');
-}
+
 
 function folder_error(Throwable $e): void {
     $key=$e instanceof DomainException?'conflict':$e->getMessage();
@@ -232,80 +240,117 @@ function folder_open_site(string $dir,array $job,bool $success,array $m): void {
     if (is_file($key)&&!@unlink($key)) error_log('CMS folder installer: unused recovery file could not be removed');
 }
 
+function folder_stage_runtime(string $site,string $backup,array $meta): void {
+    $root=$backup.'/target';
+    $files=[];
+    foreach ($meta['files'] as $name=>$hash) {
+        if (str_starts_with($name,'system/')||str_starts_with($name,'modules/'))
+            $files[$name]=['old'=>null,'new'=>$hash,'mode'=>0644];
+    }
+    folder_overlay($root,'',$files);
+    // Installed extensions which the distribution does not supply also participate in the database plan.
+    foreach (glob($site.'/modules/*/module.json')?:[] as $manifest) {
+        $module=dirname($manifest);$prefix='modules/'.basename($module).'/';
+        if (isset($meta['files'][$prefix.'module.json'])) continue;
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($module,FilesystemIterator::SKIP_DOTS)) as $file) {
+            $name=substr($file->getPathname(),strlen($site)+1);
+            if ($file->isLink()||!$file->isFile()) throw new RuntimeException('files');
+            folder_write(folder_path($root,$name),file_get_contents(folder_path($site,$name)));
+        }
+    }
+}
+
+function folder_step_runtime(string $site,string $backup): void {
+    if (!defined('DR')) define('DR',$site);
+    if (!defined('SPS_FOLDER_LIVE_SITE')) define('SPS_FOLDER_LIVE_SITE',$site);
+    require_once $backup.'/target/system/core/db-update.php';
+}
+
+function folder_restore_database(string $site,string $backup,array $job): void {
+    $file=$backup.'/before.sqlite3';
+    if (!hash_equals($job['restore_sha'],(string)folder_hash($file))) throw new RuntimeException('db');
+    $src=new SQLite3($file,SQLITE3_OPEN_READONLY);
+    $dst=new SQLite3(folder_path($site,'data/private/core/site.sqlite3'),SQLITE3_OPEN_READWRITE);
+    try {
+        if (!$src->backup($dst)||$dst->querySingle('PRAGMA integrity_check')!=='ok') throw new RuntimeException('db');
+    } finally {$dst->close();$src->close();}
+}
+
 function folder_work(string $site,string $dir): void {
     $control=folder_lock($dir,'control');
     try {
         $job=folder_read($dir,'folder-job');
         if (!folder_authorized($job)||$job['package']!==SPS_FOLDER_PACKAGE) {http_response_code(403);return;}
-        if (in_array($job['phase'],['done','reverted'],true)) {folder_page($job['phase']);return;}
+        $phase=$job['phase'];
+        if (in_array($phase,['done','reverted'],true)) {folder_page($phase);return;}
         if (($_SERVER['REQUEST_METHOD']??'GET')!=='POST') {
-            folder_page('working',folder_form('continue',$job['csrf'],false,true));return;
+            folder_page($phase==='files'?'files_step':$phase,folder_form('continue',$job['csrf'],false,true,$phase),$phase==='migrate'&&empty($job['changed'])?folder_text('no_migrations'):'');return;
         }
         if (!folder_origin()||($_POST['folder']??'')!=='continue'||!is_string($_POST['csrf']??null)||!hash_equals($job['csrf'],$_POST['csrf'])) {http_response_code(403);return;}
+        if (($_POST['phase']??null)!==$phase) {header('Location: /install/',true,303);return;}
         $traffic=folder_lock($dir,'traffic');
         $GLOBALS['sps_folder_traffic']=$traffic;
         try {
-            $m=folder_files();
-            $backup=$dir.'/folder-'. $job['id'];
-            if ($job['phase']==='undo') {
-                folder_overlay($site,$backup,$job['changes']??[],true);
-                folder_open_site($dir,$job,false,[]);folder_page('reverted');return;
+            $m=folder_files();$backup=$dir.'/folder-'.$job['id'];
+            switch ($phase) {
+                case 'queued':
+                    $changes=folder_plan($site,$m,folder_read($dir,'folder-baseline')['files']??folder_read($dir,'baseline')['files']??[]);
+                    if (!is_dir($backup)&&!mkdir($backup,0700)) throw new RuntimeException('files');
+                    foreach ($changes as $name=>$item) {
+                        if ($item['old']===null) continue;
+                        $bytes=file_get_contents(folder_path($site,$name));
+                        if (!is_string($bytes)||hash('sha256',$bytes)!==$item['old']) throw new DomainException($name);
+                        folder_write($backup.'/'.hash('sha256',$name),$bytes,0600);
+                    }
+                    folder_stage_runtime($site,$backup,$m);
+                    $job['changes']=$changes;$job['phase']='backup';
+                    break;
+                case 'backup':
+                    folder_step_runtime($site,$backup);$db=cms_db_open_existing();$plan=cms_db_update_preflight();
+                    $job['plan']=$plan['id'];$job['changed']=$plan['changed'];
+                    if ($plan['changed']) {
+                        if (!class_exists('SQLite3')) throw new RuntimeException('sqlite_backup');
+                        $tmp=$backup.'/before.tmp';
+                        if (is_file($tmp)) unlink($tmp);
+                        $db->exec('VACUUM INTO '.$db->quote($tmp));
+                        $snapshot=folder_readonly($tmp);cms_db_integrity($snapshot,true);
+                        if (cms_db_update_plan($snapshot)['id']!==$plan['id']) throw new RuntimeException('db');
+                        $snapshot=null;
+                        if (!chmod($tmp,0600)||!rename($tmp,$backup.'/before.sqlite3')) throw new RuntimeException('files');
+                        $job['restore_sha']=folder_hash($backup.'/before.sqlite3');
+                    } else {
+                        $job['checkpoint']=cms_db_checkpoint_create($db,$plan)['id'];
+                    }
+                    $job['phase']='migrate';break;
+                case 'migrate':
+                    folder_step_runtime($site,$backup);$plan=cms_db_update_preflight();
+                    if ($plan['changed']) cms_db_apply_update(cms_db_open_existing(),$job['plan']);
+                    if (cms_db_update_preflight()['changed']) throw new RuntimeException('db');
+                    $job['phase']='files';break;
+                case 'files':
+                    folder_overlay($site,$backup,$job['changes']);
+                    $job['phase']='finish';break;
+                case 'finish':
+                    if (!defined('DR')) define('DR',$site);
+                    require_once $site.'/system/core/db-update.php';
+                    if (cms_db_update_preflight()['changed']) throw new RuntimeException('db');
+                    folder_open_site($dir,$job,true,$m);break;
+                case 'undo':
+                    folder_overlay($site,$backup,$job['changes']??[],true);
+                    if (isset($job['restore_sha'])) folder_restore_database($site,$backup,$job);
+                    folder_open_site($dir,$job,false,[]);break;
+                default: throw new RuntimeException('resume');
             }
-            if ($job['phase']==='queued') {
-                // Both the previous and current bootstrap recognize this fence.
-                folder_record($dir,'update',['phase'=>'trial','deadline'=>PHP_INT_MAX,'ticket'=>$job['id']]);
-                $changes=folder_plan($site,$m,folder_read($dir,'folder-baseline')['files']??folder_read($dir,'baseline')['files']??[]);
-                if (!is_dir($backup)&&!mkdir($backup,0700)) throw new RuntimeException('files');
-                foreach ($changes as $name=>$item) {
-                    if ($item['old']===null) continue;
-                    $bytes=file_get_contents(folder_path($site,$name));
-                    if (!is_string($bytes)||hash('sha256',$bytes)!==$item['old']) throw new DomainException($name);
-                    folder_write($backup.'/'.hash('sha256',$name),$bytes,0600);
-                }
-                $job['changes']=$changes;$job['phase']='files';folder_record($dir,'folder-job',$job);
-            }
-            if ($job['phase']==='files') {
-                folder_overlay($site,$backup,$job['changes']);
-                $job['phase']='database';folder_record($dir,'folder-job',$job);
-            }
-            if ($job['phase']==='database') {
-                if (!defined('DR')) define('DR',$site);
-                require_once $site.'/system/core/db-update.php';
-                $plan=cms_db_update_preflight();
-                // The database API uses a transaction and a checkpoint when migrations are pending.
-                // Persist the plan before a possible commit; a retry checks the real schema.
-                $job['plan']=$plan['id'];$job['phase']='migrate';folder_record($dir,'folder-job',$job);
-            }
-            if ($job['phase']==='migrate') {
-                if (!defined('DR')) define('DR',$site);
-                require_once $site.'/system/core/db-update.php';
-                $plan=cms_db_update_preflight();
-                if ($plan['changed']) cms_db_apply_update(cms_db_open_existing(),$plan['id']);
-                if (cms_db_update_preflight()['changed']) throw new RuntimeException('db');
-                $job['phase']='finish';folder_record($dir,'folder-job',$job);
-            }
-            if ($job['phase']==='finish') folder_open_site($dir,$job,true,$m);
-            header('Location: /install/',true,303);
+            if (!in_array($phase,['finish','undo'],true)) folder_record($dir,'folder-job',$job);
         } catch (Throwable $e) {
-            $databaseFailure=in_array($job['phase'],['database','migrate'],true);
-            if ($job['phase']==='migrate'&&isset($job['plan'])) {
-                // A failed transaction with the original plan intact may return to the old files.
-                try {
-                    $unchanged=cms_db_update_preflight();
-                    if ($unchanged['changed']&&$unchanged['id']===$job['plan']) $job['phase']='undo';
-                } catch (Throwable $unverified) {error_log('CMS folder installer: database requires verification');}
-            }
-            if (in_array($job['phase'],['queued','files','database','undo'],true)) {
-                $job['phase']='undo';folder_record($dir,'folder-job',$job);
-                folder_overlay($site,$dir.'/folder-'.$job['id'],$job['changes']??[],true);
-                folder_open_site($dir,$job,false,[]);
-                if ($databaseFailure) {
-                    error_log('CMS folder installer: '.$e->getMessage());
-                    http_response_code(422);folder_page('db','<p>'.folder_h(folder_text('reverted')).'</p>');return;
-                }
-            }
-            throw $e;
+            if ($phase==='undo') throw $e;
+            error_log('CMS folder installer: '.$e->getMessage());
+            $job['phase']='undo';
+            $job['reason']=in_array($phase,['backup','migrate','finish'],true)?'db':'files';
+            if ($e->getMessage()==='sqlite_backup') $job['reason']='sqlite_backup';
+            folder_record($dir,'folder-job',$job);
         } finally {unset($GLOBALS['sps_folder_traffic']);fclose($traffic);}
+        header('Location: /install/',true,303);
     } finally {fclose($control);}
 }
 
@@ -314,7 +359,7 @@ function folder_recovery(string $site,string $dir): void {
     $method=$_SERVER['REQUEST_METHOD']??'GET';
     if ($method==='GET') {
         $csrf=bin2hex(random_bytes(24));folder_cookie('recover',$csrf);
-        $form='<form method="post"><input type="hidden" name="csrf" value="'.folder_h($csrf).'"><label>'.folder_h(folder_text('recover')).' <input name="key" type="password" required></label><button>'.folder_h(folder_text('continue')).'</button></form>';
+        $form=folder_recover_form($csrf);
         folder_page('resume',$form,'data/private/install-recovery.dat');return;
     }
     $csrf=$_COOKIE['__Host-cms_folder_recover']??null;
@@ -347,6 +392,9 @@ function folder_entry(string $site): void {
             folder_recovery($site,$dir);exit;
         }
         if ($job&&!in_array($job['phase'],['done','reverted'],true)&&($job['package']??'')===SPS_FOLDER_PACKAGE&&folder_authorized($job)) {folder_work($site,$dir);exit;}
+        if ($job&&($job['package']??'')===SPS_FOLDER_PACKAGE&&$job['phase']==='reverted'&&folder_authorized($job)&&!isset($_GET['retry'])) {
+            folder_page('reverted',folder_retry_link(),folder_text($job['reason']??'files'));exit;
+        }
         // Read a populated database without running the live application's initialization.
         $file=folder_path($site,'data/private/core/site.sqlite3');
         if (is_file($file)) {
@@ -373,7 +421,9 @@ function folder_completed(string $dir): void {
             ||(folder_read($dir,'update')['phase']??null)!=='accepted'||is_file($dir.'/update-request.json')) {
             http_response_code(409);folder_page('busy');return;
         }
-        $names=['.htaccess','folder.php','index.php','release.json','release.zip'];
+        $names=['.htaccess','folder.php','index.php','release.json','release.zip','template.php'];
+        if (($job['kind']??'')==='install'&&is_file(__DIR__.'/.unpack.lock')&&filesize(__DIR__.'/.unpack.lock')===0)
+            array_splice($names,1,0,['.unpack.lock']);
         $found=array_values(array_diff(scandir(__DIR__),['.','..']));
         $dest=$dir.'/removed-install-'.bin2hex(random_bytes(12));
         if ($found!==$names) {http_response_code(409);folder_page('cleanup_blocked');return;}

@@ -16,6 +16,18 @@ function sps_site_template_catalog(): array {
     }
     return $out;
 }
+function sps_site_template_root($stored): string {
+    $catalog=sps_site_template_catalog();
+    $id=isset($catalog[$stored??''])?$stored:sps_site_template_current($stored);
+    $directory=$catalog[$id]['directory']??'';
+    $root=(defined('DR')?DR:dirname(__DIR__)).'/'.$directory;
+    if (!preg_match('~^templates/[a-z][a-z0-9_-]*$~D',$directory)||realpath($root)!==$root) throw new RuntimeException('Theme unavailable.');
+    return $root;
+}
+// Display variants belong to the registered theme. Breadcrumbs are a separate placement.
+function sps_navigation_views($stored): array {
+    return cms_theme_block_forms(sps_site_template_root($stored),'navigation');
+}
 function sps_site_template_valid($id): bool {
     return is_string($id) && isset(sps_site_template_catalog()[$id]);
 }

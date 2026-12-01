@@ -58,13 +58,13 @@ function cms_theme_slots(string $file,string $view,array $config,array $fields):
 // This helper cannot open records, files or links by identifiers from a template.
 function cms_theme_field(array $model,string $view,array $item,string $key): string {
     if (cms_theme_content_view($model)!==$view) return '';
-    $file=cms_theme_content_path($view);$slots=cms_theme_contract()[$file][2]??[];
+    $file=cms_theme_content_path($view,cms_active_theme_root());$slots=cms_theme_manifest(cms_active_theme_root())['files'][$file][2]??[];
     if (str_starts_with($key,'field:')) {
         if (!in_array('fields',$slots,true)||empty($model['detail'])&&array_key_exists('show_fields',$model)&&!$model['show_fields']) return '';
         $fields=$item['attributes']??[];$selector=substr($key,6);
         $id=cms_content_layout_index($fields)[$selector]??null;
         if ($id===null||!isset($fields[$id])) return '';
-        $f=$fields[$id];$part=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal','blocks/common/content-field-value.php');
+        $f=$fields[$id];$part=cms_theme_source_file(cms_active_theme_root(),'blocks/common/content-field-value.php');
         if ($part===null) return '';
         ob_start();try {require $part;return ob_get_contents();} finally {ob_end_clean();}
     }
@@ -73,14 +73,9 @@ function cms_theme_field(array $model,string $view,array $item,string $key): str
     if ($key==='body') return !empty($model['detail'])?(string)($item['body']??''):'';
     if ($key==='image') {
         if (empty($item['image'])) return '';
-        $src=' src="'.cms_h($item['image']).'"';$alt=' alt="'.cms_h($item['title']??'').'"';$lazy=' loading="lazy" decoding="async"';
-        $class='<img class="cms-content-image'.($view==='gallery-photo'?' cms-photo-original':'').'"';
-        return $class.(match(true) {
-            !empty($model['detail'])=>$src.$alt,
-            in_array($view,['list','cards'],true)=>$lazy.$src.$alt,
-            $view==='gallery'=>$src.$lazy.$alt,
-            default=>$src.$alt.$lazy
-        }).'>';
+        $part=cms_theme_file(cms_active_theme_root(),'blocks/common/image.php');
+        if ($part===null) return '';
+        ob_start();try {require $part;return ob_get_contents();} finally {ob_end_clean();}
     }
     return isset(cms_presentation_catalog()['fields'][$key])?cms_h($item[$key==='type'?'type_label':$key]??(match($key){'author'=>'—','replies'=>0,default=>''})):'';
 }
@@ -148,7 +143,7 @@ function cms_theme_feature(array $m,string $view,array $block,string $key): stri
     $spec=cms_content_output_functions()[$key]??null;
     if ($spec===null||!cms_content_output_enabled(cms_content_layout_config($m['layout']??[]),$m['mode'],$key)) return '';
     if (!cms_content_output_context($key,!empty($m['detail']))) return '';
-    $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal',$spec[3]);if ($file===null) return '';
+    $file=cms_theme_source_file($block['theme_root']??cms_active_theme_root(),$spec[3]);if ($file===null) return '';
     $form=$m['form']??['allowed'=>false];
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }
@@ -164,19 +159,21 @@ function cms_theme_module_feature(array $block,string $key): string {
     if ($kind==='text') return is_string($m[$target]??null)?cms_h($m[$target]):'';
     if ($kind==='links') {
         require_once dirname(__DIR__).'/publication-url.php';
-        $html='';foreach(is_array($m[$target]??null)?$m[$target]:[] as $entry) {
+        $links=[];foreach(is_array($m[$target]??null)?$m[$target]:[] as $entry) {
             if (!is_array($entry)||!is_string($url=$entry['url']??null)||!is_string($entry['title']??null)) continue;
             if (!preg_match('~^/(?!/)[^\x00-\x20\x7f\\\\]*$~D',$url)) $url=sps_publication_external_url($url);
-            if ($url!=='') $html.='<li><a href="'.cms_h($url).'">'.cms_h($entry['title']).'</a></li>';
+            if ($url!=='') $links[]=['href'=>$url,'title'=>$entry['title']];
         }
-        return $html;
+        $part=cms_theme_file($block['theme_root']??cms_active_theme_root(),'blocks/common/links.php');
+        if ($part===null) return '';
+        ob_start();try {require $part;return ob_get_contents();} finally {ob_end_clean();}
     }
     if ($kind!=='partial') {
         $form=$m['form']??[];$chat=$m['selected']??null;
         if (empty($form['allowed'])||!is_array($chat)||($chat['state']??null)!=='active') return '';
         $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
     }
-    $file=cms_theme_source_file(dirname(__DIR__,2).'/templates/base-minimal',cms_presentation_partial($view,$target));
+    $file=cms_theme_source_file($block['theme_root']??cms_active_theme_root(),cms_presentation_partial($view,$target));
     if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }

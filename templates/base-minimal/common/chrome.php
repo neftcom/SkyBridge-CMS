@@ -3,6 +3,7 @@ if (!defined('DR')) {http_response_code(404);exit;}
 require_once DR.'/system/site-templates.php';
 require_once DR.'/system/site-origin.php';
 require_once DR.'/system/core/locale.php';
+require_once DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/login-policy.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
@@ -20,17 +21,15 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/base-minimal/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=20261201-2"><script src="/templates/base-minimal/author-picker.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/base-minimal/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/base-minimal/style.css?v=20261201-4"><script src="/templates/base-minimal/author-picker.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page): void {
     ?><a class="base-skip" href="#main"><?=cms_h(cms_tt('base-minimal','skip_to_content'))?></a>
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h((!empty($GLOBALS['cms_host'])&&empty($GLOBALS['cms_host']['primary'])&&empty($GLOBALS['cms_host']['home_uid'])?cms_primary_origin():'').cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=cms_h(base_minimal_name($config))?></a>
-<nav class="base-nav" aria-label="<?=cms_h(cms_tt('base-minimal','menu'))?>"><ul><?php foreach($page->menuModel($config) as $entry): ?><li><a href="<?=cms_h($entry['href'])?>" <?=$entry['current']?'class="active" aria-current="page"':''?>><?=cms_h($entry['label'])?></a></li><?php endforeach; ?>
-<?php if (!Page::exists('search')): ?><li><a href="<?=cms_h(cms_local_path('/search'))?>"<?=$page->id==='search'?' aria-current="page"':''?>><?=cms_h(cms_t('search'))?></a></li><?php endif; ?></ul></nav>
-<?php if(cms_login_public_accounts($config)): ?><a href="<?=cms_h(cms_local_path('/account.php'))?>"><?=cms_h(cms_t('account'))?></a><?php endif; ?>
-<?=cms_language_switch()?>
+<?=cms_nav_block($page,$config)?>
+<div class="base-user-tools"><?php if(cms_login_public_accounts($config)): ?><a class="base-account" href="<?=cms_h(cms_local_path('/account.php'))?>" aria-label="<?=cms_h(cms_t('account'))?>" title="<?=cms_h(cms_t('account'))?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></a><?php endif; ?><?=cms_language_switch()?></div>
 </div></header><?php
 }
 function base_minimal_footer(object $config): void {

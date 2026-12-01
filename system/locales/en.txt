@@ -945,3 +945,21 @@ Package version
 Check the ZIP structure, version and module manifest.
 Storage or schema version is incompatible with the installed database.
 To update, unpack the update archive into the install folder at the site root and open /install/.
+Check for updates
+Download update
+Release changes
+This build is up to date.
+GitHub could not be reached or the package could not be verified. Check again.
+The package requires write access to the site directory. Place install using the hosting file manager.
+Open update steps
+Review the existing install directory.
+Builder
+Editor
+Display format
+Nested list
+Dropdown menu
+Parent item
+Top level
+Breadcrumbs
+Site sections
+Use site setting

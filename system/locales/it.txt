@@ -945,3 +945,21 @@ Versione del pacchetto
 Controlla struttura dello ZIP, versione e manifesto del modulo.
 Archiviazione o versione dello schema incompatibile con il database installato.
 Estrai l’archivio di aggiornamento nella cartella install alla radice del sito e apri /install/.
+Verifica aggiornamenti
+Scarica aggiornamento
+Modifiche della versione
+La versione è aggiornata.
+GitHub o verifica del pacchetto non disponibile. Riprova.
+Serve accesso in scrittura. Carica install tramite il gestore file.
+Apri i passaggi
+Verifica la cartella install esistente.
+Costruttore
+Editor
+Visualizzazione
+Elenco annidato
+Menu a discesa
+Voce superiore
+Primo livello
+Percorso pagina
+Sezioni del sito
+Usa impostazione sito

@@ -77,16 +77,14 @@ class Page {
         return cms_nav_public_menu($this,$config);
     }
     public function get_column($lr,$template_blok='<aside><h2>#name#</h2><div class="aside_content">#content#</div></aside>'): void {
-        require_once dirname(__DIR__).'/core/navigation.php';
+        require_once dirname(__DIR__).'/core/navigation-view.php';
         if (!in_array($lr,['left','right'],true)) return;
         $config=$GLOBALS['Config']??(object)['indexPage'=>$this->indexPage];
         foreach(cms_nav_groups() as $group) {
             if ($group['side']!==$lr) continue;
             $body='';
             if ($group['kind']==='links') {
-                foreach(cms_nav_public_menu($this,$config,$group['group_id']) as $link)
-                    $body.='<div class="link"><a href="'.htmlspecialchars($link['href'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.
-                        htmlspecialchars($link['label'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</a></div>';
+                $body=cms_nav_block($this,$config,$group['group_id']);
             } elseif ($group['kind']==='html') $body=$group['content'];
             elseif ($group['kind']==='module'&&Module::isIntegrationBlok($group['group_id'])) {
                 $result=include Module::pathRun($group['group_id'],'integration_blok');

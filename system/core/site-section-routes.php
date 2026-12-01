@@ -58,6 +58,23 @@ function cms_site_section_resolve(PDO $db,string $path,?string $host=null): ?arr
     return cms_query($db,"SELECT p.slug,s.page_uid,s.route_path,s.host_origin FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
         WHERE coalesce(s.host_origin,'')=? AND s.route_path=?",[$host??cms_site_section_host_key(),$path])->fetch()?:null;
 }
+// Home shows the public placements of this host, with labels in the requested language.
+function cms_site_home_sections(PDO $db,string $homeUid): array {
+    $rows=cms_query($db,"SELECT s.route_path,coalesce(nullif(l.title,''),p.name) AS label,
+        coalesce(l.description,p.description) AS description
+        FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
+        JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key
+        JOIN core_content_access a ON a.type_key=s.type_key
+        LEFT JOIN core_page_translations l ON l.page_uid=p.uid AND l.locale=?
+        WHERE p.published=1 AND p.access=1 AND b.enabled=1 AND t.enabled=1 AND a.visibility='public'
+        AND coalesce(s.host_origin,'')=? AND s.page_uid<>? ORDER BY p.position,p.uid",
+        [cms_content_locale(),cms_site_section_host_key(),$homeUid]);
+    $out=[];
+    foreach ($rows as $row) $out[]=['href'=>cms_local_path($row['route_path']),
+        'label'=>html_entity_decode($row['label'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+        'description'=>html_entity_decode($row['description'],ENT_QUOTES|ENT_HTML5,'UTF-8')];
+    return $out;
+}
 function cms_site_section_register_origin(PDO $db,string $origin,string $path,string $uid,string $locale,bool $updateLocale=false): void {
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
     $home=$path==='/'?$uid:null;

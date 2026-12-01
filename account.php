@@ -1,12 +1,13 @@
 <?php
 require __DIR__.'/system/global.dat';
 require_once DR.'/system/admin-entry.php';
+require_once DR.'/system/site-templates.php';
 require_once DR.'/system/core/account-lifecycle.php';
 if (!cms_login_public_accounts($Config)) {http_response_code(404);header('Cache-Control: no-store');exit;}
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex, nofollow');
 if (!HTTPS) {http_response_code(403);exit(cms_t('https_required'));}
-require_once DR.'/templates/base-minimal/common/chrome.php';
+require_once sps_site_template_root($Config->template).'/common/chrome.php';
 require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
@@ -92,5 +93,5 @@ try {$vm['personal']=cms_personal_model($User,filter_var($_GET['p']??1,FILTER_VA
 catch(Throwable $e){$vm['notice']=cms_t('j0397');$vm['error']=true;}
 $page=Page::find($Config->indexPage,$Config);
 if (!$page) {http_response_code(503);exit;}
-require DR.'/templates/base-minimal/account/index.php';
+require sps_site_template_root($Config->template).'/account/index.php';
 ob_end_flush();

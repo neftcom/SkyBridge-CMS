@@ -164,13 +164,14 @@ function cms_language_query(array $query,string $locale): string {
 function cms_language_switch(): string {
     $current=cms_ui_locale();
     $query=cms_language_query_params($_GET);
-    $html='<form class="cms-language" method="get" aria-label="'.cms_h(cms_t('language')).'">';
-    foreach($query as $key=>$value) $html.='<input type="hidden" name="'.cms_h($key).'" value="'.cms_h($value).'">';
-    $html.='<select name="lang" required aria-label="'.cms_h(cms_t('language')).'">';
-    if (!isset(CMS_UI_LANGUAGES[$current])) $html.='<option value="" disabled selected>'.cms_h($current).'</option>';
-    foreach(CMS_UI_LANGUAGES as $id=>$name)
-        $html.='<option lang="'.cms_h($id).'" value="'.cms_h($id).'"'.($id===$current?' selected':'').'>'.cms_h($name).'</option>';
-    return $html.'</select><button type="submit">'.cms_h(cms_t('material_filter_apply')).'</button></form>';
+    require_once __DIR__.'/theme-contract.php';
+    $file=cms_theme_file(cms_active_theme_root(),'blocks/language.php');
+    if ($file===null) return '';
+    $languages=CMS_UI_LANGUAGES;
+    $links=[];
+    foreach ($languages as $id=>$name) $links[$id]=cms_language_query($query,$id);
+    ob_start();
+    try {require $file;return ob_get_contents();} finally {ob_end_clean();}
 }
 function cms_local_path(string $path,?string $language=null): string {
     if (!str_starts_with($path,'/') || str_starts_with($path,'//') || preg_match('/[\x00-\x20\x7f\\\\]/',$path)) return $path;

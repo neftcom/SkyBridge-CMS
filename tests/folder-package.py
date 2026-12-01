@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as work:
     install = site / 'install'
     install.mkdir(parents=True)
     with zipfile.ZipFile(bundle) as archive:
-        assert set(archive.namelist()) == {'.htaccess','index.php','folder.php','release.json','release.zip'}
+        assert set(archive.namelist()) == {'.htaccess','index.php','folder.php','release.json','release.zip','template.php'}
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())

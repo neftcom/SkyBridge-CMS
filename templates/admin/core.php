@@ -94,7 +94,7 @@ endif; ?>
 <label><?=$h($tr('body'))?><textarea name="body" rows="10"><?=$h($t['body'])?></textarea></label><button><?=$h($tr('save'))?></button></form>
 <?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 <?php elseif($v==='backups'): ?>
-<?php if(is_file(DR.'/install/index.php')): ?><p><a href="/install/"><?=$h($tr('mt_update'))?></a></p><?php else: ?><p><?=$h($tr('mt_folder_unpack'))?></p><?php endif; ?>
+<p><a href="/vid/update.php"><?=$h($tr('mt_update'))?></a></p>
 <form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'snapshot'])?><button><?=$h($tr('snapshot'))?></button></form>
 <ul><?php foreach($vm['snapshots'] as $s): ?><li><a href="<?=$h($base.'&download='.rawurlencode($s['name']))?>"><?=$h($s['name'])?></a> · <?=$h($s['bytes'])?> B</li><?php endforeach; ?></ul>
 <?php endif; ?>

@@ -21,13 +21,24 @@ function cms_theme_file(string $root,string $relative): ?string {
     $path=rtrim($root,'/').'/'.$relative;
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
-function cms_theme_manifest(): array {
-    static $files=null;
-    if ($files!==null) return $files;
-    $path=dirname(__DIR__,2).'/templates/base-minimal/template.json';
+function cms_active_theme_root(): string {
+    $base=dirname(__DIR__,2).'/templates/base-minimal';
+    $stored=$GLOBALS['Config']->template??null;
+    if (!is_string($stored)||!defined('DR')||!method_exists('Module','isTemlate')) return $base;
+    static $roots=[];
+    if (isset($roots[$stored])) return $roots[$stored];
+    require_once dirname(__DIR__).'/site-templates.php';
+    return $roots[$stored]=sps_site_template_root($stored);
+}
+
+function cms_theme_manifest(?string $root=null): array {
+    static $files=[];
+    $root??=dirname(__DIR__,2).'/templates/base-minimal';
+    if (isset($files[$root])) return $files[$root];
+    $path=$root.'/template.json';
     if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Template contract unavailable.');
     $manifest=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
-    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
+    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files','variants'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
     $views=[];$known=cms_theme_content_views();
     foreach($manifest['files'] as $name=>$spec) {
         if (!is_string($name)||str_starts_with($name,'components/')||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||
@@ -55,7 +66,13 @@ function cms_theme_manifest(): array {
     foreach(cms_presentation_catalog()['module_blocks'] as [$view,$parts,$functions]) foreach($functions as [$label,$kind,$target])
         if (in_array($kind,['partial','chat'],true)&&(!in_array($target,[...$parts,'pagination'],true)||!isset($manifest['files']['blocks/'.$target.'.php'])))
             throw new RuntimeException('Undeclared module output fragment.');
-    return $files=$manifest;
+    foreach ($manifest['variants']??[] as $block=>$options) {
+        if (!is_string($block)||!isset($manifest['files']['blocks/'.$block.'.php'])||!is_array($options)||!$options)
+            throw new RuntimeException('Unknown presentation block.');
+        foreach ($options as $key=>$label) if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$key)
+            ||!is_string($label)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$label)) throw new RuntimeException('Invalid presentation variant.');
+    }
+    return $files[$root]=$manifest;
 }
 function cms_theme_contract(): array {return cms_theme_manifest()['files'];}
 function cms_theme_components(): array {cms_theme_manifest();return cms_presentation_catalog()['components'];}
@@ -106,13 +123,13 @@ function cms_theme_editor_source(string $root,$file): ?string {
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
 
-function cms_theme_content_path(string $view): ?string {
-    foreach(cms_theme_contract() as $name=>$spec) if (in_array($view,$spec[1],true)) return $name;
+function cms_theme_content_path(string $view,?string $root=null): ?string {
+    foreach(cms_theme_manifest($root)['files'] as $name=>$spec) if (in_array($view,$spec[1],true)) return $name;
     return null;
 }
 function cms_theme_source_file(string $root,$relative): ?string {
     if (!is_string($relative)) return null;
-    if (!isset(cms_theme_contract()[$relative])) {
+    if (!isset(cms_theme_manifest($root)['files'][$relative])) {
         $id=cms_presentation_module_files()[$relative]??null;
         if ($id===null||!class_exists('Module')||!Module::enabled($id)) return null;
     }
@@ -120,7 +137,7 @@ function cms_theme_source_file(string $root,$relative): ?string {
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
 function cms_theme_content_file(string $root,string $view): ?string {
-    $path=cms_theme_content_path($view);
+    $path=cms_theme_content_path($view,$root);
     return $path===null?null:cms_theme_file($root,$path);
 }
 function cms_theme_module_ready(string $id,?string $root=null): bool {
@@ -128,7 +145,7 @@ function cms_theme_module_ready(string $id,?string $root=null): bool {
     if ($spec===null) return false;
     [$view,$parts]=$spec;
     if (!str_starts_with($view,'ext-')) return true;
-    $root??=dirname(__DIR__,2).'/templates/base-minimal';
+    $root??=cms_active_theme_root();
     if (cms_theme_file($root,'blocks/'.$view.'.php')===null) return false;
     foreach($parts as $part) if (cms_theme_file($root,cms_presentation_partial($view,$part))===null) return false;
     return true;
@@ -143,14 +160,27 @@ function cms_theme_block_file(string $root,$view): ?string {
     }
     return cms_theme_file($root,'blocks/'.$view.'.php');
 }
-function cms_theme_render_block(string $root,array $block): void {
+// The active theme owns the available forms. Settings store keys, never PHP paths.
+function cms_theme_block_forms(string $root,string $block): array {
+    return cms_theme_manifest($root)['variants'][$block]??[];
+}
+function cms_theme_choose_form(array $forms,?string ...$preferences): ?string {
+    foreach ($preferences as $key) if ($key!==null&&isset($forms[$key])) return $key;
+    return array_key_first($forms);
+}
+function cms_theme_render_block(string $root,array $block,?string $override=null): void {
     $file=cms_theme_block_file($root,$block['view']??null);
     if ($file===null) {
         $title=$block['data']['title']??'';
         $block['data']=['title'=>is_string($title)?$title:''];
         $file=cms_theme_block_file($root,'unavailable');
     }
-    if ($file!==null) {require_once __DIR__.'/theme-fields.php';require $file;}
+    if ($file!==null) {
+        $forms=cms_theme_block_forms($root,$block['view']??'unavailable');
+        $form=cms_theme_choose_form($forms,$override,$block['display_variant']??null);
+        $block['theme_root']=$root;
+        require_once __DIR__.'/theme-fields.php';require $file;
+    }
 }
 // Missing mandatory partials make the template unavailable before dispatch.
 function cms_theme_required_files(): array {

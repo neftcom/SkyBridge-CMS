@@ -32,13 +32,17 @@ def build(destination, development=False):
     payload = pack(runtime)
     prior = {}
     downloads = ROOT / 'docs/downloads'
+    current_folder = 'SkyBridge-CMS-' + runtime['VERSION'].decode().strip() + '-folder.zip'
     for line in (downloads / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split()
-        if Path(name).name != name or not name.endswith('-install.zip'):
+        if Path(name).name != name or name == current_folder or not name.endswith(('-install.zip','-folder.zip')):
             continue
         data = (downloads / name).read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError('Previous distribution checksum differs: ' + name)
+        if name.endswith('-folder.zip'):
+            with zipfile.ZipFile(io.BytesIO(data)) as previous:
+                data = previous.read('release.zip')
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             for path in pkg['archive_members'](archive):
                 if not path.startswith('install/'):
@@ -54,6 +58,7 @@ def build(destination, development=False):
         b'<?php\n', b"<?php\ndefine('SPS_FOLDER_PACKAGE', '" + hashlib.sha256(meta).hexdigest().encode() + b"');\n"
         + f"define('SPS_FOLDER_BASE', {base});\ndefine('SPS_FOLDER_TARGET', {target});\n".encode(), 1)
     bundle = pack({'index.php': launcher, 'folder.php': (ROOT / 'install/folder.php').read_bytes(),
+                   'template.php': (ROOT / 'install/template.php').read_bytes(),
                    '.htaccess': (ROOT / 'install/.htaccess').read_bytes(), 'release.json': meta, 'release.zip': payload})
     if not development and len(bundle) > pkg['INSTALL_LIMIT']:
         raise ValueError('Folder package exceeds release budget')

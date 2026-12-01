@@ -1,13 +1,13 @@
 <?php require_once dirname(__DIR__).'/base-minimal/components/field-control.php'; ?>
-<?php $h='cms_h';$tr='cms_t'; ?>
+<?php $scope=$vm['scope']??'';$section=$vm['section']??null;$h='cms_h';$tr='cms_t'; ?>
 <section class="content">
 <h2><?=$h($tr('navigation'))?></h2>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
 <?php if(!isset($vm['csrf'])) return; ?>
-<p><?=$h($tr('nav_help'))?></p>
-<?php foreach($vm['groups'] as $g): ?>
+<?php if($section): ?><p><a href="core.php?view=site_builder&amp;structure=<?=rawurlencode($section['preset'])?>&amp;section_uid=<?=$h($scope)?>"><?=$h(html_entity_decode($section['name'],ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a></p><?php else: ?><p><?=$h($tr('nav_help'))?></p><?php endif; ?>
+<?php foreach($vm['groups'] as $g): if($scope!==''&&$g['kind']!=='links') continue; ?>
 <details open><summary><?=$h($g['group_id']==='gorizont'?$tr('menu'):($g['title']?:$g['group_id']))?> · <?=$h($tr('nav_'.$g['side']))?></summary>
-<?php if($g['group_id']!=='gorizont'): ?>
+<?php if($scope===''&&$g['group_id']!=='gorizont'): ?>
 <form class="core-field-form" method="post">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_group','group_id'=>$g['group_id'],'revision'=>$g['revision'],'kind'=>$g['kind']])?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($g['title'])?>"></label>
@@ -16,25 +16,28 @@
 <?php if($g['kind']==='html'): ?><label><?=$h($tr('body'))?><textarea name="content" rows="6"><?=$h($g['content'])?></textarea></label><?php endif; ?>
 <button><?=$h($tr('save'))?></button></form>
 <?php endif; ?>
-<?php if($g['kind']==='links'): ?>
-<?php foreach([...$g['links'],['id'=>0,'label'=>'','page_uid'=>null,'url'=>'']] as $link): ?>
+<?php if($g['kind']==='links'): $options=$g['options']??['view'=>'list','parents'=>[],'sections'=>[]]; ?>
+<form method="post" class="core-inline"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'group_id'=>$g['group_id'],'revision'=>$g['revision'],'act'=>'save_view','section_uid'=>$scope])?>
+<label><?=$h($tr('nav_form'))?> <select name="view"><?php if($scope!==''): ?><option value=""><?=$h($tr('nav_inherit'))?></option><?php endif; foreach($vm['views']??[] as $mode=>$label): ?><option value="<?=$h($mode)?>" <?=$mode===($scope===''?$options['view']:($options['sections'][$scope]??''))?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label><button><?=$h($tr('save'))?></button></form>
+<?php if ($scope===''): foreach([...$g['links'],['id'=>0,'label'=>'','page_uid'=>null,'url'=>'']] as $link): ?>
 <form class="core-field-form" method="post">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'group_id'=>$g['group_id'],'revision'=>$g['revision'],'link_id'=>$link['id']])?>
 <div class="core-grid">
 <label><?=$h($tr('nav_label'))?><input name="label" required value="<?=$h($link['label'])?>"></label>
 <label><?=$h($tr('nav_target'))?><select name="target_type"><option value="page" <?=$link['page_uid']!==null||!$link['id']?'selected':''?>><?=$h($tr('choose_page'))?></option><option value="http" <?=$link['id']&&$link['page_uid']===null?'selected':''?>>URL</option></select></label>
 <label><?=$h($tr('choose_page'))?><select name="page_uid"><option value=""></option><?php foreach($vm['pages'] as $uid=>$label): ?><option value="<?=$h($uid)?>" <?=$uid===$link['page_uid']?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
-<label>URL<input name="url" value="<?=$h($link['url']??'')?>"></label>
+<label><?=$h($tr('nav_parent'))?><select name="parent"><option value="0"><?=$h($tr('nav_root'))?></option><?php foreach($g['links'] as $other): if($other['id']===$link['id']) continue; ?><option value="<?=(int)$other['id']?>" <?=($options['parents'][$link['id']]??0)==$other['id']?'selected':''?>><?=$h($other['label'])?></option><?php endforeach; ?></select></label>
+<label>URL<input name="url"  value="<?=$h($link['url']??'')?>"></label>
 </div>
 <div class="core-inline"><button name="act" value="save_link"><?=$h($link['id']?$tr('save'):$tr('add'))?></button>
 <?php if($link['id']): ?><button name="act" value="up_link" formnovalidate>↑</button><button name="act" value="down_link" formnovalidate>↓</button><button name="act" value="delete_link" formnovalidate><?=$h($tr('delete'))?></button><?php endif; ?></div>
 </form>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 <?php endif; ?>
-<?php if($g['group_id']!=='gorizont'): ?>
+<?php if($scope===''&&$g['group_id']!=='gorizont'): ?>
 <form method="post"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_group','group_id'=>$g['group_id'],'revision'=>$g['revision']])?><button><?=$h($tr('delete'))?></button></form>
 <?php endif; ?></details>
-<?php endforeach; ?>
+<?php endforeach; if($scope!=='') return; ?>
 <details><summary><?=$h($tr('nav_add_group'))?></summary>
 <form method="post" class="core-field-form">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'save_group','revision'=>'0'])?>

@@ -945,3 +945,21 @@ Paketversion
 ZIP-Struktur, Version und Modulmanifest prüfen.
 Speicher oder Schemaversion sind mit der installierten Datenbank inkompatibel.
 Entpacken Sie das Update in den Ordner install im Website-Stammverzeichnis und öffnen Sie /install/.
+Nach Updates suchen
+Update herunterladen
+Änderungen
+Diese Version ist aktuell.
+GitHub oder Paketprüfung nicht verfügbar. Erneut prüfen.
+Schreibzugriff erforderlich. Laden Sie install mit dem Dateimanager hoch.
+Aktualisierungsschritte öffnen
+Vorhandenes Installationsverzeichnis prüfen.
+Baukasten
+Redaktion
+Darstellung
+Verschachtelte Liste
+Aufklappmenü
+Übergeordneter Eintrag
+Oberste Ebene
+Seitenpfad
+Websitebereiche
+Website-Einstellung verwenden

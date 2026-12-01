@@ -113,7 +113,7 @@ function cms_transaction(PDO $db,callable $fn): mixed {
 // Only an offline, checkpointed table rebuild suspends FK enforcement.
 // The final full check is inside the transaction, before COMMIT.
 function cms_schema_rebuild_transaction(PDO $db,callable $fn): mixed {
-    if (PHP_SAPI!=='cli'||$db->inTransaction()||(int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1)
+    if ((PHP_SAPI!=='cli'&&!sps_folder_offline())||$db->inTransaction()||(int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1)
         throw new LogicException('Offline schema rebuild requires an idle protected connection.');
     $db->exec('PRAGMA foreign_keys=OFF');
     try {

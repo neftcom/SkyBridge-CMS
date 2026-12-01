@@ -1,8 +1,8 @@
 <?php
 // The deployment account creates this private directory outside the site.
-function sps_maintenance_dir(): ?string {
+function sps_maintenance_dir(?string $site=null): ?string {
     $dir=getenv('SKYBRIDGE_MAINTENANCE_DIR');
-    $site=dirname(__DIR__);
+    $site??=dirname(__DIR__);
     if ($dir===false) {
         $dir=dirname($site).'/.skybridge-'.basename($site);
         if (!is_file($dir.'/deployment.json')) {
@@ -25,8 +25,9 @@ function sps_maintenance_read(string $dir,string $name): array {
 // Only the removable installer can hold the exclusive traffic lock in a web request.
 function sps_folder_offline(): bool {
     $lock=$GLOBALS['sps_folder_traffic']??null;
-    if (!is_resource($lock)||($_SERVER['SCRIPT_FILENAME']??'')!==dirname(__DIR__).'/install/index.php') return false;
-    $dir=sps_maintenance_dir();
+    $site=defined('SPS_FOLDER_LIVE_SITE')?SPS_FOLDER_LIVE_SITE:dirname(__DIR__);
+    if (!is_resource($lock)||realpath($_SERVER['SCRIPT_FILENAME']??'')!==$site.'/install/index.php') return false;
+    $dir=sps_maintenance_dir($site);
     $entry=$dir?stat($dir.'/traffic.lock'):false;
     $held=fstat($lock);
     return $entry&&$held&&$held['dev']===$entry['dev']&&$held['ino']===$entry['ino']&&flock($lock,LOCK_EX|LOCK_NB);
@@ -39,21 +40,34 @@ function sps_maintenance_gate(): void {
     if ($dir===null) return;
     $path=$dir.'/traffic.lock';
     $traffic=realpath($path)===$path?fopen($path,'rb'):false;
-    $install=PHP_SAPI!=='cli'&&($_SERVER['SCRIPT_FILENAME']??'')===dirname(__DIR__).'/install/index.php';
+    $install=PHP_SAPI!=='cli'&&realpath($_SERVER['SCRIPT_FILENAME']??'')===dirname(__DIR__).'/install/index.php';
     if ($traffic&&flock($traffic,LOCK_SH|LOCK_NB)
         &&($install||!in_array(sps_maintenance_read($dir,'update')['phase']??'', ['switching','trial','reverting','accepting'],true))) return;
     if (PHP_SAPI==='cli') throw new RuntimeException('Site maintenance in progress.');
     http_response_code(503);header('Retry-After: 5');header('Cache-Control: no-store');
+    $panel=realpath($_SERVER['SCRIPT_FILENAME']??'')===dirname(__DIR__).'/vid/update.php';
+    if ($panel&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
+        $job=sps_maintenance_read($dir,'folder-job');$secret=$_COOKIE['__Host-cms_folder_job']??null;
+        if (is_string($secret)&&isset($job['secret'])&&hash_equals($job['secret'],hash('sha256',$secret))) {
+            require_once __DIR__.'/core/dictionary.php';
+            $lang=$_COOKIE['cms_lang']??'ru';$lang=cms_locale_code($lang)?$lang:'ru';
+            $label=htmlspecialchars(cms_core_text('mt_update',$lang),ENT_QUOTES,'UTF-8');
+            $back=htmlspecialchars(cms_core_text('overview',$lang),ENT_QUOTES,'UTF-8');
+            header('X-Frame-Options: SAMEORIGIN');header('Content-Type: text/html; charset=utf-8');http_response_code(200);
+            require dirname(__DIR__).'/templates/admin/maintenance-wait.php';
+            exit;
+        }
+    }
     if ($install&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
         // This screen runs while the worker holds the database and site tree offline.
         require_once __DIR__.'/core/dictionary.php';
         $locale=$_COOKIE['cms_lang']??'ru';
         $message=cms_core_text('mt_wait',cms_locale_code($locale)?$locale:'ru');
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="5"><title>SkyBridge CMS</title><p role="status">'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
+        require dirname(__DIR__).'/templates/admin/maintenance-wait.php';
         exit;
     }
-    exit('Site maintenance / Обновление сайта');
+    require dirname(__DIR__).'/templates/admin/maintenance-wait.php';exit;
 }
 function sps_maintenance_request(string $dir,string $channel,string $action,string $ticket): bool {
     $path=$dir.'/control.lock';
