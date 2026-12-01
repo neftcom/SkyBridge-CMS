@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "d7ddbeaa6fa087e07d88cd8deb9711d6aa9401c6",
+  "base_code_commit": "bd5afb5445fc3d1a3de30e1dee30d7368da3d57b",
   "files": [
     {
       "path": ".gitignore",
@@ -251,8 +251,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 133546,
-      "git_blob_sha1": "2ae457956fdf757ac245a6ea6249e7ac906b634f"
+      "bytes": 134703,
+      "git_blob_sha1": "0660e9c8a97ed4dbe695960b3188a91634323be7"
     },
     {
       "path": "docs/theme-structure.md",
@@ -276,8 +276,8 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 11602,
-      "git_blob_sha1": "37f85558c8af8023e72fbce226990c3792c51aa2"
+      "bytes": 19228,
+      "git_blob_sha1": "fa1f431269b47932c6e26c5d12ae7ec47911d004"
     },
     {
       "path": "docs/tools/production-build.py",

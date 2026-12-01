@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""One-time code-only upgrade of a legacy single-host installation with a dedicated PHP-FPM unit."""
+"""Upgrade code on a protected single-host site with a dedicated PHP-FPM unit."""
 import argparse
+from contextlib import ExitStack
 import fcntl
 import hashlib
 import json
@@ -155,9 +156,12 @@ def run(args):
 
     # Reuse the same conflict review, overlay and renameat2 implementation shipped in the trusted target.
     # Recovery also works after a successful cleanup of install/: the verified payload stays private.
+    journal = state/'pending.json'
+    if journal.exists() and json.loads(journal.read_text()).get('target') != args.target_sha:
+        raise ValueError('A previous switch needs its original recovery command')
     payload = state/'release.zip'
     if not payload.exists() or digest(payload) != args.target_sha:
-        src = site/'install/release.zip'
+        src = getattr(args, 'payload', None) or site/'install/release.zip'
         with tempfile.NamedTemporaryFile(dir=state, delete=False) as copy, src.open('rb') as stream:
             shutil.copyfileobj(stream, copy)
         temp = Path(copy.name)
@@ -174,7 +178,6 @@ def run(args):
     # This bootstrap was reviewed against this worker's API; never interpret an arbitrary archive as root.
     verify(helper, '27d776ce6aec135f9c509550ecf81b4faf72d5e8b452778fb96eabd79f9f99ee')
     worker = runpy.run_path(str(helper))
-    journal = state/'pending.json'
     if journal.exists():
         job = json.loads(journal.read_text())
         if job['site'] != str(site) or job['unit'] != args.service:
@@ -185,7 +188,7 @@ def run(args):
         journal.unlink()
         sync_dir(state)
         print('Previous operation rolled back. Run the same command again to update.')
-        return
+        return False
     verify(args.original, args.original_sha)
     with zipfile.ZipFile(args.original) as z:
         old = members(z)
@@ -197,10 +200,18 @@ def run(args):
     old, target = code(old), code(target)
     changed = {k for k in old.keys() | target.keys() if old.get(k) != target.get(k)}
     roots = sorted({k.split('/')[0] for k in changed})
+    if not roots and getattr(args,'release_revision',None):
+        for name, checksum in target.items():
+            path = site/name
+            if path.resolve() != path or not path.is_file() or digest(path) != checksum:
+                raise ValueError(f'Installed file differs from this build: {name}')
+        check_plan(args.php, site, owner)
+        print('Already updated. Database and module checks passed.')
+        return
     if not roots or 'system' not in roots or any(k in {'data','install','.git','.well-known'} for k in roots):
         raise ValueError('Unexpected code update inventory')
     completed = state/'complete.json'
-    if completed.exists() and json.loads(completed.read_text()).get('target') == args.target_sha:
+    if not getattr(args,'release_revision',None) and completed.exists() and json.loads(completed.read_text()).get('target') == args.target_sha:
         check_plan(args.php, site, owner)
         print('Already updated. Database and module checks passed.')
         return
@@ -262,15 +273,157 @@ def run(args):
     print(f'UPDATED. Schema 38. Backup and previous code: {stage}')
 
 
+
+def folder_name(build):
+    # The first development folder preceded numbered filenames.
+    if build is None:
+        return 'SkyBridge-CMS-schema38-folder.zip'
+    if build == 2026120101:
+        return 'SkyBridge-CMS-0.1b.9-dev-folder.zip'
+    return f'SkyBridge-CMS-0.1b.9-dev.{build}-folder.zip'
+
+
+def installed_build(site):
+    path = site/'system/build-id.txt'
+    if path.is_symlink():
+        raise ValueError('Linked build identifier')
+    if not path.exists():
+        return None
+    text = path.read_text().strip()
+    if not re.fullmatch(r'[0-9]{10}', text):
+        raise ValueError('Unrecognized installed build')
+    return int(text)
+
+
+def folder_deployments(site, stack):
+    dirs = []
+    for path in (site.parent/('.skybridge-'+site.name), site/'data/private/folder-deployment'):
+        if not (path/'deployment.json').exists():
+            continue
+        if path.resolve(strict=True) != path or path.stat().st_mode & 0o077:
+            raise ValueError('Unexpected deployment state directory')
+        def read(name):
+            item = path/(name+'.json')
+            if item.resolve() != item:
+                raise ValueError('Linked deployment record')
+            return json.loads(item.read_bytes()) if item.exists() else {}
+        if read('deployment').get('site') != str(site):
+            raise ValueError('Deployment belongs to another site')
+        lock = path/'control.lock'
+        if lock.resolve(strict=True) != lock or not lock.is_file():
+            raise ValueError('Missing deployment lock')
+        control = stack.enter_context(lock.open('rb'))
+        fcntl.flock(control, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if (read('update').get('phase') not in (None, 'accepted', 'rolled_back')
+                or read('folder-job').get('phase') not in (None, 'done', 'reverted')
+                or (path/'update-request.json').exists()):
+            raise ValueError('Другое обновление уже подготовлено или выполняется. Откройте его в админке.')
+        dirs.append(path)
+    return dirs
+
+
+def refresh_folder_baselines(dirs, archive, checksum, owner):
+    # Keep writable state owned by the site account. The installed files and DB are already verified.
+    if not dirs:
+        return
+    with zipfile.ZipFile(archive) as z:
+        files = members(z)
+    write = """
+import json, os, pathlib, sys, tempfile
+state = pathlib.Path(sys.argv[1])
+files = json.load(sys.stdin)
+entries = {'folder-baseline': {'files': files}}
+if (state/'baseline.json').exists():
+    entries['baseline'] = {'sha': sys.argv[2], 'files': files}
+for name, record in entries.items():
+    with tempfile.NamedTemporaryFile('w', dir=state, delete=False) as out:
+        json.dump(record, out)
+        out.flush()
+        os.fsync(out.fileno())
+    os.replace(out.name, state/(name+'.json'))
+"""
+    for path in dirs:
+        subprocess.run([sys.executable,'-I','-c',write,path,checksum],
+                       input=json.dumps(files), text=True, check=True, **owner)
+        sync_dir(path)
+
+
+def update_from_release(args):
+    if not re.fullmatch('[a-f0-9]{40}',args.release_revision) or not re.fullmatch('[a-f0-9]{64}',args.bundle_sha or ''):
+        raise ValueError('Supply the full release commit and the folder ZIP SHA-256')
+    site = args.site
+    if site.resolve(strict=True) != site:
+        raise ValueError('Use the canonical site directory')
+    origin = f'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/{args.release_revision}/docs/downloads/'
+    with tempfile.TemporaryDirectory(prefix='cms-release-') as tmp, ExitStack() as locks:
+        folder = Path(tmp)
+        def download(name):
+            dest = folder/name
+            subprocess.run(['curl','--proto','=https','--proto-redir','=https','-fsSL','--retry','2',
+                            '--max-time','120','-o',dest,origin+name],check=True)
+            return dest
+        sums = {}
+        for line in download('SHA256SUMS').read_text().splitlines():
+            sha, name = line.split()
+            sums[name] = sha
+        channel = json.loads(download('channel.json').read_bytes())
+        target = channel['build']
+        if not isinstance(target,int) or channel['file'] != folder_name(target) or channel['sha256'] != args.bundle_sha:
+            raise ValueError('Release channel does not match the requested archive')
+        def payload(build, label):
+            name = folder_name(build)
+            if name not in sums:
+                raise ValueError(f'No verified source distribution for {build}')
+            outer = download(name)
+            verify(outer, sums[name])
+            if build == target:
+                verify(outer, args.bundle_sha)
+            dest = folder/(label+'.zip')
+            with zipfile.ZipFile(outer) as z, z.open('release.zip') as compressed, dest.open('xb') as out:
+                shutil.copyfileobj(compressed, out)
+            return dest
+        args.payload = payload(target,'target')
+        args.target_sha = digest(args.payload)
+        with zipfile.ZipFile(args.payload) as z:
+            if z.read('system/build-id.txt').decode().strip() != str(target):
+                raise ValueError('Build identifier differs from the verified release channel')
+        dirs = folder_deployments(site, locks)
+        current = installed_build(site)
+        pending = site.parent/('.managed-update-'+site.name)/'pending.json'
+        if current is not None and current > target:
+            raise ValueError(f'На сайте уже установлена более новая сборка {current}.')
+        if pending.exists() or current == target:
+            args.original = args.payload
+        else:
+            args.original = payload(current,'source')
+        args.original_sha = digest(args.original)
+        print(f'Установлено: {current or "схема 38 без номера сборки"}. Цель: {target}.', flush=True)
+        if run(args) is False:
+            raise ValueError('Прежние файлы восстановлены. Повторите эту команду.')
+        if installed_build(site) != target:
+            raise ValueError('Unexpected installed build after switching')
+        refresh_folder_baselines(dirs,args.payload,args.target_sha,as_owner(site/'data/private/core/site.sqlite3'))
+        print(f'Готово. Установлена сборка {target}, схема БД 38.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--site', type=Path, required=True)
     parser.add_argument('--service', required=True)
     parser.add_argument('--php', required=True)
-    parser.add_argument('--original', type=Path, required=True)
-    parser.add_argument('--original-sha', required=True)
-    parser.add_argument('--target-sha', required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--original', type=Path)
+    source.add_argument('--release-revision', help='Immutable SkyBridge CMS commit containing a folder channel')
+    parser.add_argument('--bundle-sha', help='Expected SHA-256 of the entire folder distribution')
+    parser.add_argument('--original-sha')
+    parser.add_argument('--target-sha')
     try:
-        run(parser.parse_args())
+        args = parser.parse_args()
+        if args.release_revision:
+            update_from_release(args)
+        elif args.original_sha and args.target_sha:
+            run(args)
+        else:
+            parser.error('--original needs --original-sha and --target-sha')
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, sqlite3.Error) as exc:
         sys.exit(f'Update stopped: {exc}')
