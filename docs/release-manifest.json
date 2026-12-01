@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "ad794c5af13e0d51b098316494cec1a0356423c5",
+  "base_code_commit": "8901171634b87fd1268120e9df7acbd9717be370",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/blocks-and-widgets.md",
-      "bytes": 20558,
-      "git_blob_sha1": "28cdbccee48f36a015f4bdb2009c4f1273b5d4e8"
+      "bytes": 22216,
+      "git_blob_sha1": "80be6bdfd7616ed38902e6c2913b8cc5d55e9586"
     },
     {
       "path": "docs/database-design-audit.md",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 177329,
-      "git_blob_sha1": "229fb708f8bc955fe46e2330ad3e561d79c7e692"
+      "bytes": 178200,
+      "git_blob_sha1": "5651823f1dffd8a3a1c1bc86f63718c5efc3749c"
     },
     {
       "path": "docs/development-plan.md",
