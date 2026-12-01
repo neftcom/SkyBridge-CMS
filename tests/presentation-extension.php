@@ -123,6 +123,17 @@ ck(cms_structure_admin_context($scopeDb,['id'=>'right'],['provider:fixture-displ
 ck(cms_structure_provider_choices([],[],$catalog)['fixture-display']===$catalog['provider:fixture-display']['name'],'registered provider contributes its label without a new route');
 ck(cms_theme_module_feature($block+['module_output'=>$disabled],'headline')===''&&cms_theme_module_feature($block,'headline')!=='','same template respects the selected structure');
 ck(!isset(cms_theme_general_snippets($relative,null,$disabled)['heading'])&&isset(cms_theme_general_snippets($relative)['heading']),'scoped editor and shared editor');
+// Exercise the real SQLite read model, not just its individual predicates.
+require_once DR.'/system/core/site-editor/theme-draft-tools.php';
+$scopeDb->exec("CREATE TABLE core_pages(uid TEXT,title TEXT,position INTEGER); INSERT INTO core_pages VALUES('left','Left',0),('right','Right',1)");
+$editor=cms_theme_editor_placement_model($scopeDb,$relative,$theme,[]);
+ck(array_keys($editor['placements'])===['4:ext-fixture-display'],'denied peer excluded from actual placement selector');
+ck(cms_theme_editor_placement_model($scopeDb,$relative,$theme,['provider:fixture-display'=>'deny'])['placements']===[],'site prohibition excludes every placement');
+$selection=cms_theme_editor_select_placement($editor['placements'],'4:ext-fixture-display');
+ck((int)$selection['row']['structure_block']===2&&$selection['row']['page_uid']==='right','placement belongs to actual structure');
+cms_query($scopeDb,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=2',[json_encode(['module_output'=>[$cardKey=>'0']])]);
+$selection=cms_theme_editor_placement_model($scopeDb,$relative,$theme,[])['placements']['4:ext-fixture-display'];
+ck(!isset(cms_theme_editor_projection($relative,$theme,$selection,[],null,[])['moduleSlots']['card']),'editor reads current owning structure, not auxiliary block config');
 Module::$active=false;
 ck(!cms_module_placement_current($scopeDb,'right','fixture-display','save_card'),'direct action cannot use deactivated provider');
 $toggle(4,4,0);reject(fn()=>$toggle(4,5,1));

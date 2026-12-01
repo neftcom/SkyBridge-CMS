@@ -114,4 +114,61 @@ $states=cms_structure_function_states($row,$matrix,false,$policy);
 ck(!$states['rss']&&$states['json']&&!$states['display_discussion']&&!$states['field_replies']&&!$states['search_index']&&!$states[$compose],'one policy snapshot resolves all matrix consumers');
 $states=cms_structure_function_states($row,$matrix,false,[]);
 ck($states['rss']&&$states['json']&&$states['display_discussion']&&$states['field_replies']&&$states['search_index']&&$states[$compose],'no persisted preference changed by denial');
+// Two placements of one shared theme file must have independent projections.
+require_once DR.'/system/core/site-editor/theme-draft-tools.php';
+$root=DR.'/templates/base-minimal';$file='blocks/core-content.php';
+$makePlacement=static fn($id,$uid,$module,$view,$config,$modes=[])=>['row'=>['id'=>$id,'page_uid'=>$uid,'module_id'=>$module,
+    'revision'=>4,'enabled'=>1,'structure_block'=>10,'structure_revision'=>3],'config'=>$config,'view'=>$view,'modes'=>$modes];
+$a=$makePlacement(10,str_repeat('a',32),'@content','forum',['view'=>'forum','feed_format'=>'json','accept_entries'=>1,'show_summary'=>'1']);
+$b=$makePlacement(20,str_repeat('b',32),'@content','forum',['view'=>'forum','feed_format'=>'off','accept_entries'=>0,'show_summary'=>'0']);
+$type=['revision'=>7,'allow_create'=>1,'comments'=>1];
+$ap=cms_theme_editor_projection($file,$root,$a,[],$type,[]);
+$bp=cms_theme_editor_projection($file,$root,$b,[],$type,[]);
+ck(isset($ap['features']['feed_links'],$ap['features']['submission'])&&!isset($bp['features']['feed_links'],$bp['features']['submission']),'same source different effective feature sets');
+$fields='blocks/forum/forum.php';
+ck(isset(cms_theme_editor_projection($fields,$root,$a,[],$type,[])['slots']['summary'])&&!isset(cms_theme_editor_projection($fields,$root,$b,[],$type,[])['slots']['summary']),'local display flag in editor');
+ck(!isset(cms_theme_editor_projection($fields,$root,$a,[],$type,['show_summary'=>'deny'])['slots']['summary']),'explicit global deny in editor');
+ck(!isset(cms_theme_editor_projection($file,$root,$a,[],$type,['json'=>'deny'])['features']['feed_links']),'effective feed availability in editor');
+ck(isset(cms_theme_editor_projection($file,$root,null,[],null,['json'=>'deny'])['features']['feed_links']),'shared file retains allowed RSS vocabulary');
+ck(!isset(cms_theme_editor_projection($file,$root,null,[],null,['json'=>'deny','rss'=>'deny'])['features']['feed_links']),'shared file excludes globally prohibited feed functions');
+ck(cms_theme_editor_placement_views($fields,$root,'@content',$a['config'],[],[])===['forum'],'compatible collection file');
+ck(cms_theme_editor_placement_views('blocks/gallery/gallery.php',$root,'@content',$a['config'],[],[])===[],'unrelated view cannot acquire placement');
+$chat=$makePlacement(30,$a['row']['page_uid'],'ai-chat','chat',[],[$compose=>'0']);$chatFile='blocks/chat.php';
+$chatProjection=cms_theme_editor_projection($chatFile,$root,$chat,[],null,[]);
+ck(!isset($chatProjection['moduleSlots']['compose'])&&isset($chatProjection['moduleSlots']['history']),'module projection follows selected structure');
+ck(isset(cms_theme_editor_projection($chatFile,$root,null,[],null,[$compose=>'0'])['moduleSlots']['compose']),'shared source retains explicitly overridable site default');
+ck(!isset(cms_theme_editor_projection($chatFile,$root,null,[],null,[$compose=>'deny'])['moduleSlots']['compose']),'shared source respects global prohibition');
+ck(cms_theme_editor_placement_views($chatFile,$root,'ai-chat',[],['provider:ai-chat'=>'0'],[])===[],'denied module absent from contextual placement list');
+ck(cms_theme_editor_placement_views($chatFile,$root,'ai-chat',[],[],['provider:ai-chat'=>'deny'])===[],'site-wide provider prohibition');
+ck(cms_theme_editor_placement_views('blocks/chat-compose.php',$root,'ai-chat',[],[],[])===['chat'],'compatible module partial retains context');
+parse_str(parse_url(cms_theme_editor_related_url($root,'blocks/forum/forum-topic.php',$a,[]),PHP_URL_QUERY),$query);
+ck($query['placement']==='10:forum-topic','navigation to detail preserves placement and selects compatible view');
+parse_str(parse_url(cms_theme_editor_related_url($root,'site/page.php',$a,[]),PHP_URL_QUERY),$query);
+ck(!isset($query['placement']),'unrelated shared source is not falsely bound');
+$choices=['10:forum'=>$a,'20:forum'=>$b];
+ck(cms_theme_editor_select_placement($choices,'10:forum')===$a&&cms_theme_editor_select_placement($choices,'')===null,'exact context or explicit shared source');
+foreach(['999:forum','10:gallery','10:forum-topic',[],null] as $wrong) {
+    try {cms_theme_editor_select_placement($choices,$wrong);throw new LogicException('invalid placement accepted');}
+    catch(InvalidArgumentException $expected) {ck(true,'unknown, incompatible or malformed placement rejected');}
+}
+$stamp=cms_theme_editor_context_stamp('base-minimal',$file,$a,$type,[],$ap);
+$shared=cms_theme_editor_context_stamp('base-minimal',$file,null,null,[],$ap);
+$other=$a;$other['row']['structure_revision']++;
+$changed=$a;$changed['row']['revision']++;
+$changedMode=$a;$changedMode['config']['feed_format']='off';
+$changedType=$type;$changedType['revision']++;
+foreach([$shared,cms_theme_editor_context_stamp('base-minimal',$file,$b,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$other,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$changed,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$changedMode,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$a,$changedType,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$a,$type,['rss'=>'deny'],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$fields,$a,$type,[],$ap),
+    cms_theme_editor_context_stamp('other-theme',$file,$a,$type,[],$ap),null,[]] as $wrong) {
+    try {cms_theme_editor_require_context($stamp,$wrong);throw new LogicException('stale context accepted');}
+    catch(SpsDraftConflictException $expected) {ck(true,'context stamp invalidated');}
+}
+cms_theme_editor_require_context($stamp,$stamp);ck(true,'unchanged scoped context accepted');
+try {cms_theme_editor_require_context($stamp,$stamp,true);throw new LogicException('invalid context accepted');}
+catch(SpsDraftConflictException $expected) {ck(true,'invalid context never authorizes save');}
 echo "PASS: $n shared presentation registry, localization, constructor and context checks.\n";

@@ -3,10 +3,10 @@
 require_once __DIR__.'/theme-contract.php';
 require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/content-layout.php';
-function cms_theme_material_flags(array $layout,string $mode): array {
+function cms_theme_material_flags(array $layout,string $mode,?array $policy=null): array {
     $out=[];
     foreach(cms_presentation_catalog()['fields'] as $key=>$spec) if ($spec[1]!==null)
-        $out[$key]=cms_content_layout_flag($layout,$spec[1],cms_presentation_default($spec[2],$mode));
+        $out[$key]=cms_content_layout_flag($layout,$spec[1],cms_presentation_default($spec[2],$mode),$policy);
     return $out;
 }
 function cms_theme_thumbnail_enabled(array $layout,string $mode): bool {
@@ -36,26 +36,28 @@ function cms_theme_slot_context(string $key,string $view,string $mode,bool $deta
 }
 // Shared source may serve several structures. List the file's registered
 // vocabulary until the editor explicitly selects a particular placement.
-function cms_theme_shared_slots(string $file,string $root): array {
+function cms_theme_shared_slots(string $file,string $root,?array $policy=null): array {
     $spec=cms_theme_manifest($root)['files'][$file]??null;
     $fields=[];$features=[];
     if ($spec===null) return [$fields,$features];
-    $policy=cms_function_policy();
+    $policy??=cms_function_policy();
     foreach(cms_theme_slot_labels() as $key=>$label) {
         $flag=cms_presentation_catalog()['fields'][$key][1];
         if (in_array($key,$spec[2],true)&&($policy[$flag]??null)!=='deny') $fields[$key]=cms_t($label);
     }
     if ($file==='blocks/core-content.php') foreach(cms_content_output_functions() as $key=>[$flag,$label]) {
-        if (($policy[$flag??$key]??null)!=='deny') $features[$key]=cms_t($label);
+        if (($policy[$flag??$key]??null)==='deny') continue;
+        if ($key==='feed_links'&&($policy['rss']??null)==='deny'&&($policy['json']??null)==='deny') continue;
+        $features[$key]=cms_t($label);
     }
     return [$fields,$features];
 }
 // Availability is about the selected placement, not about all functions in PHP.
-function cms_theme_slots(string $file,string $view,array $config,array $fields,?string $root=null): array {
+function cms_theme_slots(string $file,string $view,array $config,array $fields,?string $root=null,?array $policy=null): array {
     if (!in_array($view,cms_theme_file_views($file,$root),true)) return [];
     $layout=cms_content_layout_config($config);$mode=$config['view']??'';$detail=($view!==$mode);
     if (cms_theme_content_view(['mode'=>$mode,'detail'=>$detail])!==$view) return [];
-    $flags=cms_theme_material_flags($layout,$mode);$slots=cms_theme_manifest($root)['files'][$file][2];$out=[];
+    $flags=cms_theme_material_flags($layout,$mode,$policy);$slots=cms_theme_manifest($root)['files'][$file][2];$out=[];
     $fields=array_filter($fields,static fn($f)=>!empty($f['public'])&&empty($f['archived']));
     $fields=cms_content_layout_select($fields,$detail?$layout['detail_fields']:$layout['preview_fields']);
     $imageKey=cms_content_layout_index($fields)[$layout['image_field']]??null;
@@ -63,7 +65,7 @@ function cms_theme_slots(string $file,string $view,array $config,array $fields,?
     foreach($fields as $id=>$field) if (($field['field_type']??'')==='image'&&($layout['image_field']==='*'||$id===$imageKey)) {$imageAvailable=true;break;}
     foreach(cms_theme_slot_labels() as $key=>$label) {
         if (!in_array($key,$slots,true)||isset($flags[$key])&&!$flags[$key]) continue;
-        if (!cms_theme_slot_context($key,$view,$mode,$detail,$layout)||($key==='image'&&!$imageAvailable)) continue;
+        if (!cms_theme_slot_context($key,$view,$mode,$detail,$layout,$policy)||($key==='image'&&!$imageAvailable)) continue;
         $out[$key]=cms_t($label);
     }
     if (in_array('fields',$slots,true)&&($detail||!empty($config['show_fields']))) {
@@ -97,16 +99,16 @@ function cms_theme_field(array $model,string $view,array $item,string $key): str
     return isset(cms_presentation_catalog()['fields'][$key])?cms_h($item[$key==='type'?'type_label':$key]??(match($key){'author'=>'—','replies'=>0,default=>''})):'';
 }
 
-function cms_theme_feature_slots(string $file,string $view,array $config,?array $type,?string $root=null): array {
+function cms_theme_feature_slots(string $file,string $view,array $config,?array $type,?string $root=null,?array $policy=null): array {
     if ($file!=='blocks/core-content.php'||!in_array($view,cms_theme_file_views($file,$root),true)) return [];
     $mode=$config['view']??'';$detail=$view!==$mode;$layout=cms_content_layout_config($config);
     if (cms_theme_content_view(['mode'=>$mode,'detail'=>$detail])!==$view) return [];
     $out=[];
     foreach(cms_content_output_functions() as $key=>[$setting,$label,$context,$path,$auto,$gate]) {
-        if (!cms_content_output_context($key,$detail)||!cms_content_output_enabled($layout,$mode,$key)) continue;
+        if (!cms_content_output_context($key,$detail)||!cms_content_output_enabled($layout,$mode,$key,$policy)) continue;
         if ($gate==='submit'&&(empty($config['accept_entries'])||empty($type['allow_create']))) continue;
         if ($gate==='comments'&&$type!==null&&empty($type['comments'])) continue;
-        if ($gate==='feed'&&!cms_content_feed_formats($config)) continue;
+        if ($gate==='feed'&&!cms_content_feed_formats($config,$policy)) continue;
         $out[$key]=cms_t($label);
     }
     return $out;
@@ -133,23 +135,23 @@ function cms_theme_context_notices(string $source,array $slots,array $features,a
     }
     return array_keys($notices);
 }
-function cms_theme_module_slots(string $file,?callable $enabled=null,array $modes=[]): array {
+function cms_theme_module_slots(string $file,?callable $enabled=null,array $modes=[],?array $policy=null): array {
     $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
     return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
-        array_filter(cms_presentation_module_blocks()[$module][2],static fn($slot)=>cms_module_output_allowed($modes,$module,$slot),ARRAY_FILTER_USE_KEY):[];
+        array_filter(cms_presentation_module_blocks()[$module][2],static fn($slot)=>cms_module_output_allowed($modes,$module,$slot,$policy),ARRAY_FILTER_USE_KEY):[];
 }
 function cms_theme_snippet_label(string $file,string $label): string {
     $id=cms_presentation_module_files()[$file]??null;
     return $id===null?cms_t($label):cms_presentation_module_label($id,$label);
 }
 // Non-material examples use only the variables and helpers provided by their own file.
-function cms_theme_general_snippets(string $file,?callable $enabled=null,array $modes=[]): array {
+function cms_theme_general_snippets(string $file,?callable $enabled=null,array $modes=[],?array $policy=null): array {
     $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
-    if ($module!==null&&(!$enabled($module)||!cms_module_placement_allowed($modes,$module))) return [];
+    if ($module!==null&&(!$enabled($module)||!cms_module_placement_allowed($modes,$module,$policy))) return [];
     $out=cms_presentation_catalog()['examples'][$file]??[];
-    foreach(cms_theme_module_slots($file,static fn()=>true,$modes) as $key=>[$label])
+    foreach(cms_theme_module_slots($file,static fn()=>true,$modes,$policy) as $key=>[$label])
         $out[$label]='<?= cms_theme_module_feature($block, '.var_export($key,true).') ?>';
     return $out;
 }

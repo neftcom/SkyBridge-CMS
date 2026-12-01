@@ -9,7 +9,7 @@ import subprocess
 import sys
 import uuid
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlencode
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -155,8 +155,26 @@ with sync_playwright() as pw:
         assert 'saved=1' in page.url
         return previous
 
+    # The editor's shared draft is not a second structure-specific source.
+    # Its form revision must still match the selected placement and policy.
+    editor_shared = base + '/vid/core.php?' + urlencode(dict(view='theme_editor', theme='base-minimal', file='blocks/core-content.php'))
+    editor_url = editor_shared + '&' + urlencode(dict(placement=block_id + ':forum'))
+    page.goto(editor_url)
+    editor = page.locator('form[data-theme-editor]')
+    feed_sample = "<?= cms_theme_feature($m, $view, $block, 'feed_links') ?>"
+    def editor_samples():
+        return page.locator('[data-theme-insert]').evaluate_all('(xs) => xs.map(x => x.dataset.themeInsert)')
+    assert feed_sample in editor_samples()
+    editor_form = {key: editor.locator(f'[name="{key}"]').input_value() for key in ('csrf', 'base', 'revision', 'placement_revision', 'source')}
+    editor_form['action'] = 'check'
+    response = ctx.request.post(editor_shared, headers={'Origin': base, 'Referer': editor_url}, form=editor_form, max_redirects=0)
+    assert response.status == 409, 'stripping placement must invalidate the form'
     previous = select_site_json('deny')
     try:
+        response = ctx.request.post(editor_url, headers={'Origin': base, 'Referer': editor_url}, form=editor_form, max_redirects=0)
+        assert response.status == 409, 'site policy change invalidates old editor context'
+        page.goto(editor_url)
+        assert feed_sample not in editor_samples()
         page.goto(base + '/vid/core.php?view=site_builder&structure=forum&section_uid=' + ids[0])
         formats = page.locator('select[name="sections[' + ids[0] + '][feed_format]"] option')
         assert formats.evaluate_all('(xs) => xs.map(x => x.value)') == ['json', 'both']
