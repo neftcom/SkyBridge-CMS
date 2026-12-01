@@ -1,1 +1,1 @@
-{"id":"max","api":1,"schema_version":1,"storage":"records","requires":[],"capabilities":{"backup":{"api":1,"shared":["delivery"]}}}
+{"id":"max","api":1,"version":"0.1.0-dev.1","schema_version":1,"storage":"records","requires":[],"capabilities":{"backup":{"api":1,"shared":["delivery"]}}}

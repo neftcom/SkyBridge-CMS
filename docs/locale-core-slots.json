@@ -940,7 +940,12 @@
     "editor_selection",
     "editor_group_add",
     "editor_group_remove",
-    "editor_select_group_items"
+    "editor_select_group_items",
+    "module_zip_review",
+    "module_zip_help",
+    "module_version",
+    "module_zip_invalid",
+    "module_zip_storage"
   ],
   "aliases": {
     "content_files": "files",

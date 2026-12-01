@@ -939,3 +939,8 @@ Selected materials
 Add to group
 Remove from group
 Choose a group and at least one material.
+Inspect module ZIP
+Choose a ZIP with module.json at its root to inspect its version, compatibility and contents before deployment.
+Package version
+Check the ZIP structure, version and module manifest.
+Storage or schema version is incompatible with the installed database.

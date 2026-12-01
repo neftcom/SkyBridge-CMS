@@ -50,11 +50,14 @@ function cms_module_manifest_validate(array $m,string $id): array {
         ||!is_int($m['schema_version']??null)||$m['schema_version']<1
         ||!in_array($m['storage']??null,['records','sql','none','core'],true))
         throw new InvalidArgumentException('Invalid module manifest or core API version.');
+    if (array_key_exists('version',$m)&&(!is_string($m['version'])||
+        !preg_match('/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/D',$m['version'])))
+        throw new InvalidArgumentException('Invalid package version.');
     $requires=$m['requires']??[];
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes','capabilities','uses'];
+    $keys=['id','api','version','schema_version','storage','requires','permissions','title','description','group','admin','block','views','writes','capabilities','uses'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);

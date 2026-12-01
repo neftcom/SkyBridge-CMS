@@ -939,3 +939,8 @@ Ausgewählte Beiträge
 Zur Gruppe hinzufügen
 Aus Gruppe entfernen
 Gruppe und mindestens einen Beitrag auswählen.
+Modul-ZIP prüfen
+ZIP mit module.json im Stammverzeichnis wählen, um Version, Kompatibilität und Inhalt vor dem Bereitstellen zu prüfen.
+Paketversion
+ZIP-Struktur, Version und Modulmanifest prüfen.
+Speicher oder Schemaversion sind mit der installierten Datenbank inkompatibel.

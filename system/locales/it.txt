@@ -939,3 +939,8 @@ Contenuti selezionati
 Aggiungi al gruppo
 Rimuovi dal gruppo
 Seleziona un gruppo e almeno un contenuto.
+Verifica ZIP del modulo
+Seleziona uno ZIP con module.json alla radice per verificare versione, compatibilità e contenuto prima della distribuzione.
+Versione del pacchetto
+Controlla struttura dello ZIP, versione e manifesto del modulo.
+Archiviazione o versione dello schema incompatibile con il database installato.

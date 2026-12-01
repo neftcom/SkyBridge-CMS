@@ -939,3 +939,8 @@ Contenus sélectionnés
 Ajouter au groupe
 Retirer du groupe
 Sélectionnez un groupe et au moins un contenu.
+Examiner le ZIP du module
+Choisissez un ZIP contenant module.json à la racine pour vérifier la version, la compatibilité et le contenu avant le déploiement.
+Version du paquet
+Vérifiez la structure du ZIP, la version et le manifeste du module.
+Le stockage ou la version du schéma est incompatible avec la base installée.

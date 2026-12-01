@@ -53,6 +53,14 @@ life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(c
 life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
 life_check(!Module::requested('fixture-notes')&&!life_table($db,'mod_fixture_notes__notes'),'missing dependency leaves module disabled');
 life_reject(fn()=>cms_module_dependency_order('fixture-cycle-a'));
+require_once DR.'/system/core/module-zip.php';
+$archive=$root.'/inspect.zip';$writer=new ZipArchive();$writer->open($archive,ZipArchive::CREATE);
+$manifest=['id'=>'zip-demo','api'=>1,'version'=>'1.2.0','schema_version'=>1,'storage'=>'none','title'=>'Demo','description'=>'Review','group'=>'services','admin'=>true];
+$writer->addFromString('module.json',json_encode($manifest));$writer->addFromString('admin.php','<?php throw new LogicException("Archive code executed.");');$writer->close();
+$inspection=cms_module_zip_review($db,$archive,Module::registry());
+life_check($inspection['id']==='zip-demo'&&$inspection['version']==='1.2.0'&&$inspection['current']===null&&$inspection['sha256']===hash_file('sha256',$archive)&&!is_dir(DR.'/modules/zip-demo'),'read-only ZIP inspection');
+$writer->open($archive);$writer->deleteName('admin.php');$writer->close();
+life_reject(fn()=>cms_module_zip_review($db,$archive,Module::registry()));
 Module::setEnabled('fixture-base',true,false);
 life_check(Module::enabled('fixture-base')&&life_table($db,'mod_fixture_base__records'),'activation creates records table');
 $p=cms_module_package('fixture-notes');$v1=$p;$v1['schema_version']=1;

@@ -98,6 +98,7 @@ $extensions=[
 ];
 $packages=cms_module_discovery()['packages'];
 foreach ($registry as $id=>&$definition) {
+    $definition['builtin']=true;
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
     $definition['extensions']=$extensions[$id] ?? [];

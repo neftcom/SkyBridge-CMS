@@ -5,9 +5,23 @@ require_once DR.'/system/module-health.php';
 require_once DR.'/system/admin-navigation.php';
 require_once DR.'/system/admin-module-list.php';
 $registry=Module::registry();
-$notice='';
+$notice='';$zipReview=null;
 $method=$_SERVER['REQUEST_METHOD']??'GET';
-if ($method==='POST'&&in_array($act,['switch','schema','remove'],true)) {
+if ($method==='POST'&&$act==='inspect_zip') {
+    sps_admin_post();
+    try {
+        $file=$_FILES['package']??null;
+        if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
+            throw new InvalidArgumentException(cms_t('mt_upload_error'));
+        require_once DR.'/system/core/module-zip.php';
+        $zipReview=cms_module_zip_review(cms_db(),$file['tmp_name'],$registry);
+    } catch (DomainException|InvalidArgumentException $failure) {
+        http_response_code(422);$notice=$failure->getMessage();
+    } catch (Throwable $failure) {
+        http_response_code(503);$notice=cms_t('unavailable');
+    }
+    $act='index';
+} elseif ($method==='POST'&&in_array($act,['switch','schema','remove'],true)) {
     sps_admin_post();
     try {
         $target=$_POST['module']??null;
@@ -69,7 +83,7 @@ require DR.'/templates/admin/start.php';
     $schemaModel['can_prepare']=false; // First activation owns initialization; details are diagnostic.
     $schemaModel['module_id']=$id;$schemaModel['csrf']=$_SESSION['csrf']??'';
     $capabilityModel=$row['capabilities'];
-    $facts=['ID'=>$id,cms_t('description')=>$def['description']??'',cms_t('status')=>$labels[$row['state']],cms_t('enabled')=>$row['requested']===null?'—':cms_t($row['requested']?'yes':'no')];
+    $facts=['ID'=>$id,cms_t('module_version')=>cms_module_discovery()['packages'][$id]['version']??'—',cms_t('description')=>$def['description']??'',cms_t('status')=>$labels[$row['state']],cms_t('enabled')=>$row['requested']===null?'—':cms_t($row['requested']?'yes':'no')];
 ?>
 <?php if(($_GET['remove']??null)==='1'): ?>
 <h2><?=cms_h(cms_t('module_remove_package'))?></h2>
@@ -105,6 +119,19 @@ require DR.'/templates/admin/start.php';
 <?php require_once DR.'/system/admin-module-connections.php'; ?>
 <table class="tables module-connections"><thead><tr><th><?=cms_h(cms_t('module_connections'))?></th><th><?=cms_h(cms_t('status'))?></th></tr></thead><tbody>
 <?php foreach(sps_module_connections($report) as $item): ?><tr><td><a href="<?=cms_h($item['url'])?>"><?=cms_h($item['title'])?></a></td><td><?=cms_h($item['state'])?></td></tr><?php endforeach; ?></tbody></table>
-<?php else: require DR.'/templates/admin/components/module-list.php'; endif; ?>
+<?php else: require DR.'/templates/admin/components/module-list.php'; ?>
+<details class="module-nav-details" <?=$zipReview||$method==='POST'&&$notice!==''?'open':''?>><summary><?=cms_h(cms_t('module_zip_review'))?></summary>
+<p><?=cms_h(cms_t('module_zip_help'))?></p><form method="post" enctype="multipart/form-data" action="modules.php">
+<?=sps_admin_csrf_input()?><input type="hidden" name="act" value="inspect_zip">
+<label>ZIP <input type="file" name="package" accept=".zip,application/zip" required></label>
+<button><?=cms_h(cms_t('module_zip_review'))?></button></form>
+<?php if($zipReview): ?><h3><?=cms_h($zipReview['id'])?></h3>
+<dl class="module-info"><?php foreach([cms_t('module_version')=>($zipReview['current']??'—').' → '.$zipReview['version'],
+    'API'=>$zipReview['api'],cms_t('module_db_schema')=>$zipReview['installed'].' → '.$zipReview['schema'],
+    cms_t('module_needs')=>implode(', ',$zipReview['requires'])?:'—','SHA-256'=>$zipReview['sha256']] as $label=>$value): ?>
+<dt><?=cms_h($label)?></dt><dd style="overflow-wrap:anywhere"><?=cms_h($value)?></dd><?php endforeach; ?></dl>
+<details><summary><?=cms_h(cms_t('files'))?> (<?=count($zipReview['files'])?>)</summary><ul><?php foreach($zipReview['files'] as $name=>$size): ?>
+<li><code><?=cms_h($name)?></code> · <?=cms_h($size)?> B</li><?php endforeach; ?></ul></details><?php endif; ?></details>
+<?php endif; ?>
 </section>
 <?php require DR.'/templates/admin/end.php';
