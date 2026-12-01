@@ -221,11 +221,11 @@ function folder_open_site(string $dir,array $job,bool $success,array $m): void {
         // A deployment which already used the optional scheduler can keep using it.
         if (is_file($dir.'/baseline.json')) folder_record($dir,'baseline',['sha'=>$m['zip'],'files'=>$m['files']]);
     }
-    $key=folder_path(dirname(__DIR__),'data/private/install-recovery.dat');
-    if (is_file($key)&&!unlink($key)) throw new RuntimeException('files');
     folder_record($dir,'update',$success?['phase'=>'accepted']:($job['previous']?:['phase'=>'rolled_back']));
     $job['phase']=$success?'done':'reverted';
     folder_record($dir,'folder-job',$job);
+    $key=folder_path(dirname(__DIR__),'data/private/install-recovery.dat');
+    if (is_file($key)&&!@unlink($key)) error_log('CMS folder installer: unused recovery file could not be removed');
 }
 
 function folder_work(string $site,string $dir): void {

@@ -6,7 +6,15 @@ if (defined('SPS_FOLDER_PACKAGE')&&!defined('SPS_SETUP_ADVANCED')) {
     if ($secure) {
         folder_entry($site);
     } elseif (!is_file($site.'/system/install-maintenance.php')) {
-        folder_page('https');
+        $panel=getenv('SKYBRIDGE_TLS_PANEL_URL');
+        $link='';
+        if (is_string($panel)&&filter_var($panel,FILTER_VALIDATE_URL)) {
+            $parts=parse_url($panel);
+            if (($parts['scheme']??'')==='https'&&!isset($parts['user'])&&!isset($parts['pass'])) {
+                $link='<a rel="noreferrer" href="'.folder_h($panel).'">'.folder_h($parts['host']).' · HTTPS</a>';
+            }
+        }
+        folder_page('https',$link);
         exit;
     }
 }
