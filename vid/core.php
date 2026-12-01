@@ -13,12 +13,18 @@ require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder-admin.php';
 $settingsScope=null;
-if (in_array($_GET['view']??null,['content_types','section_access'],true)&&array_key_exists('section_uid',$_GET)) {
+if (in_array($_GET['view']??null,['blocks','content_types','section_access'],true)&&array_key_exists('section_uid',$_GET)) {
     try {
         $settingsScope=cms_structure_settings_scope(cms_db(),$_GET['section_uid'],$_GET,$_POST);
         if (array_key_exists('locale_export',$_GET)||array_key_exists('reference_picker',$_GET))
             throw new DomainException(cms_t('request_rejected'));
-        $_GET['ctype']=$settingsScope['type_key'];
+        if ($_GET['view']==='blocks') {
+            foreach ([$_GET,$_POST] as $input)
+                if (array_key_exists('page_uid',$input)&&$input['page_uid']!==$settingsScope['id']) throw new DomainException(cms_t('request_rejected'));
+            if (isset($_GET['block_id'])&&(!is_string($_GET['block_id'])||!ctype_digit($_GET['block_id'])||
+                !cms_query(cms_db(),'SELECT 1 FROM core_page_blocks WHERE id=? AND page_uid=?',[$_GET['block_id'],$settingsScope['id']])->fetchColumn()))
+                throw new DomainException(cms_t('request_rejected'));
+        } else $_GET['ctype']=$settingsScope['type_key'];
     } catch (DomainException $failure) {
         http_response_code(($_SERVER['REQUEST_METHOD']??'GET')==='POST'?409:404);exit(cms_t('request_rejected'));
     }
@@ -62,7 +68,7 @@ if ($service=cms_core_admin_service($view)) {
     exit;
 }
 $notice='';$error=false;$contentReturn=[];$review=null;
-$uid=$_GET['page_uid']??$_POST['page_uid']??'';
+$uid=$view==='blocks'&&$settingsScope!==null?$settingsScope['id']:($_GET['page_uid']??$_POST['page_uid']??'');
 $uid=is_string($uid)?$uid:'';
 $language=$_GET['language']??$_POST['language']??cms_locale();
 if(!is_string($language)||!isset(cms_languages()[$language]))$language=cms_locale();
@@ -168,7 +174,10 @@ try {
             $contentReturn+=cms_editor_list_context($_GET);
             if (!isset($contentReturn['cset'])&&is_string($_GET['cset']??null)) $contentReturn['cset']=$_GET['cset'];
         }
-        if ($settingsScope!==null) $contentReturn+=['section_uid'=>$settingsScope['id'],'ctype'=>$settingsScope['type_key']];
+        if ($settingsScope!==null) {
+            $contentReturn['section_uid']=$settingsScope['id'];
+            if ($view!=='blocks') $contentReturn['ctype']=$settingsScope['type_key'];
+        }
         if ($review===null) {header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;}
     }
 } catch(Throwable $e) {
@@ -182,7 +191,7 @@ try {
     if(!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
     $vm['ready']=true;
     if(in_array($view,['blocks','hosts','translations'],true)) {
-        $vm['pages']=cms_admin_pages();
+        $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];
         if(!isset($vm['pages'][$uid]))$uid=array_key_first($vm['pages'])??'';
         $vm['page_uid']=$uid;
     }
@@ -206,7 +215,7 @@ try {
             $vm['branding']=cms_branding_model(cms_db());break;
         case 'components':
             $vm['component_library']=cms_component_library(cms_db(),$_GET);
-            $vm['pages']=cms_admin_pages();break;
+            $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];break;
         case 'content_types':
         case 'content_groups':
             require_once DR.'/system/ai/policy.php';

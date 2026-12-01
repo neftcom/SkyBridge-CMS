@@ -2,10 +2,13 @@
 """Exercise the matrix on a disposable installed HTTPS site; creates two forum instances."""
 import argparse
 import ipaddress
+import json
 import re
 import shutil
+import subprocess
 import sys
 import uuid
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
@@ -31,6 +34,15 @@ with sync_playwright() as pw:
     form.locator('[name=login]').fill('owner')
     form.locator('[name=password]').fill(password)
     form.locator('button').click()
+    repo = Path(__file__).resolve().parents[1]
+    core_views = json.loads(subprocess.check_output(
+        ['php', '-r', "require 'system/core/admin-views.php'; echo json_encode(cms_core_admin_views());"], cwd=repo))
+    controllers = ['index.php', 'pages.php', 'files.php', 'bloks.php', 'modules.php', 'setting.php', 'notifications.php', 'update.php']
+    for path in controllers + ['core.php?view=' + v for v in core_views]:
+        response = page.goto(base + '/vid/' + path)
+        assert response.status == 200 and page.locator('main#main').count() == 1, (path, response.status)
+        assert 'Fatal error:' not in page.locator('body').inner_text(), path
+    print(f'PASS: authenticated GET for {len(core_views)} registered core views and {len(controllers)} top-level controllers.', flush=True)
     names = []
     ids = []
     for k in range(2):
@@ -89,6 +101,26 @@ with sync_playwright() as pw:
                                     form={'csrf': csrf, 'act': 'save_default', 'complete': '1'},
                                     max_redirects=0)
         assert response.status == 409
+    blocks_href = page.locator('nav a[href*="view=blocks&section_uid="]').get_attribute('href')
+    blocks_url = base + '/vid/' + blocks_href
+    page.goto(blocks_url)
+    assert page.locator('select[name=page_uid]').count() == 0
+    assert set(page.locator('input[name=page_uid]').evaluate_all('(xs) => xs.map(x => x.value)')) == {ids[0]}
+    primary = page.locator('form').filter(has=page.locator('[name=module_id][value="@content"]')).first
+    block_id = primary.locator('[name=block_id]').input_value()
+    assert int(block_id) > 0
+    revision = primary.locator('[name=revision]').input_value()
+    assert ctx.request.get(blocks_url + '&page_uid=' + ids[1]).status == 404
+    assert ctx.request.get(blocks_url.replace(ids[0], ids[1]) + '&block_id=' + block_id).status == 404
+    response = ctx.request.post(blocks_url, headers={'Origin': base, 'Referer': blocks_url},
+                                form={'csrf': csrf, 'act': 'delete_block', 'page_uid': ids[1], 'block_id': block_id, 'revision': revision},
+                                max_redirects=0)
+    assert response.status == 409
+    primary.locator('xpath=ancestor::details[1]/summary').click()
+    primary.locator('button[type=submit],button:not([type])').last.click()
+    page.wait_for_url('**/*saved=1*')
+    assert parse_qs(urlparse(page.url).query)['section_uid'] == [ids[0]]
+    assert primary.locator('[name=revision]').input_value() == str(int(revision) + 1)
     anon = browser.new_context(ignore_https_errors=True)
     resp = anon.request.get(base + '/' + names[0].replace(' ', '-').lower())
     assert resp.status == 200, resp.status
@@ -111,5 +143,5 @@ with sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (lang, size)
     page.locator('nav a[href="index.php"]').first.click()
     assert page.url.endswith('/vid/index.php')
-    print('PASS: authenticated HTTPS, two new forum instances, isolated RSS/JSON POSTs, stale form, wrong scope, CSRF, six locales x four viewports without JavaScript, return to dashboard.', flush=True)
+    print('PASS: authenticated HTTPS, two new forum instances, isolated RSS/JSON and block settings, stale form, wrong scope, CSRF, six locales x four viewports without JavaScript, return to dashboard.', flush=True)
     browser.close()

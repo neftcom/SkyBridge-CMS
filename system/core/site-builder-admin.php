@@ -104,9 +104,9 @@ function cms_structure_forum_tree(array $groups,string $root): array {
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
-    $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
+    $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
-    return ['id'=>$r['page_uid'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+    return ['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
         'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r);
 }
 function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): array {

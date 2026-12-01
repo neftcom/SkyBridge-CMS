@@ -1856,8 +1856,8 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 18877,
-      "git_blob_sha1": "f9409c3b172340898dc1ff84dc2ea2d0bd375c41"
+      "bytes": 18920,
+      "git_blob_sha1": "f76db3e9b2154a35b7b9376eba4f36eebf8abd11"
     },
     {
       "path": "system/core/site-builder.php",
@@ -2586,8 +2586,8 @@
     },
     {
       "path": "templates/admin/chrome.php",
-      "bytes": 13377,
-      "git_blob_sha1": "349d3f7565b2a6c296cc922e9c754cbe0ca8ef58"
+      "bytes": 13483,
+      "git_blob_sha1": "c2207094c58d4b7e339492819da756327e1af2ce"
     },
     {
       "path": "templates/admin/components/account-directory.php",
@@ -2731,8 +2731,8 @@
     },
     {
       "path": "templates/admin/core.php",
-      "bytes": 9297,
-      "git_blob_sha1": "918bb9c531c4301f39e3e80d296ad96048b46ad6"
+      "bytes": 9381,
+      "git_blob_sha1": "6ab9ae1798bbba45ab23177d55c119265e9bac3d"
     },
     {
       "path": "templates/admin/dashboard.php",
@@ -4001,8 +4001,8 @@
     },
     {
       "path": "tests/p0-matrix-browser.py",
-      "bytes": 6407,
-      "git_blob_sha1": "06014cf71429b162ce101fdd1447c74e5d9af795"
+      "bytes": 8713,
+      "git_blob_sha1": "68d49954b7342bd509cb48df58f038cc4b851dc1"
     },
     {
       "path": "tests/package-budget.py",
@@ -4201,8 +4201,8 @@
     },
     {
       "path": "vid/core.php",
-      "bytes": 19020,
-      "git_blob_sha1": "66fac25ceca0d2769218a91119653f2dc7a66047"
+      "bytes": 19873,
+      "git_blob_sha1": "8c99646d632d3bfc5c7e7279dd855af72bb4b85c"
     },
     {
       "path": "vid/editor-draft.php",
