@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "640254b1c6d1f65740a4401de9ba0dc01a860901",
+  "base_code_commit": "5072a5d8296d96d3ef22c3d9f4909a9e8d0df731",
   "files": [
     {
       "path": ".gitignore",
@@ -27,7 +27,7 @@
     {
       "path": "VERSION",
       "bytes": 12,
-      "git_blob_sha1": "f4145acbf46cc47468baf853a05857ca4ebc2bd7"
+      "git_blob_sha1": "55c9efbbc518d644729ff8cbd5ef03d1b21cf956"
     },
     {
       "path": "account.php",
@@ -132,7 +132,7 @@
     {
       "path": "docs/README.md",
       "bytes": 31169,
-      "git_blob_sha1": "9c3ce74a29af131bd77e28d21e93a0a59092ed38"
+      "git_blob_sha1": "9d29a786730e6a1b698c5d99a6081336481bbbf6"
     },
     {
       "path": "docs/blocks-and-widgets.md",
@@ -151,23 +151,28 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 188447,
-      "git_blob_sha1": "f5e23e46710617cd0c80fb784aa5da44bee21d72"
+      "bytes": 188664,
+      "git_blob_sha1": "36e634f090d2c7b617cb008a4df54793adc31893"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 125687,
-      "git_blob_sha1": "e7b6a4324f2202b3a0ed8770fe28c28e83a81472"
+      "bytes": 125828,
+      "git_blob_sha1": "d33f5b5e94a26443c064acfdaafd038802cba045"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
-      "bytes": 1184,
-      "git_blob_sha1": "2a111189d1d321867e1dfa0cc7d495ff483f54d5"
+      "bytes": 1298,
+      "git_blob_sha1": "00422d9a6c34be42c014bf02a2c00e977388e3d7"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-0.1b.10-dev.2026120107-folder.zip",
       "bytes": 1051929,
       "git_blob_sha1": "a1d0f7b5f4a1cfdea3a2e1848ebeafe703abdb10"
+    },
+    {
+      "path": "docs/downloads/SkyBridge-CMS-0.1b.11-dev.2026120108-folder.zip",
+      "bytes": 1056016,
+      "git_blob_sha1": "db2487d456f6a17f1eed4f935bc152a4f50178ff"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-0.1b.9-dev-folder.zip",
@@ -221,8 +226,8 @@
     },
     {
       "path": "docs/downloads/channel.json",
-      "bytes": 822,
-      "git_blob_sha1": "f2edb78970b90592cc5462e002215f5605778bfc"
+      "bytes": 867,
+      "git_blob_sha1": "0556ab1fdcde2c974ca68aa9398818d9158d4a40"
     },
     {
       "path": "docs/license-audit.json",
@@ -267,7 +272,7 @@
     {
       "path": "docs/settings.md",
       "bytes": 137795,
-      "git_blob_sha1": "389dd3cdf3f96090edf7047761679b26ba827ab3"
+      "git_blob_sha1": "93cacd2d8af6b5ac15b5a1af8999fb1dda19d791"
     },
     {
       "path": "docs/theme-structure.md",
@@ -1057,7 +1062,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "b8ff5c23d4d23665fa297754febeb8257ed9b382"
+      "git_blob_sha1": "11819abc522e36fc65b7a271b14b3ba625fe9337"
     },
     {
       "path": "system/classes/EngineStorage.dat",
