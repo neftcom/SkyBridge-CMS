@@ -1,6 +1,6 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
-const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/docs/downloads/';
+const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
 function sps_release_read(string $name,int $limit): string {
     $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
     $bytes='';

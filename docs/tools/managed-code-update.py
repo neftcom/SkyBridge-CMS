@@ -439,19 +439,43 @@ def update_from_release(args):
     site = args.site
     if site.resolve(strict=True) != site:
         raise ValueError('Use the canonical site directory')
-    origin = f'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/{args.release_revision}/docs/downloads/'
+    origin = f'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/{args.release_revision}/'
     with tempfile.TemporaryDirectory(prefix='cms-release-') as tmp, ExitStack() as locks:
         folder = Path(tmp)
-        def download(name):
+        def fetch(directory, name, optional=False):
             dest = folder/name
-            subprocess.run(['curl','--proto','=https','--proto-redir','=https','-fsSL','--retry','2',
-                            '--max-time','120','-o',dest,origin+name],check=True)
+            result = subprocess.run(['curl','--proto','=https','--proto-redir','=https','-fsSL','--retry','2',
+                                     '--max-time','120','-o',dest,'-w','%{http_code}',origin+directory+'/'+name],
+                                    capture_output=True, text=True)
+            if optional and result.returncode == 22 and result.stdout == '404':
+                return None
+            if result.returncode:
+                raise RuntimeError(f'Cannot download {directory}/{name}: {result.stderr.strip()}')
             return dest
+
         sums = {}
-        for line in download('SHA256SUMS').read_text().splitlines():
-            sha, name = line.split()
-            sums[name] = sha
-        channel = json.loads(download('channel.json').read_bytes())
+        locations = {}
+        channel_dir = None
+        for directory in ('downloads', 'docs/downloads'):
+            index = fetch(directory, 'SHA256SUMS', optional=True)
+            if index is None:
+                continue
+            if channel_dir is None:
+                channel_dir = directory
+            for line in index.read_text().splitlines():
+                sha, name = line.split()
+                if not re.fullmatch(r'SkyBridge-CMS-[a-zA-Z0-9._-]+\.zip', name) or not re.fullmatch('[a-f0-9]{64}', sha):
+                    raise ValueError('Invalid distribution checksum entry')
+                if name in sums and sums[name] != sha:
+                    raise ValueError('Conflicting distribution checksums: ' + name)
+                sums[name] = sha
+                locations.setdefault(name, directory)
+        if channel_dir is None:
+            raise ValueError('No published checksums at this release revision')
+
+        def download(name):
+            return fetch(locations[name], name)
+        channel = json.loads(fetch(channel_dir, 'channel.json').read_bytes())
         target = channel['build']
         if not isinstance(target,int) or channel['file'] != folder_name(target, channel['version']) or channel['sha256'] != args.bundle_sha:
             raise ValueError('Release channel does not match the requested archive')

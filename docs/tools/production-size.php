@@ -62,7 +62,7 @@ function size_dense_tokens(array $tokens): string {
 $total=0;$upper=0;$safe=0;$php=0;$files=0;$eligible=0;$skipped=[];$seen=[];$changes=[];
 foreach($manifest['files'] as $record) {
     $name=$record['path'];
-    if ($name==='.gitignore'||str_starts_with($name,'docs/')||str_starts_with($name,'tests/')) continue;
+    if ($name==='.gitignore'||str_starts_with($name,'docs/')||str_starts_with($name,'downloads/')||str_starts_with($name,'tests/')) continue;
     if (isset($seen[$name])||str_contains($name,'\\')||str_contains($name,"\0")||str_starts_with($name,'/')||array_intersect(explode('/',$name),['','.','..'])) throw new RuntimeException('Invalid inventory path.');
     $seen[$name]=true;$path=$root.'/'.$name;
     if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Missing or linked file: '.$name);

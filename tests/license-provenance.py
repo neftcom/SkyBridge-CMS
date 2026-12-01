@@ -28,7 +28,7 @@ for name in ("LICENSE-MIT.txt", "NOTICE.md"):
 count = 0
 for row in manifest["files"]:
     path = row["path"]
-    if path.startswith(("docs/", "tests/")) or row["bytes"] == 0:
+    if path.startswith(("docs/", "tests/", "downloads/")) or row["bytes"] == 0:
         continue
     raw = (root / path).read_bytes()
     blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
