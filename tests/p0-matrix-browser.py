@@ -143,6 +143,54 @@ with sync_playwright() as pw:
     assert anon.request.head(path + '/feed.json').status == 200
     assert anon.request.post(path + '/feed.json').status == 405
     anon.close()
+    # Exercise representative writes on the specialized screens through their own HTML forms.
+    suffix = uuid.uuid4().hex[:12]
+    page.goto(base + '/vid/core.php?view=accounts&tab=manage')
+    member = page.locator('form').filter(has=page.locator('input[value=save_account]')).first
+    login = 'p0' + suffix
+    member.locator('[name=login]').fill(login)
+    member.locator('[name=email]').fill(login + '@example.test')
+    member.locator('[name=password]').fill(uuid.uuid4().hex + 'Q2!')
+    member.locator('button[type=submit],button:not([type])').first.click()
+    assert parse_qs(urlparse(page.url).query).get('account_open')
+    page.reload()
+    assert member.locator('input[name=old_login]').input_value() == login
+
+    page.goto(base + '/vid/files.php')
+    directory = 'p0-' + suffix
+    folder = page.locator('form').filter(has=page.locator('input[value=new_dir]'))
+    folder.locator('xpath=ancestor::details[1]/summary').click()
+    folder.locator('[name=new_dir_name]').fill(directory)
+    folder.locator('button[type=submit],button:not([type])').first.click()
+    page.reload()
+    assert page.locator('input[name=folder]').first.input_value().split('/')[-1] == directory
+
+    page.goto(base + '/vid/core.php?view=content_records')
+    article = page.locator('form').filter(has=page.locator('input[value=save_entry]'))
+    title = 'P0 draft ' + suffix
+    article.locator('[name=title]').fill(title)
+    article.locator('[name=state]').select_option('draft')
+    article.locator('button[type=submit]').last.click()
+    assert parse_qs(urlparse(page.url).query).get('entry_id')
+    page.reload()
+    assert article.locator('[name=title]').input_value() == title
+    assert article.locator('[name=state]').input_value() == 'draft'
+    print('PASS: owner created and re-opened a member, a media directory, and a publication draft.', flush=True)
+
+    page.goto(base + '/vid/core.php?view=ai_prompts')
+    prompt = page.locator('form').filter(has=page.locator('textarea[name=prompt_text]')).first
+    prompt_text = prompt.locator('[name=prompt_text]')
+    original = prompt_text.input_value()
+    changed = original + '\nP0 ' + suffix
+    for value in (changed, original):
+        prompt.locator('xpath=ancestor::details[1]/summary').click()
+        prompt_text.fill(value)
+        prompt.locator('button[value=prompt-save]').click()
+        assert 'prompt_saved=1' in page.url
+        page.reload()
+        assert prompt_text.input_value() == value
+    print('PASS: saved and restored local integration settings without an external service call.', flush=True)
+
     for size in [(800, 480), (1024, 600), (1280, 800), (360, 800)]:
         page.set_viewport_size(dict(width=size[0], height=size[1]))
         for lang in ('ru', 'en', 'be', 'de', 'fr', 'it'):
