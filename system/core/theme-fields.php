@@ -24,13 +24,13 @@ function cms_theme_slot_labels(): array {
     unset($out['fields']);
     return $out;
 }
-function cms_theme_slot_context(string $key,string $view,string $mode,bool $detail,array $layout): bool {
+function cms_theme_slot_context(string $key,string $view,string $mode,bool $detail,array $layout,?array $policy=null): bool {
     $rule=cms_presentation_catalog()['fields'][$key][3]??null;
     return match($rule) {
         'any','attributes'=>true,
         'image'=>cms_theme_thumbnail_enabled($layout,$mode),
         'detail'=>$detail,'agenda'=>$mode==='agenda',
-        'forum_discussion'=>$view==='forum'&&cms_content_output_enabled($layout,$mode,'discussion'),
+        'forum_discussion'=>$view==='forum'&&cms_content_output_enabled($layout,$mode,'discussion',$policy),
         default=>false
     };
 }

@@ -21,8 +21,10 @@ function cms_structure_function_catalog(): array {
     foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
         $ready=cms_presentation_provider_ready($id);
         $out['provider:'.$id]=['kind'=>'provider','owner'=>$id,'name'=>is_callable(['Module','registry'])?(Module::registry()[$id]['title']??$id):$id,'ready'=>$ready];
+        $settings=cms_module_setting_bindings($id);
         foreach ($slots as $slot=>[$label,$kind,$target]) {
-            $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],
+            $fields=array_keys(array_filter($settings,static fn($required)=>in_array($slot,$required,true)));
+            $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],'settings_fields'=>$fields,
                 'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
         }
     }
@@ -42,7 +44,8 @@ function cms_structure_function_catalog(): array {
     unset($spec);
     return $out;
 }
-function cms_structure_function_states(array $row,array $catalog,bool $typical=false): array {
+function cms_structure_function_states(array $row,array $catalog,bool $typical=false,?array $policy=null): array {
+    $policy??=cms_function_policy();
     $mode=$typical?(cms_content_presets()[$row['preset']]??$row['view']):$row['view'];
     $settings=$typical?cms_content_typical_output($mode)+cms_structure_rule_defaults($row['preset'])+cms_content_feed_config([]):$row;
     if ($typical) {
@@ -54,12 +57,12 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
         'input'=>$inputs[$spec['field']],
         'rule','attributes','attachments','placement'=>(bool)($settings[$key]??0),
-        'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode)),
-        'feed'=>in_array($key,cms_content_feed_formats($settings),true),
-        'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings),
-        'provider'=>$spec['ready']&&cms_module_placement_allowed($settings['module_output']??[],$spec['owner']),
-        'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot']),
-        'discovery'=>cms_function_effective($key,$settings[$key]??'auto',true),
+        'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode),$policy),
+        'feed'=>in_array($key,cms_content_feed_formats($settings,$policy),true),
+        'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings,$policy)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings,$policy),
+        'provider'=>$spec['ready']&&cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy),
+        'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot'],$policy),
+        'discovery'=>cms_function_effective($key,$settings[$key]??'auto',true,$policy),
         'page'=>$typical||!empty($row[$key]),
         'required'=>true
     };

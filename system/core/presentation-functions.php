@@ -127,6 +127,19 @@ function cms_module_placement_current(PDO $db,string $uid,string $module,?string
     $slot=$action===null?null:(Module::registry()[$module]['function_actions'][$action]??null);
     return $slot===null?cms_module_placement_allowed($modes,$module,$policy):cms_module_output_allowed($modes,$module,$slot,$policy);
 }
+// A setting is editable if at least one of its declared functions is available.
+// This is metadata owned by the deployed module, never a request-supplied key.
+function cms_module_setting_bindings(string $module): array {
+    return is_callable(['Module','registry'])?(Module::registry()[$module]['function_settings']??[]):[];
+}
+function cms_module_locked_settings(string $module,array $modes,?array $policy=null): array {
+    $locked=[];
+    foreach(cms_module_setting_bindings($module) as $field=>$slots) {
+        foreach($slots as $slot) if (cms_module_output_allowed($modes,$module,$slot,$policy)) continue 2;
+        $locked[$field]=true;
+    }
+    return $locked;
+}
 function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
 function cms_module_output_allowed(array $modes,string $module,string $slot,?array $policy=null): bool {
     $key=cms_module_output_key($module,$slot);

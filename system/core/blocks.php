@@ -51,7 +51,8 @@ function cms_block_types(array $modes=[],?array $policy=null): array {
     }
     foreach (Module::registry() as $id=>$def) if (cms_module_placement_allowed($modes,$id,$policy)&&cms_presentation_provider_ready($id)) {
         $p=cms_block_contract($id);$options=($p['options'])();
-        $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],
+        $fields=isset($p['fields'])?($p['fields'])($options):[];
+        $out[$id]=['label'=>$def['title'],'fields'=>cms_block_setting_fields($id,$fields,$modes,$policy),
             'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),array_filter(cms_presentation_module_blocks()[$id][2]??[],static fn($slot)=>cms_module_output_allowed($modes,$id,$slot,$policy),ARRAY_FILTER_USE_KEY))];
     }
     foreach ($out as $id=>&$type) {
@@ -79,6 +80,22 @@ function cms_block_variant_fields(string $view): array {
 function cms_block_variant_choices(array $choices,string $saved): array {
     if ($saved!==''&&!isset($choices[$saved])) $choices[$saved]=sprintf(cms_t('block_variant_missing'),$saved);
     return $choices;
+}
+function cms_block_setting_fields(string $module,array $fields,array $modes,?array $policy=null): array {
+    $byKey=array_column($fields,null,'key');
+    if (array_diff_key(cms_module_setting_bindings($module),$byKey)) throw new RuntimeException('Function settings binding names an undeclared field.');
+    $locked=cms_module_locked_settings($module,$modes,$policy);
+    return array_values(array_filter($fields,static fn($field)=>!isset($locked[$field['key']])));
+}
+// Do not accept a posted locked value, even if a stale browser still displays it.
+// Merge only trusted saved values before provider validation, not hidden client inputs.
+function cms_block_input_with_locked(array $input,array $saved,array $locked): array {
+    if (array_intersect_key($input,$locked)) throw new InvalidArgumentException(cms_t('request_rejected'));
+    return $input+array_intersect_key($saved,$locked);
+}
+function cms_block_assert_locked_preserved(array $config,array $saved,array $locked): void {
+    foreach(array_intersect_key($saved,$locked) as $key=>$value)
+        if (!array_key_exists($key,$config)||$config[$key]!==$value) throw new DomainException(cms_t('request_rejected'));
 }
 function cms_block_field_models(array $type,array $config): array {
     $out=[['key'=>'title','label'=>cms_t('j0454'),'type'=>'text','value'=>$config['title']??'','required'=>false]];
@@ -150,11 +167,18 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $provider=cms_block_contract($module);
     $input=$post['config']??[];
     if (!is_array($input)) throw new InvalidArgumentException('Invalid block configuration.');
+    $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
+    if ($id&&$previous===false) throw new DomainException('Block changed.');
+    $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
+    $locked=[];
+    if (!str_starts_with($module,'@')&&cms_module_setting_bindings($module)) {
+        $locked=cms_module_locked_settings($module,cms_section_output_modes($db,$uid),cms_function_policy($db,true));
+        $input=cms_block_input_with_locked($input,$saved,$locked);
+    }
     $keys=['display_variant','pagination_variant'];
     $variants=array_intersect_key($input,array_flip($keys));
     $config=($provider['validate'])(array_diff_key($input,array_flip($keys)));
-    $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
-    $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
+    cms_block_assert_locked_preserved($config,$saved,$locked);
     $fields=array_column(cms_block_variant_fields($provider['view']),null,'key');
     foreach ($keys as $key) {
         $choice=array_key_exists($key,$variants)?$variants[$key]:($saved[$key]??'');

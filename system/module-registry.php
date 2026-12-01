@@ -110,6 +110,7 @@ foreach ($registry as $id=>&$definition) {
     }
     $package=$packages[$id]??null;
     $definition['function_actions']=$package['function_actions']??[];
+    $definition['function_settings']=$package['function_settings']??[];
     $definition['schema_version']=$package['schema_version']??null;
     $definition['storage']=$package['storage']??null;
     $definition['requires']=$package['requires']??[];
@@ -127,6 +128,7 @@ foreach($packages as $id=>$package) {
     try {
         $definition=cms_module_extension_definition($package);
         $definition['function_actions']=$package['function_actions']??[];
+        $definition['function_settings']=$package['function_settings']??[];
         if (empty($cmsRegistryRaw)) {
             $definition['title']=cms_mt($id,'title',$definition['title']);
             $definition['description']=cms_mt($id,'description',$definition['description']);

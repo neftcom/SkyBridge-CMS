@@ -53,4 +53,14 @@ $grouped=$m;$grouped['uses'][]='backups';$grouped['capabilities']['backup']=['ap
 cap_check(isset(cms_module_manifest_validate($grouped,'notes')['capabilities']['backup']['groups']['folder']));
 $bad=$grouped;$bad['capabilities']['backup']['groups']['folder']['tables']=['../core_accounts'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $bad=$grouped;$bad['storage']='records';cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bound=$m;$bound['capabilities']['presentation']=['api'=>1,'partials'=>[],
+    'functions'=>['summary'=>['heading','text','heading'],'detail'=>['body','text','body']]];
+$bound['function_settings']=['length'=>['summary','detail']];
+cap_check(cms_module_manifest_validate($bound,'notes')['function_settings']===$bound['function_settings']);
+foreach([[],['length'=>[]],['length'=>['unknown']],['length'=>['summary','summary']],['length'=>['slot'=>'summary']],
+    ['length'=>[false]],['length'=>'summary'],['../length'=>['summary']],['title'=>['summary']],
+    ['display_variant'=>['summary']],['pagination_variant'=>['summary']],['length'=>['output:other:summary']]] as $bindings) {
+    $bad=$bound;$bad['function_settings']=$bindings;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
+$bad=$bound;unset($bad['capabilities']['presentation']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

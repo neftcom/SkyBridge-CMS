@@ -25,13 +25,14 @@ foreach([['api'=>2],['partials'=>['../card']],['partials'=>['card','card']],['fu
 }
 reject(fn()=>cms_module_manifest_validate(array_replace($manifest,['block'=>false]),'fixture-display'));
 $manifest['function_actions']=['save_card'=>'card'];
+$manifest['function_settings']=['card_text'=>['card'],'caption'=>['headline','card']];
 reject(fn()=>cms_module_manifest_validate(array_replace($manifest,['function_actions'=>['save_card'=>'unregistered']]),'fixture-display'));
 $package=DR.'/modules/fixture-display';mkdir($package,0700);mkdir($package.'/locales',0700);
 file_put_contents($package.'/module.json',json_encode($manifest,JSON_THROW_ON_ERROR));
 file_put_contents($package.'/locales/ids.json','{"heading":1,"resources":2,"card_label":3}');
 file_put_contents($package.'/locales/en.txt',"Local heading\nLocal resources\nLocal card\n");
 file_put_contents($package.'/block.php',<<<'BLOCK'
-<?php return ['options'=>static fn()=>[],'fields'=>static fn($o)=>[],'validate'=>static fn($c)=>$c,'model'=>static fn()=>[]];
+<?php return ['options'=>static fn()=>[],'fields'=>static fn($o)=>[['key'=>'card_text','label'=>'Card text','type'=>'text'],['key'=>'caption','label'=>'Caption','type'=>'text']],'validate'=>static fn($c)=>$c,'model'=>static fn()=>[]];
 BLOCK);
 $theme=DR.'/templates/base-minimal';$relative='blocks/ext-fixture-display.php';$partial='blocks/ext-fixture-display/card.php';mkdir(dirname($theme.'/'.$partial),0700);
 file_put_contents($theme.'/'.$relative,<<<'THEME'
@@ -64,6 +65,15 @@ ck(cms_theme_module_feature($block,'secret')==='','undeclared field not exposed'
 ck(cms_theme_module_feature($block,'card')==='&lt;unsafe&gt;','declared partial executes on authorized model');
 $html=cms_theme_module_feature($block,'links');ck(substr_count($html,'<li>')===2&&str_contains($html,'A &amp; B')&&str_contains($html,'https://example.org'),'safe local and HTTP links only');
 ck(cms_theme_context_notices($snippets['heading'],[],[],cms_theme_module_slots($relative))===[],'same editor diagnostic');
+$cardKey=cms_module_output_key('fixture-display','card');$headingKey=cms_module_output_key('fixture-display','headline');
+ck(Module::registry()['fixture-display']['function_settings']===$manifest['function_settings'],'external field dependencies registered without core changes');
+$fields=array_column(cms_block_types([$cardKey=>'0'],[])['fixture-display']['fields'],'key');
+ck(!in_array('card_text',$fields,true)&&in_array('caption',$fields,true),'independent extension controls and shared dependencies');
+$fields=array_column(cms_block_types([$cardKey=>'0'],[$headingKey=>'deny'])['fixture-display']['fields'],'key');
+ck(!in_array('caption',$fields,true),'shared field removed when all dependencies are denied');
+$locked=cms_module_locked_settings('fixture-display',[$cardKey=>'0'],[]);
+ck(cms_block_input_with_locked(['caption'=>'new'],['card_text'=>'retained','caption'=>'old'],$locked)===['caption'=>'new','card_text'=>'retained'],'extension values preserved by core, not hidden form input');
+reject(fn()=>cms_block_input_with_locked(['card_text'=>'forged'],['card_text'=>'retained'],$locked));
 $scopeDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $scopeDb->exec("CREATE TABLE core_records(space TEXT,record_key TEXT,payload TEXT);
     CREATE TABLE core_site_sections(page_uid TEXT,block_id INTEGER);

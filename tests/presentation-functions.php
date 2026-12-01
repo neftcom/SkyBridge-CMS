@@ -67,4 +67,51 @@ PHP;
 ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/text.php',static fn()=>true))===['cms_theme_module_feature: history'],'module diagnostic context');
 ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>true))===[],'allowed module calls');
 ck(count(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>false)))===2,'disabled module diagnostic');
+// Only module activation is simulated; declarations, providers and validators are real.
+if (!class_exists('Module',false)) {
+    class Module {
+        public static array $catalog=[];
+        public static function registry(): array {return self::$catalog;}
+        public static function enabled($id): bool {return isset(self::$catalog[$id]['block']);}
+    }
+}
+Module::$catalog=$registry;
+require_once DR.'/system/core/structure-functions.php';
+$compose=cms_module_output_key('ai-chat','compose');$history=cms_module_output_key('ai-chat','history');$pagination=cms_module_output_key('ai-chat','pagination');
+$local=[$compose=>'0',$history=>'0'];
+ck(cms_module_locked_settings('ai-chat',[],[])===[],'all declared settings available');
+ck(array_keys(cms_module_locked_settings('ai-chat',$local,[]))===['context_turns','per_minute','daily_limit'],'one remaining function permits a shared field');
+ck(array_keys(cms_module_locked_settings('ai-chat',$local,[$pagination=>'deny']))===['context_turns','per_minute','daily_limit','size'],'site prohibition locks the last available function');
+ck(count(cms_module_locked_settings('ai-chat',['provider:ai-chat'=>'0',$compose=>'1'],[]))===4,'provider denial takes precedence over local slot');
+ck(count(cms_module_locked_settings('ai-chat',[$compose=>'1'],['provider:ai-chat'=>'deny']))===4,'site provider denial takes precedence');
+$provider=cms_block_contract('ai-chat');$all=($provider['fields'])(($provider['options'])());
+$types=cms_block_types($local,[]);$visible=array_column($types['ai-chat']['fields'],'key');
+ck(!in_array('context_turns',$visible,true)&&!in_array('per_minute',$visible,true)&&!in_array('daily_limit',$visible,true),'constructor omits locked fields');
+ck(in_array('size',$visible,true)&&in_array('mode',$visible,true)&&in_array('guest_mode',$visible,true),'shared and unbound controls remain');
+ck(!in_array('size',array_column(cms_block_setting_fields('ai-chat',$all,$local,[$pagination=>'deny']),'key'),true),'last slot denial hides shared control');
+$locked=cms_module_locked_settings('ai-chat',$local,[]);
+$saved=($provider['validate'])(['context_turns'=>37,'per_minute'=>19,'daily_limit'=>135,'title'=>'original']);
+$input=cms_block_input_with_locked(['title'=>'changed','size'=>'35'],$saved,$locked);
+$validated=($provider['validate'])($input);cms_block_assert_locked_preserved($validated,$saved,$locked);
+ck($validated['title']==='changed'&&$validated['size']===35&&$validated['context_turns']===37&&$validated['per_minute']===19&&$validated['daily_limit']===135,'actual provider preserves locked values exactly');
+foreach([['context_turns'=>'37'],['context_turns'=>'0'],['daily_limit'=>null],['per_minute'=>['3']]] as $forged) {
+    try {cms_block_input_with_locked($forged,$saved,$locked);throw new LogicException('locked input accepted');}
+    catch(InvalidArgumentException $expected) {ck(true,'reject submitted locked field');}
+}
+foreach([array_diff_key($saved,['daily_limit'=>true]),array_replace($saved,['context_turns'=>'37'])] as $drift) {
+    try {cms_block_assert_locked_preserved($drift,$saved,$locked);throw new LogicException('locked value changed');}
+    catch(DomainException $expected) {ck(true,'validator cannot discard or alter locked value');}
+}
+ck(cms_block_input_with_locked(['title'=>'new'],[],$locked)===['title'=>'new'],'new block uses provider defaults');
+try {cms_block_setting_fields('ai-chat',[],$local,[]);throw new LogicException('unregistered field accepted');}
+catch(RuntimeException $expected) {ck(true,'binding must name a real provider field');}
+$matrix=cms_structure_function_catalog();
+ck($matrix[$compose]['settings_fields']===['context_turns','per_minute','daily_limit'],'matrix owns setting dependencies');
+ck($matrix[$history]['settings_fields']===['size']&&$matrix[$pagination]['settings_fields']===['size'],'shared dependency listed under both functions');
+$row=['preset'=>'forum','view'=>'forum','author_profile'=>cms_content_typical_input('forum'),'feed_format'=>'both','display_discussion'=>'1','search_index'=>'1','module_output'=>[]]+cms_structure_rule_defaults('forum');
+$policy=['rss'=>'deny','display_discussion'=>'deny','search_index'=>'deny',$compose=>'deny'];
+$states=cms_structure_function_states($row,$matrix,false,$policy);
+ck(!$states['rss']&&$states['json']&&!$states['display_discussion']&&!$states['field_replies']&&!$states['search_index']&&!$states[$compose],'one policy snapshot resolves all matrix consumers');
+$states=cms_structure_function_states($row,$matrix,false,[]);
+ck($states['rss']&&$states['json']&&$states['display_discussion']&&$states['field_replies']&&$states['search_index']&&$states[$compose],'no persisted preference changed by denial');
 echo "PASS: $n shared presentation registry, localization, constructor and context checks.\n";

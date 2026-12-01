@@ -45,9 +45,9 @@ function cms_content_feed_local_modes(array $config): array {
     foreach (['rss','json'] as $key) $modes[$key]=in_array($key,$inherited,true)?'auto':(in_array($key,$selected,true)?'1':'0');
     return $modes;
 }
-function cms_content_feed_formats(array $config): array {
+function cms_content_feed_formats(array $config,?array $policy=null): array {
     $out=[];
-    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false)) $out[]=$key;
+    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false,$policy)) $out[]=$key;
     return $out;
 }
 function cms_content_feed_selection(array $config): array {

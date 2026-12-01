@@ -10,9 +10,9 @@ function cms_content_layout_widths(): array {
 // The same catalogue supplies layout controls, runtime and template help.
 // auto preserves the standard presentation; off never grants new permissions.
 function cms_content_output_functions(): array {return cms_presentation_catalog()['output'];}
-function cms_content_output_enabled(array $layout,string $mode,string $function): bool {
+function cms_content_output_enabled(array $layout,string $mode,string $function,?array $policy=null): bool {
     $spec=cms_content_output_functions()[$function]??throw new InvalidArgumentException('Unknown output function.');
-    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode));
+    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode),$policy);
 }
 function cms_content_output_context(string $function,bool $detail): bool {
     $scope=cms_content_output_functions()[$function][2]??null;
@@ -148,9 +148,9 @@ function cms_content_layout_date(array $fields,string $key): string {
     }
     return '';
 }
-function cms_content_layout_flag(array $config,string $key,bool $default): bool {
+function cms_content_layout_flag(array $config,string $key,bool $default,?array $policy=null): bool {
     $value=$config[$key]??'auto';
-    return cms_function_effective($key,(string)$value,$default);
+    return cms_function_effective($key,(string)$value,$default,$policy);
 }
 
 // Creation and restoration share the same deployment-owned defaults.
