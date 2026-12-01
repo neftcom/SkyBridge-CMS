@@ -982,7 +982,12 @@
     "nav_directory_home",
     "nav_directory_auto",
     "nav_directory_show",
-    "nav_directory_hide"
+    "nav_directory_hide",
+    "dash_add_record",
+    "dash_add_page",
+    "dash_maintenance",
+    "dash_build",
+    "panel_navigation"
   ],
   "aliases": {
     "content_files": "files",

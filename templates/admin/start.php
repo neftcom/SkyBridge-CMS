@@ -24,10 +24,10 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <?php
 if ($status==='admin') {
     echo $ADMIN_HEAD_HTML;
-    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=1"></script>';
+    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-4">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-6">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
@@ -36,14 +36,16 @@ if ($status!=='admin') {
 }
 $panelActive=sps_panel_active($activ,$MODULE ?? null,$_GET['kind'] ?? null,$act);
 $panelContext=sps_panel_context($activ,$act,$MODULE ?? null,$_GET['kind'] ?? null);
-$panelLayout=sps_panel_layout($panelActive,$panelContext,$activ==='core'&&isset($vm['structures'])?$vm['structures']:null,$activ==='core'?($vm['panel_section']??null):null,$activ==='core'?($vm['view']??null):null);
+$scopedNavigation=$activ==='bloks'&&isset($vm['panel_section']);
+$panelLayout=sps_panel_layout($panelActive,$panelContext,$activ==='core'?($vm['structures']??null):null,
+    $activ==='core'||$scopedNavigation?($vm['panel_section']??null):null,$scopedNavigation?'navigation':($activ==='core'?($vm['view']??null):null));
 if ($activ==='core'&&isset($vm['structures'])) $vm['structure_tabs_in_chrome']=true;
 require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<div><a class="panel-brand" href="/" target="_blank" rel="noopener"><?=cms_h(cms_t('site_link'))?> <?=cms_admin_icon('external')?></a> <small>SkyBridge CMS <?=cms_h(VERSION)?></small></div>
-<div class="panel-actions"><?=cms_language_switch()?>
+<a class="panel-identity" href="index.php"><img src="/templates/base-minimal/components/icons/site.svg" alt="" width="30" height="30"><span><?=cms_h(sps_panel_site_name())?><small>SkyBridge CMS</small></span></a>
+<div class="panel-actions"><a class="panel-site-link" aria-label="<?=cms_h(cms_t('site_link'))?>" href="/" target="_blank" rel="noopener"><?=cms_admin_icon('external')?><span><?=cms_h(cms_t('site_link'))?></span></a><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>
 <div class="panel-frame"><?php require __DIR__.'/components/panel-navigation.php'; ?><main class="panel-main" id="main" tabindex="-1">

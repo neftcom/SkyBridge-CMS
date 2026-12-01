@@ -39,3 +39,19 @@ for(const list of document.querySelectorAll('[data-admin-list]')){
   prev.addEventListener('click',()=>{current--;render();});next.addEventListener('click',()=>{current++;render();});
   list.addEventListener('invalid',e=>{const i=items.findIndex(x=>x.contains(e.target));if(i>=0){current=Math.floor(i/perPage);render();if(items[i].tagName==='DETAILS')items[i].open=true;}},true);render();
 }
+
+// Keep the selected route and unsaved controls in place when folding the navigation.
+for (const panelDrawer of document.querySelectorAll('[data-panel-drawer]')) {
+  const wide = matchMedia('(min-width: 700px)');
+  const storageKey = () => 'skybridge.admin.navigation.' + (wide.matches ? 'wide' : 'narrow');
+  const restore = () => {
+    let saved = null;
+    try { saved = localStorage.getItem(storageKey()); } catch {}
+    panelDrawer.open = saved === null ? wide.matches : saved === 'open';
+  };
+  restore();
+  wide.addEventListener('change', restore);
+  panelDrawer.addEventListener('toggle', () => {
+    try { localStorage.setItem(storageKey(), panelDrawer.open ? 'open' : 'closed'); } catch {}
+  });
+}

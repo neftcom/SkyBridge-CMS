@@ -5,7 +5,8 @@ require_once DR.'/system/core/navigation.php';
 if ($status!=='admin') {http_response_code(403);return;}
 $scope=$_GET['section_uid']??'';
 if (!is_string($scope)||($scope!==''&&!preg_match('/^[a-f0-9]{32}$/D',$scope))) {http_response_code(404);return;}
-$section=$scope!==''?cms_query(cms_db(),'SELECT s.preset,p.name FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE s.page_uid=?',[$scope])->fetch():null;
+require_once DR.'/system/core/site-builder-admin.php';
+$section=$scope!==''?cms_structure_navigation(cms_db(),$scope,byUid:true):null;
 if ($scope!==''&&!$section) {http_response_code(404);return;}
 $notice='';$error=false;
 $method=$_SERVER['REQUEST_METHOD']??'GET';
@@ -30,7 +31,7 @@ if ($method==='POST') {
 } elseif ($act!=='index'||!in_array($method,['HEAD','GET'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);return;
 }
-try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'section'=>$section,'views'=>sps_navigation_views($Config->template),'widget_forms'=>sps_site_widget_forms(sps_site_template_root($Config->template),$scope!=='')]+cms_nav_admin_model();}
+try {$vm=['notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'scope'=>$scope,'panel_section'=>$section,'views'=>sps_navigation_views($Config->template),'widget_forms'=>sps_site_widget_forms(sps_site_template_root($Config->template),$scope!=='')]+cms_nav_admin_model();}
 catch(Throwable) {$vm=['notice'=>cms_t('j0397'),'error'=>true];http_response_code(503);}
 require DR.'/templates/admin/start.php';
 require DR.'/templates/admin/navigation.php';

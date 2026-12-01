@@ -2,7 +2,11 @@
 $t=static fn(string $id)=>cms_h(cms_t($id));
 ?>
 <section class="content update-panel" aria-label="<?=$t('mt_update')?>">
-<p><?=$t('mt_current')?> <strong><?=cms_h(VERSION)?></strong> · <?=cms_h($build)?> · SQLite <?=$schema?></p>
+<dl class="update-installed">
+<div><dt><?=$t('mt_current')?></dt><dd>SkyBridge CMS <?=cms_h(VERSION)?></dd></div>
+<div><dt><?=$t('dash_build')?></dt><dd><?=cms_h($build)?></dd></div>
+<div><dt><?=$t('module_db_schema')?></dt><dd>SQLite <?=$schema?></dd></div>
+</dl>
 <?php if($error): ?><p role="alert"><?=$t($error)?></p><?php endif; ?>
 <form method="post"><?=sps_admin_csrf_input()?><button name="release" value="check"><?=$t('up_check')?></button></form>
 <?php if($offer): ?><h2><?=$t('up_changes')?></h2>

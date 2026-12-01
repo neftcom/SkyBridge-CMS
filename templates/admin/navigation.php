@@ -1,10 +1,10 @@
 <?php require_once dirname(__DIR__).'/base-minimal/components/field-control.php'; ?>
-<?php $scope=$vm['scope']??'';$section=$vm['section']??null;$h='cms_h';$tr='cms_t'; ?>
+<?php $scope=$vm['scope']??'';$h='cms_h';$tr='cms_t'; ?>
 <section class="content">
-<h2><?=$h($tr('navigation'))?></h2>
+<?php if($scope!==''): ?><h2><?=$h($tr('navigation'))?></h2><?php endif; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
 <?php if(!isset($vm['csrf'])) return; ?>
-<?php if($section): ?><p><a href="core.php?view=site_builder&amp;structure=<?=rawurlencode($section['preset'])?>&amp;section_uid=<?=$h($scope)?>"><?=$h(html_entity_decode($section['name'],ENT_QUOTES|ENT_HTML5,'UTF-8'))?></a></p><?php else: ?><p><?=$h($tr('nav_help'))?></p><?php endif; ?>
+<?php if($scope===''): ?><p><?=$h($tr('nav_help'))?></p><?php endif; ?>
 <?php foreach($vm['groups'] as $g): if($scope!==''&&$g['kind']!=='links') continue; ?>
 <details open><summary><?=$h($g['group_id']==='gorizont'?$tr('menu'):($g['title']?:$g['group_id']))?> · <?=$h($tr('nav_'.$g['side']))?></summary>
 <?php if($scope===''&&$g['group_id']!=='gorizont'): ?>

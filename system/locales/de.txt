@@ -981,3 +981,8 @@ Verzeichnis auf der Startseite
 Ohne platzierte Blöcke und Reiter
 Auch neben Inhalten anzeigen
 Verzeichnis ausblenden
+Beitrag erstellen
+Seite erstellen
+Website-Wartung
+Build
+Navigation

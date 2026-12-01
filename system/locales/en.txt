@@ -981,3 +981,8 @@ Homepage directory
 When there are no blocks or tabs
 Show alongside content
 Hide directory
+Create content
+Create page
+Site maintenance
+Build
+Navigation

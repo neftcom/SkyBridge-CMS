@@ -981,3 +981,8 @@ Répertoire en page d’accueil
 En l’absence de blocs et d’onglets
 Afficher aussi avec le contenu
 Masquer le répertoire
+Créer un contenu
+Créer une page
+Maintenance du site
+Compilation
+Navigation

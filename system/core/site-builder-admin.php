@@ -52,14 +52,15 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     $editor['presets']=$tabs;
     return compact('tabs','tab','rows','draft','selected','editor');
 }
-function cms_structure_navigation(PDO $db,string $type): ?array {
-    $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE s.type_key=?',[$type])->fetch();
+function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
+    $column=$byUid?'s.page_uid':'s.type_key';
+    $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
     return ['id'=>$r['page_uid'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$type,'cset'=>$r['set_key']]),
-        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$type]),
-        'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$type]),
-        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$type])];
+        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
+        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
+        'moderation_url'=>'core.php?'.http_build_query(['view'=>'content_moderation','ctype'=>$r['type_key']]),
+        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']])];
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');

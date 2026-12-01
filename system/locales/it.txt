@@ -981,3 +981,8 @@ Indice nella pagina iniziale
 In assenza di blocchi e schede
 Mostra anche con il contenuto
 Nascondi indice
+Crea contenuto
+Crea pagina
+Manutenzione del sito
+Build
+Navigazione

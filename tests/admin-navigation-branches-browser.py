@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 nav=json.loads(subprocess.check_output(['php',str(root/'tests/admin-navigation-branches.php'),'render'],text=True))
 tree=subprocess.check_output(['php',str(root/'tests/admin-folder-tree.php'),'render'],text=True)
-nav['folders']=nav['settings'].replace('</nav>',tree+'</nav>')
+nav['folders']=nav['settings'].replace('</details></nav>',tree+'</details></nav>')
 css=(root/'templates/admin/assets/style.min.css').read_text()+(root/'templates/admin/assets/panel.css').read_text()
 count=0
 with sync_playwright() as pw:
@@ -27,6 +27,24 @@ with sync_playwright() as pw:
                 assert 'group=services' in back.get_attribute('href') and 'p=2' in back.get_attribute('href')
             else:
                 assert page.locator('.panel-nav-route-group a[aria-current=page]').count()==1
+            assert page.locator('.panel-domains a[aria-current=location]').count()==1
+            if name=='settings':
+                drawer=page.locator('.panel-drawer')
+                summary=drawer.locator('summary').first
+                assert drawer.evaluate('d=>d.open')  # Server-rendered fallback.
+                page.add_script_tag(content=(root/'templates/admin/assets/workspace.js').read_text())
+                assert drawer.evaluate('d=>d.open')==(w>=700)
+                if w<700: summary.click()
+                field=page.locator('.panel-main input')
+                field.fill('Unsaved')
+                open_width=page.locator('.panel-main').bounding_box()['width']
+                summary.focus()
+                page.keyboard.press('Enter')
+                assert not drawer.evaluate('d=>d.open') and field.input_value()=='Unsaved'
+                if w>=700:
+                    assert page.locator('.panel-main').bounding_box()['width']>open_width
+                assert summary.get_attribute('aria-label')
+                assert not drawer.locator('.panel-domains').is_visible()
             count+=1
         page.close()
     browser.close()
