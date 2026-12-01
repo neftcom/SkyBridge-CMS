@@ -232,6 +232,21 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;
+        $out['revision_text']=null;$out['revision_number']=$rev;$out['revision_loaded']=false;
+        $out['revision_stale']=false;
+        if ($out['snapshot']!==false) {
+            $saved=json_decode($out['snapshot'],true,512,JSON_THROW_ON_ERROR)['entry']??[];
+            if (($saved['entry_id']??null)===$id&&($saved['locale']??null)===$entry['locale']) {
+                $out['revision_text']=array_intersect_key($saved,array_flip(['title','summary','body']));
+                if (isset($query['edit_version'])) {
+                    $out['revision_stale']=(string)$entry['revision']!==$query['edit_version'];
+                    if (!$out['revision_stale']) {
+                        $out['revision_text']=cms_content_editor_record($out['revision_text']);
+                        $out['revision_loaded']=true;
+                    }
+                }
+            }
+        }
     }
     return $out;
 }

@@ -920,3 +920,6 @@ Last worker start
 No worker start recorded yet. Check the worker from the current ZIP and its scheduled run command.
 Review changes
 Settings checked. Select Save to apply them.
+Open this version’s text in the editor
+Title, summary and body are from version %d. Review them before saving.
+The material has changed. Reopen the version comparison.

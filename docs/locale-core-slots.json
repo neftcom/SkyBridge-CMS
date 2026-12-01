@@ -921,7 +921,10 @@
     "mt_worker_last",
     "mt_worker_setup",
     "structure_review",
-    "structure_review_ready"
+    "structure_review_ready",
+    "editor_revision_text",
+    "editor_revision_loaded",
+    "editor_revision_changed"
   ],
   "aliases": {
     "content_files": "files",

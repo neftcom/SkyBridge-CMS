@@ -920,3 +920,6 @@ Letzter Dienststart
 Noch kein Dienststart erfasst. Dienst aus dem aktuellen ZIP und geplanten run-Aufruf prüfen.
 Änderungen prüfen
 Einstellungen geprüft. Zum Übernehmen auf Speichern klicken.
+Text dieser Version im Editor öffnen
+Titel, Beschreibung und Text stammen aus Version %d. Vor dem Speichern prüfen.
+Der Beitrag wurde geändert. Versionsvergleich erneut öffnen.
