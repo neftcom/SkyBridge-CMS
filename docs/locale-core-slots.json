@@ -927,7 +927,8 @@
     "editor_revision_changed",
     "module_needs",
     "module_used_by",
-    "module_steps"
+    "module_steps",
+    "setup_data_writable"
   ],
   "aliases": {
     "content_files": "files",

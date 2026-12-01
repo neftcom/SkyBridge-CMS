@@ -21,7 +21,7 @@ function cms_structure_address_parse($value,string $primary): array {
             isset($parts['user'])||isset($parts['pass']))
             throw new InvalidArgumentException('Invalid HTTPS address.');
         $origin=cms_host_origin($parts['host'].(isset($parts['port'])?':'.$parts['port']:'')); 
-        if (!str_contains($parts['host'],'.')) throw new InvalidArgumentException('Use a fully qualified domain or a path starting with /.');
+        if ($origin!==$primary&&!str_contains($parts['host'],'.')) throw new InvalidArgumentException('Use a fully qualified domain or a path starting with /.');
         $path=$parts['path']??'/';
     }
     if (str_contains($path,'//')) throw new InvalidArgumentException('Empty path segment.');

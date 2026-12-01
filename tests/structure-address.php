@@ -10,6 +10,9 @@ $valid=[
  'other.test/community/blog'=>['https://other.test','/community/blog','directory'],
  'https://other.test/community/blog/'=>['https://other.test','/community/blog','directory'],
 ];
+$local='https://localhost:18447';
+if (cms_structure_address_parse($local.'/forum',$local)['url']!==$local.'/forum')
+    throw new RuntimeException('Canonical primary URL must round-trip on development hosts.');
 foreach($valid as $input=>$expected) {
     $r=cms_structure_address_parse($input,$primary);
     if ([$r['origin'],$r['path'],$r['kind']]!==$expected||$r['url']!==$expected[0].$expected[1])

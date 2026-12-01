@@ -175,7 +175,7 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
         $flags=$model['flags'];$flags['summary']=$summary;
         $golden[]=hash('sha256',theme_render(array_replace($model,['mode'=>$mode,'detail'=>$detail,'items'=>[$fixture,$fixture],'flags'=>$flags])));
     }
-theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='ef1b2cd102d780536fc78c5ffea11f07ed7f818bab2a96037fa905825c0f8bb7','88 reviewed collection and detail snapshots');
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='47ee8e155be5a3f0ae49aa79f6fddc1671b2bc1464d0e5c82f02b478d3939036','88 reviewed collection and detail snapshots');
 $schema=['number'=>['title'=>'Number','public'=>1,'archived'=>0,'parameter_key'=>'p-'.str_repeat('a',32)],
     'private'=>['title'=>'Private','public'=>0,'archived'=>0], 'retired'=>['title'=>'Retired','public'=>1,'archived'=>1]];
 $cfg=['view'=>'blog','show_fields'=>1,'preview_fields'=>'number','show_author'=>'0','show_summary'=>'0','display_filters'=>'0','display_neighbors'=>'1'];

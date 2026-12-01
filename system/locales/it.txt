@@ -926,3 +926,4 @@ Il contenuto è cambiato. Riapri il confronto delle versioni.
 Moduli necessari per attivare
 Usato dai moduli attivi
 Modifiche previste allo schema
+PHP deve poter scrivere in questa cartella

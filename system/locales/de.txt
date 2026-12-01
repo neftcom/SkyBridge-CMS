@@ -926,3 +926,4 @@ Der Beitrag wurde geändert. Versionsvergleich erneut öffnen.
 Zum Aktivieren benötigte Module
 Von aktiven Modulen verwendet
 Ausstehende Schemaänderungen
+PHP benötigt Schreibzugriff auf dieses Verzeichnis

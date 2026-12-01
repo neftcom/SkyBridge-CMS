@@ -15,8 +15,20 @@ function sps_install_preflight(string $site): void {
         http_response_code(503);exit('SkyBridge CMS · PHP 8.4+');
     }
     require_once __DIR__.'/runtime-check.php';
-    $report=sps_runtime_report();
-    if ($report['ready']) return;
+    $caps=sps_runtime_capabilities();$report=sps_runtime_report($caps);
+    $directories=[];
+    foreach (['data/config','data/private','data/private/core','data/temp'] as $name) {
+        $dir=$site.'/'.$name;
+        while (!file_exists($dir)&&!is_link($dir)) $dir=dirname($dir);
+        if (is_link($dir)||!is_dir($dir)||!is_readable($dir)||!is_writable($dir)||!is_executable($dir)) $directories[]=$name;
+    }
+    if ($report['ready']&&!$directories) return;
+    $requirements=[
+        'extensions'=>['PHP',implode(', ',array_diff(sps_runtime_required_extensions(),$caps['extensions']))],
+        'sqlite'=>['PDO_SQLITE',($caps['sqlite_version']??'—').' → SQLite ≥ '.CMS_SQLITE_TARGET],
+        'webp'=>['GD / WebP','imagewebp · imagecreatefromwebp'],
+        'sessions'=>['PHP session','session.save_handler=files · session.use_cookies=1 · session.use_only_cookies=1 · session.use_trans_sid=0 · session.auto_start=0'],
+    ];
     $lang=$_COOKIE['cms_lang']??'ru';
     require_once __DIR__.'/core/dictionary.php';
     $lang=is_string($lang)&&in_array($lang,CMS_LOCALE_IDS,true)?$lang:'ru';
@@ -25,8 +37,9 @@ function sps_install_preflight(string $site): void {
     try {
         $heading=cms_core_text('setup_runtime',$lang);
         $retry=cms_core_text('mt_refresh',$lang);
+        $permission=cms_core_text('setup_data_writable',$lang);
     } catch (Throwable $failure) {
-        $heading='SkyBridge CMS · System requirements';$retry='Reload';
+        $heading='SkyBridge CMS · System requirements';$retry='Reload';$permission='PHP needs write access';
     }
     header('Cache-Control: no-store');
     header('Content-Type: text/html; charset=utf-8');

@@ -926,3 +926,4 @@ Le contenu a changé. Rouvrez la comparaison des versions.
 Modules nécessaires à l’activation
 Utilisé par les modules actifs
 Modifications de schéma prévues
+PHP doit pouvoir écrire dans ce dossier
