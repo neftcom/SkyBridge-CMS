@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "29353fc716139820ed01b09d7641cccf6e5ffece",
+  "base_code_commit": "e94739d529163cacbafa9e2481d8180e96fc6e91",
   "files": [
     {
       "path": ".gitignore",
@@ -151,13 +151,13 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 117322,
-      "git_blob_sha1": "59a737c10733d509a9175146c56b2743b2c8c6bc"
+      "bytes": 119744,
+      "git_blob_sha1": "9bab97ef36c95324eb0e9088009d5b18d8932327"
     },
     {
       "path": "docs/downloads/SHA256SUMS",
       "bytes": 403,
-      "git_blob_sha1": "678395ceeb24a91c9c668f0e6d8fa85bd7a1012e"
+      "git_blob_sha1": "869893922c1e6200e0c2651686e38fa50cd7c446"
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-5627cc2a-install.zip",
@@ -176,8 +176,8 @@
     },
     {
       "path": "docs/downloads/SkyBridge-CMS-schema38-folder.zip",
-      "bytes": 1019849,
-      "git_blob_sha1": "2197170f547142f627233271f89f272bb9b1e5a7"
+      "bytes": 1020986,
+      "git_blob_sha1": "7fbe37e4072dcc52b5778bf29de4e1b915f467f8"
     },
     {
       "path": "docs/license-audit.json",
@@ -201,8 +201,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 129366,
-      "git_blob_sha1": "c2c88eb6001390f463c08c886b51cf80a2f41903"
+      "bytes": 132004,
+      "git_blob_sha1": "89f95a246baa3daadcd51ee02f084343bcc3730b"
     },
     {
       "path": "docs/theme-structure.md",
@@ -218,6 +218,11 @@
       "path": "docs/tools/folder-package.py",
       "bytes": 3496,
       "git_blob_sha1": "01ed5de8744436b430bea5ec6e73c8b7c05eaaa0"
+    },
+    {
+      "path": "docs/tools/managed-code-update.py",
+      "bytes": 11602,
+      "git_blob_sha1": "37f85558c8af8023e72fbce226990c3792c51aa2"
     },
     {
       "path": "docs/tools/production-build.py",
@@ -242,7 +247,7 @@
     {
       "path": "docs/unified-development-roadmap.md",
       "bytes": 68277,
-      "git_blob_sha1": "eb747ab620959f81329629db63b84893273b5cf5"
+      "git_blob_sha1": "69b73d7b9e0a6513803bd60bb1d7f8e665577c4b"
     },
     {
       "path": "error.php",
@@ -261,8 +266,8 @@
     },
     {
       "path": "install/folder.php",
-      "bytes": 27714,
-      "git_blob_sha1": "6bc2a8d4d758b097eb731f58b3382ef9e713a118"
+      "bytes": 31996,
+      "git_blob_sha1": "e8c8e02eabdc9d9c377b66c818b6de0a552aa19d"
     },
     {
       "path": "install/index.php",
@@ -3646,8 +3651,8 @@
     },
     {
       "path": "tests/folder-package.py",
-      "bytes": 3319,
-      "git_blob_sha1": "23afecceb7d7ee061f0f16a3cb08ff62e5e34be7"
+      "bytes": 5634,
+      "git_blob_sha1": "5891bb0a9e467c881e77c8b7e96484f5bd5f05ee"
     },
     {
       "path": "tests/form-config.php",
@@ -3753,6 +3758,11 @@
       "path": "tests/login-policy.php",
       "bytes": 1936,
       "git_blob_sha1": "18b761e41d40485cccc1f7580619eca1d89562cc"
+    },
+    {
+      "path": "tests/managed-code-checkpoint.py",
+      "bytes": 1832,
+      "git_blob_sha1": "ab14ce1dab7360a51e6bd1a671178ffab2eb69f0"
     },
     {
       "path": "tests/material-localization.php",
