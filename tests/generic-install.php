@@ -122,6 +122,11 @@ $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
 $matrix=cms_structure_catalog($db,$primary,'@functions');
 generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display_neighbors'],$matrix['functions']['input_title'],$matrix['functions']['pagination']),'one column per persisted section and catalog-owned features');
+generic_check(cms_content_feed_local_modes($matrix['columns'][$uid])===['rss'=>'auto','json'=>'auto'],'new structure inherits independent site feed defaults');
+cms_structure_save_site_policy($db,['catalog'=>$matrix['catalog_token'],'complete'=>'1','policy'=>['rss'=>'1']]);
+$feedPolicy=cms_structure_catalog($db,$primary,'@functions');
+generic_check($feedPolicy['columns'][$uid]['states']['rss']&&!$feedPolicy['columns'][$uid]['states']['json'],'site default supplies only the inherited public format');
+cms_structure_save_site_policy($db,['catalog'=>$feedPolicy['catalog_token'],'complete'=>'1','policy'=>['rss'=>'auto']]);
 $column=$matrix['columns'][$uid];
 $matrixPost=['section_uid'=>$uid,'token'=>$column['token'],'catalog'=>$matrix['catalog_token'],'complete'=>'1',
     'features'=>['display_neighbors'=>'1','input_summary'=>'2','rss'=>'1','json'=>'1']];

@@ -166,7 +166,14 @@ function cms_block_save_inside(PDO $db,array $post): int {
     if ($id&&$module==='@content') {
         $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
         // Matrix overrides belong to the section. A block settings POST has no authority over them.
-        if ($managed) $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
+        if ($managed) {
+            $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
+            if (!empty($saved['feed_inherit'])) {
+                $before=cms_content_feed_selection($saved);$after=cms_content_feed_selection($config);
+                $inherit=array_values(array_filter($saved['feed_inherit'],static fn($key)=>in_array($key,$before,true)===in_array($key,$after,true)));
+                if ($inherit) $config['feed_inherit']=$inherit;
+            }
+        }
         if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';

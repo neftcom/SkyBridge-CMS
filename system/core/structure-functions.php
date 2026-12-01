@@ -30,13 +30,12 @@ function cms_structure_function_catalog(): array {
         $spec['owner']??='@core';
         $spec['section_modes']=match($spec['kind']) {
             'input'=>['0','1','2'],
-            'layout','discovery','module','provider'=>['auto','0','1'],
-            'rule','attributes','attachments','feed','placement','page'=>['0','1'],
+            'layout','discovery','module','provider','feed'=>['auto','0','1'],
+            'rule','attributes','attachments','placement','page'=>['0','1'],
             default=>[]
         };
         $spec['site_modes']=match($spec['kind']) {
-            'layout','module','provider','discovery'=>['auto','0','1','deny'],
-            'feed'=>['auto','deny'],
+            'layout','module','provider','discovery','feed'=>['auto','0','1','deny'],
             default=>[]
         };
     }
@@ -91,6 +90,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         $rules=array_map('intval',array_intersect_key($row,cms_structure_rule_defaults($row['preset'])));
         $inputs=cms_content_input_modes((int)$row['author_profile']);
         $formats=array_fill_keys(cms_content_feed_selection($config),true);
+        $inherit=array_fill_keys($config['feed_inherit']??[],true);
         foreach ($changes as $key=>$value) {
             $spec=$catalog[$key];
             if (cms_structure_function_blocked($key,$spec,$config,$policy)!==null||!in_array($value,$spec['section_modes'],true))
@@ -110,11 +110,15 @@ function cms_structure_save_functions(PDO $db,array $post): void {
                         if (empty($next['module_output'])) unset($next['module_output']);
                     } else $next['module_output'][$key]=$value;
                     break;
-                case 'feed': $formats[$key]=$value==='1';break;
+                case 'feed':
+                    if ($value==='auto') $inherit[$key]=true;
+                    else {unset($inherit[$key]);$formats[$key]=$value==='1';}
+                    break;
                 default:
                     if ((int)($config[$key]??0)!==(int)$value) $next[$key]=(int)$value;
             }
         }
+        if ($inherit) $next['feed_inherit']=array_keys($inherit); else unset($next['feed_inherit']);
         $format=cms_content_feed_mode(!empty($formats['rss']),!empty($formats['json']));
         if ($format!==($config['feed_format']??'off')) $next['feed_format']=$format;
         if ($next!==$config) cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=?',

@@ -53,18 +53,18 @@ with sync_playwright() as pw:
         toggle.locator('button').click()
     page.goto(scope(ids[0]))
     current = page.locator('form[id^=features-]')
-    rss = page.locator('[type=checkbox][name="features[rss]"]')
-    jsfeed = page.locator('[type=checkbox][name="features[json]"]')
+    rss = page.locator('select[name="features[rss]"]')
+    jsfeed = page.locator('select[name="features[json]"]')
     page.goto(scope(ids[1]))
-    peer = (rss.is_checked(), jsfeed.is_checked())
+    peer = (rss.input_value(), jsfeed.input_value())
     page.goto(scope(ids[0]))
-    rss.uncheck()
-    jsfeed.check()
+    rss.select_option('0')
+    jsfeed.select_option('1')
     oldtoken = current.locator('[name=token]').input_value()
     current.locator('button[type=submit]').click()
-    assert 'section_uid=' + ids[0] in page.url and (not rss.is_checked()) and jsfeed.is_checked()
+    assert 'section_uid=' + ids[0] in page.url and rss.input_value() == '0' and jsfeed.input_value() == '1'
     page.goto(scope(ids[1]))
-    assert (rss.is_checked(), jsfeed.is_checked()) == peer
+    assert (rss.input_value(), jsfeed.input_value()) == peer
     page.goto(scope(ids[0]))
     csrf = current.locator('[name=csrf]').input_value()
     cat = current.locator('[name=catalog]').input_value()
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     reject(ids[1], current.locator('[name=token]').input_value(), csrf)
     reject(ids[0], current.locator('[name=token]').input_value(), 'invalid')
     page.reload()
-    assert jsfeed.is_checked()
+    assert jsfeed.input_value() == '1'
     for view in ('content_types', 'section_access'):
         first = page.locator(f'nav a[href*="view={view}"]').first.get_attribute('href')
         assert parse_qs(urlparse(first).query)['section_uid'] == [ids[0]]

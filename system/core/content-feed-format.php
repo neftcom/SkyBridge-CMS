@@ -38,8 +38,17 @@ function cms_content_feed_mode(bool $rss,bool $json): string {
     if ($rss) return $json?'both':'rss';
     return $json?'json':'off';
 }
+function cms_content_feed_local_modes(array $config): array {
+    $selected=cms_content_feed_selection($config);
+    $inherited=$config['feed_inherit']??[];
+    $modes=[];
+    foreach (['rss','json'] as $key) $modes[$key]=in_array($key,$inherited,true)?'auto':(in_array($key,$selected,true)?'1':'0');
+    return $modes;
+}
 function cms_content_feed_formats(array $config): array {
-    return array_values(array_filter(cms_content_feed_selection($config),static fn($key)=>cms_function_effective($key,'1',true)));
+    $out=[];
+    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false)) $out[]=$key;
+    return $out;
 }
 function cms_content_feed_selection(array $config): array {
     return match(cms_content_feed_config($config)['feed_format']) {

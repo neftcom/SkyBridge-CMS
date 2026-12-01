@@ -43,7 +43,7 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
             'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
             'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
             'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
-            'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
+            'feed_inherit'=>$c['feed_inherit']??[],'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
             'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_structure_settings_links($r)+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
     }
     return $rows;
@@ -155,6 +155,8 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);
+        if ($single&&!$old) cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.feed_inherit',json(?)),revision=revision+1 WHERE id=?",
+            [json_encode(['rss','json'],JSON_THROW_ON_ERROR),$block]);
         if ($origin!==null) cms_site_section_register_origin($db,$origin,$path,$uid,$locale,$old!==null&&$previousOrigin===$origin);
         if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=?,route_path=? WHERE page_uid=?',[$origin,$path,$uid]);
         else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin,$path]);

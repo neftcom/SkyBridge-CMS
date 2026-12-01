@@ -20,7 +20,13 @@ $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];?>
 <?php elseif(!$spec['section_modes']): ?><span title="<?=$h($tr('structure_function_automatic'))?>"><?=$h($tr($on?'yes':'no'))?></span>
 <?php elseif(count($spec['section_modes'])>2): ?>
 <?php $labels=['auto'=>'structure_function_automatic','0'=>'no','1'=>'yes','2'=>'content_required'];
-$value=$spec['kind']==='input'?(string)$on:($s['defaults_for']===$uid?'auto':(string)(in_array($spec['kind'],['module','provider'],true)?($column['module_output'][$key]??'auto'):($column[$key]??'auto'))); ?>
+$value=match(true) {
+    $spec['kind']==='input'=>(string)$on,
+    $s['defaults_for']===$uid=>'auto',
+    $spec['kind']==='feed'=>cms_content_feed_local_modes($column)[$key],
+    in_array($spec['kind'],['module','provider'],true)=>$column['module_output'][$key]??'auto',
+    default=>$column[$key]??'auto'
+}; ?>
 <select form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" aria-labelledby="feature-<?=$h($key)?> column-<?=$h($uid)?>">
 <?php foreach($spec['section_modes'] as $mode): ?><option value="<?=$h($mode)?>" <?=(string)$mode===$value?'selected':''?>><?=$h($tr($labels[$mode]))?></option><?php endforeach; ?></select>
 <?php else: ?><input type="hidden" form="features-<?=$h($uid)?>" name="features[<?=$h($key)?>]" value="0">
