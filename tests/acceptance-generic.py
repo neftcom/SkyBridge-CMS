@@ -83,6 +83,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-author-pic
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "audit-refactor.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")])
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
+check([sys.executable, "-B", str(root / "tests/content-filter-options.py")])
 check([sys.executable, "-B", str(root / "tests/content-values.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests/content-projection.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])

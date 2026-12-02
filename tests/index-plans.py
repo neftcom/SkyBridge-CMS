@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare schema 38/39 on the same populated SQLite fixture.
+"""Compare schemas 38, 39 and 40 on the same populated SQLite fixture.
 VM steps count SQLite instructions, not network requests or wall-clock time.
 """
 import json
@@ -207,7 +207,7 @@ def load_trial(source, expected, legacy, readers, writers, journal):
         def stats(samples):
             samples=sorted(samples)
             return {'n':len(samples),'p50_ms':round(samples[math.ceil(len(samples)*.5)-1],3),'p95_ms':round(samples[math.ceil(len(samples)*.95)-1],3),'max_ms':round(samples[-1],3)}
-        return {'journal':journal,'schema':38 if legacy else 39,'readers':readers,'writers':writers,
+        return {'journal':journal,'schema':38 if legacy else 40,'readers':readers,'writers':writers,
                 'reads':stats(rt),'writes':stats(wt),'transactions_per_second':round((len(rt)+len(wt))/seconds,2),'errors':0}
 
 # Compare the same snapshot with and without planner statistics. Do not force indexes.
@@ -220,21 +220,28 @@ if LOAD:
 raw=(core/'migrations/000039.sql').read_text()
 db.executescript(raw)
 # Previously existing stats are still present but new index stats are absent.
+cold39=measure(db)
+db.execute('ANALYZE');schema39=measure(db)
+db.executescript((core/'migrations/000040.sql').read_text())
 new_cold=measure(db)
 db.execute('ANALYZE');new=measure(db)
+check(db.execute("SELECT sql FROM sqlite_schema WHERE name='core_page_blocks_module'").fetchone()==
+      ('CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id)',),'restored narrow index')
 print(f'Occupied SQLite bytes: {old_bytes} -> {occupied(db)}; insert workload VM steps: {old_write} -> {write_steps(db)}.')
 for name in queries:
     rows,before,_=old[name];actual,after,plan=new[name]
-    check(rows==actual==old_cold[name][0]==new_cold[name][0],name+' rows unchanged')
-    print(f'{name}: {before} -> {after} VM steps; {len(rows)} rows; {"; ".join(p for p in plan if "ORDER BY" in p or "core_content_entries_public" in p or "core_content_reply_order" in p or "core_media_public_path" in p or "core_page_blocks_scope" in p)}')
-for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path'),('block-module','core_page_blocks_scope')]:
+    check(rows==actual==old_cold[name][0]==cold39[name][0]==schema39[name][0]==new_cold[name][0],name+' rows unchanged')
+    print(f'{name}: {before} -> {after} VM steps; {len(rows)} rows; {"; ".join(p for p in plan if "ORDER BY" in p or "core_content_entries_public" in p or "core_content_reply_order" in p or "core_media_public_path" in p or "core_page_blocks_scope" in p or "core_page_blocks_module" in p)}')
+for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path')]:
     check(any(index in p for p in new[name][2]),name+' expected index selected')
 for name in ('type-1-newest','admin-replies','media-public','media-picker','discussion'):
     check(new[name][1]<old[name][1],name+' lower VM budget')
 check(not any('ORDER BY' in p for p in new['type-1-newest'][2]),'newest no temporary ordering')
 check(not any('ORDER BY' in p for p in new['admin-replies'][2]),'admin replies no temporary ordering')
 check(new['media-usage'][1]<=old['media-usage'][1]*1.05,'private usage index retained')
-check(new['block-module'][1]<=old['block-module'][1]*1.05,'prefix replacement budget')
+print(f"block-module VM steps 38/39/40: {old['block-module'][1]}/{schema39['block-module'][1]}/{new['block-module'][1]}; plan 40: {new['block-module'][2]}")
+check(new['block-module'][1]<=old['block-module'][1]*1.05,'restored module index budget')
+check(new['block-module'][1]<=schema39['block-module'][1]*1.05,'no new module scan regression')
 check(new['moderation'][1]<=old['moderation'][1]*1.05,'moderation budget retained')
 check(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'integrity')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')

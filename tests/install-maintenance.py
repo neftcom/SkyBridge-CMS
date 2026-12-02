@@ -50,13 +50,13 @@ with tempfile.TemporaryDirectory() as work:
         with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 data = (source/name).read_bytes()
-                if legacy and name=='system/core/migrations/000039.sql':
+                if legacy and re.fullmatch(r'system/core/migrations/\d{6}\.sql',name):
                     continue
                 if name=='system/core/db.php':
                     target_schema=int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
-                    assert target_schema==39
+                    assert target_schema>=40
                     if legacy:
-                        data=data.replace(b'const CMS_DB_SCHEMA=39;',b'const CMS_DB_SCHEMA=38;')
+                        data=re.sub(rb'const CMS_DB_SCHEMA=\d+;',b'const CMS_DB_SCHEMA=38;',data,count=1)
                 if legacy and name=='VERSION':
                     data = b'0.1b.7-dev\n'
                 z.writestr(name,data)
@@ -105,14 +105,14 @@ with tempfile.TemporaryDirectory() as work:
     assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
     review=row('offer-review')
     assert review['sha']==sha(packages[1]) and review['changes']['change']==['VERSION','system/core/db.php']
-    assert review['changes']['add']==['system/core/migrations/000039.sql'] and not review['changes']['remove'] and not review['changes']['conflict']
+    assert review['changes']['add']==[f'system/core/migrations/{v:06d}.sql' for v in range(39,target_schema+1)] and not review['changes']['remove'] and not review['changes']['conflict']
     original=(site/'VERSION').read_bytes()
     (site/'VERSION').write_text('local edit')
     offer()
     assert row('offer-review')['changes']['conflict']==['VERSION']
     (site/'VERSION').write_bytes(original)
     offer()
-    # Initialize released schema 38; the candidate carries the real 39 migration.
+    # Initialize released schema 38; the candidate carries the complete forward migration chain.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
     assert schema()==38
     media=site/'data/media/local.txt'
@@ -233,4 +233,4 @@ else: sys.exit(1)
     finally:
         server.terminate()
         server.wait(timeout=5)
-print('PASS: fixture database 38 → 39, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')
+print(f'PASS: fixture database 38 → {target_schema}, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')

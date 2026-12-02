@@ -14,7 +14,7 @@ builder = runpy.run_path(str(root / 'docs/tools/folder-package.py'))
 with tempfile.TemporaryDirectory() as work:
     private = Path(work)
     bundle = private / 'update.zip'
-    builder['build'](bundle, development=True)
+    builder['build'](bundle)
     site = private / 'public'
     install = site / 'install'
     install.mkdir(parents=True)
