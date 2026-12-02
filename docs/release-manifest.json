@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-02",
-  "base_code_commit": "61db25b1adc5aa0df645d5274b65afeac378c1f5",
+  "base_code_commit": "29fdecd7bee5fc261f7cb7f97a12e5540e378df7",
   "files": [
     {
       "path": ".gitignore",
@@ -131,8 +131,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 8437,
-      "git_blob_sha1": "1990c570c5332248651f1dca61e930c8854a050a"
+      "bytes": 8529,
+      "git_blob_sha1": "684d2335af12e07624f2da9e83629d95aeade6e3"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 61470,
-      "git_blob_sha1": "39757b63ba34867cf5a98eb6d1024f0aa38bb92b"
+      "bytes": 63383,
+      "git_blob_sha1": "8dc69e7e8888f39e807b2cd68f59d6f732503f39"
     },
     {
       "path": "docs/license-audit.json",
@@ -278,6 +278,11 @@
       "path": "docs/unified-development-roadmap.md",
       "bytes": 63680,
       "git_blob_sha1": "04fb3175a7be3c2aeac64a270fcbcbedf6045c57"
+    },
+    {
+      "path": "docs/update-agent.md",
+      "bytes": 7863,
+      "git_blob_sha1": "00a2dc35bc68535fb974aada0fc9d11199eaa71a"
     },
     {
       "path": "error.php",
@@ -1113,6 +1118,11 @@
       "path": "system/cli/telegram-digest.php",
       "bytes": 841,
       "git_blob_sha1": "1cecacbb3ef4b1d4bb9f76ba292625514eb09298"
+    },
+    {
+      "path": "system/cli/update-agent-contract.py",
+      "bytes": 9721,
+      "git_blob_sha1": "eee3f17d12ea6d8d2c8d98f40fd35492cafc13d7"
     },
     {
       "path": "system/content-backup.php",
@@ -3171,8 +3181,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 18864,
-      "git_blob_sha1": "5fb0964003dfdcc069d59178fbbe05e9f9071a65"
+      "bytes": 18944,
+      "git_blob_sha1": "f3ef58c3dfae5ceeff9e14bec984b92d7304afaf"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4278,6 +4288,11 @@
       "path": "tests/unified-forms.php",
       "bytes": 11418,
       "git_blob_sha1": "58ff7ededa09c0adeed43338aabd742ebf945023"
+    },
+    {
+      "path": "tests/update-agent-contract.py",
+      "bytes": 7411,
+      "git_blob_sha1": "ad843ee8e117d3e6221ac2247ae038b1a15367ce"
     },
     {
       "path": "tests/wysiwyg-packages.php",
