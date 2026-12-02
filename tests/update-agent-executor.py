@@ -13,6 +13,7 @@ import sqlite3
 import struct
 import tempfile
 import threading
+import time
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -209,6 +210,32 @@ def fcgi_case(mode):
             else: denied(fn)
             t.join(5);ck(not t.is_alive() and not errors)
 for mode in ('ok','peer','status','stderr','truncated'): fcgi_case(mode)
+
+# Reproduce Type=simple startup: missing pathname, then bound but not
+# listening, then a real ready Unix listener. No sleep after systemctl is
+# used as a readiness assertion; the connected peer is checked once.
+with tempfile.TemporaryDirectory() as name:
+    path=Path(name)/'socket';errors=[];checked=[]
+    def delayed():
+        try:
+            time.sleep(.15)
+            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as srv:
+                srv.bind(str(path));time.sleep(.15);srv.listen(1)
+                srv.settimeout(3)
+                conn,_=srv.accept()
+                with conn: pass
+        except Exception as e: errors.append(e)
+    thread=threading.Thread(target=delayed);thread.start()
+    with A['connect_fpm'](path,lambda p:checked.append(p) or p[0]==os.getpid(),2) as conn:
+        ck(conn.family==socket.AF_UNIX)
+    thread.join(4);ck(not thread.is_alive() and not errors and len(checked)==1)
+    # Path remains but the listener has disappeared: bounded refusal.
+    start=time.monotonic();denied(lambda:A['connect_fpm'](path,lambda _:True,.2));ck(time.monotonic()-start<2)
+    path.unlink()
+    start=time.monotonic();denied(lambda:A['connect_fpm'](path,lambda _:True,.2));ck(time.monotonic()-start<2)
+    path.write_text('not a socket');start=time.monotonic();denied(lambda:A['connect_fpm'](path,lambda _:True,2));ck(time.monotonic()-start<1)
+    path.unlink();path.symlink_to(Path(name)/'elsewhere')
+    start=time.monotonic();denied(lambda:A['connect_fpm'](path,lambda _:True,2));ck(time.monotonic()-start<1)
 # Explicit frame and peer protocol limits: one JSON line, no additional commands.
 for raw,good in ((b'{"operation":"status"}\n',True),(b'{}\n{}\n',False),(b'x'*4097,False),(b'{}',False)):
     a,b=socket.socketpair()

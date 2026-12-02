@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 import urllib.error
 import zipfile
@@ -92,12 +93,39 @@ def exact(s,n):
     return bytes(b)
 
 
-def fcgi_probe(path,site,check_peer):
-    p=Path(path);need(p.resolve(strict=True)==p and stat.S_ISSOCK(p.lstat().st_mode),'Invalid FPM socket')
+def connect_fpm(path,check_peer,timeout=30):
+    """Type=simple may be active before FPM has bound and started listening.
+
+    Retry only transient socket startup failures. Never retry a wrong peer,
+    invalid socket path, permission failure or application/protocol failure.
+    """
+    p=Path(path);deadline=time.monotonic()+timeout;last=None
+    while True:
+        remaining=deadline-time.monotonic()
+        if remaining<=0:
+            raise TimeoutError(f'FPM socket not ready within {timeout:g}s: {p}') from last
+        s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+        try:
+            need(p.is_absolute() and p.resolve(strict=False)==p,'Invalid FPM socket path')
+            need(stat.S_ISSOCK(p.lstat().st_mode),'Invalid FPM socket')
+            s.settimeout(min(1,remaining));s.connect(str(p))
+        except (FileNotFoundError,ConnectionRefusedError,BlockingIOError,TimeoutError) as error:
+            s.close();last=error
+            time.sleep(min(.1,max(0,deadline-time.monotonic())))
+            continue
+        except BaseException:
+            s.close();raise
+        try:
+            need(check_peer(peer(s)),'FPM socket belongs to another service')
+            s.settimeout(30);return s
+        except BaseException:
+            s.close();raise
+
+
+def fcgi_probe(path,site,check_peer,timeout=30):
     script=str(site/'system/update-agent-probe.php')
     params={'SCRIPT_FILENAME':script,'SCRIPT_NAME':'/system/update-agent-probe.php','REQUEST_METHOD':'GET','REQUEST_URI':'/system/update-agent-probe.php','DOCUMENT_ROOT':str(site),'SERVER_PROTOCOL':'HTTP/1.1','REMOTE_ADDR':'127.0.0.1','SKYBRIDGE_UPDATE_PROBE':'1'}
-    with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
-        s.settimeout(30);s.connect(str(p));need(check_peer(peer(s)),'FPM socket belongs to another service')
+    with connect_fpm(path,check_peer,timeout) as s:
         s.sendall(record(1,struct.pack('!HB5x',1,0))+record(4,b''.join(param(k,v) for k,v in params.items()))+record(4)+record(5))
         out=bytearray();err=bytearray()
         while True:
@@ -142,6 +170,9 @@ class Backend:
 
     def start_fpm(self):
         ctl('start',self.fpm);need(ctl('show','-p','ActiveState','--value',self.fpm)=='active','Could not start FPM')
+        # Recovery/commit also must wait for the real listener, not only the unit.
+        with connect_fpm(self.c['fpm_socket'],lambda p:in_unit(p[0],self.fpm)):
+            pass
 
     def start_units(self,active):
         need(set(active)<=set(self.units),'Invalid service journal')
@@ -366,6 +397,7 @@ def serve(c,ready_fd,activate_fd):
             except Exception as e:
                 if (state/'agent-proposal').exists() and not engine.pending.exists(): os._exit(75)
                 print('Update stopped:',repr(e),file=sys.stderr,flush=True)
+                traceback.print_exc(file=sys.stderr)
                 if engine.pending.exists(): engine.status('recovery_required',req['build'],'recovery')
                 elif (read(state/'status.json') or {}).get('phase') not in ('rolled_back','failed'): engine.status('failed',req['build'],'package')
             finally:
