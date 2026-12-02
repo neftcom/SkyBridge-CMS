@@ -151,27 +151,36 @@ function cms_content_public_entry(PDO $db,array $selection,string $id,?int $acto
     [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
     return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;
 }
-function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null,bool $moderating=false): array {
+function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null,bool $moderating=false,?array $policy=null): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
     $s=cms_content_selection($selection);[$from,$args]=cms_content_union_from($db,$selections??[$selection],$public,$id,$locale,$actor,$moderating);
-    $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
+    // A detail predicate fixes the unique entry_id in every union branch.
+    // The authorized row itself supplies its exact total (zero or one).
+    $total=$id===null?(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn():0;
     $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $field=cms_content_sort_field($db,$s);
-    [$order,$orderArgs]=cms_content_order_clause($selection,$locale!==null,$field);
+    if ($id===null&&$total===0) return ['items'=>[],'total'=>0,'pages'=>1,'number'=>1];
+    if ($id===null) {
+        $field=cms_content_sort_field($db,$s);
+        [$order,$orderArgs]=cms_content_order_clause($selection,$locale!==null,$field,$policy);
+        $tail=' ORDER BY '.$order.' LIMIT ? OFFSET ?';
+        $bind=[...$args,...$orderArgs,$size,($number-1)*$size];
+    } else {
+        $tail='';$bind=$args;
+    }
     $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
     if ($id!==null) $cols.=',e.body';
     if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
-    $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
-        [...$args,...$orderArgs,$size,($number-1)*$size])->fetchAll();
+    $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.$tail,$bind)->fetchAll();
+    if ($id!==null) $total=count($items);
     if ($locale!==null) $items=array_map('cms_content_localize_row',$items);
     return compact('items','total','pages','number');
 }
 // Neighbors use exactly the same authorization, conditions and SQL ordering as the collection.
-function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null,bool $withPosition=false): array {
+function cms_content_neighbors(PDO $db,array $selection,string $id,string $locale,?int $actor=null,bool $withPosition=false,?array $policy=null): array {
     $id=cms_content_id($id);$s=cms_content_selection($selection);
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
     $field=cms_content_sort_field($db,$s);
-    [$order,$orderArgs]=cms_content_order_clause($selection,true,$field);
+    [$order,$orderArgs]=cms_content_order_clause($selection,true,$field,$policy);
     $counts=$withPosition?',row_number() OVER sequence AS ordinal,count(*) OVER () AS total':'';
     $title="coalesce(nullif(tr.title,''),e.title)";
     $sql="SELECT previous_id,next_id,previous_title,next_title".($withPosition?',ordinal,total':'').

@@ -54,7 +54,7 @@ with sync_playwright() as p:
     source.fill('changed');ck(page.locator('[data-theme-completions]').is_hidden(),'edit invalidates completion')
     page.locator('[data-theme-highlight]').uncheck();page.wait_for_function("!document.querySelector('[data-theme-code]').classList.contains('cms-theme-colored')")
     ck(source.input_value()=='changed','disable coloring preserves source')
-    original = "a"*300 + "\\n" + "    indented"
+    original = "a"*300 + "\n" + "    indented"
     source.fill(original)
     wrap=page.locator("[data-theme-wrap]")
     ck(source.get_attribute("wrap")=="soft","soft wrap enabled by default")

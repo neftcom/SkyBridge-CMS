@@ -91,6 +91,7 @@ try {
         'media'=>cms_content_visible_media_many($db,$request['args'][0],dirname(__DIR__),$request['args'][1]),
         'media-single'=>fixture_media_single($db,...$request['args']),
         'discussion'=>cms_content_discussion_page($db,...$request['args']),
+        'content-page'=>cms_content_page($db,...$request['args']),
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')

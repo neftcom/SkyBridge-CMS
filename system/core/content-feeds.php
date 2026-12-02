@@ -15,8 +15,8 @@ function cms_content_feed_block(PDO $db,int $id,?array $functionPolicy=null): ?a
     try {return $row&&cms_content_feed_formats($row['config'],$functionPolicy)?$row:null;}
     catch(InvalidArgumentException $e) {return null;}
 }
-function cms_content_feed_links(PDO $db,int $id,string $locale): array {
-    $functionPolicy=cms_function_policy($db,$db->inTransaction());
+function cms_content_feed_links(PDO $db,int $id,string $locale,?array $functionPolicy=null): array {
+    $functionPolicy??=cms_function_policy($db,$db->inTransaction());
     $row=cms_content_feed_block($db,$id,$functionPolicy);$links=[];
     if ($row) foreach(cms_content_feed_formats($row['config'],$functionPolicy) as $format)
         $links[$format]=cms_content_feed_path($id,$format,$locale);

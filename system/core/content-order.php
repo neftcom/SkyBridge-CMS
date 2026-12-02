@@ -50,11 +50,11 @@ function cms_content_activity_order(): string {
 }
 // Only fixed identifiers and SQL expressions; keys and pins are bound values.
 // A revoked/archived sort field falls back to publication order, never leaks a private value.
-function cms_content_order_clause(array $config,bool $localized,?array $field=null): array {
+function cms_content_order_clause(array $config,bool $localized,?array $field=null,?array $policy=null): array {
     $c=cms_content_order_config($config);$args=[];
     if ($c['order']==='activity'&&isset($config['view'])) {
         require_once __DIR__.'/content-layout.php';
-        if (!cms_content_output_enabled($config,$config['view'],'discussion')) $c['order']='newest';
+        if (!cms_content_output_enabled($config,$config['view'],'discussion',$policy)) $c['order']='newest';
     }
     $base=match($c['order']) {
         'activity'=>cms_content_activity_order(),
