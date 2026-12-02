@@ -260,3 +260,5 @@ Scarica il pacchetto di modifiche
 Riga del dizionario del modello
 Modifica il pacchetto di bozze salvato. L’IA riceve solo la riga selezionata. Il salvataggio aggiorna insieme le bozze linguistiche, non il modello attivo.
 Prima salva e verifica un pacchetto di dizionari coerente.
+A capo automatico
+Altre azioni

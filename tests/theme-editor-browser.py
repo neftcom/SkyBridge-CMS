@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 js = (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
 fixture = '''<form data-theme-editor data-theme-dirty="0">
-<input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
+<input type="checkbox" data-theme-wrap checked><input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
 <div data-theme-code data-language="php"><pre data-theme-colors></pre><textarea name="source">\nalpha\nbeta\nalpha</textarea></div>
 <div data-theme-completions hidden><select data-theme-completion-list size="5"></select><button type="button" data-theme-completion-apply>Insert</button><output data-theme-completion-status data-empty="No match"></output></div>
 <select name="history_revision"><option value="">—</option><option value="new" data-matching-base="1">New</option><option value="old" data-matching-base="0">Old</option></select>
@@ -54,5 +54,13 @@ with sync_playwright() as p:
     source.fill('changed');ck(page.locator('[data-theme-completions]').is_hidden(),'edit invalidates completion')
     page.locator('[data-theme-highlight]').uncheck();page.wait_for_function("!document.querySelector('[data-theme-code]').classList.contains('cms-theme-colored')")
     ck(source.input_value()=='changed','disable coloring preserves source')
+    original = "a"*300 + "\\n" + "    indented"
+    source.fill(original)
+    wrap=page.locator("[data-theme-wrap]")
+    ck(source.get_attribute("wrap")=="soft","soft wrap enabled by default")
+    wrap.uncheck()
+    ck(source.get_attribute("wrap")=="off" and page.locator("[data-theme-code]").evaluate("(e)=>e.classList.contains('cms-theme-nowrap')"),"horizontal scroll mode")
+    wrap.check()
+    ck(source.get_attribute("wrap")=="soft" and source.input_value()==original,"wrap preserves text and line breaks")
     browser.close()
 print(f'PASS: {n} Chromium source search, history, syntax decoration and contextual completion checks.')
