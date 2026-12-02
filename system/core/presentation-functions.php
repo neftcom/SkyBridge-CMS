@@ -44,6 +44,16 @@ function cms_presentation_example(string $kind,string $key): string {
         default=>throw new InvalidArgumentException('Unknown presentation example.')};
     return '<?= '.$args.var_export($key,true).') ?>';
 }
+// A binding belongs to the provider that declares the referenced slots.
+function cms_presentation_dependency_list($required,array $slots): array {
+    if (!is_array($required)||!array_is_list($required)||!$required) throw new InvalidArgumentException('Invalid function dependencies.');
+    $seen=[];
+    foreach($required as $slot) {
+        if (!is_string($slot)||!isset($slots[$slot])||isset($seen[$slot])) throw new InvalidArgumentException('Unknown or duplicate function dependency.');
+        $seen[$slot]=true;
+    }
+    return $required;
+}
 // External modules declare data-only output slots in their own deployment manifest.
 function cms_presentation_extension_validate($spec): array {
     if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions'])||($spec['api']??null)!==1||
@@ -132,13 +142,22 @@ function cms_module_placement_current(PDO $db,string $uid,string $module,?string
 function cms_module_setting_bindings(string $module): array {
     return is_callable(['Module','registry'])?(Module::registry()[$module]['function_settings']??[]):[];
 }
+function cms_module_functions_available(string $module,array $slots,array $modes,?array $policy=null): bool {
+    foreach($slots as $slot) if (cms_module_output_allowed($modes,$module,$slot,$policy)) return true;
+    return false;
+}
 function cms_module_locked_settings(string $module,array $modes,?array $policy=null): array {
     $locked=[];
-    foreach(cms_module_setting_bindings($module) as $field=>$slots) {
-        foreach($slots as $slot) if (cms_module_output_allowed($modes,$module,$slot,$policy)) continue 2;
-        $locked[$field]=true;
-    }
+    foreach(cms_module_setting_bindings($module) as $field=>$slots)
+        if (!cms_module_functions_available($module,$slots,$modes,$policy)) $locked[$field]=true;
     return $locked;
+}
+function cms_module_discovery_fields(string $module,string $slot): array {
+    $types=is_callable(['Module','registry'])?(Module::registry()[$module]['capabilities']['search']['types']??[]):[];
+    $out=[];
+    foreach($types as $kind=>$type) foreach($type['function_fields']??[] as $field=>$slots)
+        if (in_array($slot,$slots,true)) $out[]=$kind.'|'.$field;
+    return $out;
 }
 function cms_module_output_key(string $module,string $slot): string {return 'output:'.$module.':'.$slot;}
 function cms_module_output_allowed(array $modes,string $module,string $slot,?array $policy=null): bool {

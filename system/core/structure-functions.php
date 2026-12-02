@@ -23,7 +23,7 @@ function cms_structure_function_catalog(): array {
         $settings=cms_module_setting_bindings($id);
         foreach ($slots as $slot=>[$label,$kind,$target]) {
             $fields=array_keys(array_filter($settings,static fn($required)=>in_array($slot,$required,true)));
-            $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],'settings_fields'=>$fields,
+            $out[cms_module_output_key($id,$slot)]=['kind'=>'module','owner'=>$id,'slot'=>$slot,'output'=>[$kind,$target],'settings_fields'=>$fields,'discovery_fields'=>cms_module_discovery_fields($id,$slot),
                 'name'=>$id.' · '.cms_presentation_module_label($id,$label),'ready'=>$ready];
         }
     }

@@ -8,8 +8,8 @@ require_once __DIR__.'/site-section-routes.php';
 // A single indexed join serves listings, including pages with multiple providers.
 const CMS_SEARCH_SECTION_JOIN=' LEFT JOIN core_site_sections ss ON ss.page_uid=p.uid LEFT JOIN core_page_blocks primary_block ON primary_block.id=ss.block_id ';
 const CMS_SEARCH_SECTION_MODE="CASE WHEN ss.page_uid IS NOT NULL THEN coalesce(json_extract(primary_block.config_json,'$.search_index'),'auto') END AS section_search";
-function cms_search_section_allowed(array $row): bool {
-    return $row['section_search']===null||cms_function_effective('search_index',$row['section_search'],true);
+function cms_search_section_allowed(array $row,?array $policy=null): bool {
+    return $row['section_search']===null||cms_function_effective('search_index',$row['section_search'],true,$policy);
 }
 
 // Page permission and the structure grant are independent. Only fixed SQL
@@ -40,12 +40,31 @@ function cms_search_block_result(array $block,array $item,array $type): array {
     }
     $url=sps_site_page_path($block['slug']).($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
     $result=['kind'=>$kind,'url'=>cms_local_path($url,cms_content_locale()).'#'.$anchor,'modified'=>(int)($item['modified']??0)];
+    return $result+cms_search_record_projection($item,$type,$block['name']);
+}
+function cms_search_record_projection(array $item,array $type,string $pageLabel): array {
+    $out=[];
     foreach($type['fields'] as $field) {
         $value=$item[$field]??'';
         if (!is_string($value)||!preg_match('//u',$value)) throw new LogicException('Invalid search field.');
-        $result[$field]=$value;
+        $out[$field]=$value;
     }
-    return $result+['summary'=>'','text'=>''];
+    // Search needs a readable label even when the module's own title is off.
+    // The already accessible page label is safe; never substitute a hidden
+    // module value or use it to rank a result.
+    return $out+['title'=>sps_search_plain($pageLabel),'summary'=>'','text'=>''];
+}
+// Shared records may have different effective search projections on different
+// structures. Deduplicate identical projections without discarding a later
+// placement that permits additional fields or attachments.
+function cms_search_scope_key(string $module,string $scope,array $types,bool $sitemap): string {
+    $key=$module."\0".$scope;
+    if (!$sitemap&&$module!=='@content') {
+        $projection=[];
+        foreach($types as $kind=>$type) $projection[$kind]=[$type['fields'],$type['files']];
+        $key.="\0".hash('sha256',json_encode($projection,JSON_THROW_ON_ERROR));
+    }
+    return $key;
 }
 function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null,?array $providers=null,?int $actor=null): iterable {
     // Sitemap is a public discovery surface even during a signed-in request.
@@ -53,25 +72,27 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
     if (!cms_db_exists()) return;
     $db=cms_db();
     $registry=$providers??cms_search_registry($sitemap);
+    $policy=cms_function_policy($db,$db->inTransaction());
     require_once __DIR__.'/site-section-routes.php';
     $sql="SELECT b.*,p.slug,p.name,p.sitemap,json_extract(primary_block.config_json,'$.module_output') AS section_modules,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
           WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];$pageAllowed=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
-        if (!$sitemap&&!cms_search_section_allowed($block)) continue;
+        if (!$sitemap&&!cms_search_section_allowed($block,$policy)) continue;
         if ($actor!==null) {
             $uid=$block['page_uid'];
             $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);
             if (!$pageAllowed[$uid]) continue;
         }
-        $module=$block['module_id'];
-        if (!str_starts_with($module,'@')&&!cms_module_placement_allowed(json_decode($block['section_modules']??'{}',true,32,JSON_THROW_ON_ERROR),$module)) continue;
-        $cap=$registry[$module]??null;
-        if (!$cap||!cms_block_available($module)||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
-        $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
-        $files=!$sitemap&&$fileSink!==null&&$cap['files'];
-        if (!$types||($kind!=='all'&&!isset($types[$kind])&&!$files)) continue;
+        $module=$block['module_id'];$cap=$registry[$module]??null;
+        if (!$cap||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         try {
+            if ($module!=='@content'&&!cms_presentation_provider_ready($module)) continue;
+            $modes=json_decode($block['section_modules']??'{}',true,32,JSON_THROW_ON_ERROR);
+            $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
+            $types=cms_search_project_types($module,$types,!$sitemap&&$fileSink!==null&&$cap['files'],$modes,$policy);
+            $files=(bool)array_filter(array_column($types,'files'));
+            if (!$types||($kind!=='all'&&!isset($types[$kind])&&!$files)) continue;
             $provider=cms_block_contract($module);
             if ($module!=='@content') {
                 $package=cms_module_package($module);
@@ -82,7 +103,7 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             if ($module==='@content'&&($block['config']['view']??'')==='form') continue;
             $scope=$block['scope_key'];
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$scope) throw new RuntimeException('Invalid placement scope.');
-            $key=$module."\0".$scope;
+            $key=cms_search_scope_key($module,$scope,$types,$sitemap);
             if ($cap['deduplicate']==='scope'&&$scope!==''&&isset($seen[$key])) continue;
             $requested=$module==='@content'&&$sitemap?'core-content':($files?'all':$kind);
             // Only the core content provider understands scoped roles. Other
@@ -94,7 +115,7 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
                 if (!$type) continue;
                 $result=cms_search_block_result($block,$item,$type);
                 if (trim($result['title'])==='') continue;
-                if ($files&&is_array($item['files']??null)) foreach($item['files'] as $file) $fileSink($file,$result['title']);
+                if ($type['files']&&is_array($item['files']??null)) foreach($item['files'] as $file) $fileSink($file,$result['title']);
                 if ($kind==='all'||$kind===$result['kind']) {
                     if ($module==='@content') {
                         $identity=cms_content_id($item['params']['pi']??null).':'.($item['comment']??0);

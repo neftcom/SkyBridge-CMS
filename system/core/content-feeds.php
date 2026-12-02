@@ -9,14 +9,16 @@ require_once __DIR__.'/site-section-routes.php';
 function cms_content_feed_placement(PDO $db,int $id): ?array {
     return cms_content_public_placement($db,$id,true);
 }
-function cms_content_feed_block(PDO $db,int $id): ?array {
+function cms_content_feed_block(PDO $db,int $id,?array $functionPolicy=null): ?array {
     $row=cms_content_feed_placement($db,$id);
-    try {return $row&&cms_content_feed_formats($row['config'])?$row:null;}
+    $functionPolicy??=cms_function_policy($db,$db->inTransaction());
+    try {return $row&&cms_content_feed_formats($row['config'],$functionPolicy)?$row:null;}
     catch(InvalidArgumentException $e) {return null;}
 }
 function cms_content_feed_links(PDO $db,int $id,string $locale): array {
-    $row=cms_content_feed_block($db,$id);$links=[];
-    if ($row) foreach(cms_content_feed_formats($row['config']) as $format)
+    $functionPolicy=cms_function_policy($db,$db->inTransaction());
+    $row=cms_content_feed_block($db,$id,$functionPolicy);$links=[];
+    if ($row) foreach(cms_content_feed_formats($row['config'],$functionPolicy) as $format)
         $links[$format]=cms_content_feed_path($id,$format,$locale);
     return $links;
 }
@@ -91,13 +93,13 @@ function cms_content_feed_rows(PDO $db,array $items,array $sources,string $local
         }
     }
 }
-function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin): iterable {
+function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin,array $functionPolicy): iterable {
     $primary=cms_primary_origin();
     foreach(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full') as [$item,$chosen,$content]) {
         $key=$item['entry_id'];
         $c=$chosen['config'];$id=(int)$chosen['id'];$path=cms_content_placement_path($chosen);
         $url=$origin.$path.'?'.http_build_query(['pi_'.$id=>$key,'lang'=>$locale],'','&',PHP_QUERY_RFC3986).'#block-'.$id;
-        $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true)?$item['summary']:'';
+        $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true,$functionPolicy)?$item['summary']:'';
         $r=['id'=>'urn:cms:'.hash('sha256',$primary."\0".$key),'url'=>$url,'title'=>$item['title'],
             'summary'=>$summary,'published'=>(int)($item['publish_at']?:$item['created_at']),'modified'=>(int)$item['updated_at']];
         $body=null;
@@ -111,8 +113,9 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
     }
 }
 function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bool $stream=false): ?array {
-    $row=cms_content_feed_block($db,$id);
-    if (!$row||!in_array($format,cms_content_feed_formats($row['config']),true)) return null;
+    $functionPolicy=cms_function_policy($db,$db->inTransaction());
+    $row=cms_content_feed_block($db,$id,$functionPolicy);
+    if (!$row||!in_array($format,cms_content_feed_formats($row['config'],$functionPolicy),true)) return null;
     $c=$row['config'];$policy=cms_content_feed_config($c);$locale=cms_language($locale);
     $title=$policy['feed_title']!==''?$policy['feed_title']:($c['title']??'');
     if ($title==='') {
@@ -124,7 +127,7 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
     $origin=cms_current_origin();$path=cms_content_placement_path($row);$sources=cms_content_feed_sources($db,$row,$policy);
     if ($policy['feed_order']!=='placement') $c['order']=$policy['feed_order'];
     $page=cms_content_page($db,$c,1,$policy['feed_size'],true,null,$locale,null,array_column($sources,'config'));
-    $items=cms_content_feed_items($db,$page,$sources,$policy,$locale,$origin);
+    $items=cms_content_feed_items($db,$page,$sources,$policy,$locale,$origin,$functionPolicy);
     return ['title'=>$title,'description'=>$policy['feed_description']!==''?$policy['feed_description']:$title,'home'=>$origin.$path.'?lang='.$locale,
         'url'=>$origin.cms_content_feed_path($id,$format,$locale),'locale'=>$locale,'items'=>$stream?$items:iterator_to_array($items,false)];
 }

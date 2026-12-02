@@ -80,12 +80,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
         if (!is_array($bindings)||!$bindings||!$slots) throw new InvalidArgumentException('Settings bindings require registered output functions.');
         foreach ($bindings as $field=>$required) {
             if (!is_string($field)||!preg_match('/^[a-z][a-z0-9_]*$/D',$field)||in_array($field,['title','display_variant','pagination_variant'],true)||
-                !is_array($required)||!array_is_list($required)||!$required) throw new InvalidArgumentException('Invalid function settings binding.');
-            $seen=[];
-            foreach($required as $slot) {
-                if (!is_string($slot)||!isset($slots[$slot])||isset($seen[$slot])) throw new InvalidArgumentException('Unknown or duplicate settings function.');
-                $seen[$slot]=true;
-            }
+                !is_array($required)) throw new InvalidArgumentException('Invalid function settings binding.');
+            cms_presentation_dependency_list($required,$slots);
         }
     }
     require_once __DIR__.'/services.php';
@@ -125,7 +121,7 @@ function cms_module_capabilities_validate($value,string $id): array {
         foreach($s['types'] as $kind=>$type) {
             if (!cms_module_id_valid($kind)||$kind==='all'||
                 (!in_array($kind,$shared,true)&&$kind!==$id&&!str_starts_with($kind,$id.'.'))||
-                !is_array($type)||array_diff(array_keys($type),['fields','label'])||
+                !is_array($type)||array_diff(array_keys($type),['fields','label','function_fields'])||
                 !is_array($type['fields']??null)||!array_is_list($type['fields'])||
                 array_filter($type['fields'],static fn($field)=>!is_string($field))||
                 !in_array('title',$type['fields'],true)||
@@ -189,6 +185,18 @@ function cms_module_capabilities_validate($value,string $id): array {
     if (array_key_exists('presentation',$value)) {
         require_once __DIR__.'/presentation-functions.php';
         $out['presentation']=cms_presentation_extension_validate($value['presentation']);
+    }
+    // Search fields and attachment references may depend on the same output
+    // slots as settings and actions. Validate after parsing presentation.
+    foreach($out['search']['types']??[] as $type) if (array_key_exists('function_fields',$type)) {
+        require_once __DIR__.'/presentation-functions.php';
+        $slots=$out['presentation']['functions']??cms_presentation_catalog()['module_blocks'][$id][2]??[];
+        $bindings=$type['function_fields'];
+        $keys=array_fill_keys($type['fields'],true);
+        if ($out['search']['files']) $keys['files']=true;
+        if (!is_array($bindings)||!$bindings||!$slots||array_diff_key($bindings,$keys))
+            throw new InvalidArgumentException('Invalid discovery function binding.');
+        foreach($bindings as $required) cms_presentation_dependency_list($required,$slots);
     }
     return $out;
 }

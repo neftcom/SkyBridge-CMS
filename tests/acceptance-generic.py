@@ -154,6 +154,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discovery.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
 check([node, str(root / "tests" / "alternate-frame.mjs")])

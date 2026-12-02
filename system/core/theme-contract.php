@@ -173,7 +173,6 @@ function cms_theme_module_ready(string $id,?string $root=null): bool {
     $spec=cms_presentation_module_blocks()[$id]??null;
     if ($spec===null) return false;
     [$view,$parts]=$spec;
-    if (!str_starts_with($view,'ext-')) return true;
     $root??=cms_active_theme_root();
     if (cms_theme_file($root,'blocks/'.$view.'.php')===null) return false;
     foreach($parts as $part) if (cms_theme_file($root,cms_presentation_partial($view,$part))===null) return false;

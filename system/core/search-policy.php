@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/module-catalog.php';
+require_once __DIR__.'/presentation-functions.php';
 require_once dirname(__DIR__).'/storage/paths.php';
 
 // The manifest declares a maximum searchable surface. Admin settings can
@@ -50,6 +51,21 @@ function cms_search_policy_effective(array $registry,array $policy): array {
         unset($type);
     }
     unset($cap);return $registry;
+}
+// Compose a provider's existing search policy with the selected structure's
+// effective functions. Unbound fields retain their declared discovery role.
+// A file-only result remains eligible only when its attachment slot is allowed.
+function cms_search_project_types(string $module,array $types,bool $files,array $modes,array $policy): array {
+    if (!cms_module_placement_allowed($modes,$module,$policy)) return [];
+    $out=[];
+    foreach($types as $kind=>$type) {
+        $bindings=$type['function_fields']??[];
+        $allowed=static fn($field)=>!isset($bindings[$field])||cms_module_functions_available($module,$bindings[$field],$modes,$policy);
+        $type['fields']=array_values(array_filter($type['fields'],$allowed));
+        $type['files']=$files&&$allowed('files');
+        if ($type['fields']||$type['files']) $out[$kind]=$type;
+    }
+    return $out;
 }
 function cms_search_registry(bool $sitemap=false): array {
     $registry=cms_tool_registry('search');

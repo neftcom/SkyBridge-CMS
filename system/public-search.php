@@ -7,9 +7,12 @@ require_once __DIR__.'/core/search-policy.php';
 function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
     $out=['all'=>cms_t('j0452',$locale),'page'=>cms_t('j0404',$locale),'document'=>cms_t('j0275',$locale)];
+    // A site default of off can still be overridden by a structure. Only a
+    // prohibition removes that vocabulary from the common search selector.
+    $policy=array_filter(cms_function_policy(),static fn($mode)=>$mode==='deny');
     foreach(cms_search_registry() as $id=>$cap) {
-        if ($id!=='@content'&&class_exists('Module')&&defined('DR')&&!Module::enabled($id)) continue;
-        foreach($cap['types'] as $kind=>$type)
+        if ($id!=='@content'&&class_exists('Module')&&defined('DR')&&!cms_presentation_provider_ready($id)) continue;
+        foreach(cms_search_project_types($id,$cap['types'],$cap['files'],[],$policy) as $kind=>$type)
             if (!isset($out[$kind])) $out[$kind]=cms_tool_label($id,$type['label'],$kind,$locale);
     }
     return $out;
