@@ -4,15 +4,15 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.20-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120306 |
+| Версия приложения | [VERSION](../VERSION): 0.1b.21-dev |
+| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120307 |
 | Целевая схема ядра SQLite | **40** — [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **40** — [db-migrations.php](../system/core/db-migrations.php) |
 | Исходная схема новой установки | **40** — [content-schema.sql](../system/core/content-schema.sql) |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); исходная установка 3, следующая миграция 4 |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Статус | Промежуточный кандидат CORE-ADMIN-R1 / DEMO-01 / FORUM-01; приёмка и публикация открыты |
+| Статус | Промежуточный кандидат CORE-ADMIN-R1 / DEMO-01 / SQL-OPT-09; приёмка и публикация открыты |
 
 [Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md) · [Защищённое обновление — в разработке](update-agent.md).
 
