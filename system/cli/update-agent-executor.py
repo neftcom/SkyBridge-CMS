@@ -10,6 +10,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 import uuid
 import zipfile
 
@@ -257,7 +258,7 @@ class Engine:
         except Exception:
             if self.pending.exists(): self.recover()
             else:
-                self.status('failed',offer['build'],'prepare');shutil.rmtree(stage)
+                self.status('failed',offer['build'],'prepare');shutil.rmtree(stage);shutil.rmtree(job);fsync_dir(self.state);fsync_dir(self.site.parent)
             raise
 
     def check_journal(self,j):
@@ -277,6 +278,9 @@ class Engine:
             need(j['phase']=='restored','Not a terminal journal');final='rolled_back'
         stage.chmod(0o700);self.backend.start_fpm();remove(self.fence)
         self.backend.start_units(j['services']);self.status(final,j['target']['build'])
+        receipt={'id':j['id'],'site_id':j['site_id'],'parent_id':j['parent_id'],'job_id':node(job),'stage_id':node(stage),
+                 'phase':final,'build':j['target']['build'],'finished_ns':time.time_ns(),'backup_sha':j['backup_sha']}
+        if not (job/'receipt.json').exists(): atomic(job/'receipt.json',receipt)
         remove(self.pending)
 
     def recover(self):
@@ -291,6 +295,57 @@ class Engine:
             self.backend.restore(self.site,backup,j['backup_sha'])
         verify_code(self.site,j['old'],self.role);self.backend.current(self.site,j['old']['schema'])
         self.save(j,'restored');self.finish(j)
+
+
+    def prune_record(self,record):
+        need(isinstance(record,dict) and set(record)=={'id','site_id','parent_id','job_id','stage_id','phase','build','finished_ns','backup_sha'}
+             and record['phase'] in ('accepted','rolled_back') and type(record['finished_ns']) is int,'Invalid checkpoint receipt')
+        need(record['site_id']==node(self.site) and record['parent_id']==node(self.site.parent),'Checkpoint belongs to another deployment')
+        return self.paths(record)
+
+    def private_checkpoint(self,path,expected):
+        actual=node(path)
+        if actual is None: return False
+        st=path.lstat();need(actual==expected and path.resolve()==path and stat.S_ISDIR(st.st_mode) and st.st_uid==os.geteuid() and stat.S_IMODE(st.st_mode)==0o700,'Checkpoint identity or protection changed')
+        return True
+
+    def complete_prune(self,record):
+        job,stage=self.prune_record(record)
+        need(shutil.rmtree.avoids_symlink_attacks,'Safe recursive removal unavailable')
+        # Check both before removing either. Missing paths are accepted only
+        # while replaying the durable, root-owned deletion decision.
+        has_job=self.private_checkpoint(job,record['job_id']);has_stage=self.private_checkpoint(stage,record['stage_id'])
+        if has_stage: shutil.rmtree(stage);fsync_dir(stage.parent)
+        if has_job: shutil.rmtree(job);fsync_dir(job.parent)
+        remove(self.state/'prune.json')
+
+    def prune(self,keep):
+        need(not self.pending.exists() and node(self.fence) is None,'Active site transaction prevents retention')
+        pending=read(self.state/'prune.json')
+        if pending is not None: self.complete_prune(pending)
+        if keep is None: return 0
+        need(type(keep) is int and keep>=1,'Invalid operator retention policy')
+        receipts=[]
+        for job in self.state.glob('job-*'):
+            if not ID.fullmatch(job.name[4:]): continue
+            # No receipt means an incomplete or unrecognized job: never remove it.
+            if node(job) is None or not job.is_dir(): continue
+            path=job/'receipt.json';record=read(path)
+            if record is None: continue
+            expected,stage=self.prune_record(record);need(expected==job,'Checkpoint name mismatch')
+            need(self.private_checkpoint(job,record['job_id']) and self.private_checkpoint(stage,record['stage_id']),'Missing checkpoint component')
+            receipts.append(record)
+        # Retain the newest successful recovery point separately from failed
+        # trials; a run of failures must not prune the last known good copy.
+        receipts.sort(key=lambda r:(r['finished_ns'],r['id']),reverse=True)
+        retained={r['id'] for r in receipts[:keep]}
+        latest=max((r for r in receipts if r['phase']=='accepted'),key=lambda r:(r['build'],r['finished_ns']),default=None)
+        if latest: retained.add(latest['id'])
+        removed=0
+        for record in receipts:
+            if record['id'] in retained: continue
+            atomic(self.state/'prune.json',record);self.complete_prune(record);removed+=1
+        return removed
 
 
 def guard(state,site,unit,fpm):

@@ -18,11 +18,13 @@ import tempfile
 import threading
 import time
 import urllib.request
+import urllib.error
 import zipfile
 
 HERE=Path(__file__).resolve().parent
 C=runpy.run_path(str(HERE/'update-agent-contract.py'))
 E=runpy.run_path(str(HERE/'update-agent-executor.py'))
+T=runpy.run_path(str(HERE/'update-agent-trust.py'))
 need=E['need'];atomic=E['atomic'];read=E['read'];digest=E['digest'];remove=E['remove']
 SYSTEMCTL='/usr/bin/systemctl'
 ENV={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','SKYBRIDGE_MAINTENANCE_DIR':'','SKYBRIDGE_UPDATE_AGENT_OFFLINE':'1'}
@@ -36,8 +38,12 @@ def socket_path(site): return Path('/run/skybridge-cms-updater')/site_tag(site)/
 
 def config(path,inspect=False):
     p=Path(path);C['trusted_root'](p,private=True);r=C['decode'](p.read_bytes())
-    need(isinstance(r,dict) and set(r)=={'profile','fpm_socket','writer_units','maintenance_dir'},'Invalid agent configuration')
+    need(isinstance(r,dict) and set(r)=={'profile','fpm_socket','writer_units','maintenance_dir','agent_public_key','keep_checkpoints'},'Invalid agent configuration')
     q=C['validate_profile'](r['profile']);C['trusted_root'](Path(q['state']),True,True)
+    key=C['absolute'](r['agent_public_key']);C['trusted_root'](key)
+    C['separate'](Path(q['site']),key);C['separate'](Path(q['state']),key)
+    need(key!=Path(q['public_key']),'Separate privileged signing key required')
+    keep=r['keep_checkpoints'];need(keep is None or (type(keep) is int and keep>=1),'Invalid checkpoint retention policy')
     C['absolute'](r['fpm_socket']);extra=r['maintenance_dir']
     if extra: C['absolute'](extra)
     units=r['writer_units'];fpm=q['service']['unit'];own='skybridge-cms-updater-'+site_tag(q['site'])+'.service'
@@ -213,9 +219,42 @@ def fetch(name,limit,output=None,exact_size=False):
     need(not exact_size or count==limit,'Incomplete release download');return b''.join(chunks)
 
 
-def signed_offer(p):
+def optional_rotation(name):
+    try: return fetch(name,65536)
+    except urllib.error.HTTPError as error:
+        if error.code==404: return None
+        raise
+
+
+def signed_offer(p, evidence=False):
+    state=Path(p['state']);trust=T['refresh'](state,p['openssl_cli'],optional_rotation)
     raw=fetch('channel.json',65536);sig=fetch('channel.json.sig',64,exact_size=True)
-    return C['verify_channel'](raw,sig,p['public_key'],p['openssl_cli'])
+    offer=T['offer'](raw,sig,trust,p['openssl_cli'])
+    return (offer,trust,raw,sig) if evidence else offer
+
+
+def handoff(p,bundle,channel,trust,raw,sig):
+    state=Path(p['state']);proposal=state/'agent-proposal'
+    with tempfile.TemporaryDirectory(dir=state,prefix='agent-review-') as name:
+        verified=E['verified_bundle'](bundle,channel['sha256'],Path(name))
+        need((verified['build'],verified['version'])==(channel['build'],channel['version']),'Release metadata mismatch')
+        expected={n:verified['files'].get('system/cli/'+n) for n in T['AGENT_FILES']}
+        need(all(isinstance(h,str) and E['HEX'].fullmatch(h) for h in expected.values()),'Release lacks agent component inventory')
+        if expected=={n:digest(HERE/n) for n in T['AGENT_FILES']}: return False
+        manifest=fetch(f"agent-upgrade.{channel['build']}.json",65536)
+        signature=fetch(f"agent-upgrade.{channel['build']}.json.sig",64,exact_size=True)
+        T['upgrade'](manifest,signature,trust,p['openssl_cli'],channel,verified['files'])
+        need(not proposal.exists() and not proposal.is_symlink(),'Privileged proposal already pending')
+        tmp=Path(tempfile.mkdtemp(dir=state,prefix='.agent-proposal-'))
+        try:
+            with bundle.open('rb') as src,(tmp/'bundle.zip').open('xb') as dst:
+                shutil.copyfileobj(src,dst);dst.flush();os.fsync(dst.fileno())
+            for n,data in (('channel.json',raw),('channel.sig',sig),('manifest.json',manifest),('manifest.sig',signature)):
+                with (tmp/n).open('xb') as f: f.write(data);f.flush();os.fsync(f.fileno())
+            E['fsync_dir'](tmp);tmp.rename(proposal);E['fsync_dir'](state)
+        finally:
+            if tmp.exists(): shutil.rmtree(tmp)
+        return True
 
 
 def line(s,limit=4096):
@@ -234,38 +273,55 @@ def socket_dir(path):
         p.mkdir(mode=0o755,exist_ok=True);C['trusted_root'](p,True);p.chmod(0o755)
 
 
-def serve(c):
+def serve(c,ready_fd,activate_fd):
     p=c['profile'];state=Path(p['state']);site=Path(p['site']);backend=Backend(c);engine=E['Engine'](p,backend)
     lock=(state/'agent.lock').open('a+b');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     request_path=state/'request.json';wake=threading.Event();mutex=threading.Lock()
-    if engine.pending.exists():
-        try: engine.recover()
-        except Exception as e: print('Recovery requires attention:',repr(e),file=sys.stderr,flush=True);engine.status('recovery_required',0,'recovery')
-        remove(request_path)
-    elif request_path.exists(): wake.set()
+    backend.inspect();T['load'](state)
     def worker():
         while True:
-            wake.wait();wake.clear()
+            wake.wait(15);wake.clear()
+            if engine.pending.exists():
+                try:
+                    with mutex: engine.recover();remove(request_path)
+                except Exception as e:
+                    print('Recovery requires attention:',repr(e),file=sys.stderr,flush=True);engine.status('recovery_required',0,'recovery');continue
+                try: engine.prune(c['keep_checkpoints'])
+                except Exception as error: print('Checkpoint retention deferred:',repr(error),file=sys.stderr,flush=True)
+                continue
             with mutex: req=read(request_path)
             if req is None: continue
             try:
-                engine.status('preparing',req['build']);offer=signed_offer(p)
+                engine.status('preparing',req['build']);offer,trust,raw,sig=signed_offer(p,True)
                 baseline=read(state/'baseline.json');C['authorize_offer'](req,offer,baseline['build'])
                 with tempfile.TemporaryDirectory(dir=state,prefix='incoming-') as name:
                     bundle=Path(name)/'bundle.zip'
                     with bundle.open('xb') as f: fetch(offer['file'],offer['bytes'],f,True);f.flush();os.fsync(f.fileno())
-                    need(digest(bundle)==offer['sha256'],'Bundle digest mismatch');engine.apply(bundle,offer)
+                    need(digest(bundle)==offer['sha256'],'Bundle digest mismatch');transfer=handoff(p,bundle,offer,trust,raw,sig)
+                    if not transfer: engine.apply(bundle,offer)
+                if transfer: os._exit(75)  # supervisor owns the durable proposal; retain request
+                try: engine.prune(c['keep_checkpoints'])
+                except Exception as error: print('Checkpoint retention deferred:',repr(error),file=sys.stderr,flush=True)
             except Exception as e:
+                if (state/'agent-proposal').exists() and not engine.pending.exists(): os._exit(75)
                 print('Update stopped:',repr(e),file=sys.stderr,flush=True)
                 if engine.pending.exists(): engine.status('recovery_required',req['build'],'recovery')
                 elif (read(state/'status.json') or {}).get('phase') not in ('rolled_back','failed'): engine.status('failed',req['build'],'package')
             finally:
                 with mutex: remove(request_path)
-    threading.Thread(target=worker,daemon=True).start()
+    def worker_entry():
+        try: worker()
+        except BaseException as error:
+            print('Updater worker stopped:',repr(error),file=sys.stderr,flush=True);os._exit(1)
     path=socket_path(site);socket_dir(path)
     if path.exists(): need(stat.S_ISSOCK(path.lstat().st_mode) and path.lstat().st_uid==0,'Unexpected socket path');path.unlink()
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as listener:
         listener.bind(str(path));os.chown(path,0,p['roles']['web']['gid']);path.chmod(0o660);listener.listen(16)
+        # No recovery, site write, or request processing before the stable
+        # supervisor commits this slot. EOF means the trial was abandoned.
+        try: os.write(ready_fd,b'R');need(os.read(activate_fd,1)==b'G','Privileged slot not activated')
+        finally: os.close(ready_fd);os.close(activate_fd)
+        wake.set();threading.Thread(target=worker_entry,daemon=True).start()
         while True:
             conn,_=listener.accept()
             with conn:
@@ -274,7 +330,10 @@ def serve(c):
                     pid,uid,gid=peer(conn);need((site/'.cms-update-agent').is_file() and (uid==0 or in_unit(pid,backend.fpm)),'Peer is outside enrolled FPM service')
                     raw=line(conn);req=C['request'](raw,uid,p,operator=uid==0)
                     if req['operation']=='status': result={'ok':True,'status':read(state/'status.json') or {'phase':'idle','build':0,'reason':''}}
-                    elif req['operation']=='check': result={'ok':True,'offer':signed_offer(p)}
+                    elif req['operation']=='check':
+                        with mutex:
+                            need(not engine.pending.exists() and not request_path.exists(),'Update already pending')
+                            result={'ok':True,'offer':signed_offer(p)}
                     else:
                         with mutex:
                             need(not engine.pending.exists() and not request_path.exists(),'Update already pending')
@@ -302,7 +361,7 @@ def install(args):
     need(not (state/'baseline.json').exists() and not (state/'pending.json').exists() and not (site/'.cms-update-agent').exists(),'Deployment is already enrolled')
     C['trusted_root'](Path(args.config),private=True)
     dest=Path('/opt/skybridge-cms-updater')/tag;conf=Path('/etc/skybridge-cms-updater')/(tag+'.json')
-    program=dest/'update-agent.py';python=Path(sys.executable).resolve();C['trusted_root'](python)
+    program=dest/'update-agent-supervisor.py';python=Path(sys.executable).resolve();C['trusted_root'](python)
     name,service=unit_text(p,conf,program,python);unitdir=Path('/etc/systemd/system')
     drops=[(unitdir/(u+'.d')/('90-skybridge-cms-'+tag+'.conf'),f'[Service]\nExecStartPre=+{python} -I {program} guard --config {conf} --unit {u}\n') for u in [p['service']['unit'],*c['writer_units']]]
     need(not dest.exists() and not conf.exists() and not (unitdir/name).exists() and not any(x.exists() for x,_ in drops),'Agent installation conflict')
@@ -326,10 +385,17 @@ def install(args):
         path.chmod(0o644);E['fsync_dir'](path.parent)
     try:
         dest.mkdir(mode=0o755);dest.chmod(0o755)
-        for member in ('update-agent.py','update-agent-contract.py','update-agent-executor.py','update-agent-db.php'):
+        for member in (*T['AGENT_FILES'],'update-agent-supervisor.py'):
             src=HERE/member;C['trusted_root'](src);shutil.copyfile(src,dest/member);(dest/member).chmod(0o644)
+        slots=dest/'slots';slots.mkdir(mode=0o755);slots.chmod(0o755)
+        initial=slots/'initial';initial.mkdir(mode=0o755);initial.chmod(0o755)
+        for member in T['AGENT_FILES']:
+            shutil.copyfile(dest/member,initial/member);(initial/member).chmod(0o644)
+        E['sync_tree'](dest);E['fsync_dir'](dest.parent)
         with tempfile.TemporaryDirectory(dir=state,prefix='enroll-') as name_tmp:
             baseline=E['verified_bundle'](Path(args.baseline),args.sha256,Path(name_tmp));E['verify_code'](site,baseline,p['roles']['code']);backend.protected_data(site,baseline['files']);backend.current(site,baseline['schema']);backend.idle(site)
+        T['enroll'](state,p['public_key'],c['agent_public_key'],p['openssl_cli']);created.append(state/'trust.json')
+        atomic(state/'agent-active.json',{'slot':'initial','build':baseline['build'],'files':{n:digest(initial/n) for n in T['AGENT_FILES']}});created.append(state/'agent-active.json')
         atomic(conf,c);created.append(conf);atomic(state/'baseline.json',baseline);created.append(state/'baseline.json')
         write(unitdir/name,service)
         for path,text in drops: write(path,text)
@@ -366,6 +432,8 @@ def main():
     for action in ('serve','guard','install','offer','queue'):
         s=subs.add_parser(action);s.add_argument('--config',required=True)
         if action=='guard': s.add_argument('--unit',required=True)
+        if action=='serve':
+            s.add_argument('--ready-fd',type=int,required=True);s.add_argument('--activate-fd',type=int,required=True)
         if action=='install': s.add_argument('--baseline',required=True);s.add_argument('--sha256',required=True)
         if action=='queue': s.add_argument('--build',type=int,required=True);s.add_argument('--sha256',required=True)
     args=parser.parse_args()
@@ -373,7 +441,7 @@ def main():
     if args.operation=='install': install(args)
     elif args.operation=='offer': operator_request(config(args.config),{'operation':'check'})
     elif args.operation=='queue': operator_request(config(args.config),{'operation':'apply','build':args.build,'sha256':args.sha256})
-    else: serve(config(args.config))
+    else: serve(config(args.config),args.ready_fd,args.activate_fd)
     return 0
 
 
