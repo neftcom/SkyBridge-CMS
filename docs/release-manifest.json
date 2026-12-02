@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "db74fe25a5fae0b4d10548b1c9dd9988c86c9a8b",
+  "base_code_commit": "7b1b7e3f51b17eb6cfb9647e61f5145873ade05f",
   "files": [
     {
       "path": ".gitignore",
@@ -146,18 +146,18 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 47480,
-      "git_blob_sha1": "5f4237dd167d64e66f247a9724f17c433b028485"
+      "bytes": 54803,
+      "git_blob_sha1": "e4a08398f7dd0b7d0e874e47bb1aaf79d8d354b8"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 219727,
-      "git_blob_sha1": "da6ad677d874782fbe1168ffd30ab9ade2b08df6"
+      "bytes": 222282,
+      "git_blob_sha1": "67c8de2537e0bf5dad385ec49fb6be00fac4eae3"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 203671,
-      "git_blob_sha1": "23fdc9ab5cd64bf6c96ff0dd8c6585dd4224fd19"
+      "bytes": 206352,
+      "git_blob_sha1": "3552d6bdd060645c3fba531b384dde3f8cbc930a"
     },
     {
       "path": "docs/license-audit.json",
@@ -2731,8 +2731,8 @@
     },
     {
       "path": "templates/admin/components/structure-functions.php",
-      "bytes": 3851,
-      "git_blob_sha1": "8ff733692c74666bf7f90d622ff0de6dd680943f"
+      "bytes": 4066,
+      "git_blob_sha1": "92845cfc391c78103cd6c2ffefabed1287fd83c7"
     },
     {
       "path": "templates/admin/components/structures.php",
@@ -3146,8 +3146,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 18301,
-      "git_blob_sha1": "b5bdfd5d37459326b7fb52ace37baa758035b574"
+      "bytes": 18381,
+      "git_blob_sha1": "08ec76ca326a0fb6bf267b1984fc45c95b53c433"
     },
     {
       "path": "tests/access-batch.py",
@@ -3231,8 +3231,8 @@
     },
     {
       "path": "tests/admin-page-matrix-sql.py",
-      "bytes": 11827,
-      "git_blob_sha1": "eef8f7d595b95f4f0cb5df7403d83992a3314073"
+      "bytes": 14050,
+      "git_blob_sha1": "033005620d1cef8c17a8793f0d42436035703ab6"
     },
     {
       "path": "tests/admin-recovery.php",
@@ -3901,8 +3901,8 @@
     },
     {
       "path": "tests/index-plans.py",
-      "bytes": 8971,
-      "git_blob_sha1": "a674266616b4983d474cf2fe06b7be9725b1111b"
+      "bytes": 14562,
+      "git_blob_sha1": "7cf84da8c62e5e21735e2e1591f31cdad1f2d6b5"
     },
     {
       "path": "tests/install-cleanup.php",
