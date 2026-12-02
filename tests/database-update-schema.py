@@ -7,9 +7,10 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
 base = ["schema.sql","module-store.sql","access-schema.sql","content-schema.sql","content-language.sql",
         "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql"]
-# The future SQL exists only in this test fixture.
-migration = "CREATE INDEX core_fixture_future ON core_accounts(created_at);"
-digest = hashlib.sha256(migration.encode()).hexdigest()
+# Exercise the actual deployed forward step, not a fictional index.
+raw = (root/"migrations/000039.sql").read_bytes()
+migration = raw.decode("utf-8")
+digest = hashlib.sha256(raw).hexdigest()
 n = 0
 def check(ok):
     global n
@@ -26,9 +27,13 @@ def base_db(db):
 def apply(db):
     # sqlite3.executescript commits an existing transaction; use individual
     # trusted DDL statements here to exercise actual transactional DDL.
-    for stmt in migration.split(";"):
-        if stmt.strip():
+    stmt = ''
+    for line in migration.splitlines(keepends=True):
+        stmt += line
+        if sqlite3.complete_statement(stmt):
             db.execute(stmt)
+            stmt = ''
+    assert not stmt.strip()
     db.execute("INSERT INTO core_schema_migrations VALUES(39,?,1,'checkpoint')",(digest,))
     db.execute("PRAGMA user_version=39")
 with tempfile.TemporaryDirectory() as temp:

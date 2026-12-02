@@ -45,11 +45,13 @@ with tempfile.TemporaryDirectory() as work:
         with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 data = (source/name).read_bytes()
-                if not legacy and name=='system/core/db.php':
-                    data,count=re.subn(rb'const CMS_DB_SCHEMA=38;', b'const CMS_DB_SCHEMA=39;', data)
-                    assert count==1
-                    target_schema=39
-                    z.writestr('system/core/migrations/000039.sql','CREATE INDEX core_test_future ON core_accounts(created_at);')
+                if legacy and name=='system/core/migrations/000039.sql':
+                    continue
+                if name=='system/core/db.php':
+                    target_schema=int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
+                    assert target_schema==39
+                    if legacy:
+                        data=data.replace(b'const CMS_DB_SCHEMA=39;',b'const CMS_DB_SCHEMA=38;')
                 if legacy and name=='VERSION':
                     data = b'0.1b.7-dev\n'
                 z.writestr(name,data)
@@ -105,7 +107,7 @@ with tempfile.TemporaryDirectory() as work:
     assert row('offer-review')['changes']['conflict']==['VERSION']
     (site/'VERSION').write_bytes(original)
     offer()
-    # Initialize the current baseline directly; only this fixture supplies the future migration.
+    # Initialize released schema 38; the candidate carries the real 39 migration.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
     assert schema()==38
     media=site/'data/media/local.txt'

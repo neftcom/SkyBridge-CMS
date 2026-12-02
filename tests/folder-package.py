@@ -58,6 +58,7 @@ with tempfile.TemporaryDirectory() as work:
         [$script,$site]=$argv;
         define('SPS_FOLDER_PACKAGE',hash_file('sha256',$site.'/install/release.json'));
         require $site.'/install/folder.php';
+        $meta=folder_files();
         function sps_admin_post() {}
         folder_write($site.'/system/core/db-update.php', '<?php
             function cms_db_require_version(PDO $db): void {}
@@ -71,7 +72,7 @@ with tempfile.TemporaryDirectory() as work:
         (new PDO('sqlite:'.$file))->exec('PRAGMA user_version=38');chmod($file,0600);
         $_SERVER['REQUEST_METHOD']='POST';$_POST['folder']='check';$_SESSION=['csrf'=>'test'];
         ob_start();folder_owner($site);$html=ob_get_clean();
-        if (!str_contains($html,'SQLite 38 → 38')||str_contains($html,'name="password"'))
+        if (!str_contains($html,'SQLite 38 → '.$meta['target'])||str_contains($html,'name="password"'))
             throw new Exception('Legacy preflight failed');
         $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
         folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE]);

@@ -78,8 +78,9 @@ def check_plan(php, site, owner):
     response = subprocess.check_output([php, site/'system/cli/database-update.php', 'plan'],
                                       cwd=site, env={**os.environ, 'SKYBRIDGE_MAINTENANCE_DIR': ''}, **owner)
     plan = json.loads(response)
-    if plan['from'] != 38 or plan['target'] != 38 or plan['changed']:
+    if plan['from'] != plan['target'] or plan['changed']:
         raise ValueError('Database or module migrations required; code-only switch stopped')
+    return plan['target']
 
 
 def checkpoint(site, stage, db, owner):
@@ -241,8 +242,8 @@ def run(args):
             if not (stage/k).is_file() or (stage/k).resolve() != stage/k:
                 raise ValueError(f'Missing or linked candidate file: {k}')
         checkpoint(site, stage, db, owner)
-        check_plan(args.php, stage, owner)
-        print('Backup verified; target code on the DB copy: schema 38, no migrations pending.', flush=True)
+        schema = check_plan(args.php, stage, owner)
+        print(f'Backup verified; target code on the DB copy: schema {schema}, no migrations pending.', flush=True)
         entries = [(name, inode(site/name), inode(stage/name)) for name in roots]
         job = {'site': str(site), 'unit': args.service, 'stage': str(stage), 'entries': entries,
                'target': args.target_sha}
@@ -270,7 +271,7 @@ def run(args):
     journal.replace(completed)
     sync_dir(state)
     stage.chmod(0o700)
-    print(f'UPDATED. Schema 38. Backup and previous code: {stage}')
+    print(f'UPDATED. Schema {schema}. Backup and previous code: {stage}')
 
 
 
@@ -534,7 +535,7 @@ def update_from_release(args):
             offer_completed_cleanup(site, dirs, download, sums)
         except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
             print(f'Автоматическая очистка комплекта недоступна: {error}', file=sys.stderr)
-        print(f'Готово. Установлена сборка {target}, схема БД 38.')
+        print(f'Готово. Установлена сборка {target}; схема БД проверена мастером.')
 
 
 if __name__ == '__main__':

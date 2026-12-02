@@ -33,7 +33,7 @@ function cms_content_comment_list_sql(): string {
         meta AS (SELECT total,pages,max(1,min(number,pages)) AS number,size FROM limits),
         page_rows AS (SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
             p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
-        FROM ranked v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
+        FROM ranked v CROSS JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
         LEFT JOIN core_content_entries p ON p.reply_no=pv.id AND p.thread_id=pv.entry_id
