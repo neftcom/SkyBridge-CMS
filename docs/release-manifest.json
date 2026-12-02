@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-02",
-  "base_code_commit": "f03b77fcfb06582803d1d305e9798f61a2fd194a",
+  "base_code_commit": "61db25b1adc5aa0df645d5274b65afeac378c1f5",
   "files": [
     {
       "path": ".gitignore",
@@ -131,8 +131,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 8380,
-      "git_blob_sha1": "50159e98471a212e2d2155b7baa5e3a2780cbfe1"
+      "bytes": 8437,
+      "git_blob_sha1": "1990c570c5332248651f1dca61e930c8854a050a"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -151,18 +151,18 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 58679,
-      "git_blob_sha1": "b5ed158c18eb364d1e82ee1930dad1608596ca18"
+      "bytes": 61060,
+      "git_blob_sha1": "b1ac4b9457b438f07d59f68a7aa6f1b8eff39210"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 5013,
-      "git_blob_sha1": "d636f4d20b0eb3f652ec846c62ce0476473cc0ae"
+      "bytes": 6689,
+      "git_blob_sha1": "b37c1e422b1f1ebe3455c4fbbd1a1c121016e1aa"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 61014,
-      "git_blob_sha1": "2b9de011028bb410d1c3960cac870f9a6c10d091"
+      "bytes": 61470,
+      "git_blob_sha1": "39757b63ba34867cf5a98eb6d1024f0aa38bb92b"
     },
     {
       "path": "docs/license-audit.json",
@@ -186,8 +186,8 @@
     },
     {
       "path": "docs/published-folder.json",
-      "bytes": 145931,
-      "git_blob_sha1": "7d39c383b6dc6d4057c3f1bc7bd9f1b40e2b67de"
+      "bytes": 156744,
+      "git_blob_sha1": "571de8c4506e340550e336e1295bec812e57f822"
     },
     {
       "path": "docs/runtime-dependencies.md",
@@ -216,8 +216,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 137904,
-      "git_blob_sha1": "60c22665aa2989efd973d414b19f21d1d838fa43"
+      "bytes": 137910,
+      "git_blob_sha1": "d70b5f95576d77e5ff272262478c8eafc817c18d"
     },
     {
       "path": "docs/theme-structure.md",

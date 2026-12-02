@@ -11,7 +11,7 @@
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json) |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Статус | Рабочий кандидат SQL-OPT-08; публикация комплекта и полная приёмка не завершены |
+| Статус | Опубликованный кандидат SQL-OPT-08; целевые нативные испытания пакета пройдены, полная приёмка CMS не завершена |
 
 [Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md).
 
