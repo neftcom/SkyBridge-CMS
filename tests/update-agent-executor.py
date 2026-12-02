@@ -121,7 +121,11 @@ def run_case(case):
         root=Path(name);site=root/'site';site.mkdir();state=root/'state';state.mkdir()
         p={'site':str(site),'state':str(state),'roles':{'code':{'uid':os.geteuid(),'gid':os.getegid()}}}
         old,oldoffer,outer=fixture_bundle(root/'old.zip',1,38)
-        target,offer,_=fixture_bundle(root/'new.zip',2,40,True,{'data/layout.json':b'changed'} if case=='layout' else None)
+        target,offer,_=fixture_bundle(root/'new.zip',3 if case.startswith('intermediate') else 2,40,True,{'data/layout.json':b'changed'} if case=='layout' else None)
+        prior=None
+        if case.startswith('intermediate'):
+            _,intermediate,outer=fixture_bundle(root/'intermediate.zip',2,39)
+            work=root/'prior';work.mkdir();prior=E['verified_bundle'](root/'intermediate.zip',intermediate['sha256'],work)
         for k,v in old.items(): path=site/k;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(v)
         (site/'modules/local').mkdir();(site/'modules/local/own.php').write_bytes(b'local module')
         (site/'data/media').mkdir();(site/'data/media/own.txt').write_bytes(b'keep')
@@ -136,13 +140,13 @@ def run_case(case):
         if case=='link': (site/'modules/local/link').symlink_to('/etc/passwd')
         if case=='hardlink': os.link(site/'modules/local/own.php',site/'modules/local/other.php')
         if case=='corrupt': (root/'new.zip').write_bytes(b'corrupt')
-        backend=Backend(site,p,case);engine=E['Engine'](p,backend)
+        backend=Backend(site,p,'migration-crash' if case=='intermediate-crash' else case);engine=E['Engine'](p,backend)
         g=E['Engine'].apply.__globals__;old_exchange=g['exchange']
         if case=='exchange-crash':
             def crash_exchange(a,b): old_exchange(a,b);raise Crash('first exchanged root')
             g['exchange']=crash_exchange
         crash=False;error=False
-        try: engine.apply(root/'new.zip',offer)
+        try: engine.apply(root/'new.zip',offer,prior)
         except Crash: crash=True
         except (ValueError,OSError,RuntimeError,zipfile.BadZipFile): error=True
         finally: g['exchange']=old_exchange
@@ -155,9 +159,9 @@ def run_case(case):
                 ck((site/'.cms-update-fence').is_file())
                 ck(not E['guard'](state,site,'writer.service','php.service'))
             engine=E['Engine'](p,backend);engine.recover()
-        if case=='ok' or case=='finish-crash':
+        if case in ('ok','finish-crash','intermediate'):
             ck((site/'VERSION').read_bytes()==target['VERSION']);ck(not (site/'install').exists());ck((site/'system/new-dir').stat().st_mode&0o755==0o755)
-            ck(E['read'](state/'status.json')['phase']=='accepted');ck(E['read'](state/'baseline.json')['build']==2)
+            ck(E['read'](state/'status.json')['phase']=='accepted');ck(E['read'](state/'baseline.json')['build']==offer['build'])
             with sqlite3.connect(db) as con:
                 ck(con.execute('PRAGMA user_version').fetchone()==(40,));ck(con.execute('SELECT title,extra FROM sample WHERE id=1').fetchone()==('owner data','migrated'))
                 if case=='finish-crash': ck(con.execute('SELECT title FROM sample WHERE id=2').fetchone()==('post-commit write',))
@@ -176,7 +180,7 @@ def run_case(case):
         print('PASS:',case)
 
 
-for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash'):
+for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash'):
     run_case(case)
 
 # Real FastCGI framing, using a local socket fixture rather than a live FPM.

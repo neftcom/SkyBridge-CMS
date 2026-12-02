@@ -197,7 +197,7 @@ def switch(site,stage,entries,forward):
         fsync_dir(site);fsync_dir(stage)
 
 
-def installed_folder(site,old,target,role):
+def installed_folder(site,old,target,role,previous_installer=None):
     p=site/'install'
     if node(p) is None: return False
     secure_tree(p,role)
@@ -208,7 +208,9 @@ def installed_folder(site,old,target,role):
         names.remove('.unpack.lock')
     need(names==OUTER,'Unknown files in install directory')
     actual={n:digest(p/n) for n in names}
-    need(actual in (old['launchers'],target['launchers']),'Install directory belongs to another package')
+    known=[old['launchers'],target['launchers']]
+    if previous_installer is not None: known.append(previous_installer['launchers'])
+    need(actual in known,'Install directory belongs to another package')
     return True
 
 
@@ -228,7 +230,7 @@ class Engine:
     def save(self,j,phase):
         j['phase']=phase;atomic(self.pending,j);self.status(phase,j['target']['build'])
 
-    def apply(self,bundle,offer):
+    def apply(self,bundle,offer,previous_installer=None):
         need(not self.pending.exists() and node(self.fence) is None,'Recovery required')
         self.backend.inspect();old=read(self.state/'baseline.json');need(old is not None,'Missing trusted baseline')
         ident=uuid.uuid4().hex;job=self.state/('job-'+ident);job.mkdir(mode=0o700)
@@ -239,14 +241,14 @@ class Engine:
             need(target['build']==offer['build'] and target['version']==offer['version'] and target['build']>old['build'] and target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
             need(all(old['files'].get(n)==target['files'].get(n) for n in PROTECTED_DATA),'Storage layout requires an explicit migration')
             entries,initial=prepare_code(self.site,stage,old,target,job/'payload.zip',self.role)
-            has_install=installed_folder(self.site,old,target,self.role)
+            has_install=installed_folder(self.site,old,target,self.role,previous_installer)
             if has_install:
                 initial.update(code_stamp(self.site,['install'],self.role));entries.append(['install',node(self.site/'install'),None])
             journal={'id':ident,'site_id':node(self.site),'parent_id':node(self.site.parent),'old':old,'target':target,'entries':entries,'services':self.backend.active_units(),'backup_sha':None}
             self.save(journal,'quiescing');atomic(self.fence,{'job':ident},0o644)
             self.backend.stop_units(journal['services']);self.backend.idle(self.site)
             self.backend.protected_data(self.site,old['files']);verify_code(self.site,old,self.role)
-            need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role)==has_install,'Code changed during preparation')
+            need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role,previous_installer)==has_install,'Code changed during preparation')
             self.backend.current(self.site,old['schema'])
             self.backend.snapshot(self.site,job/'before.sqlite3');journal['backup_sha']=digest(job/'before.sqlite3');self.save(journal,'backup')
             plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],old['schema'],target['schema'])

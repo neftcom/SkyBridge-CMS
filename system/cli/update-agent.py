@@ -257,6 +257,62 @@ def handoff(p,bundle,channel,trust,raw,sig):
         return True
 
 
+def bootstrap_path(state,sha):
+    need(isinstance(sha,str) and E['HEX'].fullmatch(sha),'Invalid pinned local archive digest')
+    return state/('bootstrap-'+sha+'.zip')
+
+
+def stage_bootstrap(state,source,sha):
+    """Operator input is copied and hashed in root-owned storage before queuing."""
+    dest=bootstrap_path(state,sha);C['trusted_root'](source)
+    if dest.exists() or dest.is_symlink():
+        C['trusted_root'](dest,private=True);need(digest(dest)==sha,'Stored bootstrap archive differs');return dest
+    with tempfile.NamedTemporaryFile(dir=state,prefix='.bootstrap-',delete=False) as out:
+        tmp=Path(out.name)
+        try:
+            with source.open('rb') as f: shutil.copyfileobj(f,out)
+            out.flush();os.fsync(out.fileno());need(digest(tmp)==sha,'Pinned bootstrap digest differs')
+            try: os.link(tmp,dest)
+            except FileExistsError:
+                C['trusted_root'](dest,private=True);need(digest(dest)==sha,'Stored bootstrap archive differs')
+            E['fsync_dir'](state)
+        finally: tmp.unlink(missing_ok=True)
+    return dest
+
+
+def bootstrap_review(p,req,agent_dir=HERE,supervisor=None):
+    """First transition only. No unsigned channel or privileged self-update."""
+    C['request'](json.dumps(req).encode(),0,p,operator=True)
+    state=Path(p['state']);old=read(state/'baseline.json');active=read(state/'agent-active.json')
+    need(old and active and active['slot']=='initial' and active['build']==old['build'] and
+         'system/update-agent.php' not in old['files'],'Local bootstrap is only available before first managed release')
+    bundle=bootstrap_path(state,req['sha256']);C['trusted_root'](bundle,private=True)
+    with tempfile.TemporaryDirectory(dir=state,prefix='bootstrap-review-') as name:
+        target=E['verified_bundle'](bundle,req['sha256'],Path(name))
+    need(target['build']==req['build'] and target['build']>old['build'] and C['VERSION'].fullmatch(target['version']) and
+         'system/update-agent.php' in target['files'],'Invalid first managed release')
+    expected={n:target['files'].get('system/cli/'+n) for n in T['AGENT_FILES']}
+    need(expected==active['files']=={n:digest(agent_dir/n) for n in T['AGENT_FILES']},'Bootstrap cannot replace privileged agent bytes')
+    supervisor=supervisor or Path('/opt/skybridge-cms-updater')/site_tag(p['site'])/'update-agent-supervisor.py'
+    C['trusted_root'](supervisor)
+    need(target['files'].get('system/cli/update-agent-supervisor.py')==digest(supervisor),'Bootstrap cannot replace supervisor')
+    prior=None
+    if req['installer_sha256'] is not None:
+        archive=bootstrap_path(state,req['installer_sha256']);C['trusted_root'](archive,private=True)
+        with tempfile.TemporaryDirectory(dir=state,prefix='installer-review-') as name:
+            prior=E['verified_bundle'](archive,req['installer_sha256'],Path(name))
+        need(old['build']<=prior['build']<=target['build'],'Unexpected prior installer build')
+    return bundle,target,prior
+
+
+def queue_bootstrap(c,args):
+    p=c['profile'];state=Path(p['state']);need((args.previous_installer is None)==(args.previous_sha256 is None),'Both previous installer and digest required')
+    stage_bootstrap(state,Path(args.bundle),args.sha256)
+    if args.previous_installer is not None: stage_bootstrap(state,Path(args.previous_installer),args.previous_sha256)
+    req={'operation':'bootstrap','build':args.build,'sha256':args.sha256,'installer_sha256':args.previous_sha256}
+    bootstrap_review(p,req);operator_request(c,req)
+
+
 def line(s,limit=4096):
     raw=bytearray()
     while len(raw)<=limit:
@@ -292,14 +348,19 @@ def serve(c,ready_fd,activate_fd):
             with mutex: req=read(request_path)
             if req is None: continue
             try:
-                engine.status('preparing',req['build']);offer,trust,raw,sig=signed_offer(p,True)
-                baseline=read(state/'baseline.json');C['authorize_offer'](req,offer,baseline['build'])
-                with tempfile.TemporaryDirectory(dir=state,prefix='incoming-') as name:
-                    bundle=Path(name)/'bundle.zip'
-                    with bundle.open('xb') as f: fetch(offer['file'],offer['bytes'],f,True);f.flush();os.fsync(f.fileno())
-                    need(digest(bundle)==offer['sha256'],'Bundle digest mismatch');transfer=handoff(p,bundle,offer,trust,raw,sig)
-                    if not transfer: engine.apply(bundle,offer)
-                if transfer: os._exit(75)  # supervisor owns the durable proposal; retain request
+                engine.status('preparing',req['build'])
+                if req['operation']=='bootstrap':
+                    bundle,target,prior=bootstrap_review(p,req)
+                    engine.apply(bundle,{'build':target['build'],'version':target['version'],'sha256':req['sha256']},prior)
+                else:
+                    offer,trust,raw,sig=signed_offer(p,True)
+                    baseline=read(state/'baseline.json');C['authorize_offer'](req,offer,baseline['build'])
+                    with tempfile.TemporaryDirectory(dir=state,prefix='incoming-') as name:
+                        bundle=Path(name)/'bundle.zip'
+                        with bundle.open('xb') as f: fetch(offer['file'],offer['bytes'],f,True);f.flush();os.fsync(f.fileno())
+                        need(digest(bundle)==offer['sha256'],'Bundle digest mismatch');transfer=handoff(p,bundle,offer,trust,raw,sig)
+                        if not transfer: engine.apply(bundle,offer)
+                    if transfer: os._exit(75)  # supervisor owns the durable proposal; retain request
                 try: engine.prune(c['keep_checkpoints'])
                 except Exception as error: print('Checkpoint retention deferred:',repr(error),file=sys.stderr,flush=True)
             except Exception as e:
@@ -338,6 +399,7 @@ def serve(c,ready_fd,activate_fd):
                         with mutex:
                             need(not engine.pending.exists() and not request_path.exists(),'Update already pending')
                             baseline=read(state/'baseline.json');need(req['build']>baseline['build'],'Release is not newer')
+                            if req['operation']=='bootstrap': bootstrap_review(p,req)
                             atomic(request_path,req);engine.status('queued',req['build']);wake.set()
                         result={'ok':True,'status':{'phase':'queued','build':req['build'],'reason':''}}
                 except Exception as e:
@@ -429,17 +491,21 @@ def operator_request(c,request):
 def main():
     os.umask(0o077);need(os.geteuid()==0,'Operator agent must run as root');C['trusted_root'](Path(__file__).resolve())
     parser=argparse.ArgumentParser(description=__doc__);subs=parser.add_subparsers(dest='operation',required=True)
-    for action in ('serve','guard','install','offer','queue'):
+    for action in ('serve','guard','install','offer','queue','status','queue-bootstrap'):
         s=subs.add_parser(action);s.add_argument('--config',required=True)
         if action=='guard': s.add_argument('--unit',required=True)
         if action=='serve':
             s.add_argument('--ready-fd',type=int,required=True);s.add_argument('--activate-fd',type=int,required=True)
         if action=='install': s.add_argument('--baseline',required=True);s.add_argument('--sha256',required=True)
-        if action=='queue': s.add_argument('--build',type=int,required=True);s.add_argument('--sha256',required=True)
+        if action in ('queue','queue-bootstrap'): s.add_argument('--build',type=int,required=True);s.add_argument('--sha256',required=True)
+        if action=='queue-bootstrap':
+            s.add_argument('--bundle',required=True);s.add_argument('--previous-installer');s.add_argument('--previous-sha256')
     args=parser.parse_args()
     if args.operation=='guard': return 0 if guard_file(args.config,args.unit) else 1
     if args.operation=='install': install(args)
     elif args.operation=='offer': operator_request(config(args.config),{'operation':'check'})
+    elif args.operation=='status': operator_request(config(args.config),{'operation':'status'})
+    elif args.operation=='queue-bootstrap': queue_bootstrap(config(args.config),args)
     elif args.operation=='queue': operator_request(config(args.config),{'operation':'apply','build':args.build,'sha256':args.sha256})
     else: serve(config(args.config),args.ready_fd,args.activate_fd)
     return 0

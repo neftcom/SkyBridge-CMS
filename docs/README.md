@@ -4,14 +4,14 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.13-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120202 |
+| Версия приложения | [VERSION](../VERSION): 0.1b.14-dev |
+| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120203 |
 | Целевая схема ядра SQLite | **40** — [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **38** — [db-migrations.php](../system/core/db-migrations.php) |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json) |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Статус | Опубликованный кандидат SQL-OPT-08; целевые нативные испытания пакета пройдены, полная приёмка CMS не завершена |
+| Статус | Кандидат CORE-UPDATE-01A–D; локальные регрессии пройдены, целевой нативный gate и подписанная публикация открыты |
 
 [Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md) · [Защищённое обновление — в разработке](update-agent.md).
 

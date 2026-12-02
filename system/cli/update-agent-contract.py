@@ -163,6 +163,12 @@ def request(raw, peer_uid, profile, *, operator=False):
     require(isinstance(obj, dict), 'Invalid update request')
     if obj in ({'operation':'status'}, {'operation':'check'}):
         return obj
+    if obj.get('operation') == 'bootstrap':
+        require(operator and peer_uid == 0 and set(obj) == {'operation','build','sha256','installer_sha256'} and
+                integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']) and
+                (obj['installer_sha256'] is None or isinstance(obj['installer_sha256'],str) and HEX.fullmatch(obj['installer_sha256'])),
+                'Only the operator can queue a pinned first update')
+        return obj
     require(set(obj) == {'operation','build','sha256'} and obj['operation'] == 'apply' and
             integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']),
             'Only status, check or build-bound apply requests are allowed')
