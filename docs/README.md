@@ -4,10 +4,11 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.14-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120203 |
+| Версия приложения | [VERSION](../VERSION): 0.1b.15-dev |
+| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120301 |
 | Целевая схема ядра SQLite | **40** — [db.php](../system/core/db.php) |
-| База цепочки миграций ядра | **38** — [db-migrations.php](../system/core/db-migrations.php) |
+| База цепочки миграций ядра | **38** (только ранее опубликованные установки) — [db-migrations.php](../system/core/db-migrations.php) |
+| Исходная схема новой установки | **40** — [content-schema-40.sql](../system/core/content-schema-40.sql) |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json) |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |

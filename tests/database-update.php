@@ -55,6 +55,15 @@ try {
     ck(cms_core_objects($db)===cms_core_objects($from39));
     ck($from39->query('SELECT sha256 FROM core_schema_migrations WHERE version=39')->fetchColumn()===$step39['sha256']);
     unset($from39);
+    $fresh=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+    $fresh->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF');
+    cms_transaction($fresh,static fn(PDO $db)=>cms_core_install_inside($db));
+    cms_core_verify_schema($fresh,CMS_DB_SCHEMA);
+    ck(cms_core_objects($db)===cms_core_objects($fresh));
+    ck((int)$fresh->query('PRAGMA user_version')->fetchColumn()===CMS_DB_SCHEMA);
+    ck((int)$fresh->query('SELECT count(*) FROM core_schema_migrations WHERE checkpoint_id IS NOT NULL')->fetchColumn()===0);
+    reject(fn()=>cms_transaction($fresh,static fn(PDO $db)=>cms_core_install_inside($db)));
+    unset($fresh);
     $staged=cms_db_checkpoint_stage($a['id'],'stage-one');
     $copy=cms_db_connect($staged);
     ck((int)$copy->query('PRAGMA user_version')->fetchColumn()===38);

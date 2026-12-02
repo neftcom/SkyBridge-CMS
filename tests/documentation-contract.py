@@ -16,6 +16,9 @@ readme = read('docs/README.md')
 assert f'| Версия приложения | [VERSION](../VERSION): {version} |' in readme
 assert f'| Целевая схема ядра SQLite | **{schema}**' in readme
 assert f'| База цепочки миграций ядра | **{base}**' in readme
+install_base = re.search(r'const CMS_DB_INSTALL_BASE=(\d+);', read('system/core/db-migrations.php'))[1]
+assert f'| Исходная схема новой установки | **{install_base}**' in readme
+assert int(base) <= int(install_base) <= int(schema)
 assert f'| Схема ai-chat | **{chat["schema_version"]}**' in readme
 assert f'SQLite {sqlite}+' in readme
 settings = read('docs/settings.md')

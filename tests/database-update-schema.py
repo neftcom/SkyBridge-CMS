@@ -107,6 +107,21 @@ with tempfile.TemporaryDirectory() as temp:
     check(db.execute("SELECT login FROM core_accounts").fetchone()==("fixture",))
     check(db.execute("PRAGMA foreign_key_check").fetchall()==[])
     check(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
+    # New installation uses the consolidated baseline, without executing the
+    # historical DROP/CREATE operations, yet matches the published chain.
+    fresh=sqlite3.connect(":memory:")
+    fresh.execute("PRAGMA foreign_keys=ON")
+    for path in base:
+        fresh.executescript((root/("content-schema-40.sql" if path=="content-schema.sql" else path)).read_text())
+    fresh.execute("PRAGMA user_version=40")
+    fresh.executemany("INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)",[(39,digest),(40,digest40)])
+    fresh.commit()
+    check(objects(fresh)==objects(db)==objects(direct))
+    check(fresh.execute("PRAGMA user_version").fetchone()==(40,))
+    check(fresh.execute("SELECT version,sha256,checkpoint_id FROM core_schema_migrations ORDER BY version").fetchall()==[(39,digest,None),(40,digest40,None)])
+    check(fresh.execute("PRAGMA foreign_key_check").fetchall()==[])
+    check(fresh.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
+    fresh.close()
     direct.close()
     # A writer on a different connection invalidates a prepared snapshot.
     other=sqlite3.connect(path)

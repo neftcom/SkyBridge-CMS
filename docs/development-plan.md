@@ -1,6 +1,6 @@
 # SkyBridge CMS — план развития и реестр приёмки
 
-Текущая рабочая версия 0.1b.14-dev, сборка 2026120203; ядро SQLite 40 (база миграций 38), схема ai-chat 3. Статус: кандидат разработки, приёмка открыта. Технические требования — [roadmap](unified-development-roadmap.md); измерения — [database-scaling.md](database-scaling.md); исторические результаты — [development-history.md](development-history.md).
+Текущая рабочая версия 0.1b.15-dev, сборка 2026120301; ядро SQLite 40 (база миграций 38), чистая установка непосредственно из схемы 40, схема ai-chat 3. Статус: кандидат разработки, приёмка открыта. Технические требования — [roadmap](unified-development-roadmap.md); измерения — [database-scaling.md](database-scaling.md); исторические результаты — [development-history.md](development-history.md).
 
 ## Публикация в main
 
