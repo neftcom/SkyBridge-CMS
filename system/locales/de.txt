@@ -1159,3 +1159,19 @@ Widgets
 Platzierungen
 Nach Seite
 Website-Standards für integrierte Widgets. Individuelle Einstellungen gelten pro Platzierung oder Struktur.
+Universelle Auswahl
+Quellenbereich
+Alle zugänglichen Platzierungen
+Ausgewählte Platzierungen
+Inhaltsquellen
+Im Auswahlmodus Platzierungen wählen. Eine leere Auswahl umfasst nicht die gesamte Website.
+Anzuzeigende Inhalte
+Beiträge und Antworten
+Beiträge mit Bildern
+Letzte Aktualisierung
+Textinhalt
+Liste
+Textvorschauen
+Bilder
+Kombinierte Karten
+Antwort

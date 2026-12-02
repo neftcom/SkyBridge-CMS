@@ -1159,3 +1159,19 @@ Widget
 Posizionamenti
 Per pagina
 Impostazioni generali dei widget integrati. Le impostazioni individuali appartengono al posizionamento o alla struttura.
+Selezione universale
+Ambito delle fonti
+Tutti i posizionamenti accessibili
+Posizionamenti selezionati
+Fonti dei contenuti
+In modalità selezionata scegliere i posizionamenti. Una selezione vuota non include tutto il sito.
+Contenuto da mostrare
+Contenuti e risposte
+Contenuti con immagini
+Ultimo aggiornamento
+Contenuto del testo
+Elenco
+Anteprime testuali
+Immagini
+Schede combinate
+Risposta

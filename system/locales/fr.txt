@@ -1159,3 +1159,19 @@ Widgets
 Emplacements
 Par page
 Paramètres généraux des widgets intégrés. Les réglages individuels appartiennent à chaque emplacement ou structure.
+Sélection universelle
+Périmètre des sources
+Tous les emplacements accessibles
+Emplacements sélectionnés
+Sources de contenus
+En mode sélection, choisissez les emplacements. Une sélection vide ne s’étend pas à tout le site.
+Contenu à afficher
+Contenus et réponses
+Contenus avec images
+Dernière modification
+Contenu du texte
+Liste
+Aperçus textuels
+Images
+Cartes combinées
+Réponse

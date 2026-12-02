@@ -77,8 +77,8 @@ function cms_core_admin_area(string $view): string {
 // Fieldsets preserve the full POST contract, including fields in collapsed groups.
 function cms_admin_block_field_groups(array $fields): array {
     $groups=[
-        'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin','forum_order','forum_positions'],
-        'content_view'=>['view','display_variant','pagination_variant','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','image_field','date_field','size',...array_keys(cms_content_layout_enums()),...array_keys(cms_content_field_flags())],
+        'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin','forum_order','forum_positions','source_scope','selection_sources','record_kind','selection_order'],
+        'content_view'=>['view','display_variant','pagination_variant','selection_text','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','image_field','date_field','size',...array_keys(cms_content_layout_enums()),...array_keys(cms_content_field_flags())],
         'content_component'=>['component_direction','component_align','component_gap','component_variant','component_size','component_color'],
         'content_form'=>['form_fields','form_phone_fields','form_audience','form_action','form_channel','form_reply_field','accept_entries','comment_size'],
         'content_feed_formats'=>['feed_format','feed_title','feed_description','feed_size','feed_text','feed_attachments','feed_order','feed_sources']

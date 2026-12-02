@@ -1159,3 +1159,19 @@ Widgets
 Placements
 By page
 Site defaults for built-in widgets. Individual settings belong to each placement or structure.
+Universal selection
+Source scope
+All accessible placements
+Selected placements
+Content sources
+In selected mode choose the placements. An empty selection never expands to the whole site.
+Content to display
+Materials and replies
+Materials with images
+Last updated
+Text content
+List
+Text previews
+Images
+Combined cards
+Reply
