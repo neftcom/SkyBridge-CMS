@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "67d5656e932902bd2e29bdf13ab275b0113bfc09",
+  "base_code_commit": "1fda14919717f84800c4ef7f72ba3f304c7f6e0e",
   "files": [
     {
       "path": ".gitignore",
@@ -131,8 +131,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 9277,
-      "git_blob_sha1": "7f67c32888d0a6ac0d430dc0009686fd3e12bdea"
+      "bytes": 10462,
+      "git_blob_sha1": "5ddff435e11092c22466449041728a6fc466743d"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -1126,8 +1126,8 @@
     },
     {
       "path": "system/cli/site-maintenance.py",
-      "bytes": 20592,
-      "git_blob_sha1": "aa69c29da77650e80c14b881c96aab2ab084d9fd"
+      "bytes": 23878,
+      "git_blob_sha1": "e5d68723c708bcac01bc02f4b1cc45ecc0c1ac70"
     },
     {
       "path": "system/cli/telegram-digest.php",
@@ -3241,8 +3241,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 19656,
-      "git_blob_sha1": "5ae75067c1af22f3f0fbc78a17e7eabae81e054d"
+      "bytes": 19729,
+      "git_blob_sha1": "d94770a78cd2d784dfb2af2c6f3d22f57fa0ea76"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4021,8 +4021,8 @@
     },
     {
       "path": "tests/install-maintenance.py",
-      "bytes": 11367,
-      "git_blob_sha1": "b4b2be5d43f08266f45589b4a5d5ff0feaf06474"
+      "bytes": 11628,
+      "git_blob_sha1": "e92f789cb0d20530e5033673bd5d0be930dd4658"
     },
     {
       "path": "tests/install-tree-package.py",
@@ -4393,6 +4393,11 @@
       "path": "tests/update-agent-signing.py",
       "bytes": 1417,
       "git_blob_sha1": "8607a99c8676876cc91785e287325067b3a0b5e1"
+    },
+    {
+      "path": "tests/update-flat-worker.py",
+      "bytes": 3661,
+      "git_blob_sha1": "032369fb675f0890fe84e8bec12e194942febc63"
     },
     {
       "path": "tests/wysiwyg-packages.php",
