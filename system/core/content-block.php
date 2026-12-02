@@ -356,19 +356,28 @@ function cms_content_block_contract(): array {
             $locale=cms_content_locale();
             $component=($block['config']['view']??'')==='component';
             if ($component&&!cms_component_model($db,$block['config'],$locale,$actor)) return;
-            if ($kind!=='core-comment') foreach(cms_content_public_entries($db,$block['config'],$locale,$actor) as $entry) {
-                if ($entry['page_slug']!==null) continue; // the page provider owns its canonical result
-                $text=sps_search_plain($entry['body']);$files=[];
-                foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value) $text.="\n".$value['title'].': '.$value['value'];
-                foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref) $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
-                yield ['kind'=>'core-content','params'=>['pi'=>$entry['entry_id']],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
+            if ($kind!=='core-comment') foreach(cms_content_read_batches(cms_content_public_entries($db,$block['config'],$locale,$actor)) as $batch) {
+                // The page provider owns canonical typed-page results.
+                $batch=array_values(array_filter($batch,static fn($e)=>$e['page_slug']===null));
+                $values=cms_content_values_many($db,$batch,true,true,$locale);
+                $media=cms_content_values_many($db,$batch,true,false,$locale);
+                foreach($batch as $entry) {
+                    $type=$entry['type_key'];$key=$entry['entry_id'];$text=sps_search_plain($entry['body']);$files=[];
+                    foreach($values[$type][$key]??[] as $value) $text.="\n".$value['title'].': '.$value['value'];
+                    foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_field_refs($media[$type][$key]??[]) as $ref)
+                        $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
+                    yield ['kind'=>'core-content','params'=>['pi'=>$key],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
+                }
             }
             if (!$component&&$kind!=='core-content'&&cms_content_author_action_available($block['config'],'content_comment',cms_function_policy($db))) {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
-                foreach(cms_content_comment_search_rows($db,$block['config'],$locale,$actor) as $comment) {
-                    $values=cms_content_values($db,$comment['type_key'],$comment['object_id'],true,true,$locale);
-                    yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
-                        'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>implode("\n",[$comment['body'],...array_column($values,'value')]),'modified'=>(int)$comment['created_at']];
+                foreach(cms_content_read_batches(cms_content_comment_search_rows($db,$block['config'],$locale,$actor)) as $batch) {
+                    $values=cms_content_values_many($db,array_map(static fn($c)=>['type_key'=>$c['type_key'],'entry_id'=>$c['object_id']],$batch),true,true,$locale);
+                    foreach($batch as $comment) {
+                        $fields=$values[$comment['type_key']][$comment['object_id']]??[];
+                        yield ['kind'=>'core-comment','params'=>['pi'=>$comment['entry_id'],'ft'=>cms_content_comment_number((int)$comment['position'],$size)],
+                            'comment'=>(int)$comment['id'],'title'=>$comment['title'],'text'=>implode("\n",[$comment['body'],...array_column($fields,'value')]),'modified'=>(int)$comment['created_at']];
+                    }
                 }
             }
         },

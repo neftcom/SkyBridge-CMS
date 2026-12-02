@@ -25,17 +25,12 @@ function cms_content_feed_links(PDO $db,int $id,string $locale): array {
 function cms_content_feed_sources(PDO $db,array $root,array $policy): array {
     $ids=cms_content_feed_source_ids($policy['feed_sources']);
     if (!$ids) return [$root];
-    $out=[];
-    foreach($ids as $id) {
-        if ($row=cms_content_feed_placement($db,$id)) $out[]=$row;
-    }
     // Explicit but unavailable sources never expand to an unrestricted selection.
-    return $out;
+    return array_values(cms_content_public_placements($db,$ids,true));
 }
-function cms_content_feed_attachments(PDO $db,array $item,array $config,string $locale,?string $body,string $origin): array {
+function cms_content_feed_attachment_paths(array $fields,array $config,?string $body): array {
     $site=DR;$paths=[];
-    $fields=cms_content_layout_select(cms_content_values($db,$item['type_key'],$item['entry_id'],true,false,$locale),
-        cms_content_layout_config($config)['detail_fields']);
+    $fields=cms_content_layout_select($fields,cms_content_layout_config($config)['detail_fields']);
     foreach($fields as $f) if (cms_content_media_type($f['field_type'])) {
         try {$path=cms_media_reference_key($f['value']);$paths[$path]=$f['title'];}
         catch(InvalidArgumentException $e) {}
@@ -47,8 +42,11 @@ function cms_content_feed_attachments(PDO $db,array $item,array $config,string $
         try {$relative=rawurldecode(substr($path,7));$canonical[cms_media_url($relative)]=[$relative,$title];}
         catch(InvalidArgumentException|RuntimeException $e) {}
     }
+    return $canonical;
+}
+function cms_content_feed_attachments(array $canonical,array $marks,string $origin): array {
     if (!$canonical) return [];
-    $marks=cms_media_marks($site,array_column($canonical,0),$db,false);
+    $site=DR;
     $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
         'gif'=>'image/gif','txt'=>'text/plain','zip'=>'application/zip','mp4'=>'video/mp4'];
     $out=[];$finfo=new finfo(FILEINFO_MIME_TYPE);
@@ -95,21 +93,34 @@ function cms_content_feed_rows(PDO $db,array $items,array $sources,string $local
 }
 function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin,array $functionPolicy): iterable {
     $primary=cms_primary_origin();
-    foreach(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full') as [$item,$chosen,$content]) {
-        $key=$item['entry_id'];
-        $c=$chosen['config'];$id=(int)$chosen['id'];$path=cms_content_placement_path($chosen);
-        $url=$origin.$path.'?'.http_build_query(['pi_'.$id=>$key,'lang'=>$locale],'','&',PHP_QUERY_RFC3986).'#block-'.$id;
-        $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true,$functionPolicy)?$item['summary']:'';
-        $r=['id'=>'urn:cms:'.hash('sha256',$primary."\0".$key),'url'=>$url,'title'=>$item['title'],
-            'summary'=>$summary,'published'=>(int)($item['publish_at']?:$item['created_at']),'modified'=>(int)$item['updated_at']];
-        $body=null;
-        if ($content!==null) {
-            $body=$content['body'];
-            $r['text']=cms_content_feed_plain($body);
-            $r['language']=$content['body_locale'];
-        } else $r['language']=$item['summary_locale']??$item['locale'];
-        if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($db,$item,$c,$locale,$body,$origin);
-        yield $r;
+    foreach(cms_content_read_batches(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full')) as $batch) {
+        $paths=$marks=[];
+        if ($policy['feed_attachments']) {
+            $values=cms_content_values_many($db,array_column($batch,0),true,false,$locale);
+            $relatives=[];
+            foreach($batch as [$item,$chosen,$content]) {
+                $id=$item['entry_id'];
+                $paths[$id]=cms_content_feed_attachment_paths($values[$item['type_key']][$id]??[],$chosen['config'],$content['body']??null);
+                foreach($paths[$id] as [$relative]) $relatives[$relative]=true;
+            }
+            if ($relatives) $marks=cms_media_marks(DR,array_keys($relatives),$db,false);
+        }
+        foreach($batch as [$item,$chosen,$content]) {
+            $key=$item['entry_id'];
+            $c=$chosen['config'];$id=(int)$chosen['id'];$path=cms_content_placement_path($chosen);
+            $url=$origin.$path.'?'.http_build_query(['pi_'.$id=>$key,'lang'=>$locale],'','&',PHP_QUERY_RFC3986).'#block-'.$id;
+            $summary=cms_content_layout_flag(cms_content_layout_config($c),'show_summary',true,$functionPolicy)?$item['summary']:'';
+            $r=['id'=>'urn:cms:'.hash('sha256',$primary."\0".$key),'url'=>$url,'title'=>$item['title'],
+                'summary'=>$summary,'published'=>(int)($item['publish_at']?:$item['created_at']),'modified'=>(int)$item['updated_at']];
+            $body=null;
+            if ($content!==null) {
+                $body=$content['body'];
+                $r['text']=cms_content_feed_plain($body);
+                $r['language']=$content['body_locale'];
+            } else $r['language']=$item['summary_locale']??$item['locale'];
+            if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($paths[$key],$marks,$origin);
+            yield $r;
+        }
     }
 }
 function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bool $stream=false): ?array {

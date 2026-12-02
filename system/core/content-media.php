@@ -11,8 +11,11 @@ function cms_content_media_paths(string $body,string $site): array {
     return $refs;
 }
 function cms_content_media_fields(PDO $db,string $type,string $id,bool $public=false,?string $locale=null): array {
+    return cms_content_media_field_refs(cms_content_values($db,$type,$id,$public,false,$locale));
+}
+function cms_content_media_field_refs(array $fields): array {
     $out=[];
-    foreach(cms_content_values($db,$type,$id,$public,false,$locale) as $f) {
+    foreach($fields as $f) {
         if (!cms_content_media_type($f['field_type'])) continue;
         $url=cms_media_reference_key($f['value']);
         $out[$url]=['path'=>$url,'public'=>true,'kind'=>$f['field_type'],'label'=>$f['title']];

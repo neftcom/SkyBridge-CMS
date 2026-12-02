@@ -3,6 +3,16 @@
 // One ordered projection and one writer for the three canonical value stores.
 // A batch contains distinct (type_key, entry_id) pairs from the caller's
 // already authorized selection. Chunking bounds SQLite bind variables, not the result set.
+// Stream already authorized rows without loading a whole search result into memory.
+function cms_content_read_batches(iterable $rows,int $size=32): iterable {
+    if ($size<1) throw new InvalidArgumentException('Invalid read batch size.');
+    $batch=[];
+    foreach($rows as $row) {
+        $batch[]=$row;
+        if (count($batch)===$size) {yield $batch;$batch=[];}
+    }
+    if ($batch) yield $batch;
+}
 function cms_content_value_batches(array $entries): iterable {
     $seen=[];$batch=[];
     foreach($entries as $entry) {
