@@ -102,16 +102,28 @@ with tempfile.TemporaryDirectory() as work:
     }
     $z->close();folder_remove_staged_update($dir.'/fixture',$meta);
     if (is_dir($temp)||is_dir($site.'/update')) throw new Exception('Temporary update directory retained');
-    folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE]);
+    folder_record($dir,'deployment',['site'=>$site]);
+    folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE,
+        'launchers'=>['folder.php'=>hash_file('sha256',$site.'/install/folder.php')]]);
     folder_record($dir,'update',['phase'=>'accepted']);
-    $_POST['folder']='cleanup';
+    require_once $site.'/system/site-maintenance.php';
+    require_once $site.'/system/private-storage.php';
+    require_once $site.'/system/storage-atomic.php';
+    require_once $site.'/system/admin-release.php';
+    if (!defined('DR')) define('DR',$site);
+    $target=sps_install_cleanup_target($site);
+    if (($target['kind']??null)!=='local') throw new Exception('No accepted cleanup target');
     touch($site.'/install/foreign.txt');
-    ob_start();folder_completed($dir);ob_end_clean();
+    try {sps_install_cleanup($site,$target['token']);throw new LogicException('Foreign file accepted');}
+    catch (RuntimeException $expected) {}
     if (!is_file($site.'/install/index.php')||!is_file($site.'/install/foreign.txt')) throw new Exception('Lost foreign file');
     unlink($site.'/install/foreign.txt');
+    $before=hash_file('sha256',$file);
+    $_POST['folder']='cleanup';
     ob_start();folder_completed($dir);$html=ob_get_clean();
-    if (is_dir($site.'/install')||!str_contains($html,'очищена')||!is_file($file))
-        throw new Exception('Cleanup did not preserve the site');
+    if (is_dir($site.'/install')||is_dir($site.'/update')||http_response_code()!==303||!is_file($file)
+        ||hash_file('sha256',$file)!==$before)
+        throw new Exception('Accepted automatic cleanup did not preserve the site');
     """
     subprocess.run(['php','-r',existing,str(site)],check=True)
 print('PASS: removable package, direct schema, unchanged user files, conflict, idempotent install and rollback.')

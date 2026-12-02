@@ -49,8 +49,46 @@ scoped=out['section-navigation']['data']
 assert scoped and all(dict(f['data'])['act']=='save_view' and dict(f['data'])['section_uid']=='a'*32 for f in scoped)
 assert all(next(c for c in f['controls'] if ['name','view'] in c['attrs'])['options'][0]['value']=='' for f in scoped)
 assert any(dict(f['data']).get('act')=='save_view' and dict(f['data']).get('section_uid')=='' for f in out['navigation']['data'])
-assert (len(out),forms,controls)==(14,46,587)
-assert digest=='fc1fc1844b908fa665b7a047b80de45f3437071b037ff09aa2da34a98cfc6d11',digest
+# The old global digest included a retired backup screen, obsolete placement
+# identity and obsolete selected-block list. Assert the current per-form
+# semantics instead of accepting an unreviewed new snapshot hash.
+assert set(out)=={'builder-0','builder-1','builder-policy','access','access-empty','navigation','section-navigation','core-accounts','core-account-create','core-hosts','core-translations','core-widgets','core-blocks-0','core-blocks-1'}
+def actions(name):
+    return [dict(f['data']).get('act') for f in out[name]['data']]
+assert actions('core-widgets')==['save_widgets']
+widget=dict(out['core-widgets']['data'][0]['data'])
+assert widget['csrf']=='a'*64 and widget['catalog']=='b'*64 and widget['complete']=='1'
+assert widget['policy[fixture-widget]']=='deny' and 'policy[fixture-automatic]' not in widget
+assert sorted(x for x in actions('core-blocks-0') if x)==['delete_block','save_block','save_block']
+assert actions('core-blocks-1')==['save_block']
+for name in ('core-blocks-0','core-blocks-1'):
+    for form in out[name]['data']:
+        values=dict(form['data'])
+        if values.get('act')=='save_block':
+            assert values['module_id']=='@selection' and values['page_uid']=='one'
+            assert values['block_id'] in ('7','0') and values['revision'] in ('9','0')
+            if name=='core-blocks-1':
+                assert values['block_id']=='7' and 'enabled' not in values
+assert sorted(x for x in actions('core-hosts') if x)==['delete_host','save_host','save_host']
+assert sorted(x for x in actions('core-translations') if x)==['delete_translation','save_translation']
+assert sorted(x for x in actions('core-accounts') if x)==['assign_access','delete_account','individual_mode','save_account']
+assert actions('core-account-create')==['save_account']
+assert {'save_default','save_scope_role','assign_account','assign_group'}<=set(actions('access'))
+# Every live POST form has a CSRF and all hidden identities survive changes
+# to visible choices; the three isolated builder fixtures have no controller.
+for name,view in out.items():
+    for form,changed in zip(view['data'],view['changed']):
+        attrs=dict(form['attrs'])
+        payload=dict(form['data'])
+        after=dict(changed)
+        if attrs.get('method','get').lower()=='post' and not name.startswith('builder-'):
+            assert payload.get('csrf')=='a'*64,(name,payload.get('act'))
+        for control in form['controls']:
+            if control['type']=='hidden':
+                attrs=dict(control['attrs'])
+                if attrs.get('name') and not control['disabled']:
+                    assert payload[attrs['name']]==after[attrs['name']]==control['value'],(name,attrs['name'])
+print('Current fixture payload SHA-256: '+digest)
 assert out['builder-policy']['data'] and all('sections[abc][feed_modes][json]' not in dict(f['data']) for f in out['builder-policy']['data'])
 assert any(dict(f['data']).get('sections[abc][feed_modes][rss]')=='auto' for f in out['builder-policy']['data'])
 print(f'PASS: {len(out)} fixtures, {forms} forms, {controls} controls; verified browser payload, selection and bindings.')

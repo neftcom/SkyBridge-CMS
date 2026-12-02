@@ -14,6 +14,17 @@ import tempfile
 import threading
 import time
 import math
+import os
+
+# Allow an operator-selected target shared library in this test process only.
+# Re-exec before importing the engine again, never affect the web runtime.
+lib = os.environ.get('CMS_TEST_SQLITE_LIB_DIR')
+if lib and os.environ.get('CMS_TEST_SQLITE_REEXEC') != '1':
+    directory = Path(lib).resolve(strict=True)
+    if not directory.is_dir() or not (directory/'libsqlite3.so.0').is_file():
+        raise ValueError('Invalid target SQLite library directory')
+    env = dict(os.environ, LD_LIBRARY_PATH=str(directory), CMS_TEST_SQLITE_REEXEC='1')
+    os.execve(sys.executable, [sys.executable, '-B', *sys.argv], env)
 
 # VM budgets were measured on the target engine, not the distro Python's
 # possibly older linked SQLite. Do not silently relax the threshold.

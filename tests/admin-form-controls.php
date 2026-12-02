@@ -22,7 +22,7 @@ $row=['id'=>'abc','token'=>'tok"&','title'=>'A <script>','preset'=>'catalog','ac
 $builder=['primary'=>'https://example.test','rows'=>[$row,array_replace($row,['id'=>'new','token'=>'','active'=>0,'locale'=>'en','view'=>'list','show_fields'=>1,'feed_attachments'=>0,'default_role'=>'blocked'])],'presets'=>['catalog'=>'Catalog'],'languages'=>$languages,'views'=>['cards'=>'Cards','list'=>'List'],'layout_enums'=>['image_position'=>['top','image_position',['top'=>'top','left'=>'left','none'=>'none']]]];
 $a=['key'=>'catalog','types'=>['catalog'=>['title'=>'Catalog'],'news'=>['title'=>'News']],'policy'=>['revision'=>17,'visibility'=>'assigned','default_role'=>'member'],'options'=>['custom'=>'Custom & role','blocked'=>'Blocked','member'=>'Member','reader'=>'Reader'],'roles'=>[['role_key'=>'reader','title'=>'Reader','label'=>'Reader','grants'=>['view']],['role_key'=>'member','title'=>'Member','label'=>'Member','grants'=>['view','submit']],['role_key'=>'blocked','title'=>'Blocked','label'=>'Blocked','grants'=>[]],['role_key'=>'custom','title'=>'Custom','label'=>'Custom','grants'=>['manage']]],'labels'=>['view'=>'View','comment'=>'Comment','submit'=>'Submit','manage'=>'Manage'],'assignments'=>[['login'=>'user"&','role_key'=>'custom']],'groups'=>[['group_id'=>'group-one','title'=>'Group one'],['group_id'=>'group-two','title'=>'Group two']],'groupAssignments'=>['group-one'=>'reader']];
 $account=['id'=>1,'login'=>'user"&','email'=>'user@example.test','email_checked'=>1,'blocked'=>false,'revision'=>3,'roles'=>['member'],'groups'=>['members']];
-$block=['id'=>7,'label'=>'Block','editable'=>true,'module_id'=>'content-blocks','revision'=>9,'fields'=>[],'position'=>2,'enabled'=>true];
+$block=['id'=>7,'label'=>'Block','editable'=>true,'module_id'=>'@selection','revision'=>9,'fields'=>[],'position'=>2,'enabled'=>true];
 $navGroups=[['group_id'=>'gorizont','title'=>'Main','side'=>'left','kind'=>'links','revision'=>2,'position'=>0,'links'=>[['id'=>1,'label'=>'<Home>','page_uid'=>'one','url'=>''],['id'=>2,'label'=>'External','page_uid'=>null,'url'=>'https://example.org']]],['group_id'=>'side','title'=>'Side','side'=>'right','kind'=>'html','revision'=>1,'position'=>1,'content'=>'<p>Text</p>'],['group_id'=>'links','title'=>'Links','side'=>'left','kind'=>'links','revision'=>1,'position'=>1,'links'=>[]]];
 $fixtures=[];
 foreach([false,true] as $single) $fixtures['builder-'.(int)$single]='<form method="post">'.render_fixture('templates/admin/components/site-builder.php',$common+['builder'=>$builder,'builder_single'=>$single]).'</form>';
@@ -38,8 +38,13 @@ $fixtures['core-accounts']=render_fixture('templates/admin/core.php',$common+['v
 $fixtures['core-account-create']=render_fixture('templates/admin/core.php',$common+['view'=>'accounts','account_tab'=>'manage','editing'=>null]);
 $fixtures['core-hosts']=render_fixture('templates/admin/core.php',$common+['view'=>'hosts','origin'=>'https://example.test','hosts'=>[['origin'=>'https://de.example.test','locale'=>'de','home_uid'=>'one','revision'=>3]],'languages'=>$languages,'pages'=>$pages]);
 $fixtures['core-translations']=render_fixture('templates/admin/core.php',$common+['view'=>'translations','page_uid'=>'one','pages'=>$pages,'languages'=>$languages,'language'=>'de','translation'=>['title'=>'<title>','description'=>'Desc','body'=>'Body','revision'=>4]]);
-$fixtures['core-backups']=render_fixture('templates/admin/core.php',$common+['view'=>'backups','snapshots'=>[['name'=>'archive.zip','bytes'=>512]]]);
-foreach([false,true] as $selected) $fixtures['core-blocks-'.(int)$selected]=render_fixture('templates/admin/core.php',$common+['view'=>'blocks','page_uid'=>'one','pages'=>$pages,'selected_block'=>$selected?7:null,'presets'=>[],'block_forms'=>[$block,array_replace($block,['id'=>0,'revision'=>0,'enabled'=>false])]]);
+// Backup operations moved to their dedicated controller; the old core.php
+// view is no longer a form. Exercise the new site-wide widget settings owner.
+$fixtures['core-widgets']=render_fixture('templates/admin/core.php',$common+['view'=>'widgets','widgets'=>[
+    'token'=>str_repeat('b',64),'policy'=>['fixture-widget'=>'deny'],
+    'specs'=>['fixture-widget'=>['label'=>'admin_widgets','site_modes'=>['auto','1','0','deny']],
+        'fixture-automatic'=>['label'=>'content_view','site_modes'=>[]]]]]);
+foreach([false,true] as $selected) $fixtures['core-blocks-'.(int)$selected]=render_fixture('templates/admin/core.php',$common+['view'=>'blocks','page_uid'=>'one','pages'=>$pages,'selected_block'=>$selected?7:null,'presets'=>[],'block_forms'=>$selected?[$block]:[$block,array_replace($block,['id'=>0,'revision'=>0,'enabled'=>false])]]);
 if (($argv[1]??'')==='render') {echo json_encode($fixtures,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);exit;}
 require_once DR.'/templates/base-minimal/components/field-control.php';
 $n=0;function ck($v,string $why): void {global $n;if (!$v) throw new LogicException($why);++$n;}
@@ -51,6 +56,8 @@ foreach(['0','1','auto',''] as $value) {
     ck(substr_count($html,' selected')===($value===''?0:1),'exact selection');
 }
 foreach($fixtures as $name=>$html) ck($html!==''&&!str_contains($html,'<script>')&&str_contains($html,'<form'),'actual template fixture '.$name);
+ck(str_contains($fixtures['core-widgets'],'value="save_widgets"')&&str_contains($fixtures['core-widgets'],'name="policy[fixture-widget]"')&&!str_contains($fixtures['core-widgets'],'name="policy[fixture-automatic]"'),'explicit widget policy and no automatic override');
+ck(str_contains($fixtures['core-blocks-0'],'name="module_id" value="@selection"')&&str_contains($fixtures['core-blocks-0'],'value="delete_block"')&&!str_contains($fixtures['core-blocks-1'],'value="delete_block"'),'current placement identity and selected editor scope');
 ck(str_contains($fixtures['access'],'name="complete" value="1"')&&str_contains($fixtures['access'],'value="assign_group"'),'access identity and completeness');
 ck(str_contains($fixtures['builder-0'],'data-builder-active')&&str_contains($fixtures['builder-1'],'type="hidden" data-builder-active'),'JS and single-section submission contracts retained');
 ck(str_contains($fixtures['builder-0'],'name="sections[abc][address]"')&&str_contains($fixtures['builder-0'],'value="/community/section"'),'canonical address contract in builder');
