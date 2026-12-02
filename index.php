@@ -62,6 +62,9 @@ if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
 }
 require_once DR.'/system/page-routes.php';
 require_once DR.'/system/site-templates.php';
+$unavailablePage=static function() use ($publicPath): void {
+    if (!cms_request_public_page_path($publicPath)||!cms_request_redirect_home($publicPath,$_SERVER)) cms_error_page(404);
+};
 $readGuards=[];
 try {
     $readGuards=sps_public_content_read_locks();
@@ -98,15 +101,15 @@ try {
             if ($canonical===null) {cms_error_page(400);return;}
             header('Location: '.$canonical,true,301);return;
         case 404:
-            cms_error_page(404);return;
+            $unavailablePage();return;
     }
     $page=Page::find($URI[1],$Config);
-    if (!$page) {cms_error_page(404);return;}
+    if (!$page) {$unavailablePage();return;}
     $section=$db?cms_site_section_route($db,$page->uid):null;
     $allowed=$section===null||($mapped!==null&&$mapped['page_uid']===$page->uid&&cms_site_section_page_allowed($db,$page->uid));
     if (!cms_request_page_allowed($route,$publicPath,$page->module,
         $status==='admin'||$page->visibleTo($User),$allowed,false)) {
-        cms_error_page(404);return;
+        $unavailablePage();return;
     }
 
     $Page=$page;

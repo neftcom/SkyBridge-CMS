@@ -119,6 +119,22 @@ if ($User->authorized&&$User->timeBan>time()&&$status!=='admin') {
 }
 if ($User->authorized&&$Config->userEmailChecked&&!$User->emailChecked) $User->authorized=false;
 
+// A browser visiting a protected panel after losing authorization returns to
+// the current site's homepage. The existing controllers still deny non-HTML
+// and mutating requests; do not dispatch modules or actions before redirecting.
+if ($status!=='admin'&&cms_request_html_navigation($cmsServer)) {
+    $cmsAdminCookie=$_COOKIE[cms_security_admin_cookie(HTTPS)]??null;
+    $cmsExpiredAdmin=session_status()===PHP_SESSION_ACTIVE&&
+        cms_request_admin_cookie_stale($cmsAdminCookie,session_id(),$_SESSION,time(),(int)$Config->timeAuth);
+    if (cms_request_admin_screen($cmsRelative,$cmsRequest['path'],$_GET,$cmsExpiredAdmin)&&
+        cms_request_redirect_home($cmsRequest['path'],$cmsServer)) {
+        // Clear only an already-invalid local session cookie. The direct login
+        // entry must remain usable on the next visit, with no redirect loop.
+        if ($cmsExpiredAdmin) setcookie(cms_security_admin_cookie(HTTPS),'',['expires'=>1,'path'=>'/','domain'=>'','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict']);
+        exit;
+    }
+}
+
 $RunModules=Module::runList();
 foreach($RunModules->system as $value)
     if (Module::isIntegrationSystem($value)) require Module::pathRun($value,'integration_system');

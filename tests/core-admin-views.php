@@ -29,7 +29,7 @@ catch(InvalidArgumentException $expected) {core_view_check(true,'unknown view re
 core_view_check(cms_core_packages()===['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'],'fixed components');
 foreach(cms_core_packages() as $id) core_view_check(cms_core_package($id),'reserved '.$id);
 core_view_check(!cms_core_package('file-manager')&&!cms_core_package('../site-editor')&&!cms_core_package('notes'),'external IDs not reserved');
-foreach(['site_builder'=>'core','content_types'=>'core','content_groups'=>'core','theme_editor'=>'theme_editor','content_records'=>'publications','editors'=>'setting','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'files','ai_connections'=>'ai','ai_prompts'=>'ai','ai_research'=>'ai','search'=>'setting','diagnostics'=>'setting'] as $view=>$area)
+foreach(['site_builder'=>'core','content_types'=>'core','content_groups'=>'core','theme_editor'=>'theme_editor','content_records'=>'publications','editors'=>'setting','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'index','backups'=>'index','ai_connections'=>'ai','ai_prompts'=>'ai','ai_research'=>'ai','search'=>'setting','diagnostics'=>'index'] as $view=>$area)
     core_view_check(cms_core_admin_area($view)===$area,'navigation owner '.$view);
 $keys=['title','type','filter_text','view','date_field','form_action','component_gap','feed_format','comment_size','extra_field'];
 $fields=array_map(static fn($key)=>['key'=>$key,'value'=>'fixture'], $keys);

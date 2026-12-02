@@ -5,15 +5,13 @@ $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
 ?>
 <section class="content update-panel" aria-label="<?=$t('mt_update')?>">
 <dl class="update-installed">
-<div><dt><?=$t('mt_current')?></dt><dd>SkyBridge CMS <?=cms_h(VERSION)?></dd></div>
-<div><dt><?=$t('dash_build')?></dt><dd><?=cms_h($build)?></dd></div>
 <div><dt><?=$t('module_db_schema')?></dt><dd>SQLite <?=$schema?></dd></div>
 </dl>
 <?php if($agentRegistered): ?>
 <section aria-label="<?=$t('up_agent')?>" data-update-agent data-phase="<?=cms_h($agentStatus['phase'])?>" data-wait="<?=$t('up_agent_wait')?>">
 <h2><?=$t('up_agent')?></h2><p role="status" data-agent-message><?=$t($agentStatus['label'])?><?=!empty($agentStatus['build'])?' · '.cms_h($agentStatus['build']):''?></p>
 <p><?=$t('up_agent_signed')?></p><a class="button" href="/vid/update.php"><?=$t('mt_refresh')?></a>
-</section><script src="/templates/admin/assets/update-agent.js" defer></script>
+</section><script src="/templates/admin/assets/update-agent.js?v=2" defer></script>
 <?php endif; ?>
 <?php if($error): ?><p role="alert"><?=$t($error)?></p><?php endif; ?>
 <form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><button name="release" value="check"<?=($agentBusy||($agentRegistered&&in_array($agentStatus['phase'],['offline','recovery_required'],true)))?' disabled':''?>><?=$t('up_check')?></button></form>
@@ -58,4 +56,4 @@ $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
 </section>
 <?php elseif($hasInstall&&!$wizard): ?><p role="alert"><?=$t('up_existing')?></p><?php endif; ?>
 <?php endif; ?>
-<nav class="menu_page"><a class="button" href="/vid/"><?=$t('overview')?></a><a class="button" href="/"><?=$t('site_link')?></a></nav></section>
+</section>

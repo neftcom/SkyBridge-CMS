@@ -47,16 +47,25 @@ foreach (Module::registry() as $id=>$def) {
 Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
+$overview=sps_panel_area_tabs('index');
+module_tabs_check(array_keys($overview)===['index','mt_update','backup_files','diagnostics','notifications'],'overview owns the three maintenance tabs and event log');
+module_tabs_check(sps_panel_active('update',null,null)==='index'&&sps_panel_context('update','index')['active']==='mt_update','update is an overview tab');
+module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(sps_panel_area_tabs('setting')['diagnostics'])&&!isset(sps_panel_area_tabs('setting')['mt_update']),'maintenance does not duplicate other workspaces');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(array_keys($settings['tabs'])===['index','mt_update','search','sitemap','editors','services','diagnostics'],'general settings, no access or theme duplicates');
+module_tabs_check(array_keys($settings['tabs'])===['index','search','sitemap','editors','services'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 foreach(cms_core_admin_views() as $view) {
     $_GET=['view'=>$view];
     $area=cms_core_admin_area($view);$ctx=sps_panel_context('core','index');
     module_tabs_check(sps_panel_active('core',null,null)===$area&&isset(sps_panel_links()[$area]),'sidebar owner '.$view);
-    module_tabs_check($ctx['active']===$view&&$ctx['tabs'][$view][1]==='core.php?view='.$view,'canonical view '.$view);
-    module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===1,'unique current tab '.$view);
+    if(in_array($view,['backups','backup_files'],true)) {
+        module_tabs_check($ctx['active']==='backup_files'&&$ctx['subactive']===$view&&$ctx['subtabs'][$view][1]==='core.php?view='.$view,'canonical backup subtab '.$view);
+        module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===2,'current tab and subtab '.$view);
+    } else {
+        module_tabs_check($ctx['active']===$view&&$ctx['tabs'][$view][1]==='core.php?view='.$view,'canonical view '.$view);
+        module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===1,'unique current tab '.$view);
+    }
 }
 $_GET=[];
 foreach(['theme'=>'theme_editor','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
@@ -71,8 +80,8 @@ module_tabs_check(sps_panel_links()['publications'][1]==='core.php?view=content_
 foreach(cms_core_admin_views() as $view) {
     $_GET=['view'=>$view];$area=cms_core_admin_area($view);
     $layout=sps_panel_layout($area,sps_panel_context('core','index'));
-    module_tabs_check(isset(($layout['routes']+$layout['context']['tabs'])[$view]),'reachable layout view '.$view);
-    module_tabs_check(($layout['routeActive']??$layout['context']['active'])===$view,'active layout view '.$view);
+    module_tabs_check(isset(($layout['routes']+$layout['context']['tabs']+($layout['context']['subtabs']??[]))[$view]),'reachable layout view '.$view);
+    module_tabs_check(($layout['context']['subactive']??$layout['routeActive']??$layout['context']['active'])===$view,'active layout view '.$view);
     if(in_array($area,['core','accounts','files','setting'],true))
         module_tabs_check(count($layout['context']['tabs'])<=4&&isset($layout['children'][$layout['current']]),'only active branch tabs '.$view);
 }

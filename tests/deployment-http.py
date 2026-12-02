@@ -25,24 +25,38 @@ opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(c
 failed = 0
 
 
-def probe(method, path, expected, *, data=None, headers=None):
+def probe(method, path, expected, *, data=None, headers=None, location=None):
     global failed
     request = urllib.request.Request(origin + path, data=data, method=method, headers=headers or {})
+    response_headers = {}
     try:
         with opener.open(request, timeout=15) as result:
             status = result.status
+            response_headers = result.headers
     except urllib.error.HTTPError as error:
         status = error.code
+        response_headers = error.headers
         error.close()
     except (urllib.error.URLError, OSError):
         status = "TRANSPORT_ERROR"
-    ok = status in expected
+    ok = status in expected and (location is None or (response_headers.get('Location') == location and 'no-store' in response_headers.get('Cache-Control', '')))
     failed += not ok
     # Never print a body, a cookie, a secret or a server filesystem path.
     print(f"{'PASS' if ok else 'FAIL'} {method} {path}: {status}")
 
 
 probe("GET", "/", {200})
+# Browser-only fallback is not the global ErrorDocument or an API redirect.
+html_navigation = {"Accept": "text/html", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
+missing_page = "/cms-navigation-fallback-probe-7c3418c2"
+for method in ("GET", "HEAD"):
+    probe(method, missing_page, {302}, headers=html_navigation, location="/")
+    probe(method, "/vid/core.php", {302}, headers=html_navigation, location="/")
+    probe(method, missing_page, {404}, headers={"Accept": "application/json"})
+    probe(method, "/vid/core.php", {403}, headers={"Accept": "application/json"})
+    probe(method, "/vid/update.php?agent-status=1", {404}, headers=html_navigation)
+    probe(method, "/system/global.dat", {403, 404}, headers=html_navigation)
+    probe(method, "/files/cms-navigation-fallback-probe-7c3418c2.pdf", {403, 404}, headers=html_navigation)
 for method in ("GET", "HEAD"):
     for path in ("/install", "/install/", "/install/index.php", "/vid/setup.php", "/.well-known/acme-challenge/missing_token", "/.well-known/acme-challenge/file.php", "/.well-known/private", "/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
                  "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php",

@@ -66,6 +66,7 @@ function cms_core_admin_group(string $view): string {
 }
 // A controller has one functional navigation owner, independent of how it was linked.
 function cms_core_admin_area(string $view): string {
+    if (in_array($view,['backup_files','backups','diagnostics'],true)) return 'index';
     return match(cms_core_admin_group($view)) {
         'core_site_group'=>'core','core_content_group'=>'publications','core_editor_group'=>'theme_editor','core_access_group'=>'accounts',
         'core_storage_group'=>'files','core_ai_group'=>'ai',default=>'setting'
