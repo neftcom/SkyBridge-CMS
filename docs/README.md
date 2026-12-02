@@ -1,14 +1,14 @@
 # SkyBridge CMS — проект, архитектура и функциональность
 
-Рабочая ветка `work/cms-unified-materials-20261130`. Папка `install/` нужна только на время установки или обновления. Владелец открывает «Настройки → Обновление сайта», проверяет выпуск на GitHub, читает изменения и скачивает комплект. Этапы мастера и очистка install доступны на этой же вкладке. Чистая установка сразу создает схему SQLite 38. [Инструкция](settings.md#обновление-сайта-из-браузера) · [План развития](development-plan.md) · [Устройство базы и аудит восьми движков](database-design-audit.md) · [Скачать ZIP для папки install](https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/main/downloads/SkyBridge-CMS-0.1b.11-dev.2026120108-folder.zip).
+Рабочая ветка `work/cms-unified-materials-20261130`. Папка `install/` нужна только на время установки или обновления. Владелец открывает «Настройки → Обновление сайта», проверяет выпуск на GitHub, читает изменения и скачивает комплект. Этапы мастера и очистка install доступны на этой же вкладке. Чистая установка сразу создает схему SQLite 39 через базу 38 и миграцию 39. [Инструкция](settings.md#обновление-сайта-из-браузера) · [План развития](development-plan.md) · [Устройство базы и аудит восьми движков](database-design-audit.md) · [Скачать ZIP для папки install](https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/main/downloads/SkyBridge-CMS-0.1b.11-dev.2026120108-folder.zip).
 
 [Блоки, виджеты и варианты вывода](blocks-and-widgets.md) · [Устройство темы](theme-structure.md) · [План разработки](development-plan.md).
 
 | Параметр | Действующее значение и источник |
 |---|---|
 | Версия приложения | [VERSION](../VERSION): 0.1b.11-dev |
-| Целевая схема ядра SQLite | **38** — `CMS_DB_SCHEMA` в [db.php](../system/core/db.php) |
-| База цепочки миграций ядра | **38** — `CMS_DB_BASE` в [db-migrations.php](../system/core/db-migrations.php). Чистая БД создается непосредственно в этой схеме |
+| Целевая схема ядра SQLite | **39** — `CMS_DB_SCHEMA` в [db.php](../system/core/db.php) |
+| База цепочки миграций ядра | **38** — `CMS_DB_BASE` в [db-migrations.php](../system/core/db-migrations.php). Чистая БД создается из базы и всех поставляемых шагов в одной транзакции |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); шаги 2 (гостевые чаты) и 3 (языковые коды) |
 | API модулей | 1; версия API не равна версии SQL-схемы |
 | Целевая среда | PHP 8.4.28+ в ветке 8.4, расширение PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
