@@ -34,8 +34,8 @@ function cms_structure_settings_links(array $row): array {
 function cms_site_builder_token(array $row,?array $policy=null): string {
     return hash('sha256',json_encode([$row,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
-function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,?string $uid=null): array {
-    $rows=[];$siteLabel=cms_t('site');$policy=cms_function_policy($db);
+function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,?string $uid=null,?array $policy=null): array {
+    $rows=[];$siteLabel=cms_t('site');$policy??=cms_function_policy($db);
     foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
         $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
         $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
@@ -49,23 +49,34 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
     }
     return $rows;
 }
+// Type choices are shared by the matrix and the complete constructor.
+function cms_site_builder_choices(?PDO $db,array $rows): array {
+    $managed=array_fill_keys(array_column($rows,'type_key'),true);
+    $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];
+    $presets=cms_content_presets();$choices=[];
+    if ($db) $presets=array_intersect_key($presets,$definitions)+array_fill_keys(array_keys($definitions),'list');
+    foreach($presets as $preset=>$mode) $choices[$preset]=isset($definitions[$preset])?cms_content_type_title($definitions[$preset]):cms_t('ctype_'.$preset);
+    return compact('definitions','presets','choices');
+}
+// Opening the matrix needs no new address, draft or theme variant model.
+// Tokens and projection use the same explicit policy snapshot.
+function cms_site_builder_matrix_model(PDO $db,string $primary,?string $uid,array $policy): array {
+    $rows=cms_site_builder_columns($db,$primary,cms_language_view_settings()['default'],$uid,$policy);
+    $presets=$uid===null?cms_site_builder_choices($db,$rows)['choices']:[];
+    return compact('rows','presets','policy');
+}
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
-    $rows=[];$used=[];$managed=[];
+    $rows=[];$used=[];
     $defaultLocale=cms_language_settings()['default'];
     if ($db) {
         $used=array_fill_keys(array_map('strtolower',$db->query("SELECT p.slug FROM core_pages p WHERE NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)
             UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
         $rows=cms_site_builder_columns($db,$primary,$defaultLocale);
-        $managed=array_fill_keys(array_column($rows,'type_key'),true);
     }
-    $presets=cms_content_presets();$choices=[];$offerAll=!$rows;
-    $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];
-    if ($db) {
-        $presets=array_intersect_key($presets,$definitions)+array_fill_keys(array_keys($definitions),'list');
-    }
+    ['definitions'=>$definitions,'presets'=>$presets,'choices'=>$choices]=cms_site_builder_choices($db,$rows);
+    $offerAll=!$rows;
     foreach($presets as $preset=>$mode) {
         $definition=$definitions[$preset]??null;
-        $choices[$preset]=$definition?cms_content_type_title($definition):cms_t('ctype_'.$preset);
         if (!$offerAll&&$new!==$preset) continue;
         $stem=trim(preg_replace('/[^a-z0-9]+/','-',$preset),'-');
         if (sps_page_reserved_address($stem)) $stem='section-'.$stem;

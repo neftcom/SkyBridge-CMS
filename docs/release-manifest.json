@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "2d2ea51848618bb3c60af0dce6bd79206a4a4ef3",
+  "base_code_commit": "5844391a0652db6dee80964f53e5d1d502e431d6",
   "files": [
     {
       "path": ".gitignore",
@@ -146,18 +146,18 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 31114,
-      "git_blob_sha1": "3bdbf54d8ef464ccd2daa752c18c9f14b2e65164"
+      "bytes": 34426,
+      "git_blob_sha1": "cb52ab88a5f363e4472f48f0c43844c5cea43571"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 213310,
-      "git_blob_sha1": "9c83c483c5ba8e1b6fc3bbc556a4ecf98abba2cb"
+      "bytes": 214334,
+      "git_blob_sha1": "8058dc5f9f4693e18da843e413685c13fb6556fb"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 192190,
-      "git_blob_sha1": "d7950a5feaeb150b272694bd0a4272168ab24f49"
+      "bytes": 195005,
+      "git_blob_sha1": "ff3f92ecb9a302778d435dc7ad03ee8c226c3a98"
     },
     {
       "path": "docs/license-audit.json",
@@ -1146,8 +1146,8 @@
     },
     {
       "path": "system/core/admin.php",
-      "bytes": 6622,
-      "git_blob_sha1": "c61f78481cde62fce617c4636d01a2a024b03492"
+      "bytes": 7446,
+      "git_blob_sha1": "94928511465f98b08e65816015f7cbd4ac786808"
     },
     {
       "path": "system/core/backup-recovery.php",
@@ -1856,13 +1856,13 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 20666,
-      "git_blob_sha1": "d25ab819b65d7926e4b3126cf62132ac89f7fb42"
+      "bytes": 20818,
+      "git_blob_sha1": "3afc8c81afefd8a404f88d7f52970a788008957c"
     },
     {
       "path": "system/core/site-builder.php",
-      "bytes": 15153,
-      "git_blob_sha1": "798095a915c02361ebe9166c53775f1d69efd556"
+      "bytes": 15977,
+      "git_blob_sha1": "75a12db5e63a071fc881e64d818018f40ccf8141"
     },
     {
       "path": "system/core/site-editor/article-form.php",
@@ -3141,8 +3141,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 17789,
-      "git_blob_sha1": "4270b948d4af748b2e2ed46f0b9b3ce936291161"
+      "bytes": 18030,
+      "git_blob_sha1": "eed9c4fac069ed617aaa56a6f3332e72bac0d7e1"
     },
     {
       "path": "tests/access-contract.py",
@@ -3218,6 +3218,11 @@
       "path": "tests/admin-page-list.php",
       "bytes": 1743,
       "git_blob_sha1": "4e6f9ffc6578802c5ec1d14eb1c568bc98cb6850"
+    },
+    {
+      "path": "tests/admin-page-matrix-sql.py",
+      "bytes": 11827,
+      "git_blob_sha1": "eef8f7d595b95f4f0cb5df7403d83992a3314073"
     },
     {
       "path": "tests/admin-recovery.php",

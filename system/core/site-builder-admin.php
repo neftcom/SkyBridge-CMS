@@ -10,9 +10,9 @@ function cms_structure_url(string $tab,array $extra=[]): string {
 function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
     if ($requested==='@blocks'&&$edit!==null) throw new DomainException(cms_t('request_rejected'));
-    if ($requested==='@functions'&&$edit!==null) {
-        if (!is_string($edit)||!preg_match('/^[a-f0-9]{32}$/D',$edit)) throw new DomainException(cms_t('mt_stale'));
-        $model=['presets'=>[],'rows'=>cms_site_builder_columns($db,$primary,cms_language_settings()['default'],$edit)];
+    if ($requested==='@functions') {
+        if ($edit!==null&&(!is_string($edit)||!preg_match('/^[a-f0-9]{32}$/D',$edit))) throw new DomainException(cms_t('mt_stale'));
+        $model=cms_site_builder_matrix_model($db,$primary,$edit,cms_function_policy($db,true));
     } else $model=cms_site_builder_model($db,$primary,$requested);
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
@@ -21,7 +21,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@functions') {
-        $policy=cms_function_policy($db,true);
+        $policy=$model['policy'];
         $functions=cms_structure_function_catalog();
         $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
         if ($edit!==null) {
@@ -110,8 +110,8 @@ function cms_structure_forum_tree(array $groups,string $root): array {
 }
 // Build the sidebar from the effective matrix and the existing placements.
 // Unavailable providers keep their rows and data, but do not get a settings link.
-function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,?array $catalog=null): array {
-    $modes=$section['module_output']??cms_section_output_modes($db,$section['id']);
+function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,?array $catalog=null,?array $modes=null): array {
+    $modes??=$section['module_output']??cms_section_output_modes($db,$section['id']);
     $providers=cms_structure_provider_choices($modes,$policy??cms_function_policy($db),$catalog);
     $blocks=[];
     if ($providers) foreach(cms_query($db,'SELECT id,module_id,config_json FROM core_page_blocks WHERE page_uid=? ORDER BY position,id',[$section['id']]) as $b) {
@@ -125,10 +125,11 @@ function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
-    $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
+    $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title,b.config_json FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
+    $modes=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR)['module_output']??[];
     return cms_structure_admin_context($db,['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r));
+        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r),null,null,$modes);
 }
 function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): array {
     $section=is_string($uid)&&preg_match('/^[a-f0-9]{32}$/D',$uid)?cms_structure_navigation($db,$uid,true):null;
