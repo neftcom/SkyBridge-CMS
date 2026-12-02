@@ -33,55 +33,67 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
 function cms_search_request_actor(): ?int {
     return cms_db_exists()?cms_content_access_session_actor(cms_db()):null;
 }
-function cms_search_page_rows(?int $actor=null): iterable {
+function cms_search_page_rows(?int $actor=null,?string $locale=null): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
-    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE." FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN."
+    $columns=$locale===null?'':',l.locale AS search_locale,l.title AS search_title,l.description AS search_description,l.body AS search_body';
+    $join=$locale===null?'':' LEFT JOIN core_page_translations l ON l.page_uid=p.uid AND l.locale=?';
+    $args=$locale===null?[]:[cms_language($locale)];
+    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE.$columns." FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
         WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,p.uid";
     $policy=cms_function_policy($db,$db->inTransaction());
-    foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $page) {
+    foreach(cms_query($db,$sql,[...$args,cms_site_section_host_key()]) as $page) {
         if (!cms_search_section_allowed($page,$policy)) continue;
         if ($actor!==null&&!cms_content_page_scope_allowed($db,$page['uid'],$actor)) continue;
         yield $page;
     }
 }
 function cms_search_page_items(bool $documents,array &$docs,?int $actor=null): iterable {
-    foreach(cms_search_page_rows($actor) as $page) {
-        $id=$page['slug'];
-        if (!empty($page['entry_id'])) {
-            require_once __DIR__.'/content-pages.php';
-            require_once __DIR__.'/content-media.php';
-            $db=cms_db();$locale=cms_content_locale();$entry=cms_content_page_entry($db,$page['uid'],$locale,$actor);
-            if (!$entry) continue;
-            $text=sps_search_plain($entry['body']);
-            foreach(cms_content_values($db,$entry['type_key'],$entry['entry_id'],true,true,$locale) as $value)
-                $text.="\n".$value['title'].': '.$value['value'];
-            if ($documents) {
-                sps_search_html_documents($docs,$entry['body'],$entry['title']);
-                foreach(cms_content_media_fields($db,$entry['type_key'],$entry['entry_id'],true,$locale) as $ref)
-                    if ($ref['kind']==='file') sps_search_add_document($docs,$ref['path'],$ref['label'],$entry['title'],true);
+    require_once __DIR__.'/content-pages.php';
+    require_once __DIR__.'/content-media.php';
+    $locale=cms_content_locale();
+    foreach(cms_content_read_batches(cms_search_page_rows($actor,$locale)) as $batch) {
+        $typed=array_column(array_filter($batch,static fn($p)=>!empty($p['entry_id'])),'uid');
+        $entries=$values=$media=[];
+        if ($typed) {
+            $db=cms_db();$entries=cms_content_page_entries_many($db,$typed,$locale,$actor);
+            $values=cms_content_values_many($db,array_values($entries),true,true,$locale);
+            if ($documents) $media=cms_content_values_many($db,array_values($entries),true,false,$locale);
+        }
+        foreach($batch as $page) {
+            $id=$page['slug'];
+            if (!empty($page['entry_id'])) {
+                $entry=$entries[$page['uid']]??null;
+                if (!$entry) continue;
+                $type=$entry['type_key'];$key=$entry['entry_id'];$text=sps_search_plain($entry['body']);
+                foreach($values[$type][$key]??[] as $value) $text.="\n".$value['title'].': '.$value['value'];
+                if ($documents) {
+                    sps_search_html_documents($docs,$entry['body'],$entry['title']);
+                    foreach(cms_content_media_field_refs($media[$type][$key]??[]) as $ref)
+                        if ($ref['kind']==='file') sps_search_add_document($docs,$ref['path'],$ref['label'],$entry['title'],true);
+                }
+                yield ['kind'=>'page','url'=>cms_content_location_href(['slug'=>$id,'block'=>null],$key,$locale),'title'=>$entry['title'],
+                    'summary'=>$entry['summary'],'text'=>$text,'modified'=>max((int)$entry['updated_at'],(int)$page['modified'])];
+                continue;
             }
-            yield ['kind'=>'page','url'=>cms_content_location_href(['slug'=>$id,'block'=>null],$entry['entry_id'],$locale),'title'=>$entry['title'],
-                'summary'=>$entry['summary'],'text'=>$text,'modified'=>max((int)$entry['updated_at'],(int)$page['modified'])];
-            continue;
-        }
-        $record=sps_article_decode($page['body_json']);
-        $tabs=cms_page_authored_tabs($record);
-        $url=sps_site_page_path($id);$title=sps_search_plain($page['title']?:$page['name']);
-        $translation=!$tabs?cms_translation($page['uid'],cms_content_locale()):null;
-        $common=['kind'=>'page','modified'=>(int)$page['modified']];
-        if ($translation!==null) {
-            yield $common+['url'=>cms_local_path($url),'title'=>$translation['title'],'summary'=>$translation['description'],'text'=>$translation['body']];
-            continue;
-        }
-        if (!$tabs) $tabs=[['id'=>'','title'=>'','html'=>sps_article_html($record)]];
-        foreach($tabs as $i=>$tab) {
-            $href=cms_local_path($url.($i?'?tab='.rawurlencode($tab['id']):''));
-            $name=$title.($tab['title']!==''?' · '.$tab['title']:'');
-            $html=$tab['html'];
-            if ($documents) sps_search_html_documents($docs,$html,$name);
-            yield $common+['url'=>$href,'title'=>$name,'summary'=>sps_search_plain($page['description']),'text'=>sps_search_plain($html)];
+            $record=sps_article_decode($page['body_json']);
+            $tabs=cms_page_authored_tabs($record);
+            $url=sps_site_page_path($id);$title=sps_search_plain($page['title']?:$page['name']);
+            $translated=!$tabs&&isset($page['search_locale']);
+            $common=['kind'=>'page','modified'=>(int)$page['modified']];
+            if ($translated) {
+                yield $common+['url'=>cms_local_path($url),'title'=>$page['search_title'],'summary'=>$page['search_description'],'text'=>$page['search_body']];
+                continue;
+            }
+            if (!$tabs) $tabs=[['id'=>'','title'=>'','html'=>sps_article_html($record)]];
+            foreach($tabs as $i=>$tab) {
+                $href=cms_local_path($url.($i?'?tab='.rawurlencode($tab['id']):''));
+                $name=$title.($tab['title']!==''?' · '.$tab['title']:'');
+                $html=$tab['html'];
+                if ($documents) sps_search_html_documents($docs,$html,$name);
+                yield $common+['url'=>$href,'title'=>$name,'summary'=>sps_search_plain($page['description']),'text'=>sps_search_plain($html)];
+            }
         }
     }
 }

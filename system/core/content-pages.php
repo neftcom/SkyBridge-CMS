@@ -113,13 +113,23 @@ function cms_content_page_admin_model(PDO $db,?array $entry,string $key,bool $cr
     return $model;
 }
 // The requested route and published content are checked independently.
-function cms_content_page_entry(PDO $db,string $uid,string $locale,?int $actor=null): ?array {
+function cms_content_page_entries_many(PDO $db,array $uids,string $locale,?int $actor=null): array {
+    $out=[];
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
-    $row=cms_query($db,'SELECT e.*,cp.presentation'.cms_content_translation_columns(true).' FROM core_content_pages cp
-        JOIN core_content_entries e ON e.entry_id=cp.entry_id JOIN core_content_types t ON t.type_key=e.type_key
-        LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
-        WHERE cp.page_uid=? AND t.enabled=1 AND e.state=\'published\' AND e.publish_at<=? AND '.cms_content_group_gate_sql().' AND '.$read, [cms_language($locale),$uid,time(),...$args])->fetch();
-    return $row?cms_content_localize_row($row):null;
+    foreach(array_chunk(array_values(array_unique($uids)),400) as $batch) {
+        $bind=implode(',',array_fill(0,count($batch),'?'));
+        $sql='SELECT e.*,cp.presentation,cp.page_uid AS _page_uid'.cms_content_translation_columns(true).' FROM core_content_pages cp
+            JOIN core_content_entries e ON e.entry_id=cp.entry_id JOIN core_content_types t ON t.type_key=e.type_key
+            LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
+            WHERE cp.page_uid IN ('.$bind.") AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read;
+        foreach(cms_query($db,$sql,[cms_language($locale),...$batch,time(),...$args]) as $row) {
+            $uid=$row['_page_uid'];unset($row['_page_uid']);$out[$uid]=cms_content_localize_row($row);
+        }
+    }
+    return $out;
+}
+function cms_content_page_entry(PDO $db,string $uid,string $locale,?int $actor=null): ?array {
+    return cms_content_page_entries_many($db,[$uid],$locale,$actor)[$uid]??null;
 }
 // Public list membership cannot bypass the access/state of a canonical page.
 function cms_content_page_public_gate(PDO $db,?int $actor=null): string {
