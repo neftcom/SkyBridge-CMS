@@ -116,6 +116,7 @@ foreach($typeForms as $t): ?>
 <?=cms_content_input_controls(cms_content_editor_fields(true),!empty($c['revision_loaded'])?$c['revision_text']+$e:$e)?>
 <label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_publish_at'))?><input type="datetime-local" name="publish_time" value="<?=$h($e['publish_at']?gmdate('Y-m-d\TH:i',(int)$e['publish_at']):'')?>"></label>
+<div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=$h($tr('settings'))?>">
 <details class="settings-advanced"><summary><?=$h($tr('settings'))?></summary><label><?=$h($tr('language'))?><select name="locale"><?php foreach($vm['languages'] as $lang=>$name): ?><option value="<?=$h($lang)?>" <?=$lang===$e['locale']?'selected':''?>><?=$h($name)?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($e['position'])?>"></label>
 <label class="core-inline"><input type="checkbox" name="discussion_closed" <?=$e['discussion_closed']?'checked':''?>><?=$h($tr('content_closed'))?></label></details>
@@ -134,7 +135,7 @@ foreach($typeForms as $t): ?>
 </details><small><?=$h($tr($f['field_type']==='references'?'content_references_help':'content_reference_help'))?></small>
 <?php endif; endforeach; ?></fieldset></details><script type="module" src="/templates/admin/assets/content-references.js?v=1"></script><?php endif; ?>
 <?php if($c['sets']): ?><details class="settings-advanced"><summary><?=$h($tr('content_groups'))?></summary><fieldset><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset></details><?php endif; ?>
-<?php require __DIR__.'/content-page-fields.php'; ?>
+</div><?php require __DIR__.'/content-page-fields.php'; ?>
 <input type="hidden" name="complete" value="1"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></form>
 <?php require dirname(__DIR__,2).'/base-minimal/components/wysiwyg.php'; ?>
 <?php if($c['entry']): ?>

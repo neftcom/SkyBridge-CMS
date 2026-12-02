@@ -170,6 +170,10 @@ try {
             case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'widgets:save_widgets':
+                $changes=$_POST['policy']??null;$specs=cms_admin_widget_specs(cms_structure_function_catalog());
+                if (!is_array($changes)||!$changes||array_diff_key($changes,$specs)) throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_site_policy(cms_db(),$_POST);break;
             case 'search:save_search':
                 cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
             case 'sitemap:save_sitemap':
@@ -245,6 +249,10 @@ try {
             $report=sps_module_health_report();
             $vm['core_packages']=array_intersect_key($report['modules'],array_fill_keys(cms_core_packages(),true));
             $vm['core_health_labels']=sps_module_health_labels();
+            break;
+        case 'widgets':
+            $policy=cms_function_policy(cms_db(),true);$catalog=cms_structure_function_catalog();
+            $vm['widgets']=['specs'=>cms_admin_widget_specs($catalog),'policy'=>$policy,'token'=>cms_structure_catalog_token($catalog,$policy)];
             break;
         case 'search':
             $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;

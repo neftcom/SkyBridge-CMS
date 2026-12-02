@@ -1153,3 +1153,9 @@ Feed
 Allgemein
 Zweck
 Herunterladen
+Seitenblöcke
+Blöcke und Widgets
+Widgets
+Platzierungen
+Nach Seite
+Website-Standards für integrierte Widgets. Individuelle Einstellungen gelten pro Platzierung oder Struktur.

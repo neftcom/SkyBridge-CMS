@@ -1153,3 +1153,9 @@ Feed
 General
 Purpose
 Download
+Page blocks
+Blocks and widgets
+Widgets
+Placements
+By page
+Site defaults for built-in widgets. Individual settings belong to each placement or structure.

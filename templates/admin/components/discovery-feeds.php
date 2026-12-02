@@ -1,6 +1,7 @@
 <?php $d=$vm['discovery'];require_once __DIR__.'/copy-address.php';require __DIR__.'/discovery-policy.php';
 $view=$d['view'];$format=$view==='rss'?'rss':($view==='json_feed'?'json':null); ?>
 <?php if(!$d['feeds']): ?><p><?=cms_h(cms_t('empty'))?></p><?php endif; ?>
+<div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=cms_h(cms_t('admin_feed_short'))?>">
 <?php foreach($d['feeds'] as $row): ?>
 <details class="settings-advanced" <?=$format!==null&&isset($row['urls'][$format])?'open':''?>>
 <summary><?=cms_h($row['title'])?> · #<?=$row['id']?> · <?=cms_h(cms_t($row['public']?'schema_ready':'structure_off'))?></summary>
@@ -21,3 +22,4 @@ $view=$d['view'];$format=$view==='rss'?'rss':($view==='json_feed'?'json':null); 
 <label><?=cms_h($control['label'])?><?=cms_field_select('feed_mode',$control['options'],$control['mode'])?></label>
 <?php endif; ?><button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button></form></details>
 <?php endforeach; ?>
+</div>

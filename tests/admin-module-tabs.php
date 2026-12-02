@@ -54,6 +54,14 @@ module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(s
 $aiTabs=sps_panel_area_tabs('ai');
 module_tabs_check(array_keys($aiTabs)===['ai_connections','ai_permissions','ai_prompts','ai_research'],'permissions have a separate AI tab');
 $settings=sps_panel_context('setting','index');
+module_tabs_check(!isset(sps_panel_area_tabs('core')['blocks'])&&!isset(sps_panel_area_tabs('core')['widgets']),'display settings excluded from constructor');
+module_tabs_check(array_keys(sps_panel_area_tabs('display'))===['@blocks','blocks','widgets'],'display workspace');
+$_GET=['view'=>'site_builder','structure'=>'@blocks'];
+$ctx=sps_panel_context('core','index');
+module_tabs_check(sps_panel_active('core',null,null)==='display'&&$ctx['active']==='@blocks','placement catalog owner');
+$display=sps_panel_layout('display',$ctx,['tab'=>'@blocks','tabs'=>['@blocks'=>'Page blocks'],'selected'=>null]);
+module_tabs_check($display['context']['tabs']===sps_panel_area_tabs('display')&&$display['children']===[],'display catalog keeps its own tabs');
+$_GET=[];
 module_tabs_check(array_keys(sps_panel_area_tabs('discovery'))===['search','sitemap','feed_catalog','rss','json_feed'],'all discovery tabs');
 module_tabs_check(array_keys(sps_panel_area_tabs('applications'))===['editors'],'applications owns vendor adapters');
 module_tabs_check(array_keys($settings['tabs'])===['index','runtime','services','diagnostics','backups'],'general settings, no access or theme duplicates');
@@ -86,7 +94,7 @@ foreach(cms_core_admin_views() as $view) {
 }
 $_GET=['view'=>'site_builder','structure'=>'forum'];$structure=['tabs'=>['@blocks'=>'Blocks','forum'=>'Forum'],'tab'=>'forum','selected'=>null];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
-module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
+module_tabs_check(array_keys($layout['context']['tabs'])===['forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
 $structure['selected']=['id'=>str_repeat('a',32),'type_key'=>'forum-a','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','address'=>'/forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[]&&array_keys($layout['selected']['links'])===['site_builder','functions','blocks','navigation','public','content_types','section_access']&&$layout['selected']['links']['public'][1]==='/forum-a','selected structure has its own workspace and links');

@@ -52,9 +52,11 @@ catch(Throwable $e) {$error=true;$notice=cms_t('db_save_failed');}
 <?php foreach(['version'=>'schema_installed','integrity'=>'settings_check','foreign_keys'=>'db_check_relations','schema'=>'schema_status','bytes'=>'db_size_bytes','reusable_bytes'=>'db_reusable_bytes','journal'=>'admin_db_journal'] as $key=>$label): $value=$report[$key]??null; ?>
 <tr><th scope="row"><?=cms_h(cms_t($label))?></th><td><?=cms_h($value===null?'—':(is_bool($value)?cms_t($value?'yes':'no'):(string)$value))?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php endif; ?>
-<h3><?=cms_h(cms_t('snapshot'))?></h3>
+<div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=cms_h(cms_t('admin_database'))?>">
+<details <?=isset($_POST['action'])&&in_array($_POST['action'],['snapshot','check','full'],true)?'open':''?>><summary><?=cms_h(cms_t('snapshot'))?></summary>
 <?php if(!$snapshots): ?><p><?=cms_h(cms_t('empty'))?></p><?php else: ?><div class="structure-table"><table class="tables"><tbody>
-<?php foreach($snapshots as $s): ?><tr><td><?=cms_h($s['name'])?></td><td><?=$s['bytes']?> B</td><td><?php if($secure): ?><a href="core.php?view=backups&amp;download=<?=rawurlencode($s['name'])?>"<?=cms_admin_icon_control('download',cms_t('download'))?>><?=cms_admin_icon('download')?></a><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<?php foreach($snapshots as $s): ?><tr><td><?=cms_h($s['name'])?></td><td><?=$s['bytes']?> B</td><td><?php if($secure): ?><a href="core.php?view=backups&amp;download=<?=rawurlencode($s['name'])?>"<?=cms_admin_icon_control('download',cms_t('admin_download'))?>><?=cms_admin_icon('download')?></a><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</details>
 <?php if($secure) require __DIR__.'/database-recovery.php'; ?>
 <?php if($cfg!==null): ?><details><summary><?=cms_h(cms_t('admin_db_optimization'))?></summary>
 <form method="post" action="core.php?view=backups" class="settings-fields"><?=sps_admin_csrf_input()?>
@@ -63,4 +65,4 @@ catch(Throwable $e) {$error=true;$notice=cms_t('db_save_failed');}
 <label><?=cms_h(cms_t('db_optimize_interval'))?><input type="number" min="1" name="db_optimize_interval" required value="<?=cms_h($cfg['db_optimize_interval'])?>"></label>
 <p><?=cms_h(cms_t('db_optimize_help'))?></p>
 <button name="action" value="save-optimize" <?=$secure?'':'disabled'?>><?=cms_h(cms_t('save'))?></button></form></details><?php endif; ?>
-</section>
+</div></section>

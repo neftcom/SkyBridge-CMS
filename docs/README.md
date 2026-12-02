@@ -4,8 +4,8 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.18-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120304 |
+| Версия приложения | [VERSION](../VERSION): 0.1b.19-dev |
+| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120305 |
 | Целевая схема ядра SQLite | **40** — [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **40** — [db-migrations.php](../system/core/db-migrations.php) |
 | Исходная схема новой установки | **40** — [content-schema.sql](../system/core/content-schema.sql) |

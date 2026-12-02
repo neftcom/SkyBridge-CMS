@@ -1153,3 +1153,9 @@ Flux
 Général
 Fonction
 Télécharger
+Blocs de page
+Blocs et widgets
+Widgets
+Emplacements
+Par page
+Paramètres généraux des widgets intégrés. Les réglages individuels appartiennent à chaque emplacement ou structure.

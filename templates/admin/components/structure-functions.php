@@ -6,15 +6,18 @@ $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];
 // Global discovery settings have one navigation owner. Scoped settings
 // remain in the structure's own function matrix.
 $visibleFunctions=$scope?$s['functions']:array_diff_key($s['functions'],array_fill_keys(['rss','json','search_index','sitemap','feed_attachments'],true)); ?>
-<?php if (!$scope): ?><details><summary><?=$h($tr('site').' · '.$tr('structure_functions'))?></summary>
+<?php if (!$scope): ?><div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=$h($tr('structure_functions'))?>">
+<details <?=!empty($vm['error'])&&($_POST['act']??'')==='save_policy'?'open':''?>><summary><?=$h($tr('admin_site_defaults'))?></summary>
 <form method="post" class="core-field-form" action="<?=$h(cms_structure_url('@functions'))?>"><?=sps_admin_csrf_input()?>
-<?php $labels=['auto'=>'structure_function_automatic','1'=>'yes','0'=>'no','deny'=>'blocked']; foreach($visibleFunctions as $key=>$spec): if(!$spec['site_modes'])continue; ?>
+<?php $labels=['auto'=>'structure_function_automatic','1'=>'yes','0'=>'no','deny'=>'blocked']; foreach(array_diff_key($visibleFunctions,cms_admin_widget_specs($s['functions'])) as $key=>$spec): if(!$spec['site_modes'])continue; ?>
 <label><?=$h($spec['name']??$tr($spec['label']))?><select name="policy[<?=$h($key)?>]">
 <?php foreach($spec['site_modes'] as $mode): ?><option value="<?=$h($mode)?>" <?=($s['policy'][$key]??'auto')===$mode?'selected':''?>><?=$h($tr($labels[$mode]))?></option><?php endforeach; ?>
 </select></label><?php endforeach; ?>
 <?=cms_field_hidden(['act'=>'save_policy','catalog'=>$s['catalog_token'],'complete'=>'1'])?><button><?=$h($tr('save'))?></button>
-</form></details><?php endif; ?>
-<?php if (!$s['columns']): ?><p><?=$h($tr('empty'))?></p><?php return; endif; ?>
+</form></details>
+<details <?=!empty($vm['error'])&&($_POST['act']??'')==='save_policy'?'':'open'?>><summary><?=$h($tr('site_builder_sections').' · '.$tr('structure_functions'))?></summary>
+<?php endif; ?>
+<?php if (!$s['columns']): ?><p><?=$h($tr('empty'))?></p><?php else: ?>
 <div class="structure-table function-matrix" tabindex="0" aria-label="<?=$h($tr('structure_functions'))?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('structure_function'))?></th>
 <?php foreach($s['columns'] as $uid=>$column): ?><th scope="col" id="column-<?=$h($uid)?>"><?=$h($column['title'])?><small><?=$h($column['address'])?></small></th><?php endforeach; ?>
@@ -39,3 +42,5 @@ $value=$column['matrix']['modes'][$key]; ?>
 <button type="submit"><?=$h($tr('save'))?></button></form>
 <a href="<?=$h(cms_structure_url('@functions',$scope+['defaults_for'=>$uid]))?>"><?=$h($tr('typical_restore'))?></a></td><?php endforeach; ?>
 </tr></tfoot></table></div>
+
+<?php endif; if(!$scope): ?></details></div><?php endif; ?>

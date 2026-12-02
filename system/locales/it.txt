@@ -1153,3 +1153,9 @@ Feed
 Generali
 Funzione
 Scarica
+Blocchi di pagina
+Blocchi e widget
+Widget
+Posizionamenti
+Per pagina
+Impostazioni generali dei widget integrati. Le impostazioni individuali appartengono al posizionamento o alla struttura.

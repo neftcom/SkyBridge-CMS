@@ -14,7 +14,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;function ck($ok,$msg): void {global $n;if(!$ok)throw new LogicException($msg);++$n;}
 $status='admin';$render=function($area,$ctx) use($status) {$panelActive=$area;$panelLayout=sps_panel_layout($area,$ctx);ob_start();require DR.'/templates/admin/components/panel-navigation.php';return ob_get_clean();};
 $out=[];
-foreach(['content_types','content_groups','accounts','access','section_access','editors'] as $view) {
+foreach(['content_types','content_groups','accounts','access','section_access'] as $view) {
     $_GET=['view'=>$view,'lang'=>'en'];$area=cms_core_admin_area($view);$ctx=sps_panel_context('core','index');$layout=sps_panel_layout($area,$ctx);
     ck($layout['context']['tabs']===[]&&isset($layout['routes'][$view])&&$layout['routeActive']===$view,'local tab route '.$view);
     ck(count($layout['routes'])>=2&&$layout['current']!==null,'sibling routes remain available '.$view);
@@ -27,8 +27,13 @@ ck(sps_panel_links()['core'][1]==='core.php?view=site_builder'&&isset(sps_panel_
 ck(isset(sps_panel_area_tabs('publications')['imports'])&&isset(sps_panel_area_tabs('publications')['content_records']),'publication modules and core authoring share a workspace');
 foreach(['index','access','pass'] as $act) {
     $_GET=['act'=>$act];$area=sps_panel_active('setting',null,null,$act);$ctx=sps_panel_context('setting',$act);$layout=sps_panel_layout($area,$ctx);
-    ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
+    if($act==='index') ck(array_keys($layout['context']['tabs'])===['index','runtime','services','diagnostics','backups']&&$layout['routes']===[],'settings tabs above content');
+    else ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
     if($act==='index')$out['settings']=$render($area,$ctx);
+}
+foreach(['widgets'=>'display','editors'=>'applications'] as $view=>$expected) {
+    $_GET=['view'=>$view];$ctx=sps_panel_context('core','index');$layout=sps_panel_layout($expected,$ctx);
+    ck(sps_panel_active('core',null,null)===$expected&&$layout['context']['active']===$view&&$layout['routes']===[],'independent workspace '.$view);
 }
 ck(!in_array('content_moderation',cms_core_admin_views(),true),'moderation is available on the public object');
 $_GET=['module'=>'telegram','return_group'=>'output','return_state'=>'off','return_q'=>'a & b','return_p'=>'2'];$_POST=[];

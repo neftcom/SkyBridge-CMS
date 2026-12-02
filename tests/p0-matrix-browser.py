@@ -126,7 +126,16 @@ with sync_playwright() as pw:
                                 form={'csrf': csrf, 'act': 'delete_block', 'page_uid': ids[1], 'block_id': block_id, 'revision': revision},
                                 max_redirects=0)
     assert response.status == 409
-    primary.locator('xpath=ancestor::details[1]/summary').click()
+    def open_disclosure(locator):
+        details = locator.locator('xpath=ancestor::details[1]')
+        if not details.count() or details.evaluate('(e)=>e.open'):
+            return
+        summary=details.locator(':scope > summary')
+        if summary.get_attribute('hidden') is not None:
+            page.locator('button[aria-controls="'+details.get_attribute('id')+'"]').click()
+        else:
+            summary.click()
+    open_disclosure(primary)
     primary.locator('button[type=submit],button:not([type])').last.click()
     page.wait_for_url('**/*saved=1*')
     assert parse_qs(urlparse(page.url).query)['section_uid'] == [ids[0]]
@@ -143,11 +152,11 @@ with sync_playwright() as pw:
     assert anon.request.head(path + '/feed.json').status == 200
     assert anon.request.post(path + '/feed.json').status == 405
     anon.close()
-    global_matrix = base + '/vid/core.php?view=site_builder&structure=%40functions'
-    site_form = page.locator('form').filter(has=page.locator('input[value=save_policy]'))
+    global_matrix = base + '/vid/core.php?view=json_feed'
+    site_form = page.locator('form').filter(has=page.locator('input[name=discovery_action][value=site]'))
     def select_site_json(value):
         page.goto(global_matrix)
-        site_form.locator('xpath=ancestor::details[1]/summary').click()
+        open_disclosure(site_form)
         selector = site_form.locator('select[name="policy[json]"]')
         previous = selector.input_value()
         selector.select_option(value)
@@ -188,7 +197,7 @@ with sync_playwright() as pw:
     page.goto(blocks_url + '&block_id=' + block_id)
     form = page.locator('form').filter(has=page.locator('input[value=save_block]'))
     feed = form.locator('select[name="config[feed_modes][rss]"]')
-    feed.locator('xpath=ancestor::details[1]/summary').click()
+    open_disclosure(feed)
     feed.select_option('auto')
     form.locator('button[type=submit],button:not([type])').last.click()
     page.wait_for_url('**/*saved=1*')

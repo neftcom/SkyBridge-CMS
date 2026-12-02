@@ -16,6 +16,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <?php if($v==='blocks'&&$vm['page_uid']!==''): ?>
 <?php if(!empty($vm['selected_block'])): ?><p><a href="<?=$h(isset($settingsScope)?'core.php?view=blocks&section_uid='.rawurlencode($settingsScope['id']):cms_structure_url('@blocks'))?>">← <?=$h($tr('blocks'))?></a></p><?php else: ?><p><?=$h($tr('block_help'))?></p><?php endif; ?>
 <?php if($vm['presets']): require __DIR__.'/components/content-presets.php'; endif; ?>
+<div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=$h($tr('admin_page_blocks'))?>">
 <?php foreach($vm['block_forms'] as $b): ?>
 <details <?=!empty($vm['selected_block'])||!$b['id']?'open':''?>><summary><?=$h(($b['id']?'#'.$b['id'].' · ':$tr('add').' · ').$b['label'])?></summary>
 <?php if($b['editable']): ?>
@@ -26,15 +27,16 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
     $settings=array_column($b['fields'],'value','key');$currentView=$settings['view']??'';
     if(isset(cms_theme_collection_contracts()[$currentView])) echo cms_typical_settings_controls(cms_content_typical_forms(true),cms_content_presets()[$settings['type']??'']??$currentView,'typical_output_help');
 endif; ?>
+<div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=$h($tr('settings'))?>">
 <?php foreach(cms_admin_block_field_groups($b['fields']) as $label=>$fields): ?>
 <details class="settings-advanced" <?=$label==='settings'||$label==='admin_selection'||$label==='content_view'?'open':''?>><summary><?=$h($tr($label))?></summary>
-<?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?>
+<?php foreach($fields as $field) require __DIR__.'/components/block-field.php'; ?></details><?php endforeach; ?></div>
 <label><?=$h($tr('position'))?><input type="number" min="0" name="position" value="<?=$h($b['position'])?>" required></label>
 <?php if(empty($vm['selected_block'])): ?><label class="core-inline"><input type="checkbox" name="enabled" <?=$b['enabled']?'checked':''?>><?=$h($tr('enabled'))?></label><?php endif; ?>
 <?php if(!empty($vm['selected_block'])): ?><button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button><?php else: ?><button><?=$h($tr('save'))?></button><?php endif; ?></form>
 <?php endif; ?>
 <?php if($b['id']&&empty($vm['selected_block'])&&(int)$b['id']!==($settingsScope['block_id']??null)): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_block','page_uid'=>$vm['page_uid'],'block_id'=>$b['id'],'revision'=>$b['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
-</details><?php endforeach; ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script>
+</details><?php endforeach; ?></div><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
 <?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
@@ -45,6 +47,7 @@ endif; ?>
 <?php elseif(in_array($v,['feed_catalog','rss','json_feed'],true)): require __DIR__.'/components/discovery-feeds.php'; ?>
 <?php elseif($v==='search'): require __DIR__.'/components/search-settings.php'; ?>
 <?php elseif($v==='sitemap'): require __DIR__.'/components/sitemap-settings.php'; ?>
+<?php elseif($v==='widgets'): require __DIR__.'/components/widget-settings.php'; ?>
 <?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
 <?php elseif($v==='accounts'||$v==='access'): require __DIR__.'/components/account-directory.php'; ?>
 <?php elseif($v==='section_access'): require __DIR__.'/components/content-access.php'; ?>
