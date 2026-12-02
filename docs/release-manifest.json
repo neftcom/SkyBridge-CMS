@@ -146,18 +146,18 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 54803,
-      "git_blob_sha1": "e4a08398f7dd0b7d0e874e47bb1aaf79d8d354b8"
+      "bytes": 56604,
+      "git_blob_sha1": "bebd10c74c09d141b0a181fa485c1ed7ad1bfa34"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 222282,
-      "git_blob_sha1": "67c8de2537e0bf5dad385ec49fb6be00fac4eae3"
+      "bytes": 224095,
+      "git_blob_sha1": "4595a4b0cfb015efd79a702394666d252466c942"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 206352,
-      "git_blob_sha1": "3552d6bdd060645c3fba531b384dde3f8cbc930a"
+      "bytes": 208137,
+      "git_blob_sha1": "7fdbddde0f08c731f6c1d004faa5b0bcd343f074"
     },
     {
       "path": "docs/license-audit.json",
