@@ -156,16 +156,16 @@ def make_profile(site, state, php, openssl, key, unit, web_user, web_group):
             'database': identity(db.st_uid,db.st_gid), 'web':identity(web.pw_uid,group.gr_gid)}})
 
 
-def request(raw, peer_uid, profile):
+def request(raw, peer_uid, profile, *, operator=False):
     validate_profile(profile)
-    require(type(peer_uid) is int and peer_uid == profile['roles']['web']['uid'], 'Unexpected socket peer')
+    require(type(peer_uid) is int and (peer_uid == profile['roles']['web']['uid'] or (operator and peer_uid == 0)), 'Unexpected socket peer')
     obj = decode(raw)
     require(isinstance(obj, dict), 'Invalid update request')
-    if obj == {'operation':'status'}:
+    if obj in ({'operation':'status'}, {'operation':'check'}):
         return obj
     require(set(obj) == {'operation','build','sha256'} and obj['operation'] == 'apply' and
             integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']),
-            'Only status or build-bound apply requests are allowed')
+            'Only status, check or build-bound apply requests are allowed')
     return obj
 
 

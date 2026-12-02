@@ -1038,3 +1038,12 @@ Paket installiert
 Geprüfte ZIP-Datei erneut auswählen
 Der Serverbetreiber muss den SHA-256-Wert dieses Pakets bestätigen.
 Dieses Schema-Upgrade erfordert den Wartungsassistenten mit Sicherung.
+Geschütztes Update
+Der Update-Dienst ist nicht verfügbar.
+Der Dienst hat die Anfrage oder die Release-Signatur abgelehnt.
+Der Dienst ist bereit, nach Updates zu suchen.
+Das signierte Paket und lokale Dateien werden geprüft.
+Der Start der neuen PHP-FPM-Version wird geprüft.
+Eine nicht abgeschlossene Wiederherstellung wurde erkannt. Die Website bleibt bis zur Prüfung geschlossen.
+Ein eigener Dienst führt das Update aus und prüft vor dem Download die Release-Signatur.
+Anfrage wird gesendet. Die Statusprüfung läuft weiter, auch wenn PHP-FPM vorübergehend nicht verfügbar ist.

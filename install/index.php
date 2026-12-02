@@ -1,5 +1,12 @@
 <?php
 $site=dirname(__DIR__);
+// An enrolled protected deployment has exactly one update authority.
+if (is_file($site.'/.cms-update-agent')||is_link($site.'/.cms-update-agent')) {
+    header('Cache-Control: no-store');
+    if (in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) header('Location: /vid/update.php',true,303);
+    else http_response_code(409);
+    exit;
+}
 $secure=strcasecmp((string)($_SERVER['HTTPS']??''),'on')===0||(string)($_SERVER['SERVER_PORT']??'')==='443';
 if (defined('SPS_FOLDER_PACKAGE')&&!defined('SPS_SETUP_ADVANCED')) {
     require_once __DIR__.'/folder.php';

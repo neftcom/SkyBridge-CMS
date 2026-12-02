@@ -1038,3 +1038,12 @@ Paquet installé
 Sélectionnez à nouveau le ZIP vérifié
 Le propriétaire du serveur doit approuver le SHA-256 de ce paquet.
 Utilisez la maintenance avec sauvegarde pour mettre à jour ce schéma.
+Mise à jour protégée
+Le service de mise à jour est indisponible.
+Le service a rejeté la demande ou la signature de la version.
+Le service est prêt à rechercher les mises à jour.
+Vérification du paquet signé et des fichiers locaux.
+Vérification du démarrage de la nouvelle version PHP-FPM.
+Une récupération inachevée a été détectée. Le site reste fermé jusqu’à vérification.
+Un service dédié effectue la mise à jour et vérifie la signature avant le téléchargement.
+Envoi de la demande. Les vérifications d’état continuent même si PHP-FPM est temporairement indisponible.

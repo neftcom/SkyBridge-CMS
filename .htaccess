@@ -30,6 +30,9 @@ ErrorDocument 500 /error.php
 ErrorDocument 503 /error.php
 
 RewriteEngine On
+# The protected updater owns this persistent fence, outside PHP write access.
+RewriteCond %{DOCUMENT_ROOT}/.cms-update-fence -f
+RewriteRule ^ - [R=503,END]
 # HTTP-01 serves only existing static base64url tokens, including before HTTPS setup.
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteCond %{REQUEST_FILENAME} !-l

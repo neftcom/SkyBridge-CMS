@@ -1,12 +1,14 @@
 <?php
 // The checked offer and an existing local installer have independent lifecycles.
 require dirname(__DIR__).'/system/admin-release.php';
+require dirname(__DIR__).'/system/update-agent.php';
 define('VERSION','0.1b.9-dev');
 function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}
 function cms_t(string $id): string {return $id;}
 function sps_admin_csrf_input(): string {return '';}
-function release_panel(bool $hasInstall,bool $writable,bool $completed,bool $showSteps,int $offeredBuild=107,bool $validWizard=true,?array $cleanup=null,bool $cleared=false): string {
+function release_panel(bool $hasInstall,bool $writable,bool $completed,bool $showSteps,int $offeredBuild=107,bool $validWizard=true,?array $cleanup=null,bool $cleared=false,?string $phase=null,bool $verified=true): string {
     $build=106;$schema=38;$error='';$wizard=$hasInstall&&$validWizard;
+    $agentRegistered=$phase!==null;$agentVerified=$verified;$agentStatus=$agentRegistered?sps_agent_normalize_status(['phase'=>$phase,'build'=>107]):null;
     $offer=['version'=>'test','build'=>$offeredBuild,'changes'=>'Changes','bytes'=>16384,'sha256'=>str_repeat('f',64),'file'=>'SkyBridge-CMS-test-folder.zip'];
     ob_start();
     require dirname(__DIR__).'/templates/admin/update.php';
@@ -27,6 +29,19 @@ expect_panel(release_panel(true,true,true,false,107,true,['kind'=>'local','token
 expect_panel(release_panel(false,false,false,false,107,true,['kind'=>'managed','token'=>'abc']),['value="cleanup"'],['up_cleanup_host']);
 expect_panel(release_panel(true,false,true,false,107,true,['kind'=>'host','token'=>'abc']),['up_cleanup_host'],['value="cleanup"']);
 expect_panel(release_panel(false,true,false,false,106,true,null,true),['up_folder_cleared'],['value="cleanup"']);
+expect_panel(release_panel(true,false,false,true,107,true,['kind'=>'local','token'=>'abc'],false,'idle'),['data-agent-apply','value="apply_agent"','name="password"','name="build" value="107"','up_agent_signed'],['<iframe','value="download"','up_device_zip','value="cleanup"','up_host_install']);
+expect_panel(release_panel(false,false,false,false,107,true,null,false,'queued'),['mt_queued','data-update-agent','disabled'],['value="apply_agent"','up_device_zip']);
+expect_panel(release_panel(false,false,false,false,107,true,null,false,'offline'),['up_agent_offline','disabled'],['value="apply_agent"','up_device_zip']);
+expect_panel(release_panel(false,false,false,false,107,true,null,false,'recovery_required'),['up_agent_recovery','disabled'],['value="apply_agent"']);
+expect_panel(release_panel(false,false,false,false,107,true,null,false,'idle',false),['up_agent_ready'],['value="apply_agent"']);
+foreach(['queued','preparing','quiescing','backup','switching','migrating','starting','committed','reverting','restored'] as $phase)
+    if (!sps_agent_normalize_status(['phase'=>$phase,'build'=>107])['busy']) throw new RuntimeException('Phase not busy: '.$phase);
+foreach(['idle','accepted','rolled_back','failed','recovery_required','offline'] as $phase)
+    if (sps_agent_normalize_status(['phase'=>$phase,'build'=>107])['busy']) throw new RuntimeException('Terminal phase busy: '.$phase);
+if (sps_agent_normalize_status(['phase'=>'<script>','build'=>'107'])!==['phase'=>'offline','build'=>0,'label'=>'up_agent_offline','busy'=>false]) throw new RuntimeException('Unsafe status');
+try {sps_agent_apply('/unregistered',['build'=>107,'sha256'=>str_repeat('f',64)],'106',str_repeat('f',64));throw new LogicException('Stale request accepted');}
+catch(RuntimeException $e) {if ($e->getMessage()!=='mt_stale') throw $e;}
+echo "PASS: five protected-panel scenarios, status validation, stale choice rejection.\n";
 echo "PASS: update offer, local wizard, hosting permissions and explicit opening.\n";
 
 $dir=sys_get_temp_dir().'/cms-update-test-'.bin2hex(random_bytes(6));

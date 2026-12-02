@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Root-side transaction engine. Never execute release Python or PHP as root."""
+import ctypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import uuid
+import zipfile
+
+HEX = re.compile(r'[a-f0-9]{64}\Z')
+ID = re.compile(r'[a-f0-9]{32}\Z')
+OUTER = {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}
+EXCLUDED = {'data','install','.git','.well-known','docs','tests','downloads','.cms-update-fence','.cms-update-agent'}
+PROTECTED_DATA = {'data/layout.json','data/.htaccess'}
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def fsync_dir(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try: os.fsync(fd)
+    finally: os.close(fd)
+
+
+def atomic(path, value, mode=0o600):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            os.fchmod(f.fileno(), mode)
+            f.write(json.dumps(value, ensure_ascii=False, separators=(',',':')).encode()); f.flush(); os.fsync(f.fileno())
+            os.replace(tmp,path); fsync_dir(path.parent)
+        finally: tmp.unlink(missing_ok=True)
+
+
+def read(path):
+    if not path.exists(): return None
+    need(path.is_file() and not path.is_symlink(),'Invalid private state')
+    return json.loads(path.read_bytes())
+
+
+def digest(path):
+    with path.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+
+
+def remove(path):
+    path.unlink(missing_ok=True); fsync_dir(path.parent)
+
+
+def valid_name(name):
+    return isinstance(name,str) and bool(name) and all(p not in ('','.','..') for p in name.split('/')) and not any(c in name for c in ('\\',':','\0')) and all(32<=ord(c)!=127 for c in name)
+
+
+def zip_members(z):
+    files={}
+    for i in z.infolist():
+        n=i.filename
+        need(n==i.orig_filename and valid_name(n) and not i.is_dir() and not i.flag_bits&1 and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and n not in files,'Unsafe ZIP member')
+        files[n]=i
+    for n in files:
+        need(not any(str(p) in files for p in Path(n).parents if str(p)!='.'),'ZIP path collision')
+    return files
+
+
+def verified_bundle(outer, sha, work):
+    need(HEX.fullmatch(sha) and digest(outer)==sha,'Bundle digest mismatch')
+    payload=work/'payload.zip'
+    with zipfile.ZipFile(outer) as z:
+        need(set(zip_members(z))==OUTER,'Unexpected folder bundle')
+        meta=json.loads(z.read('release.json'))
+        need(set(meta)=={'base','target','version','zip','files','prior'} and type(meta['base']) is int and type(meta['target']) is int and 0<meta['base']<=meta['target'] and isinstance(meta['version'],str) and HEX.fullmatch(meta['zip']),'Invalid release manifest')
+        launchers={n:hashlib.sha256(z.read(n)).hexdigest() for n in OUTER-{'release.zip'}}
+        with z.open('release.zip') as inp,payload.open('xb') as out:
+            shutil.copyfileobj(inp,out);out.flush();os.fsync(out.fileno())
+    need(digest(payload)==meta['zip'],'Payload digest mismatch')
+    with zipfile.ZipFile(payload) as z:
+        names=zip_members(z); files=meta['files']
+        need(isinstance(files,dict) and set(names)==set(files),'Payload inventory mismatch')
+        need(PROTECTED_DATA|{'VERSION','system/build-id.txt','system/core/db.php','system/cli/database-update.php','index.php','.htaccess'}<=set(files),'Incomplete package')
+        for name,sha256 in files.items():
+            need(name.split('/')[0] not in EXCLUDED-{'data'} and isinstance(sha256,str) and HEX.fullmatch(sha256),'Unexpected payload path')
+            with z.open(name) as f: need(hashlib.file_digest(f,'sha256').hexdigest()==sha256,'Payload member digest mismatch')
+        build=int(z.read('system/build-id.txt').strip())
+        need(build>0 and z.read('VERSION').decode().strip()==meta['version'],'Build metadata mismatch')
+        match=re.search(rb'const CMS_DB_SCHEMA=(\d+);',z.read('system/core/db.php'))
+        need(match and int(match[1])==meta['target'],'Schema metadata mismatch')
+    return {'build':build,'version':meta['version'],'schema':meta['target'],'base':meta['base'],'files':files,'bundle':sha,'payload':meta['zip'],'launchers':launchers|{'release.zip':meta['zip']}}
+
+
+def code_files(record): return {n:h for n,h in record['files'].items() if not n.startswith('data/')}
+
+
+def node(path):
+    try: s=path.lstat()
+    except FileNotFoundError: return None
+    need(not stat.S_ISLNK(s.st_mode),'Linked code path')
+    return [s.st_dev,s.st_ino]
+
+
+def secure_tree(path, role):
+    s=path.lstat()
+    need(s.st_uid==role['uid'] and s.st_gid==role['gid'] and not s.st_mode&0o7022,'Unprotected code: '+path.name)
+    if stat.S_ISDIR(s.st_mode):
+        for child in path.iterdir(): secure_tree(child,role)
+    else: need(stat.S_ISREG(s.st_mode) and s.st_nlink==1,'Special or hard-linked code')
+
+
+def verify_code(site, record, role):
+    files=code_files(record)
+    for root in sorted({n.split('/')[0] for n in files}): secure_tree(site/root,role)
+    for n,h in files.items():
+        path=site/n
+        need(path.resolve()==path and path.is_file() and digest(path)==h,'Local code conflict: '+n)
+
+
+def code_stamp(site,roots,role):
+    seen={}
+    for name in roots:
+        top=site/name
+        if node(top) is None: continue
+        secure_tree(top,role)
+        for path in [top,*top.rglob('*')] if top.is_dir() else [top]:
+            v=path.lstat();seen[str(path.relative_to(site))]=(v.st_dev,v.st_ino,v.st_mode,v.st_uid,v.st_gid,v.st_size,v.st_ctime_ns)
+    return seen
+
+
+def sync_tree(path):
+    if path.is_dir():
+        for child in path.iterdir(): sync_tree(child)
+        fsync_dir(path)
+    else:
+        with path.open('rb') as f: os.fsync(f.fileno())
+
+
+def prepare_code(site, stage, old, target, payload, role):
+    verify_code(site,old,role)
+    before,after=code_files(old),code_files(target)
+    roots=sorted({n.split('/')[0] for n in before.keys()|after.keys()})
+    initial=code_stamp(site,roots,role)
+    for name in roots:
+        live=site/name
+        if node(live) is None: continue
+        secure_tree(live,role)
+        if live.is_dir(): shutil.copytree(live,stage/name)
+        else: shutil.copy2(live,stage/name)
+    with zipfile.ZipFile(payload) as z:
+        for name in sorted(before.keys()-after.keys()): (stage/name).unlink()
+        for name,h in after.items():
+            path=stage/name
+            if path.exists():
+                need(path.is_file() and digest(path) in (before.get(name),h),'Local code conflict: '+name)
+                if digest(path)==h: continue
+            missing=[];parent=path.parent
+            while not parent.exists(): missing.append(parent);parent=parent.parent
+            for parent in reversed(missing): parent.mkdir();parent.chmod(0o755)
+            if path.exists(): path.unlink()
+            with z.open(name) as inp,path.open('xb') as out: shutil.copyfileobj(inp,out)
+            path.chmod(0o644)
+    for root in roots:
+        top=stage/root
+        if node(top) is None: continue
+        for path in [top,*top.rglob('*')] if top.is_dir() else [top]:
+            os.chown(path,role['uid'],role['gid'],follow_symlinks=False)
+        secure_tree(top,role);sync_tree(top)
+    fsync_dir(stage);verify_code(stage,target,role)
+    # The protected FPM trial must run only a version implementing the fence and probe.
+    need((stage/'system/update-agent-probe.php').is_file() and '.cms-update-fence' in (stage/'.htaccess').read_text() and '.cms-update-fence' in (stage/'system/site-maintenance.php').read_text(),'Candidate lacks protected trial contract')
+    return [[n,node(site/n),node(stage/n)] for n in roots],initial
+
+
+def exchange(a,b):
+    fn=ctypes.CDLL(None,use_errno=True).renameat2
+    if fn(-100,os.fsencode(a),-100,os.fsencode(b),2)!=0:
+        e=ctypes.get_errno();raise OSError(e,os.strerror(e))
+
+
+def switch(site,stage,entries,forward):
+    for name,old,new in entries if forward else reversed(entries):
+        need(valid_name(name) and '/' not in name and name not in EXCLUDED-{'install'},'Invalid journal entry')
+        a,b=site/name,stage/name
+        src=(old,new) if forward else (new,old)
+        seen=(node(a),node(b))
+        if seen==src[::-1]: continue
+        need(seen==src,'Unexpected switch identity: '+name)
+        if seen[0] is None: b.rename(a)
+        elif seen[1] is None: a.rename(b)
+        else: exchange(a,b)
+        fsync_dir(site);fsync_dir(stage)
+
+
+def installed_folder(site,old,target,role):
+    p=site/'install'
+    if node(p) is None: return False
+    secure_tree(p,role)
+    need(p.is_dir(),'Invalid install directory')
+    names={f.name for f in p.iterdir()}
+    if '.unpack.lock' in names:
+        need((p/'.unpack.lock').is_file() and (p/'.unpack.lock').stat().st_size==0,'Unexpected installer lock')
+        names.remove('.unpack.lock')
+    need(names==OUTER,'Unknown files in install directory')
+    actual={n:digest(p/n) for n in names}
+    need(actual in (old['launchers'],target['launchers']),'Install directory belongs to another package')
+    return True
+
+
+class Engine:
+    def __init__(self,profile,backend):
+        self.profile=profile;self.backend=backend;self.site=Path(profile['site']);self.state=Path(profile['state'])
+        self.role=profile['roles']['code'];self.pending=self.state/'pending.json';self.fence=self.site/'.cms-update-fence'
+        self.tag=hashlib.sha256(os.fsencode(self.site)).hexdigest()[:24]
+
+    def status(self,phase,build,reason=''):
+        atomic(self.state/'status.json',{'phase':phase,'build':build,'reason':reason})
+
+    def paths(self,j):
+        ident=j['id'];need(isinstance(ident,str) and ID.fullmatch(ident),'Invalid journal identity')
+        return self.state/('job-'+ident),self.site.parent/('.cms-update-'+self.tag+'-'+ident)
+
+    def save(self,j,phase):
+        j['phase']=phase;atomic(self.pending,j);self.status(phase,j['target']['build'])
+
+    def apply(self,bundle,offer):
+        need(not self.pending.exists() and node(self.fence) is None,'Recovery required')
+        self.backend.inspect();old=read(self.state/'baseline.json');need(old is not None,'Missing trusted baseline')
+        ident=uuid.uuid4().hex;job=self.state/('job-'+ident);job.mkdir(mode=0o700)
+        stage=self.site.parent/('.cms-update-'+self.tag+'-'+ident);stage.mkdir(mode=0o711);stage.chmod(0o711)
+        journal=None
+        try:
+            target=verified_bundle(bundle,offer['sha256'],job)
+            need(target['build']==offer['build'] and target['version']==offer['version'] and target['build']>old['build'] and target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
+            need(all(old['files'].get(n)==target['files'].get(n) for n in PROTECTED_DATA),'Storage layout requires an explicit migration')
+            entries,initial=prepare_code(self.site,stage,old,target,job/'payload.zip',self.role)
+            has_install=installed_folder(self.site,old,target,self.role)
+            if has_install:
+                initial.update(code_stamp(self.site,['install'],self.role));entries.append(['install',node(self.site/'install'),None])
+            journal={'id':ident,'site_id':node(self.site),'parent_id':node(self.site.parent),'old':old,'target':target,'entries':entries,'services':self.backend.active_units(),'backup_sha':None}
+            self.save(journal,'quiescing');atomic(self.fence,{'job':ident},0o644)
+            self.backend.stop_units(journal['services']);self.backend.idle(self.site)
+            self.backend.protected_data(self.site,old['files']);verify_code(self.site,old,self.role)
+            need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role)==has_install,'Code changed during preparation')
+            self.backend.current(self.site,old['schema'])
+            self.backend.snapshot(self.site,job/'before.sqlite3');journal['backup_sha']=digest(job/'before.sqlite3');self.save(journal,'backup')
+            plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],old['schema'],target['schema'])
+            self.save(journal,'switching');switch(self.site,stage,entries,True)
+            self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id)
+            verify_code(self.site,target,self.role);self.backend.current(self.site,target['schema'])
+            self.save(journal,'starting');self.backend.start_fpm();self.backend.probe(self.site,target)
+            self.save(journal,'committed');self.finish(journal)
+        except Exception:
+            if self.pending.exists(): self.recover()
+            else:
+                self.status('failed',offer['build'],'prepare');shutil.rmtree(stage)
+            raise
+
+    def check_journal(self,j):
+        self.backend.inspect();need(node(self.site)==j['site_id'] and node(self.site.parent)==j['parent_id'],'Deployment identity changed')
+        job,stage=self.paths(j)
+        need(stage.is_dir() and stage.resolve()==stage and stage.stat().st_uid==os.geteuid(),'Missing private switch stage')
+        return job,stage
+
+    def finish(self,j):
+        job,stage=self.check_journal(j)
+        if j['phase']=='committed':
+            atomic(self.state/'baseline.json',j['target']);self.backend.sync_baseline(self.site,j['target'])
+            # The verified, superseded installer is not kept after success.
+            if (stage/'install').is_dir(): shutil.rmtree(stage/'install');fsync_dir(stage)
+            final='accepted'
+        else:
+            need(j['phase']=='restored','Not a terminal journal');final='rolled_back'
+        stage.chmod(0o700);self.backend.start_fpm();remove(self.fence)
+        self.backend.start_units(j['services']);self.status(final,j['target']['build'])
+        remove(self.pending)
+
+    def recover(self):
+        j=read(self.pending)
+        if j is None: return
+        job,stage=self.check_journal(j)
+        if j['phase'] in ('committed','restored'): self.finish(j);return
+        self.save(j,'reverting');self.backend.stop_units(j['services'])
+        switch(self.site,stage,j['entries'],False)
+        if j['backup_sha'] is not None:
+            backup=job/'before.sqlite3';need(digest(backup)==j['backup_sha'],'Rollback snapshot mismatch')
+            self.backend.restore(self.site,backup,j['backup_sha'])
+        verify_code(self.site,j['old'],self.role);self.backend.current(self.site,j['old']['schema'])
+        self.save(j,'restored');self.finish(j)
+
+
+def guard(state,site,unit,fpm):
+    j=read(Path(state)/'pending.json');fence=Path(site)/'.cms-update-fence'
+    if j is None: return not fence.exists()
+    return j['phase'] in ('committed','restored') or (j['phase']=='starting' and unit==fpm and fence.is_file())

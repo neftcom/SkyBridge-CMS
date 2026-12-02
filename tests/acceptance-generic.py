@@ -196,6 +196,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-sqlite.php")]
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "database-update.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-release-panel.php")])
 check([sys.executable, "-B", str(root / "tests" / "update-agent-contract.py")])
+check([sys.executable, "-B", str(root / "tests" / "update-agent-executor.py")])
+check([sys.executable, "-B", str(root / "tests" / "update-agent-signing.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "install-cleanup.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-schema.php")])
 check(["python3", str(root / "tests" / "database-update-schema.py")])

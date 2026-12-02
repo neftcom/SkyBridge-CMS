@@ -1038,3 +1038,12 @@ Package installed
 Select the reviewed ZIP again
 The server owner must approve this package’s SHA-256.
 Use the maintenance updater with a backup for this schema upgrade.
+Protected update
+The update service is unavailable.
+The service rejected the request or release signature.
+The service is ready to check for updates.
+Checking the signed package and local files.
+Checking startup of the new PHP-FPM version.
+An unfinished recovery operation was detected. The site will remain closed until verified.
+A dedicated service performs the update and verifies the release signature before downloading.
+Submitting the request. Status checks continue even if PHP-FPM is temporarily unavailable.

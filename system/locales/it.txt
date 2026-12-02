@@ -1038,3 +1038,12 @@ Pacchetto installato
 Seleziona di nuovo lo ZIP verificato
 Il proprietario del server deve approvare lo SHA-256 di questo pacchetto.
 Aggiorna lo schema tramite manutenzione con backup.
+Aggiornamento protetto
+Il servizio di aggiornamento non è disponibile.
+Il servizio ha rifiutato la richiesta o la firma della versione.
+Il servizio è pronto a verificare gli aggiornamenti.
+Verifica del pacchetto firmato e dei file locali.
+Verifica dell’avvio della nuova versione PHP-FPM.
+È stato rilevato un ripristino incompleto. Il sito rimane chiuso fino alla verifica.
+Un servizio dedicato esegue l’aggiornamento e verifica la firma prima del download.
+Invio della richiesta. Il controllo dello stato continua anche se PHP-FPM non è temporaneamente disponibile.

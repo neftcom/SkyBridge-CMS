@@ -52,6 +52,10 @@ for p in (profile(82,82,'/srv/alpha','php-fpm.service'),
     req = {'operation':'apply','build':2026120301,'sha256':'a'*64}
     check(c['request'](encoded(req),uid,p) == req)
     check(c['request'](b'{"operation":"status"}',uid,p) == {'operation':'status'})
+    check(c['request'](b'{"operation":"check"}',uid,p)=={'operation':'check'})
+    rejected(lambda:c['request'](encoded(req),0,p))
+    check(c['request'](encoded(req),0,p,operator=True)==req)
+    rejected(lambda:c['request'](encoded(req),uid+1,p,operator=True))
     rejected(lambda:c['request'](encoded(req),uid+1,p))
     rejected(lambda:c['request'](encoded(dict(req,command='sh')),uid,p))
     rejected(lambda:c['request'](encoded(dict(req,site='/etc')),uid,p))

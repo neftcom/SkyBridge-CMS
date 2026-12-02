@@ -1039,7 +1039,16 @@
     "module_zip_attached",
     "module_zip_reselect",
     "module_zip_untrusted",
-    "module_zip_maintenance"
+    "module_zip_maintenance",
+    "up_agent",
+    "up_agent_offline",
+    "up_agent_rejected",
+    "up_agent_ready",
+    "up_agent_preparing",
+    "up_agent_starting",
+    "up_agent_recovery",
+    "up_agent_signed",
+    "up_agent_wait"
   ],
   "aliases": {
     "content_files": "files",
