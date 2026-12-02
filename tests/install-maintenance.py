@@ -15,6 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlencode
 import zipfile
+from native_runtime import require_native_sqlite
 
 source = Path(__file__).resolve().parents[1]
 env = os.environ.copy()
@@ -22,6 +23,10 @@ env.pop('SKYBRIDGE_MAINTENANCE_DIR', None)
 env['SPS_SITE_URL'] = 'https://cms.example.test'
 env['SKYBRIDGE_TLS_PANEL_URL'] = 'https://hosting.example.test/certificates'
 sys.dont_write_bytecode = True
+if not hasattr(os, "geteuid") or os.geteuid() == 0:
+    print("BLOCKED: maintenance fixture requires a dedicated non-root site account.")
+    raise SystemExit(1)
+require_native_sqlite(source)
 
 
 def run(cmd, **kwargs):

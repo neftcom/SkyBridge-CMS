@@ -10,6 +10,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+from native_runtime import require_native_sqlite
 import sys
 import tempfile
 
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NATIVE = sys.argv[1:] == ['--native']
 assert sys.argv[1:] in ([], ['--native'])
 if NATIVE:
-    subprocess.run(['php', '-r', 'require $argv[1]; if(!cms_sqlite_supported(cms_sqlite_version())) exit(1);', str(ROOT/'system/core/db.php')], check=True)
+    require_native_sqlite(ROOT)
 
 PHP = r'''
 $root=$argv[1];define('DR',$root);require $root.'/system/core/db.php';

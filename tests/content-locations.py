@@ -7,6 +7,7 @@ from pathlib import Path
 import runpy
 import sqlite3
 import subprocess
+from native_runtime import require_native_sqlite
 import sys
 import tempfile
 from contextlib import closing
@@ -20,11 +21,7 @@ native = '--native' in sys.argv[1:]
 assert sys.argv[1:] in ([], ['--native']), 'Use --native for real target PDO SQLite.'
 command=['php','-d','error_reporting=-1',str(root/'tests/content-location-query.php')]
 if native:
-    version=subprocess.run(['php','-r', 'require $argv[1]; echo cms_sqlite_supported(cms_sqlite_version())?cms_sqlite_version():"";',str(root/'system/core/db.php')],capture_output=True,text=True,check=True)
-    if not version.stdout or version.stderr:
-        print('BLOCKED: native routing regression requires target PDO SQLite.')
-        raise SystemExit(1)
-    native_version=version.stdout
+    native_version=require_native_sqlite(root)
 
 def ck(ok,label):
     global n

@@ -11,11 +11,18 @@ from gate_runner import Gate
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
 parser.add_argument("--fail-fast", action="store_true", help="Stop after the first failed or blocked check (diagnostic mode)")
+parser.add_argument("--report", type=Path, help="Write a new machine-readable summary outside the source tree")
 parser.add_argument("--browser", action="store_true", help="Run the Chromium fixture suite during development (mandatory outside development)")
 parser.add_argument("--https-origin", help="Canonical HTTPS origin of a separate initialized test deployment; read-only boundary checks")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-gate = Gate(root, fail_fast=args.fail_fast)
+if args.report is not None:
+    report = args.report.resolve()
+    if root == report or root in report.parents or report.exists() or not report.parent.is_dir():
+        parser.error("--report must name a new file in an existing directory outside the source tree")
+else:
+    report = None
+gate = Gate(root, fail_fast=args.fail_fast, report=report)
 try:
     defaults = json.loads((root / "system/core/module-defaults.json").read_text(encoding="utf-8"))
     profile = json.loads(defaults["@core/site-profile.json"])
@@ -61,6 +68,7 @@ else:
 check([sys.executable, "-B", str(root / "tests/package-budget.py")])
 check([sys.executable, "-B", str(root / "tests/release-package.py")])
 check([sys.executable, "-B", str(root / "tests/gate-runner-test.py")])
+check([sys.executable, "-B", str(root / "tests/acceptance-runtime-tool.py")])
 check(["python3", str(root / "tests/asset-policy.py")])
 check(["python3", str(root / "tests/core-structure.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")])

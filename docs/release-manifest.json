@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "7b1b7e3f51b17eb6cfb9647e61f5145873ade05f",
+  "base_code_commit": "b6d4163b3869bc92bb5f68cead4d7314fabb7e6b",
   "files": [
     {
       "path": ".gitignore",
@@ -135,6 +135,11 @@
       "git_blob_sha1": "2b244b0f1c2a76d423d2fad7f8a92d7611e70367"
     },
     {
+      "path": "docs/acceptance-stand.md",
+      "bytes": 8321,
+      "git_blob_sha1": "95108c3752942720fe74798981065fda0aebaeed"
+    },
+    {
       "path": "docs/blocks-and-widgets.md",
       "bytes": 23787,
       "git_blob_sha1": "14022db1f46d8d59ea182e5a5254b83d722d3d49"
@@ -146,18 +151,18 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 56604,
-      "git_blob_sha1": "bebd10c74c09d141b0a181fa485c1ed7ad1bfa34"
+      "bytes": 59399,
+      "git_blob_sha1": "7de7b303e03bf35c06ae8e18f9bd9f6cab789204"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 224095,
-      "git_blob_sha1": "4595a4b0cfb015efd79a702394666d252466c942"
+      "bytes": 226808,
+      "git_blob_sha1": "7e14163113816bda955176da23b6ac59d266a194"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 208137,
-      "git_blob_sha1": "7fdbddde0f08c731f6c1d004faa5b0bcd343f074"
+      "bytes": 210913,
+      "git_blob_sha1": "195dc2c28792a572dbe6c827c73f146d8faecb1f"
     },
     {
       "path": "docs/license-audit.json",
@@ -213,6 +218,11 @@
       "path": "docs/theme-structure.md",
       "bytes": 67161,
       "git_blob_sha1": "2a2f2fb4ea05c0b1bf5c2ebf4aa1405e9227ae21"
+    },
+    {
+      "path": "docs/tools/acceptance-runtime.py",
+      "bytes": 8764,
+      "git_blob_sha1": "4211e675c046e873c5e7b4e3c3eba308cf79fa05"
     },
     {
       "path": "docs/tools/check-main-release.py",
@@ -3146,13 +3156,18 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 18381,
-      "git_blob_sha1": "08ec76ca326a0fb6bf267b1984fc45c95b53c433"
+      "bytes": 18874,
+      "git_blob_sha1": "669e4027b337e6be733366a126c1733eeaba25c7"
+    },
+    {
+      "path": "tests/acceptance-runtime-tool.py",
+      "bytes": 2696,
+      "git_blob_sha1": "0a2d8bd532e49a76ec24aa9748867f776584b64a"
     },
     {
       "path": "tests/access-batch.py",
-      "bytes": 22300,
-      "git_blob_sha1": "5fd46f356222caa7d637828667676a568b22f39c"
+      "bytes": 22225,
+      "git_blob_sha1": "02d659c26bf35113c9823cd11676b99651ab4158"
     },
     {
       "path": "tests/access-contract.py",
@@ -3231,8 +3246,8 @@
     },
     {
       "path": "tests/admin-page-matrix-sql.py",
-      "bytes": 14050,
-      "git_blob_sha1": "033005620d1cef8c17a8793f0d42436035703ab6"
+      "bytes": 13975,
+      "git_blob_sha1": "5964a26400fcc9965896fa2b248563f304ab8a90"
     },
     {
       "path": "tests/admin-recovery.php",
@@ -3586,8 +3601,8 @@
     },
     {
       "path": "tests/content-locations.py",
-      "bytes": 22878,
-      "git_blob_sha1": "b520784f38160df0e64ecedc574bee0f2f5c838c"
+      "bytes": 22580,
+      "git_blob_sha1": "fdfda70dbd7ffb23e21f0f8f4716ba1224173021"
     },
     {
       "path": "tests/content-order-sql.py",
@@ -3851,8 +3866,8 @@
     },
     {
       "path": "tests/folder-package.py",
-      "bytes": 5706,
-      "git_blob_sha1": "cb8ea82761b518f78ec93abd09d1e868170fa9e4"
+      "bytes": 5606,
+      "git_blob_sha1": "fa5a632379ceefbe6c283b45d43d234739e70031"
     },
     {
       "path": "tests/form-config.php",
@@ -3876,13 +3891,13 @@
     },
     {
       "path": "tests/gate-runner-test.py",
-      "bytes": 2104,
-      "git_blob_sha1": "9710b60703833032d1db5f273b693db9591e66fd"
+      "bytes": 2789,
+      "git_blob_sha1": "2ef41c11ca6d1d0bf5733360cb336425bfee1706"
     },
     {
       "path": "tests/gate_runner.py",
-      "bytes": 2477,
-      "git_blob_sha1": "3c9a30edbdea7bf033656c8e6301cdd930a03185"
+      "bytes": 3581,
+      "git_blob_sha1": "e81f9dfcfa18c121aeef29e6cc7ead27a0b65384"
     },
     {
       "path": "tests/generic-install.php",
@@ -3911,8 +3926,8 @@
     },
     {
       "path": "tests/install-maintenance.py",
-      "bytes": 11037,
-      "git_blob_sha1": "e6aae0c5728665b0d9f1163f43ce405818bb6d8b"
+      "bytes": 11278,
+      "git_blob_sha1": "564cf84631e76f6d2b3a81b3e12f5258712e2d5c"
     },
     {
       "path": "tests/install-tree-package.py",
@@ -3926,8 +3941,8 @@
     },
     {
       "path": "tests/language-view-sql.py",
-      "bytes": 9779,
-      "git_blob_sha1": "5aeb8f57fb807c32451e8a510658af238964f966"
+      "bytes": 9708,
+      "git_blob_sha1": "b1ab44032c7b96bf8aba7e33254b188cbfd78a60"
     },
     {
       "path": "tests/license-provenance.py",
@@ -4021,8 +4036,8 @@
     },
     {
       "path": "tests/module-health-batch.py",
-      "bytes": 12798,
-      "git_blob_sha1": "afc740ef9be850e10048f28a4a2c536b04655ef1"
+      "bytes": 12723,
+      "git_blob_sha1": "27bd24ddc1f48986f32959540f0f5ec9fc062a42"
     },
     {
       "path": "tests/module-lifecycle.php",
@@ -4041,8 +4056,13 @@
     },
     {
       "path": "tests/module-runtime-batch.py",
-      "bytes": 10531,
-      "git_blob_sha1": "37fd4475e223c029bec0cf28cefa50d775e49732"
+      "bytes": 10456,
+      "git_blob_sha1": "0a9e53343914a4b25a2755d72ecb2c59d3eae923"
+    },
+    {
+      "path": "tests/native_runtime.py",
+      "bytes": 1273,
+      "git_blob_sha1": "bfc5a9ee57c58013fb2320300c62f91524f0e2e8"
     },
     {
       "path": "tests/p0-matrix-browser.py",

@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+from native_runtime import require_native_sqlite
 import sys
 import tempfile
 
@@ -117,7 +118,7 @@ with tempfile.TemporaryDirectory(prefix='cms-language-sql-') as tmp:
                ('core','site-profile.json','json',json.dumps(dict(schema='cms.site-profile',version=1,profile='generic',origin='https://example.test')),1))
     path.chmod(0o600)
     if NATIVE:
-        subprocess.run(['php','-r','require $argv[1]; if(!cms_sqlite_supported(cms_sqlite_version())) exit(1);',str(ROOT/'system/core/db.php')],check=True)
+        require_native_sqlite(ROOT)
     cmd = ['php','-d','error_reporting=-1','-r',PHP,str(root)]
     if NATIVE:
         cmd.append(str(path))

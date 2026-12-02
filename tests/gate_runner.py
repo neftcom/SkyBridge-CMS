@@ -1,15 +1,17 @@
 """Independent test process runner for the offline acceptance gate."""
 from collections import Counter, defaultdict
 import os
+import json
 from pathlib import Path
 import subprocess
 
 
 class Gate:
-    def __init__(self, root, *, fail_fast=False):
+    def __init__(self, root, *, fail_fast=False, report=None):
         self.root = Path(root)
         self.fail_fast = fail_fast
         self.results = []
+        self.report = Path(report) if report is not None else None
 
     @property
     def failed(self):
@@ -36,8 +38,13 @@ class Gate:
         # A warning on stderr remains a failed check, as in the original gate.
         lines = (r.stdout + "\n" + r.stderr).splitlines()
         declared_block = any(line.startswith(("SKIP:", "BLOCKED:")) for line in lines)
-        if r.returncode or r.stderr.strip():
-            status = "BLOCKED" if any(line.startswith("BLOCKED:") for line in lines) else "FAIL"
+        explicit_block = any(line.startswith("BLOCKED:") for line in lines)
+        # Do not let a prerequisite marker swallow a subsequent crash or warning.
+        unexpected_stderr = any(line.strip() and not line.startswith(("SKIP:", "BLOCKED:"))
+                                for line in r.stderr.splitlines())
+        crash = any("Traceback (most recent call last)" in line or "Fatal error:" in line for line in lines)
+        if r.returncode or r.stderr.strip() or crash:
+            status = "BLOCKED" if explicit_block and r.returncode in (0, 1) and not unexpected_stderr and not crash else "FAIL"
         else:
             status = "BLOCKED" if declared_block else "PASS"
         detail = (f"exit={r.returncode}\n" if status != "PASS" else "") + r.stdout + r.stderr
@@ -54,3 +61,11 @@ class Gate:
         for group, counts in sorted(groups.items()):
             print(group + ": " + ", ".join(f"{key}={value}" for key, value in sorted(counts.items())))
         print("FAILED or BLOCKED" if self.failed else "All executed required checks passed")
+        if self.report is not None:
+            # Keep the machine-readable result outside the source inventory.
+            # No subprocess output or command arguments (which can include secrets).
+            with self.report.open("x", encoding="utf-8") as handle:
+                json.dump({"schema": 1, "failed": self.failed,
+                           "groups": groups, "results": [dict(group=g, name=n, status=s) for g,n,s in self.results]},
+                          handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
