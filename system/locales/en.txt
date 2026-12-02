@@ -1152,7 +1152,7 @@ Database optimization
 Feed
 General
 Purpose
-Download
+
 Page blocks
 Blocks and widgets
 Widgets

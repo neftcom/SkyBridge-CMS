@@ -1152,7 +1152,7 @@ Optimisation de la base
 Flux
 Général
 Fonction
-Télécharger
+
 Blocs de page
 Blocs et widgets
 Widgets

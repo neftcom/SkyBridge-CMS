@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-fields = {"id", "api", "version", "schema_version", "storage", "requires", "permissions",
+fields = {"id", "api", "version", "schema_version", "schema_base", "schema_steps", "schema_equivalent", "storage", "requires", "permissions",
           "title", "description", "group", "purpose", "function_actions", "function_settings", "admin", "block", "views", "writes", "uses", "capabilities"}
 protected = re.compile(r"\b(?:core_account_challenges|core_account_individual(?:_permissions|_scopes)?|core_roles|core_groups|core_role_permissions|core_group_roles|core_account_roles|core_account_groups|core_site_owner|core_content_(?:access|roles|role_templates|account_roles|group_roles)|cms_content_access_admin_save|cms_content_manage_action(?:_inside)?|cms_access_(?:assign|delete|role_save|group_save|individual_admin|individual_mode_inside)|cms_owner_create_inside)\b", re.I)
 for path in (root / "modules").rglob("*"):
@@ -26,6 +26,12 @@ for path in (root / "modules").rglob("*"):
                 and isinstance(required, list) and required and all(isinstance(slot, str) and slot in slots for slot in required)
                 and len(set(required)) == len(required) for field, required in settings.items()), path
         assert set(manifest) <= fields, f"Unauthorized manifest fields: {path}"
+        # The current module contract includes the consolidated schema base and
+        # exact historical receipt hashes. These are not authorization grants.
+        if "schema_base" in manifest:
+            assert type(manifest["schema_base"]) is int and 1 <= manifest["schema_base"] <= manifest["schema_version"], path
+        if "schema_equivalent" in manifest:
+            assert isinstance(manifest["schema_equivalent"], list) and all(isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for v in manifest["schema_equivalent"]), path
         assert re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?", manifest["version"]), f"Invalid package version: {path}"
         assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}, f"Unauthorized core storage: {path}"
         assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "backup", "ai", "presentation"}, f"Unauthorized capability: {path}"
