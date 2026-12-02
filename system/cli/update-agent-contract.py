@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""CORE-UPDATE-01: portable enrollment, request and signed-channel contracts.
+No network, listener, privilege elevation or live mutation is performed here.
+"""
+import argparse
+import grp
+import json
+from pathlib import Path
+import pwd
+import re
+import stat
+import subprocess
+import tempfile
+
+PROFILE = 'skybridge.cms.update-agent/1'
+CHANNEL = 'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/'
+HEX = re.compile(r'[a-f0-9]{64}')
+VERSION = re.compile(r'\d+\.\d+b?\.\d+(?:-dev)?', re.ASCII)
+UNIT = re.compile(r'[A-Za-z0-9_.@-]+\.service')
+ED25519_SPKI = bytes.fromhex('302a300506032b6570032100')
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique_object(items):
+    result = {}
+    for key, value in items:
+        require(key not in result, 'Duplicate JSON member')
+        result[key] = value
+    return result
+
+
+def decode(raw):
+    require(isinstance(raw, bytes), 'Expected UTF-8 bytes')
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object,
+                      parse_constant=lambda _: require(False, 'Invalid JSON number'))
+
+
+def integer(value):
+    return type(value) is int and 0 < value <= 2**63 - 1
+
+
+def identity(uid, gid):
+    return {'uid': uid, 'gid': gid}
+
+
+def validate_identity(value):
+    require(isinstance(value, dict) and set(value) == {'uid', 'gid'} and
+            all(type(n) is int and 0 <= n < 2**32-1 for n in value.values()), 'Invalid numeric identity')
+    return value
+
+
+def absolute(value):
+    require(isinstance(value, str) and '\x00' not in value, 'Invalid path')
+    path = Path(value)
+    require(path.is_absolute() and path != Path('/') and str(path) == value and
+            '..' not in path.parts, 'Expected canonical absolute path')
+    return path
+
+
+def separate(a, b):
+    require(a != b and a not in b.parents and b not in a.parents, 'Paths must be separate')
+
+
+def validate_profile(profile):
+    keys = {'format', 'site', 'state', 'php_cli', 'openssl_cli', 'public_key', 'service', 'roles'}
+    require(isinstance(profile, dict) and set(profile) == keys and profile['format'] == PROFILE,
+            'Unsupported deployment profile')
+    paths = {k: absolute(profile[k]) for k in ('site','state','php_cli','openssl_cli','public_key')}
+    for name in ('state','php_cli','openssl_cli','public_key'):
+        separate(paths['site'], paths[name])
+    for name in ('php_cli','openssl_cli','public_key'):
+        separate(paths['state'], paths[name])
+    require(len(set(paths.values())) == len(paths), 'Paths must not alias')
+    service = profile['service']
+    require(isinstance(service, dict) and set(service) == {'manager','unit'} and service['manager'] == 'systemd' and
+            isinstance(service['unit'], str) and UNIT.fullmatch(service['unit']), 'Invalid dedicated service')
+    roles = profile['roles']
+    require(isinstance(roles, dict) and set(roles) == {'code','data','database','web'}, 'Missing deployment roles')
+    for role in roles.values():
+        validate_identity(role)
+    require(all(roles[k]['uid'] != 0 for k in ('data','database','web')), 'Data and PHP must be non-root')
+    require(roles['code']['uid'] not in {roles[k]['uid'] for k in ('data','database','web')},
+            'Protected code requires a separate deployment owner')
+    # The current CMS opens private SQLite directly (0600) under a private
+    # data directory (0700). Do not grant extra permissions to make a mismatch work.
+    require(roles['data']['uid'] == roles['database']['uid'] == roles['web']['uid'],
+            'Direct private SQLite requires matching effective data, database and PHP UIDs')
+    return profile
+
+
+def checked(path, directory=False):
+    require(path.resolve(strict=True) == path, 'Linked or non-canonical path: '+str(path))
+    st = path.lstat()
+    require((stat.S_ISDIR if directory else stat.S_ISREG)(st.st_mode), 'Unexpected object: '+str(path))
+    return st
+
+
+def trusted_root(path, directory=False, private=False):
+    st = checked(path, directory)
+    require(st.st_uid == 0 and not st.st_mode & (0o077 if private else 0o022),
+            'Unprotected operator object: '+str(path))
+    for parent in path.parents:
+        p = checked(parent, True)
+        require(p.st_uid == 0 and not p.st_mode & 0o022, 'Untrusted operator path: '+str(parent))
+    return st
+
+
+def inspect_site(profile):
+    validate_profile(profile)
+    site = Path(profile['site'])
+    roles = profile['roles']
+    for parent in site.parents:
+        st = checked(parent, True)
+        require(st.st_uid in (0, roles['code']['uid']) and not st.st_mode & 0o022,
+                'Untrusted site parent: '+str(parent))
+    for name in ('', 'system', 'modules', 'templates', 'vid'):
+        st = checked(site/name, True)
+        require(identity(st.st_uid, st.st_gid) == roles['code'] and not st.st_mode & 0o022,
+                'Code ownership or permissions changed: '+name)
+    for name in ('data','data/private','data/private/core','data/private/core/site.sqlite3'):
+        is_db = name.endswith('site.sqlite3')
+        st = checked(site/name, not is_db)
+        role = roles['database' if is_db else 'data']
+        require(st.st_uid == role['uid'] and (name not in ('data','data/private/core/site.sqlite3') or st.st_gid == role['gid'])
+                and stat.S_IMODE(st.st_mode) == (0o600 if is_db else 0o700),
+                'Private storage ownership or permissions changed: '+name)
+    for name in ('php_cli','openssl_cli'):
+        st = trusted_root(Path(profile[name]))
+        require(st.st_mode & 0o111, 'Not executable: '+name)
+    trusted_root(Path(profile['state']), True, True)
+    trusted_root(Path(profile['public_key']))
+    return profile
+
+
+def load_profile(path):
+    path = absolute(str(path))
+    trusted_root(path, private=True)
+    return inspect_site(decode(path.read_bytes()))
+
+
+def make_profile(site, state, php, openssl, key, unit, web_user, web_group):
+    site = absolute(site)
+    code = checked(site, True)
+    data = checked(site/'data', True)
+    db = checked(site/'data/private/core/site.sqlite3')
+    web = pwd.getpwnam(web_user)
+    group = grp.getgrnam(web_group)
+    return inspect_site({'format': PROFILE, 'site': str(site), 'state': state,
+        'php_cli': php, 'openssl_cli': openssl, 'public_key': key,
+        'service': {'manager':'systemd','unit':unit}, 'roles': {
+            'code': identity(code.st_uid,code.st_gid), 'data': identity(data.st_uid,data.st_gid),
+            'database': identity(db.st_uid,db.st_gid), 'web':identity(web.pw_uid,group.gr_gid)}})
+
+
+def request(raw, peer_uid, profile):
+    validate_profile(profile)
+    require(type(peer_uid) is int and peer_uid == profile['roles']['web']['uid'], 'Unexpected socket peer')
+    obj = decode(raw)
+    require(isinstance(obj, dict), 'Invalid update request')
+    if obj == {'operation':'status'}:
+        return obj
+    require(set(obj) == {'operation','build','sha256'} and obj['operation'] == 'apply' and
+            integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']),
+            'Only status or build-bound apply requests are allowed')
+    return obj
+
+
+def parse_channel(raw):
+    obj = decode(raw)
+    require(isinstance(obj, dict) and set(obj) == {'build','version','file','bytes','sha256','changes'},
+            'Invalid channel fields')
+    require(integer(obj['build']) and integer(obj['bytes']) and isinstance(obj['version'],str) and
+            VERSION.fullmatch(obj['version']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']) and
+            isinstance(obj['changes'],str) and obj['changes'].strip(), 'Invalid channel values')
+    require(obj['file'] == f"SkyBridge-CMS-{obj['version']}.{obj['build']}-folder.zip", 'Non-canonical archive name')
+    return obj
+
+
+def verify_channel(raw, signature, public_key, openssl):
+    require(isinstance(signature, bytes) and len(signature) == 64, 'Invalid Ed25519 signature')
+    # Explicit Ed25519 SPKI check, not an arbitrary algorithm supplied by a release.
+    der = subprocess.run([openssl,'pkey','-pubin','-in',str(public_key),'-outform','DER'],
+                         check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+    require(len(der) == 44 and der.startswith(ED25519_SPKI), 'Expected pinned Ed25519 public key')
+    with tempfile.TemporaryDirectory(prefix='cms-channel-') as name:
+        message, sig = Path(name)/'channel', Path(name)/'signature'
+        message.write_bytes(raw); sig.write_bytes(signature)
+        result = subprocess.run([openssl,'pkeyutl','-verify','-pubin','-inkey',str(public_key),
+                                 '-rawin','-in',str(message),'-sigfile',str(sig)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        require(result.returncode == 0, 'Invalid channel signature')
+    return parse_channel(raw)
+
+
+def authorize_offer(req, offer, installed_build):
+    require(req.get('operation') == 'apply' and integer(installed_build) and
+            offer['build'] > installed_build and req.get('build') == offer['build'] and
+            req.get('sha256') == offer['sha256'], 'Stale, mismatched or downgraded offer')
+    return offer
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(description=__doc__)
+    for arg in ('site','state','php','openssl','key','service','web-user','web-group'):
+        p.add_argument('--'+arg, required=True)
+    a = p.parse_args()
+    try:
+        profile = make_profile(a.site,a.state,a.php,a.openssl,a.key,a.service,a.web_user,a.web_group)
+        print(json.dumps(profile, indent=2, sort_keys=True))
+    except (OSError,ValueError,KeyError) as e:
+        p.exit(1, 'Enrollment rejected: '+str(e)+'\n')

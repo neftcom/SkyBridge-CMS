@@ -13,7 +13,7 @@
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
 | Статус | Опубликованный кандидат SQL-OPT-08; целевые нативные испытания пакета пройдены, полная приёмка CMS не завершена |
 
-[Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md).
+[Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md) · [Защищённое обновление — в разработке](update-agent.md).
 
 ## Архитектура
 
