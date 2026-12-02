@@ -21,7 +21,8 @@ function cms_ai_public_addresses(array $records): array {
     if (!$ips) throw new DomainException(cms_t('ai_endpoint_invalid'));
     return array_values(array_unique($ips));
 }
-function cms_ai_public_resolve(string $url,callable $lookup='dns_get_record'): array {
+function cms_ai_public_resolve(string $url,?callable $lookup=null): array {
+    $lookup??=dns_get_record(...);
     $host=parse_url($url,PHP_URL_HOST);
     if (!is_string($host)) throw new DomainException(cms_t('ai_endpoint_invalid'));
     $records=$lookup($host,DNS_A|DNS_AAAA);
@@ -125,7 +126,8 @@ function cms_ai_request_once(array $connection,string $url,?array $payload,int $
     curl_exec($ch);
     return [(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),$body,curl_errno($ch),$track,$retryAfter];
 }
-function sps_ai_list_models(array $c,callable $request='sps_ai_request'): array {
+function sps_ai_list_models(array $c,?callable $request=null): array {
+    $request??=sps_ai_request(...);
     if (empty($c['configured'])) throw new RuntimeException(cms_t('ai_save_model_key'));
     $result=$request($c,cms_ai_models_endpoint($c));
     $rows=$result['data']??null;
@@ -138,7 +140,7 @@ function sps_ai_list_models(array $c,callable $request='sps_ai_request'): array 
     }
     return cms_ai_sorted_model_ids(array_values($ids));
 }
-function sps_ai_check($c,$request='sps_ai_request') {
+function sps_ai_check($c,?callable $request=null) {
     if (!in_array($c['model'],sps_ai_list_models($c,$request),true)) throw new RuntimeException(cms_t('ai_model_missing'));
 }
 // Every supported inference call has an owner and a declared task. The

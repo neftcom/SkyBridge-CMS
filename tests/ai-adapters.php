@@ -80,7 +80,21 @@ foreach(['https://127.0.0.1/v1/chat/completions','https://foo.local/v1/chat/comp
     ck(!cms_ai_custom_url($url),'unsafe or reserved custom endpoint');
 foreach(['127.0.0.1','169.254.169.254','10.0.0.1','::ffff:127.0.0.1','64:ff9b::a9fe:a9fe','224.0.0.1','ff02::1'] as $ip)
     reject(fn()=>cms_ai_public_addresses([['ip'=>'8.8.8.8'],['ip'=>$ip]]),'reject mixed private DNS answers');
-ck(cms_ai_public_resolve($customC['url'],static fn()=>[['ip'=>'8.8.8.8'],['ipv6'=>'2001:4860:4860::8888']])===['api.openrouter.ai:443:8.8.8.8,[2001:4860:4860::8888]'],'DNS pinning format');
+// PHP does not allow a string default for a callable-typed parameter.
+foreach(['cms_ai_public_resolve','sps_ai_list_models','sps_ai_check'] as $name) {
+    $parameter=(new ReflectionFunction($name))->getParameters()[1];
+    ck($parameter->getType() instanceof ReflectionNamedType&&$parameter->getType()->getName()==='callable'&&
+        $parameter->allowsNull()&&$parameter->isDefaultValueAvailable()&&$parameter->getDefaultValue()===null,
+        'nullable injectable callable: '.$name);
+}
+reject(fn()=>cms_ai_public_resolve('relative/path'),'default DNS resolver rejects missing host without lookup');
+reject(fn()=>sps_ai_list_models([]),'default transport rejects unconfigured profile before network');
+ck(cms_ai_public_resolve($customC['url'],static function($host,$type) {
+    ck($host==='api.openrouter.ai'&&$type===(DNS_A|DNS_AAAA),'DNS callback receives approved host and record kinds');
+    return [['ip'=>'8.8.8.8'],['ipv6'=>'2001:4860:4860::8888']];
+})===['api.openrouter.ai:443:8.8.8.8,[2001:4860:4860::8888]'],'DNS pinning format');
+reject(fn()=>cms_ai_public_resolve($customC['url'],static fn()=>false),'DNS failure rejected');
+reject(fn()=>cms_ai_public_resolve($customC['url'],static fn()=>[['ip'=>'8.8.8.8'],['ip'=>'127.0.0.1']]),'mixed DNS answers rejected through resolver');
 ck(sps_ai_list_models($k,static fn()=>['data'=>[['id'=>'kimi-k3'],['id'=>'bad model'],['id'=>'kimi-k3'],['id'=>'kimi-k2.6']]])===['kimi-k2.6','kimi-k3'],'only valid unique model IDs');
 ck(cms_ai_usage_metrics(['usage'=>['prompt_tokens'=>10,'completion_tokens'=>20,'completion_tokens_details'=>['reasoning_tokens'=>5],'secret'=>'fixture']])===['prompt_tokens'=>10,'completion_tokens'=>20,'reasoning_tokens'=>5],'usage counters only');
 ck(cms_ai_track_id("bad\r\nheader")===null&&cms_ai_track_id('track-123')==='track-123','safe trace ID');
