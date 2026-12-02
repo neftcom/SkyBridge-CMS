@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "efc18607a1cefd654460dea8e8e0e0e849aedc84",
+  "base_code_commit": "1964b6b1d1130f0002b6a7336d4600c882cd3761",
   "files": [
     {
       "path": ".gitignore",
@@ -146,8 +146,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 16205,
-      "git_blob_sha1": "f04b4ec28d3c03d7093e51ddb85093e394b690dc"
+      "bytes": 17627,
+      "git_blob_sha1": "cc3f57117e4f0801176a9fa9f9541d6202a2d8e3"
     },
     {
       "path": "docs/blocks-and-widgets.md",
@@ -166,13 +166,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 21572,
-      "git_blob_sha1": "9eda43667ee7b86fbd4b08240a23429e4466b8e7"
+      "bytes": 22422,
+      "git_blob_sha1": "7fbff7b5a99d7a20048494ebc157bc96d69ad4da"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 82105,
-      "git_blob_sha1": "c46dd1c0146872eaff725a45e86539ef8f88ae56"
+      "bytes": 91132,
+      "git_blob_sha1": "12cb242874f5ecc7b9054ebf29d3be3f4bc8743d"
     },
     {
       "path": "docs/license-audit.json",
@@ -296,8 +296,8 @@
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 63680,
-      "git_blob_sha1": "04fb3175a7be3c2aeac64a270fcbcbedf6045c57"
+      "bytes": 78405,
+      "git_blob_sha1": "9eb40ead7bb1d3f774f2ba4ae9df9aa3dc7ec6a0"
     },
     {
       "path": "docs/update-agent-B.md",
