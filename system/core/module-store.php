@@ -164,6 +164,8 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     if ($a['space']==='pages') {cms_page_body_write_inside($db,$a,$bytes);return;}
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';cms_nav_record_write($db,$a,$bytes);return;}
     if ($a['key']==='defaults.json') throw new DomainException('Built-in defaults are read-only.');
+    if ($a['space']==='core'&&$a['key']==='languages.json'&&class_exists('CmsLanguageView',false))
+        CmsLanguageView::invalidate();
     if ($a['space']==='core'&&$a['key']==='config.dat') {
         $config=json_decode($bytes,true,32,JSON_THROW_ON_ERROR);
         if (!is_array($config)||array_intersect(['adminEmail','adminPassword','adminRecoveryHash'],array_keys($config))) throw new InvalidArgumentException('Owner credentials belong to the account store.');

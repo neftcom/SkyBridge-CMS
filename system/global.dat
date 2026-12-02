@@ -44,6 +44,7 @@ require_once __DIR__.'/core/locale.php';
 try {
     sps_storage_assert_layout();
     cms_request_host();
+    if (in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) CmsLanguageView::begin();
     cms_locale_http();
     $Config=System::getConfig();
 } catch(Throwable $failure) {
