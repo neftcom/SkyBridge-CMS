@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-01",
-  "base_code_commit": "1707b00ab2fd028047d1184a158ce5533bf8dacf",
+  "base_code_commit": "8effb398fd035eb0954535c622daf072fb28753c",
   "files": [
     {
       "path": ".gitignore",
@@ -151,13 +151,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 209389,
-      "git_blob_sha1": "798db26c912811f26ba42e06287378efb367cbb0"
+      "bytes": 209988,
+      "git_blob_sha1": "3474a6292d5501709cf22ed179f77b7156114e8c"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 182256,
-      "git_blob_sha1": "a0683de1c9dfef6592c246b8e95622f685f3d323"
+      "bytes": 183731,
+      "git_blob_sha1": "af3990c222a8bef3c7dea53502f09bad2efda361"
     },
     {
       "path": "docs/license-audit.json",
@@ -1626,8 +1626,8 @@
     },
     {
       "path": "system/core/function-policy.php",
-      "bytes": 1619,
-      "git_blob_sha1": "eb7c8937cca6f069bd85d5265c9c68b014bbb3d7"
+      "bytes": 1785,
+      "git_blob_sha1": "791945d7c0329ec262312e95e0e44a21396fe4ab"
     },
     {
       "path": "system/core/hosts.php",
@@ -3141,8 +3141,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 17015,
-      "git_blob_sha1": "6f5ffb5dc434ed68c62f6a8373c4f0082a2bcb0f"
+      "bytes": 17113,
+      "git_blob_sha1": "a455008ad5a056556e404045a9f4821133a0e918"
     },
     {
       "path": "tests/access-contract.py",
@@ -3853,6 +3853,11 @@
       "path": "tests/form-values.php",
       "bytes": 1725,
       "git_blob_sha1": "8257f76a50b86ac7d66b1387f1e52331147f6ce4"
+    },
+    {
+      "path": "tests/function-policy-transaction.php",
+      "bytes": 2746,
+      "git_blob_sha1": "d9ad9fc6be2b6a3bc5956f47d5ee92bb6300df02"
     },
     {
       "path": "tests/gate-runner-test.py",
