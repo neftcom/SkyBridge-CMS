@@ -9,10 +9,11 @@ require_once __DIR__.'/content-submit.php';
 // routes cannot be posted through this service.
 function cms_content_manage_types(PDO $db,int $actor): array {
     $out=[];
-    foreach(cms_content_types($db) as $key=>$type) {
-        $mask=cms_content_access_effective($db,$actor,$key);
-        if (($mask&32)&&($mask&28)) $out[$key]=['title'=>cms_content_type_title($type),'mask'=>$mask];
-    }
+    $sql='SELECT t.type_key,t.title,t.title_i18n,m.permissions AS mask FROM core_content_types t
+        JOIN ('.cms_content_access_query(null).') m ON m.type_key=t.type_key
+        WHERE (m.permissions&32)<>0 AND (m.permissions&28)<>0 ORDER BY t.type_key';
+    foreach(cms_query($db,$sql,[$actor,time()]) as $type)
+        $out[$type['type_key']]=['title'=>cms_content_type_title($type),'mask'=>(int)$type['mask']];
     return $out;
 }
 function cms_content_manage_session(PDO $db,int $actor): void {

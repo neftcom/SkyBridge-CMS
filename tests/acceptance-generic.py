@@ -140,6 +140,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-address.
 check(["python3", str(root / "tests/site-sections.py")])
 check(["python3", str(root / "tests/content-pages.py")])
 check(["python3", str(root / "tests/content-access.py")])
+check([sys.executable, "-B", str(root / "tests" / "access-batch.py")])
+gate.run("functional", "native ACL equivalence and SQL budget", [sys.executable, "-B", str(root / "tests" / "access-batch.py"), "--native"])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-access.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.php")])
 check(["python3", str(root / "tests/access-contract.py")])

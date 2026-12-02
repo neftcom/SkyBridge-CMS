@@ -57,13 +57,20 @@ function cms_access_assign(array $post): void {
         cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
     });
 }
-function cms_access_model(): array {
-    $db=cms_db();
+function cms_access_model(): array {return cms_access_model_read(cms_db());}
+function cms_access_model_read(PDO $db): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_access_model_read($db));
     $roles=$db->query('SELECT * FROM core_roles ORDER BY role_id')->fetchAll();
-    foreach($roles as &$r) $r['permissions']=cms_query($db,'SELECT permission FROM core_role_permissions WHERE role_id=? ORDER BY permission',[$r['role_id']])->fetchAll(PDO::FETCH_COLUMN);
+    $grants=[];
+    foreach($db->query('SELECT role_id,permission FROM core_role_permissions ORDER BY role_id,permission') as $row)
+        $grants[$row['role_id']][]=$row['permission'];
+    foreach($roles as &$r) $r['permissions']=$grants[$r['role_id']]??[];
     unset($r);
     $groups=$db->query('SELECT * FROM core_groups ORDER BY group_id')->fetchAll();
-    foreach($groups as &$g) $g['roles']=cms_query($db,'SELECT role_id FROM core_group_roles WHERE group_id=? ORDER BY role_id',[$g['group_id']])->fetchAll(PDO::FETCH_COLUMN);
+    $members=[];
+    foreach($db->query('SELECT group_id,role_id FROM core_group_roles ORDER BY group_id,role_id') as $row)
+        $members[$row['group_id']][]=$row['role_id'];
+    foreach($groups as &$g) $g['roles']=$members[$g['group_id']]??[];
     unset($g);
     $labels=[];
     foreach(cms_permission_catalog() as $key=>$unused) $labels[$key]=cms_access_permission_label($key);
@@ -82,9 +89,7 @@ function cms_access_individual_mode_inside(PDO $db,int $id,bool $enabled): void 
     if (cms_access_individual_enabled($db,$id)) return;
     require_once __DIR__.'/content-access.php';
     $grants=cms_access_role_grants($db,$id);$scopes=[];
-    foreach($db->query('SELECT type_key FROM core_content_access')->fetchAll(PDO::FETCH_COLUMN) as $key) {
-        $mask=cms_content_access_effective($db,$id,$key);if ($mask&32) $scopes[$key]=$mask;
-    }
+    foreach(cms_content_access_effective_all($db,$id) as $key=>$mask) if ($mask&32) $scopes[$key]=$mask;
     cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$id]);
     foreach($grants as $p) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,$p]);
     foreach($scopes as $key=>$mask) cms_query($db,'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',[$id,$key,$mask]);
