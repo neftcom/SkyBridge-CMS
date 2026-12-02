@@ -1,8 +1,8 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "2026-12-01",
-  "base_code_commit": "1367b007b0f16a9a12c66e428f97c8510e8d12d0",
+  "release": "2026-12-02",
+  "base_code_commit": "cf23d07bb95e3b724f54e36b1ca54d3d28ad035f",
   "files": [
     {
       "path": ".gitignore",
@@ -27,7 +27,7 @@
     {
       "path": "VERSION",
       "bytes": 12,
-      "git_blob_sha1": "55c9efbbc518d644729ff8cbd5ef03d1b21cf956"
+      "git_blob_sha1": "1f4e1df83a6bb88b72b7b533d821464d9dc9fc3a"
     },
     {
       "path": "account.php",
@@ -131,13 +131,13 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 31524,
-      "git_blob_sha1": "691f591ceccfb8001a308c2bd9b74df3c5e61955"
+      "bytes": 8332,
+      "git_blob_sha1": "917f7bd124a786ff7457e18a51a9f7c9015d8bee"
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 8953,
-      "git_blob_sha1": "817311ae989e2e8da60e3076b1248fbefdb7361a"
+      "bytes": 6418,
+      "git_blob_sha1": "cf402ed455d410ac9b0bd2893e2911dfac1e965d"
     },
     {
       "path": "docs/blocks-and-widgets.md",
@@ -146,23 +146,23 @@
     },
     {
       "path": "docs/database-design-audit.md",
-      "bytes": 25299,
-      "git_blob_sha1": "f4423092ec7172281810975dfc158f0b8a489213"
+      "bytes": 25317,
+      "git_blob_sha1": "9974d722e83cd711562cf7afb6f0342e3adfb9cd"
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 59399,
-      "git_blob_sha1": "7de7b303e03bf35c06ae8e18f9bd9f6cab789204"
+      "bytes": 55193,
+      "git_blob_sha1": "159c73accf3a567b9a0cb484c74ae283a0724a5e"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 231227,
-      "git_blob_sha1": "242bc31518ff4ec91ad4e6f043d2b8c267993381"
+      "bytes": 3839,
+      "git_blob_sha1": "c5d19dae337822ffa4962a32e94c1a04b331d379"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 215399,
-      "git_blob_sha1": "ef4ff706a04ad8c47d4557dc8e8dc79f6e98567c"
+      "bytes": 60326,
+      "git_blob_sha1": "b72a355e3a5ef0c3dc68da002053db5ca0d1d4d2"
     },
     {
       "path": "docs/license-audit.json",
@@ -191,8 +191,8 @@
     },
     {
       "path": "docs/runtime-dependencies.md",
-      "bytes": 8220,
-      "git_blob_sha1": "962a8adca6590f1fb1bfdd414a043e6fdda5e2c8"
+      "bytes": 6671,
+      "git_blob_sha1": "37d0f8b19736a790a0d562a33c82d20bfb38f8d6"
     },
     {
       "path": "docs/screens/admin-mobile-106.webp",
@@ -216,8 +216,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 151215,
-      "git_blob_sha1": "ff5ddeeec7759d01790d0946e9c0cdbcf84d0137"
+      "bytes": 137640,
+      "git_blob_sha1": "036caa91f0eb9079ec79962dcf2dedac66353fce"
     },
     {
       "path": "docs/theme-structure.md",
@@ -246,8 +246,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 3133,
-      "git_blob_sha1": "371882734179ba99e24cabb1a1e52ed72e935fe1"
+      "bytes": 2873,
+      "git_blob_sha1": "aa2e9c91fa020281d60677d52ac9d0083be15b9d"
     },
     {
       "path": "docs/tools/managed-code-update.py",
@@ -256,13 +256,13 @@
     },
     {
       "path": "docs/tools/production-build.py",
-      "bytes": 6937,
-      "git_blob_sha1": "5a1a7a1a3bb808310b09faff8596db36d4011d3f"
+      "bytes": 6344,
+      "git_blob_sha1": "423a11cb0c4b041c138c8ad75502eaaf5f33ee4c"
     },
     {
       "path": "docs/tools/production-size.php",
-      "bytes": 6226,
-      "git_blob_sha1": "ee36615ec438e009168a6e0fcbf70c54e70846e9"
+      "bytes": 6200,
+      "git_blob_sha1": "320d2fb5994765a7dc159c68ebe679aa96b9dbc5"
     },
     {
       "path": "docs/tools/theme-review.php",
@@ -276,8 +276,8 @@
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 91047,
-      "git_blob_sha1": "6c2ea69fb269f0d4f0685b5349d8739b220fe8f4"
+      "bytes": 63680,
+      "git_blob_sha1": "04fb3175a7be3c2aeac64a270fcbcbedf6045c57"
     },
     {
       "path": "error.php",
@@ -1017,7 +1017,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "11819abc522e36fc65b7a271b14b3ba625fe9337"
+      "git_blob_sha1": "b7fdad72881a05ade4887c696e36ff488cff4009"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -1091,8 +1091,8 @@
     },
     {
       "path": "system/cli/package-site.py",
-      "bytes": 14096,
-      "git_blob_sha1": "fc83e43cd54bdabf7ae7eeead6c03e8a4c2b77a4"
+      "bytes": 13339,
+      "git_blob_sha1": "fddf93b55bdd2f3d8e83e8657f146161994071ac"
     },
     {
       "path": "system/cli/runtime-check.php",
@@ -3166,8 +3166,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 18930,
-      "git_blob_sha1": "e240f1af27f0e9efbe188ec7129f63361f30cac1"
+      "bytes": 18787,
+      "git_blob_sha1": "8bba9abac5a915ee82f3bcee11bd9fd5d5e744b1"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -3811,8 +3811,8 @@
     },
     {
       "path": "tests/documentation-contract.py",
-      "bytes": 4971,
-      "git_blob_sha1": "0c7df936c26aa5590cd14b95a257a32e161db442"
+      "bytes": 5306,
+      "git_blob_sha1": "61cd6aeb27ba543f04b52e4de5fa36aa38f77194"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -3941,8 +3941,8 @@
     },
     {
       "path": "tests/install-tree-package.py",
-      "bytes": 1599,
-      "git_blob_sha1": "14d65703805f5eb4b92cf7db6d35591ee8e4a59b"
+      "bytes": 1483,
+      "git_blob_sha1": "af82b638cf46cd624ea4ff6ca9c4c44b60992e97"
     },
     {
       "path": "tests/language-switch-browser.py",
@@ -4081,8 +4081,8 @@
     },
     {
       "path": "tests/package-budget.py",
-      "bytes": 5118,
-      "git_blob_sha1": "706b90b275962cfa4a2254f25da48f2d82cce57b"
+      "bytes": 4644,
+      "git_blob_sha1": "d8581e56c41c9a513ca8da45d740b5bf29404ebf"
     },
     {
       "path": "tests/page-composition.php",
@@ -4111,8 +4111,8 @@
     },
     {
       "path": "tests/production-build.py",
-      "bytes": 4563,
-      "git_blob_sha1": "979f0ea8cde48b68cd9c2c2044d305352e1847a3"
+      "bytes": 4206,
+      "git_blob_sha1": "56ca962a88d38fd2aaa753a4d8f0595f12a798a3"
     },
     {
       "path": "tests/public-search.php",
@@ -4136,8 +4136,8 @@
     },
     {
       "path": "tests/release-package.py",
-      "bytes": 7045,
-      "git_blob_sha1": "09a47f5b0be266d64e4bf428ab632eade7decfc7"
+      "bytes": 6678,
+      "git_blob_sha1": "bcc6c7962fcd1e6523bec22898144c8d3de2edb2"
     },
     {
       "path": "tests/request-core.php",

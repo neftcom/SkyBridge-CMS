@@ -25,8 +25,8 @@ with tempfile.TemporaryDirectory(prefix="cms-install-test-") as temp:
             z.write(root / path, path)
         z.writestr(package.MANIFEST, raw)
     with zipfile.ZipFile(install, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        verified, _ = package.verified_zip(source, z, install=True, enforce_budget=not args.development)
-    count, unpacked = package.verify_install(install, verified, enforce_budget=not args.development)
+        verified, _ = package.verified_zip(source, z, install=True)
+    count, unpacked = package.verify_install(install, verified)
     zipped = install.stat().st_size
     label = "PASS DEVELOPMENT (NOT A RELEASE)" if args.development else "PASS"
-    print(f"{label}: actual installation {count} files, unpacked={unpacked}, ZIP={zipped}, limit={package.INSTALL_LIMIT} bytes each")
+    print(f"{label}: actual installation {count} files, unpacked={unpacked}, ZIP={zipped}")

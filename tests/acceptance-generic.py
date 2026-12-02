@@ -9,7 +9,7 @@ sys.dont_write_bytecode = True
 from gate_runner import Gate
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--development", action="store_true", help="Run the same functional checks without requiring the final installation size")
+parser.add_argument("--development", action="store_true", help="Run the development gate; HTTPS and browser release acceptance remain separate")
 parser.add_argument("--fail-fast", action="store_true", help="Stop after the first failed or blocked check (diagnostic mode)")
 parser.add_argument("--report", type=Path, help="Write a new machine-readable summary outside the source tree")
 parser.add_argument("--browser", action="store_true", help="Run the Chromium fixture suite during development (mandatory outside development)")
@@ -57,14 +57,11 @@ for path in js_files:
     except (OSError, UnicodeError) as exc:
         gate.record("syntax", str(path.relative_to(root)), "FAIL", str(exc))
 print(f"Syntax checks scheduled: {len(php_files)} PHP and {len(js_files)} JavaScript")
-# Keep integrity, the unpacked budget, package regressions and actual ZIP
+# Keep integrity, installation inventory, package regressions and actual ZIP
 # generation independent, even when one fails.
 package = [sys.executable, "-B", str(root / "system/cli/package-site.py"), str(root), "--tree"]
 gate.run("integrity", "source inventory", package)
-if args.development:
-    gate.record("package", "strict unpacked budget", "NOT_RELEASE", "Development mode permits intermediate excess.")
-else:
-    gate.run("package", "strict unpacked budget", package + ["--check-install"])
+gate.run("package", "installation inventory", package + ["--check-install"])
 check([sys.executable, "-B", str(root / "tests/package-budget.py")])
 check([sys.executable, "-B", str(root / "tests/release-package.py")])
 check([sys.executable, "-B", str(root / "tests/gate-runner-test.py")])

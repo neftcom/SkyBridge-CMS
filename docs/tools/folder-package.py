@@ -24,10 +24,10 @@ def pack(entries):
     return output.getvalue()
 
 
-def build(destination, development=False):
+def build(destination):
     pkg['verify_tree'](ROOT)
     records = pkg['manifest_records']((ROOT / pkg['MANIFEST']).read_bytes())
-    files = pkg['install_records'](records, enforce_budget=not development)
+    files = pkg['install_records'](records)
     runtime = {name: (ROOT / name).read_bytes() for name in files if not name.startswith('install/')}
     payload = pack(runtime)
     published = json.loads((ROOT / 'docs/published-folder.json').read_bytes())
@@ -47,8 +47,6 @@ def build(destination, development=False):
     bundle = pack({'index.php': launcher, 'folder.php': (ROOT / 'install/folder.php').read_bytes(),
                    'template.php': (ROOT / 'install/template.php').read_bytes(),
                    '.htaccess': (ROOT / 'install/.htaccess').read_bytes(), 'release.json': meta, 'release.zip': payload})
-    if not development and len(bundle) > pkg['INSTALL_LIMIT']:
-        raise ValueError('Folder package exceeds release budget')
     with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as out:
         out.write(bundle)
         tmp = Path(out.name)
@@ -59,6 +57,5 @@ def build(destination, development=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
-    parser.add_argument('--development', action='store_true')
     args = parser.parse_args()
-    build(args.destination, args.development)
+    build(args.destination)

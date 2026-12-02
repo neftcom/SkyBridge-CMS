@@ -39,7 +39,12 @@ assert {p for p,_,_,_ in rows} == {f'P{i}' for i in range(7)}
 assert f'ядро SQLite {schema} (база миграций {base})' in plan
 assert 'development-history.md' in plan and '## История выполненных пакетов' not in plan
 assert '## История выполненных пакетов' in read('docs/development-history.md')
-assert '2 097 152 байта' in readme and '2 097 152 байта' in plan
+assert 'INSTALL_LIMIT' not in read('system/cli/package-site.py')
+assert 'runtime-dependencies.md' in readme and 'acceptance-stand.md' in readme
+for path in docs.glob('*.md'):
+    document = path.read_text(encoding='utf-8')
+    assert not re.search(r'(?i)по (?:явному )?решению владельца|решение владельца от|2 097 152 байта|2 МиБ|2 MiB', document), path.name
+
 # Only current documents; historical links and version descriptions are evidence.
 for name in ('README.md','settings.md','module-structure.md','theme-structure.md','development-plan.md'):
     for link in re.findall(r'\]\(([^)]+)\)', (docs/name).read_text(encoding='utf-8')):

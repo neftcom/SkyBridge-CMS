@@ -88,5 +88,5 @@ foreach($manifest['files'] as $record) {
 }
 echo json_encode(['schema'=>'sps.production-size.estimate','files'=>$files,'runtime_bytes'=>$total,'php_bytes'=>$php,
     'token_equivalent_saving'=>$upper,'conservative_saving'=>$safe,'conservative_files'=>$eligible,
-    'candidate_bytes'=>$total-$safe,'budget_bytes'=>2*1024**2,'skipped'=>$skipped,
+    'candidate_bytes'=>$total-$safe,'skipped'=>$skipped,
     'status'=>'ESTIMATE_ONLY_NOT_A_RELEASE']+($emit?['changes'=>$changes]:[]),JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";
