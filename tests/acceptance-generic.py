@@ -100,6 +100,7 @@ check([sys.executable, "-B", str(root / "tests" / "locale-dictionaries.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-config.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-rate.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feed-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-matrix-plan.php")])
 for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "component-editor.mjs")])

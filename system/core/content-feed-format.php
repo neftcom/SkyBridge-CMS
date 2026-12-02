@@ -55,6 +55,51 @@ function cms_content_feed_selection(array $config): array {
         'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json'],default=>[]
     };
 }
+// Local modes are the only editable choices; the combined format and inherited
+// bits remain the canonical storage projection. Auto retains the stored bit.
+function cms_content_feed_apply_modes(array $config,array $changes,array $policy): array {
+    if (array_diff_key($changes,['rss'=>true,'json'=>true])) throw new InvalidArgumentException(cms_t('request_rejected'));
+    if (!$changes) return $config;
+    $formats=array_fill_keys(cms_content_feed_selection($config),true);
+    $inherit=array_fill_keys($config['feed_inherit']??[],true);
+    $current=cms_content_feed_local_modes($config);$changed=false;
+    foreach($changes as $key=>$value) {
+        if (!in_array($value,['auto','0','1'],true)||($policy[$key]??null)==='deny')
+            throw new InvalidArgumentException(cms_t('request_rejected'));
+        if ($value===$current[$key]) continue;
+        $changed=true;
+        if ($value==='auto') $inherit[$key]=true;
+        else {unset($inherit[$key]);$formats[$key]=$value==='1';}
+    }
+    if (!$changed) return $config;
+    $mode=cms_content_feed_mode(!empty($formats['rss']),!empty($formats['json']));
+    if ($mode!==($config['feed_format']??'off')) $config['feed_format']=$mode;
+    if ($inherit) $config['feed_inherit']=array_keys(array_intersect_key(['rss'=>true,'json'=>true],$inherit)); else unset($config['feed_inherit']);
+    return $config;
+}
+// Native forms post independent modes. Internal installation/preset calls may
+// still supply the stored combined format, but cannot change a denied bit.
+function cms_content_feed_update(array $saved,array $input,array $policy): array {
+    if (array_key_exists('feed_modes',$input)) {
+        if (!is_array($input['feed_modes'])||array_key_exists('feed_format',$input)) throw new InvalidArgumentException(cms_t('request_rejected'));
+        return cms_content_feed_apply_modes($saved,$input['feed_modes'],$policy);
+    }
+    if (!array_key_exists('feed_format',$input)) return $saved;
+    $before=cms_content_feed_selection($saved);$after=cms_content_feed_selection(['feed_format'=>$input['feed_format']]);$changes=[];
+    foreach(['rss','json'] as $key) if (in_array($key,$before,true)!==in_array($key,$after,true))
+        $changes[$key]=in_array($key,$after,true)?'1':'0';
+    return cms_content_feed_apply_modes($saved,$changes,$policy);
+}
+function cms_content_feed_controls(array $config,array $policy): array {
+    $out=[];
+    foreach(cms_content_feed_local_modes($config) as $key=>$mode) {
+        $effective=cms_function_effective($key,$mode,false,$policy);
+        $out[$key]=['label'=>$key==='rss'?'RSS':'JSON Feed','mode'=>$mode,'effective'=>$effective,
+            'blocked'=>($policy[$key]??null)==='deny',
+            'options'=>['auto'=>cms_t('content_auto').' ('.cms_t(cms_function_effective($key,'auto',false,$policy)?'yes':'no').')','0'=>cms_t('no'),'1'=>cms_t('yes')]];
+    }
+    return $out;
+}
 function cms_content_feed_route(string $path): ?array {
     if (!preg_match('~^/feeds/block-([1-9][0-9]*)/(rss\.xml|feed\.json)$~D',$path,$m)) return null;
     $id=filter_var($m[1],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);

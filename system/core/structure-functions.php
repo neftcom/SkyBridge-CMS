@@ -45,13 +45,9 @@ function cms_structure_function_catalog(): array {
 }
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false,?array $policy=null): array {
     $policy??=cms_function_policy();
-    $mode=$typical?(cms_content_presets()[$row['preset']]??$row['view']):$row['view'];
-    $settings=$typical?cms_content_typical_output($mode)+cms_structure_rule_defaults($row['preset'])+cms_content_feed_config([]):$row;
-    if ($typical) {
-        $settings['accept_entries']=$settings['allow_create'];
-        $settings['feed_inherit']=['rss','json'];
-    }
-    $inputs=cms_content_input_modes($typical?cms_content_typical_input($row['preset']):(int)$row['author_profile']);
+    if ($typical) return cms_structure_function_projection($row,$catalog,true,$policy)['states'];
+    $mode=$row['view'];$settings=$row;
+    $inputs=cms_content_input_modes((int)$row['author_profile']);
     $detail=cms_theme_content_view(['mode'=>$mode,'detail'=>true]);$states=[];
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
         'input'=>$inputs[$spec['field']],
@@ -62,7 +58,7 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
         'provider'=>$spec['ready']&&cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy),
         'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot'],$policy),
         'discovery'=>cms_function_effective($key,$settings[$key]??'auto',true,$policy),
-        'page'=>$typical||!empty($row[$key]),
+        'page'=>!empty($row[$key]),
         'required'=>true
     };
     return $states;
@@ -83,6 +79,88 @@ function cms_structure_function_blocked(string $key,array $spec,array $settings,
     if ($spec['kind']==='module'&&!cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy)) return 'module_off';
     return null;
 }
+// Return persisted local choices, not the current effective booleans. Every
+// writable row uses the same conversion in the matrix, preview and save path.
+function cms_structure_function_modes(array $row,array $catalog): array {
+    $inputs=cms_content_input_modes((int)$row['author_profile']);$feeds=cms_content_feed_local_modes($row);$out=[];
+    foreach($catalog as $key=>$spec) {
+        if (!$spec['section_modes']) continue;
+        $out[$key]=match($spec['kind']) {
+            'input'=>(string)$inputs[$spec['field']],
+            'feed'=>$feeds[$key],
+            'provider','module'=>$row['module_output'][$key]??'auto',
+            'layout','discovery'=>(string)($row[$key]??'auto'),
+            default=>!empty($row[$key])?'1':'0'
+        };
+    }
+    return $out;
+}
+function cms_structure_set_module_mode(array &$config,string $key,string $value): void {
+    if ($value==='auto') {
+        unset($config['module_output'][$key]);
+        if (empty($config['module_output'])) unset($config['module_output']);
+    } else $config['module_output'][$key]=$value;
+}
+// Validate the complete candidate before writing. A provider can be enabled
+// with a dependent selection in one request. When disabling it, an unchanged
+// child from the previously rendered form is harmless, but edits are rejected.
+function cms_structure_function_plan(array $config,array $rules,int $profile,int $sitemap,array $catalog,array $changes,array $policy): array {
+    if (array_diff_key($changes,$catalog)) throw new InvalidArgumentException(cms_t('request_rejected'));
+    $changes=array_replace(array_intersect_key($catalog,$changes),$changes);
+    $old=$config;$next=$config;$inputs=cms_content_input_modes($profile);$feeds=[];
+    $current=cms_structure_function_modes($old+$rules+['author_profile'=>$profile,'sitemap'=>$sitemap],$catalog);
+    foreach($changes as $key=>$value) {
+        $spec=$catalog[$key];
+        if (!in_array($value,$spec['section_modes'],true)||($policy[$key]??null)==='deny'||($spec['ready']??true)===false)
+            throw new InvalidArgumentException(cms_t('request_rejected'));
+        if ($spec['kind']==='provider') cms_structure_set_module_mode($next,$key,$value);
+    }
+    foreach($changes as $key=>$value) {
+        $spec=$catalog[$key];
+        if ($spec['kind']==='module'&&cms_structure_function_blocked($key,$spec,$next,$policy)!==null) {
+            if ($current[$key]===$value&&cms_structure_function_blocked($key,$spec,$old,$policy)===null) continue;
+            throw new InvalidArgumentException(cms_t('request_rejected'));
+        }
+        if ($value===$current[$key]) continue;
+        switch ($spec['kind']) {
+            case 'input': $inputs[$spec['field']]=(int)$value;break;
+            case 'rule': $rules[$key]=(int)$value;break;
+            case 'discovery':
+            case 'layout': $next[$key]=$value;break;
+            case 'page': $sitemap=(int)$value;break;
+            case 'provider': break; // resolved before dependent rows
+            case 'module': cms_structure_set_module_mode($next,$key,$value);break;
+            case 'feed': $feeds[$key]=$value;break;
+            default: $next[$key]=(int)$value;
+        }
+    }
+    $config=cms_content_feed_apply_modes($next,$feeds,$policy);
+    $profile=cms_content_input_profile($inputs);
+    return compact('config','rules','profile','sitemap');
+}
+// Restore only the settings owned by this matrix. The presentation mode,
+// address, type identity, selection, content and access policies stay intact.
+function cms_structure_function_typical_changes(array $row,array $catalog,array $policy): array {
+    $preset=$row['preset'];$mode=cms_content_presets()[$preset]??$row['view'];
+    $defaults=cms_content_typical_output($mode)+cms_structure_rule_defaults($preset)+cms_content_feed_config([]);
+    $defaults['author_profile']=cms_content_typical_input($preset);$defaults['sitemap']=1;
+    $defaults['accept_entries']=$defaults['allow_create'];$defaults['feed_inherit']=['rss','json'];
+    $changes=cms_structure_function_modes($defaults,$catalog);$proposed=$row;
+    foreach($changes as $key=>$value) if ($catalog[$key]['kind']==='provider'&&cms_structure_function_blocked($key,$catalog[$key],$row,$policy)===null)
+        cms_structure_set_module_mode($proposed,$key,$value);
+    foreach($changes as $key=>$value) if (cms_structure_function_blocked($key,$catalog[$key],$proposed,$policy)!==null) unset($changes[$key]);
+    return $changes;
+}
+function cms_structure_function_projection(array $row,array $catalog,bool $typical,array $policy): array {
+    if ($typical) {
+        $plan=cms_structure_function_plan($row,cms_content_rule_values($row),(int)$row['author_profile'],(int)($row['sitemap']??0),
+            $catalog,cms_structure_function_typical_changes($row,$catalog,$policy),$policy);
+        $row=array_replace($plan['config'],$plan['rules'],['author_profile'=>$plan['profile'],'sitemap'=>$plan['sitemap']]);
+    }
+    $modes=cms_structure_function_modes($row,$catalog);$states=cms_structure_function_states($row,$catalog,false,$policy);$blocked=[];
+    foreach($catalog as $key=>$spec) $blocked[$key]=cms_structure_function_blocked($key,$spec,$row,$policy);
+    return compact('modes','states','blocked');
+}
 // The section token covers persisted values. The catalog token also invalidates a
 // form when the provider or the allowed modes change between reading and saving.
 function cms_structure_catalog_token(array $catalog,?array $policy=null): string {
@@ -99,47 +177,15 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
             throw new InvalidArgumentException(cms_t('request_rejected'));
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        $next=$config;$sitemap=(int)$row['sitemap'];
-        $rules=cms_content_rule_values($row);
-        $inputs=cms_content_input_modes((int)$row['author_profile']);
-        $formats=array_fill_keys(cms_content_feed_selection($config),true);
-        $inherit=array_fill_keys($config['feed_inherit']??[],true);
-        foreach ($changes as $key=>$value) {
-            $spec=$catalog[$key];
-            if (cms_structure_function_blocked($key,$spec,$config,$policy)!==null||!in_array($value,$spec['section_modes'],true))
-                throw new InvalidArgumentException(cms_t('request_rejected'));
-            switch ($spec['kind']) {
-                case 'input': $inputs[$spec['field']]=(int)$value;break;
-                case 'rule': $rules[$key]=(int)$value;break;
-                case 'discovery':
-                case 'layout':
-                    if (($config[$key]??'auto')!==$value) $next[$key]=$value;
-                    break;
-                case 'page': $sitemap=(int)$value;break;
-                case 'provider':
-                case 'module':
-                    if ($value==='auto') {
-                        unset($next['module_output'][$key]);
-                        if (empty($next['module_output'])) unset($next['module_output']);
-                    } else $next['module_output'][$key]=$value;
-                    break;
-                case 'feed':
-                    if ($value==='auto') $inherit[$key]=true;
-                    else {unset($inherit[$key]);$formats[$key]=$value==='1';}
-                    break;
-                default:
-                    if ((int)($config[$key]??0)!==(int)$value) $next[$key]=(int)$value;
-            }
-        }
-        if ($inherit) $next['feed_inherit']=array_keys($inherit); else unset($next['feed_inherit']);
-        $format=cms_content_feed_mode(!empty($formats['rss']),!empty($formats['json']));
-        if ($format!==($config['feed_format']??'off')) $next['feed_format']=$format;
+        $plan=cms_structure_function_plan($config,cms_content_rule_values($row),(int)$row['author_profile'],(int)$row['sitemap'],$catalog,$changes,$policy);
+        ['config'=>$next,'rules'=>$rules,'profile'=>$profile,'sitemap'=>$sitemap]=$plan;
         require_once __DIR__.'/content-submit.php';
         cms_content_submission_change($db,$config,$next);
-        if ($next!==$config) cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=?',
-            [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id']]);
-        if ($sitemap!==(int)$row['sitemap']) cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=?',[$sitemap,$row['page_uid']]);
-        $profile=cms_content_input_profile($inputs);
+        if ($next!==$config&&cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=?',
+            [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id'],$row['page_uid'],$row['block_revision']])->rowCount()!==1)
+            throw new DomainException(cms_t('mt_stale'));
+        if ($sitemap!==(int)$row['sitemap']&&cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=? AND revision=?',
+            [$sitemap,$row['page_uid'],$row['page_revision']])->rowCount()!==1) throw new DomainException(cms_t('mt_stale'));
         if ($profile!==(int)$row['author_profile']||array_filter($rules,static fn($value,$key)=>$value!==(int)$row[$key],ARRAY_FILTER_USE_BOTH))
             cms_content_type_rules_write_inside($db,$row['type_key'],(int)$row['type_revision'],$rules,$profile);
     });
