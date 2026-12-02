@@ -24,12 +24,48 @@ def pack(entries):
     return output.getvalue()
 
 
+def update_inventory(root, records):
+    # The source inventory covers every byte, including the temporary tree.
+    manifest = json.loads((root / 'update/manifest.json').read_bytes())
+    if set(manifest) != {'format','files'} or manifest['format'] != 1 or not isinstance(manifest['files'],dict):
+        raise ValueError('Invalid update manifest')
+    core = json.loads((root/'system/core/schema-contract.json').read_bytes())
+    base = int(re.search(rb'const CMS_DB_BASE=(\d+);',(root/'system/core/db-migrations.php').read_bytes())[1])
+    target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',(root/'system/core/db.php').read_bytes())[1])
+    if (set(core) != {'format','base','target','steps','objects'} or core['format'] != 1 or
+            core['base'] != base or core['target'] != target or base != 40 or
+            set(core['steps']) != {str(v) for v in range(base+1,target+1)} or
+            set(core['objects']) != {str(v) for v in range(base,target)}):
+        raise ValueError('Invalid core forward schema contract')
+    wanted = {f'core/{int(v):06d}.sql':h for v,h in core['steps'].items()}
+    for name in sorted(records):
+        if not re.fullmatch(r'(?:modules|system/core)/[^/]+/module\.json',name): continue
+        module=json.loads((root/name).read_bytes())
+        first=module.get('schema_base',1);last=module['schema_version'];steps=module.get('schema_steps',{})
+        if type(first) is not int or type(last) is not int or not 1<=first<=last or set(steps)!={str(v) for v in range(first+1,last+1)}:
+            raise ValueError('Incomplete module forward schema contract: '+name)
+        if last>first and str(Path(name).parent/'schema-current.sql') not in records:
+            raise ValueError('Missing current module installation DDL: '+name)
+        for v,h in steps.items(): wanted[f'modules/{module["id"]}/{int(v):06d}.sql']=h
+    if manifest['files']!=wanted:
+        raise ValueError('Update manifest differs from persistent schema contracts')
+    selected={'update/.htaccess','update/manifest.json'}|{'update/'+n for n in wanted}
+    if set(n for n in records if n.startswith('update/'))-{'update/README.md'} != selected:
+        raise ValueError('Unexpected or missing temporary update member')
+    for name,h in wanted.items():
+        if not re.fullmatch(r'(?:core|modules/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*)/[0-9]{6}\.sql',name) or not re.fullmatch(r'[a-f0-9]{64}',h) or hashlib.sha256((root/'update'/name).read_bytes()).hexdigest()!=h:
+            raise ValueError('Migration digest or path mismatch: '+name)
+    if any(re.match(r'(?:system/core/migrations|modules/[^/]+/migrations)/',n) for n in records):
+        raise ValueError('Migration SQL must be centralized in update/')
+    return {n:(root/n).read_bytes() for n in sorted(selected)}
+
+
 def build(destination):
     pkg['verify_tree'](ROOT)
     records = pkg['manifest_records']((ROOT / pkg['MANIFEST']).read_bytes())
     files = pkg['install_records'](records)
     runtime = {name: (ROOT / name).read_bytes() for name in files if not name.startswith('install/')}
-    payload = pack(runtime)
+    payload = pack(runtime | update_inventory(ROOT,records))
     published = json.loads((ROOT / 'docs/published-folder.json').read_bytes())
     prior = {path: set(digests) for path, digests in published['prior'].items()}
     for path, digest in published['files'].items():
@@ -38,7 +74,7 @@ def build(destination):
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);', runtime['system/core/db.php'])[1])
     meta = json.dumps({'base': base, 'target': target, 'version': runtime['VERSION'].decode().strip(),
                        'zip': hashlib.sha256(payload).hexdigest(),
-                       'files': {n: hashlib.sha256(v).hexdigest() for n, v in runtime.items()},
+                       'files': {n: hashlib.sha256(v).hexdigest() for n, v in (runtime | update_inventory(ROOT,records)).items()},
                        'prior': {n: sorted(v) for n, v in prior.items()}},
                       sort_keys=True, separators=(',', ':')).encode()
     launcher = (ROOT / 'install/index.php').read_bytes().replace(

@@ -22,10 +22,22 @@ define('DR',$root);
 function life_fixture(string $id,string $storage,int $version,array $deps,string $sql='',?string $upgrade=null): void {
     $dir=DR.'/modules/'.$id;mkdir($dir,0700);
     $m=['id'=>$id,'api'=>1,'schema_version'=>$version,'storage'=>$storage,'requires'=>$deps,'title'=>$id,'description'=>'Module fixture','group'=>'structure','admin'=>true];
+    if($upgrade!==null) $m['schema_steps']=[2=>hash('sha256',$upgrade)];
     file_put_contents($dir.'/module.json',json_encode($m,JSON_THROW_ON_ERROR));
     file_put_contents($dir.'/admin.php','<?php /* fixture */');
     if($storage==='sql') file_put_contents($dir.'/schema.sql',$sql);
-    if($upgrade!==null){mkdir($dir.'/migrations');file_put_contents($dir.'/migrations/000002.sql',$upgrade);}
+    if($upgrade!==null){
+        $update=DR.'/update';$part='modules/'.$id.'/000002.sql';
+        mkdir(dirname($update.'/'.$part),0700,true);file_put_contents($update.'/'.$part,$upgrade);
+        $manifest=is_file($update.'/manifest.json')?json_decode(file_get_contents($update.'/manifest.json'),true,32,JSON_THROW_ON_ERROR):['format'=>1,'files'=>[]];
+        $manifest['files'][$part]=hash('sha256',$upgrade);
+        file_put_contents($update.'/manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR));
+        // A new module installed after cleanup uses a full current DDL.
+        $reference=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+        $reference->exec('PRAGMA foreign_keys=OFF');$reference->exec($sql);$reference->exec($upgrade);
+        $ddl=$reference->query("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,7)<>'sqlite_' ORDER BY type DESC,name")->fetchAll(PDO::FETCH_COLUMN);
+        file_put_contents($dir.'/schema-current.sql',implode(";\n",$ddl).";\n");
+    }
 }
 life_fixture('fixture-base','records',1,[]);
 life_fixture('fixture-other','records',1,[]);

@@ -81,7 +81,7 @@ $relations=[
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
-    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/migrations/000002.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
+    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['system/telegram-webhook.php','modules/telegram/client.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','modules/contact-inbox/public.php','modules/contact-inbox/delivery.php'],

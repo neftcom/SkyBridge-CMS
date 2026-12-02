@@ -4,15 +4,15 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.1b.16-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120302 |
+| Версия приложения | [VERSION](../VERSION): 0.1b.17-dev |
+| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120303 |
 | Целевая схема ядра SQLite | **40** — [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **40** — [db-migrations.php](../system/core/db-migrations.php) |
 | Исходная схема новой установки | **40** — [content-schema.sql](../system/core/content-schema.sql) |
-| Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json) |
+| Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); исходная установка 3, следующая миграция 4 |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Статус | Кандидат CORE-UPDATE-01A–D; локальные регрессии пройдены, целевой нативный gate и подписанная публикация открыты |
+| Статус | Кандидат CORE-UPDATE-02 / CHAT-BASE-03; полная нативная приёмка и подписанная публикация открыты |
 
 [Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md) · [Защищённое обновление — в разработке](update-agent.md).
 
@@ -57,3 +57,5 @@
 Служебные JSON-файлы `release-manifest.json`, `published-folder.json`, `license-audit.json`, `locale-core-slots.json` и `locale-module-slots.json` содержат проверяемые описи, историю допустимых хешей и позиции словарей; это не отдельные руководства.
 
 Лицензия собственного кода — [MIT](../LICENSE-MIT.txt); сведения о происхождении и сторонних лицензиях — [NOTICE.md](../NOTICE.md). Все штатные модули и языки входят в установочный комплект. Размеры распакованного состава и ZIP измеряются, но не ограничивают функциональность.
+
+Миграции ядра и модулей находятся только в исходном каталоге [update/](../update/README.md). Рабочая установка использует постоянные DDL/описи схем и не требует наличия временного комплекта. После подтверждённого обновления `install/` и `update/` очищаются вместе; на сервере с агентом миграции извлекаются в закрытый каталог транзакции.

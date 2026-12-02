@@ -24,7 +24,7 @@ def base_db(db):
     db.commit()
 check(baseline == 40 <= target)
 check(not (root/'content-schema-40.sql').exists())
-check(not any(int(p.stem)<=baseline for p in (root/'migrations').glob('*.sql')))
+check(not any(int(p.stem)<=baseline for p in (root.parent.parent/'update/core').glob('*.sql')))
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)/"site.sqlite3"
     db = sqlite3.connect(path)

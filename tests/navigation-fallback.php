@@ -24,7 +24,7 @@ foreach (['/restricted','/missing','/news/article','/news/','/a.b','/de/seite','
 }
 foreach (['/','/files/private.pdf','/feeds/rss','/sitemap.xml','/robots.txt','/data/layout.json','/system/global.dat',
     '/docs/manual','/downloads/old.zip','/vid/core.php','/modules/ai-chat','/templates/old.css','/missing.js','/img.png',
-    '/install/','/api/v1','/pages/refer.html','/search','/account.php','/login-'.str_repeat('a',32),
+    '/install/','/update/','/update/manifest.json','/api/v1','/pages/refer.html','/search','/account.php','/login-'.str_repeat('a',32),
     '/.well-known/acme-challenge/token','//evil.test','/a/%2e%2e/b','/a?return=https://evil.test','/a/%2fetc'] as $path)
     request_check(cms_request_public_page_path($path),false);
 foreach (['/','//evil.test','/a?next=https://evil.test','/a/%0d%0a','/a/..'] as $path)

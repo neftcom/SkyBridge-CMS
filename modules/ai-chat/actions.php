@@ -91,7 +91,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
             if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
             // Mixed chats deliberately send only the author's current text.
-            $answer=cms_chat_reply($task==='private-chat'?cms_ai_model('ai-chat','private-chat',$messages):cms_ai_model('ai-chat','mixed-chat',$messages));
+            $answer=cms_chat_reply($task==='private-chat'?cms_ai_model('ai-chat','private-chat',$messages,$job['stamp']):cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']));
             cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
                 $current();cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
                 if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');

@@ -87,4 +87,9 @@ $changed=$catalog;$changed['news-digest']['selection']=$catalog['news-digest']['
 ck($rev!==cms_ai_primary_revision($changed,$choices,$profile,'epoch'));
 ck(cms_ai_binding('ai-chat','private-chat',$decl,$batch['ai-chat']['private-chat'],[$profile=>array_replace($verified,['key'=>'rotated'])],true)===null);
 ck(cms_ai_permission_revision($batch['ai-chat']['private-chat'])!==cms_ai_permission_revision(cms_ai_primary_grants($catalog,$choices,$profile)['ai-chat']['private-chat']));
+$attempts=0;
+$expectedSend=static function() use(&$attempts,$valid) {++$attempts;return $valid;};
+reject(fn()=>cms_ai_exchange([],static fn()=>$deepBinding,$expectedSend,str_repeat('1',64)));
+ck($attempts===0);
+ck(cms_ai_exchange([],static fn()=>$deepBinding,$expectedSend,$deepBinding['stamp'])==='{"answer":"ok"}'&&$attempts===1);
 echo "PASS: $n declaration, approval, destination and revocation checks.\n";

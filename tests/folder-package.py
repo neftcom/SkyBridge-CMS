@@ -27,6 +27,8 @@ with tempfile.TemporaryDirectory() as work:
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
+        assert 'update/manifest.json' in meta['files'] and 'update/.htaccess' in meta['files']
+        assert not any(n.startswith(('system/core/migrations/','modules/ai-chat/migrations/')) for n in meta['files'])
         assert not any(n.startswith(('docs/','tests/','downloads/','install/')) for n in archive.namelist())
         assert not any(f'system/core/migrations/{v:06d}.sql' in meta['files'] for v in range(1,41))
         for name, digest in meta['files'].items():
@@ -37,6 +39,7 @@ with tempfile.TemporaryDirectory() as work:
     define('SPS_FOLDER_PACKAGE',hash_file('sha256',$site.'/install/release.json'));
     require $site.'/install/folder.php';
     $meta=folder_files();
+    if (isset(folder_runtime_files($meta)['update/manifest.json'])) throw new Exception('Temporary migrations became live code');
     $previous=['VERSION'=>hash('sha256','previous'),'retired-file'=>hash('sha256','retired')];
     $sample=['files'=>['VERSION'=>$meta['files']['VERSION'],'data/config/custom.dat'=>hash('sha256','default')],'prior'=>[]];
     folder_write($site.'/VERSION','previous');folder_write($site.'/retired-file','retired');
@@ -83,6 +86,15 @@ with tempfile.TemporaryDirectory() as work:
     }
     $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=40');$db=null;
     $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
+    $temp=$dir.'/fixture/target/update';mkdir($temp,0700,true);
+    $z=new ZipArchive();if ($z->open($site.'/install/release.zip')!==true) throw new Exception('ZIP');
+    foreach ($meta['files'] as $name=>$digest) if (str_starts_with($name,'update/')) {
+        $dest=$dir.'/fixture/target/'.$name;
+        if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);
+        file_put_contents($dest,$z->getFromName($name));
+    }
+    $z->close();folder_remove_staged_update($dir.'/fixture',$meta);
+    if (is_dir($temp)||is_dir($site.'/update')) throw new Exception('Temporary update directory retained');
     folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE]);
     folder_record($dir,'update',['phase'=>'accepted']);
     $_POST['folder']='cleanup';

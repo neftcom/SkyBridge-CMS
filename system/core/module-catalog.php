@@ -51,6 +51,16 @@ function cms_module_manifest_validate(array $m,string $id): array {
         ||!is_int($m['schema_version']??null)||$m['schema_version']<1
         ||!in_array($m['storage']??null,['records','sql','none','core'],true))
         throw new InvalidArgumentException('Invalid module manifest or core API version.');
+    $base=$m['schema_base']??1;
+    if (!is_int($base)||$base<1||$base>$m['schema_version']||($m['storage']!=='sql'&&$base!==1))
+        throw new InvalidArgumentException('Invalid module installation schema.');
+    $steps=$m['schema_steps']??[];$equivalent=$m['schema_equivalent']??[];
+    if (!is_array($steps)||!is_array($equivalent)||!array_is_list($equivalent)||
+        count($steps)!==$m['schema_version']-$base||($equivalent&&($m['storage']!=='sql'||$base===1)))
+        throw new InvalidArgumentException('Invalid module schema receipt catalog.');
+    for($v=$base+1;$v<=$m['schema_version'];++$v)
+        if (!cms_ai_hex($steps[$v]??null,64)) throw new InvalidArgumentException('Missing module migration digest.');
+    foreach($equivalent as $sha) if (!cms_ai_hex($sha,64)) throw new InvalidArgumentException('Invalid equivalent baseline receipt.');
     if (array_key_exists('version',$m)&&(!is_string($m['version'])||
         !preg_match('/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/D',$m['version'])))
         throw new InvalidArgumentException('Invalid package version.');
@@ -60,7 +70,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
@@ -261,6 +271,12 @@ function cms_module_discovery(): array {
         } catch(Throwable $e) {$errors[$id]=$e->getMessage();}
     }
     return $result=['packages'=>$packages,'errors'=>$errors];
+}
+function cms_module_schema_base(array $package): int {return $package['schema_base']??1;}
+function cms_module_schema_member(array $package,int $version): string {
+    $base=cms_module_schema_base($package);
+    if ($version<$base||$version>$package['schema_version']) throw new InvalidArgumentException('Unsupported module schema.');
+    return $version===$base?'schema.sql':'update/modules/'.$package['id'].'/'.sprintf('%06d',$version).'.sql';
 }
 function cms_module_package(string $id): array {
     return cms_module_discovery()['packages'][$id]??throw new InvalidArgumentException('Module package unavailable: '.$id);

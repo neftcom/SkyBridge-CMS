@@ -43,14 +43,17 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
             if (str_starts_with($file,'modules/'.$id.'/')) $required[]=substr($file,strlen('modules/'.$id.'/'));
         if (($m['capabilities']['media']['source']??null)==='catalog') $required[]='media.php';
         if ($m['storage']==='sql') {
-            if ($m['schema_version']>count($files)) throw $invalid();
             $required[]='schema.sql';
-            for ($v=2;$v<=$m['schema_version'];++$v) $required[]=sprintf('migrations/%06d.sql',$v);
+            if ($m['schema_version']>cms_module_schema_base($m)) $required[]='schema-current.sql';
+            // Schema transitions are supplied only in the common CMS update
+            // bundle, not hidden inside a runtime module ZIP.
+            foreach(array_keys($files) as $name)
+                if (str_starts_with($name,'migrations/')||str_starts_with($name,'update/')) throw $invalid();
         }
         if (array_diff($required,array_keys($files))) throw $invalid();
         $deps=cms_module_dependency_order($id,[$id=>$m]+$known);array_pop($deps);
         $installed=cms_module_installed($db,$id);
-        if ($installed&&($installed['storage']!==$m['storage']||(int)$installed['version']>$m['schema_version']))
+        if ($installed&&($installed['storage']!==$m['storage']||((int)$installed['version']<cms_module_schema_base($m)||(int)$installed['version']>$m['schema_version'])))
             throw new DomainException(cms_t('module_zip_storage'));
         ksort($files,SORT_STRING);
         return ['id'=>$id,'version'=>$m['version'],'current'=>$known[$id]['version']??null,'api'=>$m['api'],

@@ -28,7 +28,7 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     cms_query($db,"INSERT INTO core_content_value_translations VALUES('fixture',?,'caption','de','Bildtext')",[$id]);
     $db->exec('UPDATE core_content_reply_counter SET last_no=90');
     cms_query($db,"INSERT INTO core_content_delivery_receipts(service,channel,entry_id,source,locale,entry_revision,proof,status,attempt,updated_at) VALUES('telegram','channel',?,'source','en',1,?,'sent',?,1)",[$id,str_repeat('e',64),str_repeat('f',32)]);
-    $p=cms_module_package('ai-chat');$p['schema_version']=2;cms_module_prepare_one($db,$p,false);
+    $p=cms_module_package('ai-chat');cms_module_prepare_one($db,$p,false);
     cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,created_at) VALUES(?,'ai','Chat',1,1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,created_at) VALUES(1,?,1,'user','First','en',1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,kind,body,locale,reply_to,created_at) VALUES(2,?,'assistant','Reply','de',1,1)",[$chat]);
@@ -39,16 +39,28 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
 });
 cms_core_verify_schema($db,CMS_DB_SCHEMA);
 $before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
-try {
-    cms_schema_rebuild_transaction($db,static function(PDO $db) {
-        cms_module_prepare_one($db,cms_module_package('ai-chat'),true);
-        throw new RuntimeException('fixture rollback');
-    });
-} catch(RuntimeException $e) {ck($e->getMessage()==='fixture rollback');}
+$p=cms_module_package('ai-chat');
+ck(cms_module_schema_base($p)===3&&$p['schema_version']===3);
+ck(cms_module_pending_steps($p,3)===[]);
+ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[3]);
+foreach([1,2] as $v) {
+    try {cms_module_pending_steps($p,$v);throw new LogicException('Obsolete schema accepted.');}
+    catch(DomainException) {ck(true);}
+}
+cms_transaction($db,static function(PDO $db) {cms_module_prepare_one($db,cms_module_package('ai-chat'),true);});
 ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
-cms_schema_rebuild_transaction($db,static function(PDO $db) {cms_module_prepare_one($db,cms_module_package('ai-chat'),true);});
+cms_module_runtime_check($db,$p,cms_module_installed($db,'ai-chat'));
+// A populated schema-3 database created by the previous development
+// installer has its earlier audit receipts. Recognize only the known final
+// receipt and verify the full baseline DDL without running the old SQL.
+$old=$p['schema_equivalent'][0];
+cms_transaction($db,static function(PDO $db) use($old) {
+    cms_query($db,"INSERT INTO core_module_migrations VALUES('ai-chat',1,?,1)",[str_repeat('a',64)]);
+    cms_query($db,"INSERT INTO core_module_migrations VALUES('ai-chat',2,?,1)",[str_repeat('b',64)]);
+    cms_query($db,"UPDATE core_module_migrations SET sha256=? WHERE module_id='ai-chat' AND version=3",[$old]);
+});
+cms_module_check_receipts($db,$p,cms_module_installed($db,'ai-chat'));
 ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
-cms_module_runtime_check($db,cms_module_package('ai-chat'),cms_module_installed($db,'ai-chat'));
 ck((int)$db->query("SELECT last_no FROM core_content_reply_counter WHERE singleton=1")->fetchColumn()===90);
 foreach(['pt-br','zh-hant-tw','fil'] as $lang) {
     cms_query($db,'UPDATE core_site_hosts SET locale=?',[$lang]);
@@ -69,4 +81,4 @@ $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1
 cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
 ck($number>90);
 cms_db_integrity($db,true);
-echo "PASS: $n locale migration, rollback, preserved data, regional codes and invalid-code scenarios.\n";
+echo "PASS: $n direct schema-3 installation, existing data, regional codes and invalid-code scenarios.\n";

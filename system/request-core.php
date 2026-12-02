@@ -64,7 +64,7 @@ function cms_request_public_page_path(string $path): bool {
     $decoded=rawurldecode($path);
     $first=strtolower(explode('/',substr($decoded,1),2)[0]);
     // These are protocol, storage or system routes, not CMS documents.
-    if ($first===''||str_starts_with($first,'.')||in_array($first,['files','data','system','install','vid','modules','templates','docs','downloads','tests','bin','vendor','pages','search','feeds','api','version'],true)) return false;
+    if ($first===''||str_starts_with($first,'.')||in_array($first,['files','data','system','install','update','vid','modules','templates','docs','downloads','tests','bin','vendor','pages','search','feeds','api','version'],true)) return false;
     if (preg_match('/^login-[a-f0-9]{32}$/D',$first)) return false;
     return !preg_match('~(?:^|/)[^/]*\.(?:php[0-9]*|phtml|phar|dat|ini|lock|sql|sqlite3|html?|js|mjs|css|json|xml|txt|svg|png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|woff2?|ttf|map|mp[34])(?:/|$)~i',$decoded);
 }

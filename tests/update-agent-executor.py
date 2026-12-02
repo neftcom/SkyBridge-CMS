@@ -55,8 +55,12 @@ def fixture_bundle(path,build,schema,new=False,extra=None):
            'templates/admin/index.php':b'<?php // fixture','vid/index.php':b'<?php // fixture',
            'data/layout.json':b'{"schema":"sps.storage","version":2}', 'data/.htaccess':b'Require all denied'}
     files['system/new-dir/a.php' if new else 'system/old.php']=b'<?php // transition'
+    if new:
+        migration=b'ALTER TABLE sample ADD COLUMN extra TEXT DEFAULT "migrated";'
+        files.update({'update/.htaccess':b'Require all denied\nOptions -Indexes\n','update/core/000041.sql':migration,
+                      'update/manifest.json':json.dumps({'format':1,'files':{'core/000041.sql':sha(migration)}}).encode()})
     files.update(extra or {})
-    payload=pack(files);meta={'base':38,'target':schema,'version':version,'zip':sha(payload),'files':{k:sha(v) for k,v in files.items()},'prior':{}}
+    payload=pack(files);meta={'base':40,'target':schema,'version':version,'zip':sha(payload),'files':{k:sha(v) for k,v in files.items()},'prior':{}}
     outer={'release.json':json.dumps(meta).encode(),'release.zip':payload,'.htaccess':b'fixture','folder.php':b'fixture','index.php':b'fixture','template.php':b'fixture'}
     path.write_bytes(pack(outer));return files,{'build':build,'version':version,'sha256':E['digest'](path)},outer
 
@@ -98,11 +102,13 @@ class Backend:
         if self.fault=='rehearse': raise RuntimeError('rehearsal fault')
         path=self.db(stage);path.parent.mkdir(parents=True)
         with sqlite3.connect(backup) as a,sqlite3.connect(path) as b: a.backup(b)
-        return self.migrate(stage,source,target)
-    def migrate(self,site,source,target,expected=None):
+        return self.migrate(stage,source,target,update_root=stage/'migration-work/update')
+    def migrate(self,site,source,target,expected=None,update_root=None):
         ck(not self.active)
         with sqlite3.connect(self.db(site)) as db:
-            ck(db.execute('PRAGMA user_version').fetchone()==(source,));db.execute('ALTER TABLE sample ADD COLUMN extra TEXT DEFAULT "migrated"');db.execute(f'PRAGMA user_version={target}')
+            ck(db.execute('PRAGMA user_version').fetchone()==(source,))
+            ck(update_root is not None and (update_root/'manifest.json').is_file())
+            db.execute((update_root/'core/000041.sql').read_text());db.execute(f'PRAGMA user_version={target}')
         if site==self.site:
             ck(expected=='plan')
             if self.fault=='migration': raise RuntimeError('migration fault after commit')
@@ -114,18 +120,18 @@ class Backend:
         self.current(site,target['schema'])
         if self.fault=='probe': raise RuntimeError('probe fault')
         if self.fault=='probe-crash': raise Crash('FPM started')
-    def sync_baseline(self,site,target): ck(target['schema']==40)
+    def sync_baseline(self,site,target): ck(target['schema']==41 and not any(n.startswith('update/') for n in target['files']))
 
 
 def run_case(case):
     with tempfile.TemporaryDirectory(prefix='cms-agent-fixture-') as name:
         root=Path(name);site=root/'site';site.mkdir();state=root/'state';state.mkdir()
         p={'site':str(site),'state':str(state),'roles':{'code':{'uid':os.geteuid(),'gid':os.getegid()}}}
-        old,oldoffer,outer=fixture_bundle(root/'old.zip',1,38)
-        target,offer,_=fixture_bundle(root/'new.zip',3 if case.startswith('intermediate') else 2,40,True,{'data/layout.json':b'changed'} if case=='layout' else None)
+        old,oldoffer,outer=fixture_bundle(root/'old.zip',1,40)
+        target,offer,_=fixture_bundle(root/'new.zip',3 if case.startswith('intermediate') else 2,41,True,{'data/layout.json':b'changed'} if case=='layout' else None)
         prior=None
         if case.startswith('intermediate'):
-            _,intermediate,outer=fixture_bundle(root/'intermediate.zip',2,39)
+            _,intermediate,outer=fixture_bundle(root/'intermediate.zip',2,40)
             work=root/'prior';work.mkdir();prior=E['verified_bundle'](root/'intermediate.zip',intermediate['sha256'],work)
         for k,v in old.items(): path=site/k;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(v)
         (site/'modules/local').mkdir();(site/'modules/local/own.php').write_bytes(b'local module')
@@ -135,8 +141,13 @@ def run_case(case):
         prep=root/'baseline';prep.mkdir();baseline=E['verified_bundle'](root/'old.zip',oldoffer['sha256'],prep)
         E['atomic'](state/'baseline.json',baseline)
         db=site/'data/private/core/site.sqlite3';db.parent.mkdir(parents=True)
-        with sqlite3.connect(db) as con: con.executescript('CREATE TABLE sample(id INTEGER PRIMARY KEY, title TEXT);INSERT INTO sample VALUES(1,"owner data");PRAGMA user_version=38;')
+        with sqlite3.connect(db) as con: con.executescript('CREATE TABLE sample(id INTEGER PRIMARY KEY, title TEXT);INSERT INTO sample VALUES(1,"owner data");PRAGMA user_version=40;')
         if case=='conflict': (site/'index.php').write_text('local edit')
+        if case in ('paired-update','foreign-update'):
+            for k,v in target.items():
+                if k.startswith('update/'):
+                    path=site/k;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(v)
+            if case=='foreign-update': (site/'update/foreign.txt').write_text('preserve')
         if case=='install': (site/'install/foreign.php').write_text('local file')
         if case=='link': (site/'modules/local/link').symlink_to('/etc/passwd')
         if case=='hardlink': os.link(site/'modules/local/own.php',site/'modules/local/other.php')
@@ -160,20 +171,23 @@ def run_case(case):
                 ck((site/'.cms-update-fence').is_file())
                 ck(not E['guard'](state,site,'writer.service','php.service'))
             engine=E['Engine'](p,backend);engine.recover()
-        if case in ('ok','finish-crash','intermediate'):
-            ck((site/'VERSION').read_bytes()==target['VERSION']);ck(not (site/'install').exists());ck((site/'system/new-dir').stat().st_mode&0o755==0o755)
+        if case in ('ok','finish-crash','intermediate','paired-update'):
+            ck((site/'VERSION').read_bytes()==target['VERSION']);ck(not (site/'install').exists() and not (site/'update').exists());ck((site/'system/new-dir').stat().st_mode&0o755==0o755)
             ck(E['read'](state/'status.json')['phase']=='accepted');ck(E['read'](state/'baseline.json')['build']==offer['build'])
             with sqlite3.connect(db) as con:
-                ck(con.execute('PRAGMA user_version').fetchone()==(40,));ck(con.execute('SELECT title,extra FROM sample WHERE id=1').fetchone()==('owner data','migrated'))
+                ck(con.execute('PRAGMA user_version').fetchone()==(41,));ck(con.execute('SELECT title,extra FROM sample WHERE id=1').fetchone()==('owner data','migrated'))
                 if case=='finish-crash': ck(con.execute('SELECT title FROM sample WHERE id=2').fetchone()==('post-commit write',))
         else:
             ck(error or crash);ck((site/'VERSION').read_bytes()==old['VERSION']);ck((site/'install/release.zip').read_bytes()==outer['release.zip'])
             ck(E['read'](state/'baseline.json')['build']==1)
             with sqlite3.connect(db) as con:
-                ck(con.execute('PRAGMA user_version').fetchone()==(38,));ck(con.execute('SELECT * FROM sample').fetchall()==[(1,'owner data')])
-            if case in ('conflict','install','link','hardlink','corrupt','layout'):
+                ck(con.execute('PRAGMA user_version').fetchone()==(40,));ck(con.execute('SELECT * FROM sample').fetchall()==[(1,'owner data')])
+            if case in ('conflict','install','link','hardlink','corrupt','layout','foreign-update'):
                 ck(backend.stops==0);ck(E['read'](state/'status.json')['phase']=='failed')
             else: ck(E['read'](state/'status.json')['phase']=='rolled_back')
+        if case=='foreign-update': ck((site/'update/foreign.txt').read_text()=='preserve')
+        if case in ('ok','finish-crash','intermediate','paired-update'):
+            ck(not list(site.parent.glob('.cms-update-*/migration-work')) and not list(state.glob('job-*/payload.zip')))
         ck(not (state/'pending.json').exists() and not (site/'.cms-update-fence').exists())
         ck(backend.active=={'php.service','writer.service'})
         ck((site/'data/media/own.txt').read_bytes()==b'keep' and (site/'modules/local/own.php').read_bytes()==b'local module')
@@ -181,7 +195,7 @@ def run_case(case):
         print('PASS:',case)
 
 
-for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash'):
+for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash','paired-update','foreign-update'):
     run_case(case)
 
 # Real FastCGI framing, using a local socket fixture rather than a live FPM.

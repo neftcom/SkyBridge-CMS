@@ -58,7 +58,7 @@ for method in ("GET", "HEAD"):
     probe(method, "/system/global.dat", {403, 404}, headers=html_navigation)
     probe(method, "/files/cms-navigation-fallback-probe-7c3418c2.pdf", {403, 404}, headers=html_navigation)
 for method in ("GET", "HEAD"):
-    for path in ("/install", "/install/", "/install/index.php", "/vid/setup.php", "/.well-known/acme-challenge/missing_token", "/.well-known/acme-challenge/file.php", "/.well-known/private", "/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
+    for path in ("/install", "/update", "/update/manifest.json", "/update/core/000041.sql", "/install/", "/install/index.php", "/vid/setup.php", "/.well-known/acme-challenge/missing_token", "/.well-known/acme-challenge/file.php", "/.well-known/private", "/data/layout.json", "/system/global.dat", "/docs/release-manifest.json",
                  "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php",
                  "/modules/ai-chat/locales/ru.txt", "/modules/ai-chat/locales/ru.txt.gz", "/modules/ai-chat/locales/ids.json.gz",
                  "/system/locales/ru.txt.gz", "/system/locales/ids.json.gz",

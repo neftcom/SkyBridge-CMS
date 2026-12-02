@@ -99,11 +99,35 @@ function folder_hash(string $path): ?string {
     return hash_file('sha256',$path);
 }
 
+function folder_runtime_files(array $m): array {
+    return array_filter($m['files'],static fn($name)=>!str_starts_with($name,'update/'),ARRAY_FILTER_USE_KEY);
+}
+function folder_verify_external_update(string $site,array $m): void {
+    $root=$site.'/update';
+    if (!file_exists($root)&&!is_link($root)) return;
+    if (realpath($root)!==$root||!is_dir($root)) throw new DomainException('update');
+    $expected=array_filter($m['files'],static fn($name)=>str_starts_with($name,'update/'),ARRAY_FILTER_USE_KEY);
+    if (!$expected) throw new DomainException('update');
+    $found=[];$allowed=[];
+    foreach($expected as $name=>$sha) {
+        if (!preg_match('~^update/(?:\.htaccess|manifest\.json|(?:core|modules/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*)/[0-9]{6}\.sql)$~D',$name)) throw new DomainException('update');
+        for($parent=dirname($name);$parent!=='update';$parent=dirname($parent)) $allowed[$parent]=true;
+    }
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+        $path=$entry->getPathname();$name='update/'.substr($path,strlen($root)+1);
+        if ($entry->isLink()||realpath($path)!==$path) throw new DomainException('update');
+        if ($entry->isDir()) {if (!isset($allowed[$name])) throw new DomainException('update');continue;}
+        if (!$entry->isFile()||!isset($expected[$name])||!hash_equals($expected[$name],hash_file('sha256',$path))) throw new DomainException('update');
+        $found[$name]=true;
+    }
+    if (array_diff_key($expected,$found)) throw new DomainException('update');
+}
 function folder_plan(string $site,array $m,array $previous): array {
+    folder_verify_external_update($site,$m);
     $changes=[];
     $known=$previous?:$m['prior'];
     foreach (array_keys($m['files']+$known) as $name) {
-        if (str_starts_with($name,'install/')) continue;
+        if (str_starts_with($name,'install/')||str_starts_with($name,'update/')) continue;
         $path=folder_path($site,$name);$old=folder_hash($path);$new=$m['files'][$name]??null;
         $mutable=str_starts_with($name,'data/')&&!in_array($name,['data/.htaccess','data/layout.json'],true);
         if ($old===$new||($mutable&&($old!==null||$new===null))) continue;
@@ -207,7 +231,8 @@ function folder_clean(string $site): void {
     $lock=folder_lock(__DIR__,'.unpack');
     try {
         if (!file_exists($flag)) {
-            if (array_diff(scandir($site),['.','..','install','.well-known'])) throw new RuntimeException('empty');
+            if (array_diff(scandir($site),['.','..','install','update','.well-known'])) throw new RuntimeException('empty');
+            folder_verify_external_update($site,$m);
             folder_write($flag,SPS_FOLDER_PACKAGE,0600);
         }
         if (file_get_contents($flag)!==SPS_FOLDER_PACKAGE) throw new RuntimeException('files');
@@ -217,12 +242,12 @@ function folder_clean(string $site): void {
         if ($current===null) folder_write($access,$barrier);
         elseif (!in_array($current,[hash('sha256',$barrier),$m['files']['.htaccess']],true)) throw new DomainException('.htaccess');
         $changes=[];
-        foreach ($m['files'] as $name=>$digest) $changes[$name]=['old'=>null,'new'=>$digest,'mode'=>0644];
+        foreach (folder_runtime_files($m) as $name=>$digest) $changes[$name]=['old'=>null,'new'=>$digest,'mode'=>0644];
         unset($changes['.htaccess']);
         folder_overlay($site,'',$changes);
         require_once $site.'/system/site-maintenance.php';
         $dir=folder_dir($site,true);
-        folder_record($dir,'folder-baseline',['files'=>$m['files']]);
+        folder_record($dir,'folder-baseline',['files'=>folder_runtime_files($m)]);
         folder_overlay($site,'',['.htaccess'=>['old'=>hash('sha256',$barrier),'new'=>$m['files']['.htaccess'],'mode'=>0644]]);
         unlink($flag);
     } finally {fclose($lock);}
@@ -238,9 +263,9 @@ function folder_open_site(string $dir,array $job,bool $success,array $m): void {
     if ($success) {
         foreach (['.htaccess','folder.php','index.php','template.php'] as $name)
             $job['launchers'][$name]=folder_hash(__DIR__.'/'.$name);
-        folder_record($dir,'folder-baseline',['files'=>$m['files']]);
+        folder_record($dir,'folder-baseline',['files'=>folder_runtime_files($m)]);
         // A deployment which already used the optional scheduler can keep using it.
-        if (is_file($dir.'/baseline.json')) folder_record($dir,'baseline',['sha'=>$m['zip'],'files'=>$m['files']]);
+        if (is_file($dir.'/baseline.json')) folder_record($dir,'baseline',['sha'=>$m['zip'],'files'=>folder_runtime_files($m)]);
     }
     folder_record($dir,'update',$success?['phase'=>'accepted']:($job['previous']?:['phase'=>'rolled_back']));
     $job['phase']=$success?'done':'reverted';
@@ -253,7 +278,7 @@ function folder_stage_runtime(string $site,string $backup,array $meta): void {
     $root=$backup.'/target';
     $files=[];
     foreach ($meta['files'] as $name=>$hash) {
-        if (str_starts_with($name,'system/')||str_starts_with($name,'modules/'))
+        if (str_starts_with($name,'system/')||str_starts_with($name,'modules/')||str_starts_with($name,'update/'))
             $files[$name]=['old'=>null,'new'=>$hash,'mode'=>0644];
     }
     folder_overlay($root,'',$files);
@@ -286,8 +311,41 @@ function folder_restore_database(string $site,string $backup,array $job): void {
     } finally {$dst->close();$src->close();}
 }
 
+// Remove only the known private migration tree, never arbitrary user paths.
+function folder_remove_staged_update(string $backup,array $meta): void {
+    $root=$backup.'/target/update';
+    if (!file_exists($root)&&!is_link($root)) return;
+    if (realpath($root)!==$root||!is_dir($root)) throw new RuntimeException('files');
+    $expected=array_filter($meta['files'],static fn($name)=>str_starts_with($name,'update/'),ARRAY_FILTER_USE_KEY);
+    $found=[];$dirs=[];
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
+        $path=$entry->getPathname();
+        if ($entry->isLink()||realpath($path)!==$path) throw new RuntimeException('files');
+        if ($entry->isDir()) {$dirs[]=$path;continue;}
+        $name='update/'.substr($path,strlen($root)+1);
+        if (!$entry->isFile()||!isset($expected[$name])||!hash_equals($expected[$name],hash_file('sha256',$path))) throw new RuntimeException('files');
+        $found[]=$path;
+    }
+    foreach($found as $path) if (!unlink($path)) throw new RuntimeException('files');
+    foreach($dirs as $path) if (!rmdir($path)) throw new RuntimeException('files');
+    if (!rmdir($root)) throw new RuntimeException('files');
+}
+function folder_auto_cleanup(string $site): bool {
+    try {
+        if (!defined('DR')) define('DR',$site);
+        require_once $site.'/system/site-maintenance.php';
+        require_once $site.'/system/private-storage.php';
+        require_once $site.'/system/storage-atomic.php';
+        require_once $site.'/system/admin-release.php';
+        $target=sps_install_cleanup_target($site);
+        if ($target===null) return !file_exists($site.'/install')&&!file_exists($site.'/update');
+        if ($target['kind']!=='local') return false;
+        sps_install_cleanup($site,$target['token']);
+        return !file_exists($site.'/install')&&!file_exists($site.'/update');
+    } catch(Throwable $e) {error_log('CMS accepted package cleanup pending: '.get_class($e));return false;}
+}
 function folder_work(string $site,string $dir): void {
-    $control=folder_lock($dir,'control');
+    $control=folder_lock($dir,'control');$accepted=false;
     try {
         $job=folder_read($dir,'folder-job');
         if (!folder_authorized($job)||$job['package']!==SPS_FOLDER_PACKAGE) {http_response_code(403);return;}
@@ -344,7 +402,8 @@ function folder_work(string $site,string $dir): void {
                     if (!defined('DR')) define('DR',$site);
                     require_once $site.'/system/core/db-update.php';
                     if (cms_db_update_preflight()['changed']) throw new RuntimeException('db');
-                    folder_open_site($dir,$job,true,$m);break;
+                    folder_remove_staged_update($backup,$m);
+                    folder_open_site($dir,$job,true,$m);$accepted=true;break;
                 case 'undo':
                     folder_overlay($site,$backup,$job['changes']??[],true);
                     if (isset($job['restore_sha'])) folder_restore_database($site,$backup,$job);
@@ -360,8 +419,9 @@ function folder_work(string $site,string $dir): void {
             if ($e->getMessage()==='sqlite_backup') $job['reason']='sqlite_backup';
             folder_record($dir,'folder-job',$job);
         } finally {unset($GLOBALS['sps_folder_traffic']);fclose($traffic);}
-        header('Location: /install/',true,303);
     } finally {fclose($control);}
+    $cleaned=$accepted&&folder_auto_cleanup($site);
+    header('Location: '.($cleaned?'/':'/install/'),true,303);
 }
 
 // Recover an interrupted operation from another browser using the private hosting file.
@@ -421,6 +481,9 @@ function folder_entry(string $site): void {
 // in one rename before removing it, so a failed precondition leaves the wizard usable.
 function folder_completed(string $dir): void {
     $site=dirname(__DIR__);
+    // The accepted transaction already authorized cleanup. Repeat GET/POST
+    // can finish an interrupted detachment without rerunning the update.
+    if (folder_auto_cleanup($site)) {header('Location: /',true,303);return;}
     if (is_file($site.'/system/install-cleanup.php')&&is_file($site.'/vid/update.php')) {
         require_once $site.'/system/admin-release.php';
         $target=sps_install_cleanup_target($site);

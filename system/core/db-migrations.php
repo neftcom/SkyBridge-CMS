@@ -4,6 +4,7 @@
 // Schema 40 is the single development baseline; subsequent migrations start at 41.
 const CMS_DB_BASE=40;
 require_once __DIR__.'/schema-locale.php';
+require_once __DIR__.'/schema-update-source.php';
 function cms_core_read_sql(string $relative): string {
     $path=__DIR__.'/'.$relative;
     if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Missing core schema file.');
@@ -16,22 +17,36 @@ function cms_core_base_sql(): array {
         'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql'];
     return array_map('cms_core_read_sql',$files);
 }
-function cms_core_migration_steps(int $from,int $to=CMS_DB_SCHEMA): array {
+function cms_core_schema_contract(): array {
+    static $contract=null;
+    if ($contract!==null) return $contract;
+    $raw=cms_core_read_sql('schema-contract.json');$c=json_decode($raw,true,128,JSON_THROW_ON_ERROR);
+    if (!is_array($c)||($c['format']??null)!==1||($c['base']??null)!==CMS_DB_BASE||
+        ($c['target']??null)!==CMS_DB_SCHEMA||!is_array($c['steps']??null)||!is_array($c['objects']??null)||
+        count($c['steps'])!==CMS_DB_SCHEMA-CMS_DB_BASE) throw new RuntimeException('Invalid core schema contract.');
+    for($v=CMS_DB_BASE+1;$v<=CMS_DB_SCHEMA;++$v)
+        if (!cms_update_digest($c['steps'][$v]??null)) throw new RuntimeException('Missing core migration digest.');
+    return $contract=$c;
+}
+function cms_core_migration_hashes(int $from,int $to=CMS_DB_SCHEMA): array {
     if ($from<CMS_DB_BASE||$to>CMS_DB_SCHEMA||$from>$to) throw new DomainException('Unsupported database schema or downgrade.');
+    $c=cms_core_schema_contract();$out=[];
+    for($v=$from+1;$v<=$to;++$v) $out[$v]=$c['steps'][$v];
+    return $out;
+}
+function cms_core_migration_steps(int $from,int $to=CMS_DB_SCHEMA): array {
     $out=[];
-    for($v=$from+1;$v<=$to;++$v) {
-        $sql=cms_core_read_sql('migrations/'.sprintf('%06d',$v).'.sql');
-        $out[$v]=['sql'=>$sql,'sha256'=>hash('sha256',$sql)];
-    }
+    foreach(cms_core_migration_hashes($from,$to) as $v=>$sha)
+        $out[$v]=['sql'=>cms_update_sql('core/'.sprintf('%06d',$v).'.sql',$sha),'sha256'=>$sha];
     return $out;
 }
 function cms_core_check_receipts(PDO $db,int $version): void {
-    $steps=cms_core_migration_steps(CMS_DB_BASE,$version);
+    $steps=cms_core_migration_hashes(CMS_DB_BASE,$version);
     $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations WHERE version>'.CMS_DB_BASE.' ORDER BY version')->fetchAll();
     if (count($rows)!==count($steps)) throw new RuntimeException('Incomplete core migration receipts.');
     foreach($rows as $row) {
         $step=$steps[(int)$row['version']]??null;
-        if ($step===null||!hash_equals($step['sha256'],$row['sha256'])) throw new RuntimeException('Core migration receipt mismatch.');
+        if ($step===null||!hash_equals($step,$row['sha256'])) throw new RuntimeException('Core migration receipt mismatch.');
     }
 }
 function cms_core_objects(PDO $db): array {
@@ -43,13 +58,17 @@ function cms_core_objects(PDO $db): array {
 function cms_core_expected(int $version): array {
     // Derive expected objects using the same SQLite runtime, not fragile
     // whitespace normalization or a permissive version-only check.
-    $steps=cms_core_migration_steps(CMS_DB_BASE,$version);
+    cms_core_migration_hashes(CMS_DB_BASE,$version);
+    if ($version!==CMS_DB_SCHEMA) {
+        $expected=cms_core_schema_contract()['objects'][$version]??null;
+        if (!is_array($expected)||!$expected) throw new RuntimeException('Missing core schema object inventory.');
+        foreach($expected as $name=>$spec) if (!str_starts_with($name,'core_')||!is_array($spec)||count($spec)!==2||
+            !in_array($spec[0],['table','index','trigger','view'],true)||!cms_update_digest($spec[1])) throw new RuntimeException('Invalid core object inventory.');
+        ksort($expected,SORT_STRING);return $expected;
+    }
     $reference=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $reference->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF');
     foreach(cms_core_base_sql() as $sql) $reference->exec($sql);
-    $reference->beginTransaction();
-    foreach($steps as $step) $reference->exec($step['sql']);
-    $reference->commit();
     return cms_core_objects($reference);
 }
 function cms_core_verify_schema(PDO $db,int $version): void {
@@ -77,9 +96,12 @@ function cms_core_install_inside(PDO $db): void {
         (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)
         throw new LogicException('Empty installation database required.');
     foreach(cms_core_base_sql() as $sql) $db->exec($sql);
-    $db->exec('PRAGMA user_version='.CMS_DB_BASE);
-    cms_core_verify_schema($db,CMS_DB_BASE);
-    if (CMS_DB_SCHEMA>CMS_DB_BASE) cms_core_migrate_inside($db,CMS_DB_BASE,null);
+    // Full current DDL is the installation snapshot. Null-checkpoint receipts
+    // attest equivalent schema state rather than a live upgrade.
+    foreach(cms_core_migration_hashes(CMS_DB_BASE) as $v=>$sha)
+        cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,NULL)',[$v,$sha,time()]);
+    $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
+    cms_core_verify_schema($db,CMS_DB_SCHEMA);
 }
 function cms_core_migrate_inside(PDO $db,int $from,?string $checkpoint): void {
     if (!$db->inTransaction()) throw new LogicException('Core migration transaction required.');

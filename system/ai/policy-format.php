@@ -75,7 +75,8 @@ function cms_ai_authorized_call(callable $resolve,callable $call,?string $expect
         throw new DomainException(cms_t('ai_permission_changed'));
     return $result;
 }
-function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
+function cms_ai_exchange(array $messages,callable $resolve,callable $send,?string $expected=null): string {
+    if ($expected!==null&&!cms_ai_hex($expected,64)) throw new DomainException(cms_t('ai_permission_changed'));
     // Freeze the original live grant across the one possible blank JSON retry.
     $initial=null;
     $sameGrant=static function() use($resolve,&$initial) {
@@ -92,7 +93,7 @@ function cms_ai_exchange(array $messages,callable $resolve,callable $send): stri
             ($reply['choices'][0]['finish_reason']??null)==='stop'&&is_string($content)&&trim($content)==='';
         return ['content'=>$content,'blank_retry'=>$retry];
     };
-    $result=cms_ai_authorized_call($sameGrant,$call);
+    $result=cms_ai_authorized_call($sameGrant,$call,$expected);
     // A confirmed but blank completion may already be billed.
     if ($result['blank_retry']) $result=cms_ai_authorized_call($sameGrant,$call,$initial['stamp']);
     $content=$result['content']??null;

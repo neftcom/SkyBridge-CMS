@@ -39,7 +39,7 @@ RewriteCond %{REQUEST_FILENAME} !-l
 RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
 RewriteRule ^(?:robots\.txt|ads\.txt|\.well-known/security\.txt)$ index.php [END]
 RewriteRule (^|/)\. - [F,END,NC]
-RewriteRule ^(?:data|system|docs|tests|bin)(?:/|$) - [F,END,NC]
+RewriteRule ^(?:data|system|docs|tests|bin|update)(?:/|$) - [F,END,NC]
 # Optional vendor distributions: only the declared browser bundles are public.
 RewriteRule ^vendor/(?:jodit/es2021/jodit\.min|suneditor/dist/suneditor\.min)\.(?:js|css)$ - [END]
 RewriteRule ^vendor(?:/|$) - [F,END,NC]

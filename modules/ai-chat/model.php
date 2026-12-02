@@ -175,6 +175,8 @@ function cms_chat_message(PDO $db,string $chat,int $actor,string $body,string $l
     }
     if (($m['kind']==='ai'&&$job===null)||($job!==null&&!in_array($m['kind'],['ai','mixed'],true)))
         throw new DomainException('AI action unavailable.');
+    if ($job!==null&&cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE chat_id=? AND actor_id=? AND status='pending' LIMIT 1",[$chat,$actor])->fetchColumn()!==false)
+        return ['id'=>0,'new'=>false,'status'=>'pending'];
     cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,sender_id,kind,body,locale,reply_to,request_key,created_at)
         VALUES(?,?,'user',?,?,?,?,?)",[$chat,$actor,$body,$locale,$reply,$nonce,time()]);
     $id=(int)$db->lastInsertId();

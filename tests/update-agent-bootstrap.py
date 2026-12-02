@@ -45,7 +45,7 @@ def bundle(path,build,agent=False,change=False):
         for name in (*T['AGENT_FILES'],'update-agent-supervisor.py'):
             files['system/cli/'+name]=(ROOT/'system/cli'/name).read_bytes()
         if change: files['system/cli/update-agent.py']+=b'\n# changed'
-    payload=pack(files);meta={'base':38,'target':40,'version':version,'zip':sha(payload),
+    payload=pack(files);meta={'base':40,'target':40,'version':version,'zip':sha(payload),
         'files':{k:sha(v) for k,v in files.items()},'prior':{}}
     outer={'release.json':json.dumps(meta).encode(),'release.zip':payload,'.htaccess':b'fixture',
            'folder.php':b'fixture','index.php':b'fixture','template.php':b'fixture'}

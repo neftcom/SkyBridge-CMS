@@ -123,6 +123,7 @@ if ($method==='POST') {
                     try {
                         folder_open_site($dir,['kind'=>'install','package'=>SPS_FOLDER_PACKAGE],true,folder_files());
                     } finally {fclose($control);}
+                    if (folder_auto_cleanup(DR)) {header('Location: /',true,303);exit;}
                     folder_page('installed');exit;
                 }
                 header('Location: /vid/',true,303);exit;
