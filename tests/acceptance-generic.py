@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline neutral-install gate; deliberately separate from legacy corpus tests."""
 import argparse
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -231,8 +232,15 @@ gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root /
 for test in ("admin-page-list.php", "admin-module-list.php", "admin-folder-tree.php", "admin-navigation-branches.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 if args.browser or not args.development:
-    for test in ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
-        gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
+    browser_tests = ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py")
+    # Missing an optional test dependency is an explicit failed prerequisite,
+    # never evidence that the actual browser scenarios passed.
+    if importlib.util.find_spec("playwright") is None:
+        for test in browser_tests:
+            gate.record("browser", test, "BLOCKED", "Python Playwright not installed in the selected test interpreter.")
+    else:
+        for test in browser_tests:
+            gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
 else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")
 if args.https_origin:

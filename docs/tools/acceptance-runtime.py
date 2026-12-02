@@ -77,6 +77,12 @@ def check_runtime(prefix=None):
     for tool in ('node', 'pdftotext'):
         if shutil.which(tool, path=env['PATH']) is None:
             extra.append(tool)
+    if 'node' not in extra:
+        node = subprocess.run(['node', '-p', 'process.versions.node'], env=env,
+                              capture_output=True, text=True, check=False)
+        version = node.stdout.strip().split('.')
+        if node.returncode or node.stderr.strip() or len(version) != 3 or not all(v.isdigit() for v in version) or int(version[0]) < 22:
+            extra.append('Node.js >=22 (stable File API and module tests)')
     if not hasattr(os, 'geteuid') or os.geteuid() == 0:
         extra.append('non-root Linux account')
     print(json.dumps({'php_runtime': report, 'additional_missing': extra}, ensure_ascii=False, indent=2), flush=True)

@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as work:
     site.mkdir()
     manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
     # The current source is verified by the independent inventory gate.
-    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests', 'downloads', 'update'}}
+    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'package.json', 'docs', 'tests', 'downloads', 'update', 'demo'}}
     packages = []
     for legacy in (True, False):
         pkg = private/('baseline.zip' if legacy else 'candidate.zip')
@@ -59,12 +59,19 @@ with tempfile.TemporaryDirectory() as work:
         packages.append(pkg)
     with zipfile.ZipFile(packages[0]) as z:
         z.extractall(site)
-    # Even a host without PDO must reach a useful first-install screen.
+    # -n may leave a statically compiled PDO_SQLITE available. Exercise the
+    # actual missing-driver case when possible; otherwise force a real
+    # unsupported session configuration in this isolated child only.
     before_db = site/'data/private/core/site.sqlite3'
-    preflight = run(['php','-n','-r',
+    pdo_without_ini = run(['php','-n','-r','echo extension_loaded("pdo_sqlite")?"yes":"no";']).stdout.strip()
+    assert pdo_without_ini in (b'yes', b'no')
+    missing = pdo_without_ini == b'no'
+    options = ['-n'] if missing else ['-n','-d','session.use_only_cookies=0']
+    preflight = run(['php',*options,'-r',
         '$_SERVER["HTTPS"]="on";register_shutdown_function(function(){echo http_response_code();});require $argv[1];',
         str(site/'install/index.php')]).stdout
-    assert b'pdo_sqlite' in preflight and preflight.rstrip().endswith(b'503') and not before_db.exists()
+    assert (b'pdo_sqlite' in preflight.lower() if missing else b'session.use_only_cookies=1' in preflight), preflight[:1200]
+    assert preflight.rstrip().endswith(b'503') and not before_db.exists(), preflight[-1200:]
 
     worker = [sys.executable,str(source/'system/cli/site-maintenance.py'),'--site',str(site),'--state',str(state)]
 

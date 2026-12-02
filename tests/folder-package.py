@@ -88,6 +88,13 @@ with tempfile.TemporaryDirectory() as work:
     $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
     $temp=$dir.'/fixture/target/update';mkdir($temp,0700,true);
     $z=new ZipArchive();if ($z->open($site.'/install/release.zip')!==true) throw new Exception('ZIP');
+    // Accepted cleanup normally executes against deployed core files. Supply
+    // the real runtime from this exact package, not an incomplete mock site.
+    foreach ($meta['files'] as $name=>$digest) if (!str_starts_with($name,'update/')&&str_starts_with($name,'system/')&&$name!=='system/core/db-update.php') {
+        $bytes=$z->getFromName($name);
+        if (!is_string($bytes)||!hash_equals($digest,hash('sha256',$bytes))) throw new Exception('Runtime fixture integrity');
+        folder_write($site.'/'.$name,$bytes);
+    }
     foreach ($meta['files'] as $name=>$digest) if (str_starts_with($name,'update/')) {
         $dest=$dir.'/fixture/target/'.$name;
         if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);

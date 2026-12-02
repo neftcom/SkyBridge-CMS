@@ -15,6 +15,13 @@ import threading
 import time
 import math
 
+# VM budgets were measured on the target engine, not the distro Python's
+# possibly older linked SQLite. Do not silently relax the threshold.
+if sqlite3.sqlite_version_info < (3,54,1):
+    print('BLOCKED: VM budgets require Python SQLite 3.54.1+; actual '+sqlite3.sqlite_version+'.')
+    raise SystemExit(1)
+print('Index-plan SQLite version: '+sqlite3.sqlite_version, flush=True)
+
 assert sys.argv[1:] in ([], ['--load'])
 LOAD = sys.argv[1:] == ['--load']
 
@@ -217,9 +224,9 @@ for name in queries:
     actual,steps,plan=new[name]
     check(actual==cold[name][0],name+' rows unchanged by ANALYZE')
     # Allow modest instruction-count changes between SQLite versions.
-    check(steps<=math.ceil(budgets[name]*1.25),name+' schema-40 VM budget')
+    check(steps<=math.ceil(budgets[name]*1.25),f'{name} schema-40 VM budget: {steps} > {math.ceil(budgets[name]*1.25)}; {plan}')
     print(f'{name}: {steps} VM steps; {len(actual)} rows; {"; ".join(p for p in plan if "ORDER BY" in p or "core_content_entries_public" in p or "core_content_reply_order" in p or "core_media_public_path" in p or "core_page_blocks_scope" in p or "core_page_blocks_module" in p)}')
-for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path')]:
+for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path'),('block-scope','core_page_blocks_scope')]:
     check(any(index in p for p in new[name][2]),name+' expected index selected')
 check(not any('ORDER BY' in p for p in new['type-1-newest'][2]),'newest no temporary ordering')
 check(not any('ORDER BY' in p for p in new['admin-replies'][2]),'admin replies no temporary ordering')

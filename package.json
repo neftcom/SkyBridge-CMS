@@ -1,0 +1,6 @@
+{
+  "name": "skybridge-cms-source-tests",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"}
+}
