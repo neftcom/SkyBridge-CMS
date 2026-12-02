@@ -64,13 +64,14 @@ if (!$ready) {
 }
 if ($ready) {
     require_once DR.'/system/runtime-check.php';
-    $vm['runtime_ready']=sps_runtime_report()['ready'];
+    $runtime=sps_runtime_report();$vm['runtime_ready']=$runtime['core_ready'];
+    $vm['runtime_features']=array_values(array_filter($runtime['checks'],static fn($c)=>$c['scope']==='feature'&&$c['status']!=='ok'));
     $vm['builder']=cms_site_builder_model(null,$origin);
 }
 if ($method==='POST') {
     $authorized=false;
     try {
-        if (!$ready||!sps_same_origin()) throw new DomainException();
+        if (!$ready||!$vm['runtime_ready']||!sps_same_origin()) throw new DomainException();
         sps_site_setup_primary($_POST['primary_origin']??null,$origin);
         require_once DR.'/system/login-limit.php';
         $rateDirectory=sps_data_path('temp/setup-rate');

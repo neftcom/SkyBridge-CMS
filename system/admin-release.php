@@ -1,8 +1,10 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
 require_once __DIR__.'/install-cleanup.php';
+require_once __DIR__.'/runtime-check.php';
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
 function sps_release_fetch(string $name,int $limit,callable $write): void {
+    sps_runtime_require_feature('transport');
     $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
     $received=0;
     curl_setopt_array($request,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
@@ -48,6 +50,7 @@ function sps_release_offer(string $json): array {
     return $r;
 }
 function sps_release_unpack(string $site,string $archive,string $stage): void {
+    sps_runtime_require_feature('archives');
     $zip=new ZipArchive();
     if ($zip->open($archive,ZipArchive::RDONLY)!==true) throw new RuntimeException('up_offline');
     try {
@@ -83,6 +86,7 @@ function sps_release_folder_completed(string $site): bool {
 }
 
 function sps_release_download(string $site,array $offer): void {
+    sps_runtime_require_feature('transport');sps_runtime_require_feature('archives');
     if (!sps_release_can_install($site)) throw new RuntimeException('up_storage');
     $private=sps_private_area('updates');
     $lock=sps_storage_lock($private.'/download.lock',true,false,true);

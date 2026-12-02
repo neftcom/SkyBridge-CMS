@@ -2,6 +2,7 @@
 if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/sitemap.php';
 require_once DR.'/system/storage-atomic.php';
+require_once __DIR__.'/client.php';
 
 $directory=sps_module_data('indexnow');
 if (!is_dir($directory)&&!mkdir($directory,0700,true)&&!is_dir($directory))
@@ -28,17 +29,14 @@ if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 if (!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL)||
                     !str_starts_with($url,cms_current_origin().'/'))
                     throw new InvalidArgumentException(cms_mt('indexnow','site_url'));
+                sps_runtime_require_feature('transport');
                 $key=$storage->get('key');
                 if (!$keyValid($key)) {
                     $key=bin2hex(random_bytes(16));
                     if (!$storage->set('key',$key)) throw new RuntimeException(cms_mt('indexnow','key_failed'));
                 }
                 $history=$readHistory();
-                $endpoint='https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$url,'key'=>$key],'','&',PHP_QUERY_RFC3986);
-                $context=stream_context_create(['http'=>['timeout'=>5,'ignore_errors'=>true,'follow_location'=>0]]);
-                $response=@file_get_contents($endpoint,false,$context);
-                $headers=function_exists('http_get_last_response_headers')?http_get_last_response_headers():($http_response_header??[]);
-                $accepted=$response!==false&&preg_match('~^HTTP/\S+ (?:200|202)\b~',$headers[0]??'')===1;
+                $accepted=sps_indexnow_submit($url,$key);
                 $history[]=['url'=>$url,'status'=>$accepted?'ok':'error','time'=>time()];
                 if (!$storage->set('listHistory',json_encode($history,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)))
                     throw new RuntimeException(cms_mt('indexnow','history_failed'));

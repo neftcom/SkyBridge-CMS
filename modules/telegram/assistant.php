@@ -79,6 +79,7 @@ function sps_assistant_process(array $update,array $cfg): void {
         if (!$current['accept'] || !hash_equals($current['secret'],$cfg['secret'])) {sps_assistant_finish($claim['receipt'],'cancelled');return;}
         if ($claim['mode']==='question' && (!$current['ai'] || !sps_assistant_consent_current($message,$current))) {$text='ИИ выключен или согласие отозвано. Для поиска воспользуйтесь /search.';}
         if ($aiStamp!==null) try {cms_ai_assert_stamp('telegram','assistant',$aiStamp);} catch(Throwable $e) {$text='ИИ недоступен. Для поиска воспользуйтесь /search.';}
+        if (!function_exists('mb_substr')) throw new RuntimeException('Для ответа требуется PHP mbstring.');
         $text=mb_substr($text,0,4000,'UTF-8');
         $r=sps_tg_api('sendMessage',['chat_id'=>$message['chat'],'text'=>$text,'link_preview_options'=>['is_disabled'=>true]],$current['token']);
         sps_assistant_finish($claim['receipt'],!empty($r['ok'])&&!empty($r['result']['message_id'])?'sent':'failed');

@@ -26,7 +26,6 @@ function sps_install_preflight(string $site): void {
     $requirements=[
         'extensions'=>['PHP',implode(', ',array_diff(sps_runtime_required_extensions(),$caps['extensions']))],
         'sqlite'=>['PDO_SQLITE',($caps['sqlite_version']??'—').' → SQLite ≥ '.CMS_SQLITE_TARGET],
-        'webp'=>['GD / WebP','imagewebp · imagecreatefromwebp'],
         'sessions'=>['PHP session','session.save_handler=files · session.use_cookies=1 · session.use_only_cookies=1 · session.use_trans_sid=0 · session.auto_start=0'],
     ];
     $lang=$_COOKIE['cms_lang']??'ru';

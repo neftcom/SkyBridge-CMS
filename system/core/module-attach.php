@@ -24,6 +24,7 @@ function cms_module_zip_offer(array $review): array {
     return ['id'=>$review['id'],'sha256'=>$review['sha256'],'installed'=>$review['installed'],'target'=>cms_module_target_stamp($review['id'])];
 }
 function cms_module_zip_unpack(string $path,array $files,string $dir): void {
+    require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
     $zip=new ZipArchive();
     if ($zip->open($path,ZipArchive::RDONLY|ZipArchive::CHECKCONS)!==true) throw new DomainException(cms_t('module_zip_invalid'));
     try {
@@ -80,6 +81,7 @@ function cms_module_zip_recover(string $area,string $id): ?array {
     return null;
 }
 function cms_module_zip_attach(PDO $db,string $path,array $offer): array {
+    require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
     $id=$offer['id']??null;
     if (!cms_module_id_valid($id)||cms_core_package($id)) throw new DomainException(cms_t('module_zip_invalid'));
     $guard=sps_storage_lock(sps_data_path('config/module-state.lock'),true);

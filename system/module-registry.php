@@ -4,6 +4,7 @@ return (static function(bool $cmsRegistryRaw): array {
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/theme-contract.php';
+require_once __DIR__.'/runtime-check.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
     'ai-chat'=>['purpose'=>'standalone','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
@@ -88,20 +89,22 @@ $health=[
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','modules/max/client.php','modules/telegram/client.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['templates/base-minimal/components/media-picker.php','templates/base-minimal/components/file-upload.php','templates/base-minimal/components/field-control.php','system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
-    'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php']
+    'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php'],
+    'indexnow'=>['modules/indexnow/client.php']
 ];
-$extensions=[
-    'ai-chat'=>['pdo_sqlite'],
-    'news-digest'=>['curl','dom','mbstring','simplexml'],
-    'telegram'=>['curl','mbstring'],'max'=>['curl'],'contact-inbox'=>[],
-    'indexnow'=>[]
+$features=[
+    'ai-chat'=>['transport'],
+    'news-digest'=>['transport','editor','unicode'],
+    'telegram'=>['transport','unicode'],'max'=>['transport'],'contact-inbox'=>[],
+    'indexnow'=>['transport']
 ];
+$coreExtensions=['ai-chat'=>['pdo_sqlite'],'news-digest'=>['iconv']];
 $packages=cms_module_discovery()['packages'];
 foreach ($registry as $id=>&$definition) {
     $definition['builtin']=true;
     $definition['relations']=$relations[$id] ?? [];
     $definition['health_files']=$health[$id] ?? [];
-    $definition['extensions']=$extensions[$id] ?? [];
+    $definition['extensions']=[...($coreExtensions[$id]??[]),...sps_runtime_feature_extensions($features[$id]??[])];
     $definition['title']=$id;$definition['description']='';
     if (empty($cmsRegistryRaw)) {
         $definition['title']=cms_mt($id,'title',$id);

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Release tarballs, verified against the upstream release pages on 2026-12-02.
 PHP = ('php-8.4.28.tar.xz', 'sha256', '0c8ec360e5dd8154f270b2fd50cd44ecc824e6ee39c85f911312b80d4daecd72')
 SQLITE = ('sqlite-autoconf-3540100.tar.gz', 'sha3_256', 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4')
-LIBS = ('libxml-2.0', 'openssl', 'zlib', 'libcurl', 'libzip', 'oniguruma', 'libpng', 'libjpeg', 'libwebp')
+LIBS = ('libxml-2.0', 'zlib', 'libcurl', 'libzip', 'oniguruma', 'libpng', 'libjpeg', 'libwebp')
 TOOLS = ('cc', 'make', 'pkg-config', 'bison', 're2c')
 
 
@@ -115,9 +115,9 @@ def build(archives, work, jobs):
     env['LDFLAGS'] = '-Wl,-rpath,' + str(prefix/'lib')
     run(['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
          '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--enable-cli',
-         '--with-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-gd',
+         '--without-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-gd',
          '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite', '--with-sqlite3',
-         '--enable-exif', '--enable-pcntl', '--enable-dom', '--enable-simplexml'], php, env)
+         '--enable-exif', '--enable-pcntl', '--enable-dom', '--disable-simplexml'], php, env)
     run(['make', '-j'+str(jobs)], php, env)
     run(['make', 'install'], php, env)
     (prefix/'etc/conf.d').mkdir(parents=True, exist_ok=True)

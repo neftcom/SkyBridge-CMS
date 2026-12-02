@@ -18,6 +18,7 @@ function sps_digest_manual_extract(array $response): array {
         throw new RuntimeException('Недопустимый ответ источника.');
     if (preg_match('/charset\s*=\s*["\x27]?([a-z0-9_-]+)/i',$type,$match) &&
         !in_array(strtolower($match[1]),['utf-8','utf8','us-ascii'],true)) {
+        if (!function_exists('iconv')) throw new RuntimeException('Для преобразования кодировки требуется PHP iconv.');
         $converted=@iconv($match[1],'UTF-8',$raw);
         if ($converted===false) throw new RuntimeException('Не удалось определить кодировку. Вставьте текст вручную.');
         $raw=$converted;

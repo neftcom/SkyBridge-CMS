@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 
 // Inspect central-directory entries and the manifest. Module code is never unpacked or loaded.
 function cms_module_zip_review(PDO $db,string $path,array $registry): array {
+    require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
     $invalid=static fn()=>new InvalidArgumentException(cms_t('module_zip_invalid'));
     $zip=new ZipArchive();
     if ($zip->open($path,ZipArchive::RDONLY|ZipArchive::CHECKCONS)!==true) throw $invalid();

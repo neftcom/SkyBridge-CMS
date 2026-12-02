@@ -16,9 +16,9 @@ ACCEPTANCE-ENV-01 — повторный разбор 39 FAIL и 6 BLOCKED. Ис
 python3 -B docs/tools/acceptance-runtime.py check
 ```
 
-Контроль использует действующую политику CMS `runtime-check.php --release`, реальный PDO, требуемые расширения, GD/WebP, PCNTL для испытаний, Node.js, pdftotext и непривилегированную учетную запись. Отсутствие готовности сохраняет ненулевой код выхода.
+Контроль использует действующую политику CMS `runtime-check.php --release`, реальный PDO, требуемые расширения, GD/WebP, SQLite3::backup для восстановления миграций, PCNTL для испытаний, Node.js, pdftotext и непривилегированную учетную запись. Отсутствие готовности сохраняет ненулевой код выхода.
 
-Если целевого CLI нет, администратор **отдельной испытательной машины** должен заранее подготовить компилятор, make, pkg-config, bison, re2c и development-пакеты библиотек libxml2, OpenSSL, zlib, cURL, libzip, oniguruma, PNG, JPEG, WebP; также Python с tarfile.data_filter, Node.js и pdftotext. Для Debian/Ubuntu перечень пакетов обычно: build-essential pkg-config bison re2c libxml2-dev libssl-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev nodejs poppler-utils. Установка пакетов ОС выполняется вне этого инструмента и только на стенде.
+Если целевого CLI нет, администратор **отдельной испытательной машины** должен заранее подготовить компилятор, make, pkg-config, bison, re2c и development-пакеты библиотек libxml2, zlib, cURL с TLS, libzip, oniguruma, PNG, JPEG, WebP; также Python с tarfile.data_filter, Node.js и pdftotext. Для Debian/Ubuntu перечень пакетов обычно: build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev nodejs poppler-utils. Установка пакетов ОС выполняется вне этого инструмента и только на стенде.
 
 Из официальных источников [PHP](https://www.php.net/releases/8_4_28.php) и [SQLite](https://sqlite.org/download.html) получите два файла:
 
@@ -54,3 +54,7 @@ python3 -B docs/tools/acceptance-runtime.py run \
 Если системный PHP уже прошел check, опустите `--prefix`. Данный запуск проверяет функциональность, нативные PDO-операции, конкурентную нагрузку, установщик и браузерные фикстуры. `--development` не подтверждает строгий размер поставки. Для итоговой приемки нужен отдельный инициализированный HTTPS-стенд: убрать `--development`, указать `--https-origin` с адресом тестового сайта и выполнить отдельные авторизованные сценарии. Не считать CLI-приемку доказательством работы Apache, сертификата или браузерных интеграций.
 
 Новый JSON содержит только статусы и имена этапов; полный журнал сохранен отдельно. FAIL и BLOCKED остаются ненулевым результатом. Перед повтором выбирайте новые имена файлов отчета и журнала. Полная приемка не закрывается только по успешной подготовке среды.
+
+### Профили среды после RUNTIME-DEPS-01
+
+Скрипт подготовки стенда по-прежнему требует полный `--release`. В штатной сборке PHP SimpleXML и отдельное расширение OpenSSL выключены; библиотека TLS для libcurl остается. Минимальный запуск распакованного ядра проверяется без параметра, все функции — `--full`. См. [реестр зависимостей](runtime-dependencies.md).
