@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Compare administrative page lists and matrix models using real SQLite reads."""
 import json
+from collections import Counter
 from pathlib import Path
 import shutil
+import runpy
 import sqlite3
 import subprocess
 import sys
@@ -31,8 +33,10 @@ class HealthStatement extends PDOStatement {
 }
 class HealthPDO extends PDO {
     private bool $active=false;
+    public static int $reads=0;
     public function __construct() {}
     public static function exchange(array $message): array {
+        if (isset($message['sql'])) ++self::$reads;
         echo json_encode($message,JSON_THROW_ON_ERROR)."\n";flush();
         $answer=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);
         if (isset($answer['error'])) throw new PDOException('Fixture SQL rejected.');
@@ -87,12 +91,28 @@ function previous_matrix(PDO $db,?string $edit): array {
 }
 $mode=$argv[3];$uid=$argv[4]===''?null:$argv[4];
 if ($db instanceof HealthNativePDO) $db->queries=[];
+$reads=static fn()=> $db instanceof HealthNativePDO?count($db->queries):HealthPDO::$reads;
+$baseline=$reads();$memory=memory_get_usage();memory_reset_peak_usage();$start=hrtime(true);
 $result=match($mode) {
     'pages-before'=>previous_pages(), 'pages-after'=>cms_admin_pages(),
     'matrix-before'=>previous_matrix($db,$uid),
     'matrix-after'=>cms_structure_catalog($db,'https://example.test','@functions',$uid),
 };
-echo json_encode(['result'=>$result,'queries'=>$db instanceof HealthNativePDO?$db->queries:[]],JSON_THROW_ON_ERROR)."\n";
+$modelReads=$reads()-$baseline;$modelNs=hrtime(true)-$start;
+$renderNs=0;$html='';
+if (str_starts_with($mode,'matrix-')) {
+    // Real matrix template, with a deterministic test-only session value.
+    require_once $root.'/system/admin-session.php';
+    require_once $root.'/templates/base-minimal/components/field-control.php';
+    $_SESSION=['csrf'=>str_repeat('a',64)];$vm=['structures'=>$result];
+    $renderStart=hrtime(true);ob_start();
+    require $root.'/templates/admin/components/structures.php';
+    $html=ob_get_clean();$renderNs=hrtime(true)-$renderStart;
+}
+$profile=['model_reads'=>$modelReads,'render_reads'=>$reads()-$baseline-$modelReads,
+    'model_ns'=>$modelNs,'render_ns'=>$renderNs,'peak_delta_bytes'=>max(0,memory_get_peak_usage()-$memory),
+    'html_bytes'=>strlen($html),'html_sha256'=>hash('sha256',$html)];
+echo json_encode(['result'=>$result,'profile'=>$profile,'queries'=>$db instanceof HealthNativePDO?$db->queries:[]],JSON_THROW_ON_ERROR)."\n";
 '''
 
 with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
@@ -103,10 +123,13 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
     path=root/'data/private/core/site.sqlite3'
     path.parent.mkdir(parents=True)
     db=sqlite3.connect(path,isolation_level=None)
+    schema=runpy.run_path(str(ROOT/'tests/content-unified-chain.py'))
+    source_db=schema['fresh'](schema['target'])
+    try: source_db.backup(db)
+    finally: source_db.close()
     db.row_factory=sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
-    for name in ('schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql'):
-        db.executescript((ROOT/'system/core'/name).read_text())
+    db.execute('PRAGMA trusted_schema=OFF')
     for key,payload in [('module-state.dat',{}),('languages.json',{'default':'en','digest':'en'}),('structure-functions.json',{'rss':'deny','json':'1'})]:
         db.execute('INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,?)',('core',key,'json',json.dumps(payload),1))
     seed=json.loads((ROOT/'system/core/page-seed.json').read_text())
@@ -123,9 +146,17 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
     source=root/'system/core/db.php'
     code=source.read_text();start=code.index('function cms_db(): PDO {');end=code.index('function cms_query(',start)
     source.write_text(code[:start]+"function cms_db(): PDO {return $GLOBALS['healthFixtureDb'];}\n"+code[end:])
-    # Cold PHP process per read; the only replaced production function is
-    # connection acquisition. Startup/migration checks and HTTP are excluded.
+    # Cold PHP process per read. Connection acquisition is isolated; the
+    # scalar baseline also uses the original uncached translation closure.
+    # Startup/migration checks and HTTP are excluded.
+    template=root/'templates/admin/components/structure-functions.php'
+    current_template=template.read_text()
+    cached='$tr=static function($key) use($uiLocale,&$texts) {return $texts[$key]??=cms_t($key,$uiLocale);};'
+    assert current_template.count(cached)==1
+    previous_template=current_template.replace(cached,'$tr=static fn($key)=>cms_t($key,$uiLocale);')
     def call(mode,uid=''):
+        if mode.startswith('matrix-'):
+            template.write_text(previous_template if mode=='matrix-before' else current_template)
         cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '',mode,uid]
         queries=[]
         with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
@@ -133,7 +164,7 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
                 msg=json.loads(line)
                 if 'result' in msg:
                     proc.stdin.close();err=proc.stderr.read();assert proc.wait()==0 and not err,err
-                    return msg['result'], msg['queries'] if NATIVE else queries
+                    return msg['result'], msg['queries'] if NATIVE else queries, msg['profile']
                 assert not NATIVE,msg
                 if 'transaction' in msg:
                     sql=msg['transaction'];assert sql in ('BEGIN','COMMIT','ROLLBACK');db.execute(sql);reply=dict(rows=[])
@@ -144,6 +175,12 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
                     except sqlite3.Error: reply=dict(error=True)
                 proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
             raise AssertionError(proc.stderr.read())
+    def profile(label, old, new, queries):
+        assert old['html_sha256']==new['html_sha256'] and new['html_bytes']>0, label
+        assert new['render_reads']==0 and new['model_reads']==len(queries), label
+        # SQL text only, on synthetic data; never dump bound values.
+        groups=Counter(' '.join(sql.split()) for sql in queries)
+        print(json.dumps(dict(profile=label,before=old,after=new,query_groups=dict(groups)),ensure_ascii=False))
     previous=0
     for count in (1,20,100):
         for i in range(previous,count):
@@ -156,17 +193,19 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
             if i==0: db.execute('INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',('https://forum.example.test','fr',uid))
             db.execute('INSERT INTO core_site_sections VALUES(?,?,?,?,?,?,?)',(uid,block,'forum',key,setkey,'https://forum.example.test' if i==0 else None,'/' if i==0 else '/forum-'+str(i)))
         previous=count
-        p,oq=call('pages-before');q,nq=call('pages-after')
+        p,oq,_=call('pages-before');q,nq,_=call('pages-after')
         assert p==q and len(q)==count+2 and len(oq)==1+3*(count+2) and len(nq)==1,(len(oq),len(nq))
         assert q[typed]['label']=='Typed <title> & text · /typed' and not q[typed]['public']
         assert q['0'*31+'1']['label']=='Forum & 0 · https://forum.example.test/'
-        old,oq=call('matrix-before');new,nq=call('matrix-after')
+        old,oq,op=call('matrix-before');new,nq,np=call('matrix-after')
         assert old==new and len(new['columns'])==count,(len(oq),len(nq))
         assert len(nq)<len(oq),(oq,nq)
         print(f'{count} structures: {len(oq)} -> {len(nq)} matrix SELECT/PRAGMA reads; {count+2} pages: {1+3*(count+2)} -> 1 SELECT')
-        old,oq=call('matrix-before','0'*31+'1');new,nq=call('matrix-after','0'*31+'1')
+        profile(f'{count}:all',op,np,nq)
+        old,oq,op=call('matrix-before','0'*31+'1');new,nq,np=call('matrix-after','0'*31+'1')
         assert old==new and len(new['columns'])==1
         assert len(nq)<=len(oq),(oq,nq)
         print(f'{count} structures, selected column: {len(oq)} -> {len(nq)} SELECT/PRAGMA reads')
+        profile(f'{count}:selected',op,np,nq)
     print('PASS: identical page lists, typed titles, host addresses, global and selected matrix models at 1/20/100 structures; '+('native PDO' if NATIVE else 'PHP bridge / Python SQLite '+sqlite3.sqlite_version))
     db.close()

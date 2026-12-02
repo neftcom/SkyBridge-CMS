@@ -7,6 +7,16 @@ from pathlib import Path
 import runpy
 import sqlite3
 import subprocess
+import sys
+from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
+import tempfile
+import threading
+import time
+import math
+
+assert sys.argv[1:] in ([], ['--load'])
+LOAD = sys.argv[1:] == ['--load']
 
 root = Path(__file__).resolve().parents[1]
 core = root / 'system/core'
@@ -125,10 +135,88 @@ def write_steps(conn):
         conn.rollback()
 
 
+# Workload comparison on isolated file-backed copies. Use the same queries and
+# data for both schemas; never open a real CMS database. Python SQLite timings
+# exclude PHP, the web server, and the network. DELETE is the default journal
+# for a new CMS database; WAL is a separate diagnostic, not a deployment change.
+def load_trial(source, expected, legacy, readers, writers, journal):
+    with tempfile.TemporaryDirectory(prefix='cms-sql-load-') as tmp:
+        path = Path(tmp)/'fixture.sqlite3'
+        with closing(sqlite3.connect(path,isolation_level=None)) as target:
+            source.backup(target)
+            assert target.execute('PRAGMA journal_mode='+journal).fetchone()[0]==journal.lower()
+        path.chmod(0o600)
+        barrier=threading.Barrier(readers+writers)
+        read_names=('all-newest','type-1-newest','discussion','media-public')
+        def connection():
+            c=sqlite3.connect(path,isolation_level=None,timeout=5)
+            c.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA synchronous=FULL;PRAGMA busy_timeout=5000;')
+            return c
+        def reader(index):
+            times=[]
+            with closing(connection()) as c:
+                c.execute('PRAGMA query_only=ON')
+                barrier.wait(timeout=15)
+                for i in range(24):
+                    name=read_names[(i+index)%len(read_names)];sql,args=queries[name]
+                    if legacy and name=='discussion':
+                        sql=sql.replace('FROM ranked v CROSS JOIN core_content_entries c','FROM ranked v JOIN core_content_entries c')
+                    start=time.perf_counter_ns();c.execute('BEGIN')
+                    try:
+                        if name.endswith('-newest'):
+                            count=name.replace('-newest','-count');q,a=queries[count]
+                            assert c.execute(q,a).fetchall()==expected[count][0],count
+                        rows=c.execute(sql,args).fetchall()
+                        if name in unordered: rows.sort()
+                        assert rows==expected[name][0],name+' inconsistent read'
+                        c.execute('COMMIT')
+                    except BaseException:
+                        if c.in_transaction:c.rollback()
+                        raise
+                    times.append((time.perf_counter_ns()-start)/1e6)
+            return times
+        def writer(index):
+            times=[]
+            with closing(connection()) as c:
+                barrier.wait(timeout=15)
+                for i in range(30):
+                    identity=f'c-{100000+index*1000+i:032x}';file=f'/files/load-{index}-{i}.txt'
+                    start=time.perf_counter_ns();c.execute('BEGIN IMMEDIATE')
+                    try:
+                        # Draft entries and fresh private claims cannot affect the
+                        # public selection of the concurrent readers.
+                        c.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'type-1','Draft','Body','en','draft',0,1,1)",(identity,))
+                        c.execute('INSERT INTO core_media_claims VALUES(?)',(file,))
+                        c.execute("INSERT INTO core_media_references VALUES('@content','catalog',?,'file',?,0)",(identity,file))
+                        c.execute('COMMIT')
+                    except BaseException:
+                        if c.in_transaction:c.rollback()
+                        raise
+                    times.append((time.perf_counter_ns()-start)/1e6)
+            return times
+        start=time.perf_counter_ns()
+        with ThreadPoolExecutor(max_workers=readers+writers) as pool:
+            rf=[pool.submit(reader,i) for i in range(readers)];wf=[pool.submit(writer,i) for i in range(writers)]
+            rt=[v for f in rf for v in f.result()];wt=[v for f in wf for v in f.result()]
+        seconds=(time.perf_counter_ns()-start)/1e9
+        with closing(connection()) as c:
+            assert c.execute('SELECT count(*) FROM core_content_entries').fetchone()==(40000+30*writers,)
+            assert c.execute('SELECT count(*) FROM core_media_references').fetchone()==(50000+30*writers,)
+            assert c.execute('PRAGMA integrity_check').fetchall()==[('ok',)]
+            assert not c.execute('PRAGMA foreign_key_check').fetchall()
+        def stats(samples):
+            samples=sorted(samples)
+            return {'n':len(samples),'p50_ms':round(samples[math.ceil(len(samples)*.5)-1],3),'p95_ms':round(samples[math.ceil(len(samples)*.95)-1],3),'max_ms':round(samples[-1],3)}
+        return {'journal':journal,'schema':38 if legacy else 39,'readers':readers,'writers':writers,
+                'reads':stats(rt),'writes':stats(wt),'transactions_per_second':round((len(rt)+len(wt))/seconds,2),'errors':0}
+
 # Compare the same snapshot with and without planner statistics. Do not force indexes.
 old_cold=measure(db,True)
 db.execute('ANALYZE');old=measure(db,True)
 old_bytes=occupied(db);old_write=write_steps(db)
+if LOAD:
+    old_snapshot=sqlite3.connect(':memory:',isolation_level=None)
+    db.backup(old_snapshot)
 raw=(core/'migrations/000039.sql').read_text()
 db.executescript(raw)
 # Previously existing stats are still present but new index stats are absent.
@@ -151,3 +239,11 @@ check(new['moderation'][1]<=old['moderation'][1]*1.05,'moderation budget retaine
 check(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'integrity')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} plan, result, budget and integrity checks; SQLite {sqlite3.sqlite_version}.')
+
+if LOAD:
+    for journal in ('DELETE','WAL'):
+        for readers,writers in ((1,1),(4,2)):
+            for source,expected,legacy in ((old_snapshot,old,True),(db,new,False)):
+                print(json.dumps(load_trial(source,expected,legacy,readers,writers,journal)),flush=True)
+    old_snapshot.close()
+    print('PASS: eight isolated concurrent trials; all read results, committed rows and FK/integrity checks verified.')

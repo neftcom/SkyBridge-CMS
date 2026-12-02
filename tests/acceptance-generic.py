@@ -191,7 +191,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-release-pane
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "install-cleanup.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-schema.php")])
 check(["python3", str(root / "tests" / "database-update-schema.py")])
-check(["python3", str(root / "tests" / "index-plans.py")])
+gate.run("functional", "SQLite index plans and concurrent load", [sys.executable, "-B", str(root / "tests" / "index-plans.py"), "--load"])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-presets-scope.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-input.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")])

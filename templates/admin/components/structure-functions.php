@@ -1,4 +1,7 @@
-<?php $uiLocale=cms_ui_locale();$tr=static fn($key)=>cms_t($key,$uiLocale);
+<?php $uiLocale=cms_ui_locale();$texts=[];
+// The same labels repeat in every structure column. This render-local memo
+// holds only localized strings, never permissions, policy or saved modes.
+$tr=static function($key) use($uiLocale,&$texts) {return $texts[$key]??=cms_t($key,$uiLocale);};
 $scope=$s['selected']?['section_uid'=>$s['selected']['id']]:[];?>
 <?php if (!$scope): ?><details><summary><?=$h($tr('site').' · '.$tr('structure_functions'))?></summary>
 <form method="post" class="core-field-form" action="<?=$h(cms_structure_url('@functions'))?>"><?=sps_admin_csrf_input()?>
