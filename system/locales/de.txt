@@ -1047,3 +1047,70 @@ Der Start der neuen PHP-FPM-Version wird geprüft.
 Eine nicht abgeschlossene Wiederherstellung wurde erkannt. Die Website bleibt bis zur Prüfung geschlossen.
 Ein eigener Dienst führt das Update aus und prüft vor dem Download die Release-Signatur.
 Anfrage wird gesendet. Die Statusprüfung läuft weiter, auch wenn PHP-FPM vorübergehend nicht verfügbar ist.
+KI-Berechtigungen
+KI-Einstellungen gespeichert.
+KI-Einstellungen konnten nicht verarbeitet werden.
+Modellliste nicht verfügbar. API-Adresse und Schlüssel prüfen.
+Verbindung hinzufügen
+API-Adresse
+API-Schlüssel
+Modelle laden
+Modell wählen oder ID über „…“ eingeben. Verfügbare Modelle hängen vom API-Schlüssel ab. Die Prüfung sendet keine Inhalte und ersetzt nicht die Hauptverbindung.
+Geladene Modelle:
+Prüfen und hinzufügen
+KI-Verbindungen
+Keine KI-Verbindungen.
+Modellliste geprüft
+Prüfung erforderlich
+Hauptverbindung
+Zusätzlich
+Als Hauptverbindung festlegen
+Neuer API-Schlüssel
+Prüfen und speichern
+Verbindung und gespeicherten Schlüssel löschen?
+Verbindung löschen
+Änderungen an Adresse, Modell, Schlüssel oder Optionen erfordern neue Berechtigungen. Kein automatischer Wechsel.
+Denktiefe
+Aus
+Niedrig
+Hoch
+Maximal
+Berechtigungen gelten pro Aufgabe. Neue Aufgaben sind standardmäßig gesperrt. Änderungen oder Deaktivierung setzen zugehörige Freigaben aus.
+Genehmigte Aufrufe aktiv
+Alle Aufrufe gesperrt
+Alle Aufrufe sperren
+Genehmigte Aufrufe aktivieren
+Haupt-KI zuweisen
+Unterstützte Aufgaben werden freigegeben, andere bleiben ohne Zuweisung. Bisherige Freigaben werden ersetzt. Neue Aufgaben werden nicht automatisch freigegeben.
+Ich bestätige Aufgaben und Datenklassen
+Zuerst eine Hauptverbindung auswählen und prüfen.
+Daten
+Aufgabe
+Erlaubt
+Gesperrt
+Ausgesetzt
+Erlaubt, KI deaktiviert
+Nicht unterstützt
+Verbindung
+Sperren / widerrufen
+Berechtigung speichern
+Berechtigungskatalog nicht verfügbar. KI-Aufrufe gesperrt.
+Anfrage aus Manifest entfernt
+Bearbeiteter Inhalt
+Frage und öffentliche Inhalte
+Freigegebene Quellen
+Eigener Dialog
+Explizit gesendete Nachricht
+Anonymisierte Kennzahlen
+Artikel formatieren und zusammenfassen
+Ausgewähltes Feld oder Label übersetzen
+Suche nach ausdrücklich angegebenen öffentlichen Stichwörtern
+Ausgewählte öffentliche Quelle lesen
+Aggregierte Diagnostik ohne Protokolle oder Geheimnisse analysieren
+Besucher mit Einwilligung anhand öffentlicher Inhalte antworten
+Freigegebene Quellen klassifizieren
+Entwurf aus freigegebenen Inhalten
+Antwort im persönlichen Chat nach Einwilligung
+Nur auf die ausdrücklich gesendete Nachricht antworten
+Antwort im Gastdialog nach Einwilligung
+API-Schlüssel bleiben im Kern; Nutzerrechte und Einwilligung werden separat geprüft.

@@ -23,12 +23,12 @@ with tempfile.TemporaryDirectory() as work:
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())
-    assert meta['target'] >= meta['base'] == 38
+    assert meta['target'] >= meta['base'] == 40
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
         assert not any(n.startswith(('docs/','tests/','downloads/','install/')) for n in archive.namelist())
-        assert not any(f'system/core/migrations/{v:06d}.sql' in meta['files'] for v in range(27,39))
+        assert not any(f'system/core/migrations/{v:06d}.sql' in meta['files'] for v in range(1,41))
         for name, digest in meta['files'].items():
             assert hashlib.sha256(archive.read(name)).hexdigest() == digest
     require_php_extension("zip")
@@ -54,9 +54,9 @@ with tempfile.TemporaryDirectory() as work:
     """
     subprocess.run(['php','-r',program,str(site),str(private)],check=True)
     require_native_sqlite(root)
-    # A schema-38 installation may expose only the older connection-based plan API.
-    # The removable master must validate it before deciding whether web writes are possible.
-    legacy = r"""
+    # The removable master rejects versions below the consolidated baseline.
+    # Verify an existing schema-40 site and independent cleanup.
+    existing = r"""
     [$script,$site]=$argv;
     define('SPS_FOLDER_PACKAGE',hash_file('sha256',$site.'/install/release.json'));
     require $site.'/install/folder.php';
@@ -71,11 +71,17 @@ with tempfile.TemporaryDirectory() as work:
         }');
     mkdir($site.'/data/private/core',0700,true);
     $file=$site.'/data/private/core/site.sqlite3';
-    (new PDO('sqlite:'.$file))->exec('PRAGMA user_version=38');chmod($file,0600);
+    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=40');$db=null;chmod($file,0600);
     $_SERVER['REQUEST_METHOD']='POST';$_POST['folder']='check';$_SESSION=['csrf'=>'test'];
     ob_start();folder_owner($site);$html=ob_get_clean();
-    if (!str_contains($html,'SQLite 38 → '.$meta['target'])||str_contains($html,'name="password"'))
-        throw new Exception('Legacy preflight failed');
+    if (!str_contains($html,'SQLite 40 → '.$meta['target'])||str_contains($html,'name="password"'))
+        throw new Exception('Current baseline preflight failed');
+    foreach([38,39] as $old) {
+        $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version='.$old);$db=null;
+        ob_start();folder_owner($site);$html=ob_get_clean();
+        if (http_response_code()!==422||str_contains($html,'name="password"')) throw new Exception('Old schema accepted');
+    }
+    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=40');$db=null;
     $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
     folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE]);
     folder_record($dir,'update',['phase'=>'accepted']);
@@ -88,5 +94,5 @@ with tempfile.TemporaryDirectory() as work:
     if (is_dir($site.'/install')||!str_contains($html,'очищена')||!is_file($file))
         throw new Exception('Cleanup did not preserve the site');
     """
-    subprocess.run(['php','-r',legacy,str(site)],check=True)
+    subprocess.run(['php','-r',existing,str(site)],check=True)
 print('PASS: removable package, direct schema, unchanged user files, conflict, idempotent install and rollback.')

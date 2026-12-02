@@ -4,7 +4,7 @@ $root=sys_get_temp_dir().'/sps-ai-profiles-'.bin2hex(random_bytes(8));
 mkdir($root,0700);mkdir($root.'/data',0700);
 define('DR',$root);
 require dirname(__DIR__).'/system/ai/client.php';
-foreach (['SPS_NEWS_AI_URL','SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY'] as $name) putenv($name);
+foreach (['SPS_AI_URL','SPS_AI_MODEL','SPS_AI_KEY','SPS_NEWS_AI_URL','SPS_NEWS_AI_MODEL','SPS_NEWS_AI_KEY'] as $name) putenv($name);
 function profile_check($ok,$message) {if (!$ok) throw new LogicException($message);}
 function profile_reject(callable $fn) {try {$fn();} catch(RuntimeException|InvalidArgumentException|DomainException $e) {return;}throw new LogicException('Expected rejection');}
 $verify=static function($c) {profile_check($c['configured'] && $c['key']!=='' && str_starts_with($c['url'],'https://'),'candidate');};

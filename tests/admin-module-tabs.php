@@ -51,6 +51,8 @@ $overview=sps_panel_area_tabs('index');
 module_tabs_check(array_keys($overview)===['index','mt_update','backup_files','diagnostics','notifications'],'overview owns the three maintenance tabs and event log');
 module_tabs_check(sps_panel_active('update',null,null)==='index'&&sps_panel_context('update','index')['active']==='mt_update','update is an overview tab');
 module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(sps_panel_area_tabs('setting')['diagnostics'])&&!isset(sps_panel_area_tabs('setting')['mt_update']),'maintenance does not duplicate other workspaces');
+$aiTabs=sps_panel_area_tabs('ai');
+module_tabs_check(array_keys($aiTabs)===['ai_connections','ai_permissions','ai_prompts','ai_research'],'permissions have a separate AI tab');
 $settings=sps_panel_context('setting','index');
 module_tabs_check(array_keys($settings['tabs'])===['index','search','sitemap','editors','services'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');

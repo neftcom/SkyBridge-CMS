@@ -444,3 +444,33 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-context-heading:has(>.panel-title-redundant:only-child){height:0;min-height:0;margin:0;padding:0;gap:0}
 .sps-panel .panel-frame:has(.panel-drawer:not([open])) .panel-title-redundant{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .dash-structure-address{overflow-wrap:anywhere;word-break:normal}
+
+/* AI profiles and explicit per-task grants use the shared workspace design. */
+.sps-panel .sps-ai-connect{margin:0 0 1.2rem;padding:0 0 1rem;border-bottom:1px solid var(--line)}
+.sps-ai-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem;align-items:end}
+.sps-ai-form-grid label,.sps-ai-settings-fields label{display:grid;gap:.3rem;min-width:0}
+.sps-ai-form-grid input,.sps-ai-form-grid select,.sps-ai-settings-fields input,.sps-ai-settings-fields select{width:100%;min-width:0;box-sizing:border-box}
+.sps-ai-custom{display:grid;grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem}
+.sps-ai-form-grid [hidden]{display:none!important}
+.sps-ai-key{grid-column:1/-1}.sps-ai-key input{width:100%;max-width:none;min-height:2.7rem}
+.sps-ai-model-row{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}.sps-ai-model-row label{flex:1 1 11rem}
+.sps-ai-facts{margin:.65rem 0}.sps-ai-facts div{display:grid;grid-template-columns:minmax(5rem,auto) minmax(0,1fr);gap:.6rem;margin:.25rem 0}
+.sps-ai-facts dt{color:var(--muted);font-size:var(--type-note)}.sps-ai-facts dd{margin:0;overflow-wrap:anywhere}
+.sps-ai-card .sps-ai-card-settings{border:0;padding:0;margin:0;display:inline}
+.sps-ai-card .sps-ai-card-settings>summary{display:inline-flex;list-style:none;cursor:pointer}
+.sps-ai-card .sps-ai-card-settings>summary::-webkit-details-marker{display:none}
+.sps-ai-card .sps-ai-card-settings[open]{display:block;flex-basis:100%}
+.sps-ai-card .sps-ai-card-settings form{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
+.sps-ai-settings-fields{border-top:1px solid var(--line);margin-top:.65rem;padding-top:.45rem;width:100%}
+.sps-ai-permission-table{overflow-x:auto;max-width:100%}
+.sps-ai-permission-table table{width:100%;min-width:38rem}
+.sps-ai-permission-table td{vertical-align:middle}
+.sps-ai-permission-table form{display:flex;gap:.5rem;align-items:center;margin:0}
+.sps-ai-permission-table select{max-width:100%;min-width:8rem}
+.sps-ai-permission-table .ai-task-note{display:block;color:var(--muted);font-size:var(--type-note)}
+
+.sps-ai-permission-controls{display:flex;flex-direction:column;gap:.75rem;margin:.75rem 0 1rem}
+.sps-ai-master{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0}
+.sps-ai-permission-table th[scope=rowgroup]{min-width:9rem;text-align:start;vertical-align:top}
+.sps-ai-permission-table th,.sps-ai-permission-table td{padding:.55rem .65rem}
+.sps-ai-permission-table form button{flex:none}

@@ -10,13 +10,18 @@ function sps_ai_profile_key($key): string {
 }
 // Hosting is a profile credential source, never a fallback to a locally saved key.
 function sps_ai_host_settings(): ?array {
-    $url=getenv('SPS_NEWS_AI_URL');$model=getenv('SPS_NEWS_AI_MODEL');$key=getenv('SPS_NEWS_AI_KEY');
+    // Do not mix a key from one environment namespace with another URL.
+    $url=getenv('SPS_AI_URL');$model=getenv('SPS_AI_MODEL');$key=getenv('SPS_AI_KEY');
+    $modern=$url!==false||$model!==false||$key!==false;
+    if (!$modern) {
+        $url=getenv('SPS_NEWS_AI_URL');$model=getenv('SPS_NEWS_AI_MODEL');$key=getenv('SPS_NEWS_AI_KEY');
+    }
     if ($url===false&&$model===false&&$key===false) return null;
-    $url=$url?:sps_ai_profile_providers()['deepseek']['url'];$provider=cms_ai_provider_for_url($url);
-    return ['provider'=>$provider,'url'=>$url,'model'=>$model?:($provider==='deepseek'?'deepseek-flash':''),'key'=>$key?:''];
+    $url=$url?:($modern?'':sps_ai_profile_providers()['deepseek']['url']);$provider=cms_ai_provider_for_url($url);
+    return ['provider'=>$provider,'url'=>$url,'model'=>$model?:(!$modern&&$provider==='deepseek'?'deepseek-flash':''),'key'=>$key?:''];
 }
 function sps_ai_profile_connection(array $profile,bool $host=false): array {
-    $allowed=$host?['enabled','verified','options']:['provider','model','key','enabled','verified','options'];
+    $allowed=$host?['enabled','verified','options']:['provider','model','key','enabled','verified','options','url','label'];
     if (array_diff(array_keys($profile),$allowed)||!is_bool($profile['enabled']??null)||
         (array_key_exists('verified',$profile)&&!cms_ai_hex($profile['verified'],64))) throw new RuntimeException(cms_t('ai_config_invalid'));
     $providers=sps_ai_profile_providers();
@@ -29,8 +34,16 @@ function sps_ai_profile_connection(array $profile,bool $host=false): array {
         $c['label']=$providers[$c['provider']]['label']??'Compatible API';
     } else {
         $provider=$profile['provider']??null;
-        if (!is_string($provider)||!isset($providers[$provider])) throw new RuntimeException(cms_t('ai_config_invalid'));
-        $c=['provider'=>$provider,'label'=>$providers[$provider]['label'],'url'=>$providers[$provider]['url'],
+        if (!is_string($provider)||(!isset($providers[$provider])&&$provider!=='compatible')) throw new RuntimeException(cms_t('ai_config_invalid'));
+        if ($provider==='compatible') {
+            $url=$profile['url']??null;
+            if (!cms_ai_custom_url($url)) throw new InvalidArgumentException(cms_t('ai_endpoint_invalid'));
+            $label=sps_ai_profile_label($profile['label']??null);
+        } else {
+            if (isset($profile['url'])||isset($profile['label'])) throw new InvalidArgumentException(cms_t('ai_config_invalid'));
+            $url=$providers[$provider]['url'];$label=$providers[$provider]['label'];
+        }
+        $c=['provider'=>$provider,'label'=>$label,'url'=>$url,
             'model'=>sps_ai_profile_model($profile['model']??null),'key'=>sps_ai_profile_key($profile['key']??null),'server_key'=>false,'configured'=>true];
     }
     $c['enabled']=$profile['enabled'];
@@ -57,10 +70,28 @@ function sps_ai_active_connection(?array $saved=null): array {
     $s=sps_ai_profile_state($saved);
     return $s['profiles'][$s['active']]??['configured'=>false,'enabled'=>false,'ready'=>false,'verified'=>false];
 }
+function sps_ai_profile_label($label): string {
+    if (!is_string($label)||!preg_match('/\A[^\x00-\x1f\x7f<>]{1,80}\z/u',$label)||trim($label)==='')
+        throw new InvalidArgumentException(cms_t('ai_config_invalid'));
+    return trim($label);
+}
+function sps_ai_post_model(array $post): string {
+    $choice=$post['model_choice']??'';
+    return sps_ai_profile_model(is_string($choice)&&$choice!==''&&$choice!=='other'?$choice:($post['model']??null));
+}
+function sps_ai_profile_input(array $post,bool $modelsOnly=false): array {
+    $provider=$post['provider']??null;
+    $entry=['provider'=>$provider,'model'=>$modelsOnly?'model-probe':sps_ai_post_model($post),
+        'key'=>sps_ai_profile_key($post['api_key']??null),'enabled'=>true];
+    if ($provider==='compatible') {
+        $entry['url']=$post['api_url']??null;$entry['label']=sps_ai_profile_label($post['provider_label']??null);
+    }
+    return $entry;
+}
 function sps_ai_profile_edit(array $saved,string $action,array $post,callable $verify): array {
     $state=sps_ai_profile_state($saved);$entries=$saved['profiles'];$active=$state['active'];$id=$post['connection_id']??'';
     if ($action==='profile-add') {
-        $entry=['provider'=>$post['provider']??null,'model'=>$post['model']??null,'key'=>sps_ai_profile_key($post['api_key']??null),'enabled'=>true];
+        $entry=sps_ai_profile_input($post);
         $candidate=sps_ai_profile_connection($entry);$verify($candidate);$entry['verified']=sps_ai_fingerprint($candidate);
         do {$id='ai-'.bin2hex(random_bytes(12));} while(isset($entries[$id]));
         $entries[$id]=$entry;if ($active==='none'&&!$state['profiles']) $active=$id;
@@ -77,10 +108,16 @@ function sps_ai_profile_edit(array $saved,string $action,array $post,callable $v
             if ($action==='profile-toggle') {
                 if (!in_array($post['enabled']??null,['0','1'],true)) throw new InvalidArgumentException(cms_t('form_invalid'));
                 $entry['enabled']=$post['enabled']==='1';
-            } elseif (in_array($action,['profile-replace','profile-model','profile-test','profile-options'],true)) {
-                if ($host&&in_array($action,['profile-replace','profile-model'],true)) throw new DomainException(cms_t('ai_host_key'));
+            } elseif (in_array($action,['profile-replace','profile-model','profile-test','profile-options','profile-destination'],true)) {
+                if ($host&&in_array($action,['profile-replace','profile-model','profile-destination'],true)) throw new DomainException(cms_t('ai_host_key'));
                 if ($action==='profile-replace') $entry['key']=sps_ai_profile_key($post['api_key']??null);
-                if ($action==='profile-model') {$entry['model']=sps_ai_profile_model($post['model']??null);unset($entry['options']);}
+                if ($action==='profile-model') {$entry['model']=sps_ai_post_model($post);unset($entry['options']);}
+                if ($action==='profile-destination') {
+                    if (($entry['provider']??null)!=='compatible') throw new DomainException(cms_t('ai_config_invalid'));
+                    // Require a freshly supplied credential when choosing a new destination.
+                    $entry['url']=$post['api_url']??null;$entry['label']=sps_ai_profile_label($post['provider_label']??null);
+                    $entry['key']=sps_ai_profile_key($post['api_key']??null);
+                }
                 if ($action==='profile-options') {
                     $entry['options']=cms_ai_profile_options($state['profiles'][$id],($post['reset_options']??null)==='1'?[]:($post['options']??null));
                 }

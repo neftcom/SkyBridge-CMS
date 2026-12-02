@@ -1047,3 +1047,70 @@ Checking startup of the new PHP-FPM version.
 An unfinished recovery operation was detected. The site will remain closed until verified.
 A dedicated service performs the update and verifies the release signature before downloading.
 Submitting the request. Status checks continue even if PHP-FPM is temporarily unavailable.
+AI permissions
+AI settings saved.
+Unable to process AI settings.
+Unable to load models. Check the API address and key.
+Add connection
+API endpoint
+API key
+Load models
+Choose a model or enter an ID with “…”. Available models depend on your API key. Verification sends no materials and does not replace the primary connection.
+Models loaded:
+Verify and add
+AI connections
+No AI connections.
+Model list verified
+Verification required
+Primary
+Additional
+Make primary
+New API key
+Verify and save
+Remove this connection and saved key?
+Remove connection
+Changing the endpoint, model, key or options requires new grants. No automatic fallback.
+Reasoning effort
+Off
+Low
+High
+Maximum
+Permissions are assigned per task. New tasks are denied by default. Disabling or changing a connection suspends related grants.
+Approved calls enabled
+All calls disabled
+Disable all calls
+Enable approved calls
+Assign primary AI
+Supported tasks receive grants; unsupported tasks remain unassigned. Previous grants are replaced. Future tasks are not approved automatically.
+I approve the listed tasks and data classes
+Select and verify a primary connection first.
+Data
+Task
+Allowed
+Denied
+Suspended
+Allowed, AI disabled
+Unsupported
+Connection
+Deny / revoke
+Save permission
+Permission catalog unavailable. AI calls are denied.
+Request removed from manifest
+Edited material
+Question and public content
+Approved sources
+Own conversation
+Explicitly submitted message
+Anonymized aggregate metrics
+Format and summarize the article
+Translate the selected field or label
+Search explicit public keywords
+Read the selected public source
+Analyze aggregate diagnostics without logs or secrets
+Answer a consenting visitor using public content
+Classify approved sources
+Draft from approved materials
+Reply in a personal chat after consent
+Reply only to the explicitly submitted message
+Reply in the guest’s own chat after consent
+API keys remain in the core; user permissions and consent are checked separately.

@@ -76,11 +76,26 @@ function cms_ai_authorized_call(callable $resolve,callable $call,?string $expect
     return $result;
 }
 function cms_ai_exchange(array $messages,callable $resolve,callable $send): string {
-    $result=cms_ai_authorized_call($resolve,static function($c) use($messages,$send) {
-        $payload=cms_ai_payload($c,$messages);
-        return $send($c,$c['url'],$payload);
-    });
-    $content=$result['choices'][0]['message']['content']??null;
+    // Freeze the original live grant across the one possible blank JSON retry.
+    $initial=null;
+    $sameGrant=static function() use($resolve,&$initial) {
+        $binding=$resolve();
+        if ($binding===null) return null;
+        if ($initial===null) {$initial=$binding;return $binding;}
+        return hash_equals($initial['stamp'],$binding['stamp'])&&
+            hash_equals(sps_ai_fingerprint($initial['connection']),sps_ai_fingerprint($binding['connection']))?$binding:null;
+    };
+    $call=static function($c) use($messages,$send) {
+        $payload=cms_ai_payload($c,$messages);$reply=$send($c,$c['url'],$payload);
+        $content=cms_ai_response_content($c,$reply);
+        $retry=$c['provider']==='deepseek'&&($payload['response_format']['type']??null)==='json_object'&&
+            ($reply['choices'][0]['finish_reason']??null)==='stop'&&is_string($content)&&trim($content)==='';
+        return ['content'=>$content,'blank_retry'=>$retry];
+    };
+    $result=cms_ai_authorized_call($sameGrant,$call);
+    // A confirmed but blank completion may already be billed.
+    if ($result['blank_retry']) $result=cms_ai_authorized_call($sameGrant,$call,$initial['stamp']);
+    $content=$result['content']??null;
     if (!is_string($content)||trim($content)==='') throw new RuntimeException(cms_t('ai_response_empty'));
     return $content;
 }

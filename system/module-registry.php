@@ -53,7 +53,7 @@ $technical=[
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
     'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
     'file_manager'=>['storage','upload','text-files','backups'],
-    'site-editor'=>['ai','prompts'],'indexnow'=>['index','history'],
+    'site-editor'=>['ai','permissions','prompts'],'indexnow'=>['index','history'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=array_combine($views,$views);
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
@@ -68,7 +68,7 @@ $registry['file_manager']['work_url']='files.php';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['mod.sitemap']['work_url']='core.php?view=blocks';
-$registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','prompts'=>'core.php?view=ai_prompts'];
+$registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','permissions'=>'core.php?view=ai_permissions','prompts'=>'core.php?view=ai_prompts'];
 
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
