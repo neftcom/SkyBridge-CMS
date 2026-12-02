@@ -116,6 +116,29 @@ result,queries=call('content-page',[{'type':'private'},5,20,True,None,'de'])
 ck(result=={'items':[],'total':0,'pages':1,'number':1} and len(page_reads(queries))==1,'empty collection skips item query')
 result,queries=call('content-page',[selection,999,20,True,None,'de'])
 ck(result['total']==402 and result['pages']==result['number']==21 and len(result['items'])==2 and len(page_reads(queries))==2,'nonempty collection keeps exact count and clamped paging')
+# Read a single sort definition even when the type has many unrelated fields.
+# Both public and private definitions resolve; only the sort policy can use
+# an active public date or number. Revocation must affect the very next read.
+for key,kind,public,archived in [('sort-day','date',1,0),('sort-hidden','number',0,0),('sort-archived','number',1,1),('sort-text','text',1,0),('sort-choice','choice',1,0)]:
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,archived) VALUES(?,?,?,?,?,?)',('fixture',key,key,kind,public,archived))
+for i in range(64):
+    key='sort-extra-'+str(i)
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',('fixture',key,key,'text'))
+for key,kind,public,archived in [('sort-day','date',1,0),('sort-hidden','number',0,0),('sort-archived','number',1,1),('sort-text','text',1,0),('sort-choice','choice',1,0)]:
+    result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':key}])
+    ck(result['field_key']==key and result['field_type']==kind and result['public']==public and result['archived']==archived,'exact definition including private and archived state')
+    ck(len(queries)==1 and 'type_key=? AND field_key=?' in queries[0][0],'one point lookup, no unrelated choice reads')
+result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':'missing'}])
+ck(result is None and len(queries)==1,'missing sort definition')
+result,queries=call('sort-field',[{'type':'fixture','order':'newest'}])
+ck(result is None and not queries,'ordinary sort has no field lookup')
+for group,expected in [('fixture',True),('missing',False)]:
+    result,queries=call('group-defined',[group])
+    ck(result is expected and len(queries)==1 and 'WHERE set_key=?' in queries[0][0],'point lookup of group identity')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='sort-day'")
+result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':'sort-day'}])
+ck(result['public']==0 and len(queries)==1,'sort field revocation read live')
+db.execute("DELETE FROM core_content_fields WHERE type_key='fixture' AND field_key LIKE 'sort-%'")
 for count,expected_entry_queries in [(0,0),(1,1),(20,1),(401,2)]:
     out,queries=resolve(items[:count],prefer=True)
     out=out or {};ck(len(out)==count and all(x['block']==lb for x in out.values()),f'local priority {count}')

@@ -109,7 +109,7 @@ function cms_content_block_contract(): array {
                 $type=cms_content_type($db,$s['type']);
                 if (!$type||!(int)$type['enabled']) throw new DomainException('Content type unavailable.');
             }
-            if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) throw new DomainException('Grouping unavailable.');
+            if ($s['set']!==''&&!cms_content_group_defined($db,$s['set'])) throw new DomainException('Grouping unavailable.');
             if (str_starts_with($s['order'],'field_')&&!cms_content_sort_field_valid(cms_content_sort_field($db,$s)))
                 throw new DomainException('Sort by a public numeric or date field.');
             foreach(cms_content_pin_ids($s['pin']) as $pin) {

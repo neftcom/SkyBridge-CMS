@@ -33,7 +33,11 @@ function cms_content_sort_field_valid(?array $field): bool {
 function cms_content_sort_field(PDO $db,array $s): ?array {
     if (!str_starts_with($s['order'],'field_')) return null;
     $key=$s['sort_field'];
-    if (!str_starts_with($key,'@')) return cms_content_fields($db,$s['type'])[$key]??null;
+    // Only the sort field's declared kind and public/archived state are used.
+    // Do not load an entire field dictionary and all unrelated choice options.
+    if (!str_starts_with($key,'@'))
+        return cms_query($db,'SELECT * FROM core_content_fields WHERE type_key=? AND field_key=?',
+            [cms_content_key($s['type']),cms_material_field_key($key)])->fetch()?:null;
     $sql="SELECT * FROM core_content_fields WHERE parameter_key=? AND public=1 AND archived=0 AND field_type IN ('date','number')";
     $args=[cms_content_parameter_key(substr($key,1))];
     if ($s['type']!=='') {$sql.=' AND type_key=?';$args[]=$s['type'];}

@@ -92,6 +92,8 @@ try {
         'media-single'=>fixture_media_single($db,...$request['args']),
         'discussion'=>cms_content_discussion_page($db,...$request['args']),
         'content-page'=>cms_content_page($db,...$request['args']),
+        'sort-field'=>cms_content_sort_field($db,cms_content_selection($request['args'][0])),
+        'group-defined'=>cms_content_group_defined($db,...$request['args']),
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')
