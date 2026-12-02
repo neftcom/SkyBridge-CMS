@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise offline release migration/rollback and the pre-HTTPS request path on a disposable site."""
+"""Exercise offline code-only rollback and the pre-HTTPS request path on a disposable site."""
 import fcntl
 import hashlib
 import http.client
@@ -43,20 +43,16 @@ with tempfile.TemporaryDirectory() as work:
     site.mkdir()
     manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
     # The current source is verified by the independent inventory gate.
-    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests', 'downloads'}}
+    names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'docs', 'tests', 'downloads', 'update'}}
     packages = []
     for legacy in (True, False):
         pkg = private/('baseline.zip' if legacy else 'candidate.zip')
         with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 data = (source/name).read_bytes()
-                if legacy and re.fullmatch(r'system/core/migrations/\d{6}\.sql',name):
-                    continue
                 if name=='system/core/db.php':
                     target_schema=int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
                     assert target_schema>=40
-                    if legacy:
-                        data=re.sub(rb'const CMS_DB_SCHEMA=\d+;',b'const CMS_DB_SCHEMA=38;',data,count=1)
                 if legacy and name=='VERSION':
                     data = b'0.1b.7-dev\n'
                 z.writestr(name,data)
@@ -104,36 +100,36 @@ with tempfile.TemporaryDirectory() as work:
     command('run')
     assert row('update')['phase']=='ready' and not (inbox/'release.sha256').exists()
     review=row('offer-review')
-    assert review['sha']==sha(packages[1]) and review['changes']['change']==['VERSION','system/core/db.php']
-    assert review['changes']['add']==[f'system/core/migrations/{v:06d}.sql' for v in range(39,target_schema+1)] and not review['changes']['remove'] and not review['changes']['conflict']
+    assert review['sha']==sha(packages[1]) and review['changes']['change']==['VERSION']
+    assert not review['changes']['add'] and not review['changes']['remove'] and not review['changes']['conflict']
     original=(site/'VERSION').read_bytes()
     (site/'VERSION').write_text('local edit')
     offer()
     assert row('offer-review')['changes']['conflict']==['VERSION']
     (site/'VERSION').write_bytes(original)
     offer()
-    # Initialize released schema 38; the candidate carries the complete forward migration chain.
+    # The flat path only accepts an already current database. Schema changes use the folder bundle.
     run(['php','-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db();",str(site)])
-    assert schema()==38
+    assert schema()==target_schema
     media=site/'data/media/local.txt'
     media.write_text('local attachment')
     original=site.stat().st_ino
     request('update','apply')
     command('run')
-    assert schema()==target_schema and row('update')['phase']=='trial' and row('update')['checkpoint']
+    assert schema()==target_schema and row('update')['phase']=='trial' and row('update')['checkpoint'] is None
     assert media.read_text()=='local attachment' and site.stat().st_ino != original
     update=row('update')
     update['deadline']=0
     (state/'update.json').write_text(json.dumps(update))
     command('run')
-    assert row('update')['reason']=='expired' and row('update')['phase']=='rolled_back' and schema()==38 and site.stat().st_ino==original
+    assert row('update')['reason']=='expired' and row('update')['phase']=='rolled_back' and schema()==target_schema and site.stat().st_ino==original
     offer()
     local=site/'VERSION'
     version=local.read_bytes()
     local.write_text('0.1b.77-dev\n')
     request('update','apply')
     assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
-    assert row('update')['phase']=='failed' and schema()==38 and site.stat().st_ino==original
+    assert row('update')['phase']=='failed' and schema()==target_schema and site.stat().st_ino==original
     assert row('update')['reason']=='conflict' and row('update')['conflict']=='VERSION'
     local.write_bytes(version)
     offer()
@@ -159,6 +155,15 @@ with tempfile.TemporaryDirectory() as work:
     command('run')
     assert row('baseline')['sha']==sha(packages[1]) and row('update')['phase']=='accepted' and schema()==target_schema
 
+    assert row('update')['cleanup']=='complete' and not (site/'install').exists() and not (site/'update').exists()
+    assert not any(name.startswith('install/') for name in row('baseline')['files'])
+    command('run')
+    # Separate TLS fixture: temporarily place the exact candidate installer
+    # to exercise first-HTTP authorization independently of accepted cleanup.
+    with zipfile.ZipFile(packages[1]) as z:
+        for name in z.namelist():
+            if name.startswith('install/'):
+                z.extract(name,site)
     env.pop('SPS_SITE_URL')
     panel_url=env.pop('SKYBRIDGE_TLS_PANEL_URL')
     (site/'data/config/installer.json').write_text(json.dumps({'origin':'https://cms.example.test','tls_panel_url':panel_url}))
@@ -233,4 +238,4 @@ else: sys.exit(1)
     finally:
         server.terminate()
         server.wait(timeout=5)
-print(f'PASS: fixture database 38 → {target_schema}, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')
+print(f'PASS: fixture code-only schema {target_schema}, accepted installer cleanup, timeout rollback, preservation of local edits and media, acceptance, HTTP certificate request and fixed Certbot arguments.')

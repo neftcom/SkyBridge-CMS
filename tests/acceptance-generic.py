@@ -142,6 +142,7 @@ for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-sc
 check(["python3", str(root / "tests/content-schema.py")])
 check(["python3", str(root / "tests/content-parameters.py")])
 check(["python3", str(root / "tests/content-language.py")])
+check([sys.executable, "-B", str(root / "tests/update-flat-worker.py")])
 check(["python3", str(root / "tests/install-maintenance.py")])
 check([sys.executable, "-B", str(root / "tests/folder-package.py")])
 check(["python3", str(root / "tests/content-discussion.py")])
