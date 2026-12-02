@@ -170,7 +170,13 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
     if ($id&&$previous===false) throw new DomainException('Block changed.');
     $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
-    $locked=[];
+    $locked=[];$feed=null;
+    if ($module==='@content') {
+        $policy=cms_function_policy($db,true);
+        $feed=cms_content_feed_update($saved,$input,$policy);
+        unset($input['feed_modes'],$input['feed_inherit']);
+        $input['feed_format']=$feed['feed_format']??'off';
+    }
     if (!str_starts_with($module,'@')&&cms_module_setting_bindings($module)) {
         $locked=cms_module_locked_settings($module,cms_section_output_modes($db,$uid),cms_function_policy($db,true));
         $input=cms_block_input_with_locked($input,$saved,$locked);
@@ -187,24 +193,22 @@ function cms_block_save_inside(PDO $db,array $post): int {
             throw new InvalidArgumentException('Unknown display variant.');
         $config[$key]=$choice;
     }
-    if ($id&&$module==='@content') {
-        $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
-        // Matrix overrides belong to the section. A block settings POST has no authority over them.
-        if ($managed) {
-            $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
-            $policy=cms_function_policy($db,true);
-            foreach (['feed_format',...array_keys($policy,'deny',true)] as $key) {
-                if (!isset($config[$key])||!is_scalar($config[$key])) continue;
-                $before=(string)($saved[$key]??($key==='feed_format'?'off':'auto'));
-                if (!cms_function_local_edit_allowed($key,$before,(string)$config[$key],$policy)) throw new InvalidArgumentException(cms_t('request_rejected'));
-            }
-            if (!empty($saved['feed_inherit'])) {
-                $before=cms_content_feed_selection($saved);$after=cms_content_feed_selection($config);
-                $inherit=array_values(array_filter($saved['feed_inherit'],static fn($key)=>in_array($key,$before,true)===in_array($key,$after,true)));
-                if ($inherit) $config['feed_inherit']=$inherit;
-            }
+    if ($module==='@content') {
+        // All core placements use the same site policy, not just the primary
+        // block of a managed structure. Inheritance is server-owned storage.
+        foreach (array_keys($policy,'deny',true) as $key) {
+            if (!isset($config[$key])||!is_scalar($config[$key])) continue;
+            if (!cms_function_local_edit_allowed($key,(string)($saved[$key]??'auto'),(string)$config[$key],$policy))
+                throw new InvalidArgumentException(cms_t('request_rejected'));
         }
-        if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
+        if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];
+        $managed=$id?cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch():false;
+        if ($managed) {
+            // Matrix-only keys are not editable by a placement form.
+            $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
+            if ($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
+                throw new DomainException('The site builder owns this section type and catalog.');
+        }
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');

@@ -154,9 +154,9 @@ try {cms_structure_save_site_policy($db,$policyPost);throw new LogicException('S
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$after]],$primary);throw new LogicException('Stale structure form accepted');}
 catch(DomainException $expected) {generic_check(true,'ordinary structure form invalidated by site policy change');}
 $ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
-$feedChoices=cms_function_local_options('feed_format',$ordinary['feed_format'],cms_content_feed_modes(),$withPolicy['policy']);
-generic_check(str_starts_with($feedChoices['json'],'content_feed_off')&&str_starts_with($feedChoices['both'],'RSS'),'denied formats show only the remaining effective format');
-generic_check(array_keys($feedChoices)===['json','both'],'structure form keeps denied JSON selection and still permits changing RSS');
+$feedControls=cms_content_feed_controls($ordinary,$withPolicy['policy']);
+generic_check($feedControls['json']['blocked']&&$feedControls['json']['mode']==='1'&&!$feedControls['json']['effective'],'denied JSON retains its saved preference');
+generic_check(!$feedControls['rss']['blocked']&&array_keys($feedControls['rss']['options'])===['auto',0,1],'ordinary form exposes independent RSS modes');
 generic_check(array_keys(cms_function_local_options('display_neighbors','auto',['auto'=>1,0=>2,1=>3],['display_neighbors'=>'deny']))===['auto'],'layout form offers only the preserved local mode under site denial');
 $ordinary['feed_format']='off';
 $beforeRejected=cms_site_builder_rows($db,$uid)[$uid];
@@ -169,6 +169,16 @@ cms_structure_save_functions($db,$blocked);
 cms_structure_save_site_policy($db,['catalog'=>$withPolicy['catalog_token'],'complete'=>'1','policy'=>['json'=>'auto','display_neighbors'=>'auto']]);
 $after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
 generic_check($after['states']['json']&&!$after['states']['display_neighbors'],'removing global policy restores preserved local mode and profile');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+unset($ordinary['feed_format']);$ordinary['feed_modes']=['rss'=>'auto','json'=>'0'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check(cms_content_feed_local_modes($after)===['rss'=>'auto','json'=>'0'],'ordinary structure form writes independent matrix modes');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+unset($ordinary['feed_format']);$ordinary['feed_modes']=['rss'=>'0','json'=>'1'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check(cms_content_feed_local_modes($after)===['rss'=>'0','json'=>'1'],'ordinary form can remove inheritance explicitly');
 $scoped=cms_structure_catalog($db,$primary,'@functions',$uid);
 generic_check(array_keys($scoped['columns'])===[$uid]&&$scoped['selected']['preset']==='forum','context matrix bound to selected UID');
 $patch=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$scoped['catalog_token'],'complete'=>'1','features'=>['sitemap'=>'0']];

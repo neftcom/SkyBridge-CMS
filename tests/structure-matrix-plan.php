@@ -64,4 +64,16 @@ foreach([['feed_modes'=>[],'feed_format'=>'both'],['feed_modes'=>'auto'],['feed_
 matrix_check(cms_content_feed_update($config,[],['rss'=>'deny','json'=>'deny'])===$config,'absent controls preserve both formats');
 matrix_check(cms_content_feed_update($config,['feed_format'=>'both'],['rss'=>'deny'])===$config,'combined unchanged internal format preserves inheritance');
 matrix_reject(fn()=>cms_content_feed_update($config,['feed_format'=>'json'],['rss'=>'deny']));
+// Independent mode lookup must not parse unrelated metadata; the full
+// provider validator still checks metadata when the placement is written.
+matrix_check(cms_content_feed_selection(['feed_format'=>'both','feed_size'=>'invalid'])===['rss','json'],'selection only reads format');
+matrix_reject(fn()=>cms_content_feed_config(['feed_format'=>'both','feed_size'=>'invalid']));
+require_once dirname(__DIR__).'/system/core/admin.php';
+require_once dirname(__DIR__).'/templates/base-minimal/components/field-control.php';
+$fields=[['key'=>'feed_format','type'=>'select','label'=>'Feeds','value'=>'both','options'=>cms_content_feed_modes()],['key'=>'display_neighbors','type'=>'select','label'=>'Neighbors','value'=>'1','options'=>['auto'=>'Auto',0=>'No',1=>'Yes']]];
+$projected=cms_admin_content_block_fields($fields,$config,['json'=>'deny','display_neighbors'=>'deny']);
+matrix_check($projected[0]['feed_controls']===cms_content_feed_controls($config,['json'=>'deny','display_neighbors'=>'deny']),'block form and matrix use identical feed projection');
+matrix_check(array_keys($projected[1]['options'])===[1],'block form preserves denied layout choice');
+$h='cms_h';$field=$projected[0];ob_start();require dirname(__DIR__).'/templates/admin/components/block-field.php';$html=ob_get_clean();
+matrix_check(str_contains($html,'name="config[feed_modes][rss]"')&&!str_contains($html,'name="config[feed_modes][json]"')&&!str_contains($html,'name="config[feed_format]"'),'actual block template omits prohibited input');
 echo "PASS: $n matrix plan, dependency, preview and feed mode checks.\n";

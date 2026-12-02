@@ -247,12 +247,7 @@ try {
         case 'blocks':
             $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];
             $blockPolicy=cms_function_policy(cms_db());
-            $managedId=$settingsScope['block_id']??null;
-            if ($blockPolicy&&$managedId===null&&$uid!=='') {
-                $owned=cms_query(cms_db(),'SELECT block_id FROM core_site_sections WHERE page_uid=?',[$uid])->fetchColumn();
-                if ($owned!==false) $managedId=(int)$owned;
-            }
-            $vm['block_forms']=cms_admin_block_forms($blocks,$types,$managedId,$blockPolicy);
+            $vm['block_forms']=cms_admin_block_forms($blocks,$types,$blockPolicy);
             $vm['presets']=cms_content_preset_model(cms_db());
             $vm['selected_block']=null;
             if (isset($_GET['block_id'])) {

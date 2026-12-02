@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';require_once DR.'/system/core/content-layout.php'; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';require_once DR.'/system/core/content-layout.php';require_once DR.'/system/core/content-feed-format.php'; ?>
 <?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view']+(isset($builder['navigation'])?['navigation'=>'navigation']:[])+['feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3><?php endif; ?>
@@ -62,7 +62,7 @@
 </details>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
-<label><?=$h($tr('content_feed_formats'))?><?=cms_field_select($n.'[feed_format]',cms_function_local_options('feed_format',(string)$r['feed_format'],['off'=>$tr('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>$tr('content_feed_both')],$policy),(string)$r['feed_format'])?></label>
+<?php $feedControls=cms_content_feed_controls($r,$policy);$feedName=$n.'[feed_modes]';require __DIR__.'/feed-mode-controls.php'; ?>
 <label><?=$h($tr('content_feed_title'))?><input type="text" name="<?=$h($n.'[feed_title]')?>" value="<?=$h($r['feed_title'])?>"></label>
 <label><?=$h($tr('content_feed_description'))?><textarea name="<?=$h($n.'[feed_description]')?>" rows="2"><?=$h($r['feed_description'])?></textarea></label>
 <label><?=$h($tr('content_feed_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[feed_size]')?>" value="<?=$h($r['feed_size'])?>" required></label>

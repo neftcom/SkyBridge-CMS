@@ -85,7 +85,19 @@ function cms_admin_snapshot_download($name): never {
     readfile($path);exit;
 }
 
-function cms_admin_block_forms(array $blocks,array $types,?int $managedId=null,array $policy=[]): array {
+function cms_admin_content_block_fields(array $fields,array $config,array $policy): array {
+    foreach ($fields as &$field) {
+        if ($field['key']==='feed_format') {
+            $field['feed_controls']=cms_content_feed_controls($config,$policy);
+        } elseif ($field['type']==='select'&&isset($field['options'])) {
+            $options=cms_function_local_options($field['key'],(string)$field['value'],$field['options'],$policy);
+            if ($options!==$field['options']) $field['empty']=false;
+            $field['options']=$options;
+        }
+    }
+    unset($field);return $fields;
+}
+function cms_admin_block_forms(array $blocks,array $types,array $policy=[]): array {
     $next=0;
     foreach($blocks as $b) $next=max($next,(int)$b['position']+1);
     $forms=$blocks;
@@ -94,14 +106,7 @@ function cms_admin_block_forms(array $blocks,array $types,?int $managedId=null,a
         $type=$types[$b['module_id']]??null;
         $b['editable']=$type!==null;$b['label']=$type['label']??$b['module_id'];
         $b['fields']=$type===null?[]:cms_block_field_models($type,$b['config']);
-        if ($policy&&(int)$b['id']===$managedId) {
-            foreach ($b['fields'] as &$field) if ($field['type']==='select'&&isset($field['options'])) {
-                $options=cms_function_local_options($field['key'],(string)$field['value'],$field['options'],$policy);
-                if ($options!==$field['options']) $field['empty']=false;
-                $field['options']=$options;
-            }
-            unset($field);
-        }
+        if ($b['module_id']==='@content') $b['fields']=cms_admin_content_block_fields($b['fields'],$b['config'],$policy);
         $b['functions']=$type['functions']??[];
     }
     unset($b);return $forms;

@@ -153,10 +153,14 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
             'order'=>$config['order']??cms_content_typical_output($view)['order'],
             'filter_text'=>$item['filter_text']??($config['filter_text']??'')]);
         $config=array_replace($config,array_intersect_key($item,['display_variant'=>'','pagination_variant'=>'']+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));
+        if (array_key_exists('feed_modes',$item)) {
+            if (array_key_exists('feed_format',$item)) throw new InvalidArgumentException(cms_t('request_rejected'));
+            unset($config['feed_format']);$config['feed_modes']=$item['feed_modes'];
+        }
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);
-        if ($single&&!$old) cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.feed_inherit',json(?)),revision=revision+1 WHERE id=?",
+        if ($single&&!$old&&!array_key_exists('feed_modes',$item)) cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.feed_inherit',json(?)),revision=revision+1 WHERE id=?",
             [json_encode(['rss','json'],JSON_THROW_ON_ERROR),$block]);
         if ($origin!==null) cms_site_section_register_origin($db,$origin,$path,$uid,$locale,$old!==null&&$previousOrigin===$origin);
         if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=?,route_path=? WHERE page_uid=?',[$origin,$path,$uid]);

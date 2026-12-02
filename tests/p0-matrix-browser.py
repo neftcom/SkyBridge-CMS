@@ -176,13 +176,34 @@ with sync_playwright() as pw:
         page.goto(editor_url)
         assert feed_sample not in editor_samples()
         page.goto(base + '/vid/core.php?view=site_builder&structure=forum&section_uid=' + ids[0])
-        formats = page.locator('select[name="sections[' + ids[0] + '][feed_format]"] option')
-        assert formats.evaluate_all('(xs) => xs.map(x => x.value)') == ['json', 'both']
+        prefix = 'sections[' + ids[0] + '][feed_modes]'
+        assert page.locator('select[name="' + prefix + '[rss]"] option').evaluate_all('(xs) => xs.map(x => x.value)') == ['auto', '0', '1']
+        assert page.locator('[name="' + prefix + '[json]"]').count() == 0
         page.goto(blocks_url + '&block_id=' + block_id)
-        formats = page.locator('select[name="config[feed_format]"] option')
-        assert formats.evaluate_all('(xs) => xs.map(x => x.value)') == ['json', 'both']
+        assert page.locator('select[name="config[feed_modes][rss]"] option').evaluate_all('(xs) => xs.map(x => x.value)') == ['auto', '0', '1']
+        assert page.locator('[name="config[feed_modes][json]"]').count() == 0
     finally:
         select_site_json(previous)
+    # Edit the same independent feed modes through both real settings forms.
+    page.goto(blocks_url + '&block_id=' + block_id)
+    form = page.locator('form').filter(has=page.locator('input[value=save_block]'))
+    feed = form.locator('select[name="config[feed_modes][rss]"]')
+    feed.locator('xpath=ancestor::details[1]/summary').click()
+    feed.select_option('auto')
+    form.locator('button[type=submit],button:not([type])').last.click()
+    page.wait_for_url('**/*saved=1*')
+    page.goto(scope(ids[0]))
+    assert rss.input_value() == 'auto' and jsfeed.input_value() == '1'
+    page.goto(base + '/vid/core.php?view=site_builder&structure=forum&section_uid=' + ids[0])
+    prefix = 'sections[' + ids[0] + '][feed_modes]'
+    page.locator('select[name="' + prefix + '[rss]"]').select_option('0')
+    form = page.locator('form').filter(has=page.locator('input[value=save_structure]'))
+    form.locator('.structure-actions button[type=submit]:not([name])').click()
+    page.wait_for_url('**/*saved=1*')
+    page.goto(scope(ids[0]))
+    assert rss.input_value() == '0' and jsfeed.input_value() == '1'
+    page.goto(scope(ids[1]))
+    assert (rss.input_value(), jsfeed.input_value()) == peer
     # Exercise representative writes on the specialized screens through their own HTML forms.
     suffix = uuid.uuid4().hex[:12]
     page.goto(base + '/vid/core.php?view=accounts&tab=manage')

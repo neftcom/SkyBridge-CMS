@@ -51,7 +51,10 @@ function cms_content_feed_formats(array $config,?array $policy=null): array {
     return $out;
 }
 function cms_content_feed_selection(array $config): array {
-    return match(cms_content_feed_config($config)['feed_format']) {
+    // Selection reads only the stored mode; metadata is validated separately on write.
+    $mode=$config['feed_format']??'off';
+    if (!is_string($mode)||!isset(cms_content_feed_modes()[$mode])) throw new InvalidArgumentException('Invalid feed configuration.');
+    return match($mode) {
         'rss'=>['rss'],'json'=>['json'],'both'=>['rss','json'],default=>[]
     };
 }

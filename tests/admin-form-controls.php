@@ -7,7 +7,6 @@ function cms_t(string $v): string {return $v;}
 function cms_content_type_title(array $v): string {return $v['title'];}
 function sps_admin_csrf_input(): string {return '<input type="hidden" name="csrf" value="'.str_repeat('a',64).'">';}
 function cms_content_order_modes(): array {return ['new'=>'newest','old'=>'oldest'];}
-function cms_content_feed_orders(): array {return ['new'=>'newest','old'=>'oldest'];}
 function cms_admin_block_field_groups(array $v): array {return [];}
 function cms_structure_url(string $v): string {return 'core.php?view=site_builder';}
 function cms_admin_icon_control(string $kind,string $label): string {return ' aria-label="'.cms_h($label).'"';}
@@ -27,6 +26,9 @@ $block=['id'=>7,'label'=>'Block','editable'=>true,'module_id'=>'content-blocks',
 $navGroups=[['group_id'=>'gorizont','title'=>'Main','side'=>'left','kind'=>'links','revision'=>2,'position'=>0,'links'=>[['id'=>1,'label'=>'<Home>','page_uid'=>'one','url'=>''],['id'=>2,'label'=>'External','page_uid'=>null,'url'=>'https://example.org']]],['group_id'=>'side','title'=>'Side','side'=>'right','kind'=>'html','revision'=>1,'position'=>1,'content'=>'<p>Text</p>'],['group_id'=>'links','title'=>'Links','side'=>'left','kind'=>'links','revision'=>1,'position'=>1,'links'=>[]]];
 $fixtures=[];
 foreach([false,true] as $single) $fixtures['builder-'.(int)$single]='<form method="post">'.render_fixture('templates/admin/components/site-builder.php',$common+['builder'=>$builder,'builder_single'=>$single]).'</form>';
+
+$blockedBuilder=array_replace($builder,['rows'=>[array_replace($row,['feed_inherit'=>['rss']])],'policy'=>['json'=>'deny','rss'=>'1']]);
+$fixtures['builder-policy']='<form method="post">'.render_fixture('templates/admin/components/site-builder.php',$common+['builder'=>$blockedBuilder,'builder_single'=>true]).'</form>';
 $fixtures['access']=render_fixture('templates/admin/components/content-access.php',$common+['scoped_access'=>$a]);
 $fixtures['access-empty']=render_fixture('templates/admin/components/content-access.php',$common+['scoped_access'=>array_replace($a,['key'=>''])]);
 $navigation=$common+['groups'=>$navGroups,'pages'=>['one'=>'Home','two'=>'Other'],'views'=>['list'=>'list','nav_tree'=>'nav_tree','nav_dropdown'=>'nav_dropdown']];
@@ -52,4 +54,6 @@ foreach($fixtures as $name=>$html) ck($html!==''&&!str_contains($html,'<script>'
 ck(str_contains($fixtures['access'],'name="complete" value="1"')&&str_contains($fixtures['access'],'value="assign_group"'),'access identity and completeness');
 ck(str_contains($fixtures['builder-0'],'data-builder-active')&&str_contains($fixtures['builder-1'],'type="hidden" data-builder-active'),'JS and single-section submission contracts retained');
 ck(str_contains($fixtures['builder-0'],'name="sections[abc][address]"')&&str_contains($fixtures['builder-0'],'value="/community/section"'),'canonical address contract in builder');
+ck(str_contains($fixtures['builder-1'],'name="sections[abc][feed_modes][rss]"')&&str_contains($fixtures['builder-1'],'name="sections[abc][feed_modes][json]"')&&!str_contains($fixtures['builder-1'],'name="sections[abc][feed_format]"'),'native builder submits independent formats');
+ck(str_contains($fixtures['builder-policy'],'name="sections[abc][feed_modes][rss]"')&&!str_contains($fixtures['builder-policy'],'name="sections[abc][feed_modes][json]"')&&str_contains($fixtures['builder-policy'],'value="auto" selected'),'denied format is not submitted and inherited choice is shown');
 echo "PASS: $n shared management-control and actual template fixture checks.\n";
