@@ -49,16 +49,16 @@ function cms_module_owned_objects(PDO $db,string $id): array {
         $out[$row['name']]=['type'=>$row['object_type'],'sha256'=>$row['sha256']];
     return $out;
 }
-function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null): void {
+function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null,?array $receipts=null,?array $owned=null): void {
     $id=$p['id'];$version=(int)$installed['version'];
     if ($installed['table_prefix']!==cms_module_prefix($id)||$installed['storage']!==$p['storage']||$version>$p['schema_version'])
         throw new RuntimeException('Incompatible module storage or schema downgrade.');
-    $receipts=cms_query($db,'SELECT version,sha256 FROM core_module_migrations WHERE module_id=? ORDER BY version',[$id])->fetchAll();
+    $receipts??=cms_query($db,'SELECT version,sha256 FROM core_module_migrations WHERE module_id=? ORDER BY version',[$id])->fetchAll();
     if (count($receipts)!==$version) throw new RuntimeException('Incomplete schema receipts.');
     foreach($receipts as $i=>$receipt)
         if ((int)$receipt['version']!==$i+1||!hash_equals($receipt['sha256'],hash('sha256',cms_module_migration_sql($p,$i+1))))
             throw new RuntimeException('Installed migration changed. Supply a new schema version.');
-    $actual??=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
+    $actual??=cms_module_schema_objects($db);$owned??=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if (($actual[$name]??null)!==$object) throw new RuntimeException('Module schema object missing or changed: '.$name);
     foreach($actual as $name=>$object)
         if (str_starts_with(strtolower($name),$installed['table_prefix'])&&!isset($owned[$name]))
@@ -137,21 +137,66 @@ function cms_module_raw_registry(): array {
     $cmsRegistryRaw=true;
     return $registry=require dirname(__DIR__).'/module-registry.php';
 }
+// The single-action and bulk read paths use the same dependency validation.
+function cms_module_runtime_dependency_ready(string $dep,array $registry,array $state,?PDO $db,?callable $verify=null): bool {
+    $def=$registry[$dep]??null;
+    if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
+    $p=cms_module_package($dep);$dir=cms_package_directory($dep);
+    if (!is_dir($dir)||realpath($dir)!==$dir) return false;
+    if ($db) {
+        if ($verify!==null) $verify($dep,$p);
+        elseif ($row=cms_module_installed($db,$dep)) cms_module_runtime_check($db,$p,$row);
+    }
+    return true;
+}
 function cms_module_runtime_enabled(string $id,array $registry,array $state,?PDO $db): bool {
     try {
-        foreach(cms_module_dependency_order($id) as $dep) {
-            $def=$registry[$dep]??null;
-            if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
-            $p=cms_module_package($dep);
-            $dir=cms_package_directory($dep);
-            if (!is_dir($dir)||realpath($dir)!==$dir) return false;
-            $row=$db?cms_module_installed($db,$dep):null;
-            if ($row) cms_module_runtime_check($db,$p,$row);
-        }
+        foreach(cms_module_dependency_order($id) as $dep)
+            if (!cms_module_runtime_dependency_ready($dep,$registry,$state,$db)) return false;
         // Default-active packages may initialize on first write. The media
         // service additionally requires an installed schema for owners.
         return true;
     } catch(Throwable $e) {return false;}
+}
+// A short-lived read projection for catalogs. The activation state is supplied
+// by the caller; all schema metadata is read from one transaction snapshot.
+// Never retain the result for a later action, write or separate transaction.
+function cms_module_runtime_enabled_many(array $ids,array $registry,array $state,?PDO $db): array {
+    $out=array_fill_keys($ids,false);
+    if (!$out) return $out;
+    if ($db&&!$db->inTransaction()) {
+        try {return cms_transaction($db,static fn(PDO $db)=>cms_module_runtime_enabled_many($ids,$registry,$state,$db));}
+        catch(Throwable) {return $out;}
+    }
+    $installed=null;$receipts=null;$owned=null;$actual=null;$ready=[];
+    $verify=static function(string $id,array $p) use($db,&$installed,&$receipts,&$owned,&$actual): void {
+        $installed??=array_column($db->query('SELECT * FROM core_module_schema')->fetchAll(PDO::FETCH_ASSOC),null,'module_id');
+        $r=$installed[$id]??null;
+        if (!$r) return;
+        if ((int)$r['version']!==$p['schema_version']) throw new RuntimeException('Module schema update required.');
+        if ($receipts===null) {
+            $nextReceipts=[];$nextOwned=[];
+            foreach($db->query('SELECT module_id,version,sha256 FROM core_module_migrations ORDER BY module_id,version') as $row)
+                $nextReceipts[$row['module_id']][]=['version'=>$row['version'],'sha256'=>$row['sha256']];
+            foreach($db->query('SELECT module_id,name,object_type,sha256 FROM core_module_objects ORDER BY module_id,name') as $row)
+                $nextOwned[$row['module_id']][$row['name']]=['type'=>$row['object_type'],'sha256'=>$row['sha256']];
+            $actual=cms_module_schema_objects($db);$owned=$nextOwned;$receipts=$nextReceipts;
+        }
+        cms_module_check_receipts($db,$p,$r,$actual,$receipts[$id]??[],$owned[$id]??[]);
+    };
+    foreach($out as $id=>$_) {
+        try {
+            foreach(cms_module_dependency_order($id) as $dep) {
+                if (!array_key_exists($dep,$ready)) {
+                    try {$ready[$dep]=cms_module_runtime_dependency_ready($dep,$registry,$state,$db,$verify);}
+                    catch(Throwable) {$ready[$dep]=false;}
+                }
+                if (!$ready[$dep]) continue 2;
+            }
+            $out[$id]=true;
+        } catch(Throwable) {}
+    }
+    return $out;
 }
 function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void {
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);

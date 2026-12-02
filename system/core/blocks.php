@@ -49,7 +49,10 @@ function cms_block_types(array $modes=[],?array $policy=null): array {
         $p=cms_block_contract($id);
         $out[$id]=['label'=>cms_t($label),'fields'=>($p['fields'])(($p['options'])())];
     }
-    foreach (Module::registry() as $id=>$def) if (cms_module_placement_allowed($modes,$id,$policy)&&cms_presentation_provider_ready($id)) {
+    $policy??=cms_function_policy();
+    $eligible=array_filter(Module::registry(),static fn($def,$id)=>isset($def['block'])&&cms_module_placement_allowed($modes,$id,$policy),ARRAY_FILTER_USE_BOTH);
+    $readiness=cms_presentation_provider_readiness(array_keys($eligible));
+    foreach ($eligible as $id=>$def) if ($readiness[$id]) {
         $p=cms_block_contract($id);$options=($p['options'])();
         $fields=isset($p['fields'])?($p['fields'])($options):[];
         $out[$id]=['label'=>$def['title'],'fields'=>cms_block_setting_fields($id,$fields,$modes,$policy),

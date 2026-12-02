@@ -17,8 +17,10 @@ function cms_structure_function_catalog(): array {
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
     $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
     $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
-    foreach (cms_presentation_module_blocks() as $id=>[$view,,$slots]) {
-        $ready=cms_presentation_provider_ready($id);
+    $modules=cms_presentation_module_blocks();
+    $readiness=cms_presentation_provider_readiness(array_keys($modules));
+    foreach ($modules as $id=>[$view,,$slots]) {
+        $ready=$readiness[$id];
         $out['provider:'.$id]=['kind'=>'provider','owner'=>$id,'name'=>is_callable(['Module','registry'])?(Module::registry()[$id]['title']??$id):$id,'ready'=>$ready];
         $settings=cms_module_setting_bindings($id);
         foreach ($slots as $slot=>[$label,$kind,$target]) {

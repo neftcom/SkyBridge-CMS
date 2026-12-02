@@ -46,6 +46,20 @@ class Module {
             return cms_module_runtime_enabled($id,self::registry(),self::state(),cms_db_exists()?cms_db():null);
         } catch(Throwable) {return false;}
     }
+    // Catalog reads share one state and schema snapshot; single-action checks
+    // deliberately keep their independent, fresh validation path.
+    public static function enabledMany(array $ids): array {
+        $out=array_fill_keys($ids,false);$eligible=[];
+        foreach($ids as $id) if (self::exists($id)) $eligible[]=$id;
+        if (!$eligible) return $out;
+        try {
+            require_once dirname(__DIR__).'/core/db.php';
+            $db=cms_db_exists()?cms_db():null;
+            $read=static fn(?PDO $db)=>cms_module_runtime_enabled_many($eligible,self::registry(),self::state(),$db);
+            $ready=$db&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
+            return array_replace($out,$ready);
+        } catch(Throwable) {return $out;}
+    }
     private static function ready(string $id,array $state): void {
         foreach(cms_module_dependency_order($id) as $dep) {
             $d=self::definition($dep);

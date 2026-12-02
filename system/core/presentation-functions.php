@@ -129,6 +129,20 @@ function cms_presentation_provider_ready(string $id): bool {
     require_once __DIR__.'/theme-contract.php';
     return cms_theme_module_ready($id);
 }
+// Read-only catalog projection. The single-provider predicate above remains
+// the independent check used by direct actions and writes.
+function cms_presentation_provider_readiness(array $ids): array {
+    $out=array_fill_keys($ids,false);
+    if (!$out||!is_callable(['Module','registry'])||!is_callable(['Module','enabled'])) return $out;
+    $registry=Module::registry();
+    $eligible=array_values(array_filter(array_keys($out),static fn($id)=>isset($registry[$id]['block'])));
+    if (!$eligible) return $out;
+    $active=is_callable(['Module','enabledMany'])?Module::enabledMany($eligible):
+        array_combine($eligible,array_map(static fn($id)=>Module::enabled($id),$eligible));
+    require_once __DIR__.'/theme-contract.php';
+    foreach($eligible as $id) $out[$id]=!empty($active[$id])&&cms_theme_module_ready($id);
+    return $out;
+}
 function cms_module_placement_current(PDO $db,string $uid,string $module,?string $action=null): bool {
     if (str_starts_with($module,'@')) return true;
     if (!cms_presentation_provider_ready($module)) return false;
