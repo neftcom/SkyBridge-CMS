@@ -67,6 +67,12 @@ function sps_install_demo_plan(array $builder,array $demo,string $language): arr
     $plan['sections']['new-forum']['address']='/forum';
     $plan['sections']['new-blog']['address']='/blog';
     $plan['sections']['new-gallery']['address']='/gallery';
+    // Exercise the current presentation settings without duplicating content.
+    $plan['sections']['new-blog']=array_replace($plan['sections']['new-blog'],[
+        'size'=>3,'comment_size'=>1,'feed_format'=>'both','feed_size'=>6,'feed_text'=>'full',
+        'display_neighbors'=>'1','order'=>'newest']);
+    $plan['sections']['new-gallery']=array_replace($plan['sections']['new-gallery'],[
+        'size'=>4,'grid_columns'=>'2','image_field'=>'image','order'=>'position','display_neighbors'=>'1']);
     $plan['site_language']=$language;
     return $plan;
 }
@@ -128,11 +134,24 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,?stri
         $config=json_decode($block['config_json'],true,32,JSON_THROW_ON_ERROR);
         $config['pin']=implode("\n",$pins);$config['forum_positions']=implode("\n",$positions);
         $config['forum_order']=$i===0?'position':'activity';
+        $config['order']=$i===0?'position':'activity';
+        $config['size']=1;$config['comment_size']=1;
         cms_block_save_inside($db,['page_uid'=>$primary['page_uid'],'module_id'=>'@content','block_id'=>$forum['block_id'],
             'revision'=>(int)$block['revision'],'position'=>(int)$block['position'],'enabled'=>1,'config'=>$config]);
     }
     foreach(['blog','gallery'] as $preset) {
         $row=$sections[$preset];$type=cms_content_type($db,$row['type_key'])??throw new LogicException('Demo type unavailable.');
         sps_demo_create_items($db,$type,$row['set_key'],$demo[$preset],$demo['locale'],$owner,$preset==='gallery'?$image:'');
+        // A second placement reads the very same type and catalog.
+        // No additional content, type, catalog or write form is created.
+        $view=$preset==='blog'?'list':'cards';
+        $extra=$preset==='blog'?['size'=>6,'order'=>'title','show_summary'=>'0']:
+            ['size'=>8,'order'=>'position','navigation'=>'horizontal','card_width'=>'compact','image_field'=>'image','show_fields'=>0];
+        $config=array_replace(cms_content_typical_output($view),[
+            'type'=>$row['type_key'],'set'=>$row['set_key'],
+            'title'=>cms_t(cms_content_view_labels()[$view],$demo['locale']),
+            'accept_entries'=>0],$extra);
+        cms_block_save_inside($db,['page_uid'=>$row['page_uid'],'module_id'=>'@content',
+            'position'=>(int)$row['position']+1,'enabled'=>1,'config'=>$config]);
     }
 }

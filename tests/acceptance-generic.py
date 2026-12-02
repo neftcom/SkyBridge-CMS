@@ -181,7 +181,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discover
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
 check([node, str(root / "tests" / "alternate-frame.mjs")])
-for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
+for test in ("generic-install.php", "demo-site.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "branding.mjs")])
 check([node, str(root / "tests" / "editor-preview.mjs")])
