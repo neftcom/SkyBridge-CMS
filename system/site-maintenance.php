@@ -33,6 +33,19 @@ function sps_folder_offline(): bool {
     return $entry&&$held&&$held['dev']===$entry['dev']&&$held['ino']===$entry['ino']&&flock($lock,LOCK_EX|LOCK_NB);
 }
 function sps_maintenance_gate(): void {
+    // Persistent, deployment-owner fence; the service guard prevents startup
+    // before code and SQLite are consistent. The direct FPM probe is read-only.
+    $site=dirname(__DIR__);
+    if (file_exists($site.'/.cms-update-fence')||is_link($site.'/.cms-update-fence')) {
+        $offline=PHP_SAPI==='cli'&&getenv('SKYBRIDGE_UPDATE_AGENT_OFFLINE')==='1';
+        $probe=PHP_SAPI==='fpm-fcgi'&&defined('SPS_UPDATE_AGENT_PROBE')&&SPS_UPDATE_AGENT_PROBE===true
+            &&realpath($_SERVER['SCRIPT_FILENAME']??'')===$site.'/system/update-agent-probe.php';
+        if (!$offline&&!$probe) {
+            if (PHP_SAPI==='cli') throw new RuntimeException('Protected update in progress.');
+            http_response_code(503);header('Cache-Control: no-store');header('Retry-After: 5');
+            header('Content-Type: text/plain; charset=UTF-8');exit('Site maintenance in progress.');
+        }
+    }
     if (sps_folder_offline()) return;
     static $traffic=null;
     if ($traffic!==null) return;

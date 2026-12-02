@@ -1,3 +1,4 @@
+<p><a href="core.php?view=site_builder&amp;structure=%40functions"><?=cms_h(cms_t('structure_functions'))?> · RSS · JSON Feed</a></p>
 <h3><?=cms_h(cms_t('j0334'))?></h3>
 <p><?=cms_h(cms_t('j0327'))?> <a href="/sitemap.xml" target="_blank" rel="noopener">XML</a></p>
 <form method="post" action="core.php?view=sitemap" class="core-field-form">

@@ -8,7 +8,7 @@ function sps_module_registry_errors(array $registry): array {
     foreach(cms_module_discovery()['errors'] as $id=>$error) $errors[]=$id.': '.$error;
     foreach ($registry as $id=>$def) {
         try {
-            cms_module_dependency_order($id);
+            cms_module_dependency_order($id,$registry);
             if (isset($def['capabilities']['search'])&&!isset($def['block'])) throw new RuntimeException('Search requires a block contract.');
         } catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
         foreach ($def['relations'] ?? [] as $target=>$label)
@@ -43,7 +43,7 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
         'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
-        'capabilities'=>$def['capabilities']??[]];
+        'purpose'=>$def['purpose']??null,'capabilities'=>$def['capabilities']??[]];
 }
 function sps_module_dependency_health(array $registry,array $rows): array {
     foreach ($rows as &$row) {$row['needs']=[];$row['used_by']=[];}
@@ -67,28 +67,30 @@ function sps_module_dependency_health(array $registry,array $rows): array {
     unset($row);
     return $rows;
 }
-function sps_module_health_report(): array {
-    $registry=Module::registry();$rows=[];
-    foreach ($registry as $id=>$def) $rows[$id]=sps_module_health_one($id,$def,
-        [Module::class,'exists'],[Module::class,'requested'],[Module::class,'missingHandlers'],
-        static function(string $relative): bool {
-            $path=DR.'/'.$relative;
-            return is_file($path) && realpath($path)===$path && is_readable($path);
-        },'extension_loaded');
-    $db=null;$dbError=false;
-    try {if (cms_db_exists()) $db=cms_db();}catch(Throwable $e){$dbError=true;}
-    foreach($rows as $id=>&$row) {
-        try {
-            if ($dbError) throw new RuntimeException('Database unavailable.');
-            $row['schema']=cms_module_schema_status($id,$db);
-            if ($row['requested']===true&&in_array($row['schema']['status'],['error','update'],true)) $row['state']='schema-error';
-        } catch(Throwable $e) {
-            $row['schema']=['status'=>'error','target'=>0,'installed'=>0,'tables'=>[],'storage'=>'none'];
-            if ($row['requested']===true) $row['state']='schema-error';
-        }
+function sps_module_health_projection(array $registry,?PDO $db,bool $dbError=false): array {
+    $ids=array_keys($registry);$rows=[];
+    $requested=Module::requestedMany($ids);
+    $schemas=$dbError?array_fill_keys($ids,cms_module_schema_error()):cms_module_schema_status_many($ids,$db);
+    foreach ($registry as $id=>$def) {
+        $row=sps_module_health_one($id,$def,[Module::class,'exists'],
+            static fn($id)=>$requested[$id]??throw new RuntimeException('Module state unavailable.'),
+            [Module::class,'missingHandlers'],static function(string $relative): bool {
+                $path=DR.'/'.$relative;
+                return is_file($path) && realpath($path)===$path && is_readable($path);
+            },'extension_loaded');
+        $row['schema']=$schemas[$id];
+        if ($row['requested']===true&&in_array($row['schema']['status'],['error','update'],true)) $row['state']='schema-error';
+        $rows[$id]=$row;
     }
-    unset($row);
     return ['modules'=>sps_module_dependency_health($registry,$rows),'registry_errors'=>sps_module_registry_errors($registry)];
+}
+function sps_module_health_report(): array {
+    $registry=Module::registry();$db=null;
+    try {
+        if (cms_db_exists()) $db=cms_db();
+        $read=static fn(?PDO $db)=>sps_module_health_projection($registry,$db);
+        return $db&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
+    } catch(Throwable) {return sps_module_health_projection($registry,null,true);}
 }
 function sps_module_health_labels(): array {
     return array_map('cms_t',['ready'=>'module_ready','off'=>'module_off','missing'=>'module_missing',

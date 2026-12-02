@@ -32,8 +32,9 @@ html = f'''<!doctype html><meta charset="utf-8"><meta name="viewport" content="w
 <tbody><tr><td>Example</td><td>{long}</td><td class="sps-action-cell"><div class="sps-row-actions">
 {''.join('<button class="sps-icon-action" type="button" aria-label="Action">+</button>' for _ in range(6))}
 </div></td></tr></tbody></table></section></main></div></body>'''
-module_html = subprocess.check_output(['php', str(root/'tests/admin-module-list.php'), 'render'], text=True)
-module_page = html.replace(html[html.index('<form class="core-field-form"'):html.index('</section></main>')], module_html)
+import json
+module_html = json.loads(subprocess.check_output(['php', str(root/'tests/admin-module-list.php'), 'render'], text=True))
+module_target = html[html.index('<form class="core-field-form"'):html.index('</section></main>')]
 n = 0
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser'), args=['--no-sandbox'])
@@ -47,12 +48,13 @@ with sync_playwright() as p:
         if width >= 800:
             assert page.locator('#inline').evaluate('(e)=>{const a=[...e.querySelectorAll("input,select,button")].map(x=>x.getBoundingClientRect());return a.every((r,i)=>a.slice(i+1).every(s=>r.bottom<=s.top+1||s.bottom<=r.top+1||Math.abs((r.top+r.bottom-s.top-s.bottom)/2)<=1))}'),(width,'aligned or wrapped controls')
             assert page.locator('#fields').evaluate('(e)=>e.getBoundingClientRect().height<=innerHeight*2'),(width,'settings height')
-        page.set_content(module_page)
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,'module page width')
-        assert page.locator('.module-group').count()==5,(width,'groups directly visible')
-        assert page.locator('.module-list-filter').evaluate('(f)=>{const a=[...f.querySelectorAll("input[type=search],select,button")].map(e=>e.getBoundingClientRect());return a.every((r,i)=>a.slice(i+1).every(s=>r.bottom<=s.top+1||s.bottom<=r.top+1||Math.abs(r.bottom-s.bottom)<=1))}'),(width,'module filters aligned or wrapped')
-        if width>=800: assert page.locator('.panel-main').evaluate('(e)=>e.getBoundingClientRect().height<=innerHeight*2'),(width,'module page height')
-        n+=1
+        for purpose,fragment in module_html.items():
+            page.set_content(html.replace(module_target,fragment))
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,'module page width')
+            assert page.locator('.module-group').count()==int(purpose in ('output','input','standalone')),(width,purpose)
+            assert page.locator('.module-list-filter').evaluate('(f)=>{const a=[...f.querySelectorAll("input[type=search],select,button")].map(e=>e.getBoundingClientRect());return a.every((r,i)=>a.slice(i+1).every(s=>r.bottom<=s.top+1||s.bottom<=r.top+1||Math.abs(r.bottom-s.bottom)<=1))}'),(width,'module filters aligned or wrapped')
+            if width>=800: assert page.locator('.panel-main').evaluate('(e)=>e.getBoundingClientRect().height<=innerHeight*2'),(width,'module page height')
+            n+=1
         page.close()
     browser.close()
 print(f'PASS: {n} tablet and narrow viewport layout fixtures.')

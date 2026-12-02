@@ -1,11 +1,14 @@
 <?php
 if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
 base_minimal_head($Config,$vm['title'],$vm['description'],$vm['url'],$vm['private']);
-base_minimal_header($Config,$page);
+$currentLabel=null;
+base_minimal_header($Config,$page,$currentLabel);
+$labels=[$vm['heading'],$vm['activeTitle']??null];
+$selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['heading']===($vm['activeTitle']??null));
 ?>
 <main id="main" class="base-frame base-main" tabindex="-1">
 <?=cms_nav_block($page,$Config,'gorizont','breadcrumbs')?>
-<header class="base-title"><h1><?=cms_h($vm['heading'])?></h1></header>
+<header class="<?=$selectedHeading?'base-sr-only':'base-title'?>"><h1><?=cms_h($vm['heading'])?></h1></header>
 <?php if(isset($vm['typed'])): $typed=$vm['typed']; ?>
 <article class="cms-typed-page <?=$typed['presentation']==='card'?'cms-typed-card':''?>">
 <?php if($typed['summary']!==''): ?><p class="cms-preserve"><?=cms_h($typed['summary'])?></p><?php endif; ?>
@@ -19,7 +22,10 @@ base_minimal_header($Config,$page);
 <?php elseif (!$vm['clear']): ?>
 <div class="base-prose"><?php if ($vm['translatedBody']!==null): ?><p class="cms-preserve"><?=cms_h($vm['translatedBody'])?></p><?php else: ?><?=$vm['bodyHtml']?><?php endif; ?></div><?=$vm['moduleContent']?>
 <?php else: ?><?=$vm['moduleContent']?><?php endif; ?>
-<?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) cms_theme_render_block(dirname(__DIR__),$block); ?>
+<?php require_once DR.'/system/core/theme-contract.php';foreach ($vm['blocks'] as $block) {
+    $block['heading_visible']=!in_array($block['data']['title']??'', $labels,true);
+    cms_theme_render_block(dirname(__DIR__),$block);
+} ?>
 <?php if(!empty($vm['sections'])) echo cms_site_widget_render(dirname(__DIR__),'section-directory',$vm['directory_form']??'cards',['items'=>$vm['sections']]); ?>
 </main>
 <?php base_minimal_footer($Config); ?>

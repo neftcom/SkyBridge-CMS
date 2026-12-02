@@ -24,8 +24,11 @@ for p in icons:
             assert not name.startswith("on"), p
             assert name != "href" or value.startswith("#"), p
             assert not re.search(r"data:image/", value, re.I), p
-for p in ("templates/base-minimal/components/icons/site.svg", "templates/base-minimal/components/icons/play.svg"):
+for p in ("templates/base-minimal/components/icons/site.svg", "templates/base-minimal/components/icons/play.svg",
+          "templates/base-minimal/components/icons/channels.svg"):
     assert Path(p) in icons, p
+sprite = ET.parse(root / "templates/base-minimal/components/icons/channels.svg")
+assert {symbol.get("id") for symbol in sprite.getroot()} == {"rss", "json", "telegram", "max"}
 for obsolete in ("system/ai/publication-illustrations.json", "modules/site-editor/preset-picker.js",
                  "modules/newstape/cover-types.php", "modules/scientific/cover-types.php",
                  "system/admin-presets.php", "templates/admin/assets/preset-fields.js"):

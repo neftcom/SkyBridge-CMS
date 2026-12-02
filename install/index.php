@@ -1,5 +1,12 @@
 <?php
 $site=dirname(__DIR__);
+// An enrolled protected deployment has exactly one update authority.
+if (is_file($site.'/.cms-update-agent')||is_link($site.'/.cms-update-agent')) {
+    header('Cache-Control: no-store');
+    if (in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)) header('Location: /vid/update.php',true,303);
+    else http_response_code(409);
+    exit;
+}
 $secure=strcasecmp((string)($_SERVER['HTTPS']??''),'on')===0||(string)($_SERVER['SERVER_PORT']??'')==='443';
 if (defined('SPS_FOLDER_PACKAGE')&&!defined('SPS_SETUP_ADVANCED')) {
     require_once __DIR__.'/folder.php';
@@ -64,13 +71,14 @@ if (!$ready) {
 }
 if ($ready) {
     require_once DR.'/system/runtime-check.php';
-    $vm['runtime_ready']=sps_runtime_report()['ready'];
+    $runtime=sps_runtime_report();$vm['runtime_ready']=$runtime['core_ready'];
+    $vm['runtime_features']=array_values(array_filter($runtime['checks'],static fn($c)=>$c['scope']==='feature'&&$c['status']!=='ok'));
     $vm['builder']=cms_site_builder_model(null,$origin);
 }
 if ($method==='POST') {
     $authorized=false;
     try {
-        if (!$ready||!sps_same_origin()) throw new DomainException();
+        if (!$ready||!$vm['runtime_ready']||!sps_same_origin()) throw new DomainException();
         sps_site_setup_primary($_POST['primary_origin']??null,$origin);
         require_once DR.'/system/login-limit.php';
         $rateDirectory=sps_data_path('temp/setup-rate');

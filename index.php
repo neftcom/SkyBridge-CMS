@@ -16,6 +16,10 @@ if (sps_public_legacy_route(__DIR__,$publicPath)) {
     if (in_array(http_response_code(),[404,405],true)) cms_error_page(http_response_code());
     return;
 }
+// An installed wizard has its own entrypoint. A missing one must stay unavailable at either spelling.
+if (preg_match('~^/install(?:/|$)~i',rawurldecode($publicPath))) {
+    cms_error_page(404);return;
+}
 if (preg_match('~^/data(?:/|$)~i',rawurldecode($publicPath))) {
     cms_error_page(403);return;
 }

@@ -29,6 +29,18 @@ $m=cms_content_feed_model($db,$block,'rss','en');
 feed_contract_check($m!==null&&count($m['items'])===1&&$m['items'][0]['title']==='Visible','only published matching records');
 feed_contract_check(str_contains($m['items'][0]['url'],'pi_'.$block.'='.$id),'correct placement URL');
 feed_contract_check(count(cms_content_feed_links($db,$block,'en'))===2,'both feed links');
+// A transaction must not reuse a policy cached by an earlier page projection.
+$policyAddress=cms_store_address(sps_data_path('config/structure-functions.json'));
+cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$policyAddress,json_encode(['rss'=>'deny'],JSON_THROW_ON_ERROR)));
+cms_transaction($db,static function(PDO $db) use($block): void {
+    feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null,'RSS endpoint obeys fresh site prohibition');
+    feed_contract_check(array_keys(cms_content_feed_links($db,$block,'en'))===['json'],'feed links use same policy');
+    feed_contract_check(cms_content_feed_model($db,$block,'json','en')!==null,'JSON remains available');
+});
+cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$policyAddress,'{}'));
+cms_transaction($db,static function(PDO $db) use($block): void {
+    feed_contract_check(count(cms_content_feed_links($db,$block,'en'))===2,'saved RSS format returns after prohibition removed');
+});
 cms_query($db,'UPDATE core_content_sets SET public=0 WHERE set_key=?',[$set]);
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null,'closed group does not expose feed metadata');
 cms_query($db,'UPDATE core_content_sets SET public=1 WHERE set_key=?',[$set]);

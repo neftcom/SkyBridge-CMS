@@ -21,14 +21,14 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=20261201-6"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=20261201-9"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script></head><body class="base-minimal">
 <?php
 }
-function base_minimal_header(object $config,object $page): void {
-    ?><a class="base-skip" href="#main"><?=cms_h(cms_tt('base-minimal','skip_to_content'))?></a>
+function base_minimal_header(object $config,object $page,?string &$currentLabel=null): void {
+    ?><a class="base-skip" href="#main"><?=cms_h(cms_tt(basename(dirname(__DIR__)),'skip_to_content'))?></a>
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h((!empty($GLOBALS['cms_host'])&&empty($GLOBALS['cms_host']['primary'])&&empty($GLOBALS['cms_host']['home_uid'])?cms_primary_origin():'').cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=cms_h(base_minimal_name($config))?></a>
-<?=cms_nav_block($page,$config)?>
+<?=cms_nav_block($page,$config,'gorizont',null,$currentLabel)?>
 <div class="base-user-tools"><?=cms_header_search($page,$config)?><?php if(cms_login_public_accounts($config)): ?><a class="base-account" href="<?=cms_h(cms_local_path('/account.php'))?>" aria-label="<?=cms_h(cms_t('account'))?>" title="<?=cms_h(cms_t('account'))?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></a><?php endif; ?><?=cms_language_switch()?></div>
 </div></header><?php
 }
@@ -36,6 +36,6 @@ function base_minimal_footer(object $config): void {
     $links=cms_site_footer_links(base_minimal_branding()['feeds']);
     ?><footer class="base-footer"><div class="base-frame base-footer-inner"><span>© <?=date('Y')?> <?=cms_h(base_minimal_name($config))?></span>
 <nav aria-label="<?=cms_h(cms_t('links'))?>"><a href="<?=cms_h(cms_local_path('/search'))?>"><?=cms_h(cms_t('search'))?></a>
-<?php foreach (['rss'=>'RSS','json'=>'JSON','telegram'=>'Telegram','max'=>'MAX'] as $key=>$label): if (!isset($links[$key])) continue; ?><a href="<?=cms_h($links[$key])?>"><?=$label?></a><?php endforeach; ?>
+<?php foreach (['rss'=>'RSS','json'=>'JSON Feed','telegram'=>'Telegram','max'=>'MAX'] as $key=>$label): if (!isset($links[$key])) continue; ?><a class="cms-channel-link" href="<?=cms_h($links[$key])?>" title="<?=$label?>" aria-label="<?=$label?>"><svg aria-hidden="true" focusable="false" width="21" height="21"><use href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/components/icons/channels.svg#<?=$key?>"/></svg></a><?php endforeach; ?>
 </nav></div></footer></body></html><?php
 }

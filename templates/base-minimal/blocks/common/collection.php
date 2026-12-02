@@ -19,12 +19,12 @@ foreach($m['items'] as $item) {
     $lead=false;
     if ($image!=='') echo '<a class="cms-card-picture" href="'.$href.'">'.$image.'</a>';
     echo '<div class="cms-card-content">';
-    if ($view==='feed') require __DIR__.'/meta.php';
+    if (in_array($view,['feed','blog'],true)) require __DIR__.'/meta.php';
     echo '<h3 lang="'.cms_h($item['title_locale']??$item['locale']).'"><a href="'.$href.'">'.$title.'</a></h3>';
     if ($plain) {
         echo "\n";
     }
-    if ($view!=='feed') require __DIR__.'/meta.php';
+    if (!in_array($view,['feed','blog'],true)) require __DIR__.'/meta.php';
     if ($view==='catalog') require __DIR__.'/content-attributes.php';
     if ($flags['summary']&&$item['summary']!=='') echo '<p'.($plain?'':' class="cms-record-summary"').' lang="'.cms_h($item['summary_locale']??$item['locale']).'">'.cms_theme_field($m,$view,$item,'summary').'</p>';
     if ($view!=='catalog') require __DIR__.'/content-attributes.php';

@@ -21,6 +21,7 @@ function folder_text(string $key): string {
         'finish'=>['Проверка результата','Verify result','Ergebnis prüfen','Vérification du résultat','Verifica risultato','Праверка выніку'],
         'undo'=>['Восстановление предыдущей версии','Restore previous version','Vorherige Version wiederherstellen','Restauration de la version précédente','Ripristino versione precedente','Аднаўленне папярэдняй версіі'],
         'no_migrations'=>['Миграция БД не требуется.','No migration required.','Keine Migration erforderlich.','Aucune migration requise.','Nessuna migrazione richiesta.','Міграцыя БД не патрабуецца.'],
+        'zip_required'=>['Для распаковки требуется PHP ZIP.','Unpacking requires PHP ZIP.','Zum Entpacken ist PHP ZIP erforderlich.','PHP ZIP est requis pour décompresser.','Per estrarre serve PHP ZIP.','Для распакоўкі патрэбны PHP ZIP.'],
         'sqlite_backup'=>['Для восстановления БД при ошибке миграции требуется расширение SQLite3.','Migration recovery requires the SQLite3 extension.','SQLite3 für die Wiederherstellung erforderlich.','La restauration nécessite SQLite3.','Il ripristino richiede SQLite3.','Аднаўленне патрабуе SQLite3.'],
         'panel'=>['Обновление в админке','Admin update panel','Updateverwaltung','Mise à jour dans l’administration','Aggiornamento in amministrazione','Абнаўленне ў панэлі'],
         'retry'=>['Обновить статус','Refresh status','Status aktualisieren','Actualiser l’état','Aggiorna stato','Абнавіць стан'],
@@ -115,8 +116,12 @@ function folder_plan(string $site,array $m,array $previous): array {
 }
 
 function folder_overlay(string $site,string $backup,array $changes,bool $reverse=false): void {
-    $zip=new ZipArchive();
-    if (!$reverse&&$zip->open(__DIR__.'/release.zip',ZipArchive::RDONLY)!==true) throw new RuntimeException('files');
+    $zip=null;
+    if (!$reverse) {
+        if (!class_exists('ZipArchive')) throw new RuntimeException('zip_required');
+        $zip=new ZipArchive();
+        if ($zip->open(__DIR__.'/release.zip',ZipArchive::RDONLY)!==true) throw new RuntimeException('files');
+    }
     try {
         foreach ($changes as $name=>$item) {
             $path=folder_path($site,$name);$actual=folder_hash($path);
@@ -132,7 +137,7 @@ function folder_overlay(string $site,string $backup,array $changes,bool $reverse
                 folder_write($path,$bytes,$item['mode']);
             }
         }
-    } finally {if (!$reverse) $zip->close();}
+    } finally {if ($zip!==null) $zip->close();}
 }
 
 function folder_dir(string $site,bool $create=false): ?string {
@@ -183,7 +188,7 @@ function folder_cookie(string $name,string $token): void {
 
 function folder_error(Throwable $e): void {
     $key=$e instanceof DomainException?'conflict':$e->getMessage();
-    if (!in_array($key,['conflict','files','db','busy','empty','resume'],true)) $key='files';
+    if (!in_array($key,['conflict','files','db','busy','empty','resume','zip_required','sqlite_backup'],true)) $key='files';
     error_log('CMS folder installer: '.get_class($e).' '.$e->getMessage());
     http_response_code($key==='busy'?409:422);
     folder_page($key,'',$e instanceof DomainException?$e->getMessage():'');
@@ -197,6 +202,7 @@ function folder_clean(string $site): void {
     }
     $token=$_COOKIE['__Host-cms_folder_setup']??'';
     if (!folder_origin()||!is_string($token)||$token===''||!is_string($_POST['csrf']??null)||!hash_equals($token,$_POST['csrf'])||($_POST['folder']??'')!=='install') {http_response_code(403);return;}
+    if (!class_exists('ZipArchive')) throw new RuntimeException('zip_required');
     $m=folder_files();
     $lock=folder_lock(__DIR__,'.unpack');
     try {
@@ -230,6 +236,8 @@ function folder_authorized(array $job): bool {
 
 function folder_open_site(string $dir,array $job,bool $success,array $m): void {
     if ($success) {
+        foreach (['.htaccess','folder.php','index.php','template.php'] as $name)
+            $job['launchers'][$name]=folder_hash(__DIR__.'/'.$name);
         folder_record($dir,'folder-baseline',['files'=>$m['files']]);
         // A deployment which already used the optional scheduler can keep using it.
         if (is_file($dir.'/baseline.json')) folder_record($dir,'baseline',['sha'=>$m['zip'],'files'=>$m['files']]);
@@ -270,6 +278,7 @@ function folder_step_runtime(string $site,string $backup): void {
 function folder_restore_database(string $site,string $backup,array $job): void {
     $file=$backup.'/before.sqlite3';
     if (!hash_equals($job['restore_sha'],(string)folder_hash($file))) throw new RuntimeException('db');
+    if (!class_exists('SQLite3')||!method_exists('SQLite3','backup')) throw new RuntimeException('sqlite_backup');
     $src=new SQLite3($file,SQLITE3_OPEN_READONLY);
     $dst=new SQLite3(folder_path($site,'data/private/core/site.sqlite3'),SQLITE3_OPEN_READWRITE);
     try {
@@ -310,7 +319,7 @@ function folder_work(string $site,string $dir): void {
                     folder_step_runtime($site,$backup);$db=cms_db_open_existing();$plan=cms_db_update_preflight();
                     $job['plan']=$plan['id'];$job['changed']=$plan['changed'];
                     if ($plan['changed']) {
-                        if (!class_exists('SQLite3')) throw new RuntimeException('sqlite_backup');
+                        if (!class_exists('SQLite3')||!method_exists('SQLite3','backup')) throw new RuntimeException('sqlite_backup');
                         $tmp=$backup.'/before.tmp';
                         if (is_file($tmp)) unlink($tmp);
                         $db->exec('VACUUM INTO '.$db->quote($tmp));
@@ -411,6 +420,13 @@ function folder_entry(string $site): void {
 // Called only after primary-origin owner authentication. Detach the finished package
 // in one rename before removing it, so a failed precondition leaves the wizard usable.
 function folder_completed(string $dir): void {
+    $site=dirname(__DIR__);
+    if (is_file($site.'/system/install-cleanup.php')&&is_file($site.'/vid/update.php')) {
+        require_once $site.'/system/admin-release.php';
+        $target=sps_install_cleanup_target($site);
+        $form=$target&&$target['kind']!=='host'?folder_panel_cleanup_form($target['token'],$_SESSION['csrf']):'';
+        folder_page('done',$form);return;
+    }
     if ($_SERVER['REQUEST_METHOD']!=='POST'||($_POST['folder']??'')!=='cleanup') {
         folder_page('done',folder_form('cleanup',$_SESSION['csrf']));return;
     }
@@ -471,6 +487,8 @@ function folder_owner(string $site): void {
             $checked=true;
             if ($_POST['folder']==='check') $_SESSION['folder_check']=SPS_FOLDER_PACKAGE;
             if ($_POST['folder']==='apply') {
+                if (!class_exists('ZipArchive')) throw new RuntimeException('zip_required');
+                if (!empty($plan['changed'])&&(!class_exists('SQLite3')||!method_exists('SQLite3','backup'))) throw new RuntimeException('sqlite_backup');
                 if (($_SESSION['folder_check']??'')!==SPS_FOLDER_PACKAGE||!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) {http_response_code(403);return;}
                 $dir=folder_dir($site,true);$control=folder_lock($dir,'control');
                 try {

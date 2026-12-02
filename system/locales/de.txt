@@ -998,3 +998,52 @@ Paket im Ordner install
 Dieses Paket wurde bereits angewendet. Leeren Sie den Ordner install vor dem nächsten Paket.
 Im Ordner install liegt bereits ein Assistent. Öffnen Sie ihn, um den Paketstatus zu prüfen.
 Assistenten im Ordner install öffnen
+Statistik
+Gruppen und Rechte
+Benutzer insgesamt
+Mit aktiver Sitzung
+Im Zeitraum registriert
+Nächste Geburtstage
+Zeitraum in Tagen
+Geburtsdatum
+Geburtsdatum prüfen.
+Registrierungsdatum
+Richtung
+Anmeldename oder E-Mail
+Öffentliche Kontakte
+Posteingang
+Unterforum
+Themengruppe
+Themengruppen
+Themen
+Beiträge
+Noch keine Beiträge
+Noch keine Themen
+Eintrag hinzufügen
+Ein Seitenblock verwendet diese Gruppe. Wählen Sie zuerst eine andere Gruppe in den Blockeinstellungen.
+Funktionen
+Funktion
+Durch die Ansicht bestimmt
+Die Standardfunktionen werden angezeigt. Zum Anwenden für diese Struktur speichern.
+Der Installationsordner wurde geleert.
+Das Paket wurde angewendet. Das Hosting-Konto muss den geschützten Ordner zur Bereinigung an die Updateverwaltung übergeben.
+Ausgabemodule
+Eingabemodule
+Bibliotheken
+Komponenten
+Eigenständige Module
+Zur Übersicht
+ZIP-Installation bestätigen
+Paket installiert
+Geprüfte ZIP-Datei erneut auswählen
+Der Serverbetreiber muss den SHA-256-Wert dieses Pakets bestätigen.
+Dieses Schema-Upgrade erfordert den Wartungsassistenten mit Sicherung.
+Geschütztes Update
+Der Update-Dienst ist nicht verfügbar.
+Der Dienst hat die Anfrage oder die Release-Signatur abgelehnt.
+Der Dienst ist bereit, nach Updates zu suchen.
+Das signierte Paket und lokale Dateien werden geprüft.
+Der Start der neuen PHP-FPM-Version wird geprüft.
+Eine nicht abgeschlossene Wiederherstellung wurde erkannt. Die Website bleibt bis zur Prüfung geschlossen.
+Ein eigener Dienst führt das Update aus und prüft vor dem Download die Release-Signatur.
+Anfrage wird gesendet. Die Statusprüfung läuft weiter, auch wenn PHP-FPM vorübergehend nicht verfügbar ist.

@@ -44,6 +44,13 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     if (($selection['browse_category']??'')!=='') {
         $where[]=cms_content_group_predicate($public);$args[]=cms_content_key($selection['browse_category']);
     }
+    if (isset($selection['forum_node'])) {
+        $node=cms_content_key($selection['forum_node']);
+        $where[]='EXISTS(SELECT 1 FROM core_content_members m WHERE m.entry_id=e.entry_id AND m.set_key=?)';$args[]=$node;
+        // A grouped topic can also belong to its parent catalog for access and publication.
+        $where[]="NOT EXISTS(SELECT 1 FROM core_content_members m JOIN core_content_sets g USING(set_key)
+            WHERE m.entry_id=e.entry_id AND g.parent_key=? AND g.kind='category')";$args[]=$node;
+    }
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}
     if ($s['conditions']) {
@@ -75,7 +82,7 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
 function cms_content_from(PDO $db,array $selection,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null): array {
     return cms_content_union_from($db,[$selection],$public,$id,$locale,$actor);
 }
-function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,bool $moderating=false): array {
+function cms_content_union_from(PDO $db,array $selections,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,bool $moderating=false,?array $entryIds=null): array {
     $parts=[];$args=[];
     foreach($selections as $selection) {
         [$where,$bind]=cms_content_predicate($db,$selection,$public,$id,$actor,$moderating);
@@ -84,27 +91,57 @@ function cms_content_union_from(PDO $db,array $selections,bool $public=true,?str
     $where=$parts?'('.implode(' OR ',$parts).')':'0';
     $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
     if ($locale!==null) array_unshift($args,cms_language($locale));
-    return [' FROM core_content_entries e JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
+    $entries='core_content_entries e';
+    if ($entryIds===[]) $where='0 AND ('.$where.')';
+    if ($entryIds) {
+        // Drive the join from the small page of IDs, including on very large public sections.
+        $values=implode(',',array_fill(0,count($entryIds),'(?)'));
+        $entries='(VALUES '.$values.') wanted CROSS JOIN core_content_entries e ON e.entry_id=wanted.column1';
+        $args=[...$entryIds,...$args];
+    }
+    return [' FROM '.$entries.' JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
 }
 // A public collection source is shared by feeds and distribution. Scope and
 // visibility are evaluated against the current placement, not a stored URL.
-function cms_content_public_placement_sql(bool $localOnly): string {
+function cms_content_public_placement_sql(bool $localOnly,int $count=1): string {
+    if ($count<1) throw new InvalidArgumentException('Empty placement batch.');
+    $ids=implode(',',array_fill(0,$count,'?'));
     return "SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
         FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.id=? AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
+        WHERE b.id IN ($ids) AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
         AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql('p'));
 }
+// Decode and validate the same placement scope, then read the live anonymous
+// type and group visibility in sets. Never reuse a snapshot across calls.
+function cms_content_public_placements(PDO $db,array $ids,bool $localOnly): array {
+    $ids=array_values(array_unique($ids));$out=[];
+    foreach(array_chunk($ids,400) as $batch) {
+        $candidates=[];$types=[];$groups=[];
+        $args=$localOnly?[...$batch,cms_site_section_host_key()]:$batch;
+        foreach(cms_query($db,cms_content_public_placement_sql($localOnly,count($batch)),$args) as $row) {
+            try {
+                $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+                if (!is_array($config)||!is_string($config['type']??null)||!is_string($config['set']??null)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) continue;
+                $candidates[(int)$row['id']]=$row+['config'=>$config];
+                if ($config['type']!=='') $types[$config['type']]=true;
+                if ($config['set']!=='') $groups[$config['set']]=true;
+            } catch (InvalidArgumentException|JsonException $e) {continue;}
+        }
+        $visibleTypes=$visibleGroups=[];
+        if ($types) $visibleTypes=array_fill_keys(cms_query($db,"SELECT type_key FROM core_content_access WHERE visibility='public' AND type_key IN (".implode(',',array_fill(0,count($types),'?')).')',array_keys($types))->fetchAll(PDO::FETCH_COLUMN),true);
+        if ($groups) $visibleGroups=array_fill_keys(cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT set_key FROM visible_groups WHERE set_key IN ('.implode(',',array_fill(0,count($groups),'?')).')',array_keys($groups))->fetchAll(PDO::FETCH_COLUMN),true);
+        foreach($batch as $id) {
+            if (!isset($candidates[$id])) continue;
+            $row=$candidates[$id];$config=$row['config'];
+            if (($config['type']!==''&&!isset($visibleTypes[$config['type']]))||($config['set']!==''&&!isset($visibleGroups[$config['set']]))) continue;
+            $out[$id]=$row;
+        }
+    }
+    return $out;
+}
 function cms_content_public_placement(PDO $db,int $id,bool $localOnly): ?array {
-    $row=cms_query($db,cms_content_public_placement_sql($localOnly),$localOnly?[$id,cms_site_section_host_key()]:[$id])->fetch();
-    if (!$row) return null;
-    try {
-        $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($config)||!is_string($config['type']??null)||!is_string($config['set']??null)||in_array($config['view']??'',['component','form'],true)||cms_content_selection_scope($config)!==$row['scope_key']) return null;
-        if ($config['type']!==''&&!cms_content_access_can_read($db,$config['type'],null)) return null;
-        if (!cms_content_group_available($db,$config['set'])) return null;
-        return $row+['config'=>$config];
-    } catch (InvalidArgumentException|JsonException $e) {return null;}
+    return cms_content_public_placements($db,[$id],$localOnly)[$id]??null;
 }
 function cms_content_placement_path(array $row,?string $home=null): string {
     $home??=$GLOBALS['Config']->indexPage??'index';

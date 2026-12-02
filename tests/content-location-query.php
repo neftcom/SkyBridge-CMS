@@ -3,8 +3,13 @@
 // This does not bypass the production PDO/SQLite version gate.
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-query.php';
+require_once dirname(__DIR__).'/system/core/content-media.php';
+require_once dirname(__DIR__).'/system/core/content-block.php';
+define('DR',dirname(__DIR__));
+$_GET['lang']='de';
 class LocationFixturePDO extends PDO {
     public function __construct() {}
+    public function inTransaction(): bool {return true;}
     public function prepare(string $query,array $options=[]): PDOStatement|false {return new LocationFixtureStatement($query);}
     public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs): PDOStatement|false {$q=$this->prepare($query);$q->execute();return $q;}
 }
@@ -53,6 +58,18 @@ function fixture_route(PDO $db,string $href): ?string {
     $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$route['parts'][1]])->fetchColumn();
     return $uid===false?null:$uid;
 }
+// Reference scalar read, preserving the live visibility/ancestor checks.
+function fixture_media_single(PDO $db,array $ids,?int $actor): array {
+    $out=[];
+    foreach($ids as $id) {
+        $entry=cms_content_object($db,$id);
+        if (!$entry) continue;
+        $visible=$entry['thread_id']===null?cms_content_public_location($db,$id,null,false,$actor)!==null:
+            ($entry['state']==='published'&&cms_query($db,cms_content_parent_visible_sql(),[$entry['reply_no'],$entry['thread_id'],$entry['thread_id']])->fetchColumn()==1&&cms_content_public_location($db,$entry['thread_id'],null,false,$actor,true)!==null);
+        if ($visible) $out[$id]=cms_content_current_media($db,$entry,dirname(__DIR__),true);
+    }
+    return $out;
+}
 try {
     if (isset($request['native_db'])) {
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('Target PDO SQLite required.');
@@ -67,6 +84,15 @@ try {
         'links'=>fixture_locations($db,$request['args']),
         'projection'=>cms_content_display_fields_many($db,...$request['args']),
         'route'=>fixture_route($db,...$request['args']),
+        'placements'=>array_values(cms_content_public_placements($db,...$request['args'])),
+        'placements-single'=>array_values(array_filter(array_map(static fn($id)=>cms_content_public_placement($db,$id,$request['args'][1]),$request['args'][0]))),
+        'page-entries'=>cms_content_page_entries_many($db,...$request['args']),
+        'page-entries-single'=>array_filter(array_combine($request['args'][0],array_map(static fn($uid)=>cms_content_page_entry($db,$uid,$request['args'][1],$request['args'][2]),$request['args'][0]))),
+        'media'=>cms_content_visible_media_many($db,$request['args'][0],dirname(__DIR__),$request['args'][1]),
+        'media-single'=>fixture_media_single($db,...$request['args']),
+        'discussion'=>cms_content_discussion_page($db,...$request['args']),
+        'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
+        'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')
     };
     echo json_encode(['result'=>$out]+($db instanceof LocationNativePDO?['queries'=>$db->queries]:[]),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)."\n";

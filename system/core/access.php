@@ -37,17 +37,23 @@ function cms_access_role_grants(PDO $db,int $id): array {
         OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)',[$id,$id])->fetchAll(PDO::FETCH_COLUMN);
     return array_values(array_intersect($rows,array_keys(cms_permission_catalog())));
 }
+// A single statement checks the actor and the selected grant source. Do not
+// split this decision across independently timed reads or cache permissions.
+function cms_access_allowed_sql(): string {
+    return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
+        SELECT 1 FROM core_accounts a JOIN params x ON x.actor=a.id
+        WHERE a.email_checked=1 AND a.banned_until<=x.now
+        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+        AND CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
+            THEN EXISTS(SELECT 1 FROM core_account_individual_permissions ip WHERE ip.account_id=a.id AND ip.permission=x.permission)
+            ELSE (EXISTS(SELECT 1 FROM core_account_roles ar JOIN core_role_permissions p ON p.role_id=ar.role_id
+                       WHERE ar.account_id=a.id AND p.permission=x.permission)
+                OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id
+                       JOIN core_role_permissions p ON p.role_id=gr.role_id WHERE ag.account_id=a.id AND p.permission=x.permission)) END";
+}
 function cms_access_allowed(PDO $db,int $id,string $permission): bool {
-    if (!isset(cms_permission_catalog()[$permission])||!cms_access_current($db,$id)) return false;
-    // The owner uses a distinct, second-factor-protected admin session.
-    // A public User object never confers owner privileges.
-    if (cms_access_owner($db,$id)) return false;
-    if (cms_access_individual_enabled($db,$id))
-        return cms_query($db,'SELECT 1 FROM core_account_individual_permissions WHERE account_id=? AND permission=?',[$id,$permission])->fetchColumn()!==false;
-    $sql='SELECT 1 FROM core_role_permissions p WHERE p.permission=? AND (
-      EXISTS(SELECT 1 FROM core_account_roles ar WHERE ar.account_id=? AND ar.role_id=p.role_id)
-      OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)) LIMIT 1';
-    return cms_query($db,$sql,[$permission,$id,$id])->fetchColumn()!==false;
+    if (!isset(cms_permission_catalog()[$permission])) return false;
+    return cms_query($db,cms_access_allowed_sql(),[$id,time(),$permission])->fetchColumn()!==false;
 }
 function cms_user_can(?object $user,string $permission): bool {
     return ($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_access_allowed(cms_db(),$user->id,$permission);

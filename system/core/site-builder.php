@@ -1,69 +1,92 @@
 <?php
 require_once __DIR__.'/content-presets.php';
 require_once __DIR__.'/content-layout.php';
+require_once __DIR__.'/structure-functions.php';
 require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/structure-address.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/pages.php';
+require_once __DIR__.'/admin-views.php';
 
 // The builder is a facade over pages, blocks, type definitions and hosts.
 function cms_site_builder_bool($value): int {
     if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid section flag.');
     return (int)$value;
 }
-function cms_site_builder_rows(PDO $db): array {
-    $rows=$db->query("SELECT s.*,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
+function cms_site_builder_rows(PDO $db,?string $uid=null): array {
+    $sql="SELECT s.*,p.sitemap,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
         b.enabled,b.position,b.config_json,b.revision AS block_revision,
-        t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
+        t.author_profile,t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
         h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id
-        JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin
-        ORDER BY p.position,p.uid")->fetchAll();
+        JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin ";
+    $rows=cms_query($db,$sql.($uid===null?'ORDER BY p.position,p.uid':'WHERE s.page_uid=?'),$uid===null?[]:[$uid])->fetchAll();
     return array_column($rows,null,'page_uid');
 }
-function cms_site_builder_token(array $row): string {
-    return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+function cms_structure_settings_links(array $row): array {
+    $scope=['id'=>$row['page_uid'],'type_key'=>$row['type_key'],'preset'=>$row['preset']];
+    return [
+        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$row['type_key'],'cset'=>$row['set_key']]),
+        'type_url'=>cms_admin_structure_route_url('content_types',$scope),
+        'access_url'=>cms_admin_structure_route_url('section_access',$scope)
+    ];
+}
+function cms_site_builder_token(array $row,?array $policy=null): string {
+    return hash('sha256',json_encode([$row,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,?string $uid=null,?array $policy=null): array {
+    $rows=[];$siteLabel=cms_t('site');$policy??=cms_function_policy($db);
+    foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
+        $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
+            'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'address'=>($r['host_origin']??$primary).$r['route_path'],
+            'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
+            'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
+            'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
+            'feed_inherit'=>$c['feed_inherit']??[],'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
+            'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_structure_settings_links($r)+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
+    }
+    return $rows;
+}
+// Type choices are shared by the matrix and the complete constructor.
+function cms_site_builder_choices(?PDO $db,array $rows): array {
+    $managed=array_fill_keys(array_column($rows,'type_key'),true);
+    $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];
+    $presets=cms_content_presets();$choices=[];
+    if ($db) $presets=array_intersect_key($presets,$definitions)+array_fill_keys(array_keys($definitions),'list');
+    foreach($presets as $preset=>$mode) $choices[$preset]=isset($definitions[$preset])?cms_content_type_title($definitions[$preset]):cms_t('ctype_'.$preset);
+    return compact('definitions','presets','choices');
+}
+// Opening the matrix needs no new address, draft or theme variant model.
+// Tokens and projection use the same explicit policy snapshot.
+function cms_site_builder_matrix_model(PDO $db,string $primary,?string $uid,array $policy): array {
+    $rows=cms_site_builder_columns($db,$primary,cms_language_view_settings()['default'],$uid,$policy);
+    $presets=$uid===null?cms_site_builder_choices($db,$rows)['choices']:[];
+    return compact('rows','presets','policy');
 }
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
-    $rows=[];$used=[];$managed=[];
+    $rows=[];$used=[];
     $defaultLocale=cms_language_settings()['default'];
     if ($db) {
         $used=array_fill_keys(array_map('strtolower',$db->query("SELECT p.slug FROM core_pages p WHERE NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)
             UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
-        foreach(cms_site_builder_rows($db) as $key=>$r) {
-            $managed[$r['type_key']]=true;
-            $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
-            $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r),
-                'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-                'address'=>($r['host_origin']??$primary).$r['route_path'],
-                'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
-                'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??cms_t('site'),'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
-                'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
-                'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
-                'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']]),
-                'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
-                'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,
-                'comments'=>$r['comments'],'moderated'=>$r['moderated'],'allow_create'=>$r['allow_create'],'submit_moderated'=>$r['submit_moderated']]+cms_content_layout_config($c)+cms_content_feed_config($c)+cms_content_order_config($c);
-        }
+        $rows=cms_site_builder_columns($db,$primary,$defaultLocale);
     }
-    $presets=cms_content_presets();$choices=[];$offerAll=!$rows;
-    $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];
-    if ($db) {
-        $presets=array_intersect_key($presets,$definitions)+array_fill_keys(array_keys($definitions),'list');
-    }
+    ['definitions'=>$definitions,'presets'=>$presets,'choices'=>$choices]=cms_site_builder_choices($db,$rows);
+    $offerAll=!$rows;
     foreach($presets as $preset=>$mode) {
         $definition=$definitions[$preset]??null;
-        $choices[$preset]=$definition?cms_content_type_title($definition):cms_t('ctype_'.$preset);
         if (!$offerAll&&$new!==$preset) continue;
         $stem=trim(preg_replace('/[^a-z0-9]+/','-',$preset),'-');
         if (sps_page_reserved_address($stem)) $stem='section-'.$stem;
         $slug=$stem;for($n=2;isset($used[strtolower($slug)]);$n++) $slug=$stem.'-'.$n;
+        $rules=cms_structure_rule_defaults($preset);
         $rows['new-'.$preset]=['id'=>'new-'.$preset,'preset'=>$preset,'token'=>'','title'=>$choices[$preset],
             'address'=>'/'.$slug,'locale'=>$defaultLocale,'active'=>0,
-            'visibility'=>'public','default_role'=>'member','filter_text'=>'',
-            'comments'=>$definition['comments']??(in_array($preset,['forum','blog'],true)?1:0),'moderated'=>$definition['moderated']??1,'allow_create'=>$definition['allow_create']??($preset==='forum'?1:0),'submit_moderated'=>$definition['submit_moderated']??1]+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
+            'visibility'=>'public','default_role'=>'member','filter_text'=>'']+array_intersect_key($definition??[],$rules)+$rules+cms_content_typical_output($mode)+cms_content_feed_config([])+cms_content_order_config([]);
     }
-    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
+    return ['rows'=>$rows,'presets'=>$choices,'primary'=>$primary,'policy'=>$db?cms_function_policy($db):[],'views'=>array_map('cms_t',cms_content_view_labels()),'variant_fields'=>cms_block_variant_fields('core-content'),'layout_enums'=>cms_content_layout_enums(),'languages'=>cms_languages()];
 }
 function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $enabled): string {
     $uid=bin2hex(random_bytes(16));$name=cms_h($title);
@@ -81,17 +104,21 @@ function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $en
 }
 function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool $single=false): array {
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
+    $policy=cms_function_policy($db,true);
     $rows=$input['sections']??[];
     if (($input['sections_complete']??null)!=='1'||!is_array($rows)) throw new InvalidArgumentException('Incomplete site builder form.');
-    $existing=cms_site_builder_rows($db);$presets=array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));$out=[];
+    $editing=$single&&count($rows)===1&&is_string(array_key_first($rows))&&!str_starts_with(array_key_first($rows),'new-');
+    $existing=cms_site_builder_rows($db,$editing?array_key_first($rows):null);
+    $presets=$editing?[]:array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));
+    $out=[];
     if ($single?count($rows)!==1:(bool)array_diff_key($existing,$rows)) throw new DomainException('Section list changed. Reload the builder.');
     foreach($rows as $id=>$item) {
         if (!is_array($item)||!is_string($id)) throw new InvalidArgumentException('Invalid section.');
         $old=$existing[$id]??null;
         $preset=$old?$old['preset']:substr($id,4);
         if (!$old&&(!str_starts_with($id,'new-')||!isset($presets[$preset]))) throw new InvalidArgumentException('Unknown section.');
-        if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_site_builder_token($old),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
-        $active=cms_site_builder_bool($item['active']??null);
+        if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_site_builder_token($old,$policy),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
+        $active=$old&&$single?(int)($old['published']&&$old['enabled']):cms_site_builder_bool($item['active']??null);
         if (!$old&&!$active&&!$single) continue;
         $pageActive=$old&&$single?(int)$old['published']:$active;
         $blockActive=$old&&$single?(int)$old['enabled']:$active;
@@ -110,7 +137,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $visibility=cms_content_access_visibility($item['visibility']??null);
         $defaultRole=$item['default_role']??null;
         if (!in_array($defaultRole,['reader','member','blocked'],true)) throw new InvalidArgumentException('Invalid default role.');
-        $flags=[];foreach(['comments','moderated','allow_create','submit_moderated'] as $f) $flags[$f]=cms_site_builder_bool($item[$f]??null);
+        $flags=cms_content_rule_values($item);
         if (cms_query($db,"SELECT 1 FROM core_site_sections WHERE coalesce(host_origin,'')=? AND route_path=? AND page_uid<>?",[$origin??'',$path,$old['page_uid']??''])->fetchColumn()!==false)
             throw new DomainException('Section address already used.');
         if ($origin===null&&cms_query($db,"SELECT 1 FROM core_pages p WHERE '/'||p.slug=? COLLATE NOCASE AND p.uid<>? AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)",[$path,$old['page_uid']??''])->fetchColumn()!==false)
@@ -131,16 +158,21 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         }
         // Type policies are shared by all placements of this section's type.
         cms_query($db,'UPDATE core_content_access SET visibility=?,default_role=?,revision=revision+1 WHERE type_key=?',[$visibility,$defaultRole,$key]);
-        cms_query($db,'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=?',
-            [...array_values($flags),$key]);
+        cms_content_type_rules_write_inside($db,$key,$old?(int)$old['type_revision']:1,$flags);
         $config=array_replace($config,['type'=>$key,'set'=>$set,'view'=>$view,'title'=>$title,
-            'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$flags['allow_create'],
+            'size'=>$size,'comment_size'=>$commentSize,'show_fields'=>$show,'accept_entries'=>$old?(int)($config['accept_entries']??0):$flags['allow_create'],
             'order'=>$config['order']??cms_content_typical_output($view)['order'],
             'filter_text'=>$item['filter_text']??($config['filter_text']??'')]);
         $config=array_replace($config,array_intersect_key($item,['display_variant'=>'','pagination_variant'=>'']+cms_content_layout_config([])+cms_content_feed_config([])+cms_content_order_config([])));
+        if (array_key_exists('feed_modes',$item)) {
+            if (array_key_exists('feed_format',$item)) throw new InvalidArgumentException(cms_t('request_rejected'));
+            unset($config['feed_format']);$config['feed_modes']=$item['feed_modes'];
+        }
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);
+        if ($single&&!$old&&!array_key_exists('feed_modes',$item)) cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.feed_inherit',json(?)),revision=revision+1 WHERE id=?",
+            [json_encode(['rss','json'],JSON_THROW_ON_ERROR),$block]);
         if ($origin!==null) cms_site_section_register_origin($db,$origin,$path,$uid,$locale,$old!==null&&$previousOrigin===$origin);
         if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=?,route_path=? WHERE page_uid=?',[$origin,$path,$uid]);
         else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin,$path]);

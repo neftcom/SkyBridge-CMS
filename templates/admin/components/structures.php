@@ -2,6 +2,7 @@
 <?php if($s['selected']===null&&empty($vm['structure_tabs_in_chrome'])): ?><nav class="panel-subtabs structure-tabs" aria-label="<?=$h($tr('site_builder_sections'))?>">
 <?php foreach($s['tabs'] as $key=>$label): ?><a href="<?=$h(cms_structure_url($key))?>" <?=$key===$tab?'aria-current="page"':''?>><?=$h($label)?></a><?php endforeach; ?>
 </nav><?php endif; ?>
+<?php if($tab==='@functions'): require __DIR__.'/structure-functions.php';return;endif; ?>
 <?php if($s['selected']!==null): ?>
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><p><a href="<?=$h($url)?>"><?=cms_admin_icon('back')?> <?=$h($tr('structure_back'))?></a></p><?php endif; ?>
 <?php if(isset($vm['structure_review'])): $review=$vm['structure_review']; ?>
@@ -16,6 +17,10 @@
 <div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button> <button type="submit" name="review" value="1"><?=$h($tr('structure_review'))?></button></div>
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
 </form>
+<?php foreach($s['editor']['navigation']['groups']??[] as $g): ?>
+<form method="post" id="nav-<?=$h($g['group_id'])?>" action="bloks.php?section_uid=<?=$h($s['selected']['id'])?>">
+<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_view','group_id'=>$g['group_id'],'revision'=>$g['revision'],'section_uid'=>$s['selected']['id'],'builder'=>'1'])?>
+</form><?php endforeach; ?>
 <?php if($s['tab']==='forum'): ?>
 <form id="subforum-create" method="post" action="<?=$h(cms_structure_url($s['tab'],['section_uid'=>$s['selected']['id']]))?>">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="create_subforum"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>"><input type="hidden" name="token" value="<?=$h($s['selected']['token'])?>"><input type="hidden" name="draft_key" value="sf_<?=bin2hex(random_bytes(16))?>">
@@ -34,10 +39,10 @@
 <?php else: ?><input type="hidden" name="preset" value="<?=$h($tab)?>">
 <label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($creating&&is_string($_POST['address']??null)?$_POST['address']:$s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
 <?php endif; ?></div><div class="structure-actions">
-<button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 <button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>
+<button type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button>
 </div></form>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=4"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=7"></script>
 <?php endif; ?>
 <div class="structure-table" tabindex="0" role="region" aria-label="<?=$h($s['tabs'][$tab])?>">
 <table class="tables"><thead><tr><th scope="col"><?=$h($tr('title'))?></th><th scope="col"><?=$h($tr('structure_location'))?></th><th scope="col"><?=$h($tr('structure_address'))?></th><th scope="col"><?=$h($tr('structure_state'))?></th><th scope="col"><?=$h($tr('structure_actions'))?></th></tr></thead><tbody>
@@ -46,7 +51,7 @@ $identity=$blocks?['block_id'=>$r['id'],'revision'=>$r['revision']]:['section_ui
 <tr><td><?php if($blocks): ?><?=$h($r['title'])?><?php else: ?><a href="<?=$h(cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=$h($r['title'])?></a><?php endif; ?></td><td><?=$h($r['location']??$tr('site'))?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
 <td><?=$h($tr($active?'enabled':'structure_off'))?><?php if(!$available): ?><small> · <?=$h($tr($blocks?'structure_not_available':'structure_type_disabled'))?></small><?php endif; ?></td>
 <td><div class="structure-actions">
-<a<?=cms_admin_icon_control('setting',$tr('settings').' — '.$r['title'])?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a>
+<?php if(!$blocks||$available): ?><a<?=cms_admin_icon_control('setting',$tr('settings').' — '.$r['title'])?> href="<?=$h($blocks?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]))?>"><?=cms_admin_icon('setting')?></a><?php endif; ?>
 <form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
 <input type="hidden" name="act" value="<?=$blocks?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button type="submit"<?=cms_admin_icon_control($active?'eye-off':'eye',$tr($active?'structure_disable':'structure_enable').' — '.$r['title'])?> data-display="<?=$active?'on':'off'?>" <?=$active||$available?'':'disabled'?>><?=cms_admin_icon($active?'eye-off':'eye')?></button></form>
 <details class="cms-icon-delete"><summary<?=cms_admin_icon_control('trash',$tr('delete').' — '.$r['title'])?>><?=cms_admin_icon('trash')?></summary><form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>

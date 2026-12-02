@@ -998,3 +998,52 @@ Paquet dans le dossier install
 Ce paquet a déjà été appliqué. Libérez le dossier install avant d’y placer le prochain paquet.
 Le dossier install contient déjà un assistant. Ouvrez-le pour vérifier l’état du paquet.
 Ouvrir l’assistant du dossier install
+Statistiques
+Groupes et droits
+Nombre d’utilisateurs
+Avec une session active
+Inscrits sur la période
+Anniversaires à venir
+Période en jours
+Date de naissance
+Vérifiez la date de naissance.
+Date d’inscription
+Sens
+Identifiant ou courriel
+Contacts publics
+Boîte de réception
+Sous-forum
+Groupe de sujets
+Groupes de sujets
+Sujets
+Messages
+Aucun message
+Aucun sujet
+Élément à ajouter
+Un bloc de page utilise ce groupe. Choisissez d’abord un autre groupe dans les réglages du bloc.
+Fonctions
+Fonction
+Déterminé par la vue
+Les fonctions par défaut sont affichées. Enregistrez pour les appliquer à cette structure.
+Le dossier install a été nettoyé.
+Le paquet a été appliqué. Le compte hébergeur doit confier le dossier protégé au panneau de mise à jour pour son nettoyage.
+Modules de sortie
+Modules d’entrée
+Bibliothèques
+Composants
+Modules autonomes
+Retour au tableau de bord
+Confirmer l’installation du ZIP
+Paquet installé
+Sélectionnez à nouveau le ZIP vérifié
+Le propriétaire du serveur doit approuver le SHA-256 de ce paquet.
+Utilisez la maintenance avec sauvegarde pour mettre à jour ce schéma.
+Mise à jour protégée
+Le service de mise à jour est indisponible.
+Le service a rejeté la demande ou la signature de la version.
+Le service est prêt à rechercher les mises à jour.
+Vérification du paquet signé et des fichiers locaux.
+Vérification du démarrage de la nouvelle version PHP-FPM.
+Une récupération inachevée a été détectée. Le site reste fermé jusqu’à vérification.
+Un service dédié effectue la mise à jour et vérifie la signature avant le téléchargement.
+Envoi de la demande. Les vérifications d’état continuent même si PHP-FPM est temporairement indisponible.

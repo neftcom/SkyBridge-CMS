@@ -21,7 +21,7 @@ function cms_request_locale(array $languages,bool $preference=true): string {
     $chosen=cms_language_pick($languages,$_GET['lang']??null,$preference?($_COOKIE['cms_lang']??null):null);
     if ($chosen!==null) return $chosen;
     $host=$GLOBALS['cms_host']['locale']??null;
-    return cms_locale_code($host)?$host:cms_language_settings()['default'];
+    return cms_locale_code($host)?$host:cms_language_view_settings()['default'];
 }
 function cms_ui_locale(): string {
     try {return cms_request_locale(CMS_UI_LANGUAGES+CMS_LANGUAGES);}
@@ -44,6 +44,24 @@ function cms_language_settings(?string $site=null): array {
     $value=sps_storage_json_read(sps_data_path('config/languages.json',$site),['default'=>'ru','digest'=>'ru']);
     return ['default'=>cms_language($value['default'] ?? null),'digest'=>cms_language($value['digest'] ?? null)];
 }
+// Only presentation reads in an explicitly initialized HTTP request reuse
+// this snapshot. Settings forms, writes and background work keep live reads.
+// A transaction never publishes a provisional value into the view cache.
+final class CmsLanguageView {
+    private static bool $active=false;
+    private static ?array $value=null;
+    public static function begin(): void {self::$active=true;self::$value=null;}
+    public static function invalidate(): void {self::$value=null;}
+    public static function read(): array {
+        if (!self::$active) return cms_language_settings();
+        if (!cms_db_exists()||cms_db()->inTransaction()) {
+            self::invalidate();
+            return cms_language_settings();
+        }
+        return self::$value??=cms_language_settings();
+    }
+}
+function cms_language_view_settings(): array {return CmsLanguageView::read();}
 function cms_language_revision(array $settings): string {
     return hash('sha256',json_encode($settings,JSON_THROW_ON_ERROR));
 }
@@ -144,13 +162,15 @@ function cms_content_browse_request(array $query,int $id): array {
     return $out;
 }
 function cms_language_query_params(array $query): array {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p','new_entry','folder','type','order','ext','size','tree_p'];
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','days','dir','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p','new_entry','folder','type','order','ext','size','tree_p'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     if (($query['view']??null)==='theme_editor') {
         require_once __DIR__.'/theme-contract.php';
         $file=$query['file']??null;
-        if (cms_theme_editor_id($file)!==null) $out['file']=$file;
+        $theme=$query['theme']??'base-minimal';
+        if (is_string($theme)&&isset($query['theme'])&&cms_theme_editor_root($theme)!==null) $out['theme']=$theme;
+        if (is_string($theme)&&cms_theme_editor_id($file,$theme)!==null) $out['file']=$file;
         if (is_string($file)&&str_starts_with($file,'locales/')&&is_string($query['locale_key']??null)&&preg_match('/^[a-z][a-z0-9_.-]*$/D',$query['locale_key'])) $out['locale_key']=$query['locale_key'];
         if (is_string($query['placement']??null)&&preg_match('/^[1-9]\d*:[a-z][a-z-]*$/D',$query['placement'])) $out['placement']=$query['placement'];
     }
@@ -176,7 +196,7 @@ function cms_language_switch(): string {
 function cms_local_path(string $path,?string $language=null): string {
     if (!str_starts_with($path,'/') || str_starts_with($path,'//') || preg_match('/[\x00-\x20\x7f\\\\]/',$path)) return $path;
     $language ??=cms_content_locale();
-    if ($language===cms_language_settings()['default'] && !isset($_GET['lang'])) return $path;
+    if (!isset($_GET['lang']) && $language===cms_language_view_settings()['default']) return $path;
     $parts=explode('#',$path,2);
     $url=$parts[0];$fragment=isset($parts[1])?'#'.$parts[1]:'';
     if (preg_match('/(?:\?|&)lang=/',$url)) return $path;

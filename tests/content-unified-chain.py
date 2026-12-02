@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the direct core schema and its current relationships."""
 import re
+import hashlib
 import sqlite3
 import json, subprocess
 from pathlib import Path
@@ -9,6 +10,7 @@ core = Path(__file__).resolve().parents[1] / 'system/core'
 base = ['schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql',
         'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql']
 target = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(core/'db.php').read_text())[1])
+base_version = int(re.search(r'const CMS_DB_BASE=(\d+);',(core/'db-migrations.php').read_text())[1])
 n=0
 
 def check(ok,label):
@@ -17,11 +19,16 @@ def check(ok,label):
     n+=1
 
 def fresh(end):
-    assert end==target
+    assert base_version<=end<=target
     db=sqlite3.connect(':memory:',isolation_level=None)
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
     for file in base: db.executescript((core/file).read_text())
-    db.execute(f'PRAGMA user_version={target}')
+    db.execute(f'PRAGMA user_version={base_version}')
+    for version in range(base_version+1,end+1):
+        raw=(core/'migrations'/f'{version:06d}.sql').read_bytes()
+        db.executescript(raw.decode('utf-8'))
+        db.execute('INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)',(version,hashlib.sha256(raw).hexdigest()))
+        db.execute(f'PRAGMA user_version={version}')
     return db
 
 def rejected(db,sql,args=()):
@@ -52,7 +59,7 @@ if __name__ == '__main__':
     db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,1,'forum','forum','board','https://forum.example.test','/community/forum')",(page,))
     check(db.execute('SELECT route_path FROM core_site_sections').fetchone()==('/community/forum',),'nested route retained')
     check(db.execute('SELECT permissions FROM core_account_individual_scopes').fetchone()==(35,),'individual permissions retained')
-    check(db.execute('SELECT count(*) FROM core_schema_migrations').fetchone()==(0,),'direct baseline has no historical receipts')
+    check(db.execute('SELECT count(*) FROM core_schema_migrations').fetchone()==(target-base_version,),'only deployed forward migration receipts')
     profiles=fresh(target)
     profiles.execute("INSERT INTO core_content_types(type_key,title) VALUES('mask-0','Mask')")
     for bad in (-1,27,1.5,'bad'):

@@ -9,6 +9,7 @@
 <p><a href="/install/"><?=cms_h(cms_t('mt_refresh'))?></a></p>
 <?php elseif(!$vm['runtime_ready']): ?><?php if($vm['notice']===''): ?><p role="alert"><?=cms_h(cms_t('setup_runtime'))?></p><?php endif; ?>
 <?php else: ?>
+<?php if(!empty($vm['runtime_features'])): ?><details><summary><?=cms_h(cms_t('settings_runtime_check'))?></summary><ul><?php foreach($vm['runtime_features'] as $check): ?><li><?=cms_h($check['label'])?> · <?=cms_h($check['detail'])?></li><?php endforeach; ?></ul></details><?php endif; ?>
 <nav class="panel-tabs" aria-label="<?=cms_h(cms_t('j0534'))?>"><?php foreach([0=>'setup_quick',1=>'setup_advanced'] as $mode=>$label): ?><a href="/install/<?=$mode?'?advanced=1':''?>" <?=$mode===(int)$vm['advanced']?'aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?></nav>
 <form method="post" action="/install/<?=$vm['advanced']?'?advanced=1':''?>">
 <label><?=cms_h(cms_t('primary_origin'))?><input type="url" name="primary_origin" value="<?=cms_h($vm['origin'])?>" readonly></label>

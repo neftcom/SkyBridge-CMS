@@ -33,24 +33,64 @@ function cms_content_parameter_attach(PDO $db,array $post): string {
 // Resolve shared filters to the union of eligible type-local assignments.
 // Public eligibility is checked again inside each correlated SQL predicate.
 function cms_content_filter_fields(PDO $db,string $type,array $conditions,bool $public=true): array {
-    $fields=$type===''?[]:cms_content_fields($db,$type);
+    $fields=$type===''?[]:cms_content_fields($db,$type);$selectors=[];
     foreach($conditions as $c) {
         $key=$c['field'];
-        if (!str_starts_with($key,'@')||isset($fields[$key])) continue;
-        $id=cms_content_parameter_key(substr($key,1));
-        $sql='SELECT f.* FROM core_content_fields f WHERE f.parameter_key=? AND f.archived=0';
-        $args=[$id];
-        if ($type!=='') {$sql.=' AND f.type_key=?';$args[]=$type;}
+        if (!str_starts_with($key,'@')||isset($fields[$key])||isset($selectors[$key])) continue;
+        $selectors[$key]=cms_content_parameter_key(substr($key,1));
+    }
+    if (!$selectors) return $fields;
+    // The unique (type_key,parameter_key) assignment already belongs to the
+    // fresh local field projection. Do not query it or its choice options again.
+    if ($type!=='') {
+        $local=[];
+        foreach($fields as $field) if ($field['parameter_key']!==null&&!(int)$field['archived']
+            &&(!$public||((int)$field['public']&&(int)$field['searchable'])))
+            $local[$field['parameter_key']]=$field;
+        foreach($selectors as $key=>$id) {
+            if (!isset($local[$id])) continue;
+            $field=$local[$id];
+            if (cms_content_choice_type($field['field_type'])) {
+                $field['options']=array_fill_keys(array_keys($field['options']??[]),true);
+                ksort($field['options'],SORT_STRING);
+            } else unset($field['options']);
+            $fields[$key]=$field;
+        }
+        return $fields;
+    }
+    // Mixed types: fetch eligible assignments and their options in bounded
+    // batches. Preserve selector order, the first ordered definition, and the
+    // union of option keys in type/field order. Never retain rights in a cache.
+    $groups=[];
+    foreach(array_chunk(array_values(array_unique($selectors)),200) as $ids) {
+        $sql='SELECT f.* FROM core_content_fields f WHERE f.parameter_key IN ('.implode(',',array_fill(0,count($ids),'?')).') AND f.archived=0';
         if ($public) $sql.=' AND f.public=1 AND f.searchable=1';
-        $rows=cms_query($db,$sql.' ORDER BY f.type_key,f.field_key',$args)->fetchAll();
+        foreach(cms_query($db,$sql.' ORDER BY f.parameter_key,f.type_key,f.field_key',$ids) as $row)
+            $groups[$row['parameter_key']][]=$row;
+    }
+    $targets=[];$pairs=[];
+    foreach($selectors as $key=>$id) {
+        $rows=$groups[$id]??[];
         if (!$rows) continue;
         $field=$rows[0];
         if (cms_content_choice_type($field['field_type'])) {
-            $field['options']=[];
-            foreach($rows as $r) foreach(cms_query($db,'SELECT option_key FROM core_content_choice_options WHERE type_key=? AND field_key=?',[$r['type_key'],$r['field_key']])->fetchAll(PDO::FETCH_COLUMN) as $option)
-                $field['options'][$option]=true;
+            $field['options']=[];$targets[$key]=$rows;
+            foreach($rows as $r) $pairs[$r['type_key']."\0".$r['field_key']]=[$r['type_key'],$r['field_key']];
         }
         $fields[$key]=$field;
+    }
+    $options=[];
+    foreach(array_chunk(array_values($pairs),200) as $chunk) {
+        $args=[];foreach($chunk as [$typeKey,$fieldKey]) {$args[]=$typeKey;$args[]=$fieldKey;}
+        $sql='WITH wanted(type_key,field_key) AS (VALUES '.implode(',',array_fill(0,count($chunk),'(?,?)')).')
+            SELECT o.type_key,o.field_key,o.option_key FROM wanted CROSS JOIN core_content_choice_options o
+            ON o.type_key=wanted.type_key AND o.field_key=wanted.field_key ORDER BY o.type_key,o.field_key,o.option_key';
+        foreach(cms_query($db,$sql,$args) as $row) $options[$row['type_key']."\0".$row['field_key']][$row['option_key']]=true;
+    }
+    foreach($targets as $key=>$rows) {
+        $values=[];
+        foreach($rows as $r) foreach($options[$r['type_key']."\0".$r['field_key']]??[] as $option=>$enabled) $values[$option]=$enabled;
+        $fields[$key]['options']=$values;
     }
     return $fields;
 }

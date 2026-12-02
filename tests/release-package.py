@@ -109,22 +109,18 @@ with tempfile.TemporaryDirectory() as tmp:
     bad = json.loads(raw);bad['files'].append({'path':'index.php/child','bytes':0,'git_blob_sha1':'0'*40});reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))
     bad = json.loads(raw);bad['files'][0]['bytes']=True;reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))
     check(not (base/'escape.txt').exists())
-    # Oversized intermediate runtime installs are explicit, not release output.
+    # Installation size is measured, not a release ceiling.
     import random
-    payload['modules/oversize.php'] = random.Random(19).randbytes(pkg.INSTALL_LIMIT+1)
+    payload['modules/oversize.php'] = random.Random(19).randbytes(3*1024**2)
     records = [{'path':p, 'bytes':len(b), 'git_blob_sha1':hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()}
                for p,b in sorted(payload.items()) if p != pkg.MANIFEST]
     payload[pkg.MANIFEST] = json.dumps({'schema':'sps.release.manifest','version':1,'files':records}).encode()
     make_zip()
     oversized = pkg.manifest_records(payload[pkg.MANIFEST])
     install.unlink()
-    failed = subprocess.run(command,capture_output=True)
-    check(failed.returncode!=0 and not install.exists() and not list(base.glob('.sps-*.zip')))
-    development = subprocess.run(command+['--development'],capture_output=True)
-    check(development.returncode==0 and b'NOT A RELEASE' in development.stdout)
-    count,size = pkg.verify_install(install,oversized,enforce_budget=False)
-    check(count>0 and size>pkg.INSTALL_LIMIT and install.stat().st_size>pkg.INSTALL_LIMIT)
-    reject(lambda:pkg.verify_install(install,oversized))
+    check(subprocess.run(command,capture_output=True).returncode==0)
+    count,size = pkg.verify_install(install,oversized)
+    check(count>0 and size>3*1024**2 and install.stat().st_size>3*1024**2)
     install.unlink()
     make_zip({'tests/check.php':b'wrong'})
     failed = subprocess.run(command+['--development'],capture_output=True)

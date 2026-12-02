@@ -4,6 +4,7 @@ $source=dirname(__DIR__);
 require $source.'/system/install-site.php';
 require_once $source.'/system/admin-credentials.php';
 require_once $source.'/system/core/site-builder-admin.php';
+require_once $source.'/system/core/admin-dashboard.php';
 $n=0;function generic_check($ok,$msg): void {global $n;if (!$ok) throw new LogicException($msg);++$n;}
 $root=sys_get_temp_dir().'/cms-init-test-'.bin2hex(random_bytes(8));mkdir($root,0700);
 define('DR',$root);
@@ -119,6 +120,71 @@ generic_check(!(int)$created['published']&&!(int)$created['enabled']&&(int)$crea
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'create preserves other sections');
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
+$matrix=cms_structure_catalog($db,$primary,'@functions');
+generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display_neighbors'],$matrix['functions']['input_title'],$matrix['functions']['pagination']),'one column per persisted section and catalog-owned features');
+generic_check(cms_content_feed_local_modes($matrix['columns'][$uid])===['rss'=>'auto','json'=>'auto'],'new structure inherits independent site feed defaults');
+cms_structure_save_site_policy($db,['catalog'=>$matrix['catalog_token'],'complete'=>'1','policy'=>['rss'=>'1']]);
+$feedPolicy=cms_structure_catalog($db,$primary,'@functions');
+generic_check(cms_structure_catalog($db,$primary,'@functions',$uid,$uid)['columns'][$uid]['states']['rss'],'typical preview inherits site feed default');
+generic_check($feedPolicy['columns'][$uid]['states']['rss']&&!$feedPolicy['columns'][$uid]['states']['json'],'site default supplies only the inherited public format');
+cms_structure_save_site_policy($db,['catalog'=>$feedPolicy['catalog_token'],'complete'=>'1','policy'=>['rss'=>'auto']]);
+$column=$matrix['columns'][$uid];
+$matrixPost=['section_uid'=>$uid,'token'=>$column['token'],'catalog'=>$matrix['catalog_token'],'complete'=>'1',
+    'features'=>['display_neighbors'=>'1','input_summary'=>'2','rss'=>'1','json'=>'1']];
+cms_structure_save_functions($db,$matrixPost);
+$changed=cms_structure_catalog($db,$primary,'@functions')['columns'];
+generic_check($changed[$uid]['states']['display_neighbors']&&$changed[$uid]['states']['input_summary']===2&&$changed[$forum['page_uid']]===$matrix['columns'][$forum['page_uid']],'only edited column changes');
+$preview=cms_structure_catalog($db,$primary,'@functions',null,$uid);
+generic_check(!$preview['columns'][$uid]['states']['display_neighbors']&&$preview['columns'][$uid]['token']===$changed[$uid]['token'],'reset preview leaves saved values intact');
+try {cms_structure_save_functions($db,$matrixPost);throw new LogicException('Stale matrix accepted');} catch(DomainException) {}
+$matrixPost['token']=$changed[$uid]['token'];$matrixPost['features']=['rss'=>'0','display_neighbors'=>'auto'];
+foreach ([['catalog'=>'stale'],['complete'=>''],['features'=>['rss'=>'0','pagination'=>'0']]] as $bad) {
+    try {cms_structure_save_functions($db,$bad+$matrixPost);throw new LogicException('Invalid matrix accepted');}
+    catch(InvalidArgumentException|DomainException) {}
+    generic_check(cms_structure_catalog($db,$primary,'@functions')['columns'][$uid]['token']===$matrixPost['token'],'invalid patch atomic');
+}
+cms_structure_save_functions($db,$matrixPost);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check(!$after['states']['rss']&&$after['states']['json']&&$after['states']['input_summary']===2&&$after['display_neighbors']==='auto','explicit off, omitted keys survive, inheritance restored');
+$policyPost=['catalog'=>$matrix['catalog_token'],'complete'=>'1','policy'=>['json'=>'deny','display_neighbors'=>'1']];
+cms_structure_save_site_policy($db,$policyPost);
+$withPolicy=cms_structure_catalog($db,$primary,'@functions');
+generic_check(!$withPolicy['columns'][$uid]['states']['json']&&$withPolicy['columns'][$uid]['states']['display_neighbors'],'global prohibition and inherited layout applied');
+try {cms_structure_save_site_policy($db,$policyPost);throw new LogicException('Stale site policy accepted');} catch(DomainException) {}
+try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$after]],$primary);throw new LogicException('Stale structure form accepted');}
+catch(DomainException $expected) {generic_check(true,'ordinary structure form invalidated by site policy change');}
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+$feedControls=cms_content_feed_controls($ordinary,$withPolicy['policy']);
+generic_check($feedControls['json']['blocked']&&$feedControls['json']['mode']==='1'&&!$feedControls['json']['effective'],'denied JSON retains its saved preference');
+generic_check(!$feedControls['rss']['blocked']&&array_keys($feedControls['rss']['options'])===['auto',0,1],'ordinary form exposes independent RSS modes');
+generic_check(array_keys(cms_function_local_options('display_neighbors','auto',['auto'=>1,0=>2,1=>3],['display_neighbors'=>'deny']))===['auto'],'layout form offers only the preserved local mode under site denial');
+$ordinary['feed_format']='off';
+$beforeRejected=cms_site_builder_rows($db,$uid)[$uid];
+try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);throw new LogicException('Disallowed ordinary structure update accepted');}
+catch(InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$beforeRejected,'denied feed change rolls back the full ordinary form');}
+$blocked=['section_uid'=>$uid,'token'=>$withPolicy['columns'][$uid]['token'],'catalog'=>$withPolicy['catalog_token'],'complete'=>'1','features'=>['json'=>'1']];
+try {cms_structure_save_functions($db,$blocked);throw new LogicException('Blocked local change accepted');} catch(InvalidArgumentException) {}
+$blocked['features']=['input_title'=>'2'];
+cms_structure_save_functions($db,$blocked);
+cms_structure_save_site_policy($db,['catalog'=>$withPolicy['catalog_token'],'complete'=>'1','policy'=>['json'=>'auto','display_neighbors'=>'auto']]);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check($after['states']['json']&&!$after['states']['display_neighbors'],'removing global policy restores preserved local mode and profile');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+unset($ordinary['feed_format']);$ordinary['feed_modes']=['rss'=>'auto','json'=>'0'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check(cms_content_feed_local_modes($after)===['rss'=>'auto','json'=>'0'],'ordinary structure form writes independent matrix modes');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+unset($ordinary['feed_format']);$ordinary['feed_modes']=['rss'=>'0','json'=>'1'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+$after=cms_structure_catalog($db,$primary,'@functions')['columns'][$uid];
+generic_check(cms_content_feed_local_modes($after)===['rss'=>'0','json'=>'1'],'ordinary form can remove inheritance explicitly');
+$scoped=cms_structure_catalog($db,$primary,'@functions',$uid);
+generic_check(array_keys($scoped['columns'])===[$uid]&&$scoped['selected']['preset']==='forum','context matrix bound to selected UID');
+$patch=['section_uid'=>$uid,'token'=>$after['token'],'catalog'=>$scoped['catalog_token'],'complete'=>'1','features'=>['sitemap'=>'0']];
+cms_structure_save_functions($db,$patch);
+generic_check(!(int)cms_site_builder_rows($db,$uid)[$uid]['sitemap']&&(int)cms_site_builder_rows($db,$forum['page_uid'])[$forum['page_uid']]['sitemap'],'page sitemap preference isolated');
+$catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
 $peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];
 $copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$peerId.':'.$peer['token']];
@@ -140,12 +206,69 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings,$forum['page_uid']=>$settings]],$primary);throw new LogicException('Multi-instance settings accepted');}
 catch(InvalidArgumentException $expected) {generic_check(true,'other instance rejected');}
 $token=cms_site_builder_token($row);
-cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'1']);
+$overview=array_column(cms_admin_dashboard_sections($db),null,'id');
+generic_check(array_keys($overview)===array_keys(cms_site_builder_rows($db)),'overview includes every connected structure in position order');
+generic_check($overview[$uid]['token']===$token&&!$overview[$uid]['active']&&$overview[$uid]['settings']===cms_structure_url('forum',['section_uid'=>$uid]),'overview controls address the selected structure');
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$overview[$uid]['token'],'active'=>'1']);
+generic_check(array_column(cms_admin_dashboard_sections($db),null,'id')[$uid]['active'],'overview reads the resulting visibility');
 $visible=cms_site_builder_rows($db)[$uid];
 generic_check((int)$visible['published']===1&&(int)$visible['enabled']===1&&$visible['type_revision']===$row['type_revision'],'toggle only display');
 try {cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token,'active'=>'0']);throw new LogicException('Stale toggle accepted');}
 catch(DomainException $expected) {generic_check(true,'stale toggle rejected');}
 $thirdEntry=cms_content_save($db,['type_key'=>$visible['type_key'],'type_revision'=>$visible['type_revision'],'entry_id'=>'','revision'=>0,'title'=>'Retained topic','body'=>'<p>Text</p>','summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$visible['set_key']]]);
+require_once $source.'/system/core/search.php';
+require_once $source.'/system/core/content-feeds.php';
+$publicPages=static fn()=>array_column(iterator_to_array(cms_search_page_rows(),false),'uid');
+generic_check(in_array($uid,$publicPages(),true),'published structure indexed before override');
+$applyFeatures=static function(array $changes) use($db,$uid,$primary): void {
+    $matrix=cms_structure_catalog($db,$primary,'@functions',$uid);
+    cms_structure_save_functions($db,['section_uid'=>$uid,'catalog'=>$matrix['catalog_token'],'token'=>$matrix['selected']['token'],'features'=>$changes,'complete'=>'1']);
+};
+// Type permission and placement acceptance remain separate after a matrix
+// write and after saving the ordinary structure settings.
+$applyFeatures(['allow_create'=>'0','accept_entries'=>'1']);
+$readConfig=static fn()=>json_decode(cms_site_builder_rows($db,$uid)[$uid]['config_json'],true,32,JSON_THROW_ON_ERROR);
+$local=$readConfig();
+generic_check($local['accept_entries']===1&&cms_content_submission_definition($db,$local)!==null&&cms_content_submission_model($db,$local)===null,'stored submission definition survives type permission denial');
+$ordinary=cms_structure_catalog($db,$primary,'forum',$uid)['selected'];
+cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$ordinary]],$primary);
+generic_check($readConfig()['accept_entries']===1,'ordinary settings do not reset independent placement preference');
+$applyFeatures(['allow_create'=>'1']);
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'restored type permission reuses saved placement');
+require_once $source.'/system/core/content-management.php';
+$delegated=cms_account_create('p0-rule-admin','p0-rule-admin@example.test','fixture-password-rules',true);
+$typeKey=$visible['type_key'];
+cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$typeKey,$delegated]);
+$settingsPost=static function() use($db,$typeKey,$delegated): array {
+    $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);$p=$m['submission_placement'];
+    return array_map('strval',cms_content_rule_values($m['settings']))+['complete'=>'1','type_revision'=>$m['settings']['revision'],
+        'block_id'=>$p['id'],'block_revision'=>$p['revision'],'accept_entries'=>(string)$p['accept_entries']];
+};
+$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$delegated,$typeKey,'scope_settings',$p));
+$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'0']));
+generic_check($readConfig()['accept_entries']===1&&cms_content_submission_model($db,$readConfig())===null,'delegated type denial preserves placement');
+$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'1','accept_entries'=>'0']));
+generic_check((int)cms_content_type($db,$typeKey)['allow_create']===1&&$readConfig()['accept_entries']===0,'delegated placement denial preserves type permission');
+$stale=$post;$post=$settingsPost();
+foreach([array_replace($post,['block_id'=>$forum['block_id']]),array_replace($post,['block_revision'=>$stale['block_revision']]),array_diff_key($post,['accept_entries'=>true])] as $bad) {
+    $before=cms_site_builder_rows($db,$uid)[$uid];
+    try {$saveRules($bad);throw new LogicException('Invalid delegated placement accepted');}
+    catch(DomainException|InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'invalid delegated write is atomic');}
+}
+$saveRules(array_replace($post,['accept_entries'=>'1']));
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'delegated placement restored');
+// A hidden group keeps its configuration but never becomes an author target.
+cms_query($db,'UPDATE core_content_sets SET public=0,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
+generic_check(cms_content_submission_definition($db,$readConfig())!==null&&cms_content_submission_model($db,$readConfig())===null,'hidden group preserves definition but denies submission');
+cms_query($db,'UPDATE core_content_sets SET public=1,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
+generic_check(cms_content_submission_model($db,$readConfig())!==null,'restored group uses original definition');
+$applyFeatures(['search_index'=>'0','rss'=>'0','json'=>'1']);
+$blockId=(int)$visible['block_id'];
+generic_check(!in_array($uid,$publicPages(),true)&&cms_site_section_page_allowed($db,$uid,''),'search exclusion preserves the public page');
+generic_check(cms_content_feed_model($db,$blockId,'rss','en')===null&&cms_content_feed_model($db,$blockId,'json','en')!==null,'matrix controls the two public feed formats independently');
+$applyFeatures(['search_index'=>'auto','rss'=>'1']);
+generic_check(in_array($uid,$publicPages(),true)&&cms_content_feed_model($db,$blockId,'rss','en')!==null,'restored search inheritance and RSS reappear');
+$visible=cms_site_builder_rows($db)[$uid];
 cms_structure_toggle($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($visible),'active'=>'0']);
 $hidden=cms_site_builder_rows($db)[$uid];
 generic_check(!cms_site_section_page_allowed($db,$uid,'')&&(int)$hidden['type_enabled']===1&&cms_content_entry($db,$thirdEntry)!==null,'hide preserves records and type');

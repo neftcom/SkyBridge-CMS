@@ -40,7 +40,7 @@ function cms_request_host(): void {
     $configured=sps_site_origin_configured();
     // Before first setup, trust only the host supplied by the deployment's
     // virtual host. After setup the stored primary origin is authoritative.
-    $primary=cms_primary_origin();
+    $primary=cms_origin_normalize(sps_site_origin_from_server(null,$configured));
     if (!is_string($_SERVER['HTTP_HOST'] ?? null)) throw new InvalidArgumentException('Missing Host.');
     $actual=cms_host_origin($_SERVER['HTTP_HOST'],$scheme);
     $candidate=$actual;

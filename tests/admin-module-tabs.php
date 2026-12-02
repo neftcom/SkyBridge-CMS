@@ -11,9 +11,9 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===['all',...array_keys(sps_admin_module_groups(Module::registry())),'diagnostics'] && $all['active']==='all','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===[...array_keys(sps_admin_module_groups()),'diagnostics'] && $all['active']==='output','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
-foreach (array_keys(sps_admin_module_groups(Module::registry())) as $group) {
+foreach (array_keys(sps_admin_module_groups()) as $group) {
     $_GET=['group'=>$group];
     $ctx=sps_panel_context('modules','index');
     module_tabs_check($ctx['active']===$group && $ctx['tabs']===$all['tabs'],'group navigation '.$group);
@@ -48,7 +48,7 @@ Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(array_keys($settings['tabs'])===['index','mt_update','search','sitemap','services','diagnostics'],'general settings, no access or theme duplicates');
+module_tabs_check(array_keys($settings['tabs'])===['index','mt_update','search','sitemap','editors','services','diagnostics'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 foreach(cms_core_admin_views() as $view) {
@@ -59,14 +59,14 @@ foreach(cms_core_admin_views() as $view) {
     module_tabs_check(substr_count(sps_panel_context_html($ctx),'aria-current="page"')===1,'unique current tab '.$view);
 }
 $_GET=[];
-foreach(['theme'=>'core','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
+foreach(['theme'=>'theme_editor','access'=>'accounts','pass'=>'accounts','factor'=>'accounts'] as $action=>$area)
     module_tabs_check(sps_panel_active('setting',null,null,$action)===$area,'settings owner '.$action);
 module_tabs_check(sps_panel_context('setting','access')['active']==='login_settings','sign-in settings');
-module_tabs_check(sps_panel_active('pages',null,null)==='materials'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
+module_tabs_check(sps_panel_active('pages',null,null)==='publications'&&sps_panel_active('bloks',null,null)==='core','site navigation grouping');
 module_tabs_check(sps_panel_active('module','news-digest',null,'cfg')==='modules','technical settings stay in module branch');
 module_tabs_check(isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'enabled module workspaces visible');
 Module::$disabled=['news-digest','telegram','max','contact-inbox'];
-module_tabs_check(!isset(sps_panel_links()['publications'],sps_panel_links()['contacts']),'disabled workspace links absent');
+module_tabs_check(sps_panel_links()['publications'][1]==='core.php?view=content_records'&&!isset(sps_panel_links()['contacts']),'native publications available with modules disabled');
 
 foreach(cms_core_admin_views() as $view) {
     $_GET=['view'=>$view];$area=cms_core_admin_area($view);
@@ -79,14 +79,21 @@ foreach(cms_core_admin_views() as $view) {
 $_GET=['view'=>'site_builder','structure'=>'forum'];$structure=['tabs'=>['@blocks'=>'Blocks','forum'=>'Forum'],'tab'=>'forum','selected'=>null];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
 module_tabs_check(array_keys($layout['context']['tabs'])===['@blocks','forum']&&$layout['context']['active']==='forum','structure tabs replace generic navigation');
-$structure['selected']=['id'=>str_repeat('a',32),'title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','address'=>'/forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
+$structure['selected']=['id'=>str_repeat('a',32),'type_key'=>'forum-a','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a&cset=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','address'=>'/forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a'];
 $layout=sps_panel_layout('core',sps_panel_context('core','index'),$structure);
-module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[]&&count($layout['selected']['links'])===5&&$layout['selected']['links']['public'][1]==='/forum-a','selected structure has its own workspace and links');
-$section=['id'=>str_repeat('a',32),'preset'=>'forum','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a','address'=>'/forum-a'];
-foreach(['content_types','section_access'] as $view) {
+module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['context']['tabs']===[]&&array_keys($layout['selected']['links'])===['site_builder','functions','blocks','navigation','public','content_types','section_access']&&$layout['selected']['links']['public'][1]==='/forum-a','selected structure has its own workspace and links');
+$section=['id'=>str_repeat('a',32),'preset'=>'forum','type_key'=>'forum-a','title'=>'Forum A','records_url'=>'core.php?view=content_records&ctype=forum-a','type_url'=>'core.php?view=content_types&ctype=forum-a','access_url'=>'core.php?view=section_access&ctype=forum-a','address'=>'/forum-a'];
+foreach(['blocks','content_types','section_access'] as $view) {
     $_GET=['view'=>$view];$layout=sps_panel_layout(cms_core_admin_area($view),sps_panel_context('core','index'),null,$section,$view);
-    module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['selected']['active']===$view&&count($layout['selected']['links'])===5&&$layout['selected']['links']['public'][1]==='/forum-a','retained structure branch '.$view);
+    module_tabs_check($layout['selected']['title']==='Forum A'&&$layout['selected']['active']===$view&&array_keys($layout['selected']['links'])===['site_builder','functions','blocks','navigation','public','content_types','section_access']&&$layout['selected']['links']['public'][1]==='/forum-a','retained structure branch '.$view);
     module_tabs_check($layout['children']===[]&&$layout['context']['tabs']===[],'no unrelated tabs '.$view);
 }
+$section['settings_blocks']=[17=>['owner'=>'extension','label'=>'Extension · #17']];
+$_GET=['view'=>'blocks','block_id'=>'17'];$layout=sps_panel_layout('core',sps_panel_context('core','index'),null,$section,'blocks');
+module_tabs_check($layout['selected']['active']==='block:17'&&isset($layout['selected']['links']['block:17']),'active module placement uses its own settings entry');
+parse_str(parse_url($layout['selected']['links']['block:17'][1],PHP_URL_QUERY),$query);
+module_tabs_check($query===['view'=>'blocks','section_uid'=>$section['id'],'block_id'=>'17'],'module settings link is bound to the selected structure and placement');
+unset($section['settings_blocks']);$layout=sps_panel_layout('core',sps_panel_context('core','index'),null,$section,'blocks');
+module_tabs_check(!isset($layout['selected']['links']['block:17'])&&$layout['selected']['active']==='blocks','removed availability removes only the module entry');
 $_GET=[];
 echo "PASS: $n module navigation checks.\n";

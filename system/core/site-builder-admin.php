@@ -2,19 +2,41 @@
 // The install wizard uses the complete plan; administration edits one instance.
 require_once __DIR__.'/site-builder.php';
 require_once __DIR__.'/admin.php';
+require_once __DIR__.'/theme-fields.php';
 
 function cms_structure_url(string $tab,array $extra=[]): string {
     return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
 }
-function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
+function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
-    $model=cms_site_builder_model($db,$primary,$requested);
+    if ($requested==='@blocks'&&$edit!==null) throw new DomainException(cms_t('request_rejected'));
+    if ($requested==='@functions') {
+        if ($edit!==null&&(!is_string($edit)||!preg_match('/^[a-f0-9]{32}$/D',$edit))) throw new DomainException(cms_t('mt_stale'));
+        $model=cms_site_builder_matrix_model($db,$primary,$edit,cms_function_policy($db,true));
+    } else $model=cms_site_builder_model($db,$primary,$requested);
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
-    $tabs=['@blocks'=>cms_t('j0393')]+$tabs;
+    $tabs=['@blocks'=>cms_t('j0393'),'@functions'=>cms_t('structure_functions')]+$tabs;
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
+    if ($tab==='@functions') {
+        $policy=$model['policy'];
+        $functions=cms_structure_function_catalog();
+        $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
+        if ($edit!==null) {
+            if (!is_string($edit)||!isset($columns[$edit])) throw new DomainException(cms_t('mt_stale'));
+            $selected=cms_structure_admin_context($db,$columns[$edit],$policy,$functions);
+            $columns=[$edit=>$columns[$edit]];
+        }
+        if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
+        foreach ($columns as $uid=>&$column) {
+            $column['matrix']=cms_structure_function_projection($column,$functions,$uid===$defaultsFor,$policy);
+            $column['states']=$column['matrix']['states'];
+        }
+        unset($column);
+        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions,$policy)];
+    }
     if ($tab==='@blocks') {
         $types=cms_block_types();
         foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin,s.route_path FROM core_page_blocks b
@@ -23,9 +45,11 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
             $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
-            $row['settings_url']='core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
+            $row['settings_url']=$row['route_path']!==null
+                ?cms_admin_structure_route_url('blocks',['id'=>$row['page_uid']]).'&block_id='.(int)$row['id']
+                :'core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$row['page_uid'],'block_id'=>$row['id']]);
             $row['location']=html_entity_decode($row['page_title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
-            $row['available']=isset($types[$row['module_id']]);
+            $row['available']=isset($types[$row['module_id']])&&cms_module_placement_allowed($model['rows'][$row['page_uid']]['module_output']??[],$row['module_id']);
             $rows[]=$row;
         }
         $pages=cms_admin_pages();
@@ -40,7 +64,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
         $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
     if ($edit!==null) {
         if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
-        $selected=$rows[$edit];
+        $selected=cms_structure_admin_context($db,$rows[$edit]);
     }
     $editor=$model;
     $editor['layout_sources']=[];
@@ -50,23 +74,78 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null): array {
     }
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;
-    if ($selected&&$tab==='forum') $editor['subforums']=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
+    if ($selected) {
+        require_once __DIR__.'/navigation.php';
+        $root=cms_active_theme_root();
+        $editor['navigation']=cms_nav_admin_model($selected['id'],$root);
+        $variant=cms_theme_choose_form(cms_theme_block_forms($root,'core-content'),$selected['display_variant']);
+        $wrapper=cms_theme_manifest($root)['variant_files']['core-content'][$variant??'']??null;
+        $editor['theme_links']=[];
+        foreach ([false,true] as $detail) {
+            $view=cms_theme_content_view(['mode'=>$selected['view'],'detail'=>$detail]);
+            $file=is_string($wrapper)?$wrapper:cms_theme_content_path($view,$root,$variant);
+            if ($file===null||isset($editor['theme_links'][$file])) continue;
+            $context=in_array($view,cms_theme_file_views($file,$root),true)?$selected['block_id'].':'.$view:null;
+            $editor['theme_links'][$file]=cms_theme_editor_url($root,$file,$context);
+        }
+        if ($tab==='forum') {
+            $groups=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
+            $editor['subforums']=cms_structure_forum_tree($groups,$selected['set_key']);
+        }
+    }
     return compact('tabs','tab','rows','draft','selected','editor');
+}
+function cms_structure_forum_tree(array $groups,string $root): array {
+    $children=[];
+    foreach ($groups as $key=>$node) $children[$node['parent']??''][]=$key;
+    $out=[];$stack=[[$root,'']];
+    while ($stack) {
+        [$key,$prefix]=array_pop($stack);
+        if (!isset($groups[$key])||isset($out[$key])) continue;
+        $path=$prefix===''?$groups[$key]['title']:$prefix.' / '.$groups[$key]['title'];
+        $out[$key]=$groups[$key]+['path'=>$path];
+        foreach (array_reverse($children[$key]??[]) as $child) $stack[]=[$child,$path];
+    }
+    return $out;
+}
+// Build the sidebar from the effective matrix and the existing placements.
+// Unavailable providers keep their rows and data, but do not get a settings link.
+function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,?array $catalog=null,?array $modes=null): array {
+    $modes??=$section['module_output']??cms_section_output_modes($db,$section['id']);
+    $providers=cms_structure_provider_choices($modes,$policy??cms_function_policy($db),$catalog);
+    $blocks=[];
+    if ($providers) foreach(cms_query($db,'SELECT id,module_id,config_json FROM core_page_blocks WHERE page_uid=? ORDER BY position,id',[$section['id']]) as $b) {
+        if (!isset($providers[$b['module_id']])) continue;
+        $config=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $title=$config['title']??'';
+        $blocks[(int)$b['id']]=['owner'=>$b['module_id'],'label'=>$providers[$b['module_id']].' · '.($title!==''?$title.' · ':'').'#'.$b['id']];
+    }
+    $section['settings_blocks']=$blocks;
+    return $section;
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
-    $r=cms_query($db,'SELECT s.page_uid,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid WHERE '.$column.'=?',[$key])->fetch();
+    $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title,b.config_json FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id WHERE '.$column.'=?',[$key])->fetch();
     if(!$r)return null;
-    return ['id'=>$r['page_uid'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-        'records_url'=>'core.php?'.http_build_query(['view'=>'content_records','ctype'=>$r['type_key'],'cset'=>$r['set_key']]),
-        'type_url'=>'core.php?'.http_build_query(['view'=>'content_types','ctype'=>$r['type_key']]),
-        'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path'],
-        'access_url'=>'core.php?'.http_build_query(['view'=>'section_access','ctype'=>$r['type_key']])];
+    $modes=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR)['module_output']??[];
+    return cms_structure_admin_context($db,['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+        'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r),null,null,$modes);
+}
+function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): array {
+    $section=is_string($uid)&&preg_match('/^[a-f0-9]{32}$/D',$uid)?cms_structure_navigation($db,$uid,true):null;
+    if (!$section) throw new DomainException(cms_t('request_rejected'));
+    foreach ([$query,$post] as $input) {
+        foreach (['ctype','type_key'] as $name) {
+            if (array_key_exists($name,$input)&&$input[$name]!==$section['type_key']) throw new DomainException(cms_t('request_rejected'));
+        }
+        if (array_key_exists('section_uid',$input)&&$input['section_uid']!==$uid) throw new DomainException(cms_t('request_rejected'));
+    }
+    return $section;
 }
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
-    $row=cms_site_builder_rows($db)[$uid]??null;
-    if (!$row||!hash_equals(cms_site_builder_token($row),$token)) throw new DomainException('Section changed. Reload.');
+    $row=cms_site_builder_rows($db,$uid)[$uid]??null;
+    if (!$row||!hash_equals(cms_site_builder_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
 function cms_structure_create_subforum(PDO $db,array $post): void {
@@ -75,15 +154,17 @@ function cms_structure_create_subforum(PDO $db,array $post): void {
         $parent=cms_content_key($post['parent_key']??null);
         $title=cms_plain_text($post['title']??null,4096);
         $key=cms_content_key($post['draft_key']??null);
-        if (!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum'
-            ||!isset(cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false)[$parent]))
+        $kind=$post['node_kind']??'catalog';
+        $groups=cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false);
+        if (!in_array($kind,['catalog','category'],true)||($groups[$parent]['kind']??null)!=='catalog'||$title===''
+            ||!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum')
             throw new DomainException(cms_t('mt_stale'));
-        $old=cms_query($db,'SELECT parent_key,title FROM core_content_sets WHERE set_key=?',[$key])->fetch();
+        $old=cms_query($db,'SELECT parent_key,title,kind FROM core_content_sets WHERE set_key=?',[$key])->fetch();
         if ($old) {
-            if ($old['parent_key']!==$parent||$old['title']!==$title) throw new DomainException(cms_t('mt_stale'));
+            if ($old['parent_key']!==$parent||$old['title']!==$title||$old['kind']!==$kind) throw new DomainException(cms_t('mt_stale'));
             return;
         }
-        cms_query($db,"INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'catalog')",[$key,$parent,$title]);
+        cms_query($db,"INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,?)",[$key,$parent,$title,$kind]);
     });
 }
 function cms_structure_create(PDO $db,array $post,string $primary): string {
@@ -100,11 +181,9 @@ function cms_structure_create(PDO $db,array $post,string $primary): string {
 }
 function cms_structure_save_inside(PDO $db,array $post,string $primary): string {
     $uid=$post['section_uid']??null;$items=$post['sections']??null;
-    if (!is_string($uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
+    if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_array($items)||array_keys($items)!==[$uid]||!is_array($items[$uid]))
         throw new InvalidArgumentException('Select exactly one existing section.');
-    $item=$items[$uid];$old=cms_structure_row($db,$uid,$item['token']??null);
-    // Publishing is a separate action. Keep the current placement state.
-    $item['active']=(int)((int)$old['published']&&(int)$old['enabled']);
+    $item=$items[$uid];
     return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>[$uid=>$item]],$primary,true)[0];
 }
 function cms_structure_save(PDO $db,array $post,string $primary): string {
@@ -190,8 +269,10 @@ function cms_structure_delete(PDO $db,array $post): string {
 function cms_structure_block_action(PDO $db,string $action,array $post): void {
     cms_transaction($db,static function(PDO $db) use($action,$post) {
         if ($action==='create_structure_block') {
-            $uid=$post['page_uid']??null;$module=$post['module_id']??null;$types=cms_block_types();
-            if (!is_string($uid)||!is_string($module)||!isset($types[$module])) throw new InvalidArgumentException('Select a page and a block type.');
+            $uid=$post['page_uid']??null;$module=$post['module_id']??null;
+            if (!is_string($uid)||!is_string($module)) throw new InvalidArgumentException('Select a page and a block type.');
+            $types=cms_block_types(cms_section_output_modes($db,$uid),cms_function_policy($db,true));
+            if (!isset($types[$module])) throw new InvalidArgumentException('Select a page and a block type.');
             $config=['title'=>cms_plain_text($post['title']??null,4096)];
             foreach($types[$module]['fields'] as $field) if (array_key_exists('default',$field)) $config[$field['key']]=$field['default'];
             $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn();
@@ -203,7 +284,8 @@ function cms_structure_block_action(PDO $db,string $action,array $post): void {
         if (!$row) throw new DomainException('Block changed or is a managed section.');
         if ($action==='toggle_structure_block') {
             $active=cms_site_builder_bool($post['active']??null);
-            if ($active&&!cms_block_available($row['module_id'])) throw new DomainException('Block provider unavailable.');
+            if ($active&&(!cms_block_available($row['module_id'])||!cms_module_placement_current($db,$row['page_uid'],$row['module_id'])))
+                throw new DomainException('Block provider unavailable.');
             $q=cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',[$active,$id,$rev]);
         } elseif ($action==='delete_structure_block'&&($post['confirm']??null)==='1') {
             cms_structure_check_block_dependencies($db,$id);

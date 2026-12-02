@@ -18,16 +18,7 @@
 <?php endif; ?>
 <?php if($g['kind']==='links'): $options=$g['options']??['view'=>'list','parents'=>[],'sections'=>[]]; ?>
 <form method="post" class="core-inline"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'group_id'=>$g['group_id'],'revision'=>$g['revision'],'act'=>'save_view','section_uid'=>$scope])?>
-<?php $choice=$scope===''?$options['view']:($options['sections'][$scope]??'');$views=$vm['views']??[]; ?>
-<label><?=$h($tr('nav_form'))?> <select name="view"><?php if($scope!==''): ?><option value=""><?=$h($tr('nav_inherit'))?></option><?php endif; ?><?php if($choice!==''&&!isset($views[$choice])): ?><option selected value="<?=$h($choice)?>"><?=$h(sprintf($tr('block_variant_missing'),$choice))?></option><?php endif; ?>
-<?php foreach($views as $mode=>$label): ?><option value="<?=$h($mode)?>" <?=$mode===$choice?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
-<?php if($g['group_id']==='gorizont'): foreach($vm['widget_forms']??[] as $key=>$spec): $selected=($scope===''?($options['widgets']??[]):($options['section_widgets'][$scope]??[]))[$key]??''; ?>
-<label><?=$h($tr($spec['label']))?><select name="widgets[<?=$h($key)?>]"><option value=""><?=$h($tr($scope===''?'content_auto':'nav_inherit'))?></option>
-<?php if($selected!==''&&!isset($spec['forms'][$selected])): ?><option selected value="<?=$h($selected)?>"><?=$h(sprintf($tr('block_variant_missing'),$selected))?></option><?php endif; ?>
-<?php foreach($spec['forms'] as $value=>$label): ?><option value="<?=$h($value)?>" <?=$selected===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label>
-<?php if($key==='section-directory'): ?><label><?=$h($tr('nav_directory_home'))?><select name="directory_policy">
-<?php foreach(['auto'=>'nav_directory_auto','show'=>'nav_directory_show','hide'=>'nav_directory_hide'] as $value=>$label): ?><option value="<?=$value?>" <?=($options['directory_policy']??'auto')===$value?'selected':''?>><?=$h($tr($label))?></option><?php endforeach; ?></select></label><?php endif; ?>
-<?php endforeach; endif; ?><button><?=$h($tr('save'))?></button></form>
+<?php $nav=$vm;$formId=null;require __DIR__.'/components/navigation-forms.php'; ?><button><?=$h($tr('save'))?></button></form>
 <?php if ($scope===''): foreach([...$g['links'],['id'=>0,'label'=>'','page_uid'=>null,'url'=>'']] as $link): ?>
 <form class="core-field-form" method="post">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'group_id'=>$g['group_id'],'revision'=>$g['revision'],'link_id'=>$link['id']])?>

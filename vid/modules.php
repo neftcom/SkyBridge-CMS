@@ -7,20 +7,32 @@ require_once DR.'/system/admin-module-list.php';
 $registry=Module::registry();
 $notice='';$zipReview=null;
 $method=$_SERVER['REQUEST_METHOD']??'GET';
-if ($method==='POST'&&$act==='inspect_zip') {
+if ($method==='POST'&&in_array($act,['inspect_zip','attach_zip'],true)) {
     sps_admin_post();
     try {
         $file=$_FILES['package']??null;
         if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
             throw new InvalidArgumentException(cms_t('mt_upload_error'));
-        require_once DR.'/system/core/module-zip.php';
-        $zipReview=cms_module_zip_review(cms_db(),$file['tmp_name'],$registry);
+        require_once DR.'/system/core/module-attach.php';
+        if ($act==='inspect_zip') {
+            unset($_SESSION['module_zip_offer']);
+            $zipReview=cms_module_zip_review(cms_db(),$file['tmp_name'],$registry);
+            if (cms_module_zip_trusted($zipReview)) $_SESSION['module_zip_offer']=cms_module_zip_offer($zipReview);
+        } else {
+            if (!HTTPS||cms_primary_origin()!==cms_current_origin()) {http_response_code(403);exit;}
+            $offer=$_SESSION['module_zip_offer']??null;
+            if (!is_array($offer)||($offer['sha256']??null)!==($_POST['sha256']??'')) throw new DomainException(cms_t('mt_stale'));
+            $receipt=cms_module_zip_attach(cms_db(),$file['tmp_name'],$offer);
+            unset($_SESSION['module_zip_offer']);
+            System::notification(cms_t('module_zip_attached').' '.$receipt['id'].' '.$receipt['version'].' · '.$receipt['transaction']);
+            header('Location: modules.php?act=info&module='.rawurlencode($receipt['id']),true,303);exit;
+        }
     } catch (DomainException|InvalidArgumentException $failure) {
         http_response_code(422);$notice=$failure->getMessage();
     } catch (Throwable $failure) {
         http_response_code(503);$notice=cms_t('unavailable');
     }
-    $act='index';
+    $act='index';$_GET['group']='diagnostics';
 } elseif ($method==='POST'&&in_array($act,['switch','schema','remove'],true)) {
     sps_admin_post();
     try {
@@ -36,7 +48,7 @@ if ($method==='POST'&&$act==='inspect_zip') {
             if(($_POST['confirm']??null)!=='1')throw new DomainException(cms_t('module_remove_confirm'));
             if(!Module::removePackage($target))throw new DomainException(cms_t('module_remove_host').' modules/'.$target.'/');
             System::notification(cms_t('module_removed').' '.$target);
-            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups($registry),sps_admin_module_group_for($target,$registry));
+            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups(),sps_admin_module_group_for($target,$registry));
         } elseif ($act==='schema') {
             Module::prepareSchema($target);
             System::notification('Подготовлена схема '.$target);
@@ -44,7 +56,7 @@ if ($method==='POST'&&$act==='inspect_zip') {
         } else {
             Module::setEnabled($target,$next==='1',$next==='0');
             System::notification(cms_t($next==='1'?'module_ready':'module_off').' '.$target);
-            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups($registry),sps_admin_module_group_for($target,$registry));
+            $href=sps_admin_module_return_url($_POST,sps_admin_module_groups(),sps_admin_module_group_for($target,$registry));
         }
         header('Location: '.$href,true,303);exit;
     } catch(Throwable $failure) {
@@ -60,15 +72,23 @@ if ($method==='POST'&&$act==='inspect_zip') {
 } elseif (!in_array($act,['index','info'],true)||!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
 $id=$_GET['module']??null;
 if ($act==='info'&&(!is_string($id)||!isset($registry[$id])||!empty($registry[$id]['core']))) {http_response_code(404);exit;}
-$report=sps_module_health_report();
-$labels=sps_module_health_labels();
-$groups=sps_admin_module_groups($registry);
+$groups=sps_admin_module_groups();
 $group=sps_admin_module_list_group($_GET['group']??null,$groups);
+$checkingZip=$act==='index'&&$group==='diagnostics';
+$report=$checkingZip?['registry_errors'=>sps_module_registry_errors($registry)]:sps_module_health_report();
+$labels=$checkingZip?[]:sps_module_health_labels();
 $filter=$_GET['state']??'all';
 if (!in_array($filter,['all','ready','off','problem'],true)) $filter='all';
 $query=is_string($_GET['q']??null)?trim($_GET['q']):'';
 $page=max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1);
-$modulePage=sps_admin_module_list_page($report['modules'],$groups,$group,$filter,$query,$page);
+$connections=[];
+if ($act==='index'&&$group!=='diagnostics') {
+    $rows=$report['modules'];
+    require_once DR.'/system/admin-module-connections.php';
+    foreach(sps_module_connections($report) as $service) $connections[$service['module']][]=$service;
+    if(isset($rows['site-editor'])) $rows['site-editor']['internal']=false;
+    $modulePage=sps_admin_module_list_page($rows,$group,$filter,$query,$page);
+}
 require DR.'/templates/admin/start.php';
 ?>
 <section class="content">
@@ -115,13 +135,7 @@ require DR.'/templates/admin/start.php';
 <?php if(!$row['optional']): ?><p><?=cms_h(cms_t('module_required'))?></p><?php endif; ?>
 <?php endif; elseif($group==='diagnostics'): ?>
 <?php if($report['registry_errors']): ?><details open><summary><?=cms_h(cms_t('module_registry_errors'))?>: <?=count($report['registry_errors'])?></summary><ul><?php foreach($report['registry_errors'] as $problem): ?><li><?=cms_h($problem)?></li><?php endforeach; ?></ul></details><?php endif; ?>
-<h2><?=cms_h(cms_t('module_connections'))?></h2>
-<?php require_once DR.'/system/admin-module-connections.php'; ?>
-<table class="tables module-connections"><thead><tr><th><?=cms_h(cms_t('module_connections'))?></th><th><?=cms_h(cms_t('status'))?></th></tr></thead><tbody>
-<?php foreach(sps_module_connections($report) as $item): ?><tr><td><a href="<?=cms_h($item['url'])?>"><?=cms_h($item['title'])?></a></td><td><?=cms_h($item['state'])?></td></tr><?php endforeach; ?></tbody></table>
-<?php else: require DR.'/templates/admin/components/module-list.php'; ?>
-<details class="module-nav-details" <?=$zipReview||$method==='POST'&&$notice!==''?'open':''?>><summary><?=cms_h(cms_t('module_zip_review'))?></summary>
-<p><?=cms_h(cms_t('module_zip_help'))?></p><form method="post" enctype="multipart/form-data" action="modules.php">
+<p><?=cms_h(cms_t('module_zip_help'))?></p><form method="post" enctype="multipart/form-data" action="modules.php?group=diagnostics">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="inspect_zip">
 <label>ZIP <input type="file" name="package" accept=".zip,application/zip" required></label>
 <button><?=cms_h(cms_t('module_zip_review'))?></button></form>
@@ -131,7 +145,13 @@ require DR.'/templates/admin/start.php';
     cms_t('module_needs')=>implode(', ',$zipReview['requires'])?:'—','SHA-256'=>$zipReview['sha256']] as $label=>$value): ?>
 <dt><?=cms_h($label)?></dt><dd style="overflow-wrap:anywhere"><?=cms_h($value)?></dd><?php endforeach; ?></dl>
 <details><summary><?=cms_h(cms_t('files'))?> (<?=count($zipReview['files'])?>)</summary><ul><?php foreach($zipReview['files'] as $name=>$size): ?>
-<li><code><?=cms_h($name)?></code> · <?=cms_h($size)?> B</li><?php endforeach; ?></ul></details><?php endif; ?></details>
+<li><code><?=cms_h($name)?></code> · <?=cms_h($size)?> B</li><?php endforeach; ?></ul></details>
+<?php if (!empty($_SESSION['module_zip_offer'])): ?><form method="post" enctype="multipart/form-data" action="modules.php?group=diagnostics">
+<?=sps_admin_csrf_input()?><input type="hidden" name="act" value="attach_zip"><input type="hidden" name="sha256" value="<?=cms_h($zipReview['sha256'])?>">
+<label><?=cms_h(cms_t('module_zip_reselect'))?> <input type="file" name="package" accept=".zip,application/zip" required></label>
+<button><?=cms_h(cms_t('module_zip_attach'))?></button></form>
+<?php else: ?><p role="status"><?=cms_h(cms_t('module_zip_untrusted'))?></p><?php endif; endif; ?>
+<?php else: require DR.'/templates/admin/components/module-list.php'; ?>
 <?php endif; ?>
 </section>
 <?php require DR.'/templates/admin/end.php';

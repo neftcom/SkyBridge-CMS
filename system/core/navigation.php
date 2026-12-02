@@ -17,6 +17,8 @@ function cms_nav_links(string $group,?string $site=null): array {
     return cms_query($db,'SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid WHERE n.group_id=? ORDER BY n.position,n.id',[$group])->fetchAll();
 }
 function cms_nav_group(string $id,?string $site=null): ?array {
+    $db=cms_page_db($site);
+    if ($db) return cms_query($db,'SELECT * FROM core_navigation_groups WHERE group_id=?',[$id])->fetch()?:null;
     foreach(cms_nav_groups($site) as $group) if ($group['group_id']===$id) return $group;
     return null;
 }
@@ -123,6 +125,9 @@ function cms_nav_delete_group(array $post): void {
     if ($id==='gorizont') throw new DomainException('The main navigation group cannot be removed.');
     cms_transaction(cms_db(),static function(PDO $db) use($id,$rev) {
         cms_nav_revision($db,$id,$rev);
+        if (cms_query($db,"SELECT 1 FROM core_page_blocks WHERE module_id IN ('@navigation','@breadcrumbs')
+            AND json_extract(config_json,'$.group')=? LIMIT 1",[$id])->fetchColumn())
+            throw new DomainException(cms_t('nav_group_placed'));
         cms_query($db,'DELETE FROM core_navigation_groups WHERE group_id=?',[$id]);
     });
 }
@@ -266,14 +271,34 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
     }
     return $out;
 }
-function cms_nav_admin_model(): array {
-    $groups=cms_nav_groups();
-    $pages=[];
-    foreach(cms_page_list() as $slug) if ($p=cms_page_get($slug)) $pages[$p['uid']]=html_entity_decode(strip_tags($p['name']),ENT_QUOTES|ENT_HTML5,'UTF-8').' · /'.$slug;
-    foreach($groups as &$g) {
-        $g['links']=$g['kind']==='links'?cms_nav_links($g['group_id']):[];
-        if ($g['kind']==='links') $g['options']=cms_nav_options($g['content']);
+function cms_nav_admin_model(string $scope='',?string $root=null): array {
+    $root??=cms_active_theme_root();
+    $groups=cms_nav_groups();$db=cms_page_db();$pages=[];$links=[];
+    if ($scope==='') {
+        $rows=$db?$db->query('SELECT p.uid,p.slug,p.name,e.title AS object_title FROM core_pages p
+            LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid LEFT JOIN core_content_entries e ON e.entry_id=cp.entry_id
+            ORDER BY p.position,p.uid'):[cms_page_seed()];
+        foreach ($rows as $r) {
+            $name=$r['object_title']??html_entity_decode(strip_tags($r['name']),ENT_QUOTES|ENT_HTML5,'UTF-8');
+            $pages[$r['uid']]=$name.' · /'.$r['slug'];
+        }
+        $rows=$db?$db->query('SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid ORDER BY n.group_id,n.position,n.id'):cms_nav_links('gorizont');
+        foreach($rows as $r) $links[$r['group_id']][]=$r;
+    } else $groups=array_values(array_filter($groups,static fn($g)=>$g['kind']==='links'));
+    $views=cms_theme_block_forms($root,'navigation');
+    $widgets=sps_site_widget_forms($root,$scope!=='');
+    foreach ($groups as &$g) {
+        $g['links']=$links[$g['group_id']]??[];
+        if ($g['kind']!=='links') continue;
+        $o=$g['options']=cms_nav_options($g['content']);
+        $choices=['navigation'=>cms_theme_choose_form($views,$o['sections'][$scope]??null,$o['view'])];
+        if ($g['group_id']==='gorizont') foreach ($widgets as $widget=>$spec)
+            $choices[$widget]=cms_theme_choose_form($spec['forms'],$o['section_widgets'][$scope][$widget]??null,$o['widgets'][$widget]??null);
+        foreach ($choices as $block=>$form) {
+            $path=cms_theme_variant_file($root,$block,$form,'blocks/'.$block.'.php');
+            if ($path!==null) $g['editor_urls'][$block]=cms_theme_editor_url($root,substr($path,strlen($root)+1));
+        }
     }
     unset($g);
-    return ['groups'=>$groups,'pages'=>$pages];
+    return ['groups'=>$groups,'pages'=>$pages,'views'=>$views,'widget_forms'=>$widgets];
 }

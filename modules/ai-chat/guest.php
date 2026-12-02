@@ -37,10 +37,10 @@ function cms_chat_guest_binding(array $block,string $token,string $purpose): str
 }
 // Check live module, placement, anonymous page/host visibility and assigned
 // duty account. A guest cannot use a restricted page or choose a recipient.
-function cms_chat_guest_live(PDO $db,int $id,int $revision): array {
+function cms_chat_guest_live(PDO $db,int $id,int $revision,?string $action=null): array {
     if (!defined('HTTPS')||!HTTPS||!cms_ai_module_active('ai-chat')) throw new DomainException('Guest chat unavailable.');
     $b=cms_query($db,"SELECT * FROM core_page_blocks WHERE id=? AND revision=? AND enabled=1 AND module_id='ai-chat'",[$id,$revision])->fetch();
-    if (!$b) throw new DomainException('Chat placement changed.');
+    if (!$b||!cms_module_placement_current($db,$b['page_uid'],'ai-chat',$action)) throw new DomainException('Chat placement changed.');
     $b['config']=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
     $mode=$b['config']['guest_mode']??'off';
     if (!in_array($mode,['ai','duty'],true)) throw new DomainException('Guest chat unavailable.');
@@ -159,10 +159,12 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
         if ($token===null||!is_string($post['csrf']??null)||!hash_equals(cms_chat_guest_key($token,$id,$rev,cms_current_origin(),'csrf'),$post['csrf']))
             throw new DomainException('Guest request denied.');
         $db=cms_chat_db();
-        $ctx=cms_chat_guest_live($db,$id,$rev);
-        $current=static function() use($db,$id,$rev): array {
+        $action=$post['act']??null;
+        if (!in_array($action,['guest_chat_clear','guest_chat_send'],true)) throw new DomainException('Guest action unavailable.');
+        $ctx=cms_chat_guest_live($db,$id,$rev,$action);
+        $current=static function() use($db,$id,$rev,$action): array {
             if (cms_content_access_session_actor($db)!==null) throw new DomainException('Guest session changed.');
-            return cms_chat_guest_live($db,$id,$rev);
+            return cms_chat_guest_live($db,$id,$rev,$action);
         };
         $rate=hash('sha256',IP);$session=cms_chat_guest_binding($ctx['block'],$token,'session');$c=$ctx['block']['config'];
         if (!cms_rate_reserve('chat-guest-ip',$rate,12,60)||!cms_rate_reserve('chat-guest-browser',$session,12,60)) {

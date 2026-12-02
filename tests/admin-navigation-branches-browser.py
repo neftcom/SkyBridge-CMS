@@ -30,7 +30,7 @@ with sync_playwright() as pw:
                 assert page.locator('.media-tree-pager a[data-icon=right]').get_attribute('href').find('tree_p=3')>=0
             elif name=='module':
                 back=page.locator('.panel-nav-group').last.locator('a').first
-                assert 'group=services' in back.get_attribute('href') and 'p=2' in back.get_attribute('href')
+                assert 'group=output' in back.get_attribute('href') and 'p=2' in back.get_attribute('href')
             else:
                 assert page.locator('.panel-nav-route-group a[aria-current=page]').count()==1
             assert page.locator('.panel-domains a[aria-current=location]').count()==1

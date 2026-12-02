@@ -359,26 +359,22 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 }
 .sps-panel :focus-visible,.sps-picker :focus-visible {outline:2px solid var(--focus); outline-offset:2px}
 .sps-panel .core-field-form :is(input,textarea,select),.sps-panel .settings-grid :is(input,textarea,select) {border-color:var(--line)}
-.dash-actions,.dash-row-actions,.dash-pager {display:flex; align-items:center; flex-wrap:wrap; gap:.45rem}
-.dash-actions {margin:.8rem 0 1rem}
-.sps-panel .dash-actions .button {display:inline-flex; align-items:center; gap:.4rem; padding:.45rem .8rem; text-decoration:none}
-.sps-panel .dash-actions .dash-primary,.sps-panel .login-card button {background:var(--brand); border-color:var(--brand); color:white}
-.sps-panel .dash-actions .dash-primary:hover,.sps-panel .login-card button:hover {background:#174d79; color:white}
+.sps-panel .login-card button {background:var(--brand); border-color:var(--brand); color:white}
+.sps-panel .login-card button:hover {background:#174d79; color:white}
 .dash-grid {display:grid; align-items:start; gap:.8rem; grid-template-columns:minmax(0,1fr)}
 @container(min-width:650px){.dash-grid {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 .dash-side {display:grid; gap:.8rem}
 .dash-section {background:var(--surface); border:1px solid var(--line); border-radius:6px}
 .dash-section>header {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.3rem; padding:.75rem .9rem; border-bottom:1px solid var(--line)}
 .sps-panel .dash-section h2 {margin:0; padding:0; font-size:var(--type-section)}
-.dash-version,.dash-pager {font-size:var(--type-note)}
 .dash-sections,.dash-tools {padding:0 .9rem; list-style:none; margin:0}
 .dash-sections li {display:flex; align-items:center; justify-content:space-between; gap:.4rem}
 .dash-sections li+li,.dash-tools li+li {border-top:1px solid var(--line)}
-.dash-sections .dash-records {display:block; flex:1; padding:.4rem 0; text-decoration:none; color:var(--brand)}
-.dash-records small {display:block; color:var(--muted); font-size:var(--type-note)}
-.dash-sections .dash-records:hover strong,.dash-tools a:hover {text-decoration:underline}
+.dash-section-name {flex:1; min-width:0; overflow-wrap:anywhere; padding:.4rem 0}
+.dash-section-name small {display:block; color:var(--muted); font-size:var(--type-note)}
+.dash-tools a:hover {text-decoration:underline}
 .dash-tools a {display:flex; align-items:center; gap:.55rem; padding:.45rem 0; text-decoration:none}
-.dash-version,.dash-empty,.dash-pager {margin:.65rem .9rem; color:var(--muted)}
+.dash-empty {margin:.65rem .9rem; color:var(--muted)}
 .dash-alert {padding:.55rem .8rem; background:#fff5da; color:#614810; border-inline-start:3px solid #9c7415}
 .update-installed {display:flex; flex-wrap:wrap; gap:.5rem 1.8rem; margin:.1rem 0 .9rem; padding:0 0 .7rem; border-bottom:1px solid var(--line)}
 .update-installed dt {color:var(--muted); font-size:var(--type-note)}
@@ -406,6 +402,36 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
   .panel-identity {flex:1}
 }
 @media(pointer:coarse){
-  .panel-drawer>summary,.sps-panel .panel-nav a,.sps-panel .dash-actions .button,.panel-actions .panel-site-link,.panel-actions #admin-logout button {min-height:48px}
+  .panel-drawer>summary,.sps-panel .panel-nav a,.panel-actions .panel-site-link,.panel-actions #admin-logout button {min-height:48px}
   .panel-actions .panel-site-link,.panel-actions #admin-logout button {min-width:48px; justify-content:center}
 }
+
+/* Workspace headings stay available to assistive technology when the current area already names them. */
+.sps-panel .builder-tabs-active [data-builder-pane]>.workspace-fallback{display:none}
+.sps-panel .panel-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.sps-panel .panel-context-heading:has(>.panel-sr-only:only-child){margin:0;padding:0;min-height:0}
+.sps-panel .site-builder nav[hidden]{display:none}
+.sps-panel .panel-card-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.5rem}
+.sps-panel .panel-card-heading h2{margin:0}
+.sps-panel .panel-card-heading>.cms-icon-action{margin-inline-start:auto;flex-shrink:0}
+.sps-panel .table-scroll{overflow-x:auto;max-width:100%}
+.sps-panel .module-catalog{width:100%;table-layout:fixed}
+.sps-panel .module-catalog th,.sps-panel .module-catalog td{text-align:start;overflow-wrap:anywhere;vertical-align:top}
+.sps-panel .module-catalog .module-state{display:flex;justify-content:flex-end;flex-wrap:wrap}
+.sps-panel .module-catalog thead th:last-child{text-align:end}
+.sps-panel .module-catalog .module-group-heading th{color:var(--muted);background:var(--surface-alt,#f5f7f8);font-weight:600}
+.sps-panel .module-connection small{display:block;color:var(--muted)}
+.sps-panel .module-connection+.module-connection{margin-block-start:.4rem}
+@media(max-width:600px){.sps-panel .module-catalog th:last-child:not(:first-child){width:4.7rem}.sps-panel .module-catalog .module-state{gap:.15rem}}
+
+.sps-panel .panel-frame:has(.panel-drawer:not([open])) .panel-sr-only{position:static;width:auto;height:auto;margin:0;overflow:visible;clip-path:none;white-space:normal}
+
+.sps-panel .structure-actions[hidden]{display:none}
+.nav-form-row{display:flex;align-items:center;gap:.45rem;min-width:0}
+.nav-form-row label{flex:1;min-width:0}.nav-form-row select{max-width:100%}
+.structure-theme-files{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}
+.structure-theme-files a{overflow-wrap:anywhere}
+.function-matrix th:first-child{position:sticky;left:0;z-index:1;background:var(--panel,#fff);min-width:9rem}
+.function-matrix thead th:not(:first-child),.function-matrix td{min-width:9rem;text-align:center}
+.function-matrix th small,.function-matrix tfoot a{display:block;font-size:.875em;font-weight:400}
+.function-matrix :is(input[type=checkbox],button){cursor:pointer}.function-matrix tfoot a{margin-top:.45rem}

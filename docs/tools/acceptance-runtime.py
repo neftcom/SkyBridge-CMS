@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Build/verify an isolated CLI test runtime; never install into the live site or system PHP."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[2]
+# Release tarballs, verified against the upstream release pages on 2026-12-02.
+PHP = ('php-8.4.28.tar.xz', 'sha256', '0c8ec360e5dd8154f270b2fd50cd44ecc824e6ee39c85f911312b80d4daecd72')
+SQLITE = ('sqlite-autoconf-3540100.tar.gz', 'sha3_256', 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4')
+LIBS = ('libxml-2.0', 'zlib', 'libcurl', 'libzip', 'oniguruma', 'libpng', 'libjpeg', 'libwebp')
+TOOLS = ('cc', 'make', 'pkg-config', 'bison', 're2c')
+
+
+def require_site_user():
+    if not hasattr(os, 'geteuid') or os.geteuid() == 0:
+        raise ValueError('Run under a dedicated non-root Linux test account.')
+
+
+def verified_archive(directory, spec):
+    name, algorithm, expected = spec
+    path = directory / name
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Missing source archive: ' + name)
+    with path.open('rb') as stream:
+        actual = hashlib.file_digest(stream, algorithm).hexdigest()
+    if actual != expected:
+        raise ValueError('Upstream checksum mismatch: ' + name)
+    return path
+
+
+def extract(path, destination, name):
+    # The archive has already passed the upstream digest check. Still constrain
+    # extraction to the new private build directory and reject unsafe members.
+    with tarfile.open(path) as archive:
+        for member in archive.getmembers():
+            if not member.name.split('/')[0] == name:
+                raise ValueError('Unexpected archive root: ' + member.name)
+        archive.extractall(destination, filter='data')
+    return destination / name
+
+
+def env_for(prefix=None):
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    if prefix is not None:
+        env.pop('PHPRC', None)
+        env.pop('PHP_INI_SCAN_DIR', None)
+        env['PATH'] = str(prefix/'bin') + os.pathsep + env.get('PATH', os.defpath)
+    return env
+
+
+def check_runtime(prefix=None):
+    env = env_for(prefix)
+    php = str(prefix/'bin/php') if prefix is not None else shutil.which('php')
+    if not php:
+        raise ValueError('PHP CLI unavailable.')
+    # Use the same release policy as the installer; no alternate version gate.
+    result = subprocess.run([php, str(ROOT/'system/cli/runtime-check.php'), '--release'], env=env,
+                            text=True, capture_output=True, check=False)
+    if result.stderr.strip() or result.returncode not in (0, 2):
+        raise RuntimeError('Runtime probe failed: ' + result.stderr)
+    report = json.loads(result.stdout)
+    extra = []
+    # The acceptance suite uses PCNTL even though the web runtime does not.
+    pcntl = subprocess.run([php, '-r', 'echo function_exists("pcntl_fork")&&function_exists("pcntl_waitpid")?"yes":"no";'],
+                           env=env, text=True, capture_output=True, check=True)
+    if pcntl.stderr.strip() or pcntl.stdout not in ('yes', 'no'):
+        raise RuntimeError('PCNTL probe failed: ' + pcntl.stderr)
+    if pcntl.stdout == 'no':
+        extra.append('PHP PCNTL')
+    for tool in ('node', 'pdftotext'):
+        if shutil.which(tool, path=env['PATH']) is None:
+            extra.append(tool)
+    if not hasattr(os, 'geteuid') or os.geteuid() == 0:
+        extra.append('non-root Linux account')
+    print(json.dumps({'php_runtime': report, 'additional_missing': extra}, ensure_ascii=False, indent=2), flush=True)
+    return result.returncode == 0 and report['ready'] is True and not extra
+
+
+def run(command, cwd, env):
+    subprocess.run(command, cwd=cwd, env=env, check=True)
+
+
+def build(archives, work, jobs):
+    require_site_user()
+    if not hasattr(tarfile, 'data_filter'):
+        raise ValueError('Python with tarfile.data_filter required.')
+    # No system changes, no sudo, no overwriting an existing prefix.
+    if work.exists() or work.is_symlink() or work == ROOT or ROOT in work.parents:
+        raise ValueError('Select a new build directory outside the source tree.')
+    if any(c.isspace() or c in ',:' for c in str(work)):
+        raise ValueError('Build path must not contain whitespace, comma or colon.')
+    missing = [tool for tool in TOOLS if shutil.which(tool) is None]
+    if not missing:
+        missing.extend(lib for lib in LIBS if subprocess.run(['pkg-config', '--exists', lib]).returncode != 0)
+    if missing:
+        raise ValueError('Missing build dependencies: ' + ', '.join(missing))
+    php_archive = verified_archive(archives, PHP)
+    sqlite_archive = verified_archive(archives, SQLITE)
+    work.mkdir(mode=0o700)
+    prefix = work / 'runtime'
+    sqlite = extract(sqlite_archive, work, 'sqlite-autoconf-3540100')
+    php = extract(php_archive, work, 'php-8.4.28')
+    env = env_for()
+    run(['./configure', '--prefix='+str(prefix)], sqlite, env)
+    run(['make', '-j'+str(jobs)], sqlite, env)
+    run(['make', 'install'], sqlite, env)
+    env['PKG_CONFIG_PATH'] = str(prefix/'lib/pkgconfig')
+    env['LDFLAGS'] = '-Wl,-rpath,' + str(prefix/'lib')
+    run(['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
+         '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--enable-cli',
+         '--without-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-gd',
+         '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite', '--with-sqlite3',
+         '--enable-exif', '--enable-pcntl', '--enable-dom', '--disable-simplexml'], php, env)
+    run(['make', '-j'+str(jobs)], php, env)
+    run(['make', 'install'], php, env)
+    (prefix/'etc/conf.d').mkdir(parents=True, exist_ok=True)
+    (prefix/'etc/php.ini').write_text('expose_php=Off\ndisplay_errors=Off\nlog_errors=On\n'
+                                      'session.save_handler=files\nsession.use_cookies=1\n'
+                                      'session.use_only_cookies=1\nsession.use_trans_sid=0\nsession.auto_start=0\n', encoding='ascii')
+    actual = subprocess.check_output([str(prefix/'bin/php'), '-r', 'echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn();'],
+                                     env=env_for(prefix), text=True).strip()
+    if actual != '8.4.28 3.54.1':
+        raise RuntimeError('Unexpected PHP/PDO SQLite build: ' + actual)
+    if not check_runtime(prefix):
+        raise RuntimeError('Built runtime has not passed release preflight.')
+    print('PASS: isolated CLI runtime: '+str(prefix))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name in ('check', 'run'):
+        command = sub.add_parser(name)
+        command.add_argument('--prefix', type=Path, help='Use a private runtime prefix instead of system PHP')
+        if name == 'run':
+            command.add_argument('--development', action='store_true')
+            command.add_argument('--browser', action='store_true')
+            command.add_argument('--https-origin')
+            command.add_argument('--report', type=Path, required=True)
+    command = sub.add_parser('build')
+    command.add_argument('--archives', required=True, type=Path)
+    command.add_argument('--work', required=True, type=Path)
+    command.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1))
+    args = parser.parse_args()
+    if args.command == 'build':
+        if args.jobs < 1:
+            parser.error('--jobs must be positive')
+        build(args.archives.resolve(), args.work.resolve(), args.jobs)
+        return 0
+    prefix = args.prefix.resolve() if args.prefix else None
+    if not check_runtime(prefix):
+        print('BLOCKED: target CLI runtime or test account unavailable.', file=sys.stderr)
+        return 1
+    if args.command == 'check':
+        return 0
+    require_site_user()
+    env = env_for(prefix)
+    # The inventory check rejects a live site containing extra user files.
+    run([sys.executable, '-B', str(ROOT/'system/cli/package-site.py'), str(ROOT), '--tree'], ROOT, env)
+    cmd = [sys.executable, '-B', str(ROOT/'tests/acceptance-generic.py'), '--report', str(args.report.resolve())]
+    if args.development: cmd.append('--development')
+    if args.browser: cmd.append('--browser')
+    if args.https_origin: cmd.extend(['--https-origin', args.https_origin])
+    return subprocess.run(cmd, cwd=ROOT, env=env).returncode
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        print('FAIL: ' + str(error), file=sys.stderr)
+        sys.exit(1)

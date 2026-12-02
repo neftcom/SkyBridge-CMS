@@ -44,6 +44,7 @@ require_once __DIR__.'/core/locale.php';
 try {
     sps_storage_assert_layout();
     cms_request_host();
+    if (in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) CmsLanguageView::begin();
     cms_locale_http();
     $Config=System::getConfig();
 } catch(Throwable $failure) {
@@ -89,6 +90,14 @@ if ($status==='admin'||isset($_COOKIE['__Host-cms_user'])||isset($_COOKIE[cms_se
 // Keep administrative file writes on the same side of the backup barrier.
 $cmsScript=realpath($cmsServer['SCRIPT_FILENAME']??'')?:'';
 $cmsRelative=str_starts_with($cmsScript,DR.'/')?substr($cmsScript,strlen(DR)):'';
+if ($status==='admin'&&str_starts_with($cmsRelative,'/vid/')&&
+    (array_key_exists('section_uid',$_GET)||array_key_exists('section_uid',$_POST))) {
+    require_once __DIR__.'/core/admin-views.php';
+    $cmsSectionScope=cms_admin_section_scope($cmsRelative,$_GET['view']??null);
+    if ($cmsSectionScope===null||($cmsSectionScope!=='builder'&&!array_key_exists('section_uid',$_GET)&&!empty($_POST['section_uid']))) {
+        http_response_code($cmsMethod==='POST'?409:404);exit(cms_t('request_rejected'));
+    }
+}
 $cmsProtectedWrites=['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php',
     '/vid/files.php','/vid/file-picker.php','/vid/history.php','/vid/upload.php','/vid/editor-draft.php',
     '/vid/editor-format.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php'];

@@ -11,6 +11,7 @@ function sps_assistant_public_url(string $path,string $origin): string {
     return $origin.$path;
 }
 function sps_assistant_terms(string $question): array {
+    if (!function_exists('mb_strlen')||!function_exists('mb_substr')) throw new RuntimeException('Для поиска требуется PHP mbstring.');
     preg_match_all('/[\p{L}\p{N}]+/u',sps_search_fold($question),$m);
     $stop=['что','как','где','какие','какая','какой','какое','есть','ли','вы','вас','ваши','ваш','ваша','мне','можно','либо','для','это','или','про','при','надо','нужно','найти','найди','пожалуйста','расскажите','подскажите','которые','который','кто','чем','сайт','сайте','компания','компании','вашей'];
     $terms=[];

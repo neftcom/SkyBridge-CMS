@@ -5,7 +5,8 @@ require_once __DIR__.'/locale.php';
 
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
-function cms_block_available(string $id): bool {return $id==='@content'||Module::enabled($id);}
+const CMS_NAVIGATION_PLACEMENTS=['@navigation'=>'navigation','@breadcrumbs'=>'nav_trail'];
+function cms_block_available(string $id): bool {return $id==='@content'||isset(CMS_NAVIGATION_PLACEMENTS[$id])||Module::enabled($id);}
 function cms_block_permission(string $id): string {
     if ($id==='@content') throw new LogicException('Content permissions require a structure.');
     return 'module.'.$id.'.interact';
@@ -14,6 +15,10 @@ function cms_block_contract(string $module): array {
     if ($module==='@content') {
         require_once __DIR__.'/content-block.php';
         return cms_content_block_contract();
+    }
+    if (isset(CMS_NAVIGATION_PLACEMENTS[$module])) {
+        require_once __DIR__.'/navigation-view.php';
+        return cms_nav_placement_contract(substr($module,1));
     }
     static $cache=[];
     if (isset($cache[$module])) return $cache[$module];
@@ -37,13 +42,21 @@ function cms_block_contract(string $module): array {
         throw new RuntimeException('Declared media capability has no scope resolver.');
     return $cache[$module]=['view'=>$contract['view']]+$provider;
 }
-function cms_block_types(): array {
+function cms_block_types(array $modes=[],?array $policy=null): array {
     $core=cms_block_contract('@content');
     $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
-    foreach (Module::registry() as $id=>$def) if (isset($def['block']) && Module::enabled($id) && cms_theme_module_ready($id)) {
+    foreach (CMS_NAVIGATION_PLACEMENTS as $id=>$label) {
+        $p=cms_block_contract($id);
+        $out[$id]=['label'=>cms_t($label),'fields'=>($p['fields'])(($p['options'])())];
+    }
+    $policy??=cms_function_policy();
+    $eligible=array_filter(Module::registry(),static fn($def,$id)=>isset($def['block'])&&cms_module_placement_allowed($modes,$id,$policy),ARRAY_FILTER_USE_BOTH);
+    $readiness=cms_presentation_provider_readiness(array_keys($eligible));
+    foreach ($eligible as $id=>$def) if ($readiness[$id]) {
         $p=cms_block_contract($id);$options=($p['options'])();
-        $out[$id]=['label'=>$def['title'],'fields'=>isset($p['fields'])?($p['fields'])($options):[],
-            'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),cms_presentation_module_blocks()[$id][2]??[])];
+        $fields=isset($p['fields'])?($p['fields'])($options):[];
+        $out[$id]=['label'=>$def['title'],'fields'=>cms_block_setting_fields($id,$fields,$modes,$policy),
+            'functions'=>array_map(static fn($fn)=>cms_presentation_module_label($id,$fn[0]),array_filter(cms_presentation_module_blocks()[$id][2]??[],static fn($slot)=>cms_module_output_allowed($modes,$id,$slot,$policy),ARRAY_FILTER_USE_KEY))];
     }
     foreach ($out as $id=>&$type) {
         array_push($type['fields'],...cms_block_variant_fields(cms_block_contract($id)['view']));
@@ -70,6 +83,22 @@ function cms_block_variant_fields(string $view): array {
 function cms_block_variant_choices(array $choices,string $saved): array {
     if ($saved!==''&&!isset($choices[$saved])) $choices[$saved]=sprintf(cms_t('block_variant_missing'),$saved);
     return $choices;
+}
+function cms_block_setting_fields(string $module,array $fields,array $modes,?array $policy=null): array {
+    $byKey=array_column($fields,null,'key');
+    if (array_diff_key(cms_module_setting_bindings($module),$byKey)) throw new RuntimeException('Function settings binding names an undeclared field.');
+    $locked=cms_module_locked_settings($module,$modes,$policy);
+    return array_values(array_filter($fields,static fn($field)=>!isset($locked[$field['key']])));
+}
+// Do not accept a posted locked value, even if a stale browser still displays it.
+// Merge only trusted saved values before provider validation, not hidden client inputs.
+function cms_block_input_with_locked(array $input,array $saved,array $locked): array {
+    if (array_intersect_key($input,$locked)) throw new InvalidArgumentException(cms_t('request_rejected'));
+    return $input+array_intersect_key($saved,$locked);
+}
+function cms_block_assert_locked_preserved(array $config,array $saved,array $locked): void {
+    foreach(array_intersect_key($saved,$locked) as $key=>$value)
+        if (!array_key_exists($key,$config)||$config[$key]!==$value) throw new DomainException(cms_t('request_rejected'));
 }
 function cms_block_field_models(array $type,array $config): array {
     $out=[['key'=>'title','label'=>cms_t('j0454'),'type'=>'text','value'=>$config['title']??'','required'=>false]];
@@ -134,17 +163,31 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
+    if (!cms_module_placement_current($db,$uid,$module)) throw new DomainException(cms_t('request_rejected'));
     $id=cms_block_int($post['block_id']??0);$revision=cms_block_int($post['revision']??0);
     $position=cms_block_int($post['position']??0);
     $enabled=isset($post['enabled'])?1:0;
     $provider=cms_block_contract($module);
     $input=$post['config']??[];
     if (!is_array($input)) throw new InvalidArgumentException('Invalid block configuration.');
+    $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
+    if ($id&&$previous===false) throw new DomainException('Block changed.');
+    $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
+    $locked=[];$feed=null;
+    if ($module==='@content') {
+        $policy=cms_function_policy($db,true);
+        $feed=cms_content_feed_update($saved,$input,$policy);
+        unset($input['feed_modes'],$input['feed_inherit']);
+        $input['feed_format']=$feed['feed_format']??'off';
+    }
+    if (!str_starts_with($module,'@')&&cms_module_setting_bindings($module)) {
+        $locked=cms_module_locked_settings($module,cms_section_output_modes($db,$uid),cms_function_policy($db,true));
+        $input=cms_block_input_with_locked($input,$saved,$locked);
+    }
     $keys=['display_variant','pagination_variant'];
     $variants=array_intersect_key($input,array_flip($keys));
     $config=($provider['validate'])(array_diff_key($input,array_flip($keys)));
-    $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
-    $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
+    cms_block_assert_locked_preserved($config,$saved,$locked);
     $fields=array_column(cms_block_variant_fields($provider['view']),null,'key');
     foreach ($keys as $key) {
         $choice=array_key_exists($key,$variants)?$variants[$key]:($saved[$key]??'');
@@ -153,9 +196,22 @@ function cms_block_save_inside(PDO $db,array $post): int {
             throw new InvalidArgumentException('Unknown display variant.');
         $config[$key]=$choice;
     }
-    if ($id&&$module==='@content') {
-        $managed=cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch();
-        if ($managed&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))) throw new DomainException('The site builder owns this section type and catalog.');
+    if ($module==='@content') {
+        // All core placements use the same site policy, not just the primary
+        // block of a managed structure. Inheritance is server-owned storage.
+        foreach (array_keys($policy,'deny',true) as $key) {
+            if (!isset($config[$key])||!is_scalar($config[$key])) continue;
+            if (!cms_function_local_edit_allowed($key,(string)($saved[$key]??'auto'),(string)$config[$key],$policy))
+                throw new InvalidArgumentException(cms_t('request_rejected'));
+        }
+        if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];
+        $managed=$id?cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch():false;
+        if ($managed) {
+            // Matrix-only keys are not editable by a placement form.
+            $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
+            if ($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
+                throw new DomainException('The site builder owns this section type and catalog.');
+        }
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');
@@ -190,9 +246,12 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
+    require_once __DIR__.'/presentation-functions.php';
+    $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];
     foreach (cms_block_rows($page->uid,true) as $block) {
-        if (!cms_block_available($block['module_id'])) continue;
+        if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
+            (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
         try {
             $provider=cms_block_contract($block['module_id']);
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
@@ -207,7 +266,7 @@ function cms_block_models(object $page): array {
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';
             $model['notice']=is_string($code)&&in_array($code,['saved','pending','error','limit','busy','unavailable'],true)?cms_t('block_'.$code):'';
-            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'display_variant'=>$block['config']['display_variant']??null,
+            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'module_output'=>$modes,'display_variant'=>$block['config']['display_variant']??null,
                 'pagination_variant'=>$block['config']['pagination_variant']??null,'data'=>$model];
         }
     }

@@ -12,6 +12,29 @@ require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
 require_once DR.'/system/core/site-builder-admin.php';
+$settingsScope=null;
+if (in_array($cmsSectionScope??null,['blocks','type'],true)&&array_key_exists('section_uid',$_GET)) {
+    try {
+        $settingsScope=cms_structure_settings_scope(cms_db(),$_GET['section_uid'],$_GET,$_POST);
+        if (array_key_exists('locale_export',$_GET)||array_key_exists('reference_picker',$_GET))
+            throw new DomainException(cms_t('request_rejected'));
+        if ($_GET['view']==='blocks') {
+            foreach ([$_GET,$_POST] as $input)
+                if (array_key_exists('page_uid',$input)&&$input['page_uid']!==$settingsScope['id']) throw new DomainException(cms_t('request_rejected'));
+            if (array_key_exists('block_id',$_GET)) {
+                $id=$_GET['block_id'];
+                if (!is_string($id)||!ctype_digit($id)) throw new DomainException(cms_t('request_rejected'));
+                $module=cms_query(cms_db(),'SELECT module_id FROM core_page_blocks WHERE id=? AND page_uid=?',[$id,$settingsScope['id']])->fetchColumn();
+                if ($module===false||(!str_starts_with($module,'@')&&!isset($settingsScope['settings_blocks'][(int)$id])))
+                    throw new DomainException(cms_t('request_rejected'));
+                if (($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&($act!=='save_block'||($_POST['block_id']??null)!==$id||($_POST['module_id']??null)!==$module))
+                    throw new DomainException(cms_t('request_rejected'));
+            }
+        } else $_GET['ctype']=$settingsScope['type_key'];
+    } catch (DomainException $failure) {
+        http_response_code(($_SERVER['REQUEST_METHOD']??'GET')==='POST'?409:404);exit(cms_t('request_rejected'));
+    }
+}
 if (array_key_exists('locale_export',$_GET)) {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
     if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
@@ -51,7 +74,7 @@ if ($service=cms_core_admin_service($view)) {
     exit;
 }
 $notice='';$error=false;$contentReturn=[];$review=null;
-$uid=$_GET['page_uid']??$_POST['page_uid']??'';
+$uid=$view==='blocks'&&$settingsScope!==null?$settingsScope['id']:($_GET['page_uid']??$_POST['page_uid']??'');
 $uid=is_string($uid)?$uid:'';
 $language=$_GET['language']??$_POST['language']??cms_locale();
 if(!is_string($language)||!isset(cms_languages()[$language]))$language=cms_locale();
@@ -59,11 +82,26 @@ if (isset($_GET['download'])&&$view==='backups'&&($_SERVER['REQUEST_METHOD']??''
 try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
+        if ($view==='site_builder'&&array_key_exists('section_uid',$_GET)&&
+            (!in_array($act,['save_functions','save_structure','create_subforum','toggle_structure','delete_structure'],true)||
+             !is_string($_GET['section_uid'])||$_GET['section_uid']!==($_POST['section_uid']??null))) throw new DomainException(cms_t('request_rejected'));
         switch($view.':'.$act) {
             case 'site_builder:create_subforum':
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
                 cms_structure_create_subforum(cms_db(),$_POST);
                 $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
+            case 'site_builder:save_policy':
+                if (($_GET['structure']??null)!=='@functions'||isset($_GET['section_uid'])||isset($_POST['section_uid']))
+                    throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_site_policy(cms_db(),$_POST);$contentReturn=['structure'=>'@functions'];break;
+            case 'site_builder:save_functions':
+                if (($_GET['structure']??null)!=='@functions') throw new DomainException(cms_t('request_rejected'));
+                $scope=$_GET['section_uid']??null;
+                if ($scope!==null&&$scope!==($_POST['section_uid']??null)) throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_functions(cms_db(),$_POST);
+                $contentReturn=['structure'=>'@functions'];
+                if ($scope!==null) $contentReturn['section_uid']=$scope;
+                break;
             case 'site_builder:create_structure':
                 cms_structure_create(cms_db(),$_POST,cms_primary_origin());$contentReturn=['structure'=>$_POST['preset']];break;
             case 'site_builder:save_structure':
@@ -73,9 +111,13 @@ try {
                     break;
                 }
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
-                $contentReturn=['structure'=>cms_site_builder_rows(cms_db())[$saved]['preset'],'section_uid'=>$saved];break;
+                $contentReturn=['structure'=>cms_site_builder_rows(cms_db(),$saved)[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
-                $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];break;
+                $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];
+                if (($_POST['return_to']??null)==='overview') {
+                    header('Location: index.php#sections',true,303);exit;
+                }
+                break;
             case 'site_builder:delete_structure':
                 $contentReturn=['structure'=>cms_structure_delete(cms_db(),$_POST)];break;
             case 'site_builder:create_structure_block':
@@ -103,14 +145,14 @@ try {
             case 'components:place_component':
                 $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
             case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
-            case 'accounts:save_account': cms_admin_account_save($_POST);break;
-            case 'accounts:delete_account': cms_admin_account_delete($_POST);break;
-            case 'accounts:assign_access': cms_access_assign($_POST);break;
+            case 'accounts:save_account': $contentReturn=['tab'=>'manage','account_open'=>cms_admin_account_save($_POST)];break;
+            case 'accounts:delete_account': cms_admin_account_delete($_POST);$contentReturn=['tab'=>'list'];break;
+            case 'accounts:assign_access': cms_access_assign($_POST);$contentReturn=['tab'=>'manage','account_open'=>(int)$_POST['account_id']];break;
             case 'accounts:individual_mode':
             case 'accounts:individual_global':
             case 'accounts:individual_scope':
                 $accountId=cms_access_individual_admin($_POST);
-                $contentReturn=['p'=>max(1,(int)($_POST['account_page']??1)),'account_open'=>$accountId];
+                $contentReturn=['tab'=>'manage','account_open'=>$accountId];
                 if ($act!=='individual_mode'||isset($_POST['enabled'])) $contentReturn['individual_account']=$accountId;
                 break;
             case 'section_access:save_default':
@@ -141,6 +183,10 @@ try {
             $contentReturn+=cms_editor_list_context($_GET);
             if (!isset($contentReturn['cset'])&&is_string($_GET['cset']??null)) $contentReturn['cset']=$_GET['cset'];
         }
+        if ($settingsScope!==null) {
+            $contentReturn['section_uid']=$settingsScope['id'];
+            if ($view!=='blocks') $contentReturn['ctype']=$settingsScope['type_key'];
+        }
         if ($review===null) {header('Location: core.php?'.http_build_query(['view'=>$view,'page_uid'=>$uid,'language'=>$language,'saved'=>1]+$contentReturn,'','&',PHP_QUERY_RFC3986),true,303);exit;}
     }
 } catch(Throwable $e) {
@@ -154,13 +200,13 @@ try {
     if(!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
     $vm['ready']=true;
     if(in_array($view,['blocks','hosts','translations'],true)) {
-        $vm['pages']=cms_admin_pages();
+        $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];
         if(!isset($vm['pages'][$uid]))$uid=array_key_first($vm['pages'])??'';
         $vm['page_uid']=$uid;
     }
     switch($view) {
         case 'site_builder':
-            $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null);
+            $vm['structures']=cms_structure_catalog(cms_db(),cms_primary_origin(),$_GET['structure']??null,$_GET['section_uid']??null,$_GET['defaults_for']??null);
             $current=$vm['structures']['selected'];
             if ($review!==null&&$current&&$current['id']===$review['id']) {
                 $vm['structure_review']=$review;
@@ -178,7 +224,7 @@ try {
             $vm['branding']=cms_branding_model(cms_db());break;
         case 'components':
             $vm['component_library']=cms_component_library(cms_db(),$_GET);
-            $vm['pages']=cms_admin_pages();break;
+            $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];break;
         case 'content_types':
         case 'content_groups':
             require_once DR.'/system/ai/policy.php';
@@ -199,8 +245,9 @@ try {
         case 'editors':
             $vm['editors']=cms_wysiwyg_model();break;
         case 'blocks':
-            $types=cms_block_types();$blocks=$uid!==''?cms_block_rows($uid):[];
-            $vm['block_forms']=cms_admin_block_forms($blocks,$types);
+            $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];
+            $blockPolicy=cms_function_policy(cms_db());
+            $vm['block_forms']=cms_admin_block_forms($blocks,$types,$blockPolicy);
             $vm['presets']=cms_content_preset_model(cms_db());
             $vm['selected_block']=null;
             if (isset($_GET['block_id'])) {
@@ -216,12 +263,21 @@ try {
             }
             break;
         case 'accounts':
-            $vm['accounts']=cms_admin_account_page(filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
-            $vm['access']=cms_access_model();$vm['individual_account']=0;$vm['individual_model']=null;
-            $vm['account_open']=filter_var($_GET['account_open']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
-            $individualId=filter_var($_GET['individual_account']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
-            foreach($vm['accounts']['items'] as $a) if ((int)$a['id']===$individualId&&$a['individual']) {
-                $vm['individual_account']=$individualId;$vm['individual_model']=cms_access_individual_model(cms_db(),$individualId);break;
+            $open=filter_var($_GET['account_open']??$_GET['individual_account']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+            $default=$open?'manage':(isset($_GET['p'])?'list':'stats');
+            $tab=$_GET['tab']??$default;
+            $vm['account_tab']=in_array($tab,['stats','search','manage','list'],true)?$tab:'stats';
+            if ($vm['account_tab']==='stats') {
+                $days=filter_var($_GET['days']??7,FILTER_VALIDATE_INT)?:7;
+                $vm['stats']=cms_directory_statistics(cms_db(),$days,time());
+            } elseif ($vm['account_tab']==='manage') {
+                $vm['editing']=$open?cms_directory_account(cms_db(),$open):null;
+                if ($open&&!$vm['editing']) {http_response_code(404);$vm['missing_account']=true;break;}
+                $vm['access']=cms_access_model();
+                $vm['individual_model']=$open&&!empty($vm['editing']['individual'])&&(string)($_GET['individual_account']??'')===(string)$open
+                    ?cms_access_individual_model(cms_db(),$open):null;
+            } else {
+                $vm['directory']=cms_directory_list(cms_db(),$_GET,$vm['account_tab']==='search');
             }
             break;
         case 'access': $vm['access']=cms_access_model();break;
@@ -234,8 +290,9 @@ try {
             $vm['snapshots']=cms_admin_snapshots();break;
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
-    $resolvedType=match($view){'content_types','content_records'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
-    if(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
+    $resolvedType=match($view){'content_types'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
+    if ($settingsScope!==null) $vm['panel_section']=$settingsScope;
+    elseif(is_string($requestedType)&&$requestedType!==''&&$requestedType===$resolvedType&&($_GET['create_page']??null)!=='1')
         $vm['panel_section']=cms_structure_navigation(cms_db(),$requestedType);
 } catch(Throwable $e) {
     $vm['ready']=false;$vm['error']=true;

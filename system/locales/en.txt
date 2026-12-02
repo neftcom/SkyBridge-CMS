@@ -998,3 +998,52 @@ Package in the install folder
 This package was already applied. Clear the install folder before placing the next package.
 The install folder already contains a wizard. Open it to check the package status.
 Open wizard from install folder
+Statistics
+Groups and permissions
+Total users
+With an active session
+Registered during the period
+Upcoming birthdays
+Period in days
+Date of birth
+Check the date of birth.
+Registration date
+Direction
+Login or email
+Public contacts
+Inbox
+Subforum
+Topic group
+Topic groups
+Topics
+Posts
+No posts yet
+No topics yet
+Add to forum
+A page block uses this group. Select another group in the block settings first.
+Functions
+Function
+Determined by the selected view
+Standard functions are shown. Save to apply them to this structure.
+The install folder has been cleared.
+The package was applied. The hosting account must hand the protected folder to the update panel for cleanup.
+Output modules
+Input modules
+Libraries
+Components
+Standalone modules
+Back to dashboard
+Confirm ZIP installation
+Package installed
+Select the reviewed ZIP again
+The server owner must approve this package’s SHA-256.
+Use the maintenance updater with a backup for this schema upgrade.
+Protected update
+The update service is unavailable.
+The service rejected the request or release signature.
+The service is ready to check for updates.
+Checking the signed package and local files.
+Checking startup of the new PHP-FPM version.
+An unfinished recovery operation was detected. The site will remain closed until verified.
+A dedicated service performs the update and verifies the release signature before downloading.
+Submitting the request. Status checks continue even if PHP-FPM is temporarily unavailable.

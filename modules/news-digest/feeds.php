@@ -34,6 +34,7 @@ function sps_digest_fetch_document($url,bool $manual=false): array {
         });
 }
 function sps_digest_parse($xml,$source) {
+    if (!class_exists('DOMDocument')) throw new RuntimeException('Для чтения XML требуется PHP DOM.');
     if (!is_string($xml) || strlen($xml)>2097152 || str_contains($xml,"\0") || stripos($xml,'<!DOCTYPE')!==false || stripos($xml,'<!ENTITY')!==false) throw new RuntimeException('Неподдерживаемый XML.');
     $doc=new DOMDocument();
     if (!@$doc->loadXML($xml,LIBXML_NONET|LIBXML_NOCDATA) || $doc->doctype!==null) throw new RuntimeException('Ошибка XML ленты.');

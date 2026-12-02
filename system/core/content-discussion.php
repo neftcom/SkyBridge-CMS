@@ -26,15 +26,20 @@ function cms_content_comment_search_rows(PDO $db,array $selection,string $locale
 // copied into the child's storage. Hidden ancestors revoke all descendants.
 function cms_content_comment_list_sql(): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
-        ', ranked AS (SELECT entry_id,id,row_number() OVER (PARTITION BY entry_id ORDER BY id) AS ordinal FROM visible)
-        SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
+        ', ranked AS (SELECT entry_id,id,row_number() OVER (PARTITION BY entry_id ORDER BY id) AS ordinal FROM visible),
+        request(number,size) AS (VALUES(?,?)),
+        totals AS (SELECT count(*) AS total FROM ranked),
+        limits AS (SELECT total,max(1,(total-1)/size+1) AS pages,number,size FROM totals CROSS JOIN request),
+        meta AS (SELECT total,pages,max(1,min(number,pages)) AS number,size FROM limits),
+        page_rows AS (SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
             p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
-        FROM visible v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
+        FROM ranked v CROSS JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
         LEFT JOIN core_content_entries p ON p.reply_no=pv.id AND p.thread_id=pv.entry_id
         LEFT JOIN core_accounts pa ON pa.id=p.author_id
-        ORDER BY c.reply_no LIMIT ? OFFSET ?';
+        WHERE v.ordinal>(SELECT (number-1)*size FROM meta) AND v.ordinal<=(SELECT number*size FROM meta))
+        SELECT page_rows.*,meta.total,meta.pages,meta.number FROM meta LEFT JOIN page_rows ON 1 ORDER BY page_rows.id';
 }
 function cms_content_comment_number(int $position,int $size): int {
     if ($position<1||$size<1) throw new InvalidArgumentException('Invalid discussion position.');
@@ -70,10 +75,21 @@ function cms_content_admin_replies_sql(): string {
 function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bool $public): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
     $args=[cms_content_id($id)];
-    $count=$public?'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).' SELECT count(*) FROM visible':'SELECT count(*) FROM core_content_entries WHERE thread_id=?';
-    $total=(int)cms_query($db,$count,$args)->fetchColumn();
+    if ($public) {
+        // Metadata and visible rows come from the same recursive tree. The
+        // metadata-only row preserves pagination for an empty discussion.
+        $rows=cms_query($db,cms_content_comment_list_sql(),[...$args,$number,$size]);
+        $items=[];$total=0;$pages=$number=1;
+        foreach($rows as $row) {
+            $total=(int)$row['total'];$pages=(int)$row['pages'];$number=(int)$row['number'];
+            unset($row['total'],$row['pages'],$row['number']);
+            if ($row['object_id']!==null) $items[]=$row;
+        }
+        return compact('items','total','pages','number');
+    }
+    $total=(int)cms_query($db,'SELECT count(*) FROM core_content_entries WHERE thread_id=?',$args)->fetchColumn();
     $pages=max(1,cms_content_comment_number(max(1,$total),$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,$public?cms_content_comment_list_sql():cms_content_admin_replies_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
+    $items=cms_query($db,cms_content_admin_replies_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
     return compact('items','total','pages','number');
 }
 function cms_content_moderation_state($state): string {

@@ -1,17 +1,30 @@
-<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';require_once DR.'/system/core/content-layout.php'; ?>
-<?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view','feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
+<?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';require_once DR.'/system/core/content-layout.php';require_once DR.'/system/core/content-feed-format.php'; ?>
+<?php $builder=$vm['builder'];$tr='cms_t';$h='cms_h';$yesNo=['0'=>$tr('no'),'1'=>$tr('yes')];$autoYesNo=['auto'=>$tr('content_auto')]+$yesNo;$tabs=['sections'=>'site_builder_sections']+(isset($builder['subforums'])?['subforums'=>'forum_subforums']:[])+['views'=>'content_view']+(isset($builder['navigation'])?['navigation'=>'navigation']:[])+['feeds'=>'content_feed_formats','rules'=>'site_builder_rules','access'=>'section_access']; ?>
 <section class="site-builder" data-site-builder data-builder-primary="<?=$h($builder['primary'])?>">
 <?php if(empty($vm['structure_tabs_in_chrome'])): ?><h3><?=$h(!empty($vm['builder_single'])?reset($builder['rows'])['title']:$tr('site_builder'))?></h3><?php endif; ?>
-<nav class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
+<nav hidden class="panel-tabs" aria-label="<?=$h($tr('site_builder'))?>"><?php foreach($tabs as $tab=>$label): ?><button type="button" data-builder-tab="<?=$h($tab)?>"><?=$h($tr($label))?></button><?php endforeach; ?></nav>
 <?php if(empty($vm['builder_single'])): ?><p><?=$h($tr('site_builder_preserve'))?></p><?php endif; ?>
 <?php foreach($tabs as $tab=>$label): ?>
-<section data-builder-pane="<?=$h($tab)?>"><h4><?=$h($tr($label))?></h4>
-<?php if($tab==='subforums'): ?>
-<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): ?><option value="<?=$h($key)?>" <?=$key===$s['selected']['set_key']?'selected':''?>><?=$h($group['title'])?></option><?php endforeach; ?></select></label>
-<label><?=$h($tr('title'))?><input form="subforum-create" name="title" required maxlength="4096"></label>
-<button form="subforum-create" type="submit"><?=$h($tr('forum_add_subforum'))?></button>
+<section data-builder-pane="<?=$h($tab)?>"><h4 class="workspace-fallback"><?=$h($tr($label))?></h4>
+<?php if($tab==='navigation'): ?>
+<?php $nav=$builder['navigation'];foreach($nav['groups'] as $g): $scope=$s['selected']['id'];$options=$g['options'];$formId='nav-'.$g['group_id']; ?>
+<fieldset><legend><?=$h($g['group_id']==='gorizont'?$tr('menu'):($g['title']?:$g['group_id']))?></legend>
+<?php require __DIR__.'/navigation-forms.php'; ?>
+<button form="<?=$h($formId)?>" type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></fieldset>
+<?php endforeach; ?>
+<?php elseif($tab==='subforums'): ?>
+<?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
+<?php if(count($builder['subforums'])>1): ?><ul class="panel-list"><?php foreach($builder['subforums'] as $key=>$node): if($key===$s['selected']['set_key'])continue; ?>
+<li><?=$h($node['path'])?> <small><?=$h($tr($node['kind']==='category'?'forum_topic_group':'forum_subforum'))?></small></li><?php endforeach; ?></ul><?php endif; ?>
+<div data-structure-create<?=$creating?' data-structure-open':''?>>
+<div id="subforum-draft" class="structure-draft" data-structure-draft>
+<label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): if($group['kind']!=='catalog')continue; ?><option value="<?=$h($key)?>" <?=$key===($draft['parent_key']??$s['selected']['set_key'])?'selected':''?>><?=$h($group['path'])?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('forum_node_kind'))?><select form="subforum-create" name="node_kind"><option value="catalog"><?=$h($tr('forum_subforum'))?></option><option value="category" <?=($draft['node_kind']??'')==='category'?'selected':''?>><?=$h($tr('forum_topic_group'))?></option></select></label>
+<label><?=$h($tr('title'))?><input form="subforum-create" name="title" value="<?=$h(is_string($draft['title']??null)?$draft['title']:'')?>" required maxlength="4096"></label></div>
+<div class="structure-actions"><button type="button" data-structure-add hidden aria-controls="subforum-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('add'))?>><?=cms_admin_icon('plus')?></button>
+<button form="subforum-create" type="submit" data-structure-save<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></div></div>
 <?php else: ?>
-<?php foreach($builder['rows'] as $r): $n='sections['.$r['id'].']'; ?>
+<?php foreach($builder['rows'] as $r): $policy=($r['token']??'')!==''?($builder['policy']??[]):[];$n='sections['.$r['id'].']'; ?>
 <fieldset class="site-builder-row" data-builder-row="<?=$h($r['id'])?>" data-builder-existing="<?=$r['token']!==''?1:0?>"><legend><span data-builder-name><?=$h($r['title'])?></span><?php if(empty($vm['builder_single'])): ?> · <?=$h($builder['presets'][$r['preset']]??$r['preset'])?><?php endif; ?></legend>
 <?php if($tab==='sections'): ?>
 <input type="hidden" name="<?=$h($n.'[token]')?>" value="<?=$h($r['token'])?>">
@@ -37,18 +50,19 @@
 <?php foreach($builder['variant_fields']??[] as $field): $value=$r[$field['key']]??''; ?>
 <label><?=$h($field['label'])?><?=cms_field_select($n.'['.$field['key'].']',cms_block_variant_choices($field['options'],$value),$value)?></label>
 <?php endforeach; ?>
-<?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',array_map($tr,$choices),(string)$r[$setting])?></label><?php endforeach; ?>
+<?php if(!empty($builder['theme_links'])): ?><div class="structure-theme-files"><span><?=$h($tr('theme_editor'))?></span><?php foreach($builder['theme_links'] as $file=>$link): ?> <a href="<?=$h($link)?>"><?=$h($file)?></a><?php endforeach; ?></div><?php endif; ?>
+<?php foreach($builder['layout_enums'] as $setting=>[$default,$label,$choices]): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',cms_function_local_options($setting,(string)$r[$setting],array_map($tr,$choices),$policy),(string)$r[$setting])?></label><?php endforeach; ?>
 <label><?=$h($tr('content_image_field'))?><input name="<?=$h($n.'[image_field]')?>" value="<?=$h($r['image_field'])?>"></label>
 <label><?=$h($tr('content_date_field'))?><input name="<?=$h($n.'[date_field]')?>" value="<?=$h($r['date_field'])?>"></label>
 </details><details class="settings-advanced"><summary><?=$h($tr('material_fields'))?></summary>
 <?php foreach(['preview_groups'=>'content_preview_groups','detail_groups'=>'content_detail_groups'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="3"><?=$h($r[$setting])?></textarea></label><?php endforeach; ?>
 <?php foreach(['preview_fields'=>'content_preview_fields','detail_fields'=>'content_detail_fields'] as $setting=>$label): ?><label><?=$h($tr($label))?><textarea name="<?=$h($n.'['.$setting.']')?>" rows="2"><?=$h($r[$setting])?></textarea><small><?=$h($tr('content_order_help'))?></small></label><?php endforeach; ?>
-<?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',$autoYesNo,(string)$r[$setting])?></label><?php endforeach; ?>
+<?php foreach(cms_content_field_flags() as $setting=>$label): ?><label><?=$h($tr($label))?><?=cms_field_select($n.'['.$setting.']',cms_function_local_options($setting,(string)$r[$setting],$autoYesNo,$policy),(string)$r[$setting])?></label><?php endforeach; ?>
 <label class="core-inline"><?=$h($tr('material_show_fields'))?><?=cms_field_select($n.'[show_fields]',$yesNo,$r['show_fields']?'1':'0')?></label>
 </details>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
-<label><?=$h($tr('content_feed_formats'))?><?=cms_field_select($n.'[feed_format]',['off'=>$tr('content_feed_off'),'rss'=>'RSS','json'=>'JSON Feed','both'=>$tr('content_feed_both')],(string)$r['feed_format'])?></label>
+<?php $feedControls=cms_content_feed_controls($r,$policy);$feedName=$n.'[feed_modes]';require __DIR__.'/feed-mode-controls.php'; ?>
 <label><?=$h($tr('content_feed_title'))?><input type="text" name="<?=$h($n.'[feed_title]')?>" value="<?=$h($r['feed_title'])?>"></label>
 <label><?=$h($tr('content_feed_description'))?><textarea name="<?=$h($n.'[feed_description]')?>" rows="2"><?=$h($r['feed_description'])?></textarea></label>
 <label><?=$h($tr('content_feed_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[feed_size]')?>" value="<?=$h($r['feed_size'])?>" required></label>
@@ -62,11 +76,11 @@
 <?php if(isset($r['access_url'])&&empty($vm['structure_tabs_in_chrome'])): ?><a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a><?php endif; ?>
 <?php else: ?>
 <label><?=$h($tr('content_comment_page_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[comment_size]')?>" value="<?=$h($r['comment_size'])?>" required></label>
-<?php foreach(['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'] as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
+<?php foreach(cms_content_rule_labels() as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
 <?php endif; ?>
 </fieldset><?php endforeach; endif; ?>
 </section><?php endforeach; ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
-<script type="module" src="/templates/admin/assets/site-builder.js?v=4"></script>
+<script type="module" src="/templates/admin/assets/site-builder.js?v=7"></script>
 <?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>

@@ -58,4 +58,21 @@ $fields=$map;
 layout_check(cms_content_layout_thumbnail($fields,'@'.$photo)==='/files/photo.png'&&!isset($fields['picture']),'shared image consumed once');
 layout_check(cms_content_layout_date($map,'@'.$date)==='2026-12-03','shared event date');
 layout_check(cms_content_layout_date(array_diff_key($map,['starts'=>true]),'@'.$date)==='','missing authorized date is not invented');
+// Every declared collection consumes the same author operation gate.
+foreach(array_keys(cms_presentation_catalog()['collections']) as $mode) {
+    $c=['view'=>$mode,'accept_entries'=>1];
+    foreach(['content_submit'=>'display_submission','content_comment'=>'display_discussion'] as $action=>$flag) {
+        layout_check(cms_content_author_action_available($c,$action,[]),'default author action '.$mode);
+        layout_check(!cms_content_author_action_available($c+[$flag=>'0'],$action,[]),'local prohibition '.$mode);
+        layout_check(!cms_content_author_action_available($c,$action,[$flag=>'0']),'site default off '.$mode);
+        layout_check(cms_content_author_action_available($c+[$flag=>'1'],$action,[$flag=>'0']),'permitted override '.$mode);
+        layout_check(!cms_content_author_action_available($c+[$flag=>'1'],$action,[$flag=>'deny']),'site prohibition cannot be overridden '.$mode);
+    }
+}
+foreach(['component','form','unknown',[],42] as $mode) foreach(['content_submit','content_comment'] as $action)
+    layout_check(!cms_content_author_action_available(['view'=>$mode,'accept_entries'=>1],$action,[]),'non-collection cannot accept ordinary author action');
+foreach([[],['accept_entries'=>0],['accept_entries'=>'1'],['accept_entries'=>1,'entry'=>'fixed']] as $c)
+    layout_check(!cms_content_author_action_available($c,'content_submit',[]),'no eligible submission definition');
+layout_check(cms_content_author_action_available(['type'=>'fixture'],'content_comment',[]),'selection-only comment retains ordinary defaults');
+layout_check(!cms_content_author_action_available(['accept_entries'=>1],'unknown',[]),'unknown author operation rejected');
 echo "PASS: $n content layout checks.\n";

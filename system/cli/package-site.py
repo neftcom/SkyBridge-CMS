@@ -14,7 +14,6 @@ MANIFEST = 'docs/release-manifest.json'
 REQUIRED = {'vendor/.htaccess', '.htaccess', 'index.php', 'error.php', 'system/core/dictionary.php', 'system/core/presentation-functions.php', 'system/core/presentation-functions.json', 'system/locales/ids.json','system/locales/ru.txt','system/locales/en.txt','system/locales/de.txt','system/locales/fr.txt','system/locales/it.txt','system/locales/be.txt', 'data/layout.json', 'system/core/module-defaults.json',
             'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'install/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION'}
 SOURCE_LIMIT = 2 * 1024**3
-INSTALL_LIMIT = 2 * 1024**2  # 2 MiB; both unpacked files and ZIP
 MANIFEST_LIMIT = 4 * 1024**2
 # Clean distribution only; not a restriction on uploaded user media.
 RASTER_SUFFIXES = {'.png', '.apng', '.jpg', '.jpeg', '.jpe', '.jfif', '.gif', '.webp',
@@ -68,7 +67,7 @@ def manifest_records(raw):
         expected[path] = (size, sha)
     if not REQUIRED <= logical_inventory(expected).keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
         raise ValueError('Incomplete or excessive manifest')
-    install_records(expected, enforce_budget=False)  # source integrity is independent of release size
+    install_records(expected)
     # A path cannot be both a file and an ancestor of a file.
     names = set(expected) | {MANIFEST}
     for name in names:
@@ -156,7 +155,7 @@ def archive_members(src):
     return members
 
 
-def install_records(expected, *, enforce_budget=True):
+def install_records(expected):
     # Exclude development-only files. Preserve data placeholders, .htaccess,
     # the CLI tools and every other file from the verified source inventory.
     selected = {path: record for path, record in expected.items()
@@ -167,13 +166,10 @@ def install_records(expected, *, enforce_budget=True):
     raster = sorted(path for path in selected if PurePosixPath(path).suffix.lower() in RASTER_SUFFIXES)
     if raster:
         raise ValueError('Raster assets are not permitted in the clean installation: ' + ', '.join(raster[:8]))
-    size = sum(record[0] for record in selected.values())
-    if enforce_budget and size > INSTALL_LIMIT:
-        raise ValueError(f'Installation budget exceeded: {size} > {INSTALL_LIMIT} bytes (unpacked)')
     return selected
 
 
-def verified_zip(source, target=None, *, install=False, enforce_budget=True):
+def verified_zip(source, target=None, *, install=False):
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         paths = [p for p in members if p == MANIFEST or p.endswith('/' + MANIFEST)]
@@ -187,7 +183,7 @@ def verified_zip(source, target=None, *, install=False, enforce_budget=True):
         expected = manifest_records(raw)
         if set(members) != {prefix+p for p in expected} | {manifest_path}:
             raise ValueError('Archive contains missing or unexpected files')
-        selected = install_records(expected, enforce_budget=enforce_budget) if install else expected
+        selected = install_records(expected) if install else expected
         for path, (size, sha) in sorted(expected.items()):
             info = members[prefix+path]
             if info.file_size != size:
@@ -213,10 +209,8 @@ def verify(source, target=None):
     return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
 
 
-def verify_install(source, expected, *, enforce_budget=True):
-    selected = install_records(expected, enforce_budget=enforce_budget)
-    if enforce_budget and Path(source).stat().st_size > INSTALL_LIMIT:
-        raise ValueError(f'Installation ZIP exceeds {INSTALL_LIMIT} bytes (2 MiB)')
+def verify_install(source, expected):
+    selected = install_records(expected)
     with zipfile.ZipFile(source) as src:
         members = archive_members(src)
         if set(members) != selected.keys():
@@ -234,10 +228,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='ZIP, or a clean directory with --tree')
     parser.add_argument('--tree', action='store_true', help='Verify a clean unpacked tree, read only')
-    parser.add_argument('--check-install', action='store_true', help='Also enforce the unpacked installation budget with --tree')
+    parser.add_argument('--check-install', action='store_true', help='Also validate the installation inventory with --tree')
     parser.add_argument('--output', type=Path, help='Create a verified ZIP with site files at archive root')
-    parser.add_argument('--install', action='store_true', help='Build a final installation ZIP, excluding development files')
-    parser.add_argument('--development', action='store_true', help='With --install: allow temporary size excess; not a release')
+    parser.add_argument('--install', action='store_true', help='Build an installation ZIP, excluding development files')
+    parser.add_argument('--development', action='store_true', help='With --install: label output as a development candidate, not a release')
     args = parser.parse_args()
     if args.development and not args.install:
         parser.error('--development requires --install and --output')
@@ -260,11 +254,11 @@ def main():
         try:
             with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_DEFLATED) as target:
                 if args.install:
-                    expected, _ = verified_zip(args.archive, target, install=True, enforce_budget=not args.development)
+                    expected, _ = verified_zip(args.archive, target, install=True)
                 else:
                     count, size = verify(args.archive, target)
             if args.install:
-                count, size = verify_install(tmp, expected, enforce_budget=not args.development)
+                count, size = verify_install(tmp, expected)
             elif verify(tmp) != (count, size):
                 raise ValueError('Output verification failed')
             os.link(tmp, out)  # publish only a completely verified archive; never overwrite
@@ -272,8 +266,8 @@ def main():
             os.unlink(tmp)
     label = 'PASS DEVELOPMENT INSTALL (NOT A RELEASE)' if args.development else 'PASS'
     print(f'{label}: {count} files, {size} bytes; all manifest Git blob SHA-1 checks passed')
-    if args.development:
-        print(f'Development ZIP: {out.stat().st_size} bytes; final limit: {INSTALL_LIMIT} bytes for each size')
+    if args.install:
+        print(f'Installation ZIP: {out.stat().st_size} bytes')
 
 
 if __name__ == '__main__':

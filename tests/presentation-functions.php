@@ -67,4 +67,115 @@ PHP;
 ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/text.php',static fn()=>true))===['cms_theme_module_feature: history'],'module diagnostic context');
 ck(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>true))===[],'allowed module calls');
 ck(count(cms_theme_context_notices($code,[],[],cms_theme_module_slots('blocks/chat.php',static fn()=>false)))===2,'disabled module diagnostic');
+// Only module activation is simulated; declarations, providers and validators are real.
+if (!class_exists('Module',false)) {
+    class Module {
+        public static array $catalog=[];
+        public static function registry(): array {return self::$catalog;}
+        public static function enabled($id): bool {return isset(self::$catalog[$id]['block']);}
+        public static int $batchReads=0;
+        public static function enabledMany(array $ids): array {++self::$batchReads;return array_combine($ids,array_map([self::class,'enabled'],$ids));}
+    }
+}
+Module::$catalog=$registry;
+$batchIds=[...array_keys(cms_presentation_module_blocks()),'missing-provider'];
+$expected=array_combine($batchIds,array_map('cms_presentation_provider_ready',$batchIds));
+$before=Module::$batchReads;
+ck(cms_presentation_provider_readiness($batchIds)===$expected&&Module::$batchReads===$before+1,'catalog readiness uses one batch and preserves individual results');
+ck(cms_presentation_provider_readiness([])===[]&&Module::$batchReads===$before+1,'empty projection avoids state read');
+require_once DR.'/system/core/structure-functions.php';
+$compose=cms_module_output_key('ai-chat','compose');$history=cms_module_output_key('ai-chat','history');$pagination=cms_module_output_key('ai-chat','pagination');
+$local=[$compose=>'0',$history=>'0'];
+ck(cms_module_locked_settings('ai-chat',[],[])===[],'all declared settings available');
+ck(array_keys(cms_module_locked_settings('ai-chat',$local,[]))===['context_turns','per_minute','daily_limit'],'one remaining function permits a shared field');
+ck(array_keys(cms_module_locked_settings('ai-chat',$local,[$pagination=>'deny']))===['context_turns','per_minute','daily_limit','size'],'site prohibition locks the last available function');
+ck(count(cms_module_locked_settings('ai-chat',['provider:ai-chat'=>'0',$compose=>'1'],[]))===4,'provider denial takes precedence over local slot');
+ck(count(cms_module_locked_settings('ai-chat',[$compose=>'1'],['provider:ai-chat'=>'deny']))===4,'site provider denial takes precedence');
+$provider=cms_block_contract('ai-chat');$all=($provider['fields'])(($provider['options'])());
+$types=cms_block_types($local,[]);$visible=array_column($types['ai-chat']['fields'],'key');
+ck(!in_array('context_turns',$visible,true)&&!in_array('per_minute',$visible,true)&&!in_array('daily_limit',$visible,true),'constructor omits locked fields');
+ck(in_array('size',$visible,true)&&in_array('mode',$visible,true)&&in_array('guest_mode',$visible,true),'shared and unbound controls remain');
+ck(!in_array('size',array_column(cms_block_setting_fields('ai-chat',$all,$local,[$pagination=>'deny']),'key'),true),'last slot denial hides shared control');
+$locked=cms_module_locked_settings('ai-chat',$local,[]);
+$saved=($provider['validate'])(['context_turns'=>37,'per_minute'=>19,'daily_limit'=>135,'title'=>'original']);
+$input=cms_block_input_with_locked(['title'=>'changed','size'=>'35'],$saved,$locked);
+$validated=($provider['validate'])($input);cms_block_assert_locked_preserved($validated,$saved,$locked);
+ck($validated['title']==='changed'&&$validated['size']===35&&$validated['context_turns']===37&&$validated['per_minute']===19&&$validated['daily_limit']===135,'actual provider preserves locked values exactly');
+foreach([['context_turns'=>'37'],['context_turns'=>'0'],['daily_limit'=>null],['per_minute'=>['3']]] as $forged) {
+    try {cms_block_input_with_locked($forged,$saved,$locked);throw new LogicException('locked input accepted');}
+    catch(InvalidArgumentException $expected) {ck(true,'reject submitted locked field');}
+}
+foreach([array_diff_key($saved,['daily_limit'=>true]),array_replace($saved,['context_turns'=>'37'])] as $drift) {
+    try {cms_block_assert_locked_preserved($drift,$saved,$locked);throw new LogicException('locked value changed');}
+    catch(DomainException $expected) {ck(true,'validator cannot discard or alter locked value');}
+}
+ck(cms_block_input_with_locked(['title'=>'new'],[],$locked)===['title'=>'new'],'new block uses provider defaults');
+try {cms_block_setting_fields('ai-chat',[],$local,[]);throw new LogicException('unregistered field accepted');}
+catch(RuntimeException $expected) {ck(true,'binding must name a real provider field');}
+$matrix=cms_structure_function_catalog();
+ck($matrix[$compose]['settings_fields']===['context_turns','per_minute','daily_limit'],'matrix owns setting dependencies');
+ck($matrix[$history]['settings_fields']===['size']&&$matrix[$pagination]['settings_fields']===['size'],'shared dependency listed under both functions');
+$row=['preset'=>'forum','view'=>'forum','author_profile'=>cms_content_typical_input('forum'),'feed_format'=>'both','display_discussion'=>'1','search_index'=>'1','module_output'=>[]]+cms_structure_rule_defaults('forum');
+$policy=['rss'=>'deny','display_discussion'=>'deny','search_index'=>'deny',$compose=>'deny'];
+$states=cms_structure_function_states($row,$matrix,false,$policy);
+ck(!$states['rss']&&$states['json']&&!$states['display_discussion']&&!$states['field_replies']&&!$states['search_index']&&!$states[$compose],'one policy snapshot resolves all matrix consumers');
+$states=cms_structure_function_states($row,$matrix,false,[]);
+ck($states['rss']&&$states['json']&&$states['display_discussion']&&$states['field_replies']&&$states['search_index']&&$states[$compose],'no persisted preference changed by denial');
+// Two placements of one shared theme file must have independent projections.
+require_once DR.'/system/core/site-editor/theme-draft-tools.php';
+$root=DR.'/templates/base-minimal';$file='blocks/core-content.php';
+$makePlacement=static fn($id,$uid,$module,$view,$config,$modes=[])=>['row'=>['id'=>$id,'page_uid'=>$uid,'module_id'=>$module,
+    'revision'=>4,'enabled'=>1,'structure_block'=>10,'structure_revision'=>3],'config'=>$config,'view'=>$view,'modes'=>$modes];
+$a=$makePlacement(10,str_repeat('a',32),'@content','forum',['view'=>'forum','feed_format'=>'json','accept_entries'=>1,'show_summary'=>'1']);
+$b=$makePlacement(20,str_repeat('b',32),'@content','forum',['view'=>'forum','feed_format'=>'off','accept_entries'=>0,'show_summary'=>'0']);
+$type=['revision'=>7,'allow_create'=>1,'comments'=>1];
+$ap=cms_theme_editor_projection($file,$root,$a,[],$type,[]);
+$bp=cms_theme_editor_projection($file,$root,$b,[],$type,[]);
+ck(isset($ap['features']['feed_links'],$ap['features']['submission'])&&!isset($bp['features']['feed_links'],$bp['features']['submission']),'same source different effective feature sets');
+$fields='blocks/forum/forum.php';
+ck(isset(cms_theme_editor_projection($fields,$root,$a,[],$type,[])['slots']['summary'])&&!isset(cms_theme_editor_projection($fields,$root,$b,[],$type,[])['slots']['summary']),'local display flag in editor');
+ck(!isset(cms_theme_editor_projection($fields,$root,$a,[],$type,['show_summary'=>'deny'])['slots']['summary']),'explicit global deny in editor');
+ck(!isset(cms_theme_editor_projection($file,$root,$a,[],$type,['json'=>'deny'])['features']['feed_links']),'effective feed availability in editor');
+ck(isset(cms_theme_editor_projection($file,$root,null,[],null,['json'=>'deny'])['features']['feed_links']),'shared file retains allowed RSS vocabulary');
+ck(!isset(cms_theme_editor_projection($file,$root,null,[],null,['json'=>'deny','rss'=>'deny'])['features']['feed_links']),'shared file excludes globally prohibited feed functions');
+ck(cms_theme_editor_placement_views($fields,$root,'@content',$a['config'],[],[])===['forum'],'compatible collection file');
+ck(cms_theme_editor_placement_views('blocks/gallery/gallery.php',$root,'@content',$a['config'],[],[])===[],'unrelated view cannot acquire placement');
+$chat=$makePlacement(30,$a['row']['page_uid'],'ai-chat','chat',[],[$compose=>'0']);$chatFile='blocks/chat.php';
+$chatProjection=cms_theme_editor_projection($chatFile,$root,$chat,[],null,[]);
+ck(!isset($chatProjection['moduleSlots']['compose'])&&isset($chatProjection['moduleSlots']['history']),'module projection follows selected structure');
+ck(isset(cms_theme_editor_projection($chatFile,$root,null,[],null,[$compose=>'0'])['moduleSlots']['compose']),'shared source retains explicitly overridable site default');
+ck(!isset(cms_theme_editor_projection($chatFile,$root,null,[],null,[$compose=>'deny'])['moduleSlots']['compose']),'shared source respects global prohibition');
+ck(cms_theme_editor_placement_views($chatFile,$root,'ai-chat',[],['provider:ai-chat'=>'0'],[])===[],'denied module absent from contextual placement list');
+ck(cms_theme_editor_placement_views($chatFile,$root,'ai-chat',[],[],['provider:ai-chat'=>'deny'])===[],'site-wide provider prohibition');
+ck(cms_theme_editor_placement_views('blocks/chat-compose.php',$root,'ai-chat',[],[],[])===['chat'],'compatible module partial retains context');
+parse_str(parse_url(cms_theme_editor_related_url($root,'blocks/forum/forum-topic.php',$a,[]),PHP_URL_QUERY),$query);
+ck($query['placement']==='10:forum-topic','navigation to detail preserves placement and selects compatible view');
+parse_str(parse_url(cms_theme_editor_related_url($root,'site/page.php',$a,[]),PHP_URL_QUERY),$query);
+ck(!isset($query['placement']),'unrelated shared source is not falsely bound');
+$choices=['10:forum'=>$a,'20:forum'=>$b];
+ck(cms_theme_editor_select_placement($choices,'10:forum')===$a&&cms_theme_editor_select_placement($choices,'')===null,'exact context or explicit shared source');
+foreach(['999:forum','10:gallery','10:forum-topic',[],null] as $wrong) {
+    try {cms_theme_editor_select_placement($choices,$wrong);throw new LogicException('invalid placement accepted');}
+    catch(InvalidArgumentException $expected) {ck(true,'unknown, incompatible or malformed placement rejected');}
+}
+$stamp=cms_theme_editor_context_stamp('base-minimal',$file,$a,$type,[],$ap);
+$shared=cms_theme_editor_context_stamp('base-minimal',$file,null,null,[],$ap);
+$other=$a;$other['row']['structure_revision']++;
+$changed=$a;$changed['row']['revision']++;
+$changedMode=$a;$changedMode['config']['feed_format']='off';
+$changedType=$type;$changedType['revision']++;
+foreach([$shared,cms_theme_editor_context_stamp('base-minimal',$file,$b,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$other,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$changed,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$changedMode,$type,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$a,$changedType,[],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$file,$a,$type,['rss'=>'deny'],$ap),
+    cms_theme_editor_context_stamp('base-minimal',$fields,$a,$type,[],$ap),
+    cms_theme_editor_context_stamp('other-theme',$file,$a,$type,[],$ap),null,[]] as $wrong) {
+    try {cms_theme_editor_require_context($stamp,$wrong);throw new LogicException('stale context accepted');}
+    catch(SpsDraftConflictException $expected) {ck(true,'context stamp invalidated');}
+}
+cms_theme_editor_require_context($stamp,$stamp);ck(true,'unchanged scoped context accepted');
+try {cms_theme_editor_require_context($stamp,$stamp,true);throw new LogicException('invalid context accepted');}
+catch(SpsDraftConflictException $expected) {ck(true,'invalid context never authorizes save');}
 echo "PASS: $n shared presentation registry, localization, constructor and context checks.\n";

@@ -48,8 +48,9 @@ function cms_content_initialize(PDO $db): void {
     foreach([...cms_content_preset_keys(),...cms_content_page_type_keys()] as $key) {
         $labels=[];
         foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('ctype_'.$key,$locale);
+        $rules=cms_structure_rule_defaults($key);
         cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,allow_create,author_profile) VALUES(?,?,?,?,?,?)',
-            [$key,$labels['en'],cms_text_versions_encode($labels,4096),in_array($key,['blog','forum'],true)?1:0,$key==='forum'?1:0,cms_content_typical_input($key)]);
+            [$key,$labels['en'],cms_text_versions_encode($labels,4096),$rules['comments'],$rules['allow_create'],cms_content_typical_input($key)]);
     }
     // A gallery item is an ordinary content entry, an album an ordinary group.
     // These are schema definitions only, not demo records or bundled pictures.
@@ -77,30 +78,39 @@ function cms_content_policy_flag($value): int {
     if (!in_array($value,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid content flag.');
     return (int)$value;
 }
+// Caller authorizes the operation and owns the transaction; type revision
+// is shared by the matrix, constructor and delegated settings forms.
+function cms_content_type_rules_write_inside(PDO $db,string $key,int $revision,array $rules,?int $profile=null): void {
+    if (!$db->inTransaction()) throw new LogicException('Content rules transaction required.');
+    $args=array_values(cms_content_rule_values($rules));
+    $sql='UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?';
+    if ($profile!==null) {cms_content_input_modes($profile);$sql.=',author_profile=?';$args[]=$profile;}
+    if (cms_query($db,$sql.',revision=revision+1 WHERE type_key=? AND revision=?',
+        [...$args,cms_content_key($key),$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+}
 function cms_content_type_save(PDO $db,array $post): string {
     $key=cms_content_key($post['type_key']??null);
     $title=cms_plain_text($post['title']??null,4096);
     $revision=cms_content_revision($post['revision']??null);
-    $enabled=isset($post['enabled'])?1:0;$comments=isset($post['comments'])?1:0;$moderated=isset($post['moderated'])?1:0;
-    $allowCreate=isset($post['allow_create'])?1:0;$submitModerated=isset($post['submit_moderated'])?1:0;
+    $enabled=isset($post['enabled'])?1:0;$rules=cms_content_rule_values($post,true);
     $profile=array_key_exists('author_profile',$post)?cms_content_input_profile($post['author_profile']):null;
     $fieldProfile=array_key_exists('input_fields_complete',$post)||array_key_exists('input_fields',$post);
     if ($fieldProfile&&($revision===0||($post['input_fields_complete']??null)!=='1'))
         throw new InvalidArgumentException('Incomplete additional input parameters.');
-    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$post,$profile,$fieldProfile) {
+    return cms_transaction($db,static function(PDO $db) use($key,$title,$revision,$enabled,$rules,$post,$profile,$fieldProfile) {
         $old=cms_content_type($db,$key);$profile??=(int)($old['author_profile']??CMS_CONTENT_AUTHOR_PROFILE);
         $catalog=cms_content_policy_flag($post['catalog_required']??($old['catalog_required']??0));
         if ($revision===0) {
             if ($old) throw new DomainException('Content type already exists.');
             $translations=cms_text_versions_encode($post['translations']??[],4096);
             cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,enabled,comments,moderated,allow_create,submit_moderated,author_profile,catalog_required) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                [$key,$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog]);
+                [$key,$title,$translations,$enabled,...array_values($rules),$profile,$catalog]);
         } else {
             if (!$old||(int)$old['revision']!==$revision) throw new DomainException('Content type changed.');
             $fieldModes=$fieldProfile?cms_content_input_field_profile(cms_content_fields($db,$key),$post['input_fields']??[]):[];
             $translations=array_key_exists('translations',$post)?cms_text_versions_encode($post['translations'],4096):$old['title_i18n'];
             if (cms_query($db,'UPDATE core_content_types SET title=?,title_i18n=?,enabled=?,comments=?,moderated=?,allow_create=?,submit_moderated=?,author_profile=?,catalog_required=?,revision=revision+1 WHERE type_key=? AND revision=?',
-                [$title,$translations,$enabled,$comments,$moderated,$allowCreate,$submitModerated,$profile,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
+                [$title,$translations,$enabled,...array_values($rules),$profile,$catalog,$key,$revision])->rowCount()!==1) throw new DomainException('Content type changed.');
             foreach($fieldModes as $field=>$mode)
                 cms_query($db,'UPDATE core_content_fields SET author_input=?,reply_input=? WHERE type_key=? AND field_key=?',
                     [$mode['author_input'],$mode['reply_input'],$key,$field]);
@@ -373,6 +383,8 @@ function cms_content_visible_comments(PDO $db,string $id,int $number=1,int $size
 function cms_content_comment_inside(PDO $db,array $selection,string $id,int $actor,?int $parent,$body,?string $locale=null,array $input=[],?int $schema=null): int {
     if (!$db->inTransaction()) throw new LogicException('Comment transaction required.');
     require_once __DIR__.'/content-query.php';
+    require_once __DIR__.'/content-layout.php';
+    if (!cms_content_author_action_available($selection,'content_comment',cms_function_policy($db,true))) throw new DomainException('Discussion unavailable.');
     $body=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$body])['body'];
     $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');

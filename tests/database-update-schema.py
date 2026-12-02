@@ -7,9 +7,11 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
 base = ["schema.sql","module-store.sql","access-schema.sql","content-schema.sql","content-language.sql",
         "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql"]
-# The future SQL exists only in this test fixture.
-migration = "CREATE INDEX core_fixture_future ON core_accounts(created_at);"
-digest = hashlib.sha256(migration.encode()).hexdigest()
+# Exercise the actual deployed forward step, not a fictional index.
+raw = (root/"migrations/000039.sql").read_bytes()
+migration = raw.decode("utf-8")
+digest = hashlib.sha256(raw).hexdigest()
+assert digest == 'f0eab7b08ce5096d06e70508dd2196b77f0f0f3ce118927ad61d61974563bdb1', 'Published migration 39 changed'
 n = 0
 def check(ok):
     global n
@@ -26,9 +28,13 @@ def base_db(db):
 def apply(db):
     # sqlite3.executescript commits an existing transaction; use individual
     # trusted DDL statements here to exercise actual transactional DDL.
-    for stmt in migration.split(";"):
-        if stmt.strip():
+    stmt = ''
+    for line in migration.splitlines(keepends=True):
+        stmt += line
+        if sqlite3.complete_statement(stmt):
             db.execute(stmt)
+            stmt = ''
+    assert not stmt.strip()
     db.execute("INSERT INTO core_schema_migrations VALUES(39,?,1,'checkpoint')",(digest,))
     db.execute("PRAGMA user_version=39")
 with tempfile.TemporaryDirectory() as temp:
@@ -72,6 +78,36 @@ with tempfile.TemporaryDirectory() as temp:
     check(db.execute("SELECT login FROM core_accounts").fetchone()==("fixture",))
     check(db.execute("PRAGMA foreign_key_check").fetchall()==[])
     check(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
+    # The published 39 receipt remains immutable. Exercise 39 -> 40 rollback
+    # and direct 38 -> 40 in a single transaction with both deployed steps.
+    raw40=(root/"migrations/000040.sql").read_bytes()
+    digest40=hashlib.sha256(raw40).hexdigest()
+    def apply40(conn):
+        stmt=''
+        for line in raw40.decode("utf-8").splitlines(keepends=True):
+            stmt+=line
+            if sqlite3.complete_statement(stmt):
+                conn.execute(stmt);stmt=''
+        assert not stmt.strip()
+        conn.execute("INSERT INTO core_schema_migrations VALUES(40,?,1,'checkpoint')",(digest40,))
+        conn.execute("PRAGMA user_version=40")
+    original39=objects(db)
+    check(not db.execute("SELECT 1 FROM sqlite_schema WHERE name='core_page_blocks_module'").fetchone())
+    db.execute("BEGIN IMMEDIATE");apply40(db);db.rollback()
+    check(objects(db)==original39 and db.execute("PRAGMA user_version").fetchone()==(39,))
+    db.execute("BEGIN IMMEDIATE");apply40(db);db.commit()
+    check(db.execute("PRAGMA user_version").fetchone()==(40,))
+    check(db.execute("SELECT version,sha256 FROM core_schema_migrations ORDER BY version").fetchall()==[(39,digest),(40,digest40)])
+    check(db.execute("SELECT sql FROM sqlite_schema WHERE name='core_page_blocks_module'").fetchone()==
+          ("CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id)",))
+    direct=sqlite3.connect(":memory:")
+    base_db(direct);direct.execute("BEGIN");apply(direct);apply40(direct);direct.commit()
+    check(objects(db)==objects(direct))
+    check(direct.execute("SELECT version,sha256 FROM core_schema_migrations ORDER BY version").fetchall()==[(39,digest),(40,digest40)])
+    check(db.execute("SELECT login FROM core_accounts").fetchone()==("fixture",))
+    check(db.execute("PRAGMA foreign_key_check").fetchall()==[])
+    check(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
+    direct.close()
     # A writer on a different connection invalidates a prepared snapshot.
     other=sqlite3.connect(path)
     epoch=db.execute("PRAGMA data_version").fetchone()[0]

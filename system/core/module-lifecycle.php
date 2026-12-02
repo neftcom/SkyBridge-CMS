@@ -49,16 +49,16 @@ function cms_module_owned_objects(PDO $db,string $id): array {
         $out[$row['name']]=['type'=>$row['object_type'],'sha256'=>$row['sha256']];
     return $out;
 }
-function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null): void {
+function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null,?array $receipts=null,?array $owned=null): void {
     $id=$p['id'];$version=(int)$installed['version'];
     if ($installed['table_prefix']!==cms_module_prefix($id)||$installed['storage']!==$p['storage']||$version>$p['schema_version'])
         throw new RuntimeException('Incompatible module storage or schema downgrade.');
-    $receipts=cms_query($db,'SELECT version,sha256 FROM core_module_migrations WHERE module_id=? ORDER BY version',[$id])->fetchAll();
+    $receipts??=cms_query($db,'SELECT version,sha256 FROM core_module_migrations WHERE module_id=? ORDER BY version',[$id])->fetchAll();
     if (count($receipts)!==$version) throw new RuntimeException('Incomplete schema receipts.');
     foreach($receipts as $i=>$receipt)
         if ((int)$receipt['version']!==$i+1||!hash_equals($receipt['sha256'],hash('sha256',cms_module_migration_sql($p,$i+1))))
             throw new RuntimeException('Installed migration changed. Supply a new schema version.');
-    $actual??=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
+    $actual??=cms_module_schema_objects($db);$owned??=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if (($actual[$name]??null)!==$object) throw new RuntimeException('Module schema object missing or changed: '.$name);
     foreach($actual as $name=>$object)
         if (str_starts_with(strtolower($name),$installed['table_prefix'])&&!isset($owned[$name]))
@@ -137,21 +137,90 @@ function cms_module_raw_registry(): array {
     $cmsRegistryRaw=true;
     return $registry=require dirname(__DIR__).'/module-registry.php';
 }
+// The single-action and bulk read paths use the same dependency validation.
+function cms_module_runtime_dependency_ready(string $dep,array $registry,array $state,?PDO $db,?callable $verify=null): bool {
+    $def=$registry[$dep]??null;
+    if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
+    $p=cms_module_package($dep);$dir=cms_package_directory($dep);
+    if (!is_dir($dir)||realpath($dir)!==$dir) return false;
+    if ($db) {
+        if ($verify!==null) $verify($dep,$p);
+        elseif ($row=cms_module_installed($db,$dep)) cms_module_runtime_check($db,$p,$row);
+    }
+    return true;
+}
 function cms_module_runtime_enabled(string $id,array $registry,array $state,?PDO $db): bool {
     try {
-        foreach(cms_module_dependency_order($id) as $dep) {
-            $def=$registry[$dep]??null;
-            if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
-            $p=cms_module_package($dep);
-            $dir=cms_package_directory($dep);
-            if (!is_dir($dir)||realpath($dir)!==$dir) return false;
-            $row=$db?cms_module_installed($db,$dep):null;
-            if ($row) cms_module_runtime_check($db,$p,$row);
-        }
+        foreach(cms_module_dependency_order($id) as $dep)
+            if (!cms_module_runtime_dependency_ready($dep,$registry,$state,$db)) return false;
         // Default-active packages may initialize on first write. The media
         // service additionally requires an installed schema for owners.
         return true;
     } catch(Throwable $e) {return false;}
+}
+// Shared schema metadata for a single read transaction. No state survives
+// the operation that created this projection; actions keep live checks.
+final class CmsModuleSchemaRead {
+    private ?array $installed=null,$receipts=null,$owned=null,$actual=null;
+    public function __construct(private PDO $db) {
+        if (!$db->inTransaction()) throw new LogicException('Schema read transaction required.');
+    }
+    private function requireTransaction(): void {
+        if (!$this->db->inTransaction()) throw new LogicException('Schema read transaction ended.');
+    }
+    public function installed(string $id): ?array {
+        $this->requireTransaction();
+        $this->installed??=array_column($this->db->query('SELECT * FROM core_module_schema')->fetchAll(PDO::FETCH_ASSOC),null,'module_id');
+        return $this->installed[$id]??null;
+    }
+    private function details(): void {
+        $this->requireTransaction();
+        if ($this->receipts!==null) return;
+        $receipts=[];$owned=[];
+        foreach($this->db->query('SELECT module_id,version,sha256 FROM core_module_migrations ORDER BY module_id,version') as $row)
+            $receipts[$row['module_id']][]=['version'=>$row['version'],'sha256'=>$row['sha256']];
+        foreach($this->db->query('SELECT module_id,name,object_type,sha256 FROM core_module_objects ORDER BY module_id,name') as $row)
+            $owned[$row['module_id']][$row['name']]=['type'=>$row['object_type'],'sha256'=>$row['sha256']];
+        $this->actual=cms_module_schema_objects($this->db);$this->owned=$owned;$this->receipts=$receipts;
+    }
+    public function owned(string $id): array {
+        $this->details();return $this->owned[$id]??[];
+    }
+    public function verify(array $p,array $r): void {
+        $this->details();$id=$p['id'];
+        cms_module_check_receipts($this->db,$p,$r,$this->actual,$this->receipts[$id]??[],$this->owned[$id]??[]);
+    }
+}
+// A short-lived read projection for catalogs. The activation state is supplied
+// by the caller; all schema metadata is read from one transaction snapshot.
+// Never retain the result for a later action, write or separate transaction.
+function cms_module_runtime_enabled_many(array $ids,array $registry,array $state,?PDO $db): array {
+    $out=array_fill_keys($ids,false);
+    if (!$out) return $out;
+    if ($db&&!$db->inTransaction()) {
+        try {return cms_transaction($db,static fn(PDO $db)=>cms_module_runtime_enabled_many($ids,$registry,$state,$db));}
+        catch(Throwable) {return $out;}
+    }
+    $schema=$db?new CmsModuleSchemaRead($db):null;$ready=[];
+    $verify=static function(string $id,array $p) use($schema): void {
+        $r=$schema->installed($id);
+        if (!$r) return;
+        if ((int)$r['version']!==$p['schema_version']) throw new RuntimeException('Module schema update required.');
+        $schema->verify($p,$r);
+    };
+    foreach($out as $id=>$_) {
+        try {
+            foreach(cms_module_dependency_order($id) as $dep) {
+                if (!array_key_exists($dep,$ready)) {
+                    try {$ready[$dep]=cms_module_runtime_dependency_ready($dep,$registry,$state,$db,$verify);}
+                    catch(Throwable) {$ready[$dep]=false;}
+                }
+                if (!$ready[$dep]) continue 2;
+            }
+            $out[$id]=true;
+        } catch(Throwable) {}
+    }
+    return $out;
 }
 function cms_module_prepare_inside(PDO $db,string $id,bool $upgrade=false): void {
     foreach(cms_module_dependency_order($id) as $dep) cms_module_prepare_one($db,cms_module_package($dep),$upgrade);
@@ -165,15 +234,37 @@ function cms_module_prepare(string $id,bool $upgrade=false): PDO {
     finally {fclose($lock);}
 }
 function cms_module_schema_status(string $id,?PDO $db=null): array {
-    $p=cms_module_package($id);
     $db??=cms_db_exists()?cms_db():null;
-    $r=$db?cms_module_installed($db,$id):null;
+    return cms_module_schema_status_read($id,$db);
+}
+function cms_module_schema_status_read(string $id,?PDO $db,?CmsModuleSchemaRead $schema=null): array {
+    $p=cms_module_package($id);
+    $r=$schema?$schema->installed($id):($db?cms_module_installed($db,$id):null);
     $out=['target'=>$p['schema_version'],'installed'=>$r?(int)$r['version']:0,'storage'=>$p['storage'],'tables'=>[],'status'=>'not-created'];
     if (!$r) return $out;
-    foreach(cms_module_owned_objects($db,$id) as $name=>$object) if ($object['type']==='table') $out['tables'][]=$name;
+    $owned=$schema?$schema->owned($id):cms_module_owned_objects($db,$id);
+    foreach($owned as $name=>$object) if ($object['type']==='table') $out['tables'][]=$name;
     try {
-        cms_module_check_receipts($db,$p,$r);
+        if ($schema) $schema->verify($p,$r);
+        else cms_module_check_receipts($db,$p,$r,null,null,$owned);
         $out['status']=$out['installed']===$out['target']?'ready':'update';
     } catch(Throwable $e) {$out['status']='error';}
     return $out;
+}
+function cms_module_schema_error(): array {
+    return ['status'=>'error','target'=>0,'installed'=>0,'tables'=>[],'storage'=>'none'];
+}
+function cms_module_schema_status_many(array $ids,?PDO $db=null): array {
+    if (!$ids) return [];
+    $fallback=array_fill_keys($ids,cms_module_schema_error());
+    try {
+        $db??=cms_db_exists()?cms_db():null;
+        if ($db&&!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_module_schema_status_many($ids,$db));
+        $schema=$db?new CmsModuleSchemaRead($db):null;$out=[];
+        foreach($fallback as $id=>$error) {
+            try {$out[$id]=cms_module_schema_status_read($id,$db,$schema);}
+            catch(Throwable) {$out[$id]=$error;}
+        }
+        return $out;
+    } catch(Throwable) {return $fallback;}
 }

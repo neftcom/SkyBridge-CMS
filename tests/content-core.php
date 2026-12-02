@@ -130,6 +130,20 @@ content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment','en',['phase'=>''])));
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment','en',['phase'=>'Reply value','secret'=>'wrong'])));
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment','en',['phase'=>'Reply value'],$replySchema-1)));
+// Policy may change after the form/read projection but before the write.
+$policyAddress=cms_store_address(DR.'/data/config/structure-functions.json');
+$setPolicy=static function(array $policy) use($db,$policyAddress): void {
+    cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$policyAddress,json_encode($policy,JSON_THROW_ON_ERROR)));
+};
+$originalPolicy=cms_function_policy($db,true);
+$beforeCount=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
+$beforeReplyNo=(int)$db->query('SELECT last_no FROM core_content_reply_counter')->fetchColumn();
+$setPolicy(array_replace($originalPolicy,['display_discussion'=>'deny']));
+content_check(cms_function_policy($db)===$originalPolicy,'read policy was cached before revocation');
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content+['display_discussion'=>'1'],$id,$actor,null,'Comment','en',['phase'=>'Reply value'],$replySchema)));
+$setPolicy($originalPolicy);cms_function_policy($db,true);
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content+['display_discussion'=>'0'],$id,$actor,null,'Comment','en',['phase'=>'Reply value'],$replySchema)));
+content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===$beforeCount&&(int)$db->query('SELECT last_no FROM core_content_reply_counter')->fetchColumn()===$beforeReplyNo,'revoked discussion consumes neither record nor reply number');
 $parent=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$content,$id,$actor,null,'Comment','en',['phase'=>'Reply value'],$replySchema));
 content_check(cms_content_visible_comments($db,$id)['total']===0,'premoderation');
 cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']);
@@ -315,6 +329,14 @@ $cfgBrief=['type'=>$brief,'view'=>'list','accept_entries'=>1];
 $profile=cms_content_submission_model($db,$cfgBrief);
 content_check(array_keys($profile['system'])===['body'],'type defines its system input fields');
 $briefPost=['body'=>'Only text','ui_language'=>'en','complete'=>'1','type_revision'=>$profile['type']['revision']];
+$beforeCount=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
+$setPolicy(array_replace($originalPolicy,['display_submission'=>'deny']));
+content_check(cms_function_policy($db)===$originalPolicy,'submission read still has the old policy');
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfgBrief+['display_submission'=>'1'],$actor,$briefPost)));
+content_check(cms_content_submission_model($db,$cfgBrief)===null&&cms_content_submission_definition($db,$cfgBrief)!==null,'effective denial does not destroy stored submission definition');
+$setPolicy($originalPolicy);cms_function_policy($db,true);
+content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfgBrief+['display_submission'=>'0'],$actor,$briefPost)));
+content_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===$beforeCount,'revoked submission writes no record');
 $briefEntry=cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfgBrief,$actor,$briefPost));
 $briefRow=cms_content_entry($db,$briefEntry['id']);
 content_check($briefRow['title']==='Brief'&&$briefRow['summary']===''&&$briefRow['body']==='<p>Only text</p>','missing title generated, only selected input stored');

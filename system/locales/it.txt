@@ -998,3 +998,52 @@ Pacchetto nella cartella install
 Questo pacchetto è già stato applicato. Libera la cartella install prima di inserirvi il prossimo pacchetto.
 La cartella install contiene già una procedura guidata. Aprila per verificare lo stato del pacchetto.
 Apri la procedura guidata della cartella install
+Statistiche
+Gruppi e permessi
+Utenti totali
+Con sessione attiva
+Registrati nel periodo
+Prossimi compleanni
+Periodo in giorni
+Data di nascita
+Verifica la data di nascita.
+Data di registrazione
+Direzione
+Nome utente o email
+Contatti pubblici
+In arrivo
+Sottoforum
+Gruppo di discussioni
+Gruppi di discussioni
+Discussioni
+Messaggi
+Ancora nessun messaggio
+Ancora nessuna discussione
+Elemento da aggiungere
+Un blocco della pagina usa questo gruppo. Scegli prima un altro gruppo nelle impostazioni del blocco.
+Funzioni
+Funzione
+Dipende dalla vista selezionata
+Sono mostrate le funzioni predefinite. Salva per applicarle a questa struttura.
+La cartella install è stata svuotata.
+Il pacchetto è stato applicato. L’account di hosting deve affidare la cartella protetta al pannello aggiornamenti per la pulizia.
+Moduli di uscita
+Moduli di ingresso
+Librerie
+Componenti
+Moduli autonomi
+Torna alla panoramica
+Conferma installazione ZIP
+Pacchetto installato
+Seleziona di nuovo lo ZIP verificato
+Il proprietario del server deve approvare lo SHA-256 di questo pacchetto.
+Aggiorna lo schema tramite manutenzione con backup.
+Aggiornamento protetto
+Il servizio di aggiornamento non è disponibile.
+Il servizio ha rifiutato la richiesta o la firma della versione.
+Il servizio è pronto a verificare gli aggiornamenti.
+Verifica del pacchetto firmato e dei file locali.
+Verifica dell’avvio della nuova versione PHP-FPM.
+È stato rilevato un ripristino incompleto. Il sito rimane chiuso fino alla verifica.
+Un servizio dedicato esegue l’aggiornamento e verifica la firma prima del download.
+Invio della richiesta. Il controllo dello stato continua anche se PHP-FPM non è temporaneamente disponibile.

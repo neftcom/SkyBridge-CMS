@@ -10,9 +10,20 @@ function cms_content_layout_widths(): array {
 // The same catalogue supplies layout controls, runtime and template help.
 // auto preserves the standard presentation; off never grants new permissions.
 function cms_content_output_functions(): array {return cms_presentation_catalog()['output'];}
-function cms_content_output_enabled(array $layout,string $mode,string $function): bool {
+function cms_content_output_enabled(array $layout,string $mode,string $function,?array $policy=null): bool {
     $spec=cms_content_output_functions()[$function]??throw new InvalidArgumentException('Unknown output function.');
-    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode));
+    return $spec[0]===null||cms_content_layout_flag($layout,$spec[0],cms_presentation_default($spec[4],$mode),$policy);
+}
+// Resolve public author operations from the same layout policy as presentation.
+// A trusted selection-only caller uses the ordinary collection defaults.
+function cms_content_author_action_available(array $config,string $action,?array $policy=null): bool {
+    $mode=$config['view']??'list';
+    if (!is_string($mode)||!isset(cms_presentation_catalog()['collections'][$mode])) return false;
+    return match($action) {
+        'content_submit'=>($config['accept_entries']??0)===1&&empty($config['entry'])&&cms_content_output_enabled($config,$mode,'submission',$policy),
+        'content_comment'=>cms_content_output_enabled($config,$mode,'discussion',$policy),
+        default=>false
+    };
 }
 function cms_content_output_context(string $function,bool $detail): bool {
     $scope=cms_content_output_functions()[$function][2]??null;
@@ -148,9 +159,9 @@ function cms_content_layout_date(array $fields,string $key): string {
     }
     return '';
 }
-function cms_content_layout_flag(array $config,string $key,bool $default): bool {
+function cms_content_layout_flag(array $config,string $key,bool $default,?array $policy=null): bool {
     $value=$config[$key]??'auto';
-    return $value==='auto'?$default:$value==='1';
+    return cms_function_effective($key,(string)$value,$default,$policy);
 }
 
 // Creation and restoration share the same deployment-owned defaults.

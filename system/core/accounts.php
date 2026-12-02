@@ -33,7 +33,7 @@ function cms_account_record(array $row): object {
 }
 function cms_account_profile(object $record): string {
     $out=[];
-    foreach (['about','ip','ua','numPost','causeBan','timeActive','preferences','salt','emailChecksum','newPasswordChecksum','data'] as $name)
+    foreach (['birthday','about','ip','ua','numPost','causeBan','timeActive','preferences','salt','emailChecksum','newPasswordChecksum','data'] as $name)
         if (isset($record->$name)) $out[$name]=$record->$name;
     return json_encode((object)$out,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }

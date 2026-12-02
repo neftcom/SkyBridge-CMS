@@ -12,7 +12,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 function sps_admin_module_request_context(string $id): array {
     $input=$_GET+$_POST;
     if(($input['module']??null)!==$id||!isset($input['return_group']))return [];
-    return sps_admin_module_return_params($input,sps_admin_module_groups(Module::registry()));
+    return sps_admin_module_return_params($input,sps_admin_module_groups());
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
@@ -24,6 +24,7 @@ function sps_admin_module_area($id,$act='index'): string {
     if (!is_string($id)) return 'modules';
     $definition=Module::registry()[$id] ?? [];
     $view=sps_admin_view_for_action($act);
+    if ($id==='contact-inbox'&&$view==='cfg'&&($_GET['workspace']??'')==='contacts') return 'contacts';
     if(isset($definition['technical'][$view]))return 'modules';
     $area=$definition['workspace'][0]??'modules';
     return in_array($area,['publications','contacts'],true)&&Module::isAdminPage($id)?$area:'modules';
@@ -31,11 +32,17 @@ function sps_admin_module_area($id,$act='index'): string {
 function sps_admin_module_tab_url(string $id,string $view): string {
     return Module::registry()[$id]['technical_routes'][$view] ?? sps_admin_module_url($id,$view);
 }
+function sps_admin_page_choices(array $ids): array {
+    if (!$ids) return [];
+    return is_callable(['Module','adminPages'])?Module::adminPages($ids):array_combine($ids,array_map([Module::class,'isAdminPage'],$ids));
+}
 function sps_admin_module_technical_tabs(string $id): array {
     $def=Module::registry()[$id] ?? [];$tabs=[];
     if (!Module::exists($id)) return [];
+    $needsAdmin=array_diff_key($def['technical']??[],$def['technical_routes']??[]);
+    $admin=$needsAdmin&&Module::isAdminPage($id);
     foreach ($def['technical'] ?? [] as $view=>$label)
-        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
+        if (isset($def['technical_routes'][$view]) || $admin)
             $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
     return $tabs;
 }
@@ -54,7 +61,7 @@ function sps_admin_settings_owner(string $act,$view=null,string $method='GET'): 
 }
 function sps_admin_module_tabs(?string $id=null,string $act='index',bool $details=false): array {
     // Group tabs exist only at the list level, never inside a module.
-    if ($id===null) return sps_admin_module_list_context(Module::registry(),$_GET['group'] ?? null);
+    if ($id===null) return sps_admin_module_list_context($_GET['group'] ?? null);
     $tabs=[];$active=null;
     if ($id!==null && isset(Module::registry()[$id])) {
         $tabs['details']=[cms_t('details'),'modules.php?act=info&module='.rawurlencode($id)];
@@ -72,31 +79,49 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
         $quick[]=[cms_t('module_workspace'),sps_admin_module_url($id)];
     $params=sps_admin_module_request_context($id);
     foreach($tabs as &$tab)$tab[1]=sps_admin_module_context_href($tab[1],$params);unset($tab);
-    $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups($registry),sps_admin_module_group_for($id,$registry));
+    $registry=Module::registry();$back=sps_admin_module_return_url($params,sps_admin_module_groups(),sps_admin_module_group_for($id,$registry));
     return ['title'=>$registry[$id]['title']??cms_t('modules'),'tabs'=>$tabs,'active'=>$active,'subtabs'=>[],'subactive'=>null,'quick'=>$quick,'module_id'=>$id,'back'=>$back];
+}
+function sps_admin_workspace_tabs(string $area): array {
+    $labels=['imports'=>'Импорт материалов',
+        'channels'=>'Рассылка','inbox'=>'Входящие'];
+    $tabs=$area==='publications'?[
+        'content_records'=>[cms_t('content_records'),'core.php?view=content_records'],
+        'pages'=>[cms_t('pages'),'pages.php']
+    ]:[];
+    $candidates=array_filter(Module::registry(),static fn($entry)=>($entry['workspace'][0]??null)===$area);
+    $available=sps_admin_page_choices(array_keys($candidates));
+    foreach ($candidates as $module=>$entry) {
+        $w=$entry['workspace'];
+        if (!$available[$module]) continue;
+        if (!isset($tabs[$w[1]])) $tabs[$w[1]]=[$labels[$w[1]],sps_admin_module_url($module)];
+    }
+    return $tabs;
 }
 function sps_admin_workspace_context(string $id,string $act): array {
     $def=Module::registry()[$id] ?? [];
     $workspace=$def['workspace'] ?? null;
+    if ($id==='contact-inbox'&&sps_admin_module_area($id,$act)==='contacts') {
+        $tabs=[
+            'index'=>[cms_t('incoming_contacts'),sps_admin_module_url($id)],
+            'cfg'=>[cms_t('delivery'),sps_admin_module_url($id,'cfg').'&workspace=contacts'],
+            'public-contacts'=>[cms_t('contact_public_tab'),sps_admin_module_url($id,'public-contacts')]
+        ];
+        return ['title'=>cms_t('contacts'),'tabs'=>$tabs,'active'=>sps_admin_view_for_action($act),'quick'=>[]];
+    }
     if (!$workspace || sps_admin_module_area($id,$act)==='modules'||isset($def['technical'][sps_admin_view_for_action($act)])) return sps_admin_module_tabs($id,$act);
     [$area,$group]=$workspace;
-    $titles=['publications'=>cms_t('publications'),'materials'=>cms_t('core_content_group'),'contacts'=>cms_t('contacts')];
-    $labels=['imports'=>'Импорт материалов',
-        'channels'=>'Рассылка','inbox'=>'Входящие'];
-    $tabs=[];$subtabs=[];$subactive=null;
-    foreach (Module::registry() as $module=>$entry) {
-        $w=$entry['workspace'] ?? [];
-        if (($w[0] ?? null)!==$area || !Module::isAdminPage($module)) continue;
-        if (!isset($tabs[$w[1]])) $tabs[$w[1]]=[$labels[$w[1]],sps_admin_module_url($module)];
-    }
+    $titles=['publications'=>cms_t('publications'),'contacts'=>cms_t('contacts')];
+    $tabs=sps_admin_workspace_tabs($area);$subtabs=[];$subactive=null;
     if ($area==='contacts') {
         $group='inbox';
     } elseif ($group==='imports') {
         [$subtabs,$subactive]=sps_admin_news_tabs(Module::isAdminPage('news-digest'),$id,
             sps_admin_view_for_action($act),$_GET['filter'] ?? null);
     } elseif ($group==='channels') {
+        $available=sps_admin_page_choices(['telegram','max']);
         foreach (['telegram'=>'Telegram','max'=>'MAX'] as $module=>$label)
-            if (Module::isAdminPage($module)) $subtabs[$module]=[$label,sps_admin_module_url($module)];
+            if ($available[$module]) $subtabs[$module]=[$label,sps_admin_module_url($module)];
         $subactive=$id;
     } else {
         $views=$def['views'] ?? [];
@@ -107,6 +132,6 @@ function sps_admin_workspace_context(string $id,string $act): array {
         }
     }
     $quick=[];
-    if ($settings=sps_admin_module_settings_url($id)) $quick[]=[cms_t('settings'),$settings];
+    // Workspace cards own the settings action for their selected service.
     return ['title'=>$titles[$area],'tabs'=>$tabs,'active'=>$group,'subtabs'=>$subtabs,'subactive'=>$subactive,'subLabel'=>cms_t('section_actions'),'quick'=>$quick];
 }

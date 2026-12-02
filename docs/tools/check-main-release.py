@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import zipfile
@@ -31,12 +32,17 @@ def version_key(version):
     return int(major), int(minor), not bool(beta), int(patch), not bool(dev)
 
 
-def check(previous):
+def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_key=None, generation=None):
     base = git("rev-parse", "--verify", "--end-of-options", previous + "^{commit}").decode().strip()
     previous_channel = CHANNEL if git("ls-tree", "--name-only", base, CHANNEL).strip() else "docs/" + CHANNEL
     old = json.loads(git("show", f"{base}:{previous_channel}"))
     downloads = ROOT / "downloads"
     offer = json.loads((ROOT / CHANNEL).read_bytes())
+    privileged=(ROOT / 'system/cli/update-agent.py').is_file()
+    if privileged:
+        require(public_key is not None and agent_public_key is not None and generation is not None, 'Supply separate release/agent Ed25519 public keys and trust generation')
+        contract = runpy.run_path(str(ROOT / 'system/cli/update-agent-contract.py'))
+        contract['verify_channel']((ROOT / CHANNEL).read_bytes(), (ROOT / (CHANNEL+'.sig')).read_bytes(), public_key, openssl)
     version = (ROOT / "VERSION").read_text().strip()
     build = int((ROOT / "system/build-id.txt").read_text())
     require(version_key(version) > version_key(old["version"]), "Increase VERSION over the release in main")
@@ -70,13 +76,28 @@ def check(previous):
         require(runtime.read("VERSION").decode().strip() == version and
                 runtime.read("system/build-id.txt").decode().strip() == str(build),
                 "Installed runtime would report a different release")
+    if privileged:
+        trust_tool=runpy.run_path(str(ROOT/'system/cli/update-agent-trust.py'))
+        trust=trust_tool['trust_record']({'format':trust_tool['TRUST'],'generation':generation,
+              'release':trust_tool['read_public'](public_key,openssl),'agent':trust_tool['read_public'](agent_public_key,openssl)})
+        with zipfile.ZipFile(io.BytesIO(payload)) as runtime:
+            names=runtime.namelist();require(len(names)==len(set(names)) and set(names)==set(manifest['files']),'Runtime inventory differs')
+            hashes={n:hashlib.sha256(runtime.read(n)).hexdigest() for n in names}
+        require(hashes==manifest['files'],'Runtime inventory does not match release manifest')
+        sidecar=downloads/f'agent-upgrade.{build}.json'
+        trust_tool['upgrade'](sidecar.read_bytes(),Path(str(sidecar)+'.sig').read_bytes(),trust,openssl,offer,hashes)
     print(f"OK: {version} · {build} · {name}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", required=True, help="published main commit or FETCH_HEAD immediately after git fetch origin main")
+    parser.add_argument("--public-key",type=Path,help="Pinned Ed25519 public key (required for protected agent releases)")
+    parser.add_argument("--agent-public-key",type=Path,help="Separate privileged agent signing key")
+    parser.add_argument("--trust-generation",type=int,help="Current signed trust generation")
+    parser.add_argument("--openssl",default="/usr/bin/openssl")
     try:
-        check(parser.parse_args().previous)
+        args=parser.parse_args()
+        check(args.previous,args.public_key,args.openssl,args.agent_public_key,args.trust_generation)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         sys.exit(f"Release check failed: {error}")

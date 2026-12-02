@@ -33,7 +33,8 @@ function sps_external_themes(): array {
         if (realpath($root)!==$root||!is_dir($root)) continue;
         try {$manifest=cms_theme_manifest($root);} catch (Throwable) {continue;}
         $optional=array_map(static fn($key)=>'blocks/'.$key.'.php',array_keys(sps_site_widget_labels()));
-        $required=array_unique([...array_diff(array_keys(cms_theme_contract()),$optional),...array_keys($manifest['files']),
+        $baseFiles=array_filter(array_keys(cms_theme_contract()),static fn($name)=>!str_starts_with($name,'blocks/variants/'));
+        $required=array_unique([...array_diff($baseFiles,$optional),...array_keys($manifest['files']),
             ...array_map(static fn($v)=>'components/'.$v,array_keys(cms_theme_components())),
             ...cms_theme_locale_files(),'components/icons/site.svg','components/icons/play.svg']);
         foreach ($required as $name) {
@@ -56,7 +57,7 @@ function sps_site_template_root($stored): string {
     return $roots[$key]=$root;
 }
 function sps_site_widget_labels(): array {
-    return ['header-search'=>'nav_header_search','section-directory'=>'nav_sections','page-tabs'=>'nav_page_tabs'];
+    return ['breadcrumbs'=>'nav_trail','header-search'=>'nav_header_search','section-directory'=>'nav_sections','page-tabs'=>'nav_page_tabs'];
 }
 function sps_site_widget_forms(string $root,bool $scoped): array {
     $out=[];

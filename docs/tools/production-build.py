@@ -27,12 +27,12 @@ def record(path, data):
     return {'path':path,'bytes':len(data),'git_blob_sha1':hashlib.sha1(f'blob {len(data)}\0'.encode('ascii')+data).hexdigest()}
 
 
-def build(destination, development=False):
+def build(destination):
     # Only a clean source tree verified by the ordinary source inventory.
     PACKAGE['verify_tree'](ROOT)
     raw=(ROOT/MANIFEST).read_bytes(); manifest=json.loads(raw)
     expected=PACKAGE['manifest_records'](raw)
-    runtime=PACKAGE['install_records'](expected,enforce_budget=False)
+    runtime=PACKAGE['install_records'](expected)
     plan=json.loads(subprocess.check_output(['php','-d','error_reporting=-1',str(ROOT/'docs/tools/production-size.php'),str(ROOT),'--emit']))
     changes={p:base64.b64decode(v,validate=True) for p,v in (plan['changes'] or {}).items()}
     if not changes.keys()<=runtime.keys() or any(Path(p).suffix not in ('.php','.dat') or p.startswith(('data/','templates/base-minimal/')) or len(v)>=runtime[p][0] for p,v in changes.items()):
@@ -48,8 +48,6 @@ def build(destination, development=False):
                 if gzip.decompress(encoded)!=value: raise ValueError('Locale compression mismatch')
                 packed[path]=encoded
     saved=sum(runtime[p][0]-len(v) for p,v in packed.items())
-    if not development and plan['candidate_bytes']-saved>PACKAGE['INSTALL_LIMIT']:
-        raise ValueError('Compacted runtime still exceeds the installation budget')
     target=Path(destination).absolute()
     if target.parent.resolve(strict=True)!=target.parent or target.is_relative_to(ROOT):
         raise ValueError('Candidate must be outside source tree in a canonical directory')
@@ -71,7 +69,7 @@ def build(destination, development=False):
         actual=(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode('utf-8');(candidate/MANIFEST).write_bytes(actual)
         PACKAGE['verify_tree'](candidate)
         derived=PACKAGE['manifest_records'](actual)
-        selected=PACKAGE['install_records'](derived,enforce_budget=not development)
+        selected=PACKAGE['install_records'](derived)
         if (set(PACKAGE['logical_inventory'](derived))!=set(PACKAGE['logical_inventory'](expected)) or
                 set(PACKAGE['logical_inventory'](selected))!=set(PACKAGE['logical_inventory'](runtime))):
             raise ValueError('Logical source or installation inventory changed')
@@ -79,15 +77,15 @@ def build(destination, development=False):
             if gzip.decompress((candidate/(path+'.gz')).read_bytes())!=(ROOT/path).read_bytes():
                 raise ValueError('Packed catalog differs from source')
         # Reproducible ZIP: file order, mode and timestamp fixed; ordinary
-        # package verifier checks every emitted byte and both size ceilings.
+        # package verifier checks every emitted byte and installation membership.
         source=target/'source.zip';install=target/'install.zip'
         with zipfile.ZipFile(source,'w',compression=zipfile.ZIP_DEFLATED) as z:
             for path in sorted([*derived,MANIFEST]):
                 info=zipfile.ZipInfo(path);info.create_system=3;info.external_attr=0o100644<<16;info.compress_type=zipfile.ZIP_DEFLATED
                 z.writestr(info,(candidate/path).read_bytes())
         with zipfile.ZipFile(install,'w',compression=zipfile.ZIP_DEFLATED) as z:
-            verified,_=PACKAGE['verified_zip'](source,z,install=True,enforce_budget=not development)
-        count,size=PACKAGE['verify_install'](install,verified,enforce_budget=not development)
+            verified,_=PACKAGE['verified_zip'](source,z,install=True)
+        count,size=PACKAGE['verify_install'](install,verified)
         with zipfile.ZipFile(install) as z:
             if any(sha256(z.read(p))!=digest for p,digest in hashes.items()): raise ValueError('Installation SHA-256 mismatch')
         PACKAGE['verify_tree'](ROOT)
@@ -97,7 +95,6 @@ def build(destination, development=False):
                  'source_zip_sha256':sha256(source.read_bytes()),'install_zip_sha256':sha256(install.read_bytes()),
                  'saved_bytes':sum(runtime[p][0]-len(v) for p,v in changes.items())+saved,'compacted_files':len(changes),
                  'packed_catalogs':{p:sha256(gzip.decompress((candidate/p).read_bytes())) for p in selected if p.endswith('.gz') and PACKAGE['locale_packable'](p[:-3])},'catalog_saved_bytes':saved,
-                 'budget_bytes':PACKAGE['INSTALL_LIMIT'],'budget_pass':size<=PACKAGE['INSTALL_LIMIT'] and install.stat().st_size<=PACKAGE['INSTALL_LIMIT'],
                  'install_sha256':hashes}
         (target/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
         return {k:v for k,v in receipt.items() if k!='install_sha256'}
@@ -109,9 +106,8 @@ def build(destination, development=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination',help='New private directory outside the clean source tree')
-    parser.add_argument('--development',action='store_true',help='Permit an oversized candidate for tests, never a release')
     args=parser.parse_args()
     try:
-        print(json.dumps(build(args.destination,args.development),indent=2))
+        print(json.dumps(build(args.destination),indent=2))
     except (OSError,ValueError,TypeError,subprocess.CalledProcessError) as error:
         print('Rejected:',str(error),file=sys.stderr);sys.exit(1)

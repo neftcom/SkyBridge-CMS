@@ -84,6 +84,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
                     AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v')."
                 ))))";
+        $contentPaths=[];
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];
             if ($marks[$path]??false) continue;
@@ -106,13 +107,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                 continue;
             }
             if ($id==='@content') {
-                require_once __DIR__.'/content-query.php';
-                require_once __DIR__.'/content-media.php';
-                $record=$row['record_key'];
-                if ($row['scope_key']==='catalog') {
-                    $entry=cms_content_object($db,$record);
-                    if ($entry&&cms_content_media_object_visible($db,$entry,$actor)&&isset(cms_content_current_media($db,$entry,$site,true)[$path])) $marks[$path]=true;
-                }
+                if ($row['scope_key']==='catalog') $contentPaths[$row['record_key']][$path]=true;
                 continue;
             }
             if (!isset($media[$id],$registry[$id]['block'])) continue;
@@ -128,6 +123,11 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                     if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
                 } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
             } elseif ($row['scope_key']!=='catalog'||cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key=? AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id,$row['scope_key']])->fetchColumn()!==false) $marks[$path]=true;
+        }
+        if ($contentPaths) {
+            require_once __DIR__.'/content-media.php';
+            foreach(cms_content_visible_media_many($db,array_keys($contentPaths),$site,$actor) as $record=>$refs)
+                foreach(array_intersect_key($contentPaths[$record],$refs) as $path=>$_) $marks[$path]=true;
         }
     }
     return $marks;

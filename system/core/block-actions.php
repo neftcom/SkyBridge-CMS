@@ -9,7 +9,9 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     if (!$user->authorized || !is_int($user->id)) throw new DomainException('Request denied.');
     $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['block_revision']??null,1);
     $row=cms_query(cms_db(),'SELECT * FROM core_page_blocks WHERE id=? AND enabled=1 AND revision=?',[$id,$revision])->fetch();
-    if (!$row || !cms_block_available($row['module_id'])) throw new DomainException('Block unavailable.');
+    $action=$post['act']??null;
+    if (!is_string($action)||!$row||!cms_block_available($row['module_id'])||!cms_module_placement_current(cms_db(),$row['page_uid'],$row['module_id'],$action)) throw new DomainException('Block unavailable.');
+    $row['requested_action']=$action;
     $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
     $permission='comment';$entry=null;
     if ($row['module_id']==='@content') {

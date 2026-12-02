@@ -28,11 +28,11 @@ function cms_content_page_active_sql(string $alias='p'): string {
 }
 // This checks both a managed section landing page and a typed page.
 function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null): bool {
-    $sql='SELECT type_key FROM core_site_sections WHERE page_uid=?
-        UNION SELECT e.type_key FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=?';
-    foreach(cms_query($db,$sql,[$uid,$uid])->fetchAll(PDO::FETCH_COLUMN) as $key)
-        if (!cms_content_access_can_read($db,$key,$actor)) return false;
-    return true;
+    [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
+    $sql='WITH required(type_key) AS (SELECT type_key FROM core_site_sections WHERE page_uid=?
+        UNION SELECT e.type_key FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=?)
+        SELECT NOT EXISTS(SELECT 1 FROM required e WHERE NOT ('.$read.'))';
+    return (bool)cms_query($db,$sql,[$uid,$uid,...$args])->fetchColumn();
 }
 function cms_content_page_scope_public_sql(string $alias='p'): string {
     if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
@@ -102,16 +102,18 @@ function cms_site_section_release_origin(PDO $db,string $origin,string $uid): vo
 // this authenticated account has the scoped view grant. Anonymous public
 // reading is deliberately a separate policy.
 function cms_account_structure_catalog(PDO $db,int $actor,string $primary): array {
-    $out=[];
-    if (!cms_access_current($db,$actor)||cms_access_owner($db,$actor)) return $out;
-    foreach($db->query("SELECT s.page_uid,s.type_key,s.host_origin,s.route_path,p.title,p.access
+    $out=[];$now=time();
+    // Both scoped and site-wide grants are read in this single statement.
+    $sql="WITH masks AS (".cms_content_access_query(null)."), restricted AS (".cms_access_allowed_sql().")
+        SELECT s.page_uid,s.type_key,s.host_origin,s.route_path,p.title,p.access,m.permissions AS mask
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
         JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key
-        WHERE p.published=1 AND p.access IN (1,2) AND b.enabled=1 AND t.enabled=1 ORDER BY p.position,p.uid") as $r) {
-        if ((int)$r['access']===2&&!cms_access_allowed($db,$actor,'page.restricted')) continue;
-        $mask=cms_content_access_effective($db,$actor,$r['type_key']);if (!($mask&32)) continue;
+        JOIN masks m ON m.type_key=s.type_key
+        WHERE p.published=1 AND p.access IN (1,2) AND b.enabled=1 AND t.enabled=1
+        AND (m.permissions&32)<>0 AND (p.access=1 OR EXISTS(SELECT 1 FROM restricted)) ORDER BY p.position,p.uid";
+    foreach(cms_query($db,$sql,[$actor,$now,$actor,$now,'page.restricted']) as $r) {
         $out[]=['title'=>html_entity_decode(strip_tags($r['title']),ENT_QUOTES|ENT_HTML5,'UTF-8'),
-            'url'=>($r['host_origin']??$primary).$r['route_path'],'mask'=>$mask];
+            'url'=>($r['host_origin']??$primary).$r['route_path'],'mask'=>(int)$r['mask']];
     }
     return $out;
 }

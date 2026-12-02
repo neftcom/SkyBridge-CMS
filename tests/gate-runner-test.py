@@ -2,6 +2,7 @@
 """A failed subprocess must not hide independent checks."""
 import contextlib
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -21,9 +22,16 @@ with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringI
     gate.record("external", "HTTP", "NOT_RUN")
     assert gate.run("functional", "missing decoder", [sys.executable, "-c", "print('SKIP: GD unavailable')"]) == "BLOCKED"
     assert gate.run("recovery", "missing ZIP", [sys.executable, "-c", "import sys; print('BLOCKED: ZIP unavailable',file=sys.stderr);sys.exit(1)"]) == "BLOCKED"
+    assert gate.run("functional", "block then warning", [sys.executable, "-c", "import sys; print('BLOCKED: fixture'); print('warning',file=sys.stderr); sys.exit(1)"]) == "FAIL"
+    assert gate.run("functional", "block then crash", [sys.executable, "-c", "print('BLOCKED: fixture'); raise RuntimeError('defect')"]) == "FAIL"
+    assert gate.run("functional", "block then wrong exit", [sys.executable, "-c", "print('BLOCKED: fixture'); raise SystemExit(2)"]) == "FAIL"
+    gate.report = root / "report.json"
     gate.summary()
-    assert gate.failed and len(gate.results) == 9
-    assert "FAIL=1" in log.getvalue() and "BLOCKED=1" in log.getvalue()
+    report = json.loads(gate.report.read_text())
+    assert report["failed"] and report["groups"]["functional"]["FAIL"] == 4
+    assert len(report["results"]) == 12
+    assert gate.failed and len(gate.results) == 12
+    assert "FAIL=4" in log.getvalue() and "BLOCKED=1" in log.getvalue()
     fast = Gate(root, fail_fast=True)
     try:
         fast.run("package", "bad", [sys.executable, "-c", "raise SystemExit(1)"])

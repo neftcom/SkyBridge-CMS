@@ -7,6 +7,7 @@ from pathlib import Path
 import runpy
 import sqlite3
 import subprocess
+from native_runtime import require_native_sqlite
 import sys
 import tempfile
 from contextlib import closing
@@ -20,11 +21,7 @@ native = '--native' in sys.argv[1:]
 assert sys.argv[1:] in ([], ['--native']), 'Use --native for real target PDO SQLite.'
 command=['php','-d','error_reporting=-1',str(root/'tests/content-location-query.php')]
 if native:
-    version=subprocess.run(['php','-r', 'require $argv[1]; echo cms_sqlite_supported(cms_sqlite_version())?cms_sqlite_version():"";',str(root/'system/core/db.php')],capture_output=True,text=True,check=True)
-    if not version.stdout or version.stderr:
-        print('BLOCKED: native routing regression requires target PDO SQLite.')
-        raise SystemExit(1)
-    native_version=version.stdout
+    native_version=require_native_sqlite(root)
 
 def ck(ok,label):
     global n
@@ -206,5 +203,75 @@ ck(len(out['reference-fixture'][source]['related']['links'])==401,'revoked right
 db.execute("UPDATE core_site_sections SET route_path='/renamed-catalog' WHERE page_uid=?",(foreign,))
 out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
 ck(all(x['href'].startswith('/renamed-catalog?') for x in out['reference-fixture'][source]['related']['links']),'route changes visible without persistent cache')
+# Independently sized fixtures: the batch and scalar projections must agree,
+# including live state changes, not merely return the expected row count.
+db = schema['fresh'](schema['target']); db.row_factory = sqlite3.Row
+add_type('fixture')
+config={'type':'fixture','set':'fixture','view':'list'}
+db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('fixture','Fixture','catalog')")
+scope,_=call('scope',[config])
+ids=[entry(i+1) for i in range(100)]
+uids=[]; blocks=[]
+for i,id in enumerate(ids):
+    uid=page(i+1,'item-'+str(i+1),i+1);uids.append(uid)
+    blocks.append(db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled,scope_key) VALUES(?,'@content',0,?,1,?)",(uid,json.dumps(config),scope)).lastrowid)
+    db.execute("INSERT INTO core_content_members VALUES('fixture',?)",(id,))
+    db.execute('UPDATE core_content_entries SET body=? WHERE entry_id=?',(f'<a href="/files/body-{i}.txt">File</a>',id))
+    db.execute("INSERT INTO core_content_translations(entry_id,locale,title,body) VALUES(?,'de','Translated',?)",(id,f'<a href="/files/de-{i}.txt">File</a>'))
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('fixture','label','Label','text',1,1)")
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','file','File','file',1)")
+for i,id in enumerate(ids):
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'label',?)",(id,'Search '+str(i)))
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'file',?)",(id,f'/files/field-{i}.txt'))
+    db.execute("INSERT INTO core_media_claims(path) VALUES(?)",(f'/files/field-{i}.txt',))
+    db.execute("INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES('@content','catalog',?,'file',?,1)",(id,f'/files/field-{i}.txt'))
+for count in (1,20,100):
+    selected=blocks[:count][::-1]
+    result,new=call('placements',[selected,True]); old,scalar=call('placements-single',[selected,True])
+    ck(result==old and [r['id'] for r in result]==selected,'placement projection and priority')
+    ck(len(new)==3 and len(scalar)==3*count,'placement query budget')
+    result,new_media=call('media',[ids[:count],None]);old,scalar_media=call('media-single',[ids[:count],None])
+    ck(result==old and len(result)==count,'authorized current media projection')
+    ck(all(len(v)==3 for v in result.values()),'localized, base and field file references')
+    if count==1: media_one=len(new_media);media_scalar_one=len(scalar_media)
+    ck(len(new_media)==media_one and len(scalar_media)==media_scalar_one*count,'media query budget')
+    print(f'SQL-OPT-05 {count} owners/sources: placements {len(scalar)} -> {len(new)}; media {len(scalar_media)} -> {len(new_media)}.')
+for count in (1,20,100):
+    db.execute('DELETE FROM core_content_members')
+    db.executemany("INSERT INTO core_content_members VALUES('fixture',?)",[(x,) for x in ids[:count]])
+    out,queries=call('search',[config]);ck(len(out)==count,'search returns all selected records')
+    ck(all('Search '+str(i) in row['text'] and '/files/field-'+str(i)+'.txt' in [f['url'] for f in row['files']] for i,row in enumerate(out)),'search keeps text and attachment projection')
+    ck(len(queries)==1+2*((count+31)//32),'search grows by batch, not by record')
+    marks,queries=call('marks',[[f'field-{i}.txt' for i in range(count)]]);ck(len(marks)==count and all(marks.values()),'live delivery marks all authorized files')
+    if count==1: marks_one=len(queries)
+    ck(len(queries)==marks_one,'file authorization budget')
+    print(f'SQL-OPT-05 {count} search records: {1+2*count} scalar -> {1+2*((count+31)//32)} SQL; file marks: {len(queries)} SQL.')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='file'")
+marks,_=call('marks',[['field-0.txt']]);ck(marks=={'/files/field-0.txt':False},'historical public claim cannot override private field')
+db.execute("UPDATE core_content_fields SET public=1 WHERE type_key='fixture' AND field_key='file'")
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(blocks[0],))
+out,_=call('placements',[blocks[:2],True]);ck([r['id'] for r in out]==blocks[1:2],'disabled source revoked')
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='fixture'")
+out,_=call('placements',[blocks[:2],True]);ck(not out,'private source excluded')
+out,_=call('media',[ids[:2],None]);ck(not out,'media revoked with type access')
+db.execute("UPDATE core_content_access SET visibility='public' WHERE type_key='fixture'")
+db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(ids[0],))
+out,_=call('media',[ids[:2],None]);ck(ids[0] not in out and ids[1] in out,'media revoked with archive')
+db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",(ids[0],))
+# Nested reply files are visible only through a live root and visible ancestry.
+reply_ids=['c-'+format(i,'032x') for i in (1001,1002)]
+for i,r in enumerate(reply_ids):
+    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,?,?)",(r,ids[0],i+1,i or None))
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'file',?)",(r,f'/files/reply-{i}.txt'))
+out,_=call('media',[reply_ids,None]);old,_=call('media-single',[reply_ids,None]);ck(out==old and len(out)==2,'visible nested reply attachments')
+db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(reply_ids[0],))
+out,_=call('media',[reply_ids,None]);ck(not out,'hidden ancestor revokes all reply media')
+for uid,id in zip(uids,ids): db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,id))
+for count in (1,20,100):
+    args=[uids[:count],'de',None];out,new=call('page-entries',args);old,scalar=call('page-entries-single',args)
+    ck(out==old and len(out)==count and all(x['title']=='Translated' for x in out.values()),'typed page translation projection')
+    ck(len(new)==1 and len(scalar)==count,'typed page query budget')
+    print(f'SQL-OPT-05 {count} typed pages: {len(scalar)} -> {len(new)}.')
+out,queries=call('discussion',[ids[0],1,10,True]);ck(out=={'items':[],'total':0,'pages':1,'number':1} and len(queries)==1,'public discussion empty result and one query')
 environment=f'native PDO SQLite {native_version}' if native else f'SQLite {sqlite3.sqlite_version}, PHP PDO test adapter'
 print(f'PASS: {n} batched location, final URLs, UID routing, ACL and query-count checks; {environment}.')
