@@ -13,6 +13,22 @@
   // Syntax decoration is deliberately lexical, never an evaluator. The textarea
   // is the only editable/submitted source; all highlighted tokens are text nodes.
   const code=form.querySelector('[data-theme-code]'), colors=form.querySelector('[data-theme-colors]'), highlight=form.querySelector('[data-theme-highlight]');
+  // Store display preferences only, for the current browser tab. Never store
+  // source text, selection, draft identity, credentials or snippet content.
+  const preference=(key,value)=>{
+    try{
+      const name='sps.theme.editor.'+key;
+      if(value===undefined)return sessionStorage.getItem(name);
+      sessionStorage.setItem(name,value);
+    }catch{}
+    return null;
+  };
+  document.querySelectorAll('[data-theme-panel]').forEach(panel=>{
+    const key='panel.'+panel.dataset.themePanel;
+    const saved=preference(key);
+    if(saved==='0'||saved==='1')panel.open=saved==='1';
+    panel.addEventListener('toggle',()=>preference(key,panel.open?'1':'0'));
+  });
   const wrap=form.querySelector('[data-theme-wrap]');
   if(code&&wrap){
     const applyWrap=()=>{
@@ -21,7 +37,10 @@
       if(wrap.checked)source.scrollLeft=0;
       source.dispatchEvent(new Event('scroll'));
     };
-    wrap.addEventListener('change',applyWrap);applyWrap();
+    const saved=preference('wrap');
+    if(saved==='0'||saved==='1')wrap.checked=saved==='1';
+    wrap.addEventListener('change',()=>{applyWrap();preference('wrap',wrap.checked?'1':'0');});
+    applyWrap();
   }
   if(code&&colors&&highlight) {
     const rules={

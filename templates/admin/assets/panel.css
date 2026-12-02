@@ -220,7 +220,11 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .cms-theme-main{grid-area:editor;min-width:0}.cms-theme-files{grid-area:files}.cms-theme-inserts{grid-area:inserts}
 .cms-theme-panel{min-width:0;max-width:100%;margin:0;border:1px solid var(--line);border-radius:6px;padding:.35rem .55rem}
 .cms-theme-panel>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
-.cms-theme-panel-body{min-width:0;max-height:14rem;overflow:auto;padding-top:.45rem}
+.cms-theme-panel-body{min-width:0;max-height:min(42vh,18rem);overflow:auto;padding-top:.45rem;overscroll-behavior:contain}
+.cms-theme-panel-body :is(input:not([type=hidden],[type=checkbox],[type=radio]),select){width:100%;min-width:0;max-width:100%}
+.cms-theme-panel-body>label{display:block}
+.cms-theme-panel-body output{display:block;white-space:nowrap;margin:.2rem 0;color:var(--muted)}
+.cms-theme-panel-body details>summary{overflow-wrap:anywhere;cursor:pointer}
 .cms-theme-panel-body ul{list-style:none;padding-inline-start:.85rem;margin:.25rem 0}
 .cms-theme-workspace [aria-current=page]{font-weight:bold;text-decoration:underline}
 .cms-theme-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem}
@@ -231,6 +235,11 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .cms-theme-snippet small{display:block}
 .cms-theme-workspace .cms-theme-toolbar{margin:.3rem 0}
 .cms-theme-workspace .cms-theme-primary{justify-content:flex-start;margin:.2rem 0}
+.cms-theme-workspace .cms-theme-toolbar>label{max-width:100%;min-width:0;flex-wrap:wrap}
+.cms-theme-workspace .cms-theme-toolbar input[type=search]{max-width:100%;min-width:0;width:min(16rem,100%)}
+.cms-theme-workspace .cms-theme-primary [data-editor-save]:not(:disabled){background:var(--brand);border-color:var(--brand);color:#fff}
+.cms-theme-workspace .cms-theme-source{overflow-wrap:normal}
+.cms-theme-code textarea,.cms-theme-code pre{font-variant-ligatures:none}
 .cms-theme-extra,.cms-theme-help{margin:.3rem 0}
 .cms-theme-extra[open]>div{margin:.3rem 0;justify-content:flex-start}
 @container (min-width:1000px){
@@ -245,7 +254,9 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .cms-theme-code{position:relative;min-width:0}
 .cms-theme-code textarea,.cms-theme-code pre{box-sizing:border-box;width:100%;margin:0;padding:.6rem;font:normal .9rem/1.5 monospace;letter-spacing:normal;tab-size:4;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow:auto;text-align:start;direction:ltr}
 .cms-theme-code.cms-theme-nowrap textarea,.cms-theme-code.cms-theme-nowrap pre{white-space:pre;overflow-wrap:normal;word-break:normal}
-.cms-theme-code textarea{display:block;position:relative;resize:vertical;border:1px solid var(--line);background:var(--surface);color:inherit}
+.cms-theme-code textarea{display:block;position:relative;resize:vertical;border:1px solid var(--line);background:var(--surface);color:inherit;min-height:12rem;max-width:100%;min-width:0}
+.cms-theme-workspace .cms-theme-code:not(.cms-theme-nowrap) :is(textarea,pre){overflow-wrap:break-word;word-break:normal}
+.cms-theme-workspace .cms-theme-code.cms-theme-nowrap :is(textarea,pre){overflow-wrap:normal;word-break:normal}
 .cms-theme-code pre{display:none;position:absolute;top:1px;left:1px;pointer-events:none;overflow:hidden;border:0;color:#24292f;background:var(--surface);padding:.6rem}
 .cms-theme-code.cms-theme-colored pre{display:block}
 .cms-theme-code.cms-theme-colored textarea{background:transparent;color:transparent;caret-color:#24292f}

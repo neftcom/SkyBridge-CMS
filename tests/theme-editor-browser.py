@@ -62,5 +62,43 @@ with sync_playwright() as p:
     ck(source.get_attribute("wrap")=="off" and page.locator("[data-theme-code]").evaluate("(e)=>e.classList.contains('cms-theme-nowrap')"),"horizontal scroll mode")
     wrap.check()
     ck(source.get_attribute("wrap")=="soft" and source.input_value()==original,"wrap preserves text and line breaks")
+    # Use the actual stylesheet and native disclosures, at the same widths as
+    # the supported tablet/phone administration tests. Check FormData rather
+    # than merely checking the textarea property.
+    css=(root/'templates/admin/assets/style.min.css').read_text()+'\n'+(root/'templates/admin/assets/panel.css').read_text()
+    html='''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <body class="sps-panel"><div class="panel-frame"><nav class="panel-nav"><a href="#">Navigation</a></nav><main class="panel-main">
+    <div class="content cms-theme-workspace">
+    <details class="cms-theme-panel cms-theme-files" data-theme-panel="files"><summary>Files</summary><div class="cms-theme-panel-body"><a href="#">site/page.php</a></div></details>
+    <section class="cms-theme-main">'''+fixture+'''</section>
+    <details class="cms-theme-panel cms-theme-inserts" data-theme-panel="inserts"><summary>Insertions</summary><div class="cms-theme-panel-body"><code>'''+('long_identifier_'*40)+'''</code></div></details>
+    </div></main></div></body>'''
+    for width,height in [(360,800),(800,480),(1024,600),(1280,800)]:
+        view=browser.new_page(viewport={'width':width,'height':height},has_touch=True)
+        view.route('https://fixture.test/editor',lambda route:route.fulfill(content_type='text/html',body='<style>'+css+'</style>'+html))
+        view.goto('https://fixture.test/editor')
+        view.add_script_tag(content=js)
+        editor=view.locator('[name=source]')
+        workspace=view.locator('.cms-theme-workspace')
+        files=view.locator('[data-theme-panel=files]')
+        inserts=view.locator('[data-theme-panel=inserts]')
+        ck(not files.evaluate('(e)=>e.open') and not inserts.evaluate('(e)=>e.open'),'auxiliary panels collapsed initially')
+        ck(editor.bounding_box()['width']>=workspace.bounding_box()['width']-40,'editor occupies available workspace')
+        text='<?php echo "'+('long_identifier_'*50)+'"; ?>\n    next line\n'
+        editor.fill(text)
+        view.wait_for_function("(s)=>document.querySelector('[data-theme-colors]').textContent===s+'\\n'",arg=text)
+        ck(editor.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),'soft wrap has no horizontal overflow')
+        ck(editor.evaluate("(e)=>new FormData(e.form).get('source')")==text,'soft wrapping does not introduce stored line breaks')
+        view.locator('[data-theme-wrap]').uncheck()
+        ck(editor.evaluate('(e)=>e.scrollWidth>e.clientWidth'),'no-wrap allows internal horizontal scrolling')
+        ck(editor.evaluate("(e)=>new FormData(e.form).get('source')")==text,'no-wrap preserves submission')
+        files.locator('summary').click();inserts.locator('summary').click()
+        ck(view.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'expanded panels do not overflow page')
+        view.wait_for_function("sessionStorage.getItem('sps.theme.editor.panel.files')==='1' && sessionStorage.getItem('sps.theme.editor.panel.inserts')==='1'")
+        view.reload();view.add_script_tag(content=js)
+        ck(files.evaluate('(e)=>e.open') and inserts.evaluate('(e)=>e.open'),'panel preference survives file navigation')
+        ck(not view.locator('[data-theme-wrap]').is_checked(),'wrap preference survives navigation')
+        ck(view.evaluate("!Object.values(sessionStorage).some(v=>v.includes('long_identifier'))"),'no source text stored')
+        view.close()
     browser.close()
 print(f'PASS: {n} Chromium source search, history, syntax decoration and contextual completion checks.')
