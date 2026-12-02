@@ -139,6 +139,7 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,?stri
         cms_block_save_inside($db,['page_uid'=>$primary['page_uid'],'module_id'=>'@content','block_id'=>$forum['block_id'],
             'revision'=>(int)$block['revision'],'position'=>(int)$block['position'],'enabled'=>1,'config'=>$config]);
     }
+    $gallerySources=[];
     foreach(['blog','gallery'] as $preset) {
         $row=$sections[$preset];$type=cms_content_type($db,$row['type_key'])??throw new LogicException('Demo type unavailable.');
         sps_demo_create_items($db,$type,$row['set_key'],$demo[$preset],$demo['locale'],$owner,$preset==='gallery'?$image:'');
@@ -151,7 +152,21 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,?stri
             'type'=>$row['type_key'],'set'=>$row['set_key'],
             'title'=>cms_t(cms_content_view_labels()[$view],$demo['locale']),
             'accept_entries'=>0],$extra);
-        cms_block_save_inside($db,['page_uid'=>$row['page_uid'],'module_id'=>'@content',
+        $extraId=cms_block_save_inside($db,['page_uid'=>$row['page_uid'],'module_id'=>'@content',
             'position'=>(int)$row['position']+1,'enabled'=>1,'config'=>$config]);
+        if ($preset==='gallery') $gallerySources=[(int)$row['block_id'],$extraId];
     }
+    // Read-only, independent home widgets demonstrate the unified sources.
+    // The second gallery placement deliberately shares exactly the same scope.
+    $home=cms_page_seed()['uid'];
+    $position=(int)cms_query($db,'SELECT coalesce(max(position)+1,0) FROM core_page_blocks WHERE page_uid=?',[$home])->fetchColumn();
+    $widgets=[
+        ['title'=>cms_t('selection_both',$demo['locale']),'source_scope'=>'all','record_kind'=>'both',
+            'selection_order'=>'updated','size'=>8,'display_variant'=>'cards'],
+        ['title'=>cms_t('selection_images',$demo['locale']),'source_scope'=>'selected',
+            'selection_sources'=>$gallerySources,'record_kind'=>'images','selection_order'=>'oldest','size'=>8,
+            'display_variant'=>'images','show_summary'=>'0','show_date'=>'0']
+    ];
+    foreach($widgets as $config) cms_block_save_inside($db,['page_uid'=>$home,'module_id'=>'@selection',
+        'position'=>$position++,'enabled'=>1,'config'=>$config]);
 }

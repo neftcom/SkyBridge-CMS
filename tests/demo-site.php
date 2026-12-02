@@ -52,6 +52,41 @@ foreach (['forum','blog','gallery'] as $preset) {
         }
     }
 }
+// Exercise the real aggregate source resolver, live ACL and rendering.
+require_once $source.'/system/core/selection-block.php';
+$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'primary_origin'=>'https://example.test','locale'=>null];
+$home=cms_page_seed()['uid'];
+$widgets=cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@selection' AND enabled=1 ORDER BY position,id",[$home])->fetchAll();
+demo_check(count($widgets)===2,'two independent read-only home widgets');
+$theme=$source.'/templates/base-minimal';
+$render=static function(array $row,array $config,array $model) use($theme): string {
+    ob_start();try {cms_theme_render_block($theme,['id'=>$row['id'],'view'=>'selection','data'=>$model,'display_variant'=>$config['display_variant']]);return ob_get_contents();}
+    finally {ob_end_clean();}
+};
+foreach($widgets as $row) {
+    $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+    $model=cms_selection_model($db,$config,'ru',null);
+    demo_check(count($model['items'])===8,'visible home widget entries');
+    $html=$render($row,$config,$model);
+    demo_check(str_contains($html,'cms-selection-'.$config['display_variant']),'actual widget template');
+    if ($config['record_kind']==='images') {
+        demo_check(count(cms_selection_source_ids($config['selection_sources']))===2,'gallery sources intentionally overlap');
+        demo_check(count(array_unique(array_column($model['items'],'href')))===8,'shared gallery objects deduplicated');
+        foreach($model['items'] as $item) demo_check($item['kind']==='material'&&str_starts_with($item['href'],'/gallery?')&&str_starts_with($item['image'],'/files/demo-'),'authorized image and original material address');
+    }
+}
+$all=['source_scope'=>'all','record_kind'=>'both','size'=>100];
+$items=cms_selection_model($db,$all,'ru',null)['items'];
+demo_check(count($items)===36&&count(array_unique(array_column($items,'href')))===36,'all materials and replies from overlapping sources without duplicate identities');
+$replies=array_values(array_filter($items,static fn($item)=>$item['kind']==='reply'));
+demo_check(count($replies)===10,'all visible replies');
+foreach($replies as $item) demo_check(str_contains($item['href'],'&ft_')&&str_contains($item['href'],'-comment-'),'reply link has page and anchor');
+$galleryType=$sections['gallery']['type_key'];
+cms_query($db,"UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",[$galleryType]);
+$galleryConfig=json_decode($widgets[1]['config_json'],true,32,JSON_THROW_ON_ERROR);
+demo_check(cms_selection_model($db,$galleryConfig,'ru',null)['items']===[],'revoked gallery is absent from aggregate');
+cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$galleryType]);
+demo_check(count(cms_selection_model($db,$galleryConfig,'ru',null)['items'])===8,'next read restores permitted images');
 demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NULL')->fetchColumn()===26,'no duplicated root materials');
 demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NOT NULL')->fetchColumn()===10,'ten replies');
 demo_check(count(glob($root.'/data/media/demo-*.png'))===1,'one shared image');
