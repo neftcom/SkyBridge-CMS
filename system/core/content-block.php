@@ -66,7 +66,9 @@ function cms_content_block_contract(): array {
             ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
             ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_order_modes()),'default'=>'newest','required'=>true],
             ['key'=>'sort_field','label'=>cms_t('content_sort_field'),'type'=>'text','default'=>''],
-            ['key'=>'pin','label'=>cms_t('content_pin'),'type'=>'text','default'=>''],
+            ['key'=>'pin','label'=>cms_t('forum_pins'),'type'=>'textarea','default'=>''],
+            ['key'=>'forum_order','label'=>cms_t('forum_order'),'type'=>'select','options'=>['title'=>cms_t('title'),'position'=>cms_t('position'),'activity'=>cms_t('content_last_activity')],'default'=>'title','required'=>true],
+            ['key'=>'forum_positions','label'=>cms_t('forum_positions'),'type'=>'textarea','default'=>''],
             ['key'=>'view','label'=>cms_t('content_view'),'type'=>'select','options'=>array_map('cms_t',cms_content_block_views()),'default'=>'list','required'=>true],
             ['key'=>'form_fields','label'=>cms_t('form_fields'),'type'=>'ordered_fields','options'=>$o['formFieldOptions']??[],'default'=>'-'],
             ['key'=>'form_phone_fields','label'=>cms_t('form_phone_fields'),'type'=>'text','default'=>'-'],
@@ -110,8 +112,8 @@ function cms_content_block_contract(): array {
             if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']])) throw new DomainException('Grouping unavailable.');
             if (str_starts_with($s['order'],'field_')&&!cms_content_sort_field_valid(cms_content_sort_field($db,$s)))
                 throw new DomainException('Sort by a public numeric or date field.');
-            if ($s['pin']!=='') {
-                $pinned=cms_content_entry($db,$s['pin']);
+            foreach(cms_content_pin_ids($s['pin']) as $pin) {
+                $pinned=cms_content_entry($db,$pin);
                 if (!$pinned||($s['type']!==''&&$pinned['type_key']!==$s['type'])) throw new DomainException('Pinned object unavailable.');
             }
             $conditions=[];
@@ -135,6 +137,7 @@ function cms_content_block_contract(): array {
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
                 'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
             $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c)+cms_component_overrides($c);
+            if ($view==='forum') $config+=cms_forum_order_config($c);
             if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
             foreach(cms_content_feed_source_ids($config['feed_sources']) as $sourceId) {
                 $source=cms_query($db,"SELECT config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$sourceId])->fetchColumn();
@@ -185,7 +188,7 @@ function cms_content_block_contract(): array {
                         $parent=$forumGroups[$current]['parent'];
                         $subforums[]=['title'=>$forumGroups[$parent]['title'],'parent'=>true,'href'=>$href($parent)];
                     }
-                    foreach($children[$current]??[] as $key) {
+                    foreach(cms_forum_sort_children($children[$current]??[],$forumGroups,$activity,$c) as $key) {
                         $group=$forumGroups[$key];$last=$activity[$key]??null;
                         if ($last) {
                             $reply=(int)$last['reply_no'];
@@ -194,7 +197,7 @@ function cms_content_block_contract(): array {
                                 'ft_'.$id=>$lastPage,'mf_'.$id=>null,'mv_'.$id=>null]).'#block-'.$id.($reply?'-comment-'.$reply:'');
                         }
                         $descendants=[];
-                        foreach($children[$key]??[] as $child) $descendants[]=['title'=>$forumGroups[$child]['title'],'href'=>$href($child)];
+                        foreach(cms_forum_sort_children($children[$key]??[],$forumGroups,[],$c) as $child) $descendants[]=['title'=>$forumGroups[$child]['title'],'href'=>$href($child)];
                         $subforums[]=['title'=>$group['title'],'kind'=>$group['kind'],'parent'=>false,'href'=>$href($key),
                             'children'=>$descendants,'topics'=>(int)($last['topics']??0),'posts'=>(int)($last['posts']??0),
                             'last'=>$last?['title'=>$last['title'],'author'=>$last['author'],'date'=>gmdate('Y-m-d H:i',(int)$last['stamp']).' UTC',
@@ -263,7 +266,7 @@ function cms_content_block_contract(): array {
                     $item['field_labels']=$layout['field_labels'];
                     if (!$detail&&$c['view']==='forum') {
                         $stat=(int)$item['comments']?($stats[$item['id']]??null):null;
-                        $item['pinned']=($c['pin']??'')===$item['id'];
+                        $item['pinned']=in_array($item['id'],cms_content_pin_ids($c['pin']??''),true);
                         $item['replies']=(int)($stat['total']??0);
                         $item['last_activity']=gmdate('Y-m-d H:i',(int)($stat['created_at']??($item['publish_at']?:$item['created_at']))).' UTC';
                         $item['last_author']=$stat===null?$item['author']:$stat['author'];

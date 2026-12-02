@@ -14,8 +14,11 @@
 <?php endforeach; ?>
 <?php elseif($tab==='subforums'): ?>
 <?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
-<?php if(count($builder['subforums'])>1): ?><ul class="panel-list"><?php foreach($builder['subforums'] as $key=>$node): if($key===$s['selected']['set_key'])continue; ?>
-<li><?=$h($node['path'])?> <small><?=$h($tr($node['kind']==='category'?'forum_topic_group':'forum_subforum'))?></small></li><?php endforeach; ?></ul><?php endif; ?>
+<div class="structure-table"><table class="tables"><thead><tr><th><?=$h($tr('forum'))?></th><th><?=$h($tr('forum_subforums'))?></th></tr></thead><tbody>
+<?php foreach($builder['forum_blocks'] as $forum): ?><tr><td><?=$h($forum['title'])?></td><td><ul><?php foreach($builder['subforums'] as $key=>$node): if($node['block_id']!==$forum['id']||$node['root'])continue; ?>
+<li><?=$h($node['path'])?> <small><code><?=$h($key)?></code></small></li><?php endforeach; ?></ul></td></tr><?php endforeach; ?></tbody></table></div>
+<div class="structure-actions"><label><?=$h($tr('forum_add_block'))?><input form="forum-block-create" name="forum_title" required maxlength="4096" placeholder="<?=$h($tr('forum'))?>"></label>
+<button form="forum-block-create" type="submit"<?=cms_admin_icon_control('plus',$tr('forum_add_block'))?>><?=cms_admin_icon('plus')?></button></div>
 <div data-structure-create<?=$creating?' data-structure-open':''?>>
 <div id="subforum-draft" class="structure-draft" data-structure-draft>
 <label><?=$h($tr('structure_location'))?><select form="subforum-create" name="parent_key" required><?php foreach($builder['subforums'] as $key=>$group): if($group['kind']!=='catalog')continue; ?><option value="<?=$h($key)?>" <?=$key===($draft['parent_key']??$s['selected']['set_key'])?'selected':''?>><?=$h($group['path'])?></option><?php endforeach; ?></select></label>
@@ -45,7 +48,10 @@
 <label><?=$h($tr('content_query'))?><textarea name="<?=$h($n.'[filter_text]')?>" rows="2"><?=$h($r['filter_text']??'')?></textarea></label>
 <label><?=$h($tr('material_order'))?><?=cms_field_select($n.'[order]',array_map($tr,cms_content_order_modes()),(string)$r['order'])?></label>
 <label><?=$h($tr('content_sort_field'))?><input name="<?=$h($n.'[sort_field]')?>" value="<?=$h($r['sort_field'])?>"></label>
-<label><?=$h($tr('content_pin'))?><input name="<?=$h($n.'[pin]')?>" value="<?=$h($r['pin'])?>"></label>
+<label><?=$h($tr('forum_pins'))?><textarea name="<?=$h($n.'[pin]')?>" rows="3" placeholder="c-…"><?=$h($r['pin'])?></textarea></label>
+<?php if(($r['preset']??'')==='forum'): ?>
+<label><?=$h($tr('forum_order'))?><?=cms_field_select($n.'[forum_order]',['title'=>$tr('title'),'position'=>$tr('position'),'activity'=>$tr('content_last_activity')],$r['forum_order'])?></label>
+<label><?=$h($tr('forum_positions'))?><textarea name="<?=$h($n.'[forum_positions]')?>" rows="3" placeholder="sf_…"><?=$h($r['forum_positions'])?></textarea></label><?php endif; ?>
 </details><details class="settings-advanced"><summary><?=$h($tr('theme'))?></summary>
 <?php foreach($builder['variant_fields']??[] as $field): $value=$r[$field['key']]??''; ?>
 <label><?=$h($field['label'])?><?=cms_field_select($n.'['.$field['key'].']',cms_block_variant_choices($field['options'],$value),$value)?></label>
@@ -62,6 +68,13 @@
 </details>
 <label><?=$h($tr('records_per_page'))?><input type="number" min="1" max="200" name="<?=$h($n.'[size]')?>" value="<?=$h($r['size'])?>" required></label>
 <?php elseif($tab==='feeds'): ?>
+<?php if(!empty($r['block_id'])&&!empty($r['active'])&&!empty($r['type_enabled'])&&($r['visibility']??null)==='public'&&(int)$r['page_access']===1):
+require_once __DIR__.'/copy-address.php';require_once DR.'/system/core/content-feeds.php';
+$publicPlacement=cms_content_public_placements(cms_db(),[(int)$r['block_id']],false)[(int)$r['block_id']]??null;
+if($publicPlacement) foreach(cms_content_feed_formats($publicPlacement['config'],$policy) as $format):
+$origin=$publicPlacement['host_origin']??cms_primary_origin(); ?>
+<div class="admin-address-row"><strong><?=$h($format==='rss'?'RSS':'JSON')?></strong><?php cms_admin_copy_address($origin.cms_content_feed_path((int)$r['block_id'],$format,$r['locale'])); ?></div>
+<?php endforeach; endif; ?>
 <?php $feedControls=cms_content_feed_controls($r,$policy);$feedName=$n.'[feed_modes]';require __DIR__.'/feed-mode-controls.php'; ?>
 <label><?=$h($tr('content_feed_title'))?><input type="text" name="<?=$h($n.'[feed_title]')?>" value="<?=$h($r['feed_title'])?>"></label>
 <label><?=$h($tr('content_feed_description'))?><textarea name="<?=$h($n.'[feed_description]')?>" rows="2"><?=$h($r['feed_description'])?></textarea></label>

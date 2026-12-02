@@ -65,7 +65,7 @@ def inventory(package):
         members = packaging.archive_members(archive)
         if not packaging.REQUIRED - {packaging.MANIFEST} <= set(packaging.logical_inventory(members)):
             raise ValueError("Incomplete flat installation ZIP")
-        if any(name.split("/")[0] in {"tests", "docs", "downloads", ".git", ".well-known", "update"}
+        if any(name.split("/")[0] in {"tests", "docs", "downloads", ".git", ".well-known", "update", "demo"}
                or re.match(r"(?:system/core/migrations|modules/[^/]+/migrations)/", name) for name in members):
             raise ValueError("Expected a flat code-only ZIP; use the verified folder bundle for migrations")
         result = {}

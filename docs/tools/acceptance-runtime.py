@@ -116,14 +116,15 @@ def build(archives, work, jobs):
     run(['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
          '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--enable-cli',
          '--without-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-gd',
-         '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite', '--with-sqlite3',
+         '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite=shared', '--with-sqlite3=shared',
          '--enable-exif', '--enable-pcntl', '--enable-dom', '--disable-simplexml'], php, env)
     run(['make', '-j'+str(jobs)], php, env)
     run(['make', 'install'], php, env)
     (prefix/'etc/conf.d').mkdir(parents=True, exist_ok=True)
     (prefix/'etc/php.ini').write_text('expose_php=Off\ndisplay_errors=Off\nlog_errors=On\n'
                                       'session.save_handler=files\nsession.use_cookies=1\n'
-                                      'session.use_only_cookies=1\nsession.use_trans_sid=0\nsession.auto_start=0\n', encoding='ascii')
+                                      'session.use_only_cookies=1\nsession.use_trans_sid=0\nsession.auto_start=0\n'
+                                      'extension=pdo_sqlite.so\nextension=sqlite3.so\n', encoding='ascii')
     actual = subprocess.check_output([str(prefix/'bin/php'), '-r', 'echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn();'],
                                      env=env_for(prefix), text=True).strip()
     if actual != '8.4.28 3.54.1':

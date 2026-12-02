@@ -1114,3 +1114,42 @@ Antwort im persönlichen Chat nach Einwilligung
 Nur auf die ausdrücklich gesendete Nachricht antworten
 Antwort im Gastdialog nach Einwilligung
 API-Schlüssel bleiben im Kern; Nutzerrechte und Einwilligung werden separat geprüft.
+Suche und Feeds
+Anwendungen
+Laufzeit
+Dienste
+Diagnose
+Datenbank
+Grundanforderungen
+Zusatzfunktionen
+Empfehlungen
+Daten und Speicher
+Inhalte und Darstellung
+Zugriff und Umgebung
+Integrationen
+Inhaltsabfragen
+Lokale Drittanbieter-Anwendungen benötigen einen geprüften CMS-Adapter.
+Erkannt, Adapter nicht verbunden
+Adresse kopiert
+Adresse markiert. Bitte manuell kopieren.
+Website-Standards
+Übereinstimmung
+Alle Wörter
+Beliebiges Wort
+Genaue Wortfolge
+Relevanz
+Angeheftete Themen (eine ID pro Zeile)
+Unterforen-Sortierung
+Unterforen-Reihenfolge (eine ID pro Zeile)
+Forum zur Seite hinzufügen
+Installationsart
+Normale Website
+Testwebsite
+Separate JSON-Testdatei
+Für die Testwebsite demo/site.json auswählen. Zwei Foren, ein Blog und eine Galerie werden erstellt. Die normale Installation nutzt diese Datei nicht.
+SQLite-Journalmodus
+Datenbankoptimierung
+Feed
+Allgemein
+Zweck
+Herunterladen

@@ -1114,3 +1114,42 @@ Répondre dans le dialogue personnel après consentement
 Répondre uniquement au message explicitement envoyé
 Répondre dans le dialogue invité après consentement
 Les clés API restent dans le noyau ; les droits et consentements sont vérifiés séparément.
+Recherche et flux
+Applications
+Environnement
+Services
+Diagnostic
+Base de données
+Exigences principales
+Fonctions supplémentaires
+Recommandations
+Données et stockage
+Contenus et présentation
+Accès et environnement
+Intégrations
+Requêtes de contenus
+Les applications tierces locales nécessitent un adaptateur CMS vérifié.
+Détecté, adaptateur non connecté
+Adresse copiée
+Adresse sélectionnée. Copiez-la manuellement.
+Paramètres généraux du site
+Correspondance
+Tous les mots
+Au moins un mot
+Expression exacte
+Pertinence
+Sujets épinglés (un identifiant par ligne)
+Tri des sous-forums
+Ordre des sous-forums (un identifiant par ligne)
+Ajouter un forum à la page
+Mode d’installation
+Site normal
+Site de démonstration
+Fichier JSON de démonstration séparé
+Pour le site de démonstration, choisissez demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
+Mode de journal SQLite
+Optimisation de la base
+Flux
+Général
+Fonction
+Télécharger

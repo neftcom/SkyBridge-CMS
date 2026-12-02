@@ -20,6 +20,7 @@ function sps_panel_links(): array {
         'accounts'=>[cms_t('core_access_group'),'core.php?view=accounts','users'],
         'files'=>[cms_t('core_storage_group'),'files.php','files'],
         'ai'=>[cms_t('core_ai_group'),'core.php?view=ai_connections','ai'],
+        'discovery'=>[cms_t('admin_discovery'),'core.php?view=search','search'],
         'publications'=>[cms_t('publications'),'core.php?view=content_records','public']
     ];
     foreach(Module::registry() as $id=>$def) {
@@ -27,22 +28,26 @@ function sps_panel_links(): array {
         if ($area==='contacts'&&!isset($links[$area])&&Module::isAdminPage($id))
             $links[$area]=[cms_t($area),sps_admin_module_url($id),'web'];
     }
-    return $links+['modules'=>[cms_t('modules'),'modules.php','extension'],'setting'=>[cms_t('settings'),'setting.php','setting']];
+    return $links+['modules'=>[cms_t('modules'),'modules.php','extension'],'applications'=>[cms_t('applications'),'core.php?view=editors','extension'],'setting'=>[cms_t('settings'),'setting.php','setting']];
 }
 function sps_panel_area_tabs(string $area): array {
     $core=static fn(array $views)=>array_combine($views,array_map(static fn($v)=>[cms_t($v),'core.php?view='.$v],$views));
     $g=cms_core_admin_groups();
     return match($area) {
         'index'=>['index'=>[cms_t('overview'),'index.php'],'mt_update'=>[cms_t('mt_update'),'update.php'],
-            'backup_files'=>[cms_t('backup_files'),'core.php?view=backup_files'],
-            'diagnostics'=>[cms_t('diagnostics'),'core.php?view=diagnostics'],'notifications'=>[cms_t('event_log'),'notifications.php']],
+            'backup_files'=>[cms_t('backups'),'core.php?view=backup_files'],'notifications'=>[cms_t('event_log'),'notifications.php']],
         'core'=>$core($g['core_site_group'])+['navigation'=>[cms_t('navigation'),'bloks.php']],
         'theme_editor'=>$core($g['core_editor_group'])+['theme'=>[cms_t('theme'),'setting.php?act=theme']],
         'publications'=>sps_admin_workspace_tabs('publications'),
         'accounts'=>$core($g['core_access_group'])+['login_settings'=>[cms_t('admin_login_settings'),'setting.php?act=access'],'factor'=>[cms_t('admin_factor'),'setting.php?act=factor'],'pass'=>[cms_t('password'),'setting.php?act=pass']],
         'files'=>['index'=>[cms_t('files'),'files.php'],'audit'=>[cms_t('media_audit'),'files.php?act=audit'],'trash'=>[cms_t('trash'),'files.php?act=trash']]+$core(array_values(array_diff($g['core_storage_group'],['backups','backup_files']))),
         'ai'=>$core($g['core_ai_group']),
-        'setting'=>['index'=>[cms_t('settings'),'setting.php']]+$core(array_values(array_diff([...$g['core_index_group'],...$g['services']],['diagnostics']))),
+        'discovery'=>['search'=>[cms_t('search'),'core.php?view=search'],'sitemap'=>[cms_t('sitemap'),'core.php?view=sitemap'],
+            'feed_catalog'=>[cms_t('content_feed'),'core.php?view=feed_catalog'],'rss'=>['RSS','core.php?view=rss'],'json_feed'=>['JSON','core.php?view=json_feed']],
+        'applications'=>['editors'=>[cms_t('applications'),'core.php?view=editors']],
+        'setting'=>['index'=>[cms_t('admin_general_group'),'setting.php'],'runtime'=>[cms_t('admin_runtime_short'),'core.php?view=runtime'],
+            'services'=>[cms_t('admin_services_short'),'core.php?view=services'],'diagnostics'=>[cms_t('admin_diagnostics_short'),'core.php?view=diagnostics'],
+            'backups'=>[cms_t('admin_database'),'core.php?view=backups']],
         default=>[]
     };
 }
@@ -86,12 +91,6 @@ function sps_panel_context($page,$act,$module=null,$kind=null): array {
     } elseif ($page==='core') {
         $view=$_GET['view']??'blocks';
         if (!is_string($view)||!in_array($view,cms_core_admin_views(),true)) return [];
-        if (in_array($view,['backup_files','backups'],true)) {
-            return sps_panel_group_context('index','backup_files',[
-                'backup_files'=>[cms_t('backup_files'),'core.php?view=backup_files'],
-                'backups'=>[cms_t('backups'),'core.php?view=backups']
-            ],$view);
-        }
         return sps_panel_group_context(cms_core_admin_area($view),$view);
     } elseif ($page==='index' || $page==='notifications') {
         return sps_panel_group_context('index',$page==='notifications'?'notifications':'index');
@@ -113,7 +112,6 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         'core'=>['site_builder'=>['site_builder'],'blocks'=>['blocks'],'components'=>['components'],'content_types'=>['content_types','content_groups'],'navigation'=>['navigation'],'hosts'=>['hosts','translations']],
         'accounts'=>['accounts'=>['accounts','access','section_access'],'admin_login_settings'=>['login_settings','factor','pass']],
         'files'=>['files'=>['index','audit','trash'],'storage'=>['file_settings','file_upload','text_files']],
-        'setting'=>['settings'=>['index','editors'],'core_index_group'=>['search','sitemap'],'services'=>['services']],
         default=>[]
     };
     $all=$context['tabs']??[];$active=$context['active']??null;
@@ -150,7 +148,7 @@ function sps_panel_layout(string $area,array $context,?array $structures=null,?a
         $routes=$context['tabs'];$routeActive=$context['active'];
         $context['title']=$routes[$routeActive][0];$context['tabs']=[];
     }
-    if (in_array($area,['index','setting'],true)) $context['always_compact_title']=true;
+    if (in_array($area,['index','setting','discovery','applications'],true)) $context['always_compact_title']=true;
     $moduleContext=null;
     if($area==='modules'&&isset($context['module_id'],$context['back'])) {
         $moduleContext=['title'=>$context['title'],'back'=>$context['back'],'links'=>$context['quick']??[]];

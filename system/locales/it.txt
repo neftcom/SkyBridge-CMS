@@ -1114,3 +1114,42 @@ Rispondi nella chat personale dopo consenso
 Rispondi solo al messaggio inviato esplicitamente
 Rispondi nella chat ospite dopo consenso
 Le chiavi API restano nel nucleo; diritti e consensi degli utenti sono verificati separatamente.
+Ricerca e feed
+Applicazioni
+Ambiente
+Servizi
+Diagnostica
+Database
+Requisiti principali
+Funzioni aggiuntive
+Raccomandazioni
+Dati e archiviazione
+Contenuti e presentazione
+Accesso e ambiente
+Integrazioni
+Query dei contenuti
+Le applicazioni locali di terze parti richiedono un adattatore CMS verificato.
+Rilevata, adattatore non collegato
+Indirizzo copiato
+Indirizzo selezionato. Copiarlo manualmente.
+Impostazioni generali del sito
+Corrispondenza
+Tutte le parole
+Qualsiasi parola
+Frase esatta
+Pertinenza
+Argomenti fissati (un ID per riga)
+Ordine dei sottoforum
+Ordine dei sottoforum (un ID per riga)
+Aggiungi un forum alla pagina
+Modalità di installazione
+Sito normale
+Sito dimostrativo
+File JSON dimostrativo separato
+Per il sito dimostrativo scegliere demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
+Modalità journal SQLite
+Ottimizzazione database
+Feed
+Generali
+Funzione
+Scarica

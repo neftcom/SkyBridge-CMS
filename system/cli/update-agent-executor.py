@@ -17,7 +17,7 @@ import zipfile
 HEX = re.compile(r'[a-f0-9]{64}\Z')
 ID = re.compile(r'[a-f0-9]{32}\Z')
 OUTER = {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}
-EXCLUDED = {'data','install','update','migration-work','.git','.well-known','docs','tests','downloads','.cms-update-fence','.cms-update-agent'}
+EXCLUDED = {'data','install','update','migration-work','.git','.well-known','docs','tests','downloads','demo','.cms-update-fence','.cms-update-agent'}
 PROTECTED_DATA = {'data/layout.json','data/.htaccess'}
 
 

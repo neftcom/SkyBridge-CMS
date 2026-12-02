@@ -53,9 +53,21 @@ function sps_search_excerpt_at(string $text,?int $at): string {
     if (!preg_match('/^.{0,230}/us',$tail,$m)) return '';
     return ($start>0?'… ':'').$m[0].(strlen($tail)>strlen($m[0])?' …':'');
 }
-function sps_search_match(array $item,array $terms): ?array {
+function sps_search_match_modes(): array {return ['all'=>'search_match_all','any'=>'search_match_any','phrase'=>'search_match_phrase'];}
+function sps_search_sort_modes(): array {return ['relevance'=>'search_relevance','newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title'];}
+function sps_search_match(array $item,array $terms,string $mode='all',string $phrase=''): ?array {
     $title=$item['title'];$summary=$item['summary'] ?? '';$body=$item['text'] ?? '';
     $folded=[sps_search_fold($title),sps_search_fold($summary),sps_search_fold($body)];
+    if (!isset(sps_search_match_modes()[$mode])) throw new InvalidArgumentException('Invalid match mode.');
+    if ($mode==='phrase') {
+        if ($phrase==='') return null;
+        $present=false;
+        foreach($folded as $part) {
+            $words=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',$part)??'');
+            if (str_contains(' '.$words.' ',' '.$phrase.' ')) {$present=true;break;}
+        }
+        if (!$present) return null;
+    }
     $score=0;$hits=[0,0,0];$first=[null,null,null];
     foreach ($terms as $term) {
         $points=0;
@@ -65,29 +77,40 @@ function sps_search_match(array $item,array $terms): ?array {
             $points+=$weight;++$hits[$i];
             if ($first[$i]===null || $pos<$first[$i]) $first[$i]=$pos;
         }
-        if (!$points) return null;
+        if (!$points&&$mode!=='any') return null;
         $score+=$points;
     }
+    if (!$score) return null;
     if (str_contains($folded[0],implode(' ',$terms))) $score+=10;
     // Reuse term coverage and the first byte offset instead of scanning
     // (and folding) the selected field again, especially for cached PDFs.
     $fromBody=$body!=='' && ($summary==='' || $hits[2]>$hits[1]);
     $snippet=$fromBody?$body:$summary;
     $bodyHits=$hits[2];
-    $result=['url'=>$item['url'],'kind'=>$item['kind'],'title'=>$title,'excerpt'=>sps_search_excerpt_at($snippet,$first[$fromBody?2:1]),'score'=>$score];
+    $result=['url'=>$item['url'],'kind'=>$item['kind'],'title'=>$title,'excerpt'=>sps_search_excerpt_at($snippet,$first[$fromBody?2:1]),'score'=>$score,'modified'=>max(0,(int)($item['modified']??0))];
     if ($fromBody && $bodyHits>0 && !empty($item['pdf_text'])) $result['pdf_text']=true;
     return $result;
 }
-function sps_search_results(iterable $items,array $terms,string $kind='all'): array {
+function sps_search_results(iterable $items,array $terms,string $kind='all',string $mode='all',string $sort='relevance',string $phrase=''): array {
     if (!isset(sps_search_kinds()[$kind])) throw new InvalidArgumentException('Неизвестный тип материала.');
+    if (!isset(sps_search_match_modes()[$mode])||!isset(sps_search_sort_modes()[$sort])) throw new InvalidArgumentException('Invalid search options.');
     if (!$terms) return [];
     $out=[];
     foreach ($items as $item) {
         if ($kind!=='all' && $item['kind']!==$kind) continue;
-        $match=sps_search_match($item,$terms);
+        $match=sps_search_match($item,$terms,$mode,$phrase);
         if ($match!==null && (!isset($out[$match['url']]) || $out[$match['url']]['score']<$match['score'])) $out[$match['url']]=$match;
     }
     $out=array_values($out);
-    usort($out,static fn($a,$b)=>($b['score']<=>$a['score']) ?: strcmp($a['url'],$b['url']));
+    usort($out,static function($a,$b) use($sort) {
+        // Unknown dates sort last in both date directions.
+        $order=match($sort) {
+            'newest'=>($a['modified']===0)<=>($b['modified']===0)?:($b['modified']<=>$a['modified']),
+            'oldest'=>($a['modified']===0)<=>($b['modified']===0)?:($a['modified']<=>$b['modified']),
+            'title'=>strcmp(sps_search_fold($a['title']),sps_search_fold($b['title'])),
+            default=>0
+        };
+        return $order?:($b['score']<=>$a['score'])?:strcmp($a['url'],$b['url']);
+    });
     return $out;
 }

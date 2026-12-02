@@ -474,3 +474,6 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-ai-permission-table th[scope=rowgroup]{min-width:9rem;text-align:start;vertical-align:top}
 .sps-ai-permission-table th,.sps-ai-permission-table td{padding:.55rem .65rem}
 .sps-ai-permission-table form button{flex:none}
+
+/* Shared discovery addresses and module-style lists. */
+.admin-secondary{display:block;color:var(--muted);overflow-wrap:anywhere;font-size:.82em}.admin-copy-address{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;width:100%;margin:.35rem 0}.admin-copy-address input{flex:1 1 16rem;min-width:0;width:100%;max-width:none}.admin-copy-status{flex-basis:100%;font-size:.85em;color:var(--muted)}.admin-address-row{margin:.5rem 0 .75rem}.admin-status-summary{display:flex;gap:1.5rem;flex-wrap:wrap}.admin-status-summary p{margin:.4rem 0}

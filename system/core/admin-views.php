@@ -7,12 +7,13 @@ function cms_core_admin_catalog(): array {
         'core_content_group'=>['content_records'=>null],
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
-            'text_files'=>['file_manager/text-files.php',true],'backups'=>null,'backup_files'=>['file_manager/backup-settings.php',true]],
+            'text_files'=>['file_manager/text-files.php',true],'backup_files'=>['file_manager/backup-settings.php',true]],
         'core_editor_group'=>['theme_editor'=>['site-editor/theme-editor.php',true],'branding'=>null],
         'core_ai_group'=>['ai_connections'=>['site-editor/settings.php',true],'ai_permissions'=>['site-editor/settings.php',true],'ai_prompts'=>['site-editor/settings.php',true],
             'ai_research'=>['site-editor/research.php',true]],
-        'core_index_group'=>['search'=>null,'sitemap'=>null],
-        'services'=>['editors'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true]]
+        'core_index_group'=>['search'=>null,'sitemap'=>null,'feed_catalog'=>null,'rss'=>null,'json_feed'=>null],
+        'applications'=>['editors'=>null],
+        'services'=>['runtime'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true],'backups'=>['file_manager/database-settings.php',true]]
     ];
 }
 // One deployment-owned declaration supplies scoped routing and navigation.
@@ -66,16 +67,16 @@ function cms_core_admin_group(string $view): string {
 }
 // A controller has one functional navigation owner, independent of how it was linked.
 function cms_core_admin_area(string $view): string {
-    if (in_array($view,['backup_files','backups','diagnostics'],true)) return 'index';
+    if ($view==='backup_files') return 'index';
     return match(cms_core_admin_group($view)) {
         'core_site_group'=>'core','core_content_group'=>'publications','core_editor_group'=>'theme_editor','core_access_group'=>'accounts',
-        'core_storage_group'=>'files','core_ai_group'=>'ai',default=>'setting'
+        'core_storage_group'=>'files','core_ai_group'=>'ai','core_index_group'=>'discovery','applications'=>'applications',default=>'setting'
     };
 }
 // Fieldsets preserve the full POST contract, including fields in collapsed groups.
 function cms_admin_block_field_groups(array $fields): array {
     $groups=[
-        'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin'],
+        'admin_selection'=>['type','set','entry','filter_text','order','sort_field','pin','forum_order','forum_positions'],
         'content_view'=>['view','display_variant','pagination_variant','show_fields','preview_fields','detail_fields','preview_groups','detail_groups','image_field','date_field','size',...array_keys(cms_content_layout_enums()),...array_keys(cms_content_field_flags())],
         'content_component'=>['component_direction','component_align','component_gap','component_variant','component_size','component_color'],
         'content_form'=>['form_fields','form_phone_fields','form_audience','form_action','form_channel','form_reply_field','accept_entries','comment_size'],

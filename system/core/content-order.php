@@ -8,13 +8,19 @@ function cms_content_order_modes(): array {
     return ['newest'=>'material_newest','oldest'=>'material_oldest','activity'=>'content_last_activity','title'=>'title','position'=>'position',
         'field_asc'=>'content_sort_asc','field_desc'=>'content_sort_desc'];
 }
+function cms_content_pin_ids($raw): array {
+    if (!is_string($raw)) throw new InvalidArgumentException('Invalid pinned content.');
+    $ids=[];
+    foreach(preg_split('/[\s,]+/u',trim($raw),-1,PREG_SPLIT_NO_EMPTY) as $id) $ids[cms_content_id($id)]=true;
+    return array_keys($ids);
+}
 function cms_content_order_config(array $input): array {
     $order=$input['order']??'newest';$field=$input['sort_field']??'';$pin=$input['pin']??'';
     if (!is_string($order)||!isset(cms_content_order_modes()[$order])||!is_string($field)||!is_string($pin))
         throw new InvalidArgumentException('Invalid content order.');
     if ($field!==''&&!preg_match('/^@p-[a-f0-9]{32}$/D',$field)) cms_material_field_key($field);
     if (str_starts_with($order,'field_')&&$field==='') throw new InvalidArgumentException('Select a sort field.');
-    if ($pin!=='') cms_content_id($pin);
+    $pin=implode("\n",cms_content_pin_ids($pin));
     return ['order'=>$order,'sort_field'=>$field,'pin'=>$pin];
 }
 function cms_content_sort_field_valid(?array $field): bool {
@@ -58,7 +64,12 @@ function cms_content_order_clause(array $config,bool $localized,?array $field=nu
         default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
     };
     $prefix='';
-    if ($c['pin']!=='') {$prefix='CASE WHEN e.entry_id=? THEN 0 ELSE 1 END,';$args[]=$c['pin'];}
+    $pins=cms_content_pin_ids($c['pin']);
+    if (count($pins)===1) {$prefix='CASE WHEN e.entry_id=? THEN 0 ELSE 1 END,';$args[]=$pins[0];}
+    elseif ($pins) {
+        $prefix='coalesce((SELECT CAST(key AS INTEGER) FROM json_each(?) WHERE value=e.entry_id),'.count($pins).'),';
+        $args[]=json_encode($pins,JSON_THROW_ON_ERROR);
+    }
     if (str_starts_with($c['order'],'field_')&&cms_content_sort_field_valid($field)) {
         // Field type remains part of the authorization when combining selections
         // of different content types. NULL sorts last in either direction.

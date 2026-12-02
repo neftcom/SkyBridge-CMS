@@ -18,8 +18,8 @@ def objects(db):
     return db.execute("SELECT name,type,sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,5)='core_' ORDER BY name").fetchall()
 def base_db(db):
     db.execute("PRAGMA foreign_keys=ON")
-    for path in base:
-        db.executescript((root/path).read_text())
+    for schema_file in base:
+        db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={baseline}")
     db.commit()
 check(baseline == 40 <= target)

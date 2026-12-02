@@ -5,7 +5,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <section class="content">
 <?php if($v!=='site_builder'): $view=$v;require __DIR__.'/components/core-navigation.php'; endif; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
-<?php if(!$vm['ready']||$v==='services'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
+<?php if(!$vm['ready']&&$v!=='runtime'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
 <?php if(!$vm['ready']) return; ?>
 <?php if(in_array($v,['blocks','translations'],true)&&empty($vm['selected_block'])&&!isset($settingsScope)): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">
@@ -40,11 +40,9 @@ endif; ?>
 <?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
 <?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
-<?php elseif($v==='services'): ?>
-<ul><?php foreach($vm['services'] as $id=>$label): ?><li><strong><?=cms_h(cms_t($label))?></strong> <code><?=cms_h($id)?></code></li><?php endforeach; ?></ul>
-<h3><?=cms_h(cms_t('core_components'))?></h3><ul><?php foreach($vm['core_packages'] as $id=>$row): ?><li><strong><?=cms_h($row['title'])?></strong> · <?=cms_h($vm['core_health_labels'][$row['state']]??$row['state'])?><?php if($row['missing']): ?><ul><?php foreach($row['missing'] as $path): ?><li><code><?=cms_h($path)?></code></li><?php endforeach; ?></ul><?php endif; ?><?php if($row['extensions']): ?> · <?=cms_h(implode(', ',$row['extensions']))?><?php endif; ?></li><?php endforeach; ?></ul>
-<h3><?=cms_h(cms_t('search'))?></h3>
-<ul><?php foreach($vm['providers'] as $module=>$cap): ?><li><?=cms_h($module)?> · <?=cms_h(implode(', ',array_keys($cap['types'])))?></li><?php endforeach; ?></ul>
+<?php elseif($v==='services'): require __DIR__.'/components/core-services.php'; ?>
+<?php elseif($v==='runtime'): require __DIR__.'/components/runtime-settings.php'; ?>
+<?php elseif(in_array($v,['feed_catalog','rss','json_feed'],true)): require __DIR__.'/components/discovery-feeds.php'; ?>
 <?php elseif($v==='search'): require __DIR__.'/components/search-settings.php'; ?>
 <?php elseif($v==='sitemap'): require __DIR__.'/components/sitemap-settings.php'; ?>
 <?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
@@ -65,9 +63,5 @@ endif; ?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($t['title'])?>" required></label><label><?=$h($tr('description'))?><input name="description" value="<?=$h($t['description'])?>"></label>
 <label><?=$h($tr('body'))?><textarea name="body" rows="10"><?=$h($t['body'])?></textarea></label><button><?=$h($tr('save'))?></button></form>
 <?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
-<?php elseif($v==='backups'): ?>
-<p><a href="/vid/update.php"><?=$h($tr('mt_update'))?></a></p>
-<form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'snapshot'])?><button><?=$h($tr('snapshot'))?></button></form>
-<ul><?php foreach($vm['snapshots'] as $s): ?><li><a href="<?=$h($base.'&download='.rawurlencode($s['name']))?>"><?=$h($s['name'])?></a> · <?=$h($s['bytes'])?> B</li><?php endforeach; ?></ul>
 <?php endif; ?>
 </section>

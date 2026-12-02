@@ -5,7 +5,7 @@ mkdir(DR.'/data',0700,true);
 require dirname(__DIR__).'/system/core/db-update.php';
 require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
-function reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidArgumentException|DomainException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
+function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
     ck(CMS_DB_BASE===40&&CMS_DB_SCHEMA>=CMS_DB_BASE);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);

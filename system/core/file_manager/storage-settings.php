@@ -11,7 +11,7 @@ if ($storageView==='overview') {
     <?php foreach ($folders as $folder): $path=sps_data_path($folder); ?>
     <tr><td>data/<?=cms_h($folder)?>/</td><td><?=cms_h(is_dir($path)?(is_writable($path)?cms_t('storage_writable'):cms_t('storage_readonly')):cms_t('storage_on_demand'))?></td></tr>
     <?php endforeach; ?></tbody></table>
-    <div class="page-editor-toolbar"><a href="files.php"><?=cms_h(cms_t('site_files'))?></a><a href="files.php?act=audit"><?=cms_h(cms_t('media_audit'))?></a><a href="files.php?act=trash"><?=cms_h(cms_t('trash'))?></a></div>
+
     <p><?=cms_h(cms_t('storage_other_tabs'))?></p>
     </div>
     <?php return;
