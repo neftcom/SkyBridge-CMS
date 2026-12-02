@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-02",
-  "base_code_commit": "6ef8e8c0e5eb315c54168f58420ba909ed232967",
+  "base_code_commit": "f959d9c3235470e7f3e4ea532d1670063a56eaa3",
   "files": [
     {
       "path": ".gitignore",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 65132,
-      "git_blob_sha1": "92b705a32b68b56aae614abeeb14578a5c205d22"
+      "bytes": 67585,
+      "git_blob_sha1": "9515860bda870be7f2b0678becd04bb4a82c4f12"
     },
     {
       "path": "docs/license-audit.json",
@@ -231,8 +231,8 @@
     },
     {
       "path": "docs/tools/check-main-release.py",
-      "bytes": 4888,
-      "git_blob_sha1": "0966911c7924260d79ef11cde2e68e2a42bfda1e"
+      "bytes": 6127,
+      "git_blob_sha1": "5f9ab6409880503e153592c7bf11af8669814b7a"
     },
     {
       "path": "docs/tools/compare-storage.py",
@@ -265,6 +265,11 @@
       "git_blob_sha1": "320d2fb5994765a7dc159c68ebe679aa96b9dbc5"
     },
     {
+      "path": "docs/tools/sign-agent-control.py",
+      "bytes": 4754,
+      "git_blob_sha1": "6d0e3bd33c87029dff0fc38a55f0b6fcf1521cbc"
+    },
+    {
       "path": "docs/tools/sign-update-channel.py",
       "bytes": 1705,
       "git_blob_sha1": "25876b5b4d79338dc6ffaab0c6524eef5ddbcfd9"
@@ -286,13 +291,18 @@
     },
     {
       "path": "docs/update-agent-B.md",
-      "bytes": 13453,
-      "git_blob_sha1": "1f243551e2b1e21e1d2f5a90083623cb7482e4eb"
+      "bytes": 13993,
+      "git_blob_sha1": "5373d8ab5e3d2b12d95cb18f41237e4e168fbf4c"
+    },
+    {
+      "path": "docs/update-agent-C.md",
+      "bytes": 13658,
+      "git_blob_sha1": "59972cdca70330b0ed82fcc11cef7a7ba5b6c04a"
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 6804,
-      "git_blob_sha1": "43f95554c347e963b59d8f578754f681fad957f8"
+      "bytes": 7270,
+      "git_blob_sha1": "0f7d8ec16fba2dc333cd6c58d6919513d730c6d9"
     },
     {
       "path": "error.php",
@@ -1141,13 +1151,23 @@
     },
     {
       "path": "system/cli/update-agent-executor.py",
-      "bytes": 14787,
-      "git_blob_sha1": "d3ce7280c8275d7a0de8eccdc2f10de0f58b196f"
+      "bytes": 18303,
+      "git_blob_sha1": "9123fa706b6f357625459fe750511bf20aa21e0b"
+    },
+    {
+      "path": "system/cli/update-agent-supervisor.py",
+      "bytes": 8686,
+      "git_blob_sha1": "976aea6846b4490c483497c5c5963a551c8d1182"
+    },
+    {
+      "path": "system/cli/update-agent-trust.py",
+      "bytes": 5829,
+      "git_blob_sha1": "3115f6f9578ef8fb4b9e20dd0f25e3b07f2007b9"
     },
     {
       "path": "system/cli/update-agent.py",
-      "bytes": 21946,
-      "git_blob_sha1": "3f5456f678496765b124388810f6fe0b7e27f856"
+      "bytes": 26608,
+      "git_blob_sha1": "f475798b8f5e6a6f3a7e209b26686a30265f3343"
     },
     {
       "path": "system/content-backup.php",
@@ -3221,8 +3241,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 19103,
-      "git_blob_sha1": "767a9bd62edc9ccdff83048067d59e7c86513881"
+      "bytes": 19184,
+      "git_blob_sha1": "52ad1856f6154f499ad9c26d82eef2c80d2a4dbb"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4338,6 +4358,11 @@
       "path": "tests/update-agent-executor.py",
       "bytes": 12362,
       "git_blob_sha1": "cead9afab6afc7d5dd86456e1617ed98a5123fd9"
+    },
+    {
+      "path": "tests/update-agent-lifecycle.py",
+      "bytes": 14928,
+      "git_blob_sha1": "3f2b4aa1ecea11fe4686b5f2b07748a8b37f89c3"
     },
     {
       "path": "tests/update-agent-signing.py",
