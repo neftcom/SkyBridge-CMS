@@ -39,6 +39,21 @@ class Module {
         $def=self::definition($id);
         return $def!==null&&(empty($def['optional'])||cms_module_requested_state($def,self::state(),$id));
     }
+    // Diagnostic state only: null denotes an unreadable optional state.
+    // Mandatory packages do not depend on the optional activation record.
+    public static function requestedMany(array $ids): array {
+        $out=[];$state=null;$failed=false;
+        foreach($ids as $id) {
+            $def=self::definition($id);
+            if ($def===null) {$out[$id]=false;continue;}
+            if (empty($def['optional'])) {$out[$id]=true;continue;}
+            if ($state===null&&!$failed) {
+                try {$state=self::state();} catch(Throwable) {$failed=true;}
+            }
+            $out[$id]=$failed?null:cms_module_requested_state($def,$state,$id);
+        }
+        return $out;
+    }
     public static function enabled($id): bool {
         if (!self::exists($id)) return false;
         try {
@@ -134,6 +149,12 @@ class Module {
     private static function hookPath($id,$hook): string|false {
         $relative=self::hookFile($id,$hook);
         return $relative!==false&&self::exists($id)?self::canonical($relative):false;
+    }
+    // Read-only navigation availability. Controllers still call has/pathRun.
+    public static function adminPages(array $ids): array {
+        $out=array_fill_keys($ids,false);$eligible=[];
+        foreach($out as $id=>$_) if (self::hookPath($id,'admin')!==false) $eligible[]=$id;
+        return array_replace($out,self::enabledMany($eligible));
     }
     public static function has($id,$hook): bool {
         return self::hookPath($id,$hook)!==false&&self::enabled($id);

@@ -32,11 +32,17 @@ function sps_admin_module_area($id,$act='index'): string {
 function sps_admin_module_tab_url(string $id,string $view): string {
     return Module::registry()[$id]['technical_routes'][$view] ?? sps_admin_module_url($id,$view);
 }
+function sps_admin_page_choices(array $ids): array {
+    if (!$ids) return [];
+    return is_callable(['Module','adminPages'])?Module::adminPages($ids):array_combine($ids,array_map([Module::class,'isAdminPage'],$ids));
+}
 function sps_admin_module_technical_tabs(string $id): array {
     $def=Module::registry()[$id] ?? [];$tabs=[];
     if (!Module::exists($id)) return [];
+    $needsAdmin=array_diff_key($def['technical']??[],$def['technical_routes']??[]);
+    $admin=$needsAdmin&&Module::isAdminPage($id);
     foreach ($def['technical'] ?? [] as $view=>$label)
-        if (isset($def['technical_routes'][$view]) || Module::isAdminPage($id))
+        if (isset($def['technical_routes'][$view]) || $admin)
             $tabs[$view]=[$label,sps_admin_module_tab_url($id,$view)];
     return $tabs;
 }
@@ -83,9 +89,11 @@ function sps_admin_workspace_tabs(string $area): array {
         'content_records'=>[cms_t('content_records'),'core.php?view=content_records'],
         'pages'=>[cms_t('pages'),'pages.php']
     ]:[];
-    foreach (Module::registry() as $module=>$entry) {
-        $w=$entry['workspace'] ?? [];
-        if (($w[0] ?? null)!==$area || !Module::isAdminPage($module)) continue;
+    $candidates=array_filter(Module::registry(),static fn($entry)=>($entry['workspace'][0]??null)===$area);
+    $available=sps_admin_page_choices(array_keys($candidates));
+    foreach ($candidates as $module=>$entry) {
+        $w=$entry['workspace'];
+        if (!$available[$module]) continue;
         if (!isset($tabs[$w[1]])) $tabs[$w[1]]=[$labels[$w[1]],sps_admin_module_url($module)];
     }
     return $tabs;
@@ -111,8 +119,9 @@ function sps_admin_workspace_context(string $id,string $act): array {
         [$subtabs,$subactive]=sps_admin_news_tabs(Module::isAdminPage('news-digest'),$id,
             sps_admin_view_for_action($act),$_GET['filter'] ?? null);
     } elseif ($group==='channels') {
+        $available=sps_admin_page_choices(['telegram','max']);
         foreach (['telegram'=>'Telegram','max'=>'MAX'] as $module=>$label)
-            if (Module::isAdminPage($module)) $subtabs[$module]=[$label,sps_admin_module_url($module)];
+            if ($available[$module]) $subtabs[$module]=[$label,sps_admin_module_url($module)];
         $subactive=$id;
     } else {
         $views=$def['views'] ?? [];
