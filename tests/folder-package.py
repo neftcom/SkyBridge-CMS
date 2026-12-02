@@ -102,15 +102,16 @@ with tempfile.TemporaryDirectory() as work:
     }
     $z->close();folder_remove_staged_update($dir.'/fixture',$meta);
     if (is_dir($temp)||is_dir($site.'/update')) throw new Exception('Temporary update directory retained');
+    folder_write($dir.'/traffic.lock','',0600);
     folder_record($dir,'deployment',['site'=>$site]);
     folder_record($dir,'folder-job',['phase'=>'done','package'=>SPS_FOLDER_PACKAGE,
         'launchers'=>['folder.php'=>hash_file('sha256',$site.'/install/folder.php')]]);
     folder_record($dir,'update',['phase'=>'accepted']);
+    if (!defined('DR')) define('DR',$site);
     require_once $site.'/system/site-maintenance.php';
     require_once $site.'/system/private-storage.php';
     require_once $site.'/system/storage-atomic.php';
     require_once $site.'/system/admin-release.php';
-    if (!defined('DR')) define('DR',$site);
     $target=sps_install_cleanup_target($site);
     if (($target['kind']??null)!=='local') throw new Exception('No accepted cleanup target');
     touch($site.'/install/foreign.txt');
