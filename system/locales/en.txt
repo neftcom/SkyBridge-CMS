@@ -1187,3 +1187,16 @@ Password changed. Sign in again.
 Administration panel
 User profile menu
 Random order
+SMTP/MIME mail
+Video and audio
+Photo viewer
+Code highlighting
+List reordering
+Candidate, not installed
+Adapter compatibility
+Verified version
+Installed version
+Not verified
+API compatibility, detected version and qualified version are separate facts. Candidates without an adapter are not executed; native CMS functions remain available.
+Snippet copied
+Snippet selected. Copy it manually.

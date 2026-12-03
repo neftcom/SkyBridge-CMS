@@ -1187,3 +1187,16 @@ Password modificata. Accedi di nuovo.
 Pannello di amministrazione
 Menu del profilo utente
 Ordine casuale
+Posta SMTP/MIME
+Video e audio
+Visualizzatore foto
+Evidenziazione del codice
+Riordino degli elenchi
+Candidato, non installato
+Compatibilità adattatore
+Versione verificata
+Versione installata
+Non verificata
+Compatibilità API, versione rilevata e versione qualificata sono informazioni distinte. I candidati senza adattatore non vengono eseguiti; le funzioni native restano disponibili.
+Frammento copiato
+Frammento selezionato. Copiatelo manualmente.

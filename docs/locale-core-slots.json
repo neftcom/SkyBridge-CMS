@@ -1188,7 +1188,20 @@
     "account_password_changed",
     "account_admin_panel",
     "theme_file_account_menu_js",
-    "selection_random"
+    "selection_random",
+    "admin_vendor_mail",
+    "admin_vendor_player",
+    "admin_vendor_photo",
+    "admin_vendor_highlight",
+    "admin_vendor_sortable",
+    "admin_vendor_candidate",
+    "admin_vendor_target",
+    "admin_vendor_qualified",
+    "admin_vendor_installed",
+    "admin_vendor_unqualified",
+    "admin_vendor_qualification_help",
+    "theme_snippet_copied",
+    "theme_snippet_copy_manual"
   ],
   "aliases": {
     "content_files": "files",

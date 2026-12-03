@@ -1187,3 +1187,16 @@ Mot de passe modifié. Reconnectez-vous.
 Panneau d'administration
 Menu du profil utilisateur
 Ordre aléatoire
+Courrier SMTP/MIME
+Vidéo et audio
+Visionneuse photo
+Coloration syntaxique
+Réorganisation des listes
+Candidat, non installé
+Compatibilité de l’adaptateur
+Version vérifiée
+Version installée
+Non vérifiée
+La compatibilité API, la version détectée et la version qualifiée sont distinctes. Les candidats sans adaptateur ne sont pas exécutés ; les fonctions natives restent disponibles.
+Fragment copié
+Fragment sélectionné. Copiez-le manuellement.

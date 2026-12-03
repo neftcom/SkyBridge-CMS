@@ -48,8 +48,8 @@ with sync_playwright() as p:
         path = url.path
         if path == '/':
             route.fulfill(status=200, content_type='text/html', body=fixture)
-        elif path in [base + x for x in ('alternate.js', 'alternate.html', 'alternate-frame.js')]:
-            route.fulfill(status=200, content_type='text/html' if path.endswith('.html') else 'application/javascript', body=(assets / Path(path).name).read_text())
+        elif path in [base + x for x in ('alternate.js', 'alternate.html', 'alternate-frame.js', 'vendor-skin.css')]:
+            route.fulfill(status=200, content_type='text/html' if path.endswith('.html') else ('text/css' if path.endswith('.css') else 'application/javascript'), body=(assets / Path(path).name).read_text())
         elif path in ('/vendor/jodit/es2021/jodit.min.js','/vendor/jodit/es2021/jodit.min.css',
                       '/vendor/suneditor/dist/suneditor.min.js','/vendor/suneditor/dist/suneditor.min.css'):
             engine = path.split('/')[2]

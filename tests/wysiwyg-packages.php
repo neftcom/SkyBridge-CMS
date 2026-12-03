@@ -31,9 +31,14 @@ mkdir($root.'/vendor/native',0700);
 $external=['rows'=>[cms_wysiwyg_assets('jodit',$root)+['enabled'=>true,'approved'=>true],
     cms_wysiwyg_assets('suneditor',$root)+['enabled'=>false,'approved'=>false]]];
 $vendors=array_column(cms_vendor_apps($external,$root.'/vendor'),null,'id');
-editor_check(array_keys($vendors)===['jodit','library-fixture','suneditor']);
+editor_check(count($vendors)===8&&isset($vendors['jodit'],$vendors['suneditor'],$vendors['library-fixture'],$vendors['phpmailer'],$vendors['video.js'],$vendors['photoswipe'],$vendors['highlight.js'],$vendors['sortablejs']));
+editor_check($vendors['jodit']['target']==='4.x'&&$vendors['jodit']['version']==='4.21.0'&&$vendors['jodit']['qualified_version']==='');
+editor_check($vendors['video.js']['target']==='10.x'&&$vendors['video.js']['state']==='admin_vendor_candidate'&&$vendors['video.js']['adapter']===null);
 editor_check($vendors['jodit']['adapter']==='editor'&&$vendors['jodit']['state']==='editor_ready');
 editor_check($vendors['suneditor']['state']==='editor_missing');
 editor_check($vendors['library-fixture']['adapter']===null&&$vendors['library-fixture']['version']==='1.0.0');
-editor_check(cms_vendor_apps(['rows'=>[]],$root.'/absent')===[]);
+editor_check(count(cms_vendor_apps(['rows'=>[]],$root.'/absent'))===5);
+mkdir($root.'/vendor/phpmailer');file_put_contents($root.'/vendor/phpmailer/composer.json','{"version":"7.0.0"}');
+$detected=array_column(cms_vendor_apps($external,$root.'/vendor'),null,'id');
+editor_check($detected['phpmailer']['version']==='7.0.0'&&$detected['phpmailer']['qualified_version']===''&&$detected['phpmailer']['adapter']===null);
 echo "PASS: external-only vendor inventory, optional editor files and tampering.\n";

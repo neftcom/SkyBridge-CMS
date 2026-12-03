@@ -16,6 +16,7 @@
     try{
       const path=id==='jodit'?'/vendor/jodit/es2021/jodit.min.':'/vendor/suneditor/dist/suneditor.min.';
       const css=document.createElement('link');css.rel='stylesheet';css.href=path+'css';document.head.append(css);
+      const skin=document.createElement('link');skin.rel='stylesheet';skin.href='/templates/admin/assets/wysiwyg/vendor-skin.css?v=1';document.head.append(skin);
       await script(path+'js');node.value=html;
       if(id==='jodit'){
         const editor=window.Jodit.make(node,{height:350,buttons:['bold','italic','underline','strikethrough','ul','ol','paragraph','table','link','undo','redo','source'],disablePlugins:['file','filebrowser','image','image-processor','video','media','paste-storage','speech-recognize','ai-assistant'],uploader:{insertImageAsBase64URI:false}});
