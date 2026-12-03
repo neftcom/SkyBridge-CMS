@@ -10,6 +10,14 @@ function cms_account_email($email): string {
         throw new InvalidArgumentException('Invalid email.');
     return strtolower($email);
 }
+// Both the administrator's account editor and the personal profile use this
+// validation. A birthday is private profile data, not a credential.
+function cms_account_birthday($value): string {
+    if (!is_string($value)||($value!==''&&(!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$parts)
+        ||!checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])||$value>gmdate('Y-m-d'))))
+        throw new InvalidArgumentException('Invalid birthday.');
+    return $value;
+}
 function cms_account_password_algo(): string {return in_array('argon2id',password_algos(),true)?PASSWORD_ARGON2ID:PASSWORD_DEFAULT;}
 function cms_account_password(string $password): string {
     if (strlen($password)<12 || strlen($password)>4096 || str_contains($password,"\0"))

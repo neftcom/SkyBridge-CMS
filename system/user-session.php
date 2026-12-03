@@ -49,6 +49,8 @@ function sps_user_login_with_password($login,$password): bool {
     sps_login_window($dir,IP,time(),true);
     sps_user_session_revoke($_COOKIE['__Host-cms_user'] ?? null);
     setcookie('__Host-cms_user',$token,['expires'=>time()+86400,'path'=>'/','domain'=>'','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+    require_once __DIR__.'/core/account-lifecycle.php';
+    cms_account_self_language_cookie($user->data['ui_language']??null);
     return true;
 }
 function cms_user_csrf(): string {

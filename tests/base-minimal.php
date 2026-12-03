@@ -59,4 +59,10 @@ foreach($links[1] as $link) {
 base_check(str_contains($html,'https://example.test/'),'canonical origin');
 $css=file_get_contents(DR.'/templates/base-minimal/style.css');
 base_check(!preg_match('/@import|url\s*\(/i',$css),'no font or image downloads');
-echo "PASS: $n neutral theme, origin and contact checks.\n";
+ob_start();base_minimal_account_menu($Config);$menu=ob_get_clean();
+base_check(str_contains($menu,'data-account-menu')&&str_contains($menu,'/account.php')&&!str_contains($menu,'/vid/'),'guest menu has no admin entry');
+$GLOBALS['status']='admin';$_SESSION=['csrf'=>str_repeat('a',64)];
+ob_start();base_minimal_account_menu($Config);$menu=ob_get_clean();
+base_check(str_contains($menu,'tab=profile')&&str_contains($menu,'tab=preferences')&&str_contains($menu,'tab=security')&&str_contains($menu,'/vid/index.php')&&str_contains($menu,'/vid/out.php'),'owner cabinet and explicit panel link');
+unset($GLOBALS['status'],$_SESSION);
+echo "PASS: $n neutral theme, origin, contact and account menu checks.\n";

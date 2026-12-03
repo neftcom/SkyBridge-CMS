@@ -21,7 +21,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=20261201-9"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-menu-1"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page,?string &$currentLabel=null): void {
@@ -29,8 +29,31 @@ function base_minimal_header(object $config,object $page,?string &$currentLabel=
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h((!empty($GLOBALS['cms_host'])&&empty($GLOBALS['cms_host']['primary'])&&empty($GLOBALS['cms_host']['home_uid'])?cms_primary_origin():'').cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=cms_h(base_minimal_name($config))?></a>
 <?=cms_nav_block($page,$config,'gorizont',null,$currentLabel)?>
-<div class="base-user-tools"><?=cms_header_search($page,$config)?><?php if(cms_login_public_accounts($config)): ?><a class="base-account" href="<?=cms_h(cms_local_path('/account.php'))?>" aria-label="<?=cms_h(cms_t('account'))?>" title="<?=cms_h(cms_t('account'))?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></a><?php endif; ?><?=cms_language_switch()?></div>
+<div class="base-user-tools"><?=cms_header_search($page,$config)?><?php base_minimal_account_menu($config); ?><?=cms_language_switch()?></div>
 </div></header><?php
+}
+// The menu uses the identity already authenticated by the common bootstrap.
+function base_minimal_account_menu(object $config): void {
+    $owner=($GLOBALS['status']??'')==='admin';
+    $user=$GLOBALS['User']??null;$authorized=$owner||($user->authorized??false);
+    if (!$owner&&!cms_login_public_accounts($config)) return;
+    $label=cms_t('account');$account=static fn(string $query='')=>cms_h(cms_local_path('/account.php'.$query));
+    ?><details class="base-account" data-account-menu><summary aria-label="<?=cms_h($label)?>" title="<?=cms_h($label)?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary>
+<nav class="base-account-menu" aria-label="<?=cms_h($label)?>">
+<?php if($authorized): ?>
+<a href="<?=$account('?tab=profile')?>"><?=cms_h(cms_t('account_profile'))?></a>
+<a href="<?=$account('?tab=preferences')?>"><?=cms_h(cms_t('settings'))?></a>
+<a href="<?=$account('?tab=security')?>"><?=cms_h(cms_t('account_change_password'))?></a>
+<?php if($owner): ?><a href="/vid/index.php"><?=cms_h(cms_t('account_admin_panel'))?></a><?php endif; ?>
+<form method="post" action="<?=$owner?'/vid/out.php':'/account.php'?>">
+<input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($owner?($_SESSION['csrf']??''):cms_user_csrf())?>">
+<button type="submit"><?=cms_h(cms_t('logout'))?></button></form>
+<?php else: ?>
+<a href="<?=$account()?>"><?=cms_h(cms_t('login'))?></a>
+<?php foreach(['register'=>'account_register','reset'=>'account_reset'] as $kind=>$key): if(!cms_account_challenge_allowed($kind,$config)) continue; ?>
+<a href="<?=$account('#account-'.$kind)?>"><?=cms_h(cms_t($key))?></a><?php endforeach; ?>
+<?php endif; ?>
+</nav></details><?php
 }
 function base_minimal_footer(object $config): void {
     $links=cms_site_footer_links(base_minimal_branding()['feeds']);
