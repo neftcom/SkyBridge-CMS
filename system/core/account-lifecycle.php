@@ -199,7 +199,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         throw new DomainException(cms_t('settings_conflict'));
 }
 function cms_account_self_tab(array $query,bool $owner): string {
-    $tab=$query['tab']??(isset($query['manage_type'])?'structures':(isset($query['p'])?'files':'profile'));
+    $tab=$query['tab']??((isset($query['manage_type'])||isset($query['manage_block']))?'structures':(isset($query['p'])?'files':'profile'));
     return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files'],true)?$tab:'profile';
 }
 

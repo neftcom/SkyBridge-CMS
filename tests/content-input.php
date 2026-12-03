@@ -60,17 +60,12 @@ foreach([[],['comments'=>0],array_replace(cms_structure_rule_defaults('forum'),[
     array_replace(cms_structure_rule_defaults('forum'),['submit_moderated'=>[]])] as $bad) rejected(fn()=>cms_content_rule_values($bad));
 require_once dirname(__DIR__).'/system/core/content-management.php';
 $placement=['id'=>17,'revision'=>4,'accept_entries'=>1];
-ck(cms_content_managed_submission_choice(null,[])===null);
-foreach(['0','1'] as $value) ck(cms_content_managed_submission_choice($placement,['block_id'=>'17','block_revision'=>'4','accept_entries'=>$value])===(int)$value);
+foreach(['0','1'] as $value) ck(cms_content_placement_submission_choice($placement,['block_id'=>'17','block_revision'=>'4','accept_entries'=>$value])===(int)$value);
 $good=['block_id'=>'17','block_revision'=>'4','accept_entries'=>'1'];
 foreach([array_replace($good,['block_id'=>'18']),array_replace($good,['block_revision'=>'3']),array_diff_key($good,['accept_entries'=>true]),
     array_diff_key($good,['block_id'=>true]),array_diff_key($good,['block_revision'=>true]),array_replace($good,['accept_entries'=>['1']]),
     array_replace($good,['block_id'=>['17']]),array_replace($good,['accept_entries'=>'auto'])] as $bad) {
-    try {cms_content_managed_submission_choice($placement,$bad);throw new LogicException('Invalid placement form accepted');}
+    try {cms_content_placement_submission_choice($placement,$bad);throw new LogicException('Invalid placement form accepted');}
     catch(DomainException|InvalidArgumentException $expected) {ck(true);}
-}
-foreach(['block_id','block_revision','accept_entries'] as $key) {
-    try {cms_content_managed_submission_choice(null,[$key=>'1']);throw new LogicException('Nonexistent placement accepted');}
-    catch(DomainException $expected) {ck(true);}
 }
 echo "PASS: $n common system, type rules, delegated placement and additional input profile checks.\n";

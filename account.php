@@ -27,7 +27,7 @@ if (array_key_exists('avatar',$_GET)) {
 // The unqualified account address is the public login form; old links to
 // private management views are not login entrypoints. Downloads keep 404.
 if (!$User->authorized&&$status!=='admin'&&!array_key_exists('download',$_GET)&&
-    (array_key_exists('manage_type',$_GET)||array_key_exists('p',$_GET))&&
+    (array_key_exists('manage_type',$_GET)||array_key_exists('manage_block',$_GET)||array_key_exists('p',$_GET))&&
     cms_request_redirect_home('/account.php',$_SERVER)) exit;
 
 $notice='';$error=false;
@@ -119,6 +119,12 @@ try {
             cms_user_require_post();
             sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
             setcookie('__Host-cms_user','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+        } elseif (!$owner&&$User->authorized&&$act==='scope_placement_settings') {
+            require_once DR.'/system/content-backup.php';
+            $lock=sps_backup_lock(false);
+            try {$params=cms_content_manage_placement_action(cms_db(),$User->id,$_POST);}
+            finally {fclose($lock);}
+            header('Location: '.cms_local_path('/account.php?'.http_build_query(['saved'=>1]+$params)),true,303);exit;
         } elseif (!$owner&&$User->authorized&&$act==='scope_settings') {
             $type=cms_content_key($_POST['manage_type']??null);
             require_once DR.'/system/content-backup.php';

@@ -143,6 +143,7 @@ while (($line=fgets(STDIN))!==false) {
             'dashboard-after'=>cms_account_structure_catalog($db,$actor,'https://example.test'),
             'types-before'=>previous_types($db,$actor),
             'types-after'=>cms_content_manage_types($db,$actor),
+            'placements'=>cms_content_manage_placements($db,$actor,$key===''?null:(int)$key),
             'model-before'=>previous_model($db),
             'model-after'=>cms_access_model_read($db),
             'read'=>cms_content_access_can_read($db,$key,$actor?:null),
@@ -291,6 +292,26 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",(key,))
             ck(call('page',0,typed)[0] is False,'typed page revocation immediately observed')
             ck(call('read',1,'missing')[0] is False,'missing scope denied')
+            # A second managed instance on the same route has its own block ID;
+            # an ordinary view reusing a type is not a delegated settings target.
+            db.execute("INSERT INTO core_content_types(type_key,title) VALUES('secondary','Secondary')")
+            db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('second-set','Secondary','catalog')")
+            db.execute("INSERT INTO core_content_account_roles VALUES('secondary',1,'administrator')")
+            second=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",
+                (uid,json.dumps(dict(type='secondary',set='second-set',view='forum',title='Secondary',accept_entries=1)))).lastrowid
+            projection=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',2,?)",
+                (uid,json.dumps(dict(type=key,set='set-000',view='forum')))).lastrowid
+            placements,queries=call('placements',1)
+            ck(len(queries)==1 and len(placements)==101,'all managed placements in one SQL statement')
+            ck(str(second) in placements and str(projection) not in placements,'instance identity not inferred from arbitrary view')
+            ck(placements[str(second)]['address']=='/forum-000#block-'+str(second),'secondary placement address')
+            ck(call('placements',1,str(second))[0]=={str(second):placements[str(second)]},'targeted placement lookup')
+            ck(call('placements',2,str(second))[0]==[],'ungranted placement denied')
+            db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
+            ck(call('placements',1,str(second))[0]==[],'live revocation denied')
+            db.execute("UPDATE core_content_account_roles SET role_key='administrator' WHERE type_key='secondary' AND account_id=1")
+            db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(second,))
+            ck(call('placements',1,str(second))[0]==[],'disabled placement denied')
             ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
         finally:
             proc.stdin.close();err=proc.stderr.read();assert proc.wait()==0,err;assert not err,err

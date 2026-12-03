@@ -71,7 +71,7 @@ $write($ownerId,true,'account_profile',['revision'=>$owner['revision'],'birthday
 $ownerProfile=cms_account_self_model($db,$ownerId,true);
 $write($ownerId,true,'account_password',['revision'=>$ownerProfile['revision'],'current_password'=>'owner-test-password','new_password'=>'owner-new-password','confirm_password'=>'owner-new-password']);
 ac(cms_owner_row($db)['recovery_hash']===''&&cms_account_authenticate('owner','owner-new-password')===null,'owner credential retains separate authentication');
-ac(cms_account_self_tab(['manage_type'=>'forum'],false)==='structures'&&cms_account_self_tab(['p'=>'2'],false)==='files'&&cms_account_self_tab(['tab'=>'files'],true)==='profile','account route compatibility');
+ac(cms_account_self_tab(['manage_type'=>'forum'],false)==='structures'&&cms_account_self_tab(['manage_block'=>'17'],false)==='structures'&&cms_account_self_tab(['p'=>'2'],false)==='files'&&cms_account_self_tab(['tab'=>'files'],true)==='profile','account route compatibility');
 $expired=cms_account_challenge_issue($db,'reset',$email,$origin,$now);
 ac(!cms_account_challenge_finish($db,'reset',$email,$origin,$expired,null,'other-password','other-password',$now+1800),'expiry');
 $next=cms_account_challenge_issue($db,'reset',$email,$origin,$now+1801);
