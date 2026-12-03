@@ -1195,18 +1195,18 @@ Riordino degli elenchi
 Candidato, non installato
 Compatibilità adattatore
 Versione verificata
-Versione installata
+Editor installato
 Non verificata
 Compatibilità API, versione rilevata e versione qualificata sono informazioni distinte. I candidati senza adattatore non vengono eseguiti; le funzioni native restano disponibili.
 Frammento copiato
 Frammento selezionato. Copiatelo manualmente.
-Telefono
+Telefono di contatto
 Nome
 Cognome
 Città
 Organizzazione
 Sito personale
-Data di registrazione
+Data di registrazione dell’account
 Questi dati sono conservati nel profilo privato e non sono pubblicati automaticamente.
 Il fuso orario viene usato per la data di registrazione visualizzata nell’account.
 Cambia email
@@ -1221,8 +1221,8 @@ Email modificata. Accedi di nuovo.
 Il proprietario gestisce le chat nel pannello di amministrazione protetto. Per conversare usa un account ordinario separato con il permesso di chat.
 Configura il posizionamento della chat
 Nessuna chat disponibile per te.
-Telegram
-MAX
+Account Telegram
+Account MAX
 Avatar
 Salva avatar
 Rimuovi avatar

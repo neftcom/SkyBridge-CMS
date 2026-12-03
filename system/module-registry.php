@@ -7,6 +7,7 @@ require_once __DIR__.'/core/theme-contract.php';
 require_once __DIR__.'/runtime-check.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
+    'avatars'=>['purpose'=>'component','group'=>'Устройство сайта','hooks'=>['admin'],'optional'=>true,'writes'=>['index']],
     'ai-chat'=>['purpose'=>'standalone','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
     'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'news-digest'=>['purpose'=>'input','group'=>'Материалы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
@@ -50,6 +51,7 @@ $workspaces=[
 ];
 foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
+    'avatars'=>['index'],
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
     'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
     'file_manager'=>['storage','upload','text-files','backups'],
@@ -81,6 +83,7 @@ $relations=[
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
+    'avatars'=>['modules/avatars/model.php','modules/avatars/catalog.php','system/core/account-avatar.php'],
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['system/telegram-webhook.php','modules/telegram/client.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
@@ -98,7 +101,7 @@ $features=[
     'telegram'=>['transport','unicode'],'max'=>['transport'],'contact-inbox'=>[],
     'indexnow'=>['transport']
 ];
-$coreExtensions=['ai-chat'=>['pdo_sqlite'],'news-digest'=>['iconv']];
+$coreExtensions=['avatars'=>['pdo_sqlite'],'ai-chat'=>['pdo_sqlite'],'news-digest'=>['iconv']];
 $packages=cms_module_discovery()['packages'];
 foreach ($registry as $id=>&$definition) {
     $definition['builtin']=true;

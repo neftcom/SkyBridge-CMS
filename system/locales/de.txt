@@ -1195,18 +1195,18 @@ Listen umsortieren
 Kandidat, nicht installiert
 Adapter-Kompatibilität
 Geprüfte Version
-Installierte Version
+Editor installiert
 Nicht geprüft
 API-Kompatibilität, erkannte Version und geprüfte Version sind getrennte Angaben. Kandidaten ohne Adapter werden nicht ausgeführt; die CMS-Funktionen bleiben verfügbar.
 Fragment kopiert
 Fragment markiert. Bitte manuell kopieren.
-Telefon
+Kontakttelefon
 Vorname
 Nachname
 Stadt
 Organisation
 Persönliche Website
-Registrierungsdatum
+Registrierungsdatum des Kontos
 Diese Angaben werden im privaten Profil gespeichert und nicht automatisch veröffentlicht.
 Die Zeitzone gilt für das im Konto angezeigte Registrierungsdatum.
 E-Mail ändern
@@ -1221,8 +1221,8 @@ E-Mail geändert. Melden Sie sich erneut an.
 Der Eigentümer verwaltet Chats im geschützten Administrationsbereich. Zum Chatten ist ein separates normales Konto mit Chat-Berechtigung erforderlich.
 Chat-Platzierung konfigurieren
 Keine Chat-Platzierungen für Sie verfügbar.
-Telegram
-MAX
+Telegram-Konto
+MAX-Konto
 Profilbild
 Profilbild speichern
 Profilbild entfernen

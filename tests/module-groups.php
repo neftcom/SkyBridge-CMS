@@ -52,7 +52,7 @@ parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['grou
 $return=sps_admin_module_return_url(['return_group'=>'https://invalid.test','return_state'=>[],'return_q'=>[],'return_p'=>'-7'],$groups);
 parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'output','state'=>'all','q'=>'','p'=>'1'],'return rejects invalid context');
 $registered=array_keys($registry);sort($registered,SORT_STRING);
-group_check($registered===['ai-chat','base-minimal','contact-inbox','content-blocks','diagnostics','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
+group_check($registered===['ai-chat','avatars','base-minimal','contact-inbox','content-blocks','diagnostics','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
 group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
 $report['modules']['fixture']['requested']=false;

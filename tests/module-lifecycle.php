@@ -64,6 +64,42 @@ function life_table(PDO $db,string $name): bool {return cms_query($db,"SELECT 1 
 $db=cms_db();
 life_check(life_table($db,'core_accounts')&&life_table($db,'core_records')&&!life_table($db,'module_records'),'core only at initialization');
 life_check(!life_table($db,'mod_gallery__albums')&&!life_table($db,'mod_newstape__records'),'no unused module tables');
+// Actual optional provider, owned settings and private avatar endpoint model.
+require_once DR.'/system/core/account-avatar.php';
+require_once DR.'/modules/avatars/model.php';
+life_check(!Module::requested('avatars')&&!life_table($db,'mod_avatars__records'),'avatars optional and not installed by default');
+$avatarActor=cms_account_create('avatar-fixture','avatar-fixture@example.test','avatar-fixture-password',true);
+$neutralAvatar=cms_account_avatar_display($db,$avatarActor,false);
+life_check($neutralAvatar===['mime'=>'image/svg+xml','bytes'=>cms_account_avatar_neutral()],'disabled provider uses core neutral');
+Module::setEnabled('avatars',true,false);
+life_check(Module::enabled('avatars')&&cms_avatars_settings()===['mode'=>'neutral','revision'=>0],'real activation, safe default');
+life_check(Module::adminRequest('avatars','index','POST')===200,'owner settings route');
+cms_avatars_settings_save('gender','0');
+life_check(cms_avatars_settings()===['mode'=>'gender','revision'=>1],'persist mode');
+life_reject(fn()=>cms_avatars_settings_save('zodiac','0'));
+$avatarProfile=static function(string $gender,string $birthday) use($db,$avatarActor): void {
+    $p=cms_account_self_model($db,$avatarActor,false);
+    cms_transaction($db,static fn(PDO $db)=>cms_account_self_write_inside($db,$avatarActor,false,'account_profile',['revision'=>$p['revision'],'gender'=>$gender,'birthday'=>$birthday,'about'=>'']));
+};
+$avatarProfile('male','');
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('male'),'gender without birthday');
+$avatarProfile('','1985-04-15');
+life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'missing gender despite birthday');
+foreach (['decade'=>'1980','generation'=>'millennials','zodiac'=>'aries'] as $mode=>$key) {
+    cms_avatars_settings_save($mode,(string)cms_avatars_settings()['revision']);
+    life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg($key),'birth mode without gender '.$mode);
+    $avatarProfile('male','');
+    life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'birth mode without birthday '.$mode);
+    $avatarProfile('','1985-04-15');
+}
+$modeBefore=cms_avatars_settings();
+Module::setEnabled('avatars',false,true);
+life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar&&cms_avatars_settings()===$modeBefore,'disable preserves settings and restores neutral');
+life_reject(fn()=>cms_avatars_settings_save('gender',(string)$modeBefore['revision']));
+Module::setEnabled('avatars',true,false);
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'reenable restores selected mode');
+Module::setEnabled('avatars',false,true);
+
 life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');
 life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(cms_module_prefix('a-b'),cms_module_prefix('a')),'nonoverlapping table namespaces');
 life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));

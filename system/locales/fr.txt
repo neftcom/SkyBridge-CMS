@@ -1195,18 +1195,18 @@ Réorganisation des listes
 Candidat, non installé
 Compatibilité de l’adaptateur
 Version vérifiée
-Version installée
+Éditeur installé
 Non vérifiée
 La compatibilité API, la version détectée et la version qualifiée sont distinctes. Les candidats sans adaptateur ne sont pas exécutés ; les fonctions natives restent disponibles.
 Fragment copié
 Fragment sélectionné. Copiez-le manuellement.
-Téléphone
+Téléphone de contact
 Prénom
 Nom
 Ville
 Organisation
 Site personnel
-Date d’inscription
+Date d’inscription du compte
 Ces informations sont conservées dans le profil privé et ne sont pas publiées automatiquement.
 Le fuseau horaire s’applique à la date d’inscription affichée dans votre compte.
 Changer l’adresse e-mail
@@ -1221,8 +1221,8 @@ Adresse e-mail modifiée. Reconnectez-vous.
 Le propriétaire gère les conversations dans l’administration protégée. Pour discuter, utilisez un compte ordinaire distinct disposant des droits nécessaires.
 Configurer le placement du chat
 Aucun espace de chat ne vous est accessible.
-Telegram
-MAX
+Compte Telegram
+Compte MAX
 Avatar
 Enregistrer l’avatar
 Supprimer l’avatar

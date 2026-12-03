@@ -1,0 +1,30 @@
+Avatar
+Avatar automatici degli account in scala di grigi.
+Scegli la modalità del sito per gli account senza avatar personale.
+Modalità avatar automatica
+Avatar neutro
+Per sesso
+Per decennio di nascita
+Per generazione
+Per segno zodiacale
+Anteprima degli avatar
+Un’immagine personale ha la precedenza. Se manca il campo richiesto dalla modalità o il modulo è disattivato, si usa l’avatar neutro.
+Prima del 1928
+Generazione silenziosa (1928–1945)
+Baby boomer (1946–1964)
+Generazione X (1965–1980)
+Millennial (1981–1996)
+Generazione Z (1997–2012)
+Generazione Alpha (2013+)
+Ariete
+Toro
+Gemelli
+Cancro
+Leone
+Vergine
+Bilancia
+Scorpione
+Sagittario
+Capricorno
+Acquario
+Pesci

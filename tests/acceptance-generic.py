@@ -215,6 +215,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-presets-sc
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-input.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "avatars.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")])
 check(["python3", str(root / "tests" / "chat-schema.py")])

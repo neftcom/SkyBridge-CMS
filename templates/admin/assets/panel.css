@@ -583,3 +583,11 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .admin-feed-address [data-icon=power][aria-pressed=false]{color:var(--muted)}
 .sps-panel .admin-feed-inheritance{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;color:var(--muted);margin:0 0 .4rem}
 .sps-panel .admin-feed-inheritance .admin-feed-auto{font-size:var(--type-note);min-height:var(--admin-field-height)}
+
+/* Optional avatar catalog: shared administrator theme, original monochrome glyphs. */
+.sps-panel .admin-avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:.5rem;margin:.5rem 0 1rem}
+.sps-panel .admin-avatar-grid figure{display:flex;flex-direction:column;align-items:center;gap:.35rem;margin:0;padding:.6rem .3rem;border:1px solid var(--line);border-radius:6px;min-width:0;text-align:center}
+.sps-panel .admin-avatar-grid figcaption{font-size:var(--type-note);overflow-wrap:anywhere;line-height:1.35}
+.sps-panel .admin-avatar-sample,.sps-panel .admin-avatar-small{display:block;flex:none;width:64px;height:64px}
+.sps-panel .admin-avatar-small{width:32px;height:32px}
+.sps-panel :is(.admin-avatar-sample,.admin-avatar-small) svg{display:block;width:100%;height:100%}

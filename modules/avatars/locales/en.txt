@@ -1,0 +1,30 @@
+Avatars
+Automatic grayscale account avatars.
+Choose the site-wide mode for accounts without a custom avatar.
+Automatic avatar mode
+Neutral avatar
+By gender
+By birth decade
+By generation
+By zodiac sign
+Avatar previews
+A custom image takes priority. If the selected mode needs a missing field or the module is disabled, the neutral avatar is used.
+Before 1928
+Silent generation (1928–1945)
+Baby boomers (1946–1964)
+Generation X (1965–1980)
+Millennials (1981–1996)
+Generation Z (1997–2012)
+Generation Alpha (2013+)
+Aries
+Taurus
+Gemini
+Cancer
+Leo
+Virgo
+Libra
+Scorpio
+Sagittarius
+Capricorn
+Aquarius
+Pisces

@@ -61,6 +61,45 @@
       "title": -391
     }
   },
+  "modules/avatars": {
+    "slots": [
+      "title",
+      "description",
+      "help",
+      "mode",
+      "mode_neutral",
+      "mode_gender",
+      "mode_decade",
+      "mode_generation",
+      "mode_zodiac",
+      "preview",
+      "fallback",
+      "earlier",
+      "silent",
+      "boomers",
+      "gen_x",
+      "millennials",
+      "gen_z",
+      "alpha",
+      "aries",
+      "taurus",
+      "gemini",
+      "cancer",
+      "leo",
+      "virgo",
+      "libra",
+      "scorpio",
+      "sagittarius",
+      "capricorn",
+      "aquarius",
+      "pisces"
+    ],
+    "shared": {
+      "male": -1239,
+      "female": -1240,
+      "technical.index": -408
+    }
+  },
   "modules/base-minimal": {
     "slots": [
       "title",

@@ -1,0 +1,1 @@
+{"id":"avatars","api":1,"version":"0.1.0-dev.1","schema_version":1,"storage":"records","requires":[],"uses":["users","database","locale","backups"],"title":"Avatars","description":"Automatic grayscale account avatars.","purpose":"component","group":"structure","admin":true,"writes":["index"]}

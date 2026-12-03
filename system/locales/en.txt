@@ -1195,18 +1195,18 @@ List reordering
 Candidate, not installed
 Adapter compatibility
 Verified version
-Installed version
+Editor installed
 Not verified
 API compatibility, detected version and qualified version are separate facts. Candidates without an adapter are not executed; native CMS functions remain available.
 Snippet copied
 Snippet selected. Copy it manually.
-Phone
+Contact phone
 First name
 Last name
 City
 Organization
 Personal website
-Registration date
+Account registration date
 These details are stored in your private profile and are not published automatically.
 The time zone is used for the registration date displayed in your account.
 Change email
@@ -1221,8 +1221,8 @@ Email changed. Sign in again.
 The owner manages chats through the protected administration panel. To chat with participants, use a separate ordinary account with chat permission.
 Configure chat placement
 No chat placements are available to you.
-Telegram
-MAX
+Telegram account
+MAX account
 Avatar
 Save avatar
 Remove avatar
